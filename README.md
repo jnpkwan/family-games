@@ -17,9 +17,9 @@ One Firebase project links phones to games. Without it, Passage still plays on o
 2. Create a Realtime Database in locked mode.
 3. On its Rules tab, replace everything with `database.rules.json`, with `HOST_EMAIL@gmail.com` changed to the host's Google address, and publish.
 4. Put the database address in `_source/last-seen-in/config.js`, and build.
-5. For the game shows: turn on Google sign-in (Authentication), add this site's domain to its authorized domains, paste the web app settings in `gameshow/config.js`, and build.
+5. For the game shows: turn on Google and Anonymous sign-in (Authentication), add this site's domain to its authorized domains, paste the web app settings in `gameshow/config.js`, and build.
 
-`rooms` belongs to Passage, and `g` to the game shows.
+`rooms` belongs to Passage, and `g` to the game shows: `g/show` holds the saved parties, `g/rooms/<CODE>` one group's game.
 
 ## Carat and Chorus
 
@@ -27,7 +27,8 @@ Big screen: `gameshow/host.html?game=wheel` (Carat) or `?game=feud` (Chorus); th
 
 - **Carat:** spin the gem wheel, pick a letter, get paid. Anyone can type the whole answer at any time; a wrong guess sits out two turns.
 - **Chorus:** two teams find the top answers. Face-off, three misses, then the other team steals with its most common answer. If a good answer gets refused, press **That counts** and pick its number.
-- Every party (its puzzles, questions, answers, team names and title) is saved in the database and changed on the edit page. `gameshow/decks.js` only holds the two starter parties, copied in the first time the host signs in.
+- Every party (its puzzles, questions, answers, team names and title) is saved in the database and changed on the edit page. `gameshow/decks.js` only holds the two starter parties, used until the owner opens the edit page for the first time.
+- **Anyone can host.** Opening a game gives that device its own room and a four-letter code, so groups never meet. Nobody signs in; Firebase gives the device an id behind the scenes, and the rules let only that id change the room. A room lasts half a day. Only the edit page asks for the owner's Google account, and opening it also deletes rooms older than two days.
 - **New game**, in the lobby, clears names, photos and scores. It keeps the saved parties.
 - `gameshow/host.html?game=wheel&demo` is a rehearsal: it stays in that one browser and can add pretend players. Until `gameshow/config.js` is filled in, every page is a rehearsal.
 - Timings and points are in `gameshow/content.js`. After any change: `cd _source && npm install && node build-gameshow.mjs`.

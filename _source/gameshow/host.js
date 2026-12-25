@@ -1,10 +1,10 @@
 // Projector screen. The host is the referee: it moves the game along, judges the answers and writes the scores.
 import QRCode from 'qrcode';
-import { net, rehearsal } from './net.js';
+import { net, rehearsal, roomCode } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeArena, makeFx, countUp, slam, calm } from './motion.js';
 import { sfx } from './sound.js';
-import { hostAuth } from './auth.js';
+import { openRoom } from './room.js';
 import { G, NAMES, WEDGES, VOWELS, FINALE, crew, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, wheelSVG, SETTLE, POP, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, dropFace, initial } from './faces.js';
 
@@ -14,16 +14,19 @@ const HOME = `../${rehearsal ? '?demo' : ''}`, asked = new URLSearchParams(locat
 if (lost) location.replace(HOME);
 document.title = `${NAMES[GAME]} · Big Screen`; document.body.dataset.theme = GAME; $('gate').querySelector('h1').textContent = NAMES[GAME];
 // The party that's switched on decides the rounds. It can be edited while this screen is open.
-let decks = {}, active = '', deck = readDeck(null), steps = buildSteps(deck, GAME), GAMES = [];
+let decks = {}, active = '', picked = '', usual = '', deck = readDeck(null), steps = buildSteps(deck, GAME), GAMES = [];
 const at = (key) => steps.findIndex((s) => s.key === key);
+// This room keeps the party it started with (picked). A new room starts with the one marked on the edit page (usual).
 function useDeck() {
+  if (arrived.has('decks') && !Object.keys(decks).length) decks = starters();
+  active = [picked, usual, ...Object.keys(decks)].find((k) => decks[k]) || '';
   deck = readDeck(decks[active]); steps = buildSteps(deck, GAME);
   GAMES = ['wheel', 'feud'].map((id) => ({ id, rounds: buildSteps(deck).filter((s) => s.type === id) }));
   $('jump').innerHTML = steps.map((s, i) => `<option value="${esc(s.key)}">${i + 1}. ${esc(where(s))}</option>`).join(''); built = '';
 }
 const TAB = Math.random().toString(36).slice(2, 9); // only one open projector screen referees: the last one opened or clicked
 let st = null, players = {}, points = {}, ans = {}, meta = {}, here = {}, user = null, bots = false;
-const arrived = new Set(), ready = () => arrived.size >= 7;
+const arrived = new Set(), ready = () => arrived.size >= 9;
 const fx = makeFx($('fx')), arena = makeArena((x, y) => { fx.burst(x, y); sfx.play('pop'); });
 let waits = []; const later = (ms, f) => waits.push(setTimeout(f, ms));
 let raf = 0; const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
@@ -286,8 +289,8 @@ const nudge = (e) => { if (e && !calm) e.animate([0, -14, 12, -9, 6, -3, 0].map(
 function build(s) {
   const el = $('stage');
   if (s.type === 'lobby') {
-    const url = new URL('./', location.href); if (rehearsal) url.search = '?demo';
-    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${esc(deck.title)}</p><h1>Grab your phone</h1><div class="qr" id="qr"></div><p class="url">${esc(url.href.replace(/^https?:\/\//, ''))}</p>${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
+    const url = new URL('./', location.href), short = url.href.replace(/^https?:\/\//, '').replace(/\/$/, ''); url.search = rehearsal ? '?demo' : `?c=${roomCode()}`;
+    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${esc(deck.title)}</p><h1>Grab your phone</h1><div class="qr" id="qr"></div><p class="url">${rehearsal ? esc(short) : `or go to ${esc(short)}<br>and type <b>${roomCode()}</b>`}</p>${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
     QRCode.toString(url.href, { type: 'svg', margin: 1, color: { dark: '#0D1230', light: '#FFFFFF' } }).then((svg) => { if ($('qr')) $('qr').innerHTML = svg; });
   } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro ${s.game}"><div class="art">${s.game === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc(G[s.game].line)}</p></div></div>`;
@@ -470,7 +473,7 @@ document.addEventListener('click', (e) => {
   if ((b = q('.crowd .float'))) { const p = b.dataset.id; if (out === p) { out = ''; net.remove(`players/${p}`); dropFace(net, p); } else { out = p; setTimeout(() => { out = ''; schedule(); }, 4000); } schedule(); }
 });
 $('jump').onchange = (e) => { open(e.target.value); e.target.blur(); };
-document.addEventListener('change', (e) => { if (e.target.id === 'party') { net.set('active', e.target.value); e.target.blur(); } });
+document.addEventListener('change', (e) => { if (e.target.id === 'party') { net.set('deck', e.target.value); e.target.blur(); } });
 // The dock steps aside when the mouse rests, so the room only sees the game. In the lobby it stays.
 let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', 'final', 'intro', 'board'].includes(cur().type) && !document.querySelector('.choose')) document.body.classList.add('idle'); else wake(); }, 3500); };
 ['mousemove', 'pointerdown', 'keydown'].forEach((n) => document.addEventListener(n, wake)); wake();
@@ -496,16 +499,20 @@ function tellPhones() { if (!user || !claimed) return; const i = { title: deck.t
 let claimed = false, told = '';
 const got = (k) => { arrived.add(k); if (ready() && user && !claimed) { claimed = true;
   arrive();
-  if (!Object.keys(decks).length) { net.set('decks', starters()); net.set('active', 'start1'); } else if (!decks[active]) net.set('active', Object.keys(decks)[0]); tellPhones(); } schedule(); };
-hostAuth((u) => {
-  user = u; if (!u) return; got('auth');
-});
-net.on('state', (v) => { st = v; got('state'); });
-net.on('players', (v) => { players = tag(v || {}); got('players'); });
-net.on('points', (v) => { points = v || {}; got('points'); });
-net.on('ans', (v) => { ans = v || {}; got('ans'); });
-net.on('decks', (v) => { decks = v || {}; useDeck(); tellPhones(); got('decks'); });
-net.on('active', (v) => { active = v || ''; useDeck(); tellPhones(); got('active'); });
-net.on('meta', (v) => { meta = v || {}; got('meta'); });
-net.on('draw/here', (v) => { here = v || {}; });
-watchFaces(net, schedule);
+  if (picked !== active) net.set('deck', active); tellPhones(); } schedule(); };
+function listen() {
+  net.on('state', (v) => { st = v; got('state'); });
+  net.on('players', (v) => { players = tag(v || {}); got('players'); });
+  net.on('points', (v) => { points = v || {}; got('points'); });
+  net.on('ans', (v) => { ans = v || {}; got('ans'); });
+  net.on('decks', (v) => { decks = v || {}; useDeck(); tellPhones(); got('decks'); });
+  net.on('active', (v) => { usual = v || ''; useDeck(); tellPhones(); got('active'); });
+  net.on('deck', (v) => { picked = v || ''; useDeck(); tellPhones(); got('deck'); });
+  net.on('meta', (v) => { meta = v || {}; got('meta'); });
+  net.on('here', (v) => { here = v || {}; });
+  watchFaces(net, schedule);
+}
+// Nobody signs in to play. Until the room is open there's only the game's background; if that takes too long, say so.
+const slow = (t) => { $('gateMsg').textContent = t; $('gate').classList.remove('wait'); }, tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500);
+$('retry').onclick = () => location.reload();
+openRoom().then(() => { user = true; clearTimeout(tooLong); $('gate').hidden = true; listen(); got('auth'); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); });

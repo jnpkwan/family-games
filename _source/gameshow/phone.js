@@ -1,5 +1,5 @@
 // Phone screen. Type a name, take a selfie, then the phone follows the projector.
-import { net, rehearsal } from './net.js';
+import { net, isCode, useRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { G, NAMES, WEDGES, VOWELS, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, wheelSVG, uid, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
@@ -28,11 +28,11 @@ const send = (v) => { mine = Object.assign({}, mine, v); net.update(`ans/${cur()
 const big = (em, h, p = '') => `<div class="wait"><div class="em">${em}</div><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
 let drumT = 0, round = '', still = ''; // still = redrawing the same screen after a tap, so it shouldn't animate in again
 function render() {
-  if (!loaded) return;
-  const s = cur(), joined = !!(myself && myself.name), th = themeOf(s);
+  if (!loaded && !lobbyless) return;
+  const s = cur(), joined = !lobbyless && !!(myself && myself.name), th = themeOf(s);
   document.body.dataset.type = joined ? s.type : 'lobby';
   if (document.body.dataset.theme !== th) { document.body.dataset.theme = th; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim(); }
-  const v = !joined ? join() : view(s), typing = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement.id : '';
+  const v = lobbyless ? askCode() : !joined ? join() : view(s), typing = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement.id : '';
   if (v.key !== built) { const same = v.still && v.still === still; still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; $('app').innerHTML = (joined ? '<header id="head"></header>' : '') + `<main class="${same ? 'same' : held ? 'held' : ''}">${v.html}</main>`; if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else scrollTo(0, 0); }
   if (joined) head(); if (v.live) v.live();
   const w = drum(); if (w) { clearTimeout(drumT); drumT = setTimeout(render, w + 50); }
@@ -119,6 +119,20 @@ function feud() {
 }
 
 /* ---------- joining ---------- */
+// The QR code carries the room's code. Without it (or when that game is over) the phone asks for the four letters.
+let lobbyless = '';
+const askCode = () => ({
+  key: `code|${lobbyless}`, html: `<form class="join" id="codeForm"><p class="hint">Game Night</p><h1>${lobbyless === 'over' ? 'That game is over' : 'Join a game'}</h1><input id="codeIn" class="code" maxlength="4" placeholder="Code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="The four letters on the big screen"><button class="go" id="codeGo">Join</button><p id="codeMsg">Type the four letters on the big screen, or scan its QR code.</p></form>`,
+  bind: () => {
+    const box = $('codeIn'); box.oninput = () => { box.value = box.value.toUpperCase().replace(/[^A-Z]/g, ''); };
+    $('codeForm').onsubmit = async (e) => {
+      e.preventDefault(); const c = box.value; if (!isCode(c)) { $('codeMsg').textContent = 'The code has four letters.'; return; }
+      $('codeGo').disabled = true; useRoom(c); let there = null; try { there = await net.get('host'); } catch { $('codeMsg').textContent = 'No connection. Try again.'; $('codeGo').disabled = false; return; }
+      if (there) { const u = new URL(location.href); u.searchParams.set('c', c); location.replace(u); return; }
+      $('codeMsg').textContent = `There’s no game called ${c}. Check the big screen.`; $('codeGo').disabled = false; box.select();
+    };
+  }
+});
 // The phone's own camera, through a plain photo picker: that works in old Androids and inside Messenger too.
 const picker = (camera) => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.className = 'away'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true'); if (camera) i.setAttribute('capture', 'user'); document.body.appendChild(i); return i; };
 const cam = picker(true), album = picker(false); let camT = 0;
@@ -160,11 +174,16 @@ function join() {
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 keepAwake(); watchConnection(net); noZoom(); stayFresh(() => !!st && ['wheel', 'feud'].includes(cur().type) && st.phase !== 'done');
-const beat = () => { if (myself && myself.name && !document.hidden) net.set(`draw/here/${me}`, { d: '', t: net.now() }); };
+const beat = () => { if (myself && myself.name && !document.hidden) net.set(`here/${me}`, { d: '', t: net.now() }); };
+const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
+if (!net.live) useRoom('DEMO'); else if (isCode(code)) useRoom(code); else lobbyless = 'ask';
 setInterval(beat, 8000); document.addEventListener('visibilitychange', beat);
-net.on('info', (v) => { info = v; built = built.startsWith('name') ? built : ''; render(); });
-net.on('state', (v) => { st = v; follow(); render(); });
-net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; loaded = true; if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
-net.on('points', (v) => { points = v || {}; render(); });
-net.on('meta/teams', (v) => { teams = v || {}; render(); });
-watchFaces(net, render);
+if (lobbyless) render(); else {
+  if (net.live) net.on('host', (v) => { const was = lobbyless; lobbyless = v ? '' : 'over'; if (was !== lobbyless) render(); });
+  net.on('info', (v) => { info = v; built = built.startsWith('name') ? built : ''; render(); });
+  net.on('state', (v) => { st = v; follow(); render(); });
+  net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; loaded = true; if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
+  net.on('points', (v) => { points = v || {}; render(); });
+  net.on('meta/teams', (v) => { teams = v || {}; render(); });
+  watchFaces(net, render);
+}

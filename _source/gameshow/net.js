@@ -2,19 +2,25 @@
 //  - Firebase Realtime Database, when gameshow/config.js is filled in
 //  - a local demo store (localStorage + BroadcastChannel) that syncs tabs in one browser
 import { initializeApp } from 'firebase/app';
-import { getDatabase, ref, onValue, set, update, remove } from 'firebase/database';
+import { getDatabase, ref, onValue, get, set, update, remove } from 'firebase/database';
 
-// The game shows can share a Firebase project with other games. They only touch their own data:
-//  - what the host writes lives in g/show (only the host account may write there)
-//  - what phones write lives in g/ans/show and g/draw/show-*, where the published rules already let phones write
-const at = (p) => { const [a, ...rest] = p.split('/'); return a === 'draw' ? `g/draw/show-${rest.join('/')}` : ['players', 'ans'].includes(a) ? `g/ans/show/${p}` : `g/show/${p}`; };
+// The game shows share a Firebase project with other games. They only touch their own data:
+//  - g/show holds the saved parties. Everybody can read them, only the owner's account can change them (edit.html)
+//  - g/rooms/<CODE> is one group's game: its state, scores, players and photos. Only the device that opened the room writes the host's part
+let code = '';
+export const roomCode = () => code;
+export const useRoom = (c) => { code = c; };
+export const isCode = (c) => /^[A-Z]{4}$/.test(c);
+const at = (p) => (p[0] === '/' ? p.slice(1) : ['decks', 'active', 'hostCheck'].includes(p.split('/')[0]) ? `g/show/${p}` : `g/rooms/${code}/${p}`);
 // ?demo plays on this browser only, so a rehearsal never reaches the real game.
 export const rehearsal = /[?&]demo\b/.test(location.search);
 const cfg = window.FIREBASE_CONFIG || {};
 export const live = !rehearsal && !!(cfg.apiKey && !/PASTE/.test(cfg.apiKey) && cfg.databaseURL && !/PASTE/.test(cfg.databaseURL));
 
+// The big screen signs itself in without asking (room.js). It does that apart from the edit page, so the owner's own sign-in stays put.
+const big = !!document.getElementById('stage');
 function firebaseNet() {
-  const app = initializeApp(cfg);
+  const app = big ? initializeApp(cfg, 'screen') : initializeApp(cfg);
   const db = getDatabase(app);
   let offset = 0;
   onValue(ref(db, '.info/serverTimeOffset'), (s) => { offset = s.val() || 0; });
@@ -32,8 +38,8 @@ function firebaseNet() {
     set: (p, v) => set(r(p), v),
     update: (p, v) => update(r(p), v),
     remove: (p) => remove(r(p)),
-    // A new game night. Saved parties stay, and so do any other games in the project.
-    clear: () => Promise.all(['g/draw/show-pics', 'g/draw/show-here', 'g/ans/show/players', 'g/ans/show/ans', 'g/show/points', 'g/show/meta', 'g/show/state'].map((p) => remove(ref(db, p)))),
+    get: (p) => get(r(p)).then((s) => s.val()),
+    raw: (o) => update(ref(db), o),
     onConn: (cb) => onValue(ref(db, '.info/connected'), (s) => cb(!!s.val())),
     app
   };
@@ -72,11 +78,13 @@ function localNet() {
     slow(p, cb) { return this.on(p, cb); },
     set(p, v) { commit(() => put(p, v)); return Promise.resolve(); },
     update(p, obj) { commit(() => Object.entries(obj).forEach(([k, v]) => put(p ? `${p}/${k}` : k, v))); return Promise.resolve(); },
-    clear() { commit(() => ['draw', 'players', 'ans', 'points', 'meta', 'state'].forEach((p) => put(p, null))); return Promise.resolve(); },
+    get(p) { return Promise.resolve(get(p)); },
     remove(p) { commit(() => put(p, null)); return Promise.resolve(); },
     onConn: (cb) => cb(true),
     app: null
   };
 }
 
-export const net = live ? firebaseNet() : localNet();
+const base = live ? firebaseNet() : localNet();
+// A new game night in the same room: names, photos and scores go, the room and the saved parties stay.
+export const net = Object.assign(base, { clear: () => Promise.all(['pics', 'here', 'players', 'ans', 'points', 'meta', 'state'].map((p) => base.remove(p))) });

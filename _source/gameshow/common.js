@@ -1,5 +1,4 @@
 // Shared by the projector, the phones and the edit page: the run of show, scoring, and how answers are matched.
-import { uid } from './art.js';
 export * from './art.js';
 export const G = window.SHOW;
 /* global GAME_NAMES */
@@ -23,7 +22,8 @@ export function readDeck(d) {
   const x = d || {}, t = list(x.teams);
   return { name: x.name || 'Party', title: x.title || x.name || 'Game Night', teams: [0, 1].map((i) => { const name = String((t[i] || {}).name || '').trim(); return { name: !name || name === OLD_NAMES[i] ? TEAMS0[i] : name }; }), puzzles: list(x.puzzles), questions: list(x.questions) };
 }
-export const starters = () => Object.fromEntries((window.STARTERS || []).map((s, i) => [`start${i + 1}`, { name: s.name, title: s.title, teams: s.teams || [], at: i + 1, puzzles: s.puzzles.map(([hint, text]) => ({ id: uid(), hint, text })), questions: s.questions.map(([q, answers]) => ({ id: uid(), q, answers })) }]));
+// Their ids never change, so a screen can play them straight away, before anybody has saved a party.
+export const starters = () => Object.fromEntries((window.STARTERS || []).map((s, i) => [`start${i + 1}`, { name: s.name, title: s.title, teams: s.teams || [], at: i + 1, puzzles: s.puzzles.map(([hint, text], n) => ({ id: `s${i}p${n}`, hint, text })), questions: s.questions.map(([q, answers], n) => ({ id: `s${i}q${n}`, q, answers })) }]));
 
 // The whole night as a list of steps, from the party that's switched on. Each round is known by its own id, so editing never mixes up scores.
 // With a game, only that game's steps: each game has its own card on the home page, and opens on its own.

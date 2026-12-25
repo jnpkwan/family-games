@@ -1,9 +1,9 @@
-// Selfies. They live at draw/pics/<player> in the database, away from scores and names, so each phone downloads each
-// photo once and score updates never resend them. "New game" (host.html?newgame) deletes everything in the database, photos included.
+// Selfies. They live at pics/<player> in the group's room, away from scores and names, so each phone downloads each
+// photo once and score updates never resend them. "New game" deletes them, and so does opening a game the next day.
 // They're never written to a file or to this repo.
 import { esc } from './common.js';
 
-const PATH = 'draw/pics', MAX = 19500; // the database refuses anything over 20,000 characters
+const PATH = 'pics', MAX = 19500; // the database refuses anything over 20,000 characters
 const urls = {}, seen = {}; // player -> picture on this device, player -> the text it came from
 // Without a photo (no camera, still uploading, or taken off by the host) it's the first letter of the name on a colored circle.
 const TINTS = ['#C8203A', '#2B5C47', '#B25C1C', '#66792B', '#7E1D2E', '#8A5A12'];
