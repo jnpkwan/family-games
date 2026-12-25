@@ -67,16 +67,34 @@ function start() {
   if (!d) pick(active in decks ? active : order()[0][0]); else if (!decks[id]) decks[id] = d;
 }
 hostAuth((u) => { user = u; start(); if (u && net.live) count(); });
-// How many games are open right now, in all three games. Idle ones get deleted by the next game anybody opens; this button does it at once.
-const IDLE = 6 * 3600e3; let idle = {};
+// How many games are open right now, in all three games. Idle ones get deleted by the next game anybody opens; these buttons do it at once.
+// A big screen marks its room every ten minutes, so "in use" looks back a little further than that.
+const IDLE = 6 * 3600e3, RECENT = 15 * 60e3, games = (n) => `${n} ${n === 1 ? 'game' : 'games'}`;
+let found = [], armed = 0;
 async function count() {
-  const look = async (index, rooms) => { try { const at = await net.all(index), L = Object.keys(Object.assign({}, at, index === 'seen' ? await net.all(rooms) : {})); L.forEach((c) => { const t = at[c] || 0; // no mark: from before games were marked, so nobody is in it
-       if (net.now() - t > IDLE) { idle[`${rooms}/${c}`] = null; idle[`${index}/${c}`] = null; } }); return L.length; } catch { return null; } };
-  idle = {}; const shows = await look('g/when', 'g/rooms'), trail = await look('seen', 'rooms'), n = Object.keys(idle).length / 2, all = (shows || 0) + (trail || 0);
-  $('roomsNote').textContent = all ? `${all} open: ${shows || 0} of ${NAMES.wheel} and ${NAMES.feud}, ${trail === null ? 'unknown' : trail} of ${NAMES.trail}. ${n ? `${n} idle for over 6 hours.` : 'None are idle.'}` : 'Nobody is playing right now, and nothing is left over.';
-  $('sweep').disabled = !n; $('rooms').hidden = false;
+  // Each room's last mark. 0: a leftover from before games were marked, so nobody is in it.
+  const look = async (index, rooms) => { try { const at = await net.all(index), codes = Object.keys(Object.assign({}, at, index === 'seen' ? await net.all(rooms) : {})); return codes.map((c) => ({ paths: [`${rooms}/${c}`, `${index}/${c}`], ago: net.now() - (at[c] || 0) })); } catch { return null; } };
+  const [shows, trail] = await Promise.all([look('g/when', 'g/rooms'), look('seen', 'rooms')]), n = (L) => (L ? L.length : 'unknown');
+  found = [...(shows || []), ...(trail || [])]; const idle = found.filter((r) => r.ago > IDLE).length, busy = found.filter((r) => r.ago < RECENT).length;
+  $('roomsNote').textContent = shows && trail && !found.length ? 'Nobody is playing right now, and nothing is left over.'
+    : `${shows && trail ? `${found.length} open: ` : 'Couldn’t count them all. '}${n(shows)} of ${NAMES.wheel} and ${NAMES.feud}, ${n(trail)} of ${NAMES.trail}. ${busy || 'None'} used in the last 15 minutes, ${idle || 'none'} idle.`;
+  $('sweep').disabled = !idle; $('all').disabled = !found.length; $('rooms').hidden = false;
+  return busy;
 }
-$('sweep').onclick = async () => { $('sweep').disabled = true; try { await net.raw(idle); await count(); } catch { $('roomsNote').textContent = 'Not cleared. Check the connection and try again.'; $('sweep').disabled = false; } };
+function calm() { clearTimeout(armed); armed = 0; $('all').textContent = 'Clear all'; $('all').classList.remove('sure'); $('allNote').textContent = ''; }
+async function wipe(L) {
+  $('sweep').disabled = $('all').disabled = true;
+  try { await net.raw(Object.fromEntries(L.flatMap((r) => r.paths.map((p) => [p, null])))); await count(); $('allNote').textContent = `Cleared ${games(L.length)}.`; }
+  catch { await count().catch(() => {}); $('allNote').textContent = 'Not cleared. Check the connection and try again.'; }
+}
+$('sweep').onclick = () => { calm(); wipe(found.filter((r) => r.ago > IDLE)); };
+$('all').onclick = async () => {
+  if (armed) { const L = found; calm(); return wipe(L); }
+  $('all').disabled = true; const busy = await count(); if (!found.length) return; // a fresh count, so the warning is true right now
+  $('all').textContent = `Yes, clear ${games(found.length)}`; $('all').classList.add('sure');
+  $('allNote').textContent = `${busy ? `${busy} of them ${busy === 1 ? 'was' : 'were'} used in the last 15 minutes. If people are still playing, their game ends.` : 'None were used in the last 15 minutes.'} Names, scores and photos go too. Your saved parties stay.`;
+  armed = setTimeout(calm, 15e3);
+};
 // The copy being edited here is never replaced by an update, so typing can't be lost.
 net.on('decks', (v) => { const had = decks; decks = v || {}; if (had && d && id && timer) decks[id] = had[id] || decks[id]; start(); });
 net.on('active', (v) => { active = v || ''; start(); if (d) draw(); });

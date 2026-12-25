@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#F5F5F7">
 <title>Edit the parties</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=48dc7d09c6">
+<link rel="stylesheet" href="theme.css?v=9e3b6be795">
 <style>#gate.wait{background:#F5F5F7}
 /* The edit page: a light, plain working document. Works on a phone too. */
 html{background:#F5F5F7}body{background:#F5F5F7;color:var(--ink);font-size:17px;line-height:1.4}body::before,body::after{display:none}
@@ -19,7 +19,7 @@ input,textarea,select{width:100%;background:#F5F5F7;border-radius:12px;padding:1
 .tabs{display:flex;padding:3px;border-radius:14px;background:#E3E3E8;margin-bottom:20px}.tabs button{flex:1;min-height:40px;padding:6px 8px;background:none!important;border-radius:11px;font-size:15px}.tabs [aria-selected=true]{background:#fff!important;box-shadow:0 1px 4px rgba(0,0,0,.14);font-weight:600}
 .help{color:#6E6E73;margin:0 4px 18px;max-width:60ch}label{display:block;font-size:14px;font-weight:500;color:#6E6E73}label input,label textarea{margin-top:6px;font-weight:400;color:var(--ink)}
 .card{background:#fff;border-radius:22px;padding:18px;margin-bottom:14px;display:grid;gap:14px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#rooms{margin-top:34px}#rooms h2{font-size:22px}#rooms button{justify-self:start}.tools{display:flex;align-items:center;gap:6px}.note{flex:1;font-size:15px;color:#6E6E73}.bad .note{color:#C9251B}.add{width:100%;min-height:54px;border-radius:27px;font-weight:600}
+#rooms{margin-top:34px}#rooms h2{font-size:22px}.clear{display:flex;flex-wrap:wrap;gap:8px}#all.sure{background:#C9251B;color:#fff}#allNote:empty{display:none}.tools{display:flex;align-items:center;gap:6px}.note{flex:1;font-size:15px;color:#6E6E73}.bad .note{color:#C9251B}.add{width:100%;min-height:54px;border-radius:27px;font-weight:600}
 </style>
 </head>
 <body>
@@ -28,12 +28,12 @@ input,textarea,select{width:100%;background:#F5F5F7;border-radius:12px;padding:1
   <div class="bar"><select id="parties" aria-label="Party"></select><button id="use" type="button"></button><button id="copy" type="button">Copy it</button><button id="fresh" type="button">New party</button><button id="del" type="button">Delete</button></div>
   <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="questions">Questions (<span id="nq"></span>)</button><button type="button" role="tab" data-tab="puzzles">Puzzles (<span id="np"></span>)</button><button type="button" role="tab" data-tab="party">Names and teams</button></div>
   <div id="list"></div>
-  <div class="card" id="rooms" hidden><h2>Open games</h2><p class="note" id="roomsNote"></p><button id="sweep" type="button">Clear the idle ones</button></div>
+  <div class="card" id="rooms" hidden><h2>Open games</h2><p class="note" id="roomsNote"></p><p class="note">Idle means nobody has used it for 6 hours. Idle games also clear by themselves the next time someone opens a game.</p><div class="clear"><button id="sweep" type="button">Clear the idle ones</button><button id="all" type="button">Clear all</button></div><p class="note" id="allNote" role="status"></p></div>
 </div>
 <div id="gate" class="wait"><div><h1>Edit the parties</h1><p>Only the owner can change the questions. This page shows every answer.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=48dc7d09c6"></script>
-<script src="decks.js?v=48dc7d09c6"></script>
-<script src="config.js?v=48dc7d09c6"></script>
-<script src="js/edit.js?v=48dc7d09c6"></script>
+<script src="content.js?v=9e3b6be795"></script>
+<script src="decks.js?v=9e3b6be795"></script>
+<script src="config.js?v=9e3b6be795"></script>
+<script src="js/edit.js?v=9e3b6be795"></script>
 </body>
 </html>
