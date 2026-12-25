@@ -41,5 +41,6 @@ button{cursor:pointer;touch-action:manipulation;transition:transform .45s var(--
 .pin{position:absolute;z-index:2;top:-2.6%;left:50%;width:5%;height:8%;margin-left:-2.7%;border-radius:99px;background:linear-gradient(#fff,#DADCE4);box-shadow:0 3px 10px rgba(0,0,0,.45);transform-origin:50% 12%}
 .offline{position:fixed;top:0;left:0;right:0;z-index:40;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;text-align:center;font-weight:600;font-size:17px;color:var(--ink);background:var(--gold)}
 .stale,#gate{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#0B0D1C;color:#fff}.stale{z-index:50}#gate{z-index:30}[data-theme=wheel] #gate,[data-theme=feud] #gate{background:var(--card);--soft:rgba(255,255,255,.88)}
+#gate.wait>div{visibility:hidden;animation:known 0s 8s forwards!important}@keyframes known{to{visibility:visible}}
 .stale p,#gate p{margin-top:12px;font-size:19px;color:var(--soft)}#gate h1{font-size:46px}.stale button,#gate button{margin-top:26px;font-weight:600;font-size:18px;color:var(--ink);background:#fff;border-radius:40px;padding:16px 30px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

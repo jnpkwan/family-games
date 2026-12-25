@@ -39,7 +39,7 @@ function toss() {
 /* ---------- The two teams: the teams take turns, answers flip up, and now and then one is not on the board ---------- */
 const BOARD = ['🎂', '🎤', '🍗', '🪩', '🎈'], SAID = ['🎤', '🎂', '🧦', '🎈', '🍗', '🪩'], board = $('.board'), teams = all('.team');
 board.innerHTML = BOARD.map((a, i) => `<div class="slot"><b>${i + 1}</b><span>${a}<u style="width:${78 - i * 14}%"></u></span></div>`).join('');
-let said = 0, talking = false;
+let said = 0, turns = 0, talking = false;
 teams.forEach((e, t) => { $('b', e).innerHTML = TEAMS[t][0]; });
 async function answer() {
   if (talking) return; talking = true;
@@ -48,7 +48,7 @@ async function answer() {
     await wait(600); [...board.children].forEach(s => s.classList.remove('t1'));
   }
   const a = SAID[said], t = said++ % 2, i = BOARD.indexOf(a);
-  $('b', teams[t]).innerHTML = TEAMS[t][(said - 1 >> 1) % 4]; $('span', teams[t]).textContent = a; teams[t].classList.add('say'); await wait(480);
+  $('b', teams[t]).innerHTML = TEAMS[t][(turns++ >> 1) % 4]; $('span', teams[t]).textContent = a; teams[t].classList.add('say'); await wait(480);
   if (i < 0) { board.classList.add('no'); await wait(460); board.classList.remove('no'); }
   else { board.children[i].classList.toggle('t1', t === 1); board.children[i].classList.add('up'); }
   await wait(620); teams[t].classList.remove('say'); await wait(220); talking = false;
