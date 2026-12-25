@@ -184,6 +184,6 @@ if (lobbyless) render(); else {
   net.on('state', (v) => { st = v; follow(); render(); });
   net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; loaded = true; if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
   net.on('points', (v) => { points = v || {}; render(); });
-  net.on('meta/teams', (v) => { teams = v || {}; render(); });
+  net.on('meta', (v) => { teams = (v || {}).teams || {}; render(); });
   watchFaces(net, render);
 }

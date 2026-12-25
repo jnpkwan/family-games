@@ -1,7 +1,7 @@
 // The edit page: every saved party with its puzzles, questions and teams. Changes save by themselves.
 import { net } from './net.js';
 import { hostAuth } from './auth.js';
-import { G, esc, uid, readDeck, readBoard, starters, puzzleIssue, questionIssue, watchConnection } from './common.js';
+import { G, NAMES, esc, uid, readDeck, readBoard, starters, puzzleIssue, questionIssue, watchConnection } from './common.js';
 
 const $ = (id) => document.getElementById(id), S = window.SHOW;
 let decks = null, active = null, id = '', d = null, tab = 'questions', user = null, timer = 0;
@@ -17,8 +17,8 @@ function pick(k) { if (timer) save(); id = k; d = readDeck(decks[k]); draw(); }
 
 function draw() {
   const good = (L, f) => L.filter((x) => !f(x)).length;
-  $('parties').innerHTML = order().map(([k, x]) => `<option value="${esc(k)}"${k === id ? ' selected' : ''}>${esc(x.name)}${k === active ? ' (first pick)' : ''}</option>`).join('');
-  $('use').textContent = id === active ? 'New games start with this' : 'Start new games with this'; $('use').disabled = id === active; $('del').disabled = order().length < 2 || id === active;
+  $('parties').innerHTML = order().map(([k, x]) => `<option value="${esc(k)}"${k === id ? ' selected' : ''}>${esc(x.name)}${k === active ? ' (default)' : ''}</option>`).join('');
+  $('use').textContent = id === active ? 'This is the default' : 'Make it the default'; $('use').disabled = id === active; $('del').disabled = order().length < 2 || id === active;
   document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   $('nq').textContent = good(d.questions, questionIssue); $('np').textContent = good(d.puzzles, puzzleIssue);
   const tools = (i, n) => `<div class="tools"><span class="note"></span><button type="button" data-up="${i}" ${i ? '' : 'disabled'} aria-label="Move up">↑</button><button type="button" data-down="${i}" ${i < n - 1 ? '' : 'disabled'} aria-label="Move down">↓</button><button type="button" data-cut="${i}">Delete</button></div>`;
@@ -66,12 +66,17 @@ function start() {
   if (!Object.keys(decks).length) { decks = starters(); active = 'start1'; net.set('decks', decks); net.set('active', active); }
   if (!d) pick(active in decks ? active : order()[0][0]); else if (!decks[id]) decks[id] = d;
 }
-hostAuth((u) => { user = u; start(); if (u) tidy(); });
-// Games nobody closed: after two days their names, scores and photos are deleted, whenever the owner opens this page.
-async function tidy() {
-  if (!net.live) return;
-  try { const all = (await net.get('/g/when')) || {}, gone = {}; Object.entries(all).forEach(([c, t]) => { if (net.now() - t > 48 * 3600e3) { gone[`g/rooms/${c}`] = null; gone[`g/when/${c}`] = null; } }); if (Object.keys(gone).length) await net.raw(gone); } catch (e) { console.warn(e); }
+hostAuth((u) => { user = u; start(); if (u && net.live) count(); });
+// How many games are open right now, in all three games. Idle ones get deleted by the next game anybody opens; this button does it at once.
+const IDLE = 6 * 3600e3; let idle = {};
+async function count() {
+  const look = async (index, rooms) => { try { const at = await net.all(index), L = Object.keys(Object.assign({}, at, index === 'seen' ? await net.all(rooms) : {})); L.forEach((c) => { const t = at[c] || 0; // no mark: from before games were marked, so nobody is in it
+       if (net.now() - t > IDLE) { idle[`${rooms}/${c}`] = null; idle[`${index}/${c}`] = null; } }); return L.length; } catch { return null; } };
+  idle = {}; const shows = await look('g/when', 'g/rooms'), trail = await look('seen', 'rooms'), n = Object.keys(idle).length / 2, all = (shows || 0) + (trail || 0);
+  $('roomsNote').textContent = all ? `${all} open: ${shows || 0} of ${NAMES.wheel} and ${NAMES.feud}, ${trail === null ? 'unknown' : trail} of ${NAMES.trail}. ${n ? `${n} idle for over 6 hours.` : 'None are idle.'}` : 'Nobody is playing right now, and nothing is left over.';
+  $('sweep').disabled = !n; $('rooms').hidden = false;
 }
+$('sweep').onclick = async () => { $('sweep').disabled = true; try { await net.raw(idle); await count(); } catch { $('roomsNote').textContent = 'Not cleared. Check the connection and try again.'; $('sweep').disabled = false; } };
 // The copy being edited here is never replaced by an update, so typing can't be lost.
 net.on('decks', (v) => { const had = decks; decks = v || {}; if (had && d && id && timer) decks[id] = had[id] || decks[id]; start(); });
 net.on('active', (v) => { active = v || ''; start(); if (d) draw(); });

@@ -2,7 +2,7 @@
 //  - Firebase Realtime Database, when gameshow/config.js is filled in
 //  - a local demo store (localStorage + BroadcastChannel) that syncs tabs in one browser
 import { initializeApp } from 'firebase/app';
-import { getDatabase, ref, onValue, get, set, update, remove } from 'firebase/database';
+import { getDatabase, ref, onValue, query, orderByValue, endAt, limitToFirst, get, set, update, remove } from 'firebase/database';
 
 // The game shows share a Firebase project with other games. They only touch their own data:
 //  - g/show holds the saved parties. Everybody can read them, only the owner's account can change them (edit.html)
@@ -11,7 +11,7 @@ let code = '';
 export const roomCode = () => code;
 export const useRoom = (c) => { code = c; };
 export const isCode = (c) => /^[A-Z]{4}$/.test(c);
-const at = (p) => (p[0] === '/' ? p.slice(1) : ['decks', 'active', 'hostCheck'].includes(p.split('/')[0]) ? `g/show/${p}` : `g/rooms/${code}/${p}`);
+const at = (p) => (['decks', 'active', 'hostCheck'].includes(p.split('/')[0]) ? `g/show/${p}` : `g/rooms/${code}/${p}`);
 // ?demo plays on this browser only, so a rehearsal never reaches the real game.
 export const rehearsal = /[?&]demo\b/.test(location.search);
 const cfg = window.FIREBASE_CONFIG || {};
@@ -40,9 +40,19 @@ function firebaseNet() {
     remove: (p) => remove(r(p)),
     get: (p) => get(r(p)).then((s) => s.val()),
     raw: (o) => update(ref(db), o),
+    all: (p) => get(ref(db, p)).then((s) => s.val() || {}),
+    // Rooms where nothing has happened since t, twenty at a time.
+    quiet: (t) => get(query(ref(db, 'g/when'), orderByValue(), endAt(t), limitToFirst(20))).then((s) => Object.keys(s.val() || {})),
     onConn: (cb) => onValue(ref(db, '.info/connected'), (s) => cb(!!s.val())),
     app
   };
+}
+
+// The host's part goes up as text, so the database rules can cap its size.
+const PACK = ['state', 'points', 'meta', 'info'];
+function packed(n) {
+  const read = (p, cb) => (PACK.includes(p) ? (v) => { let x = null; try { x = typeof v === 'string' ? JSON.parse(v) : null; } catch { /* not ours */ } cb(x); } : cb);
+  return Object.assign({}, n, { on: (p, cb) => n.on(p, read(p, cb)), set: (p, v) => n.set(p, PACK.includes(p) && v != null ? JSON.stringify(v) : v) });
 }
 
 function localNet() {
@@ -85,6 +95,6 @@ function localNet() {
   };
 }
 
-const base = live ? firebaseNet() : localNet();
+const base = live ? packed(firebaseNet()) : localNet();
 // A new game night in the same room: names, photos and scores go, the room and the saved parties stay.
 export const net = Object.assign(base, { clear: () => Promise.all(['pics', 'here', 'players', 'ans', 'points', 'meta', 'state'].map((p) => base.remove(p))) });

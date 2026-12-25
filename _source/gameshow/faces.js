@@ -1,5 +1,5 @@
 // Selfies. They live at pics/<player> in the group's room, away from scores and names, so each phone downloads each
-// photo once and score updates never resend them. "New game" deletes them, and so does opening a game the next day.
+// photo once and score updates never resend them. "New game" deletes them, and so do two hours without activity (room.js).
 // They're never written to a file or to this repo.
 import { esc } from './common.js';
 

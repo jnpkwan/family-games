@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#090B18">
 <title>Game Night</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=782f94d028">
+<link rel="stylesheet" href="theme.css?v=48dc7d09c6">
 <style>
 /* The phones. One thing to do per screen, in big plain letters. The waiting screens wear the game's card color. */
 body::before{transition:opacity 1s}body[data-type=lobby],body[data-type=intro]{--soft:rgba(255,255,255,.88);--glass:rgba(255,255,255,.18);--glass2:rgba(255,255,255,.24)}body #card{position:fixed;inset:0;z-index:-1;background:var(--card);opacity:0;transition:opacity 1s}body[data-type=lobby] #card,body[data-type=intro] #card{opacity:1}
@@ -42,12 +42,32 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 #say{display:flex;flex-direction:column;gap:12px}
 .myteam{flex:1;display:flex;flex-direction:column;gap:18px;border-radius:34px;padding:26px 20px;text-align:center;background:var(--glass);box-shadow:var(--edge)}.myteam.t0,.myteam:not(.t1){border-bottom-left-radius:8px}.myteam.t1{border-bottom-right-radius:8px}.myteam.t0{background:linear-gradient(170deg,#FFCB70,var(--t0));color:var(--ink)}.myteam.t1{background:linear-gradient(170deg,#74E8C0,var(--t1));color:var(--ink)}.myteam.t0 :is(.hint,.wait p),.myteam.t1 :is(.hint,.wait p){color:rgba(29,29,31,.76)}
 @media(max-height:600px){.wait .em{font-size:72px}main{gap:10px}.go{min-height:52px}}
+/*---------- iPad: the same screens, larger ----------*/
+@media (min-width:700px) and (min-height:600px){
+  #app{max-width:680px}header{font-size:21px;padding-top:calc(18px + env(safe-area-inset-top))}main{gap:24px;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+  h1{font-size:60px}h1.q{font-size:46px}.hint,.now,.won{font-size:23px}.wait .em{font-size:150px}.wait p{font-size:25px}.wait .em .crew{width:420px}
+  .go{min-height:72px;border-radius:36px;font-size:24px}.ghost{font-size:20px;padding:15px 28px;border-radius:30px}input,.solve input{font-size:23px;padding:22px 24px;border-radius:24px}.solve button{min-height:68px;border-radius:34px;font-size:22px}.shot{width:300px}
+  .mask{--m:42px;gap:12px 24px}.mask span{gap:5px}.flick{width:min(100%,46vh,480px)}.keys{gap:12px}.keys button{height:min(76px,calc((100vh - 440px)/5.6));font-size:30px;border-radius:20px}.myteam{padding:40px 32px;border-radius:44px}
+}
+@media (min-width:1000px) and (min-height:600px) and (max-height:860px){.flick.flick{width:min(100%,38vh)}.keys{grid-template-columns:repeat(9,1fr);width:calc(100% + 80px);margin:auto -40px}.keys button{height:64px}main{gap:18px}}
+@media (min-width:700px) and (min-height:600px){.join p:not(.hint){font-size:23px}}
+/*---------- iPhone, sideways: the clue on the left, the thing to do on the right ----------*/
+@media (max-height:500px) and (min-aspect-ratio:1/1){
+  #app{max-width:none;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}header{padding:calc(4px + env(safe-area-inset-top)) 6px 0;font-size:15px}header button{padding:5px 0}main{padding:4px 6px calc(10px + env(safe-area-inset-bottom)*.6);gap:8px;justify-content:center}
+  h1{font-size:32px}h1.q{font-size:27px}.wait{gap:6px}.wait .em{font-size:64px}.wait .em .crew{width:190px}.wait p{font-size:17px;max-width:30em}.go{min-height:48px;padding:8px 20px;font-size:18px}.ghost{padding:9px 18px;font-size:16px}input{padding:12px 18px;font-size:18px}.hint{font-size:16px}.myteam{padding:12px 20px;gap:8px;border-radius:26px;justify-content:center}.myteam .wait{flex:none}
+  .join{display:grid;grid-template-columns:minmax(0,440px);justify-content:center;gap:10px}.join:has(.shot){grid-template-columns:auto minmax(0,300px);align-items:center;column-gap:36px}.join:has(.shot) .shot{grid-row:1/9;width:min(200px,58vh)}.join p.hint{margin:0}.join h1{font-size:30px}.join .ghost{margin:0}
+  main:has(>.mask){display:grid;grid-template:auto 1fr auto/minmax(0,1fr) minmax(0,1.1fr);column-gap:24px;row-gap:8px;align-items:center}main:has(>.mask)>.hint{grid-area:1/1;align-self:end}main:has(>.mask)>.mask{grid-area:2/1;align-self:start;--m:clamp(19px,3.3vw,28px)}
+  main>.flick{grid-area:1/2/3/3;width:min(100%,calc(100vh - 118px))}main>.flick+.go{grid-area:3/2}main>.mask~.wait{grid-area:1/2/4/3}
+  main>.won{grid-area:3/1;font-size:16px;align-self:end}main>.keys{grid-area:1/2/3/3;grid-template-columns:repeat(7,1fr);gap:6px}.keys button{height:auto;min-height:0;aspect-ratio:auto;height:calc((100vh - 150px)/4);max-height:52px;font-size:20px;border-radius:12px}main>.keys+.go{grid-area:3/2}
+  main>.mask~.now{grid-area:1/2;margin:0;font-size:18px}main>.solve{grid-area:2/2/4/3;align-self:center}.solve button{min-height:46px;font-size:17px}
+}
+@supports(height:1dvh){.flick{width:min(100%,46dvh,340px)}@media (min-width:700px) and (min-height:600px){.flick{width:min(100%,46dvh,480px)}}@media (max-height:500px) and (min-aspect-ratio:1/1){main>.flick{width:min(100%,calc(100dvh - 118px))}.keys button{height:calc((100dvh - 150px)/4)}}}
 </style>
 </head>
 <body data-theme="home">
 <div id="card"></div><div id="app"></div>
-<script src="content.js?v=782f94d028"></script>
-<script src="config.js?v=782f94d028"></script>
-<script src="js/phone.js?v=782f94d028"></script>
+<script src="content.js?v=48dc7d09c6"></script>
+<script src="config.js?v=48dc7d09c6"></script>
+<script src="js/phone.js?v=48dc7d09c6"></script>
 </body>
 </html>

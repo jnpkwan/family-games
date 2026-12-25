@@ -4,7 +4,7 @@ import { net, rehearsal, roomCode } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeArena, makeFx, countUp, slam, calm } from './motion.js';
 import { sfx } from './sound.js';
-import { openRoom } from './room.js';
+import { openRoom, stayOpen, closeRoom } from './room.js';
 import { G, NAMES, WEDGES, VOWELS, FINALE, crew, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, wheelSVG, SETTLE, POP, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, dropFace, initial } from './faces.js';
 
@@ -42,8 +42,8 @@ const boom = (sel, n = 40, power = 1.5) => { const e = document.querySelector(se
 
 /* ---------- state ---------- */
 function put(patch, fresh) { st = Object.assign(fresh ? {} : Object.assign({}, st), patch, { ref: TAB, v: VERSION }); Object.keys(st).forEach((k) => st[k] === undefined && delete st[k]); schedule(); return net.set('state', st); }
-const setMeta = (k, v) => { meta = Object.assign({}, meta, { [k]: v }); net.set(`meta/${k}`, v); };
-const setPts = (k, v) => { points = Object.assign({}, points, { [k]: v }); net.set(`points/${k}`, v); };
+const setMeta = (k, v) => { meta = Object.assign({}, meta, { [k]: v }); net.set('meta', meta); };
+const setPts = (k, v) => { points = Object.assign({}, points, { [k]: v }); net.set('points', points); };
 const played = (k) => !!(meta.done || {})[k];
 const finished = (k) => { setMeta('done', Object.assign({}, meta.done, { [k]: 1 })); };
 const newRun = () => 'r' + Date.now().toString(36);
@@ -271,7 +271,7 @@ function render() {
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
   $('skip').hidden = !((s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'play'].includes(st.phase)));
   $('counts').hidden = !(s.type === 'feud' && undo && undo.a.text && st.phase !== 'done');
-  ['reset', 'edit', 'set'].forEach((id) => { $(id).hidden = s.type !== 'lobby'; }); $('back').hidden = s.type === 'lobby';
+  ['reset', 'edit', 'set'].forEach((id) => { $(id).hidden = s.type !== 'lobby'; }); $('back').hidden = s.type === 'lobby'; $('close').hidden = !['lobby', 'board', 'final'].includes(s.type);
   $('scores').hidden = midRound(st) || ['board', 'final'].includes(s.type);
   $('more').hidden = !['spin', 'letter', 'face', 'play', 'steal'].includes(st.phase);
   label();
@@ -455,6 +455,12 @@ $('bots').hidden = net.live;
 $('bots').onclick = () => { const up = {}; BOTS.forEach((name, i) => { up[`bot-${i}`] = { name, team: 'solo', av: initial(name), at: net.now() + i, v: VERSION }; }); net.update('players', up); bots = true; $('bots').textContent = 'Pretend players: on'; $('bots').blur(); };
 
 /* ---------- controls ---------- */
+// On iPad and iPhone the less-used controls sit behind •••. Picking one closes it, except the ones you press twice or slide.
+const menu = (on) => { document.body.classList.toggle('menu', on); $('menu').setAttribute('aria-expanded', String(on)); };
+$('menu').onclick = () => menu(!document.body.classList.contains('menu'));
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#extra,#menu')) menu(false); });
+$('extra').addEventListener('click', (e) => { const b = e.target.closest('button,a'); if (b && !['snd', 'reset', 'close'].includes(b.id)) menu(false); });
+$('extra').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') menu(false); });
 const press = (id, f) => { $(id).onclick = () => { if (st && st.ref !== TAB) put({}); f(); $(id).blur(); }; };
 press('next', next); press('back', back); press('games', goHome); press('scores', () => open('now')); press('skip', skip); press('more', () => put({ limit: st.limit + 30000 }));
 press('counts', () => {
@@ -489,6 +495,12 @@ document.addEventListener('keydown', (e) => {
 const blank = () => ({ key: 'lobby', game: GAME, run: newRun(), phase: 'show', t0: net.now(), at: net.now(), limit: 0 });
 let wipe = false;
 $('reset').onclick = async () => { const b = $('reset'); b.blur(); if (!wipe) { wipe = true; b.textContent = 'Click again to wipe names and scores'; setTimeout(() => { wipe = false; b.textContent = 'New game'; }, 3000); return; } wipe = false; b.textContent = 'New game'; bots = false; $('bots').textContent = 'Add pretend players'; await net.clear(); meta = {}; points = {}; ans = {}; st = null; put(blank(), true); };
+// Closing the game for good deletes the whole room at once: names, scores and photos. Also two clicks.
+let shut = false;
+$('close').onclick = async () => {
+  const b = $('close'); b.blur(); if (!shut) { shut = true; b.classList.add('ask'); b.textContent = 'Delete names, scores and photos?'; setTimeout(() => { shut = false; b.classList.remove('ask'); b.textContent = 'Close the game'; }, 4000); return; }
+  b.textContent = 'Closing…'; try { await closeRoom(); location.href = HOME; } catch { b.textContent = 'Not closed. Check the internet'; }
+};
 $('edit').href = `edit.html${rehearsal ? '?demo' : ''}`;
 $('mode').textContent = net.live ? '' : 'Rehearsal';
 
@@ -515,4 +527,4 @@ function listen() {
 // Nobody signs in to play. Until the room is open there's only the game's background; if that takes too long, say so.
 const slow = (t) => { $('gateMsg').textContent = t; $('gate').classList.remove('wait'); }, tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500);
 $('retry').onclick = () => location.reload();
-openRoom().then(() => { user = true; clearTimeout(tooLong); $('gate').hidden = true; listen(); got('auth'); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); });
+openRoom().then(() => { user = true; clearTimeout(tooLong); $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); });
