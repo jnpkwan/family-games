@@ -5,6 +5,8 @@ Games for one screen, or a big screen and everybody's phone.
 - **Last Seen In…** (`last-seen-in/`): a travel mystery. Source and notes: `_source/last-seen-in/`. Build: `node _source/build-last-seen-in.mjs`.
 - **Lucky Twelve** and **Sabi-Sabi** (`gameshow/`): two party games for a big screen and everybody's phone. Notes below.
 
+The home page (`index.html`) is the only place to choose a game: one card each. Source: `_source/home/`. It borrows the birds and the wheel from the games. Build: `node _source/build-home.mjs`.
+
 ## The shared database
 
 One Firebase project links phones to games. Without it, Last Seen In… still plays on one device.
