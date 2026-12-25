@@ -118,9 +118,9 @@ dialog.help{width:min(720px,calc(100vw - 24px))}
 #note.on{transform:translate(-50%,0);opacity:1;visibility:visible}
 .offline::after{content:'Phones are reconnecting…';position:fixed;right:16px;bottom:16px;background:rgba(28,28,30,.92);color:#fff;padding:10px 20px;border-radius:999px}
 
-@media(max-width:999px){.bar{flex-wrap:wrap}}
-@media(max-width:640px){.stage .scene,.pic .scene{width:170%;left:-35%;right:auto}.bar{gap:0 8px;padding:6px 8px 12px 18px;border-radius:24px}.brand{flex:1;font-size:17px}.tools button{padding:8px 9px;font-size:15px}.clock{order:3;flex-basis:100%;padding-right:10px}.stage{margin-top:-104px;height:max(70vh,590px)}.sign{top:104px}.traits b{width:100%}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cards .mug{padding:8px 8px 0}.cards button{padding:10px 6px;font-size:16px;margin:0 8px 8px}.cards p{padding:0 10px 10px}.cards h3{padding:10px 10px 4px;font-size:19px}.desk{border-radius:28px 28px 0 0;margin-top:-26px;position:relative;z-index:2;--glass:var(--paper);box-shadow:none}.gang{gap:8px}}
-@media(min-width:1000px){
+@media(max-width:999px) and (min-height:521px),(max-width:639px){.bar{flex-wrap:wrap}}
+@media(max-width:639px){.stage .scene,.pic .scene{width:170%;left:-35%;right:auto}.bar{gap:0 8px;padding:6px 8px 12px 18px;border-radius:24px}.brand{flex:1;font-size:17px}.tools button{padding:8px 9px;font-size:15px}.clock{order:3;flex-basis:100%;padding-right:10px}.stage{margin-top:-104px;height:max(70vh,590px)}.sign{top:104px}.traits b{width:100%}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cards .mug{padding:8px 8px 0}.cards button{padding:10px 6px;font-size:16px;margin:0 8px 8px}.cards p{padding:0 10px 10px}.cards h3{padding:10px 10px 4px;font-size:19px}.desk{border-radius:28px 28px 0 0;margin-top:-26px;position:relative;z-index:2;--glass:var(--paper);box-shadow:none}.gang{gap:8px}}
+@media(min-width:1000px),(min-width:640px) and (max-height:520px){
   .title{grid-template-columns:1.5fr 1fr}.brief{grid-template-columns:1.4fr 1fr}.end{grid-template-columns:1fr 1.2fr}
   body[data-view=city] #app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
   .city{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(380px,1fr);min-height:0}
@@ -134,7 +134,7 @@ dialog.help{width:min(720px,calc(100vw - 24px))}
   .lineup .cards article{display:grid;grid-template-columns:36% 1fr;grid-template-rows:auto 1fr auto}
   .lineup .cards .mug{grid-row:1/4;padding:6px 4px 0}.lineup .cards .bird{width:100%;margin-bottom:-4px}
   .lineup .cards h3{font-size:18px;padding:12px 10px 3px}.lineup .cards p{padding:0 10px 8px;font-size:14px;line-height:1.3}
-  .lineup .cards button{margin:0 10px 10px;padding:6px;min-height:44px;font-size:15px}.lineup .chip{padding:6px 13px;min-height:40px}
+  .lineup .cards button{margin:0 10px 10px;padding:6px;min-height:44px;font-size:15px}.lineup .chip{padding:6px 13px}
   .remote .cards button{display:none}.lineup .remote .cards p{font-size:16px;padding-bottom:12px}
   .end .sheet{gap:12px}.way{gap:6px}
 }
@@ -234,10 +234,10 @@ dialog.help{width:min(720px,calc(100vw - 24px))}
 .roles{display:grid;gap:14px}.role{display:grid;gap:8px}.role p{color:var(--soft);font-size:16px}.role p b{display:inline;color:var(--ink);font-size:19px;margin-right:8px}.role>div{display:flex;flex-wrap:wrap;gap:7px}
 .role .chip:not([aria-pressed=true]){background:var(--fill)}
 details.card summary::-webkit-details-marker{display:none}details.card summary::after{content:'';width:9px;height:9px;border:solid var(--soft);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin-left:auto;margin-right:6px}details.card summary{list-style:none;font-weight:700;font-size:21px;letter-spacing:-.018em;cursor:pointer;min-height:44px;display:flex;align-items:center}
-@media(min-width:1000px){.roles{grid-template-columns:1fr 1fr}.role:first-child{grid-column:1/-1}.sign{z-index:1;pointer-events:none}.live{bottom:0;padding:0 26px}}
+@media(min-width:1000px),(min-width:640px) and (max-height:520px){.roles{grid-template-columns:1fr 1fr}.role:first-child{grid-column:1/-1}.sign{z-index:1;pointer-events:none}.live{bottom:0;padding:0 26px}}
 @media(min-width:1700px){.who .tag{font-size:21px}.cloth{height:80px;background-size:auto 80px}.gate u{font-size:20px}}
-@media(max-width:999px){.stage{height:auto;min-height:max(76vh,640px);display:flex}.live{position:relative;inset:auto;flex:1;min-width:0;padding-top:250px}.cloth{height:40px;margin:-24px -24px 0;background-size:auto 40px}}
-@media(max-width:640px){.live{padding:246px 8px 40px}.legs b{display:none}.legs{gap:7px;padding-left:4px}.legs i{width:11px;height:11px}.brand{display:none}.legs{flex:1}.who .tag{font-size:14px;padding:7px 9px 8px;border-radius:14px}.who .tag b{font-size:16px}.who .tag em{display:block;margin:0}.who .body{width:104%}.live blockquote{padding:14px 18px}.live .says::after{margin-left:-14px}.cloth{border-radius:28px 28px 0 0}#splash .visa{right:-6px;bottom:-96px;width:138px}.visas .visa{width:150px}#splash.warn>div{margin-top:120px;padding:16px 22px}}
+@media(max-width:999px) and (min-height:521px),(max-width:639px){.stage{height:auto;min-height:max(76vh,640px);display:flex}.live{position:relative;inset:auto;flex:1;min-width:0;padding-top:250px}.cloth{height:40px;margin:-24px -24px 0;background-size:auto 40px}}
+@media(max-width:639px){.live{padding:246px 8px 40px}.legs b{display:none}.legs{gap:7px;padding-left:4px}.legs i{width:11px;height:11px}.brand{display:none}.legs{flex:1}.who .tag{font-size:14px;padding:7px 9px 8px;border-radius:14px}.who .tag b{font-size:16px}.who .tag em{display:block;margin:0}.who .body{width:104%}.live blockquote{padding:14px 18px}.live .says::after{margin-left:-14px}.cloth{border-radius:28px 28px 0 0}#splash .visa{right:-6px;bottom:-118px;width:138px}.visas .visa{width:150px}#splash.warn>div{margin-top:120px;padding:16px 22px}}
 @media(prefers-reduced-motion:no-preference){
   .fresh .says{animation:pop .45s var(--spring) backwards}.fresh .says span{animation:word .28s calc(var(--w)*var(--pace)) var(--spring) backwards}.in .live .quiet{animation:pop .5s .8s var(--spring) backwards}
   .in .who{animation:strut .9s calc(.25s + var(--i)*.16s) var(--spring) backwards}
@@ -293,7 +293,71 @@ mark{background:var(--tint);color:#fff;border-radius:8px;padding:2px 8px;font-we
 #splash.strike{background:#C4161C}#splash.strike b{font-size:clamp(48px,9vw,150px);max-width:11ch}#splash.w0>div{background:#1E7B34}
 @media(min-width:1700px){.fuse b{font-size:52px}dialog.event{width:1200px}}
 @media(prefers-reduced-motion:no-preference){.fuse.hot b{animation:beat .5s infinite}#splash.strike{animation:iris 1.5s linear both}#splash.strike b{animation:slam .4s var(--spring) backwards,shake .4s .4s linear 2}.oops #sheet{animation:shake .4s linear}.hatbox{animation:shake .5s linear infinite}.eyes{animation:beat 1s infinite}}
-@media(max-width:640px){.hatbox{width:130px;height:104px;border-radius:10px 10px 16px 16px;background:linear-gradient(#C5546F 0 20px,#E98BA0 20px);padding-top:18px}.hatbox i{font-size:54px}.ev-bomb{gap:10px}.ev-bomb .wires{grid-template-columns:1fr 1fr 1fr;gap:8px}.ev-bomb .wires button{padding:8px 4px;font-size:18px;min-height:52px}.ev-bomb .rules{padding:10px 14px;gap:4px}.ev-bomb .rules ul{gap:2px 10px}.ev-bomb .rules i{font-size:26px}.ev-bomb .fuse{height:34px}}
+@media(max-width:639px){.hatbox{width:130px;height:104px;border-radius:10px 10px 16px 16px;background:linear-gradient(#C5546F 0 20px,#E98BA0 20px);padding-top:18px}.hatbox i{font-size:54px}.ev-bomb{gap:10px}.ev-bomb .wires{grid-template-columns:1fr 1fr 1fr;gap:8px}.ev-bomb .wires button{padding:8px 4px;font-size:18px;min-height:52px}.ev-bomb .rules{padding:10px 14px;gap:4px}.ev-bomb .rules ul{gap:2px 10px}.ev-bomb .rules i{font-size:26px}.ev-bomb .fuse{height:34px}}
 
 /* On a phone the planet sits between the words and the choices. */
-@media(max-width:999px){.title{--k:min(.2vw,.17vh);grid-template-rows:auto auto;align-content:space-between}.hero{grid-area:1/1;padding-bottom:calc(var(--k)*300)}.setup{position:relative;grid-area:2/1}.world{position:relative;left:50%;top:0;grid-area:1/1;align-self:end;margin-top:0}.spin{top:calc(var(--k)*-120)}}
+@media(max-width:999px) and (min-height:521px),(max-width:639px){.title{--k:min(.2vw,.09vh);grid-template-rows:auto auto;align-content:space-between}.hero{grid-area:1/1;padding-bottom:calc(var(--k)*300)}.setup{position:relative;grid-area:2/1}.world{position:relative;left:50%;top:0;grid-area:1/1;align-self:end;margin-top:0}.spin{top:calc(var(--k)*-120)}}
+
+/* ---------- iPhone and iPad ---------- */
+@media(hover:none){button:hover:not(.go,.mash,.chip,.who,.gate,.spot,.way-card,.wires button,.pile button,.post button){background:var(--fill)}button.quiet:hover{background:none}}
+/* Chips scroll sideways, and the birds that still fit come first. */
+@media(max-width:999px){
+  .lineup .traits{gap:8px}.lineup .traits>div{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 calc(-1*var(--pad));padding:0 var(--pad);scroll-padding:0 var(--pad)}.lineup .traits>div::-webkit-scrollbar{display:none}
+  .lineup .traits b{width:auto;min-width:4.6em;font-size:16px}.lineup .chip{flex:none;white-space:nowrap;padding:8px 14px;min-height:44px}
+  .lineup #sheet{--pad:clamp(20px,2.4vw,36px)}.lineup #sheet>div{gap:14px}
+  dialog.lineup .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
+  .lineup .cards .out{order:1}
+  .lineup .cards article{display:grid;grid-template-columns:84px minmax(0,1fr) auto;grid-template-rows:auto 1fr;align-items:center}
+  .lineup .cards .mug{grid-row:1/3;align-self:stretch;padding:6px 5px 0}.lineup .cards .bird{width:100%;margin-bottom:-4px}
+  .lineup .cards h3{padding:8px 4px 2px 12px;font-size:18px}.lineup .cards p{grid-column:2/4;padding:0 10px 10px 12px;font-size:14px;line-height:1.3;align-self:start}
+  .lineup .cards button{grid-column:3;grid-row:1;margin:8px 8px 2px 0;padding:6px 13px;min-height:44px;font-size:15px}
+}
+/* Upright: the two things you do next stay under your thumb. */
+@media(max-width:999px) and (min-height:521px),(max-width:639px){
+  .in .desk{animation:none}.desk{-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--paper);padding-bottom:104px}
+  .desk>.row{position:fixed;z-index:4;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:560px;margin:auto;flex-wrap:nowrap;gap:8px;padding:8px;border-radius:999px;background:var(--glass);-webkit-backdrop-filter:blur(28px) saturate(1.7);backdrop-filter:blur(28px) saturate(1.7);box-shadow:var(--shadow)}
+  .desk>.row button{flex:1 1 0;min-width:0;padding:10px 12px;line-height:1.1}.desk>.row button:not(.go){background:rgba(255,255,255,.85)}
+  #splash .visa{right:-46px;bottom:-104px}
+  .stage{height:auto;min-height:calc(100dvh - 74px)}
+  .brief .pic{min-height:52vh}
+}
+@media(max-width:639px){
+  #splash .visa{right:-6px;bottom:-118px}.lineup #sheet h2{font-size:27px}.lineup .recap{gap:5px;font-size:16px}
+  .title{--k:min(.17vw,.088vh)}.hero{gap:10px;padding-top:calc(16px + env(safe-area-inset-top,0px))}.hero h1{font-size:clamp(58px,18vw,84px)}.lede{display:none}
+  .setup{padding:22px 18px 14px;gap:12px}.setup h2{font-size:25px;letter-spacing:-.035em}.way-card{padding:15px 18px;border-radius:20px;gap:3px}.way-card b{font-size:1.15em}.way-card span{font-size:16px}fieldset .opt{padding:11px 16px}.extras{margin-top:-4px}
+  .stage{margin-top:-104px}.live{padding-top:232px;padding-bottom:36px}.sign{padding-top:3px;gap:6px}.sign .flapbox{--max:62px}
+  .sheet{padding:26px 22px 30px;gap:14px;font-size:18px}
+  .board .gates{gap:7px}.board .gate{padding:10px 14px;border-radius:16px}.gate i{width:32px;height:32px}.gate b{font-size:19px}.gate span{font-size:16px}
+  .end>.mug{min-height:0;height:34vh}.end>.mug .bird{width:min(60%,32vh)}.stamp{left:18px;top:18px}
+}
+/* A small upright phone, such as an iPhone SE. */
+@media(max-width:639px) and (max-height:600px){.live{padding-top:196px;padding-bottom:30px;gap:10px}.sign .flapbox{--max:48px}.sign{gap:4px}.live blockquote{font-size:17px;padding:11px 16px}.who .body{width:min(88%,22vh)}.says .chat,body:has(.says) .sign p{display:none}}
+/* Emergencies are timed, so everything has to be on the screen at once. */
+@media(max-width:999px),(max-height:520px){
+  dialog.event #sheet{padding:18px 20px}#sheet>.ev{gap:12px}.ev h2{font-size:clamp(26px,min(6.4vw,9vh),44px)}.ev>p{font-size:17px}.ev .fuse{height:34px}.next,.cuts{font-size:22px!important}
+  button.mash{width:min(62vw,36vh);margin-bottom:20px}.ev-fake .post{gap:9px}.post button{font-size:18px;padding:12px 14px;min-height:0}.post small{font-size:15px;margin-top:2px}
+  .pile{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.pile button{min-height:min(12vh,92px);font-size:32px}
+}
+/* A phone on its side: the same two columns as the big screen, drawn smaller. */
+@media(min-width:640px) and (max-height:520px){
+  body{font-size:16px}h3{font-size:18px}button{font-size:16px;padding:10px 18px;min-height:44px}button.quiet{font-size:15px}
+  .title{--k:min(.09vw,.17vh);padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);grid-template-columns:1fr 1.15fr}.hero{padding:14px 10px 14px 22px;gap:8px}.hero h1{font-size:min(9vw,19vh)}.where{--w:21px}.lede{display:none}.games{padding:12px 16px;font-size:16px}
+  .setup{margin:10px;padding:14px 20px;border-radius:26px;gap:9px}.setup h2{font-size:24px;letter-spacing:-.03em}.way-card{padding:10px 16px;border-radius:17px;gap:1px}.way-card b{font-size:18px}.way-card span{font-size:15px}.extras{margin-top:-4px}fieldset .opt{padding:8px 15px}.opt b{font-size:17px}.opt>span{font-size:15px}.qr{width:130px}
+  .brief{grid-template-columns:1.1fr 1fr}.pic{min-height:100dvh}.pic .flapbox{padding:18px 22px;padding-left:max(22px,env(safe-area-inset-left,0px));--max:58px}.sheet{padding:18px 22px;padding-right:max(22px,env(safe-area-inset-right,0px));gap:11px;font-size:16px}.brief h2,.end h2{font-size:28px}
+  .bar{margin:8px max(8px,env(safe-area-inset-right,0px)) 0 max(8px,env(safe-area-inset-left,0px));min-height:46px;padding:1px 6px 1px 18px;gap:14px;flex-wrap:nowrap}.clock b{font-size:17px}.legs b{display:none}
+  .city{grid-template-columns:minmax(0,1.5fr) minmax(270px,1fr)}.stage{margin-top:-55px}.sign{top:55px;padding:10px 22px;padding-left:max(22px,env(safe-area-inset-left,0px));gap:5px}.sign .flapbox{--max:44px}.sign p{padding:3px 12px;font-size:15px}
+  .live{padding:0 12px;padding-left:max(12px,env(safe-area-inset-left,0px));gap:10px}.live blockquote{font-size:17px;padding:10px 16px;border-radius:20px;gap:3px}.live .quiet{padding:8px 18px}.who .body{width:min(80%,30vh);margin-bottom:-10px}.who .tag{font-size:14px;padding:5px 10px 6px;border-radius:13px;margin-bottom:8px;line-height:1.15}.who .tag b{font-size:16px}
+  .desk{margin:8px max(8px,env(safe-area-inset-right,0px)) 8px 0;padding:14px 16px;gap:11px;border-radius:22px}.desk h2{font-size:22px}.cloth{height:22px;margin:-14px -16px 0;background-size:auto 32px}.desk>.row{gap:7px}.desk>.row button{flex:1 1 auto;padding:10px 14px}.notes{gap:5px}.notes h3:not(:first-child){margin-top:5px}
+  dialog{width:min(1240px,calc(100vw - 16px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));max-height:calc(100dvh - 12px);border-radius:24px}#sheet{max-height:calc(100dvh - 12px);padding:14px 18px}.x{right:10px;top:8px;padding:8px 16px}#sheet h2{font-size:24px}#sheet>div{gap:10px}
+  .board{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)!important}.board h2{grid-column:1/-1}.board .gates{grid-template-columns:minmax(0,1fr);gap:6px;align-content:start;grid-row:2/5;grid-column:2}.board .gate{grid-template-columns:auto 1fr auto;padding:7px 12px;border-radius:14px;gap:0 10px;min-height:52px}.board .gate em{grid-column:3;grid-row:1/3;font-size:15px}.board .gate i{width:30px;height:30px;align-self:center;font-size:16px}.board .gate b{font-size:17px}.board .gate span{font-size:15px}.board .map{border-radius:16px;max-height:none}.board .recap{columns:1;font-size:15px}.gate u{font-size:14px;margin-top:4px;padding:3px 10px}
+  .lineup #sheet>div>p{display:none}.lineup .traits{grid-template-columns:1fr 1fr;gap:6px 14px}.lineup .traits>div{margin:0;padding:0}.lineup .cards .mug{padding-top:4px}
+  .caption{bottom:4vh;padding:10px 22px 12px}.caption .flapbox{--max:38px}.caption p{font-size:17px}
+  .end{grid-template-columns:.8fr 1.2fr}.end>.mug{height:100dvh;min-height:0;position:sticky;top:0}.end>.mug .bird{width:min(80%,72vh)}.stamp{left:max(18px,env(safe-area-inset-left,0px));top:16px;font-size:18px}.way span{font-size:14px}.way b{font-size:16px}
+  .says .chat,body:has(.says) .sign p{display:none}#splash.arrive>div{padding:20px 60px 22px 34px;border-radius:30px}#splash.arrive b{font-size:64px}#splash .visa{width:112px;padding:8px;right:-74px;bottom:-34px}#splash .visa i{font-size:24px}#splash .visa b{font-size:13px}.visa small{font-size:13px}#splash.warn>div{margin-top:64px;padding:12px 28px 14px}
+  :is(#sheet,.phone) .ev:has(.mash,.post,.pile,.wires,.rules){grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:22px!important;align-content:start}:is(#sheet,.phone) .ev:has(.mash,.post,.pile,.wires,.rules)>*{grid-column:1}
+  #sheet .ev>:is(.mash,.post,.pile),.phone .ev>:is(.mash,.post,.pile){grid-column:2!important;grid-row:1/8;align-self:center}.ev-fake .post{grid-template-columns:minmax(0,1fr)}.ev-fake .post button{font-size:16px;padding:7px 12px;border-width:5px}
+  button.mash{width:min(38vw,66vh);font-size:52px}.pile button{min-height:min(21vh,84px)}
+  .ev-bomb .wires{grid-column:2!important;grid-row:1/4;align-self:start;grid-template-columns:repeat(3,1fr);gap:7px}.ev-bomb .wires button{min-height:46px;padding:4px;font-size:16px}.ev-bomb .rules{grid-column:2!important;grid-row:4/9;padding:9px 14px;gap:3px}.ev-bomb .rules ul{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px}.ev-bomb .rules li{font-size:16px;gap:6px}.ev-bomb .rules i{font-size:22px}.hatbox{width:104px;height:80px;border-radius:9px 9px 14px 14px;background:linear-gradient(#C5546F 0 16px,#E98BA0 16px);padding-top:14px}.hatbox i{font-size:42px}
+}
+/* While somebody talks, their words get the room: the name tags drop their second line. */
+@media(max-width:999px),(max-height:520px){.live:has(.says) .tag{font-size:0}.live:has(.says) .tag b{font-size:16px}.live:has(.says) .tag em{display:none}}

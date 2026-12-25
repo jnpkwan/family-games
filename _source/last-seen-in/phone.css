@@ -20,7 +20,7 @@
 .phone .traits>div{gap:7px}.phone .traits b{width:100%}.phone .chip:not([aria-pressed=true]){background:var(--fill)}
 .phone ul{list-style:none;padding:0;display:grid;gap:10px}
 .phone .clues li{padding-left:16px;position:relative}.phone .clues li::before{content:'';position:absolute;left:0;top:.3em;bottom:.3em;width:4px;border-radius:2px;background:var(--tint);opacity:.55}
-@media(min-width:1000px){.phone .traits{grid-template-columns:1fr}}
+@media(min-width:1000px),(min-width:640px) and (max-height:520px){.phone .traits{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:no-preference){.phone .in>*{animation:rise .6s var(--ease) backwards}.phone .in>:nth-child(2){animation-delay:.06s}.phone .in>:nth-child(3){animation-delay:.12s}.phone .in>:nth-child(n+4){animation-delay:.18s}.phone .confirm{animation:pop .4s var(--spring)}}
 
 .phone[style*="--tint"] .top{background:var(--tint)}.phone[style*="--tint"] .top :is(p,b){color:#fff}.phone[style*="--tint"] .track{background:rgba(255,255,255,.35)}.phone[style*="--tint"] .track span{background:#fff}
@@ -39,3 +39,20 @@
 .phone .door h2{font-size:clamp(40px,11.5vw,60px);letter-spacing:-.045em;line-height:1;margin-bottom:10px}
 .phone .door .go{background:#fff;color:#1D1D1F;font-size:19px;min-height:56px}
 .phone .door .world{position:absolute;left:50%;top:calc(100% - var(--k)*150)}.phone .door .spin{top:0}
+
+/* A phone on its side, or a tablet: the cards sit side by side. */
+@media(min-width:640px){
+  .phone main:not(.door){max-width:980px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+  .phone main:not(.door)>:only-child,.phone main:not(.door)>:has(.ev,.point,.fuse){grid-column:1/-1}
+  .phone .top{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+  .phone .point{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(min-width:640px) and (max-height:520px){
+  .phone .top{padding-top:8px;padding-bottom:8px;gap:4px}.phone .top b{font-size:22px}.phone main{padding-top:12px;padding-bottom:24px}.phone main:not(.door){gap:12px}.phone .fuse{top:0}
+  .phone .door{padding:20px max(40px,env(safe-area-inset-right,0px)) 20px max(40px,env(safe-area-inset-left,0px))}.phone .door h2{font-size:36px;margin-bottom:2px}
+  .phone .door .join-form{grid-template-columns:1fr 1fr;gap:12px 14px;align-items:end}.phone .door .join-form>:not(label){grid-column:1/-1}.phone .door input,.phone .door input#code{font-size:22px;height:56px;padding:0 18px}.phone .door .go{min-height:50px;justify-self:start;padding:10px 54px}
+  .phone .ev h2{font-size:26px}
+}
+/* An emergency gets the whole screen. The top line only stays when it has to say the phone is reconnecting. */
+@media(max-width:999px),(max-height:520px){.phone:has(.ev) .top:not(:has(p+p)){display:none}.phone:has(.ev) main{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:12px}.phone:has(.ev) .fuse{position:static}}
+@media(min-width:640px) and (max-height:520px){.phone .talker{align-items:start}.phone .card:has(.ev){padding:12px 18px}.phone .ev{gap:8px}.phone .ev-bomb .hatbox{height:70px}}

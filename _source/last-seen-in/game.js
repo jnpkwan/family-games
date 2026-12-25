@@ -717,16 +717,20 @@ function draw(data) {
 }
 
 /** On a big screen nobody scrolls, so shrink whatever is too tall until it fits. */
+// Two columns: a big screen, or a phone on its side. The stylesheet uses the same two lines.
+const SIDE = matchMedia('(min-width:640px) and (max-height:520px)'), WIDE = matchMedia('(min-width:1000px),(min-width:640px) and (max-height:520px)');
 function fit() {
   // The speech bubble must never cover the name of the city.
   const says = $('.live blockquote'), sign = $('.sign');
-  if (says && innerWidth >= 1000) { says.style.zoom = ''; for (let z = .95; z >= .6 && says.getBoundingClientRect().top < sign.getBoundingClientRect().bottom + 8; z -= .05) says.style.zoom = z; }
-  if (innerWidth < 1000) return;
-  const shrink = (els, tooTall) => { for (const e of els) e.style.zoom = ''; for (let z = .96; z >= .68 && tooTall(); z -= .04) for (const e of els) e.style.zoom = z; };
+  if (says && WIDE.matches) { says.style.zoom = ''; for (let z = .95; z >= .6 && says.getBoundingClientRect().top < sign.getBoundingClientRect().bottom + 8; z -= .05) says.style.zoom = z; }
+  const shrink = (els, tooTall, least = .68) => { for (const e of els) e.style.zoom = ''; for (let z = .96; z >= least && tooTall(); z -= .04) for (const e of els) e.style.zoom = z; };
   const over = e => e.scrollHeight > e.clientHeight + 1, desk = $('.desk'), sheet = $('#sheet');
-  if (desk) shrink([...desk.children], () => over(desk));
-  if (sheet && modal && !['places', 'help', 'passport'].includes(modal)) shrink([sheet.firstElementChild], () => over(sheet));
-  const cols = document.querySelectorAll('.setup, .hero, .end .sheet, .brief .sheet');
+  // An emergency always fits, whatever the screen. The rest may scroll on a small one.
+  if (sheet && modal && (WIDE.matches && !SIDE.matches || modal === 'event') && !['places', 'help', 'passport'].includes(modal)) shrink([sheet.firstElementChild], () => over(sheet));
+  for (const c of document.querySelectorAll('.lineup .chip[aria-pressed=true]')) c.parentElement.scrollLeft = c.offsetLeft - c.parentElement.offsetLeft + c.offsetWidth + 70 - c.parentElement.clientWidth;
+  if (!WIDE.matches) return;
+  if (desk) shrink([...desk.children], () => over(desk), SIDE.matches ? .88 : .68);
+  const cols = document.querySelectorAll(SIDE.matches ? '.setup, .hero, .brief .sheet' : '.setup, .hero, .end .sheet, .brief .sheet');
   if (cols.length) shrink(cols, () => document.documentElement.scrollHeight > innerHeight + 1);
 }
 addEventListener('resize', fit); document.fonts?.ready.then(fit);

@@ -4,7 +4,7 @@
   --settle:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.3,1.5,.5,1)}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{min-height:100dvh;display:flex;flex-direction:column;background:var(--room);color:var(--ink);transition:background-color .9s;
-  padding:calc(clamp(18px,6vh,76px) + env(safe-area-inset-top)) var(--side) calc(clamp(18px,6vh,76px) + env(safe-area-inset-bottom));
+  padding:calc(clamp(18px,6vh,76px) + env(safe-area-inset-top)) max(var(--side),env(safe-area-inset-right)) calc(clamp(18px,6vh,76px) + env(safe-area-inset-bottom)) max(var(--side),env(safe-area-inset-left));
   font:400 19px/1.36 -apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;letter-spacing:-.014em;-webkit-font-smoothing:antialiased;overflow-x:clip}
 @keyframes hop{35%{transform:translateY(-.16em)}}
 
@@ -70,10 +70,9 @@ h2{font-size:clamp(32px,10.4cqw,68px);font-weight:700;letter-spacing:-.042em;lin
 /* The chosen card opens up and fills the screen. */
 .cover{position:fixed;inset:0;z-index:20;display:grid;place-items:center;color:#fff;font-size:clamp(44px,8vw,140px);font-weight:700;letter-spacing:-.045em;text-align:center}
 
-/* Phones and narrow windows: one card after another. */
-@media (max-width:760px){body{padding-block:calc(18px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-bottom))}main{grid-template-columns:minmax(0,1fr);grid-auto-rows:max(400px,min(112vw,74dvh));flex:none;gap:18px}.words{padding:26px 26px 0}h2{font-size:clamp(34px,10cqw,58px)}}
-/* A phone on its side. */
-@media (max-height:520px) and (min-width:761px){main{grid-auto-rows:350px;flex:none}}
-/* A tablet held upright: three wide cards, words on the left and the picture on the right. */
-@media (min-width:761px) and (max-aspect-ratio:1/1){main{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(240px,1fr)}.card{flex-direction:row}.words{flex:0 0 46%;padding:clamp(30px,5cqw,56px) 0 0 clamp(30px,5cqw,56px)}h2{font-size:clamp(38px,6.6cqw,72px)}.card p{font-size:clamp(19px,2.6cqw,27px)}.go{right:auto;left:clamp(30px,5cqw,56px);bottom:clamp(26px,4cqw,46px);width:58px}}
+/* Held upright, phone or tablet: three wide cards on one screen, words on the left and the picture on the right. */
+@media (max-aspect-ratio:1/1){main{grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(150px,1fr)}.card{flex-direction:row}.words{flex:0 0 46%;padding:clamp(30px,5cqw,56px) 0 0 clamp(30px,5cqw,56px)}h2{font-size:clamp(38px,6.6cqw,72px)}.card p{font-size:clamp(19px,2.6cqw,27px)}.go{right:auto;left:clamp(30px,5cqw,56px);bottom:clamp(26px,4cqw,46px);width:58px}}
+@media (max-aspect-ratio:1/1) and (max-width:600px){body{--side:14px;--gap:12px;padding-block:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-bottom))}.card{border-radius:30px}.words{flex-basis:50%;padding:20px 0 0 22px}h2{font-size:clamp(30px,10cqw,42px)}.card p{font-size:clamp(16px,4.7cqw,19px);margin-top:.35em}.go{left:auto;right:12px;bottom:12px;width:40px}.chorus .scene{transform:translateX(-20px)}}
+/* A phone on its side: three small cards, still on one screen. */
+@media (max-height:520px) and (min-aspect-ratio:1/1){body{--side:18px;--gap:12px;padding-block:14px calc(12px + env(safe-area-inset-bottom))}main{grid-auto-rows:minmax(270px,1fr)}.card{border-radius:28px}.words{padding:18px 18px 0}h2{font-size:clamp(28px,12cqw,36px)}.card p{font-size:16px;margin-top:.3em}.go{right:12px;bottom:12px;width:40px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.cloud.a{left:8%}.cloud.b{left:66%}.cloud.c{left:40%}}

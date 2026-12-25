@@ -89,9 +89,8 @@ if (mouse) {
   // The suspect keeps an eye on you.
   addEventListener('pointermove', e => { const r = walker.getBoundingClientRect(), dx = e.clientX - (r.left + r.width * .6), dy = e.clientY - (r.top + r.height * .3), d = Math.hypot(dx, dy) || 1, m = Math.min(2.6, d / 40); walker.style.setProperty('--ex', dx / d * m - 1.6); walker.style.setProperty('--ey', dy / d * m); });
 } else {
-  // On a phone, the card in the middle of the screen comes alive as you scroll.
-  const see = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) focus(cards.indexOf(e.target)); }), { rootMargin: '-46% 0px -46% 0px' });
-  setTimeout(() => cards.forEach(c => see.observe(c)), 1300);
+  // On a phone or tablet, the card under your finger comes alive.
+  cards.forEach((c, i) => c.addEventListener('pointerdown', () => focus(i)));
 }
 cards.forEach((c, i) => { c.addEventListener('focus', () => { if (c.matches(':focus-visible')) focus(i); }); c.addEventListener('blur', () => focus(-1)); });
 
