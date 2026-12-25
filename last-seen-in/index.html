@@ -4097,12 +4097,15 @@ function openRoom() {
     for (const id of G.order) {
       // A phone we have not met may carry an old tap. Only act on taps made after it joined.
       if (G.last[id] == null) G.last[id] = folk[id].n;
-      else if (folk[id].n > G.last[id]) { G.last[id] = folk[id].n; todo.push([id, folk[id].cmd]); }
+      else if (folk[id].n > G.last[id]) {
+        const had = G.last[id]; G.last[id] = folk[id].n;
+        try { for (const [n, act, d] of JSON.parse(folk[id].cmd)) if (n > had) todo.push([id, { act, d }]); } catch (e) { console.error('Phone tap ignored', e); }
+      }
     }
     save();
     const now = team().join() + Object.values(folk).map(f => f.name).join();
     if (now !== before && view !== 'flight') { if (now.length > before.length) sfx.coo(); draw(); }
-    for (const [id, cmd] of todo) try { obey(id, JSON.parse(cmd)); } catch (e) { console.error('Phone tap ignored', e); }
+    for (const [id, cmd] of todo) try { obey(id, cmd); } catch (e) { console.error('Phone tap ignored', e); }
     share();
   }, ok => { if (ok !== online) { online = ok; document.body.classList.toggle('offline', !ok); if (ok) { sent = ''; share(); } } });
 }

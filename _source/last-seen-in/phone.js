@@ -38,10 +38,14 @@ function connect() {
 }
 function leave(why) { stop?.(); stop = null; s = null; me.in = false; wasIn = false; save(); draw(); if (why) note(why); }
 
+/* Quick taps can overtake or replace each other on the way, so each one carries the last few along. The game skips those it has had. */
+let taps = [];
 async function tell(act, d) {
-  me.n = Math.max(Date.now(), me.n + 1); save();
-  try { await put(me.code, me.id, { name: me.name, n: me.n, cmd: JSON.stringify({ act, d }) }); navigator.vibrate?.(12); }
-  catch { note('That did not go through. Tap again.'); }
+  const n = me.n = Math.max(Date.now(), me.n + 1); save();
+  taps = [...taps.filter(t => n - t[0] < 4000), [n, act, { ...d }]].slice(-5);
+  while (taps.length > 1 && JSON.stringify(taps).length > 290) taps.shift();
+  try { await put(me.code, me.id, { name: me.name, n, cmd: JSON.stringify(taps) }); navigator.vibrate?.(12); }
+  catch { taps = taps.filter(t => t[0] !== n); note('That did not go through. Tap again.'); }
 }
 function note(t, level = 0) { const n = $('#note'); n.textContent = t; n.className = level ? `alert w${level}` : ''; try { n.hidePopover(); n.showPopover(); } catch { /* older browser: plain toast */ } n.classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove('on'), level ? 5000 : 3500); }
 
