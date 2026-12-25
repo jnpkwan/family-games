@@ -1,4 +1,4 @@
-// Only the host account may write the host's part of the data.
+// The edit page: only the owner's account may change the saved parties. Playing and hosting need no sign-in (room.js).
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, signOut, onAuthStateChanged } from 'firebase/auth';
 import { net } from './net.js';
 const $ = (id) => document.getElementById(id);
@@ -13,7 +13,7 @@ export function hostAuth(cb) {
   onAuthStateChanged(a, async (u) => {
     if (u) {
       try { await net.set('hostCheck', net.now()); } catch {
-        $('gateMsg').textContent = `${u.email} can’t run the game. Sign in with your host account.`; known(); await signOut(a); return;
+        $('gateMsg').textContent = `${u.email} can’t change the questions. Sign in with the owner’s account.`; known(); await signOut(a); return;
       }
       $('gateMsg').textContent = '';
     }

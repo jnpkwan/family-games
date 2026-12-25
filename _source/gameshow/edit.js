@@ -17,8 +17,8 @@ function pick(k) { if (timer) save(); id = k; d = readDeck(decks[k]); draw(); }
 
 function draw() {
   const good = (L, f) => L.filter((x) => !f(x)).length;
-  $('parties').innerHTML = order().map(([k, x]) => `<option value="${esc(k)}"${k === id ? ' selected' : ''}>${esc(x.name)}${k === active ? ' (playing)' : ''}</option>`).join('');
-  $('use').textContent = id === active ? 'On the big screen' : 'Use this party'; $('use').disabled = id === active; $('del').disabled = order().length < 2 || id === active;
+  $('parties').innerHTML = order().map(([k, x]) => `<option value="${esc(k)}"${k === id ? ' selected' : ''}>${esc(x.name)}${k === active ? ' (first pick)' : ''}</option>`).join('');
+  $('use').textContent = id === active ? 'New games start with this' : 'Start new games with this'; $('use').disabled = id === active; $('del').disabled = order().length < 2 || id === active;
   document.querySelectorAll('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
   $('nq').textContent = good(d.questions, questionIssue); $('np').textContent = good(d.puzzles, puzzleIssue);
   const tools = (i, n) => `<div class="tools"><span class="note"></span><button type="button" data-up="${i}" ${i ? '' : 'disabled'} aria-label="Move up">↑</button><button type="button" data-down="${i}" ${i < n - 1 ? '' : 'disabled'} aria-label="Move down">↓</button><button type="button" data-cut="${i}">Delete</button></div>`;
@@ -66,7 +66,12 @@ function start() {
   if (!Object.keys(decks).length) { decks = starters(); active = 'start1'; net.set('decks', decks); net.set('active', active); }
   if (!d) pick(active in decks ? active : order()[0][0]); else if (!decks[id]) decks[id] = d;
 }
-hostAuth((u) => { user = u; start(); });
+hostAuth((u) => { user = u; start(); if (u) tidy(); });
+// Games nobody closed: after two days their names, scores and photos are deleted, whenever the owner opens this page.
+async function tidy() {
+  if (!net.live) return;
+  try { const all = (await net.get('/g/when')) || {}, gone = {}; Object.entries(all).forEach(([c, t]) => { if (net.now() - t > 48 * 3600e3) { gone[`g/rooms/${c}`] = null; gone[`g/when/${c}`] = null; } }); if (Object.keys(gone).length) await net.raw(gone); } catch (e) { console.warn(e); }
+}
 // The copy being edited here is never replaced by an update, so typing can't be lost.
 net.on('decks', (v) => { const had = decks; decks = v || {}; if (had && d && id && timer) decks[id] = had[id] || decks[id]; start(); });
 net.on('active', (v) => { active = v || ''; start(); if (d) draw(); });
