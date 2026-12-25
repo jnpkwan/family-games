@@ -10,10 +10,10 @@ if (new URLSearchParams(location.search).has('demo')) [carat, chorus].forEach(c 
 
 /* ---------- The travel mystery: a suspect hurries around the world. Look too closely and another takes over ---------- */
 const walker = $('.walker'), planet = $('.planet');
-let who = Math.floor(Math.random() * BIRDS.length), turn = 0, hurry = 1, swapping = false;
+let who = Math.floor(Math.random() * BIRDS.length), turn = 0, hurry = 1, rush = 1, swapping = false;
 walker.innerHTML = BIRDS[who];
 async function swap() {
-  if (swapping) return; swapping = true; hurry = 9;
+  if (swapping) return; swapping = true; rush = 7;
   await walker.animate([{ transform: 'none' }, { transform: 'translateY(-16%) rotate(-8deg)', offset: .3, easing: 'ease-in' }, { transform: 'translate(210%,30%) rotate(34deg)' }], { duration: 620, easing: 'ease-out', fill: 'forwards' }).finished;
   who = (who + 1 + Math.floor(Math.random() * (BIRDS.length - 1))) % BIRDS.length; walker.innerHTML = BIRDS[who];
   walker.getAnimations().forEach(a => a.cancel());
@@ -21,10 +21,16 @@ async function swap() {
   swapping = false;
 }
 
+/** Somebody is looking: the suspect jumps and hurries on, but stays in the picture. */
+function startle() {
+  rush = 5; if (swapping) return;
+  walker.animate([{ transform: 'none', easing: 'ease-out' }, { transform: 'scale(1.06,.92)', offset: .16, easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: 'translateY(-17%) rotate(-4deg)', offset: .46, easing: 'cubic-bezier(.6,0,.8,.5)' }, { transform: 'scale(1.05,.94)', offset: .76, easing: 'ease-out' }, { transform: 'none' }], { duration: 760 });
+}
+
 /* ---------- The gem wheel: a wheel with weight. A flick spins it up, and the stone it lands on throws light and jumps out ---------- */
 const wheel = $('.wheel'), pin = $('.pin');
-let angle = Math.random() * 360, speed = 7, flicked = false, kick = 0;
-const flick = () => { if (speed < 60) { speed = 460 + Math.random() * 260; flicked = true; } };
+let angle = Math.random() * 360, speed = 7, shove = 0, flicked = false, kick = 0;
+const flick = () => { if (speed < 60 && shove < 1) { shove = 500 + Math.random() * 280; flicked = true; } };
 function toss() {
   const f = GEMS[Math.round((((-angle % 360) + 360) % 360) / 30) % 12];
   const l = document.createElement('i'); l.className = 'light'; $('.scene', carat).append(l);
@@ -59,35 +65,48 @@ const tilt = cards.map(() => ({ x: 0, y: 0, s: 1, tx: 0, ty: 0, ts: 1 }));
 let last = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
-  hurry += (1 - hurry) * Math.min(1, dt * 1.6); turn -= 7 * hurry * dt; planet.style.transform = `rotate(${turn}deg)`;
-  const before = Math.floor((angle + 15) / 30); speed += (7 - speed) * Math.min(1, dt * (speed > 60 ? .85 : 1.9)); angle += speed * dt;
+  rush += (1 - rush) * Math.min(1, dt * 1.4); hurry += (rush - hurry) * Math.min(1, dt * 5); turn -= 7 * hurry * dt; planet.style.transform = `rotate(${turn}deg)`;
+  const before = Math.floor((angle + 15) / 30), give = shove * Math.min(1, dt * 7); shove -= give; speed += give; speed += (7 - speed) * Math.min(1, dt * (speed > 60 ? .85 : 1.9)); angle += speed * dt;
   if (Math.floor((angle + 15) / 30) !== before) kick = Math.min(24, 5 + speed / 14);
   kick -= kick * Math.min(1, dt * 11); wheel.style.transform = `rotate(${angle}deg)`; pin.style.transform = `rotate(${-kick}deg)`;
-  if (flicked && speed < 22) { flicked = false; toss(); }
+  if (flicked && shove < 1 && speed < 22) { flicked = false; toss(); }
   tilt.forEach((t, i) => {
     const k = Math.min(1, dt * 9); t.x += (t.tx - t.x) * k; t.y += (t.ty - t.y) * k; t.s += (t.ts - t.s) * k;
-    const st = cards[i].style; st.setProperty('--rx', t.x.toFixed(3)); st.setProperty('--ry', t.y.toFixed(3)); st.setProperty('--s', t.s.toFixed(4));
+    const now = `rotateX(${t.x.toFixed(2)}deg) rotateY(${t.y.toFixed(2)}deg) scale(${t.s.toFixed(4)})`;
+    if (now !== t.now) cards[i].style.transform = t.now = now;      // a card at rest is left alone
   });
+  if (mouseAt) lookAt();
   requestAnimationFrame(frame);
 }
 
+function lookAt() {
+  const r = walker.getBoundingClientRect(), dx = mouseAt.clientX - (r.left + r.width * .6), dy = mouseAt.clientY - (r.top + r.height * .3), d = Math.hypot(dx, dy) || 1, m = Math.min(2.6, d / 40);
+  mouseAt = null; walker.style.setProperty('--ex', (dx / d * m - 1.6).toFixed(2)); walker.style.setProperty('--ey', (dy / d * m).toFixed(2));
+}
+
 /* ---------- which card has the room's attention ---------- */
-const TRICK = [swap, flick, answer], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4'];
-let active = -1;
+const TRICK = [startle, flick, answer], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4'];
+let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = [0, 0, 0];
 function focus(i) {
   if (i === active) return; active = i;
   cards.forEach((c, n) => { c.classList.toggle('on', n === i); tilt[n].ts = n === i && mouse && !calm ? 1.025 : 1; if (n !== i) tilt[n].tx = tilt[n].ty = 0; });
   document.body.style.backgroundColor = i < 0 ? '' : ROOM[i];
-  if (i >= 0 && !calm) TRICK[i]();
+  clearTimeout(trickTimer);
+  // Only for somebody who stays, and not again and again when the mouse slips in and out.
+  if (i >= 0 && !calm) trickTimer = setTimeout(() => { if (Date.now() - lastTrick[i] < 1600) return; lastTrick[i] = Date.now(); TRICK[i](); }, mouse ? 90 : 0);
 }
 if (mouse) {
-  cards.forEach((c, i) => {
-    c.addEventListener('pointerenter', () => focus(i));
-    c.addEventListener('pointerleave', () => focus(-1));
-    c.addEventListener('pointermove', e => { if (calm) return; const r = c.getBoundingClientRect(); tilt[i].ty = ((e.clientX - r.left) / r.width - .5) * 9; tilt[i].tx = -((e.clientY - r.top) / r.height - .5) * 7; });
+  // Where the cards lie flat. A tilted card moves its own edge, so asking the card itself makes it flicker under the mouse.
+  const home = $('main');
+  home.addEventListener('pointermove', e => {
+    const m = home.getBoundingClientRect(), o = cards[0], x = e.clientX - m.left, y = e.clientY - m.top;
+    const i = cards.findIndex(c => { const l = c.offsetLeft - o.offsetLeft, t = c.offsetTop - o.offsetTop; return x >= l && x <= l + c.offsetWidth && y >= t && y <= t + c.offsetHeight; });
+    focus(i); if (i < 0 || calm) return;
+    const c = cards[i]; tilt[i].ty = ((x - c.offsetLeft + o.offsetLeft) / c.offsetWidth - .5) * 9; tilt[i].tx = -((y - c.offsetTop + o.offsetTop) / c.offsetHeight - .5) * 7;
   });
+  home.addEventListener('pointerleave', () => focus(-1));
   // The suspect keeps an eye on you.
-  addEventListener('pointermove', e => { const r = walker.getBoundingClientRect(), dx = e.clientX - (r.left + r.width * .6), dy = e.clientY - (r.top + r.height * .3), d = Math.hypot(dx, dy) || 1, m = Math.min(2.6, d / 40); walker.style.setProperty('--ex', dx / d * m - 1.6); walker.style.setProperty('--ey', dy / d * m); });
+  addEventListener('pointermove', e => { mouseAt = e; });
 } else {
   // On a phone or tablet, the card under your finger comes alive.
   cards.forEach((c, i) => c.addEventListener('pointerdown', () => focus(i)));
@@ -99,7 +118,7 @@ else {
   requestAnimationFrame(frame);
   // Nobody touching anything? The cards take turns showing off.
   let n = 0; setTimeout(flick, 900);
-  setInterval(() => { if (document.hidden) return; answer(); if (++n % 4 === 0) (n % 8 ? swap : flick)(); }, 2100);
+  setInterval(() => { if (document.hidden) return; answer(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
 }
 
 /* ---------- picking one ---------- */
