@@ -6,9 +6,10 @@
 <meta name="theme-color" content="#090B18">
 <title>Game Night</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=71eb9ab77c">
+<link rel="stylesheet" href="theme.css?v=7ef8ee3bcc">
 <style>
-/* The phones. One thing to do per screen, in big plain letters. */
+/* The phones. One thing to do per screen, in big plain letters. The waiting screens wear the game's card color. */
+body::before{transition:opacity 1s}body[data-type=lobby],body[data-type=intro]{--soft:rgba(255,255,255,.88);--glass:rgba(255,255,255,.18);--glass2:rgba(255,255,255,.24)}body #card{position:fixed;inset:0;z-index:-1;background:var(--card);opacity:0;transition:opacity 1s}body[data-type=lobby] #card,body[data-type=intro] #card{opacity:1}
 body{font-size:18px;line-height:1.35;min-height:100vh;min-height:100dvh;overflow-x:hidden}
 #app{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
 header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 20px 6px;font-size:17px;font-weight:500}
@@ -36,14 +37,14 @@ input{width:100%;font-size:20px;font-weight:500;background:var(--glass2);box-sha
 .keys{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:100%;margin:auto}.keys button{height:min(52px,calc((100vh - 330px)/5.6));min-height:38px;border-radius:14px;background:var(--glass2);box-shadow:var(--edge);font-weight:500;font-size:22px;line-height:1;padding:0}.keys .v{color:#FFC1EC}.keys button:disabled{opacity:.22}.keys .on{background:#fff;color:var(--ink);transform:scale(1.08)}
 /* Sabi-Sabi */
 #say{display:flex;flex-direction:column;gap:12px}
-.myteam{flex:1;display:flex;flex-direction:column;gap:18px;border-radius:34px;padding:26px 20px;text-align:center;background:var(--glass);box-shadow:var(--edge)}.myteam.t0{background:linear-gradient(170deg,#FFCB70,var(--t0));color:var(--ink)}.myteam.t1{background:linear-gradient(170deg,#74E8C0,var(--t1));color:var(--ink)}.myteam.t0 :is(.hint,.wait p),.myteam.t1 :is(.hint,.wait p){color:rgba(29,29,31,.76)}
+.myteam{flex:1;display:flex;flex-direction:column;gap:18px;border-radius:34px;padding:26px 20px;text-align:center;background:var(--glass);box-shadow:var(--edge)}.myteam.t0,.myteam:not(.t1){border-bottom-left-radius:8px}.myteam.t1{border-bottom-right-radius:8px}.myteam.t0{background:linear-gradient(170deg,#FFCB70,var(--t0));color:var(--ink)}.myteam.t1{background:linear-gradient(170deg,#74E8C0,var(--t1));color:var(--ink)}.myteam.t0 :is(.hint,.wait p),.myteam.t1 :is(.hint,.wait p){color:rgba(29,29,31,.76)}
 @media(max-height:600px){.wait .em{font-size:72px}main{gap:10px}.go{min-height:52px}}
 </style>
 </head>
 <body data-theme="home">
-<div id="app"></div>
-<script src="content.js?v=71eb9ab77c"></script>
-<script src="config.js?v=71eb9ab77c"></script>
-<script src="js/phone.js?v=71eb9ab77c"></script>
+<div id="card"></div><div id="app"></div>
+<script src="content.js?v=7ef8ee3bcc"></script>
+<script src="config.js?v=7ef8ee3bcc"></script>
+<script src="js/phone.js?v=7ef8ee3bcc"></script>
 </body>
 </html>

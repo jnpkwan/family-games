@@ -14,8 +14,10 @@
   --soft-spring:linear(0,.034,.114,.22,.334,.446,.55,.642,.722,.789,.843,.887,.921,.947,.967,.981,.991,.998,1.002,1.004,1.006,1.006,1.006,1.006,1.005,1.004,1.004,1.003,1);
   --pop:linear(0,.049,.167,.319,.479,.629,.76,.867,.947,1.004,1.041,1.06,1.068,1.066,1.059,1.049,1.039,1.028,1.019,1.011,1.005,1.001,.998,.996,.995,.995,.996,.996,1)}}
 body,[data-theme=home]{--bg:#090B18;--g1:#2F55D9;--g2:#6B3FCB;--g3:#0E7490}
-[data-theme=wheel]{--bg:#12071A;--g1:#B0309A;--g2:#5B35D5;--g3:#C2416B}
-[data-theme=feud]{--bg:#170906;--g1:#D9481F;--g2:#B3263E;--g3:#C77A12}
+/* --card is the game's card on the home page. The card grows to fill the screen, so every opening screen starts on exactly that color.
+   Lucky Twelve is a fruit stand at night: violet and magenta, and things roll. Sabi-Sabi is everybody talking at once: coral and mango, and things pop. */
+[data-theme=wheel]{--card:linear-gradient(#8E1F78,#B42F86 55%,#E2578F);--bg:#260A40;--g1:#CF2FA4;--g2:#6A3BF5;--g3:#F0507F}
+[data-theme=feud]{--card:linear-gradient(#B92B16,#D03E1D 50%,#F0702F);--bg:#4E100C;--g1:#F0521C;--g2:#D92C54;--g3:#F08A12}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:#090B18;-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -25,7 +27,7 @@ body::before,body::after{content:"";position:fixed;inset:-35%;z-index:-1;pointer
 body::before{background:radial-gradient(closest-side,color-mix(in srgb,var(--g1) 72%,transparent),transparent) 0 0/78% 86% no-repeat,radial-gradient(closest-side,color-mix(in srgb,var(--g3) 46%,transparent),transparent) 80% 100%/62% 70% no-repeat;animation:drift 34s ease-in-out infinite alternate}
 body::after{background:radial-gradient(closest-side,color-mix(in srgb,var(--g2) 74%,transparent),transparent) 100% 12%/76% 84% no-repeat;animation:drift 46s ease-in-out infinite alternate-reverse}
 @keyframes drift{from{transform:translate3d(-5%,-3%,0)}to{transform:translate3d(7%,6%,0)}}
-h1,h2,h3{font-weight:700;letter-spacing:-.038em;line-height:1.05}
+h1,h2,h3{font-weight:700;letter-spacing:-.045em;line-height:1.04}
 button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit;border:0;-webkit-appearance:none;appearance:none}
 button{cursor:pointer;touch-action:manipulation;transition:transform .45s var(--pop),background-color .25s,opacity .25s}button:active:not(:disabled){transform:scale(.96);transition-duration:.1s}
 :focus-visible{outline:3px solid #7DB2FF;outline-offset:3px}
@@ -35,6 +37,6 @@ button{cursor:pointer;touch-action:manipulation;transition:transform .45s var(--
 .flick,.wheelbox{filter:drop-shadow(0 24px 40px rgba(0,0,0,.4))}
 .pin{position:absolute;z-index:2;top:-2.6%;left:50%;width:5.4%;height:11%;margin-left:-2.7%;border-radius:99px;background:linear-gradient(#fff,#DADCE4);box-shadow:0 3px 10px rgba(0,0,0,.45);transform-origin:50% 12%}
 .offline{position:fixed;top:0;left:0;right:0;z-index:40;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;text-align:center;font-weight:600;font-size:17px;color:var(--ink);background:var(--gold)}
-.stale,#gate{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#0B0D1C;color:#fff}.stale{z-index:50}#gate{z-index:30}
+.stale,#gate{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;background:#0B0D1C;color:#fff}.stale{z-index:50}#gate{z-index:30}[data-theme=wheel] #gate,[data-theme=feud] #gate{background:var(--card);--soft:rgba(255,255,255,.88)}
 .stale p,#gate p{margin-top:12px;font-size:19px;color:var(--soft)}#gate h1{font-size:46px}.stale button,#gate button{margin-top:26px;font-weight:600;font-size:18px;color:var(--ink);background:#fff;border-radius:40px;padding:16px 30px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -29,7 +29,8 @@ const big = (em, h, p = '') => `<div class="wait"><div class="em">${em}</div><h1
 let drumT = 0, round = '', still = ''; // still = redrawing the same screen after a tap, so it shouldn't animate in again
 function render() {
   if (!loaded) return;
-  const s = cur(), joined = !!(myself && myself.name), th = joined ? themeOf(s) : 'home';
+  const s = cur(), joined = !!(myself && myself.name), th = themeOf(s);
+  document.body.dataset.type = joined ? s.type : 'lobby';
   if (document.body.dataset.theme !== th) { document.body.dataset.theme = th; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim(); }
   const v = !joined ? join() : view(s), typing = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement.id : '';
   if (v.key !== built) { const same = v.still && v.still === still; still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; $('app').innerHTML = (joined ? '<header id="head"></header>' : '') + `<main class="${same ? 'same' : held ? 'held' : ''}">${v.html}</main>`; if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else scrollTo(0, 0); }
