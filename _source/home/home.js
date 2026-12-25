@@ -8,11 +8,6 @@ const [trail, carat, chorus] = all('.card'), cards = [trail, carat, chorus];
 // A rehearsal stays a rehearsal.
 if (new URLSearchParams(location.search).has('demo')) [carat, chorus].forEach(c => { c.href += '&demo'; });
 
-/* ---------- title: the letters land one by one, and hop when you brush past them ---------- */
-const h1 = $('h1');
-h1.innerHTML = [...h1.textContent].map((c, i) => `<span aria-hidden="true" style="--i:${i}">${c}</span>`).join('');
-if (!calm) h1.addEventListener('pointerover', e => { if (e.target !== h1 && !e.target.getAnimations().length) e.target.animate([{ transform: 'none' }, { transform: 'translateY(-.16em) rotate(-4deg)' }, { transform: 'none' }], { duration: 520, easing: 'ease-in-out' }); });
-
 /* ---------- The travel mystery: a suspect hurries around the world. Look too closely and another takes over ---------- */
 const walker = $('.walker'), planet = $('.planet');
 let who = Math.floor(Math.random() * BIRDS.length), turn = 0, hurry = 1, swapping = false;
