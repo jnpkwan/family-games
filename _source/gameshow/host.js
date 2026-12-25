@@ -219,7 +219,7 @@ function next() {
   if (s.type === 'wheel') solved(null); else { if (st.team === undefined) put({ team: 0, bank: 0 }); win(); }
 }
 const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || plain)) { b.textContent = t || plain; b.classList.toggle('ask', !!t); } };
-const label = () => { ask('next', sure && st && sure === st.at ? 'End this round?' : armed ? 'Play again and clear its scores?' : '', 'Next ›'); ask('games', quit ? 'Leave this round?' : '', 'Games'); };
+const label = () => { ask('next', sure && st && sure === st.at ? 'End this round?' : armed ? 'Play again and clear its scores?' : '', 'Next ›'); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); };
 function skip() {
   const s = cur(); if (!st) return;
   if (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) nextTurn();
@@ -273,12 +273,12 @@ function render() {
   label();
 }
 const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
-// The old screen moves toward you and out of focus while the new one arrives from behind it.
+// The old screen moves toward you and out of focus while the new one arrives from behind it. Lucky Twelve rolls in, Sabi-Sabi pops in.
 function leave() {
   const el = $('stage'); document.querySelectorAll('.ghost').forEach((g) => g.remove()); if (calm || !el.children.length) return;
   const g = document.createElement('div'); g.className = 'stage ghost'; g.append(...[...el.children].filter((c) => !c.classList.contains('slam'))); g.querySelectorAll('[id]').forEach((e) => { if (!/^w[a-z0-9]{7}$/.test(e.id)) e.removeAttribute('id'); }); el.before(g);
   g.animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'scale(1.06)', filter: 'blur(14px)' }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).onfinish = () => g.remove();
-  el.animate([{ opacity: 0, transform: 'scale(.94)', filter: 'blur(14px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 850, delay: 90, easing: SETTLE, fill: 'backwards' });
+  el.animate([{ opacity: 0, transform: GAME === 'wheel' ? 'translateX(5%) rotate(3deg) scale(.95)' : 'scale(.86)', filter: 'blur(14px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 900, delay: 90, easing: GAME === 'wheel' ? SETTLE : POP, fill: 'backwards' });
 }
 const roll = (e, n) => { const from = e._n || 0; if (from === n) return; e._n = n; if (calm) { e.textContent = fmt(n); return; } e.dataset.n = n; e.dataset.from = from; countUp([e], 0, 700); };
 const nudge = (e) => { if (e && !calm) e.animate([0, -14, 12, -9, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 460, easing: 'ease-out' }); };
@@ -314,6 +314,11 @@ function finale(el) {
   sfx.roll(1900); later(2000, () => { show(3); sfx.play('hit'); }); later(2900, () => sfx.roll(1500)); later(4500, () => { show(2); sfx.play('hit'); }); later(5200, () => sfx.roll(2300)); later(FINALE, crown);
 }
 function drawParties() { const p = $('party'); if (document.activeElement !== p) p.innerHTML = Object.entries(decks).map(([id, d]) => `<option value="${esc(id)}"${id === active ? ' selected' : ''}>${esc(d.name)}</option>`).join(''); }
+
+// Fruit rolls by at its own pace, nearer ones bigger and softer. Bubbles pop up around the edges, like a room full of answers.
+$('deco').innerHTML = GAME === 'wheel'
+  ? WEDGES.filter((w) => !w.bonk).slice(0, 9).map((w, i) => { const near = i % 3; return `<i class="fruit" style="--y:${[4, 78, 40, 88, 16, 62, 30, 70, 52][i]}%;--s:${[3.4, 5.5, 9][near]};--b:${[.08, .2, .55][near]};--t:${[62, 46, 34][near]}s;--d:${-i * 7.3}s">${w.f}</i>`; }).join('')
+  : [[2, 78, 9], [90, 6, 11, 1], [44, 3, 6], [36, 82, 7, 1], [86, 74, 10, 1], [57, 88, 5], [50, 44, 5, 1], [95, 42, 6, 1]].map(([x, y, s, r], i) => `<i class="bub${r ? ' r' : ''}" style="--x:${x - (r ? 6 : 0)}%;--y:${y}%;--s:${s};--t:${9 + i % 3 * 2}s;--d:${-i * 2.7}s"></i>`).join('');
 
 /* the parts that move */
 let lastMask = '', lastRot = null, lastOpen = null, out = '', guests = null;
