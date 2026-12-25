@@ -67,7 +67,7 @@ function takeTurn(L) {
   const t = meta.turns || {}; setMeta('turns', Object.assign({}, t, { [pid]: Math.max(0, ...Object.values(t)) + 1 })); return pid;
 }
 
-/* ---------- Lucky Twelve ---------- */
+/* ---------- the wheel game ---------- */
 // A round keeps the words it started with, even if someone edits the party halfway through.
 const puzzle = () => (meta.now || {}).p || cur().p;
 const left = (mask) => (mask.match(/_/g) || []).length;
@@ -130,7 +130,7 @@ function refWheel(now) {
   if (st.phase === 'said' && over) nextTurn(st.go === 'again');
 }
 
-/* ---------- Sabi-Sabi ---------- */
+/* ---------- the answers game ---------- */
 const teamOf = (pid) => (meta.teams || {})[pid];
 const side = (t) => joined().filter((pid) => teamOf(pid) === t);
 let undo = null; // the moment before the last miss, so the host can say "that counts"
@@ -273,7 +273,7 @@ function render() {
   label();
 }
 const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
-// The old screen moves toward you and out of focus while the new one arrives from behind it. Lucky Twelve rolls in, Sabi-Sabi pops in.
+// The old screen moves toward you and out of focus while the new one arrives from behind it. The wheel game rolls in, the answers game pops in.
 function leave() {
   const el = $('stage'); document.querySelectorAll('.ghost').forEach((g) => g.remove()); if (calm || !el.children.length) return;
   const g = document.createElement('div'); g.className = 'stage ghost'; g.append(...[...el.children].filter((c) => !c.classList.contains('slam'))); g.querySelectorAll('[id]').forEach((e) => { if (!/^w[a-z0-9]{7}$/.test(e.id)) e.removeAttribute('id'); }); el.before(g);

@@ -1,6 +1,7 @@
 // Shared by the projector, the phones and the edit page: the run of show, scoring, and how answers are matched.
 export const G = window.SHOW;
-export const NAMES = { wheel: 'Lucky Twelve', feud: 'Sabi-Sabi' };
+/* global GAME_NAMES */
+export const NAMES = typeof GAME_NAMES === 'undefined' ? {} : GAME_NAMES; // from _source/names.json, put in by the build
 export const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const fmt = (n) => (+n || 0).toLocaleString('en-US');
 
@@ -47,7 +48,7 @@ export function ranking(players, points) {
   return rows;
 }
 
-/* ---------- Lucky Twelve ---------- */
+/* ---------- the wheel game ---------- */
 // The twelve round fruits. A spin lands on one of them.
 export const WEDGES = [
   { f: '🍎', v: 300, c: '#E5484D' }, { f: '🍊', v: 200, c: '#FFB24D', ink: '#1D1D1F' }, { f: '🥥', bonk: true, c: '#2A2430' }, { f: '🍇', v: 250, c: '#7C5CDB' },
@@ -60,13 +61,13 @@ export const hide = (text, used = '') => text.toUpperCase().replace(/[A-Z]/g, (c
 export function wheelSVG() {
   const P = (r, d) => [Math.sin(d * Math.PI / 180) * r, -Math.cos(d * Math.PI / 180) * r].map((v) => v.toFixed(2)).join(' ');
   const id = `w${uid()}`;
-  return `<svg viewBox="-101 -101 202 202" aria-hidden="true"><defs><radialGradient id="${id}" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient></defs>${WEDGES.map((w, i) => `<path d="M0 0L${P(100, i * 30 - 15)}A100 100 0 0 1 ${P(100, i * 30 + 15)}Z" fill="${w.c}" stroke="#fff" stroke-opacity=".34" stroke-width=".7"/>`).join('')}<circle r="100" fill="url(#${id})"/>${WEDGES.map((w, i) => `<g transform="rotate(${i * 30})"><text y="-72" font-size="20" text-anchor="middle">${w.f}</text><text y="-53" font-size="${wedgeTag(w).length > 3 ? 9.5 : 12}" class="wv" text-anchor="middle" fill="${w.ink || '#fff'}">${wedgeTag(w)}</text></g>`).join('')}<circle r="99.2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><circle r="22" fill="#fff"/><text y="7" font-size="20" text-anchor="middle" class="wv" fill="#1D1D1F">12</text></svg>`;
+  return `<svg viewBox="-101 -101 202 202" aria-hidden="true"><defs><radialGradient id="${id}" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient></defs>${WEDGES.map((w, i) => `<path d="M0 0L${P(100, i * 30 - 15)}A100 100 0 0 1 ${P(100, i * 30 + 15)}Z" fill="${w.c}" stroke="#fff" stroke-opacity=".34" stroke-width=".7"/>`).join('')}<circle r="100" fill="url(#${id})"/>${WEDGES.map((w, i) => `<g transform="rotate(${i * 30})"><text y="-72" font-size="20" text-anchor="middle">${w.f}</text><text y="-53" font-size="${wedgeTag(w).length > 3 ? 9.5 : 12}" class="wv" text-anchor="middle" fill="${w.ink || '#fff'}">${wedgeTag(w)}</text></g>`).join('')}<circle r="99.2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><circle r="22" fill="#fff"/><text y="8" font-size="22" text-anchor="middle">🍃</text></svg>`;
 }
 const bare = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/&/g, 'AND').replace(/[^A-Z0-9]/g, '');
 // A typo or two in a long answer is forgiven.
 export const solves = (guess, text) => { const a = bare(guess), b = bare(text); return !!a && lev(a, b) <= (b.length >= 16 ? 2 : b.length >= 8 ? 1 : 0); };
 
-/* ---------- Sabi-Sabi: which answers count as the same ---------- */
+/* ---------- the answers game: which answers count as the same ---------- */
 export function lev(a, b) {
   if (Math.abs(a.length - b.length) > 3) return 9;
   let p = Array.from({ length: b.length + 1 }, (_, i) => i);

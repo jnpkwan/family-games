@@ -65,7 +65,7 @@ function view(s) {
   return { key: `menu${score}`, html: big('🎲', 'Next game coming up', score) };
 }
 
-/* ---------- Lucky Twelve ---------- */
+/* ---------- the wheel game ---------- */
 const maskHTML = () => st.mask.split(' ').map((w) => `<span>${[...w].map((c) => `<i class="${c === '_' ? 'off' : ''}">${c === '_' ? '' : esc(c)}</i>`).join('')}</span>`).join('');
 const solveBox = '<form id="solve" class="solve"><input id="guess" maxlength="60" placeholder="Know it? Type the whole answer" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button>Solve</button><p id="note"></p></form>';
 function wheel() {
@@ -101,7 +101,7 @@ function bindFlick() {
   $('spin').onclick = go;
 }
 
-/* ---------- Sabi-Sabi ---------- */
+/* ---------- the answers game ---------- */
 function feud() {
   const ph = st.phase, t = teams[me], base = `${st.run}|${st.key}|${st.at}`, steal = 1 - st.team, m = st.msg || {};
   const up = (ph === 'face' && (st.face || []).includes(me)) || (ph === 'play' && st.turn === me) || (ph === 'steal' && t === steal);

@@ -15,7 +15,7 @@
   --pop:linear(0,.049,.167,.319,.479,.629,.76,.867,.947,1.004,1.041,1.06,1.068,1.066,1.059,1.049,1.039,1.028,1.019,1.011,1.005,1.001,.998,.996,.995,.995,.996,.996,1)}}
 body,[data-theme=home]{--bg:#090B18;--g1:#2F55D9;--g2:#6B3FCB;--g3:#0E7490}
 /* --card is the game's card on the home page. The card grows to fill the screen, so every opening screen starts on exactly that color.
-   Lucky Twelve is a fruit stand at night: violet and magenta, and things roll. Sabi-Sabi is everybody talking at once: coral and mango, and things pop. */
+  ---------- the wheel game ----------is a fruit stand at night: violet and magenta, and things roll.---------- the answers game is everybody talking at once: coral and mango, and things pop. */
 [data-theme=wheel]{--card:linear-gradient(#8E1F78,#B42F86 55%,#E2578F);--bg:#260A40;--g1:#CF2FA4;--g2:#6A3BF5;--g3:#F0507F}
 [data-theme=feud]{--card:linear-gradient(#B92B16,#D03E1D 50%,#F0702F);--bg:#4E100C;--g1:#F0521C;--g2:#D92C54;--g3:#F08A12}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
