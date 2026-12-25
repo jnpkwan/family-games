@@ -1,6 +1,7 @@
 import { PLACES } from './places.js';
 import { WORLD } from './world.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
+import { PLANET } from './planet.js';
 import { CAST, castOf, witness, speech } from './cast.js';
 import { EVENTS, STANDOFF, makeEvent, rehome, playEvent, pieceOf, eventCard, fuse, burn } from './chaos.js';
 import { scene } from './scenes.js';
@@ -392,10 +393,12 @@ function witnesses(lastLeg) {
 const SCREENS = {
   title: () => `<main class="title">
     <section class="hero">
-      <h1><span>Last seen in</span>${flap(pick(PLACES).city, 'big')}</h1>
-      <p class="lede">Ten light-fingered birds are loose in the world. Follow the clues from country to country, work out who did it, and catch them before the trail goes cold.</p>
-      <div class="gang" aria-hidden="true">${BIRDS.map((b, i) => `<div style="--bg:${b.bg};--i:${i}">${bird(b)}</div>`).join('')}</div>
+      <a class="games" href="../">‹ Games</a>
+      <h1>GAMENAME</h1>
+      <div class="where"><span>Last seen in</span>${flap(pick(PLACES).city, 'big')}</div>
+      <p class="lede">Ten light-fingered birds are loose in the world. Follow the clues, work out who did it, and catch them before the trail goes cold.</p>
     </section>
+    <div class="world" aria-hidden="true" style="--from:${-(Date.now() % 110000)}ms"><div class="spin">${PLANET}${BIRDS.map((b, i) => `<div class="on" style="--i:${i}">${bird(b)}</div>`).join('')}</div></div>
     <section class="setup">${way ? '' : G.k && !G.k.result ? `<div class="resume"><p>You left a case open in ${esc(where(here()))}.</p>${btn('resume', 'Pick up the trail', 'go')}</div>` : ''}${{
       '': () => `<h2>How do you want to play?</h2>
         ${btn('one', '<b>Just this device</b><span>Play alone, or share one screen.</span>', 'way-card')}

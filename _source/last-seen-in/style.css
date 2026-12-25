@@ -24,16 +24,17 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 .flap{white-space:nowrap;font:700 min(var(--max,84px),calc(100cqw / (var(--n)*.64)))/1.12 var(--sf);letter-spacing:-.035em;color:#fff;text-shadow:0 2px 24px rgba(0,20,40,.28)}
 .flap i{font-style:normal;display:inline-block}
 /* title */
-.title{min-height:100dvh;display:grid;background:#fff}
-.hero{padding:clamp(24px,4vw,72px);display:flex;flex-direction:column;justify-content:center;gap:26px;min-width:0}
-.hero h1>span{display:block;font-size:clamp(30px,3vw,52px);color:var(--soft);font-weight:600}
-.flapbox.big{--max:148px}.title .flap{color:var(--ink);text-shadow:none}
-.title .flapbox{height:clamp(84px,11.5vw,172px);display:flex;align-items:center}
-.lede{font-size:clamp(19px,1.5vw,25px);line-height:1.36;color:var(--soft);max-width:33em;font-weight:500}
-.gang{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(8px,1vw,16px);max-width:940px}
-.gang div{background:linear-gradient(rgba(255,255,255,.42),rgba(255,255,255,0) 70%),var(--bg);padding:10% 10% 0;border-radius:clamp(16px,1.8vw,28px);overflow:hidden;transition:transform .6s var(--spring)}
-.gang div:hover{transform:translateY(-8px) scale(1.03)}.gang .bird{margin-bottom:-6%}
-.setup{background:var(--paper);padding:clamp(24px,3vw,56px);display:flex;flex-direction:column;justify-content:center;gap:24px;min-width:0}
+/* The opening grows out of its card on the home page: same sky, same little planet. --k is one unit of a 900-wide planet. */
+.title{--k:min(.1vw,.15vh);position:relative;isolation:isolate;overflow:hidden;min-height:100dvh;display:grid;background:linear-gradient(#0F62B4,#2D8FDD 52%,#8FD4F7);color:#fff}
+.games{align-self:flex-start;padding:11px 20px 12px 16px;border-radius:99px;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.3);color:#fff;font-weight:600;font-size:17px;line-height:1.2;text-decoration:none;transition:transform .35s var(--spring),background .2s}.games:hover{background:rgba(255,255,255,.3)}.games:active{transform:scale(.955)}
+.world{position:absolute;z-index:-1;left:34%;top:calc(100% - var(--k)*146);width:0;height:0}
+.spin{position:absolute;width:calc(var(--k)*900);height:calc(var(--k)*900);left:calc(var(--k)*-450);top:0}.spin>svg{display:block;width:100%;height:100%;overflow:visible}
+.spin .on{position:absolute;left:50%;top:50%;width:calc(var(--k)*150);margin-left:calc(var(--k)*-75);height:calc(var(--k)*180);margin-top:calc(var(--k)*-619);transform-origin:50% calc(var(--k)*619);transform:rotate(calc(var(--i)*36deg + 12deg))}
+.hero{padding:clamp(20px,3vw,52px) clamp(24px,4vw,72px);display:flex;flex-direction:column;gap:clamp(14px,1.6vw,26px);min-width:0}
+.hero h1{font-size:clamp(68px,10vw,176px);letter-spacing:-.05em;line-height:.95}.where{display:flex;align-items:baseline;gap:.26em;font-size:var(--w);font-weight:600;letter-spacing:-.03em;line-height:1.12;--w:clamp(27px,3.1vw,56px)}.where>span{white-space:nowrap}
+.where .flapbox{flex:1;min-width:0;width:auto;--max:var(--w)}.where .flap{text-shadow:none;letter-spacing:-.03em}
+.lede{font-size:clamp(19px,1.5vw,25px);line-height:1.36;max-width:27em;font-weight:500}
+.setup{background:var(--paper);color:var(--ink);margin:clamp(12px,1.6vw,28px);padding:clamp(24px,2.6vw,48px);border-radius:clamp(28px,2.6vw,48px);box-shadow:0 30px 80px rgba(0,30,80,.32);display:flex;flex-direction:column;justify-content:center;gap:24px;min-width:0}
 fieldset{border:0;padding:0;margin:0;min-width:0}
 fieldset .opt{background:var(--card);display:flex;gap:14px;align-items:center;padding:15px 18px;cursor:pointer;position:relative;transition:background .2s}
 .opt:first-of-type{border-radius:20px 20px 0 0}.opt:last-of-type{border-radius:0 0 20px 20px}.opt+.opt::before{content:'';position:absolute;left:18px;right:0;top:0;height:1px;background:var(--line)}
@@ -118,7 +119,7 @@ dialog.help{width:min(720px,calc(100vw - 24px))}
 .offline::after{content:'Phones are reconnecting…';position:fixed;right:16px;bottom:16px;background:rgba(28,28,30,.92);color:#fff;padding:10px 20px;border-radius:999px}
 
 @media(max-width:999px){.bar{flex-wrap:wrap}}
-@media(max-width:640px){.flapbox.big{--max:88px}.stage .scene,.pic .scene{width:170%;left:-35%;right:auto}.bar{gap:0 8px;padding:6px 8px 12px 18px;border-radius:24px}.brand{flex:1;font-size:17px}.tools button{padding:8px 9px;font-size:15px}.clock{order:3;flex-basis:100%;padding-right:10px}.stage{margin-top:-104px;height:max(70vh,590px)}.sign{top:104px}.traits b{width:100%}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cards .mug{padding:8px 8px 0}.cards button{padding:10px 6px;font-size:16px;margin:0 8px 8px}.cards p{padding:0 10px 10px}.cards h3{padding:10px 10px 4px;font-size:19px}.desk{border-radius:28px 28px 0 0;margin-top:-26px;position:relative;z-index:2;--glass:var(--paper);box-shadow:none}.gang{gap:8px}}
+@media(max-width:640px){.stage .scene,.pic .scene{width:170%;left:-35%;right:auto}.bar{gap:0 8px;padding:6px 8px 12px 18px;border-radius:24px}.brand{flex:1;font-size:17px}.tools button{padding:8px 9px;font-size:15px}.clock{order:3;flex-basis:100%;padding-right:10px}.stage{margin-top:-104px;height:max(70vh,590px)}.sign{top:104px}.traits b{width:100%}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cards .mug{padding:8px 8px 0}.cards button{padding:10px 6px;font-size:16px;margin:0 8px 8px}.cards p{padding:0 10px 10px}.cards h3{padding:10px 10px 4px;font-size:19px}.desk{border-radius:28px 28px 0 0;margin-top:-26px;position:relative;z-index:2;--glass:var(--paper);box-shadow:none}.gang{gap:8px}}
 @media(min-width:1000px){
   .title{grid-template-columns:1.5fr 1fr}.brief{grid-template-columns:1.4fr 1fr}.end{grid-template-columns:1fr 1.2fr}
   body[data-view=city] #app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
@@ -142,14 +143,14 @@ dialog.help{width:min(720px,calc(100vw - 24px))}
   dialog{transition:transform .5s var(--ease),opacity .3s,overlay .3s allow-discrete,display .3s allow-discrete;opacity:0;transform:translateY(40px) scale(.96)}
   dialog[open]{opacity:1;transform:none}@starting-style{dialog[open]{opacity:0;transform:translateY(70px) scale(.94)}}
   .in .flap i,.flap.go i{animation:letter .8s calc(var(--i)*38ms) var(--ease) backwards}
-  .in .hero h1>span,.in .lede,.in .sheet>*,.in .setup>*,.in .caption p{animation:rise .8s calc(.12s + var(--k,0)*70ms) var(--ease) backwards}
+  .in .hero h1,.in .where>span,.in .lede,.in .sheet>*,.in .setup>*,.in .caption p{animation:rise .8s calc(.12s + var(--k,0)*70ms) var(--ease) backwards}
   .sheet>:nth-child(2),.setup>:nth-child(2){--k:1}.sheet>:nth-child(3),.setup>:nth-child(3){--k:2}.sheet>:nth-child(4),.setup>:nth-child(4){--k:3}.sheet>:nth-child(n+5),.setup>:nth-child(n+5){--k:4}
-  .in .gang div{animation:pop .7s calc(.25s + var(--i)*55ms) var(--spring) backwards}
+  
   .in .scene{animation:zoom 1.6s var(--ease) backwards}
   .in .desk{animation:slide .8s .12s var(--ease) backwards}.in .bar{animation:drop .7s var(--ease) backwards}
   .fresh .notes .new{animation:rise .6s calc(var(--say)*.8) var(--ease) backwards}
   .in.end-in .mug .bird{animation:hop 1s .1s var(--spring) backwards}.in .stamp{animation:pop .6s .6s var(--spring) backwards}
-  .lid{animation:blink 5.2s infinite;transform-box:fill-box;transform-origin:50% 50%}.gang div:nth-child(3n) .lid{animation-delay:-1.7s}.gang div:nth-child(3n+1) .lid{animation-delay:-3.4s}
+  .lid{animation:blink 5.2s infinite;transform-box:fill-box;transform-origin:50% 50%}.on:nth-child(3n) .lid{animation-delay:-1.7s}.on:nth-child(3n+1) .lid{animation-delay:-3.4s}
   .cloud{animation:drift 90s linear infinite alternate}.cloud.b{animation-duration:140s;animation-direction:alternate-reverse}
   .spin{animation:spin 18s linear infinite}.sun{animation:glow 7s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
   @keyframes letter{from{opacity:0;transform:translateY(.42em) scale(.92);filter:blur(12px)}}
@@ -258,7 +259,7 @@ details.card summary::-webkit-details-marker{display:none}details.card summary::
   #splash.corner{animation:leave 2.1s linear both}.spot-on{animation:slam .5s var(--spring) backwards}.spot-on .shadow{animation:shake .25s linear infinite}#splash.corner b{animation:slam .5s .45s var(--spring) backwards}
   .rush svg{animation:rush 1.5s calc(var(--i)*.37s) linear infinite backwards}.ping{animation:ping 1.1s ease-out infinite}#plane path{animation:bob .5s ease-in-out infinite alternate}
   .cage{animation:cage .55s .75s cubic-bezier(.5,0,1,.7) backwards}.in .won .mug .bird{animation:panic .32s 6 ease-in-out,shake .4s 2s linear infinite}.in .gone .mug .bird{animation:escape 3.4s .5s ease-in infinite}.in .won .stamp{animation:thunk .35s 1.5s cubic-bezier(.5,0,1,.6) backwards}
-  .title .gang .bird{animation:bounce 1.9s calc(var(--i)*-.31s) ease-in-out infinite;transform-origin:50% 100%}
+  .spin{animation:turn 110s var(--from) linear infinite}@keyframes turn{to{transform:rotate(-360deg)}}.spin .bird{animation:waddle .62s calc(var(--i)*-.17s) ease-in-out infinite alternate;transform-origin:50% 95%}@keyframes waddle{from{transform:rotate(-3.5deg)}50%{transform:translateY(-2.5%)}to{transform:rotate(3.5deg)}}
   @keyframes word{from{opacity:0;transform:translateY(8px)}}@keyframes strut{from{transform:translateX(-90px) translateY(40px) rotate(-14deg);opacity:0}}.says span{display:inline-block}
   @keyframes yap{0%,100%{transform:none}50%{transform:rotate(24deg)}}@keyframes chatter{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg) translateY(-2px)}}
   @keyframes breathe{50%{transform:scaleY(1.03)}}@keyframes fidget{0%,40%,100%{transform:none}10%,30%{transform:translateX(-4px) rotate(-3deg)}20%{transform:translateX(5px) rotate(3deg)}70%{transform:translateY(-6px)}}@keyframes bounce{50%{transform:translateY(-9px) scaleY(1.04)}}
@@ -293,3 +294,6 @@ mark{background:var(--tint);color:#fff;border-radius:8px;padding:2px 8px;font-we
 @media(min-width:1700px){.fuse b{font-size:52px}dialog.event{width:1200px}}
 @media(prefers-reduced-motion:no-preference){.fuse.hot b{animation:beat .5s infinite}#splash.strike{animation:iris 1.5s linear both}#splash.strike b{animation:slam .4s var(--spring) backwards,shake .4s .4s linear 2}.oops #sheet{animation:shake .4s linear}.hatbox{animation:shake .5s linear infinite}.eyes{animation:beat 1s infinite}}
 @media(max-width:640px){.hatbox{width:130px;height:104px;border-radius:10px 10px 16px 16px;background:linear-gradient(#C5546F 0 20px,#E98BA0 20px);padding-top:18px}.hatbox i{font-size:54px}.ev-bomb{gap:10px}.ev-bomb .wires{grid-template-columns:1fr 1fr 1fr;gap:8px}.ev-bomb .wires button{padding:8px 4px;font-size:18px;min-height:52px}.ev-bomb .rules{padding:10px 14px;gap:4px}.ev-bomb .rules ul{gap:2px 10px}.ev-bomb .rules i{font-size:26px}.ev-bomb .fuse{height:34px}}
+
+/* On a phone the planet sits between the words and the choices. */
+@media(max-width:999px){.title{--k:min(.2vw,.17vh);grid-template-rows:auto auto;align-content:space-between}.hero{grid-area:1/1;padding-bottom:calc(var(--k)*300)}.setup{position:relative;grid-area:2/1}.world{position:relative;left:50%;top:0;grid-area:1/1;align-self:end;margin-top:0}.spin{top:calc(var(--k)*-120)}}

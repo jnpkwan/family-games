@@ -2,14 +2,16 @@
 
 Games for one screen, or a big screen and everybody's phone.
 
-- **Last Seen In…** (`last-seen-in/`): a travel mystery. Source and notes: `_source/last-seen-in/`. Build: `node _source/build-last-seen-in.mjs`.
+- **Passage** (`last-seen-in/`): a travel mystery. Source and notes: `_source/last-seen-in/`. Build: `node _source/build-last-seen-in.mjs`.
 - **Lucky Twelve** and **Sabi-Sabi** (`gameshow/`): two party games for a big screen and everybody's phone. Notes below.
+
+The names people see are in `_source/names.json`; build after a change. Folders and web addresses keep their first names (`last-seen-in`, `gameshow`), so old links work.
 
 The home page (`index.html`) is the only place to choose a game: one card each. Source: `_source/home/`. It borrows the birds and the wheel from the games. Build: `node _source/build-home.mjs`.
 
 ## The shared database
 
-One Firebase project links phones to games. Without it, Last Seen In… still plays on one device.
+One Firebase project links phones to games. Without it, Passage still plays on one device.
 
 1. In the [Firebase console](https://console.firebase.google.com), create a project. Analytics is not needed.
 2. Create a Realtime Database in locked mode.
@@ -17,7 +19,7 @@ One Firebase project links phones to games. Without it, Last Seen In… still pl
 4. Put the database address in `_source/last-seen-in/config.js`, and build.
 5. For the game shows: turn on Google sign-in (Authentication), add this site's domain to its authorized domains, paste the web app settings in `gameshow/config.js`, and build.
 
-`rooms` belongs to Last Seen In…, and `g` to the game shows.
+`rooms` belongs to Passage, and `g` to the game shows.
 
 ## Lucky Twelve and Sabi-Sabi
 

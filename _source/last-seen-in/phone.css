@@ -33,3 +33,9 @@
 .phone .point{display:grid;grid-template-columns:1fr 1fr;gap:10px}.phone .point button{border-radius:18px;padding:8px 8px 12px;color:var(--ink);display:grid;gap:6px;justify-items:center}.phone .point .face{width:100%;border-radius:12px;background:var(--bg);padding:8px 24% 0;overflow:hidden}.phone .point [aria-pressed=true]{background:var(--tint);color:#fff}.phone u{text-decoration:none;font-weight:600;font-size:16px}
 .phone .ev h2{font-size:36px}.phone .wires{grid-template-columns:1fr 1fr}.phone .fuse{position:sticky;top:70px}
 .phone #edge{box-shadow:inset 0 0 34px #E0191F!important}.phone[data-risk="1"] #edge{box-shadow:inset 0 0 30px #F08A24!important}
+
+/* Joining: the same sky and planet as the big screen. */
+.phone .door{--k:min(.2vw,.13vh);--from:0ms;position:relative;isolation:isolate;overflow:hidden;max-width:none;min-height:100dvh;align-content:start;padding:calc(28px + env(safe-area-inset-top,0px)) max(22px,calc(50vw - 260px)) calc(var(--k)*330);background:linear-gradient(#0F62B4,#2D8FDD 52%,#8FD4F7);color:#fff}
+.phone .door h2{font-size:clamp(40px,11.5vw,60px);letter-spacing:-.045em;line-height:1;margin-bottom:10px}
+.phone .door .go{background:#fff;color:#1D1D1F;font-size:19px;min-height:56px}
+.phone .door .world{position:absolute;left:50%;top:calc(100% - var(--k)*150)}.phone .door .spin{top:0}

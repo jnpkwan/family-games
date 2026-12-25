@@ -1,4 +1,5 @@
 import { BIRDS, TRAITS, bird } from './birds.js';
+import { PLANET } from './planet.js';
 import { castOf, witness, speech } from './cast.js';
 import { eventCard, fuse, burn } from './chaos.js';
 import { gadgetCards, suspectCard, rolePicker } from './gadgets.js';
@@ -53,10 +54,10 @@ const lead = () => s.lead === me.id, leadName = () => s.folk.find(f => f[0] === 
 const list = (items, none) => (items.length ? `<ul class="clues">${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p>${none}</p>`);
 
 function joinScreen() {
-  return `<main><h2>Join the detectives</h2><form class="join-form" id="join">
+  return `<main class="door"><h2>Join the detectives</h2><form class="join-form" id="join">
     <label><b>Your name</b><input id="name" maxlength="16" autocomplete="given-name" value="${esc(me.name)}"></label>
     <label><b>Four-letter code</b><input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(me.code)}"></label>
-    <button class="go">Join</button></form></main>`;
+    <button class="go">Join</button></form><div class="world" aria-hidden="true"><div class="spin">${PLANET}${BIRDS.map((b, i) => `<div class="on" style="--i:${i}">${bird(b)}</div>`).join('')}</div></div></main>`;
 }
 
 /** Whoever is talking on the lead's screen talks here too. */

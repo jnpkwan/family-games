@@ -1,5 +1,6 @@
 // Builds last-seen-in/index.html (the game) and last-seen-in/phone.html (the phones), each one file with everything inside. No npm install needed: node _source/build-last-seen-in.mjs
 import fs from 'node:fs';
+const NAMES = JSON.parse(fs.readFileSync(new URL('./names.json', import.meta.url), 'utf8'));
 const dir = new URL('./last-seen-in/', import.meta.url), read = f => fs.readFileSync(new URL(f, dir), 'utf8');
 const data = f => 'data:font/woff2;base64,' + fs.readFileSync(new URL('fonts/' + f, dir)).toString('base64');
 // Each source file becomes a small function that returns its exports.
@@ -16,9 +17,9 @@ const css = read('style.css').replace('INTER', data('inter.woff2'));
 const icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#58B7F5"/><circle cx="28" cy="34" r="18" fill="#173B45"/><path d="M42 28l18 7-18 7z" fill="#D23B26"/><circle cx="33" cy="30" r="5" fill="#fff"/><circle cx="34" cy="30" r="2.5" fill="#173B45"/></svg>');
 const out = new URL('../last-seen-in/', import.meta.url);
 const page = (file, shell, style, js) => {
-  const html = read(shell).replace('FAVICON', () => icon).replace('STYLE', () => style).replace('SCRIPT', () => js);
+  const html = read(shell).replace('FAVICON', () => icon).replace('STYLE', () => style).replace('SCRIPT', () => js).replaceAll('GAMENAME', NAMES.trail);
   fs.writeFileSync(new URL(file, out), html);
   console.log(`last-seen-in/${file} ${(html.length / 1024).toFixed(0)} KB`);
 };
-page('index.html', 'page.html', css, bundle(['places.js', 'world.js', 'birds.js', 'cast.js', 'chaos.js', 'scenes.js', 'worlds.js', 'map.js', 'gadgets.js', 'config.js', 'net.js', 'qr.js', 'sound.js'], 'game.js'));
-page('phone.html', 'phone-page.html', css + read('phone.css'), bundle(['birds.js', 'cast.js', 'chaos.js', 'gadgets.js', 'config.js', 'net.js'], 'phone.js'));
+page('index.html', 'page.html', css, bundle(['places.js', 'world.js', 'birds.js', 'planet.js', 'cast.js', 'chaos.js', 'scenes.js', 'worlds.js', 'map.js', 'gadgets.js', 'config.js', 'net.js', 'qr.js', 'sound.js'], 'game.js'));
+page('phone.html', 'phone-page.html', css + read('phone.css'), bundle(['birds.js', 'planet.js', 'cast.js', 'chaos.js', 'gadgets.js', 'config.js', 'net.js'], 'phone.js'));
