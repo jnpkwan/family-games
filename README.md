@@ -19,11 +19,11 @@ One Firebase project links phones to games. Without it, Last Seen In… still pl
 
 ## Lucky Twelve and Sabi-Sabi
 
-Big screen: `gameshow/host.html`. Phones: `gameshow/`. Editing: `gameshow/edit.html`.
+Big screen: `gameshow/host.html?game=wheel` (Lucky Twelve) or `?game=feud` (Sabi-Sabi); the home page has a card for each. Players and scores carry over between the two. Phones: `gameshow/`. Editing: `gameshow/edit.html`.
 
 - **Lucky Twelve:** spin the fruit wheel, pick a letter, get paid. Anyone can type the whole answer at any time; a wrong guess sits out two turns.
 - **Sabi-Sabi:** two teams find the top answers. Face-off, three misses, then the other team steals with its most common answer. If a good answer gets refused, press **That counts** and pick its number.
 - Every party (its puzzles, questions, answers, team names and title) is saved in the database and changed on the edit page. `gameshow/decks.js` only holds the two starter parties, copied in the first time the host signs in.
 - **New game**, in the lobby, clears names, photos and scores. It keeps the saved parties.
-- `gameshow/host.html?demo` is a rehearsal: it stays in that one browser and can add pretend players. Until `gameshow/config.js` is filled in, every page is a rehearsal.
+- `gameshow/host.html?game=wheel&demo` is a rehearsal: it stays in that one browser and can add pretend players. Until `gameshow/config.js` is filled in, every page is a rehearsal.
 - Timings and points are in `gameshow/content.js`. After any change: `cd _source && npm install && node build-gameshow.mjs`.

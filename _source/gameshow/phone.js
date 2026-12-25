@@ -12,7 +12,7 @@ const me = forced ? 'p' + forced : store.get('gameshow-me') || (() => { const id
 let st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, mine = null, mineOff = null, mineKey = '';
 let joinName = null, shot = '', camNote = '', noCam = false, pick = '', draft = '', built = '';
 // The step on screen, worked out from the projector's key. Phones never learn the puzzles or the answers.
-const cur = () => { const k = (st && st.key) || 'lobby', g = /^(w-|b-wheel|i-wheel)/.test(k) ? 'wheel' : /^(f-|b-feud|i-feud|teams)/.test(k) ? 'feud' : ''; return { key: k, game: g, type: k.startsWith('w-') ? 'wheel' : k.startsWith('f-') ? 'feud' : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
+const cur = () => { const k = (st && st.key) || 'lobby', g = /^(w-|b-wheel|i-wheel)/.test(k) ? 'wheel' : /^(f-|b-feud|i-feud|teams)/.test(k) ? 'feud'  : k === 'lobby' ? (st && st.game) || '' : ''; return { key: k, game: g, type: k.startsWith('w-') ? 'wheel' : k.startsWith('f-') ? 'feud' : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
 const TEAM = (t) => ((info || {}).teams || TEAMS0)[t] || TEAMS0[t];
 const nameOf = (pid) => esc((players[pid] || {}).name || 'Someone');
 const drum = () => (st && st.key === 'final' && !st.cut ? Math.max(0, Math.min(FINALE, st.t0 + FINALE - net.now())) : 0);

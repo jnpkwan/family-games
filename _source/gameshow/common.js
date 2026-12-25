@@ -23,8 +23,9 @@ export function readDeck(d) {
 export const starters = () => Object.fromEntries((window.STARTERS || []).map((s, i) => [`start${i + 1}`, { name: s.name, title: s.title, teams: s.teams, at: i + 1, puzzles: s.puzzles.map(([hint, text]) => ({ id: uid(), hint, text })), questions: s.questions.map(([q, answers]) => ({ id: uid(), q, answers })) }]));
 
 // The whole night as a list of steps, from the party that's switched on. Each round is known by its own id, so editing never mixes up scores.
-export function buildSteps(deck) {
-  const s = [{ type: 'lobby', key: 'lobby' }, { type: 'menu', key: 'menu' }, { type: 'board', key: 'now' }];
+// With a game, only that game's steps: each game has its own card on the home page, and opens on its own.
+export function buildSteps(deck, game) {
+  const s = [{ type: 'lobby', key: 'lobby', game }, { type: 'board', key: 'now' }];
   const P = deck.puzzles.filter((p) => !puzzleIssue(p)), Q = deck.questions.filter((q) => !questionIssue(q));
   s.push({ type: 'intro', key: 'i-wheel', game: 'wheel' });
   P.forEach((p, i) => s.push({ type: 'wheel', key: `w-${p.id}`, n: i + 1, of: P.length, game: 'wheel', p }));
@@ -32,7 +33,7 @@ export function buildSteps(deck) {
   s.push({ type: 'intro', key: 'i-feud', game: 'feud' }, { type: 'teams', key: 'teams', game: 'feud' });
   Q.forEach((q, i) => s.push({ type: 'feud', key: `f-${q.id}`, n: i + 1, of: Q.length, game: 'feud', q }));
   s.push({ type: 'board', key: 'b-feud', game: 'feud' }, { type: 'final', key: 'final' });
-  return s;
+  return game ? s.filter((x) => !x.game || x.game === game) : s;
 }
 export const themeOf = (s) => (s.type !== 'board' && s.game) || 'home';
 export const FINALE = 7600; // how long the finale holds the winner back. Phones wait too
