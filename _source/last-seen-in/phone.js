@@ -28,7 +28,8 @@ function connect() {
     if (s && next && (s.view !== next.view || s.modal !== next.modal || s.city !== next.city)) { choice = ''; scrollTo(0, 0); }
     if (next?.alert && next.alert.n !== heard) { if (heard != null || Date.now() - joinedAt > 3000) { note(`${next.alert.title}. ${next.alert.text}`, next.alert.level); navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); } heard = next.alert.n; }
     if (s?.ev && !next?.ev) calmUntil = Date.now() + 700;      // stray taps from the hammering
-    s = next;
+    s = next; heardAt = Date.now(); quiet = false;
+    if (s?.move === me.id) return take();
     if (s?.clock && s.clock.n !== ticking.n) { ticking = { n: s.clock.n, from: Date.now() + s.clock.wait }; hammer = 0; navigator.vibrate?.([200, 80, 200]); }
     const mine = s?.folk.some(f => f[0] === me.id);
     if (mine) wasIn = true;
@@ -69,6 +70,25 @@ const talker = () => {
 const gadgets = () => gadgetCards(s.who[me.id]);
 let ticking = {}, hammer = 0, hammerTimer = 0, calmUntil = 0;
 setInterval(() => { if (s?.clock) burn(Math.min(s.clock.t, ticking.from + s.clock.t - s.clock.cut - Date.now()), s.clock.t); }, 100);
+/* The lead's phone runs the game. If they hand it over, or their phone goes quiet, it can carry on from here. */
+let heardAt = Date.now(), quiet = false, taking = false;
+function take() {
+  if (taking || !s?.keep) return; taking = true;
+  let old = {}; try { old = JSON.parse(localStorage.getItem('last-seen-in-v1') || '{}'); } catch { /* start clean */ }
+  const { level, off, roles, k, view } = s.keep, mine = id => (id === me.id ? 'me' : id === 'me' ? '' : id);
+  const next = { ...old, level, off, k, back: view, me: me.name, myName: me.name, room: me.code, order: s.folk.map(f => f[0]).filter(id => id !== 'me' && id !== me.id), lead: mine(s.lead) || 'me', last: {},
+    roles: Object.fromEntries(Object.entries(roles || {}).map(([g, id]) => [g, mine(id)])), ep: (s.ep || 0) + 1, hid: Math.random().toString(36).slice(2, 10), was: me.id };
+  try { localStorage.setItem('last-seen-in-v1', JSON.stringify(next)); } catch { taking = false; return note('This phone cannot take over in a private window.'); }
+  stop?.(); me.in = false; save();
+  const u = new URL('index.html', location.href); u.search = location.search; u.searchParams.delete('r'); location.replace(u.href);
+}
+setInterval(() => {
+  const q = !!(me.in && ok && s?.own && s.keep && !document.hidden && Date.now() - heardAt > 45000);
+  if (q !== quiet) { quiet = q; draw(); if (q) navigator.vibrate?.([90, 60, 90]); }
+}, 2000);
+document.addEventListener('visibilitychange', () => { heardAt = Date.now(); });
+const hostName = () => s.folk.find(f => f[0] === 'me')?.[1] || 'The lead';
+const quietCard = () => (quiet ? `<section class="card gone"><h3>${esc(hostName())}'s phone has gone quiet</h3><p>The game was running on it. Carry on from this phone, and ${esc(hostName())} can join again later.</p>${btn('carry', 'Carry on from here', 'go wide')}</section>` : '');
 let peek = false, heard = null, rolesOpen = null;
 const suspects = () => suspectCard(peek);
 
@@ -117,7 +137,7 @@ function draw() {
         `<section class="card"><h3>Where next</h3>${list(s.next, s.atEnd ? 'Nowhere. They are in this city.' : 'No clues yet.')}<h3>About the thief</h3>${list(s.about, 'Nothing yet.')}</section>` + (L && s.modal === 'lineup' ? '' : suspects());
     }
     if (s.ev) { body = s.ev.who[me.id] ? `<section class="card">${eventCard(s.ev.type, s.ev.who[me.id])}</section>` : wait('An emergency! Shout ideas at the others.'); under = ''; }
-    html = `<header class="top r${s.risk || 0}"><p>${top}</p>${under}${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${body}${s.ev ? '' : teamCard()}</main>`;
+    html = `<header class="top r${s.risk || 0}"><p>${top}</p>${under}${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${quietCard()}${body}${s.ev ? '' : teamCard()}</main>`;
   }
   const st = document.body.style, l = me.in && s?.view !== 'title' && s?.look;
   for (const [k, v] of [['--tint', l?.[0]], ['--go', l?.[0]], ['--b', l?.[1]]]) v ? st.setProperty(k, v) : st.removeProperty(k);
@@ -148,6 +168,7 @@ const LOCAL = {
   start() { tell('start', { level: level || s.level }); },
   fly() { tell('fly', { id: choice }); }, arrest() { tell('arrest', { id: choice }); },
   answer(d) { tell('time', { a: +d.a }); },
+  carry() { take(); },
   leave() { del(me.code, me.id).catch(() => {}); leave(); },
 };
 document.addEventListener('click', e => {

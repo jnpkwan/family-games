@@ -3785,7 +3785,7 @@ const pathOf = pts => pts.map((p, i) => `${i && Math.abs(p[0] - pts[i - 1][0]) <
 
 /* ---------- saved on this device ---------- */
 const KEY = 'last-seen-in-v1';
-const fresh = () => ({ level: 'easy', off: [], solved: 0, turn: 0, k: null, me: '', myName: '', room: '', order: [], lead: '', last: {}, roles: {}, stamps: [] });
+const fresh = () => ({ level: 'easy', off: [], solved: 0, turn: 0, k: null, me: '', myName: '', room: '', order: [], lead: '', last: {}, roles: {}, stamps: [], ep: 0, hid: '', was: '', back: '' });
 let G = fresh();
 try { G = { ...G, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* private window: play without saving */ }
 if (G.k && ![...G.k.route, G.k.at].every(id => byId[id])) G.k = null;
@@ -4178,6 +4178,9 @@ const MODALS = {
   },
   passport: () => `<div class="passport"><h2>Your passport</h2><p>${G.stamps.length} of ${ALL.length} countries. ${G.solved ? `${plural(G.solved, 'thief').replace('thiefs', 'thieves')} caught.` : 'Nobody caught yet.'}</p><div class="visas">${G.stamps.filter(id => byId[id]).map(id => stampOf(byId[id])).join('')}</div></div>`,
   team: () => `<div class="team">${teamPanel(true)}</div>`,
+  going: () => `<div class="going"><h2>Who takes over?</h2><p>The game moves to their phone, just as it is. Everybody keeps playing, and you can go.</p>
+    ${team().filter(id => id !== 'me').map(id => btn('handto', `<b>${esc(nameOf(id))}</b><span>${id === G.lead ? 'Leads already' : gadgetsOf(id).length && view !== 'title' ? gadgetsOf(id).map(g => GADGETS[g]).join(', ') : 'Detective'}</span>`, 'way-card', `data-id="${id}"`)).join('')}
+    <div class="row">${btn('close', 'Stay')}${btn('endall', 'End the game for everyone', 'quiet')}</div></div>`,
   help: () => `<div class="help"><h2>How to play</h2><ol>
     <li><b>Ask around.</b> Each city has three witnesses. They tell you where the thief went next. Each one costs ${ASK} hours.</li>
     <li><b>Fly.</b> Pick the city that fits the clues. Long flights cost more hours. If nobody there has seen the thief, you took a wrong turn, so fly back.</li>
@@ -4197,9 +4200,16 @@ let unlisten = null, met = false, sent = '', lastPush = 0, pushTimer = 0;
 function openRoom() {
   if (unlisten) return;
   stayAwake();
+  // Every phone that has run this room gets a number, one higher than the phone before it. The highest number runs the game.
+  G.ep ||= 1; G.hid ||= Math.random().toString(36).slice(2, 10); save();
+  if (G.was) { del(G.room, G.was).catch(() => {}); }
   met = false;                         // say nothing to the phones until we know who is in the room
   unlisten = listen(G.room, '', room => {
+    const runs = running(room?.h);
+    if (runs && (runs.ep > G.ep || (runs.ep === G.ep && runs.hid < G.hid))) return yieldTo(runs);
+    if (runs && runs.hid !== G.hid) sent = '';
     met = true;
+    if (G.was && room) { if (room[G.was]) delete room[G.was]; else { G.was = ''; save(); } }
     if (!room?.h) sent = '';           // the room was cleared while we were away, so say everything again
     const before = team().join() + Object.values(folk).map(f => f.name).join();
     folk = {};
@@ -4224,11 +4234,39 @@ function openRoom() {
     share();
   }, ok => { if (ok !== online) { online = ok; document.body.classList.toggle('offline', !ok); if (ok) { sent = ''; share(); } } });
 }
+/** Which phone says it is running this room. */
+function running(h) { try { const r = JSON.parse(h); return { ep: r.ep || 0, hid: r.hid || '', lead: r.folk?.find(f => f[0] === 'me')?.[1] || '' }; } catch { return null; } }
+
+/* The lead can leave without ending the game: the whole case moves to somebody else's phone. */
+let moving = '', movingTimer = 0;
+function handTo(id) {
+  if (!folk[id]) return;
+  moving = id; modal = null; draw(); note(`Passing the game to ${nameOf(id)}…`);
+  clearTimeout(movingTimer);
+  movingTimer = setTimeout(() => { const who = nameOf(moving); moving = ''; share(); note(`${who || 'That phone'} did not answer. The game is still here, so pick someone else.`); }, 12000);
+}
+/** Another phone runs the game now. Whoever chose to leave is free to go; anybody else comes back as a detective. */
+async function yieldTo(now) {
+  const room = G.room, name = G.me, left = !!moving;
+  clearTimeout(movingTimer); moving = ''; clock = null; clearTimeout(strikeTimer); strikeTimer = 0;
+  unlisten?.(); unlisten = null; clearTimeout(pushTimer); pushTimer = 0;
+  forget(); G.k = null; way = ''; view = 'title'; modal = null; talk = null; save();
+  if (left || !name) { draw(); return note(`${now.lead || 'Somebody else'} has the game now. You can close this page.`); }
+  const id = 'p' + Array.from({ length: 10 }, () => Math.floor(Math.random() * 36).toString(36)).join(''), n = Date.now();
+  try { localStorage.setItem('last-seen-in-phone', JSON.stringify({ id, name, code: room, in: true, n })); } catch { /* private window: they can join again by hand */ }
+  await put(room, id, { name, n }).catch(() => {});
+  const u = new URL('phone.html', location.href); u.search = location.search; u.searchParams.set('r', room); location.href = u.href;
+}
+/** What the next phone needs to carry on. An emergency does not travel. */
+const keepsake = () => ({ level: G.level, off: G.off, roles: G.roles, view: view === 'flight' ? 'city' : view, k: G.k && { ...G.k, ev: null, votes: {} } });
+function forget() { G.me = ''; G.room = ''; G.order = []; G.lead = ''; G.last = {}; G.ep = 0; G.hid = ''; G.was = ''; folk = {}; sent = ''; document.body.classList.remove('offline'); save(); }
+setInterval(() => { if (G.me && unlisten) share(); }, 5000);      // the other phones notice when this one goes quiet
+
 function closeRoom() {
   unlisten?.(); unlisten = null;
   // The rules only allow clearing a room one entry at a time.
   if (G.room) wipe(G.room, ['h', ...G.order]).catch(e => console.warn('The room will be cleared later', e));
-  G.me = ''; G.room = ''; G.order = []; G.lead = ''; G.last = {}; folk = {}; sent = ''; document.body.classList.remove('offline'); save();
+  forget();
 }
 function kick(id) { del(G.room, id).catch(() => note('Could not remove them. Check the Wi-Fi.')); }
 
@@ -4258,7 +4296,7 @@ function teamPanel(full) {
     <p class="hand">No camera? Open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\?.*/, ''))} and type <b>${G.room}</b></p>
     <ul class="folk">${t.map(id => `<li><b>${esc(nameOf(id))}</b>${id === G.lead ? '<span>leads</span>' : ''}${full && id !== 'me' ? btn('kick', 'Remove', 'quiet', `data-id="${id}"`) : ''}</li>`).join('') || '<li>Waiting for the first player…</li>'}</ul>
     ${full ? rolesCard() : t.length ? `<p class="ready"><b>${esc(nameOf(G.lead))}</b>, pick who does what on your phone, then start the game when everyone is in.</p>` : ''}
-    <div class="row">${btn('nophones', full ? 'Carry on without phones' : 'Back')}</div>`;
+    <div class="row">${G.me && t.length > 1 ? btn('going', 'I have to leave') : btn('nophones', full ? 'Carry on without phones' : 'Back')}</div>`;
 }
 
 /* The gadgets themselves. Answers stay here on the projector's computer; a phone only gets what its owner may see. */
@@ -4350,6 +4388,12 @@ function holding(id) {
 
 /** What the phones need to draw themselves, sent whenever it changes. */
 function snapshot() {
+  const s = forPhones();
+  Object.assign(s, { ep: G.ep, hid: G.hid });
+  if (G.me) { Object.assign(s, { beat: Math.floor(Date.now() / 15000), move: moving, keep: keepsake() }); if (JSON.stringify(JSON.stringify(s)).length > 29000) delete s.keep; }
+  return s;
+}
+function forPhones() {
   const k = G.k, t = team(), s = { view, modal, lead: G.lead, own: !!G.me, roles: G.roles, level: G.level, muted: isMuted(), folk: t.map(id => [id, nameOf(id)]), open: !!(k && !k.result), who: {} };
   if (!k || view === 'title') return s;
   const p = here();
@@ -4475,7 +4519,9 @@ const ACT = {
   own() { if (!canPair) return note('Phones are not set up here yet. Play on this device for now.'); way = 'own'; draw(); $('#myname')?.focus(); },
   nav() { gadget('me', 'nav', {}); }, inf() { gadget('me', 'inf', {}); }, time() { gadget('me', 'time', {}); }, answer(d) { gadget('me', 'time', d); },
   back() { way = ''; draw(); },
-  nophones() { closeRoom(); way = view === 'title' ? '' : 'one'; modal = null; draw(); },
+  nophones() { if (G.me && team().length > 1) return ACT.going(); ACT.endall(); },
+  going() { modal = 'going'; draw(); }, handto(d) { handTo(d.id); },
+  endall() { closeRoom(); way = view === 'title' ? '' : 'one'; modal = null; draw(); },
   role(d) { setRole(d.t, d.id); },
   kick(d) { kick(d.id); },
   fly(d) { tryFly(d.id); }, arrest(d) { arrest(d.id); },
@@ -4525,6 +4571,10 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && moda
 
 setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $('.title .flapbox'); if (!box) return; $('#app').classList.remove('in'); box.outerHTML = flap(pick(ALL.filter(famous)).city, 'big'); $('.title .flap').classList.add('go'); }, 4200);
 sweep();
+if (G.back) {       // carrying on for somebody who left
+  const v = G.back; G.back = ''; save();
+  if (G.k && v !== 'title') { view = v; if (v === 'city' && G.k.cornered) { modal = 'lineup'; standoff(); } }
+}
 if (G.room && canPair) openRoom(); else { G.room = ''; G.order = []; G.lead = ''; way = ''; }
 draw();
 })();</script>
