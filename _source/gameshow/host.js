@@ -501,7 +501,7 @@ $('close').onclick = async () => {
   const b = $('close'); b.blur(); if (!shut) { shut = true; b.classList.add('ask'); b.textContent = 'Delete names, scores and photos?'; setTimeout(() => { shut = false; b.classList.remove('ask'); b.textContent = 'Close the game'; }, 4000); return; }
   b.textContent = 'Closing…'; try { await closeRoom(); location.href = HOME; } catch { b.textContent = 'Not closed. Check the internet'; }
 };
-$('edit').href = `edit.html${rehearsal ? '?demo' : ''}`;
+$('edit').href = `edit.html?game=${GAME}${rehearsal ? '&demo' : ''}`;
 $('mode').textContent = net.live ? '' : 'Rehearsal';
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
