@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game shows · Big Screen</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=63a4f8a27f">
+<link rel="stylesheet" href="theme.css?v=d19ceb13cc">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    The dock at the bottom is for the host. It fades away when the mouse rests, and comes back when it moves. */
@@ -30,7 +30,7 @@ h1{font-size:calc(var(--u)*6.2)}
 /* intros, teams */
 .teams,.final{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*3.6)}
 .intro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:calc(var(--u)*6)}.intro h1{font-size:calc(var(--u)*9.4);letter-spacing:-.05em;margin-bottom:.25em}.art .wheel{width:calc(var(--u)*41);margin-left:auto;filter:drop-shadow(0 30px 60px rgba(0,0,0,.45))}.slow{animation:sp 60s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
-.says{display:flex;align-items:flex-start;justify-content:flex-end}.says>div{width:calc(var(--u)*22);aspect-ratio:1;border-radius:calc(var(--u)*6);display:grid;place-items:center;font-size:calc(var(--u)*9);background:linear-gradient(160deg,#FFD07A,var(--t0));box-shadow:var(--lift);animation:in .9s var(--pop)}.says .t1{background:linear-gradient(160deg,#7FEBC6,var(--t1));margin-left:calc(var(--u)*-4);margin-top:calc(var(--u)*9);animation-delay:.12s;animation-fill-mode:backwards}
+.says{display:flex;align-items:flex-start;justify-content:flex-end}.says>div{width:calc(var(--u)*19.5);aspect-ratio:1;border-radius:calc(var(--u)*6);display:grid;place-items:center;font-size:calc(var(--u)*9);background:linear-gradient(160deg,#FFD07A,var(--t0));box-shadow:var(--lift);animation:in .9s var(--pop)}.says .t1{background:linear-gradient(160deg,#7FEBC6,var(--t1));margin-left:calc(var(--u)*1.2);margin-top:calc(var(--u)*7);animation-delay:.12s;animation-fill-mode:backwards}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:calc(var(--u)*2.4);width:100%}.tcard{border-radius:calc(var(--u)*3.2);padding:calc(var(--u)*2.4);background:var(--glass);box-shadow:var(--edge)}.tcard h2{font-size:calc(var(--u)*3.2);margin-bottom:.7em}.t0.tcard h2{color:var(--t0)}.t1.tcard h2{color:var(--t1)}.tcard small{color:var(--soft);font-weight:500}.tcard div{display:flex;flex-wrap:wrap;gap:.5em;min-height:7em;align-content:flex-start}.tcard h2{display:flex;align-items:center;gap:.5em;min-width:0;margin:-.1em 0 .6em}.tcard h2 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}.tcard h2 .crew{flex:none;height:2.5em;width:auto;border-radius:.8em .8em .8em .2em;background:var(--t0)}.tcard.t1 h2 .crew{background:var(--t1)}.tcard h2 small{margin-left:auto}.tcard button{padding:.42em 1em .42em .5em;border-radius:2em;font-weight:500;animation:in .6s var(--soft-spring)}
 /*---------- the wheel game ----------*/
 .wof{display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:calc(var(--u)*3.5)}.left{display:flex;flex-direction:column;min-width:0;min-height:0;gap:calc(var(--u)*1.1)}#hint{font-size:calc(var(--u)*3.5)}
@@ -88,9 +88,9 @@ h1{font-size:calc(var(--u)*6.2)}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate"><div><h1>Game Night</h1><p>Sign in as the host to run the big screen.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=63a4f8a27f"></script>
-<script src="decks.js?v=63a4f8a27f"></script>
-<script src="config.js?v=63a4f8a27f"></script>
-<script src="js/host.js?v=63a4f8a27f"></script>
+<script src="content.js?v=d19ceb13cc"></script>
+<script src="decks.js?v=d19ceb13cc"></script>
+<script src="config.js?v=d19ceb13cc"></script>
+<script src="js/host.js?v=d19ceb13cc"></script>
 </body>
 </html>
