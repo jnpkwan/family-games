@@ -19,8 +19,8 @@ main{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto
 @keyframes arrive{from{transform:translateY(38vh) rotateX(-18deg) scale(.86);opacity:0}}
 .card:focus-visible{outline:4px solid #0071E3;outline-offset:5px}
 .trail{background:linear-gradient(#0F62B4,#2D8FDD 52%,#8FD4F7);--glow:rgba(20,103,184,.55)}
-.lucky{background:linear-gradient(#8E1F78,#B42F86 55%,#E2578F);--glow:rgba(160,38,128,.5)}
-.sabi{background:linear-gradient(#B92B16,#D03E1D 50%,#F0702F);--glow:rgba(208,62,29,.5)}
+.carat{background:linear-gradient(#4A1478,#7B2BB0 55%,#C765DC);--glow:rgba(110,40,165,.5)}
+.chorus{background:linear-gradient(#B92B16,#D03E1D 50%,#F0702F);--glow:rgba(208,62,29,.5)}
 .words{position:relative;z-index:3;padding:clamp(24px,8cqw,48px) clamp(24px,8cqw,48px) 0}
 h2{font-size:clamp(32px,10.4cqw,68px);font-weight:700;letter-spacing:-.042em;line-height:1.02}
 .card p{margin-top:.5em;font-size:clamp(17px,4.5cqw,28px);line-height:1.28;font-weight:500;max-width:17em;text-wrap:balance}
@@ -44,14 +44,16 @@ h2{font-size:clamp(32px,10.4cqw,68px);font-weight:700;letter-spacing:-.042em;lin
 .cloud.a{top:8cqh}.cloud.b{top:32cqh;scale:.66;animation-duration:54s;animation-delay:-30s}.cloud.c{top:20cqh;scale:.45;animation-duration:70s;animation-delay:-52s}
 @keyframes cloud{from{transform:translateX(105cqw)}to{transform:translateX(calc(var(--k)*-190))}}
 
-/* Lucky Twelve */
+/* The gem wheel */
 .wheelbox{width:calc(var(--k)*520);height:calc(var(--k)*520);left:calc(50cqw - var(--k)*260);top:calc(var(--k)*46)}
-.wheel{width:100%;height:100%;border-radius:50%;background:#fff;box-shadow:0 0 0 calc(var(--k)*9) #fff,0 calc(var(--k)*18) calc(var(--k)*50) rgba(60,0,50,.45);will-change:transform}
+.wheel{width:100%;height:100%;border-radius:50%;background:#F6DFA6;box-shadow:0 0 0 calc(var(--k)*7) #F6DFA6,0 calc(var(--k)*18) calc(var(--k)*50) rgba(30,0,60,.5);will-change:transform}
 .wheel svg{display:block;width:100%;height:100%}.wv{font-weight:700;letter-spacing:-.04em}
 .pin{position:absolute;left:50%;top:calc(var(--k)*-26);width:calc(var(--k)*24);height:calc(var(--k)*58);margin-left:calc(var(--k)*-12);border-radius:99px;background:linear-gradient(#fff,#DCDDE3);box-shadow:0 3px 10px rgba(0,0,0,.35);transform-origin:50% 16%}
-.fruit{left:calc(50cqw - .5em);top:calc(var(--k)*40);font-size:calc(var(--k)*50);line-height:1;pointer-events:none}
+.toss{left:calc(50cqw - .5em);top:calc(var(--k)*40);font-size:calc(var(--k)*54);line-height:1;pointer-events:none}.toss .gem{display:block;width:1em;height:1em;overflow:visible}
+/* The stone it stops on throws light. */
+.light{width:calc(var(--k)*620);height:calc(var(--k)*620);left:calc(50cqw - var(--k)*310);top:calc(var(--k)*-245);border-radius:50%;pointer-events:none;background:repeating-conic-gradient(rgba(255,240,200,.6) 0 5deg,transparent 9deg 21deg,rgba(255,240,200,.6) 25deg);-webkit-mask:radial-gradient(closest-side,#000,transparent);mask:radial-gradient(closest-side,#000,transparent)}
 
-/* Sabi-Sabi */
+/* The two teams */
 .board{left:calc(50cqw - var(--k)*164);top:calc(var(--k)*30);width:calc(var(--k)*328);display:grid;gap:calc(var(--k)*8);perspective:900px}
 .slot{position:relative;height:calc(var(--k)*42);transform-style:preserve-3d;transition:transform .7s var(--pop)}
 .slot.up{transform:rotateX(180deg)}
@@ -62,7 +64,8 @@ h2{font-size:clamp(32px,10.4cqw,68px);font-weight:700;letter-spacing:-.042em;lin
 .board.no{animation:no .45s}@keyframes no{20%,60%{transform:translateX(-2.5%)}40%,80%{transform:translateX(2.5%)}}
 .team{top:calc(var(--k)*306);width:calc(var(--k)*92);height:calc(var(--k)*92)}
 .team b{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-size:calc(var(--k)*50);line-height:1;font-weight:400;box-shadow:0 calc(var(--k)*8) calc(var(--k)*20) rgba(90,15,0,.3)}
-.t0 b{background:#FFB53D}.t1 b{background:#3DD6A0}
+.team b{overflow:hidden}.team .face{display:block;width:100%;height:100%}
+.team.t0 b{background:#FFB53D}.team.t1 b{background:#3DD6A0}
 .team.t0{left:calc(50cqw - var(--k)*164)}.team.t1{left:calc(50cqw - var(--k)*4)}
 .team span{position:absolute;left:78%;bottom:52%;width:calc(var(--k)*74);height:calc(var(--k)*62);display:grid;place-items:center;border-radius:calc(var(--k)*26) calc(var(--k)*26) calc(var(--k)*26) calc(var(--k)*6);background:#fff;font-size:calc(var(--k)*36);line-height:1;transform:scale(0);transform-origin:0 100%;transition:transform .2s;box-shadow:0 calc(var(--k)*6) calc(var(--k)*18) rgba(90,15,0,.28)}
 .team.say span{transform:scale(1);transition:transform .5s var(--pop)}.team.say b{animation:hop .5s var(--settle)}

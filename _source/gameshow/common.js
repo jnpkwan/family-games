@@ -1,4 +1,6 @@
 // Shared by the projector, the phones and the edit page: the run of show, scoring, and how answers are matched.
+import { uid } from './art.js';
+export * from './art.js';
 export const G = window.SHOW;
 /* global GAME_NAMES */
 export const NAMES = typeof GAME_NAMES === 'undefined' ? {} : GAME_NAMES; // from _source/names.json, put in by the build
@@ -7,7 +9,6 @@ export const fmt = (n) => (+n || 0).toLocaleString('en-US');
 
 /* ---------- parties ---------- */
 // A party is { name, title, teams, puzzles: [{ id, hint, text }], questions: [{ id, q, answers }] }. answers is plain text, one line per answer.
-export const uid = () => Math.random().toString(36).slice(2, 9);
 const list = (v) => (Array.isArray(v) ? v : Object.values(v || {})).filter(Boolean); // the database hands lists back as objects when there's a gap
 export const LONGEST = 14; // letters in one word that still fit the big screen
 export function readBoard(answers) {
@@ -16,12 +17,13 @@ export function readBoard(answers) {
 // What's wrong with a puzzle or a question, in words, or '' when it's ready to play.
 export const puzzleIssue = (p) => { const t = String(p.text || '').trim(); return !/[a-z]/i.test(t) ? 'Add the answer' : t.split(/\s+/).some((w) => w.length > LONGEST) ? `One word is over ${LONGEST} letters` : t.length > 60 ? 'Too long: keep it under 60 letters' : ''; };
 export const questionIssue = (q) => { const n = readBoard(q.answers).length; return !String(q.q || '').trim() ? 'Add the question' : n < 3 ? 'Add at least 3 answers' : ''; };
-export const TEAMS0 = [{ name: 'Team 1', icon: '🥭' }, { name: 'Team 2', icon: '🍉' }];
+// The two teams. Their people are drawn in art.js, and a party can give them other names. Names that came with the old fruit teams are swapped for these.
+export const TEAMS0 = ['Team Kanta', 'Team Sayaw'], OLD_NAMES = ['Team Mangga', 'Team Pakwan'];
 export function readDeck(d) {
   const x = d || {}, t = list(x.teams);
-  return { name: x.name || 'Party', title: x.title || x.name || 'Game Night', teams: [0, 1].map((i) => ({ name: (t[i] || {}).name || TEAMS0[i].name, icon: (t[i] || {}).icon || TEAMS0[i].icon })), puzzles: list(x.puzzles), questions: list(x.questions) };
+  return { name: x.name || 'Party', title: x.title || x.name || 'Game Night', teams: [0, 1].map((i) => { const name = String((t[i] || {}).name || '').trim(); return { name: !name || name === OLD_NAMES[i] ? TEAMS0[i] : name }; }), puzzles: list(x.puzzles), questions: list(x.questions) };
 }
-export const starters = () => Object.fromEntries((window.STARTERS || []).map((s, i) => [`start${i + 1}`, { name: s.name, title: s.title, teams: s.teams, at: i + 1, puzzles: s.puzzles.map(([hint, text]) => ({ id: uid(), hint, text })), questions: s.questions.map(([q, answers]) => ({ id: uid(), q, answers })) }]));
+export const starters = () => Object.fromEntries((window.STARTERS || []).map((s, i) => [`start${i + 1}`, { name: s.name, title: s.title, teams: s.teams || [], at: i + 1, puzzles: s.puzzles.map(([hint, text]) => ({ id: uid(), hint, text })), questions: s.questions.map(([q, answers]) => ({ id: uid(), q, answers })) }]));
 
 // The whole night as a list of steps, from the party that's switched on. Each round is known by its own id, so editing never mixes up scores.
 // With a game, only that game's steps: each game has its own card on the home page, and opens on its own.
@@ -49,20 +51,8 @@ export function ranking(players, points) {
 }
 
 /* ---------- the wheel game ---------- */
-// The twelve round fruits. A spin lands on one of them.
-export const WEDGES = [
-  { f: '🍎', v: 300, c: '#E5484D' }, { f: '🍊', v: 200, c: '#FFB24D', ink: '#1D1D1F' }, { f: '🥥', bonk: true, c: '#2A2430' }, { f: '🍇', v: 250, c: '#7C5CDB' },
-  { f: '🍈', v: 400, c: '#A9DDA0', ink: '#1D1D1F' }, { f: '🍒', v: 300, twice: true, c: '#C2275F' }, { f: '🍐', v: 150, c: '#D8E27A', ink: '#1D1D1F' }, { f: '🍑', v: 350, c: '#FF9C84', ink: '#1D1D1F' },
-  { f: '🍋', sour: true, c: '#FFDF6B', ink: '#1D1D1F' }, { f: '🍉', v: 500, c: '#1E8F62' }, { f: '🥝', v: 250, c: '#C9A679', ink: '#1D1D1F' }, { f: '🍏', v: 800, c: '#46B85A', ink: '#1D1D1F' }];
-export const wedgeTag = (w) => (w.bonk ? 'BONK' : w.sour ? 'SOUR' : w.twice ? '2×300' : String(w.v));
 export const VOWELS = 'AEIOU';
 export const hide = (text, used = '') => text.toUpperCase().replace(/[A-Z]/g, (c) => (used.includes(c) ? c : '_'));
-// The wheel, drawn once. Wedge 0 starts at the top, under the pointer.
-export function wheelSVG() {
-  const P = (r, d) => [Math.sin(d * Math.PI / 180) * r, -Math.cos(d * Math.PI / 180) * r].map((v) => v.toFixed(2)).join(' ');
-  const id = `w${uid()}`;
-  return `<svg viewBox="-101 -101 202 202" aria-hidden="true"><defs><radialGradient id="${id}" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient></defs>${WEDGES.map((w, i) => `<path d="M0 0L${P(100, i * 30 - 15)}A100 100 0 0 1 ${P(100, i * 30 + 15)}Z" fill="${w.c}" stroke="#fff" stroke-opacity=".34" stroke-width=".7"/>`).join('')}<circle r="100" fill="url(#${id})"/>${WEDGES.map((w, i) => `<g transform="rotate(${i * 30})"><text y="-72" font-size="20" text-anchor="middle">${w.f}</text><text y="-53" font-size="${wedgeTag(w).length > 3 ? 9.5 : 12}" class="wv" text-anchor="middle" fill="${w.ink || '#fff'}">${wedgeTag(w)}</text></g>`).join('')}<circle r="99.2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><circle r="22" fill="#fff"/><text y="8" font-size="22" text-anchor="middle">🍃</text></svg>`;
-}
 const bare = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/&/g, 'AND').replace(/[^A-Z0-9]/g, '');
 // A typo or two in a long answer is forgiven.
 export const solves = (guess, text) => { const a = bare(guess), b = bare(text); return !!a && lev(a, b) <= (b.length >= 16 ? 2 : b.length >= 8 ? 1 : 0); };

@@ -3,7 +3,7 @@
 // Answers: one line each, best answer first. After the first comma come other ways to say it.
 window.STARTERS = [
   {
-    name: 'Family party', title: 'Family Game Night', teams: [{ name: 'Team Mangga', icon: '🥭' }, { name: 'Team Pakwan', icon: '🍉' }],
+    name: 'Family party', title: 'Family Game Night',
     puzzles: [
       ['Overheard at the party', 'Who finished all the lechon skin'], ['On the table', 'Extra rice for everyone'], ['Overheard at the door', 'One more photo before we go home'],
       ['A promise', 'My diet starts tomorrow'], ['Around the house', 'The remote is under the sofa'], ['Lola’s rules', 'Finish everything on your plate'],
@@ -59,7 +59,7 @@ It’s her birthday, birthday, mothers day, greet her
 You miss her, miss her, love, kamusta, just to talk`]]
   },
   {
-    name: 'Work party', title: 'Team Game Night', teams: [{ name: 'Team Kape', icon: '☕' }, { name: 'Team Siomai', icon: '🥟' }],
+    name: 'Work party', title: 'Team Game Night', teams: [{ name: 'Team Kape' }, { name: 'Team Siomai' }],
     puzzles: [
       ['Overheard in a meeting', 'You are still on mute'], ['Friday feeling', 'See you all on Monday'], ['In the pantry', 'Who ate my lunch'],
       ['On the group chat', 'Noted with thanks'], ['Good news', 'The deadline has been moved'], ['Before the big meeting', 'The projector will not connect'],

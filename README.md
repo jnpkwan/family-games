@@ -3,7 +3,7 @@
 Games for one screen, or a big screen and everybody's phone.
 
 - **Passage** (`last-seen-in/`): a travel mystery. Source and notes: `_source/last-seen-in/`. Build: `node _source/build-last-seen-in.mjs`.
-- **Orchard** and **Chorus** (`gameshow/`): two party games for a big screen and everybody's phone. Notes below.
+- **Carat** and **Chorus** (`gameshow/`): two party games for a big screen and everybody's phone. Notes below.
 
 The names people see are in `_source/names.json`; build after a change. Folders and web addresses keep their first names (`last-seen-in`, `gameshow`), so old links work.
 
@@ -21,11 +21,11 @@ One Firebase project links phones to games. Without it, Passage still plays on o
 
 `rooms` belongs to Passage, and `g` to the game shows.
 
-## Orchard and Chorus
+## Carat and Chorus
 
-Big screen: `gameshow/host.html?game=wheel` (Orchard) or `?game=feud` (Chorus); the home page has a card for each. Players and scores carry over between the two. Phones: `gameshow/`. Editing: `gameshow/edit.html`.
+Big screen: `gameshow/host.html?game=wheel` (Carat) or `?game=feud` (Chorus); the home page has a card for each. Players and scores carry over between the two. Phones: `gameshow/`. Editing: `gameshow/edit.html`.
 
-- **Orchard:** spin the fruit wheel, pick a letter, get paid. Anyone can type the whole answer at any time; a wrong guess sits out two turns.
+- **Carat:** spin the gem wheel, pick a letter, get paid. Anyone can type the whole answer at any time; a wrong guess sits out two turns.
 - **Chorus:** two teams find the top answers. Face-off, three misses, then the other team steals with its most common answer. If a good answer gets refused, press **That counts** and pick its number.
 - Every party (its puzzles, questions, answers, team names and title) is saved in the database and changed on the edit page. `gameshow/decks.js` only holds the two starter parties, copied in the first time the host signs in.
 - **New game**, in the lobby, clears names, photos and scores. It keeps the saved parties.

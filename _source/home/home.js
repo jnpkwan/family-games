@@ -1,12 +1,12 @@
-// BIRDS (ten drawings) and FRUIT (what sits on each wedge) are put in by the build.
+// BIRDS (ten drawings) , GEMS (what sits on each wedge) and TEAMS (four faces each) are put in by the build.
 const $ = (s, el = document) => el.querySelector(s), all = (s, el = document) => [...el.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const SPRING = 'cubic-bezier(.3,1.5,.5,1)', OUT = 'cubic-bezier(.22,1,.36,1)';
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const [trail, lucky, sabi] = all('.card'), cards = [trail, lucky, sabi];
+const [trail, carat, chorus] = all('.card'), cards = [trail, carat, chorus];
 
 // A rehearsal stays a rehearsal.
-if (new URLSearchParams(location.search).has('demo')) [lucky, sabi].forEach(c => { c.href += '&demo'; });
+if (new URLSearchParams(location.search).has('demo')) [carat, chorus].forEach(c => { c.href += '&demo'; });
 
 /* ---------- title: the letters land one by one, and hop when you brush past them ---------- */
 const h1 = $('h1');
@@ -26,23 +26,26 @@ async function swap() {
   swapping = false;
 }
 
-/* ---------- Lucky Twelve: a wheel with weight. A flick spins it up, and the fruit it lands on jumps out ---------- */
+/* ---------- The gem wheel: a wheel with weight. A flick spins it up, and the stone it lands on throws light and jumps out ---------- */
 const wheel = $('.wheel'), pin = $('.pin');
 let angle = Math.random() * 360, speed = 7, flicked = false, kick = 0;
 const flick = () => { if (speed < 60) { speed = 460 + Math.random() * 260; flicked = true; } };
 function toss() {
-  const f = FRUIT[Math.round((((-angle % 360) + 360) % 360) / 30) % 12];
+  const f = GEMS[Math.round((((-angle % 360) + 360) % 360) / 30) % 12];
+  const l = document.createElement('i'); l.className = 'light'; $('.scene', carat).append(l);
+  l.animate([{ transform: 'scale(.15)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: 'scale(1) rotate(45deg)', opacity: 0 }], { duration: 1700, easing: OUT }).onfinish = () => l.remove();
   for (let i = 0; i < 7; i++) {
-    const b = document.createElement('b'); b.className = 'fruit'; b.textContent = f; $('.scene', lucky).append(b);
+    const b = document.createElement('b'); b.className = 'toss'; b.innerHTML = f; $('.scene', carat).append(b);
     const x = (i - 3) * 105 + Math.random() * 40 - 20, up = -50 - Math.random() * 90, r = x * 1.4;
     b.animate([{ transform: 'scale(.2)', easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: `translate(${x * .55}%,${up}%) rotate(${r * .5}deg)`, offset: .38, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: `translate(${x * 1.5}%,760%) rotate(${r * 2}deg)` }], { duration: 1500 + Math.random() * 400 }).onfinish = () => b.remove();
   }
 }
 
-/* ---------- Sabi-Sabi: the teams take turns, answers flip up, and now and then one is not on the board ---------- */
+/* ---------- The two teams: the teams take turns, answers flip up, and now and then one is not on the board ---------- */
 const BOARD = ['🎂', '🎤', '🍗', '🪩', '🎈'], SAID = ['🎤', '🎂', '🧦', '🎈', '🍗', '🪩'], board = $('.board'), teams = all('.team');
 board.innerHTML = BOARD.map((a, i) => `<div class="slot"><b>${i + 1}</b><span>${a}<u style="width:${78 - i * 14}%"></u></span></div>`).join('');
 let said = 0, talking = false;
+teams.forEach((e, t) => { $('b', e).innerHTML = TEAMS[t][0]; });
 async function answer() {
   if (talking) return; talking = true;
   if (said === SAID.length) {
@@ -50,7 +53,7 @@ async function answer() {
     await wait(600); [...board.children].forEach(s => s.classList.remove('t1'));
   }
   const a = SAID[said], t = said++ % 2, i = BOARD.indexOf(a);
-  $('span', teams[t]).textContent = a; teams[t].classList.add('say'); await wait(480);
+  $('b', teams[t]).innerHTML = TEAMS[t][(said - 1 >> 1) % 4]; $('span', teams[t]).textContent = a; teams[t].classList.add('say'); await wait(480);
   if (i < 0) { board.classList.add('no'); await wait(460); board.classList.remove('no'); }
   else { board.children[i].classList.toggle('t1', t === 1); board.children[i].classList.add('up'); }
   await wait(620); teams[t].classList.remove('say'); await wait(220); talking = false;
@@ -74,7 +77,7 @@ function frame(now) {
 }
 
 /* ---------- which card has the room's attention ---------- */
-const TRICK = [swap, flick, answer], ROOM = ['#E6F1FB', '#F9E9F3', '#FCEBE4'];
+const TRICK = [swap, flick, answer], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4'];
 let active = -1;
 function focus(i) {
   if (i === active) return; active = i;

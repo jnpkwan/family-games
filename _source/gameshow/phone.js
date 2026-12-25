@@ -1,7 +1,7 @@
 // Phone screen. Type a name, take a selfie, then the phone follows the projector.
 import { net, rehearsal } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
-import { G, NAMES, WEDGES, VOWELS, FINALE, TEAMS0, esc, fmt, ranking, themeOf, wedgeTag, wheelSVG, uid, keepAwake, watchConnection } from './common.js';
+import { G, NAMES, WEDGES, VOWELS, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, wheelSVG, uid, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,7 +13,7 @@ let st = null, info = null, myself = null, loaded = false, players = {}, points 
 let joinName = null, shot = '', camNote = '', noCam = false, pick = '', draft = '', built = '';
 // The step on screen, worked out from the projector's key. Phones never learn the puzzles or the answers.
 const cur = () => { const k = (st && st.key) || 'lobby', g = /^(w-|b-wheel|i-wheel)/.test(k) ? 'wheel' : /^(f-|b-feud|i-feud|teams)/.test(k) ? 'feud'  : k === 'lobby' ? (st && st.game) || '' : ''; return { key: k, game: g, type: k.startsWith('w-') ? 'wheel' : k.startsWith('f-') ? 'feud' : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
-const TEAM = (t) => ((info || {}).teams || TEAMS0)[t] || TEAMS0[t];
+const TEAM = (t) => esc((((info || {}).teams || [])[t] || {}).name || TEAMS0[t]);
 const nameOf = (pid) => esc((players[pid] || {}).name || 'Someone');
 const drum = () => (st && st.key === 'final' && !st.cut ? Math.max(0, Math.min(FINALE, st.t0 + FINALE - net.now())) : 0);
 
@@ -39,8 +39,8 @@ function render() {
 }
 function head() {
   if (drum() && $('head').innerHTML) return;
-  const r = ranking(players, points).find((q) => q.pid === me), t = cur().game === 'feud' && teams[me] !== undefined ? TEAM(teams[me]).icon : '';
-  const h = `<button type="button" id="mename">${av(myself)} ${esc(myself.name)} ${esc(t)}</button><b>${r && r.score ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</b>`;
+  const r = ranking(players, points).find((q) => q.pid === me), t = cur().game === 'feud' && teams[me] !== undefined ? `<i class="side t${teams[me] ? 1 : 0}"></i>` : '';
+  const h = `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button><b>${r && r.score ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</b>`;
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; }
 }
 let leaving = 0;
@@ -55,8 +55,8 @@ function view(s) {
   if (s.type === 'feud') return feud();
   const r = ranking(players, points).find((q) => q.pid === me), t = teams[me], score = r && r.score ? `${fmt(r.score)} points so far` : '';
   if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', 'Watch the big screen. We start soon.') + '<button type="button" class="ghost" data-cam>Change my selfie</button>' };
-  if (s.type === 'intro') return { key: s.key, html: big(s.game === 'wheel' ? '🍉' : '📣', NAMES[s.game], esc(G[s.game].line)) };
-  if (s.type === 'teams') return { key: `teams${t}`, html: t === undefined ? big('⏳', 'Picking teams…') : `<div class="myteam t${t}">${big(esc(TEAM(t).icon), esc(TEAM(t).name), 'Find your teammates and sit together')}</div>` };
+  if (s.type === 'intro') return { key: s.key, html: big(s.game === 'wheel' ? DIAMOND : '📣', NAMES[s.game], esc(G[s.game].line)) };
+  if (s.type === 'teams') return { key: `teams${t}`, html: t === undefined ? big('⏳', 'Picking teams…') : `<div class="myteam t${t}">${big(crew(t), TEAM(t), 'Find your teammates and sit together')}</div>` };
   if (s.type === 'final') {
     if (drum()) return { key: 'drum', html: big('<span class="shake">🥁</span>', 'And the winner is…') };
     return { key: `final${r && r.place}${r && r.score}`, html: r && r.score && r.place <= 3 ? big(['🏆', '🥈', '🥉'][r.place - 1], ['You win the night!', 'Second place!', 'Third place!'][r.place - 1], `${fmt(r.score)} points`) : big('🎉', 'What a night!', r && r.score ? `You finished #${r.place} with ${fmt(r.score)} points` : 'Thanks for playing') };
@@ -70,7 +70,7 @@ const maskHTML = () => st.mask.split(' ').map((w) => `<span>${[...w].map((c) => 
 const solveBox = '<form id="solve" class="solve"><input id="guess" maxlength="60" placeholder="Know it? Type the whole answer" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button>Solve</button><p id="note"></p></form>';
 function wheel() {
   const my = st.turn === me, ph = st.phase, base = `${st.run}|${st.key}|${st.at}`, w = WEDGES[st.wedge];
-  if (ph === 'done') { const p = (points[st.key] || {})[me] || 0, won = st.msg && st.msg.pid === me; return { key: `${base}|done${p}`, html: big(won ? '🎉' : '🍉', won ? 'You solved it!' : p > 0 ? `+${fmt(p)}` : 'On to the next one', p > 0 ? `${fmt(p)} points from this puzzle` : 'Watch the big screen') }; }
+  if (ph === 'done') { const p = (points[st.key] || {})[me] || 0, won = st.msg && st.msg.pid === me; return { key: `${base}|done${p}`, html: big(won ? '🎉' : DIAMOND, won ? 'You solved it!' : p > 0 ? `+${fmt(p)}` : 'On to the next one', p > 0 ? `${fmt(p)} points from this puzzle` : 'Watch the big screen') }; }
   const top = `<p class="hint">${esc(st.hint)}</p><div class="mask" id="mask"></div>`;
   const live = () => {
     const m = maskHTML(), e = $('mask'); if (e._h !== m) { e._h = m; e.innerHTML = m; }
@@ -105,7 +105,7 @@ function bindFlick() {
 function feud() {
   const ph = st.phase, t = teams[me], base = `${st.run}|${st.key}|${st.at}`, steal = 1 - st.team, m = st.msg || {};
   const up = (ph === 'face' && (st.face || []).includes(me)) || (ph === 'play' && st.turn === me) || (ph === 'steal' && t === steal);
-  if (ph === 'done') { const p = (points[st.key] || {})[me] || 0, won = st.won === t; return { key: `${base}|done${p}`, html: `<div class="myteam t${t}">${big(won ? '🎉' : esc(TEAM(t || 0).icon), won ? 'Your team takes it!' : 'Not this round', p ? `+${fmt(p)} points` : 'Watch the big screen')}</div>` }; }
+  if (ph === 'done') { const p = (points[st.key] || {})[me] || 0, won = st.won === t; return { key: `${base}|done${p}`, html: `<div class="myteam t${t}">${big(won ? '🎉' : crew(t || 0), won ? 'Your team takes it!' : 'Not this round', p ? `+${fmt(p)} points` : 'Watch the big screen')}</div>` }; }
   if (up) {
     const sent = mine && mine.tk === st.tk, title = ph === 'face' ? 'Face-off! Go for the top answer' : ph === 'steal' ? 'Steal it! One answer' : m.k === 'dup' ? 'Already up. Try another' : 'You’re up!';
     if (sent) return { key: `${base}|sent${st.tk}`, html: big('🤞', `“${esc(mine.text)}”`, ph === 'steal' ? 'Your team’s most common answer counts' : 'Watch the big screen') };
@@ -114,8 +114,8 @@ function feud() {
       bind: () => { if (navigator.vibrate) navigator.vibrate([40, 60, 40]); $('say').onsubmit = (e) => { e.preventDefault(); const x = $('answer').value.trim(); if (!x) return; $('answer').blur(); mine = { tk: st.tk, text: x, t: net.now() }; net.set(`ans/${st.key}/${me}`, mine); render(); }; }
     };
   }
-  const line = ph === 'face' ? `${(st.face || []).filter(Boolean).map(nameOf).join(' vs ')}` : ph === 'steal' ? `${esc(TEAM(steal).name)} can steal` : ph === 'play' ? `${av(players[st.turn])} ${nameOf(st.turn)} is answering` : 'Watch the big screen';
-  return { key: `${base}|see${t}`, html: `<div class="myteam t${t}"><p class="hint">${t === undefined ? '' : `${esc(TEAM(t).icon)} ${esc(TEAM(t).name)}`}</p><h1 class="q">${esc(st.q)}</h1><p class="now" id="now"></p></div>`, live: () => { const n = $('now'); if (n._h !== line) { n._h = line; n.innerHTML = line; } } };
+  const line = ph === 'face' ? `${(st.face || []).filter(Boolean).map(nameOf).join(' vs ')}` : ph === 'steal' ? `${TEAM(steal)} can steal` : ph === 'play' ? `${av(players[st.turn])} ${nameOf(st.turn)} is answering` : 'Watch the big screen';
+  return { key: `${base}|see${t}`, html: `<div class="myteam t${t}"><p class="hint">${t === undefined ? '' : `${TEAM(t)}`}</p><h1 class="q">${esc(st.q)}</h1><p class="now" id="now"></p></div>`, live: () => { const n = $('now'); if (n._h !== line) { n._h = line; n.innerHTML = line; } } };
 }
 
 /* ---------- joining ---------- */

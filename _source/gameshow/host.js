@@ -5,7 +5,7 @@ import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeArena, makeFx, countUp, slam, calm } from './motion.js';
 import { sfx } from './sound.js';
 import { hostAuth } from './auth.js';
-import { G, NAMES, WEDGES, VOWELS, FINALE, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, wheelSVG, SETTLE, POP, keepAwake, watchConnection } from './common.js';
+import { G, NAMES, WEDGES, VOWELS, FINALE, crew, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, wheelSVG, SETTLE, POP, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, dropFace, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
@@ -14,10 +14,10 @@ const HOME = `../${rehearsal ? '?demo' : ''}`, asked = new URLSearchParams(locat
 if (lost) location.replace(HOME);
 document.title = `${NAMES[GAME]} · Big Screen`; document.body.dataset.theme = GAME; $('gate').querySelector('h1').textContent = NAMES[GAME];
 // The party that's switched on decides the rounds. It can be edited while this screen is open.
-let decks = {}, active = '', deck = readDeck(null), steps = buildSteps(deck, GAME), GAMES = [], TEAMS = deck.teams;
+let decks = {}, active = '', deck = readDeck(null), steps = buildSteps(deck, GAME), GAMES = [];
 const at = (key) => steps.findIndex((s) => s.key === key);
 function useDeck() {
-  deck = readDeck(decks[active]); TEAMS = deck.teams.map((t) => ({ name: esc(t.name), icon: esc(t.icon) })); steps = buildSteps(deck, GAME);
+  deck = readDeck(decks[active]); steps = buildSteps(deck, GAME);
   GAMES = ['wheel', 'feud'].map((id) => ({ id, rounds: buildSteps(deck).filter((s) => s.type === id) }));
   $('jump').innerHTML = steps.map((s, i) => `<option value="${esc(s.key)}">${i + 1}. ${esc(where(s))}</option>`).join(''); built = '';
 }
@@ -89,10 +89,10 @@ function spin() {
 const pay = (pid, n) => { const k = cur().key, p = Object.assign({}, points[k]); p[pid] = (p[pid] || 0) + n; setPts(k, p); };
 function landed() {
   const w = WEDGES[st.wedge], pid = st.turn;
-  if (w.bonk || w.sour) {
+  if (w.bonk || w.fake) {
     const had = (points[cur().key] || {})[pid] || 0;
     if (w.bonk && had) pay(pid, -had);
-    return put({ phase: 'said', t0: net.now(), limit: 2500, go: 'pass', msg: { k: w.bonk ? 'bonk' : 'sour', pid, n: had } });
+    return put({ phase: 'said', t0: net.now(), limit: 2500, go: 'pass', msg: { k: w.bonk ? 'bonk' : 'fake', pid, n: had } });
   }
   put({ phase: 'letter', tk: tk(), t0: net.now(), limit: W.letterSeconds * 1000 });
 }
@@ -132,6 +132,7 @@ function refWheel(now) {
 
 /* ---------- the answers game ---------- */
 const teamOf = (pid) => (meta.teams || {})[pid];
+const team = (t) => ({ name: esc(deck.teams[t].name), crew: crew(t) });
 const side = (t) => joined().filter((pid) => teamOf(pid) === t);
 let undo = null; // the moment before the last miss, so the host can say "that counts"
 function fillTeams(shuffle) {
@@ -289,7 +290,7 @@ function build(s) {
     el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${esc(deck.title)}</p><h1>Grab your phone</h1><div class="qr" id="qr"></div><p class="url">${esc(url.href.replace(/^https?:\/\//, ''))}</p>${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
     QRCode.toString(url.href, { type: 'svg', margin: 1, color: { dark: '#0D1230', light: '#FFFFFF' } }).then((svg) => { if ($('qr')) $('qr').innerHTML = svg; });
   } else if (s.type === 'intro') {
-    el.innerHTML = `<div class="intro ${s.game}"><div class="art">${s.game === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${TEAMS.map((t, i) => `<span class="t${i}">${t.icon}</span>`).join('')}</div>`}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc(G[s.game].line)}</p></div></div>`;
+    el.innerHTML = `<div class="intro ${s.game}"><div class="art">${s.game === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc(G[s.game].line)}</p></div></div>`;
     sfx.play('start');
   } else if (s.type === 'teams') el.innerHTML = '<div class="teams"><h1>Pick a side</h1><div class="two" id="two"></div><div class="row"><button type="button" id="shuffle">Shuffle the teams</button></div></div>';
   else if (s.type === 'wheel') {
@@ -315,9 +316,10 @@ function finale(el) {
 }
 function drawParties() { const p = $('party'); if (document.activeElement !== p) p.innerHTML = Object.entries(decks).map(([id, d]) => `<option value="${esc(id)}"${id === active ? ' selected' : ''}>${esc(d.name)}</option>`).join(''); }
 
-// Fruit rolls by at its own pace, nearer ones bigger and softer. Bubbles pop up around the edges, like a room full of answers.
+// Gems drift by at their own pace, nearer ones bigger and softer, with a glint here and there. Bubbles pop up around the edges, like a room full of answers.
 $('deco').innerHTML = GAME === 'wheel'
-  ? WEDGES.filter((w) => !w.bonk).slice(0, 9).map((w, i) => { const near = i % 3; return `<i class="fruit" style="--y:${[4, 78, 40, 88, 16, 62, 30, 70, 52][i]}%;--s:${[3.4, 5.5, 9][near]};--b:${[.08, .2, .55][near]};--t:${[62, 46, 34][near]}s;--d:${-i * 7.3}s">${w.f}</i>`; }).join('')
+  ? [0, 4, 11, 9, 1, 3, 5, 7, 10].map((n, i) => { const near = i % 3; return `<i class="drift" style="--y:${[4, 78, 40, 88, 16, 62, 30, 70, 52][i]}%;--s:${[3.4, 5.5, 9][near]};--b:${[0, .12, .4][near]};--t:${[80, 60, 44][near]}s;--d:${-i * 9.7}s">${WEDGES[n].f}</i>`; }).join('')
+    + [[8, 12], [31, 90], [47, 18], [58, 70], [72, 8], [83, 46], [94, 82], [40, 52]].map(([x, y], i) => `<i class="glint" style="--x:${x}%;--y:${y}%;--s:${2.4 + i % 3};--t:${4 + i % 4}s;--d:${-i * 1.3}s"></i>`).join('')
   : [[2, 78, 9], [90, 6, 11, 1], [44, 3, 6], [36, 82, 7, 1], [86, 74, 10, 1], [57, 88, 5], [50, 44, 5, 1], [95, 42, 6, 1]].map(([x, y, s, r], i) => `<i class="bub${r ? ' r' : ''}" style="--x:${x - (r ? 6 : 0)}%;--y:${y}%;--s:${s};--t:${9 + i % 3 * 2}s;--d:${-i * 2.7}s"></i>`).join('');
 
 /* the parts that move */
@@ -328,7 +330,7 @@ function live(s) {
     $('joinCount').textContent = L.length ? `${L.length} in` : 'Waiting for the first player';
     arena.set($('arena'), L.map((pid) => ({ id: pid, cls: 'pill', html: out === pid ? `<b>Click again to remove ${nameOf(pid)}</b>` : `<i>${av(players[pid])}</i><b>${nameOf(pid)}</b>` })));
   }
-  if (s.type === 'teams') { const h = TEAMS.map((t, i) => `<div class="tcard t${i}"><h2>${t.icon} ${t.name} <small>${side(i).length}</small></h2><div>${side(i).map((p) => `<button type="button" data-swap="${esc(p)}" title="Click to switch sides">${who(p)}</button>`).join('')}</div></div>`).join(''), b = $('two'); if (b._h !== h) { b._h = h; b.innerHTML = h; } }
+  if (s.type === 'teams') { const h = [0, 1].map(team).map((t, i) => `<div class="tcard t${i}"><h2>${t.crew}<span>${t.name}</span><small>${side(i).length}</small></h2><div>${side(i).map((p) => `<button type="button" data-swap="${esc(p)}" title="Click to switch sides">${who(p)}</button>`).join('')}</div></div>`).join(''), b = $('two'); if (b._h !== h) { b._h = h; b.innerHTML = h; } }
   if (s.type === 'wheel') liveWheel();
   if (s.type === 'feud') liveFeud();
 }
@@ -367,21 +369,27 @@ function liveWheel() {
   const u = `${[...'BCDFGHJKLMNPQRSTVWXYZ'].map((l) => `<i class="${st.used.includes(l) ? 'x' : ''}">${l}</i>`).join('')}<u></u>${[...VOWELS].map((l) => `<i class="${st.used.includes(l) ? 'x' : ''}">${l}</i>`).join('')}`; if ($('used')._h !== u) { $('used')._h = u; $('used').innerHTML = u; }
   const m = st.msg || {}, w = WEDGES[st.wedge], sig = `${st.no}.${st.sp}.${st.phase}.${m.k || ''}`, fresh = sig !== seenMsg, got = (points[cur().key] || {})[st.turn] || 0; seenMsg = sig;
   const P = m.pid ? `<b>${who(m.pid)}</b>` : '';
-  const T = { hit: `<strong>${m.n} ${m.l}${m.n > 1 ? '’s' : ''}</strong> ${P} earns ${fmt(m.pay)}`, miss: `No <strong>${m.l}</strong>. Turn passes`, slow: `${P} ran out of time`, sour: `Sour! ${P} loses the turn`, bonk: `Bonk! ${P} loses ${m.n ? `${fmt(m.n)} points` : 'the turn'}`, solved: `${P} solved it for ${fmt(m.pay)}!`, gone: 'That’s the answer' };
+  const T = { hit: `<strong>${m.n} ${m.l}${m.n > 1 ? '’s' : ''}</strong> ${P} earns ${fmt(m.pay)}`, miss: `No <strong>${m.l}</strong>. Turn passes`, slow: `${P} ran out of time`, fake: `It’s a fake! ${P} loses the turn`, bonk: `Bonk! ${P} loses ${m.n ? `${fmt(m.n)} points` : 'the turn'}`, solved: `${P} solved it for ${fmt(m.pay)}!`, gone: 'That’s the answer' };
   const X = Object.entries(points[cur().key] || {}).filter(([p, v]) => v > 0 && players[p]).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  if (st.phase === 'said' || st.phase === 'done') talk(T[m.k] || '', { hit: 'good', solved: 'good', miss: 'bad', sour: 'bad', bonk: 'bad' }[m.k]);
+  if (st.phase === 'said' || st.phase === 'done') talk(T[m.k] || '', { hit: 'good', solved: 'good', miss: 'bad', fake: 'bad', bonk: 'bad' }[m.k]);
   else if (!st.turn) talk('Waiting for players'); else talk(st.phase === 'spin' ? `<b>${who(st.turn)}</b>, spin!` : st.phase === 'turning' ? 'Round and round…' : `${w.f} <strong>${wedgeTag(w)}</strong> <b>${who(st.turn)}</b>, pick a letter`);
   if (fresh) {
     if (st.phase === 'spin' && st.sp === 1) sfx.play('lead');
     if (st.phase === 'letter') sfx.play('open');
-    if (m.k === 'miss' || m.k === 'slow') sfx.play('time'); if (m.k === 'sour') { sfx.play('nope'); slam($('stage'), '🍋', 1300); } if (m.k === 'bonk') { sfx.play('bonk'); slam($('stage'), '🥥', 1300); }
-    if (m.k === 'solved') { sfx.play('toot'); later(700, () => sfx.play('bells')); boom('#discs', 120, 2.2); later(350, () => boom('#wheel', 70, 1.8)); }
+    if (m.k === 'miss' || m.k === 'slow') sfx.play('time'); if (m.k === 'fake') { sfx.play('nope'); slam($('stage'), w.f, 1300); } if (m.k === 'bonk') { sfx.play('bonk'); slam($('stage'), w.f, 1300); }
+    if (m.k === 'hit') shine($('wheel'), 34);
+    if (m.k === 'solved') { shine($('discs'), 90); sfx.play('toot'); later(700, () => sfx.play('bells')); boom('#discs', 120, 2.2); later(350, () => boom('#wheel', 70, 1.8)); }
   }
   const o = st.oops; if (o && o.id !== lastOops) { lastOops = o.id; toast(`${who(o.pid)} guessed “${esc(o.text)}”. Nope!`); sfx.play('nope'); }
   const L = st.turn ? line(joined().filter((p) => p !== st.turn)).slice(0, 3) : [];
   const up = $('up').querySelector('.now b'), had = up ? up._n || 0 : 0;
   const h = st.phase === 'done' ? `<h3>This puzzle</h3>${X.map(([p, v]) => `<p><span>${who(p)}</span><b>${fmt(v)}</b></p>`).join('') || '<p>Nobody scored</p>'}` : `<div class="now"><span>${st.turn ? who(st.turn) : ''}</span><b>${fmt(got)}</b></div><p class="nx">Next: ${L.map(who).join(', ')}</p>`;
   if ($('up')._h !== h) { const same = $('up')._who === st.turn; $('up')._h = h; $('up')._who = st.turn; $('up').innerHTML = h; const b = $('up').querySelector('.now b'); if (b && got) { b._n = same ? had : 0; roll(b, got); } else if (b) b._n = 0; if (!same && !calm && st.phase !== 'done') $('up').firstChild.animate([{ transform: 'translateY(40%) scale(.92)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, easing: SETTLE }); }
+}
+// Winning throws light, the way a cut stone does: rays open behind the spot, turn a little, and fade.
+function shine(at, size) {
+  if (!at || calm) return; const r = at.getBoundingClientRect(), e = document.createElement('div'); e.className = 'shine'; e.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--w:${size}`; $('stage').append(e);
+  e.animate([{ transform: 'translate(-50%,-50%) scale(.2) rotate(0)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: 'translate(-50%,-50%) scale(1) rotate(40deg)', opacity: 0 }], { duration: 1800, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => e.remove();
 }
 function toast(h) { const e = document.createElement('div'); e.className = 'toast'; e.innerHTML = h; document.body.appendChild(e); setTimeout(() => e.remove(), 3600); }
 function liveFeud() {
@@ -397,14 +405,14 @@ function liveFeud() {
   const steal = st.phase === 'steal' || ['stole', 'kept'].includes(m.k), act = st.phase === 'done' ? st.won : st.phase === 'face' || st.team === undefined ? -1 : steal ? 1 - st.team : st.team;
   [0, 1].forEach((t) => {
     const p = st.phase === 'face' ? st.face[t] : t === act && st.phase === 'play' ? st.turn : '', L = side(t), sent = st.phase === 'steal' && t === act ? L.filter(typed).length : 0;
-    const h = `<span class="ic">${TEAMS[t].icon}</span><h3>${TEAMS[t].name}</h3>${p ? `<div class="one"><i>${av(players[p])}</i><b>${nameOf(p)}</b>${st.phase === 'face' && typed(p) ? '<small>Locked in</small>' : ''}</div>` : `<p>${st.phase === 'steal' && t === act ? `${sent} of ${around(L).length} answered` : `${L.length} players`}</p>`}${st.team === t && st.phase !== 'done' ? `<div class="xs">${[0, 1, 2].map((k) => `<u class="${k < st.x ? 'x' : ''}"></u>`).join('')}</div>` : ''}`, e = $(`tm${t}`);
+    const h = `${p ? '' : `<span class="ic">${team(t).crew}</span>`}<h3>${team(t).name}</h3>${p ? `<div class="one"><i>${av(players[p])}</i><b>${nameOf(p)}</b>${st.phase === 'face' && typed(p) ? '<small>Locked in</small>' : ''}</div>` : `<p>${st.phase === 'steal' && t === act ? `${sent} of ${around(L).length} answered` : `${L.length} players`}</p>`}${st.team === t && st.phase !== 'done' ? `<div class="xs">${[0, 1, 2].map((k) => `<u class="${k < st.x ? 'x' : ''}"></u>`).join('')}</div>` : ''}`, e = $(`tm${t}`);
     if (e._h !== h) { e._h = h; e.innerHTML = h; } e.classList.toggle('on', act === t || st.phase === 'face'); e.classList.toggle('won', st.phase === 'done' && st.won === t);
   });
   roll($('bank'), st.bank);
   const q = (a) => (a.text ? `“${esc(a.text)}”` : 'nothing'), P = m.pid ? `<b>${who(m.pid)}</b>` : '';
-  const T = { face: () => `${m.a.filter((a) => a.pid).map((a) => `<b>${nameOf(a.pid)}</b>: ${q(a)}`).join(' &nbsp; ')}. ${m.team < 0 ? 'Not on the board. Next two!' : m.luck ? `Coin toss: ${TEAMS[m.team].name} plays` : `${TEAMS[m.team].name} plays`}`, hit: () => `${P}: ${q(m)}. It’s up there!`, nope: () => (m.text ? `${P}: ${q(m)}. Not on the board` : `${P} ran out of time`), dup: () => `“${esc(m.text)}” is already up. ${P}, try again`, stole: () => `${TEAMS[m.team].name} steals it with “${esc(m.text)}”!`, kept: () => `${m.text ? `“${esc(m.text)}”. Not on the board. ` : ''}${TEAMS[m.team].name} keeps the points`, won: () => `${TEAMS[m.team].name} takes ${fmt(st.bank)} points each!` };
+  const T = { face: () => `${m.a.filter((a) => a.pid).map((a) => `<b>${nameOf(a.pid)}</b>: ${q(a)}`).join(' &nbsp; ')}. ${m.team < 0 ? 'Not on the board. Next two!' : m.luck ? `Coin toss: ${team(m.team).name} plays` : `${team(m.team).name} plays`}`, hit: () => `${P}: ${q(m)}. It’s up there!`, nope: () => (m.text ? `${P}: ${q(m)}. Not on the board` : `${P} ran out of time`), dup: () => `“${esc(m.text)}” is already up. ${P}, try again`, stole: () => `${team(m.team).name} steals it with “${esc(m.text)}”!`, kept: () => `${m.text ? `“${esc(m.text)}”. Not on the board. ` : ''}${team(m.team).name} keeps the points`, won: () => `${team(m.team).name} takes ${fmt(st.bank)} points each!` };
   if (m.k) talk(T[m.k](), { hit: 'good', stole: 'good', won: 'good', nope: 'bad', kept: 'bad' }[m.k]);
-  else talk(st.phase === 'face' ? 'Face-off! Higher answer plays the round' : st.phase === 'steal' ? `${TEAMS[act].name}, type your steal. Most common answer counts` : `<b>${who(st.turn)}</b>, your answer?`);
+  else talk(st.phase === 'face' ? 'Face-off! Higher answer plays the round' : st.phase === 'steal' ? `${team(act).name}, type your steal. Most common answer counts` : `<b>${who(st.turn)}</b>, your answer?`);
   if (fresh && !first) {
     if (m.k === 'nope') { sfx.play('nope'); slam($('stage'), 'Mali!', 1300, 'words'); nudge($('slots')); } if (m.k === 'kept') sfx.play('nope'); if (m.k === 'stole') { sfx.play('toot'); boom(`#tm${m.team}`, 100, 2); }
     if (m.k === 'won') { sfx.play('toot'); boom(`#tm${m.team}`, 90, 2); } if (st.phase === 'steal') sfx.play('go'); if (st.phase === 'face') sfx.play('lead');
