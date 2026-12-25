@@ -1,0 +1,70 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$code": {
+        ".read": "$code.matches(/^[A-Z]{4}$/)",
+        "$who": {
+          ".write": "$code.matches(/^[A-Z]{4}$/) && $who.matches(/^(h|p[a-z0-9]{10})$/)",
+          ".validate": "($who === 'h' && newData.isString() && newData.val().length < 30000) || ($who !== 'h' && newData.hasChildren(['name', 'n']))",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length <= 16"
+          },
+          "n": {
+            ".validate": "newData.isNumber()"
+          },
+          "cmd": {
+            ".validate": "newData.isString() && newData.val().length < 300"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "g": {
+      "show": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email == 'HOST_EMAIL@gmail.com'"
+      },
+      "ans": {
+        "show": {
+          ".read": true,
+          ".write": "auth != null && auth.token.email == 'HOST_EMAIL@gmail.com'",
+          "players": {
+            "$pid": {
+              ".write": true,
+              ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 24"
+            }
+          },
+          "ans": {
+            "$key": {
+              "$pid": {
+                ".write": true
+              }
+            }
+          }
+        }
+      },
+      "draw": {
+        "show-pics": {
+          ".read": true,
+          ".write": "auth != null && auth.token.email == 'HOST_EMAIL@gmail.com'",
+          "$pid": {
+            ".write": true,
+            ".validate": "newData.child('d').isString() && newData.child('d').val().length <= 20000"
+          }
+        },
+        "show-here": {
+          ".read": true,
+          ".write": "auth != null && auth.token.email == 'HOST_EMAIL@gmail.com'",
+          "$pid": {
+            ".write": true,
+            ".validate": "newData.child('d').isString() && newData.child('d').val().length <= 10"
+          }
+        }
+      }
+    }
+  }
+}

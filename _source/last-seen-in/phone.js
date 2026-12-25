@@ -1,0 +1,166 @@
+import { BIRDS, TRAITS, bird } from './birds.js';
+import { castOf, witness, speech } from './cast.js';
+import { eventCard, fuse, burn } from './chaos.js';
+import { gadgetCards, suspectCard, rolePicker } from './gadgets.js';
+import { cleanCode, put, del, listen, stayAwake } from './net.js';
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const btn = (act, label, cls = '', extra = '') => `<button type="button" class="${cls}" data-act="${act}" ${extra}>${label}</button>`;
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+const LEVELS = { easy: ['Window seat', 'Famous places, plain clues'], medium: ['Middle seat', 'More of the world'], hard: ['Baggage hold', 'Every country, no time to waste'] };
+
+const KEY = 'last-seen-in-phone';
+let me = { id: 'p' + Array.from({ length: 10 }, () => Math.floor(Math.random() * 36).toString(36)).join(''), name: '', code: '', in: false, n: 0 };
+try { me = { ...me, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* private window */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { /* same */ } };
+const linked = cleanCode(new URLSearchParams(location.search).get('r'));
+if (linked && linked !== me.code) { me.code = linked; me.in = false; }
+
+let toldLast = '', s = null, ok = false, wasIn = false, choice = '', level = '', stop = null, joinedAt = 0, last = '', shown = '', pctWas = 100;
+
+function connect() {
+  stop?.(); s = null; wasIn = false; joinedAt = Date.now();
+  stop = listen(me.code, 'h', v => {
+    let next = null;
+    try { next = v ? JSON.parse(v) : null; } catch { return; }
+    if (s && next && (s.view !== next.view || s.modal !== next.modal || s.city !== next.city)) { choice = ''; scrollTo(0, 0); }
+    if (next?.alert && next.alert.n !== heard) { if (heard != null || Date.now() - joinedAt > 3000) { note(`${next.alert.title}. ${next.alert.text}`, next.alert.level); navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); } heard = next.alert.n; }
+    if (s?.ev && !next?.ev) calmUntil = Date.now() + 700;      // stray taps from the hammering
+    s = next;
+    if (s?.clock && s.clock.n !== ticking.n) { ticking = { n: s.clock.n, from: Date.now() + s.clock.wait }; hammer = 0; navigator.vibrate?.([200, 80, 200]); }
+    const mine = s?.folk.some(f => f[0] === me.id);
+    if (mine) wasIn = true;
+    else if (wasIn) return leave(s ? 'You were taken off the team. You can join again.' : 'That game has ended.');
+    draw();
+  }, now => { if (now !== ok) { ok = now; draw(); } });
+  setTimeout(draw, 7000);
+}
+function leave(why) { stop?.(); stop = null; s = null; me.in = false; wasIn = false; save(); draw(); if (why) note(why); }
+
+async function tell(act, d) {
+  me.n = Math.max(Date.now(), me.n + 1); save();
+  try { await put(me.code, me.id, { name: me.name, n: me.n, cmd: JSON.stringify({ act, d }) }); navigator.vibrate?.(12); }
+  catch { note('That did not go through. Tap again.'); }
+}
+function note(t, level = 0) { const n = $('#note'); n.textContent = t; n.className = level ? `alert w${level}` : ''; try { n.hidePopover(); n.showPopover(); } catch { /* older browser: plain toast */ } n.classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove('on'), level ? 5000 : 3500); }
+
+const lead = () => s.lead === me.id, leadName = () => s.folk.find(f => f[0] === s.lead)?.[1] || 'The lead';
+const list = (items, none) => (items.length ? `<ul class="clues">${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p>${none}</p>`);
+
+function joinScreen() {
+  return `<main><h2>Join the detectives</h2><form class="join-form" id="join">
+    <label><b>Your name</b><input id="name" maxlength="16" autocomplete="given-name" value="${esc(me.name)}"></label>
+    <label><b>Four-letter code</b><input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(me.code)}"></label>
+    <button class="go">Join</button></form></main>`;
+}
+
+/** Whoever is talking on the lead's screen talks here too. */
+const talker = () => {
+  if (!s.said || s.cornered) return '';
+  const c = castOf(s.said.place), sp = speech(s.said, c);
+  return `<section class="card talker" style="--pace:${c.voice[3]}ms"><div class="who speaker ${c.mood}">${witness(c)}</div><div><h3>${esc(c.name)}</h3>${sp.html}</div></section>`;
+};
+const gadgets = () => gadgetCards(s.who[me.id]);
+let ticking = {}, hammer = 0, hammerTimer = 0, calmUntil = 0;
+setInterval(() => { if (s?.clock) burn(Math.min(s.clock.t, ticking.from + s.clock.t - s.clock.cut - Date.now()), s.clock.t); }, 100);
+let peek = false, heard = null, rolesOpen = null;
+const suspects = () => suspectCard(peek);
+
+function controls() {
+  if (s.modal === 'board') return `<section class="card"><h3>Where to?</h3>${s.gates.map(([id, city, country, h, x, risk], i) => btn('choose', `<span><b>${i + 1}. ${esc(city)}</b>${esc(country)}${risk && !x ? `<u>${risk}</u>` : ''}</span><span class="hrs">${plural(h, 'hour')}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${choice === id}" ${x ? 'disabled' : ''}`)).join('')}
+    ${choice ? btn('fly', `Fly to ${esc(s.gates.find(g => g[0] === choice)?.[1] || '')}`, 'go wide confirm') : ''}${btn('close', 'Back to the city', 'wide')}</section>`;
+  if (s.modal === 'lineup') {
+    const fits = b => TRAITS.every((t, i) => s.picks[i] == null || b.t[i] === s.picks[i]), birds = [...BIRDS].sort((a, b) => fits(b) - fits(a));
+    const b = BIRDS.find(x => x.id === choice);
+    return `<section class="card">${s.cornered ? fuse : ''}<h3>${s.cornered ? 'Cornered! Who is it?' : 'The line-up'}</h3>
+      <div class="traits">${TRAITS.map((t, i) => `<div role="group" aria-label="${esc(t.label)}"><b>${esc(t.label)}</b>${t.values.map((v, j) => btn('trait', v, 'chip', `data-t="${i}" data-v="${j}" aria-pressed="${s.picks[i] === j}"`)).join('')}</div>`).join('')}</div>
+      ${birds.map(x => btn('choose', `<span class="face" style="--bg:${x.bg}">${bird(x)}</span><span><b>${esc(x.name)}</b>${x.kind}${s.warrant === x.id ? ', on the warrant' : ''}${s.votes?.[x.id] ? `<u>${esc(s.votes[x.id].join(', '))}</u>` : ''}</span>`, `pickrow ${fits(x) ? '' : 'out'}`, `data-id="${x.id}" aria-pressed="${choice === x.id}"`)).join('')}
+      ${b ? btn('arrest', `${s.cornered ? 'Arrest' : 'Write the warrant for'} ${esc(b.name)}`, 'go wide confirm') : ''}${s.cornered ? '' : btn('close', 'Back to the city', 'wide')}</section>`;
+  }
+  return `<section class="card"><h3>${s.atEnd ? 'Search the city' : 'Ask around'}</h3>${s.spots.map(([n, done], i) => btn('ask', `<span class="face">${witness(castOf(n))}</span><b>${esc(castOf(n).name)}<small>${esc(n)}</small></b><span>${done ? 'Hear again' : '2 hours'}</span>`, `spot ${done ? 'done' : ''}`, `data-i="${i}"`)).join('')}
+    <div class="row">${s.atEnd ? '' : btn('board', 'Fly somewhere', 'go')}${btn('lineup', 'Line-up')}</div></section>`;
+}
+
+/** Everybody but the lead points at a bird, and the lead sees who points where. */
+const pointing = () => `<section class="card">${fuse}<h3>Cornered! Point at the thief</h3><p>${esc(leadName())} makes the arrest. Shout!</p><div class="point">${BIRDS.map(b => { const who = s.votes?.[b.id] || []; return btn('vote', `<span class="face" style="--bg:${b.bg}">${bird(b)}</span><b>${esc(b.name)}</b>${who.length ? `<u>${esc(who.join(', '))}</u>` : ''}`, '', `data-id="${b.id}" aria-pressed="${who.includes(me.name)}"`); }).join('')}</div></section>`;
+function teamCard() {
+  return `<section class="card"><h3>The team</h3><ul>${s.folk.map(([id, n]) => `<li>${esc(n)}${id === s.lead ? ', lead detective' : ''}</li>`).join('')}</ul>
+    ${lead() && s.folk.length > 1 ? `<details class="who-does" ${rolesOpen ?? s.view === 'title' ? 'open' : ''}><summary>Who does what?</summary>${rolePicker(s.folk, s.lead, s.roles)}</details>` : ''}
+    <div class="row">${lead() ? btn('sound', s.muted ? 'Turn sound on' : 'Turn sound off', 'quiet') + (s.view === 'title' ? '' : btn('home', 'Leave this case', 'quiet')) : btn('takelead', 'Take the lead', 'quiet')}${btn('leave', 'Leave the team', 'quiet')}</div></section>`;
+}
+
+function draw() {
+  const app = $('#app');
+  let html;
+  if (!me.in) html = joinScreen();
+  else if (!s || !s.folk.some(f => f[0] === me.id)) {
+    html = `<main><h2>Joining as ${esc(me.name)}…</h2><p>${Date.now() - joinedAt > 6500 ? `The game is not answering. Check that it is still open on the other screen, and that the code is ${esc(me.code)}.` : 'One moment.'}</p>${btn('leave', 'Change name or code')}</main>`;
+  } else {
+    const L = lead(), wait = t => `<section class="card"><p>${t}</p></section>`;
+    let top = `<b>${esc(me.name)}</b><span>${L ? 'Lead detective' : 'Detective'}</span>`, body = '', under = '';
+    if (s.view === 'title' || s.view === 'end') {
+      const t = BIRDS.find(b => b.id === s.thief);
+      if (s.view === 'end') body += `<section class="card"><h2>${s.result === 'caught' ? 'Case closed!' : 'They got away.'}</h2><p>${s.result === 'caught' ? `${esc(t.name)} is under arrest.` : `It was ${esc(t.name)}.`}</p></section>`;
+      body += L ? `<section class="card"><h3>${s.view === 'end' ? 'Next case' : 'You are the lead detective. How hard?'}</h3>${s.view === 'title' && s.open ? btn('resume', 'Pick up the open case', 'go wide') : ''}
+        ${Object.entries(LEVELS).map(([id, [n, d]]) => btn('level', `<span><b>${n}</b>${d}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${(level || s.level) === id}"`)).join('')}${btn('start', s.view === 'end' ? 'Play again' : 'Start', s.view === 'title' && s.open ? 'wide' : 'go wide')}</section>` : wait(`${esc(leadName())} is the lead detective and will start the game. ${s.own ? 'Hang tight.' : 'Watch the big screen.'}`);
+    } else if (s.view === 'brief') body += `<section class="card"><h2>Someone has stolen ${esc(s.loot)}.</h2>${L ? btn('go', 'Start asking around', 'go wide') : `<p>Your gadget turns on as soon as you hit the streets.</p>`}</section>`;
+    else if (s.view === 'flight') { top = `<b>In the air</b><span>${plural(s.left, 'hour')} left</span>`; body += wait(`Next stop, ${esc(s.city)}.`); }
+    else {
+      top = `<b>${esc(s.city)} ${s.flag}</b><span>${plural(s.left, 'hour')} left</span>`; under = `<p><span>Stop ${s.stop[0]} of ${s.stop[1]}</span><span>${esc(s.look[2])}</span></p>`;
+      body += (s.modal ? '' : talker()) + (L ? controls() : s.modal === 'board' && !s.cornered ? `<section class="card"><h3>Departures</h3><p>${esc(leadName())} is choosing. Which one fits the clues?</p>${s.gates.map(([, city, country, h, x], i) => `<div class="pickrow" ${x ? 'style="text-decoration:line-through;opacity:.5"' : ''}><span><b>${i + 1}. ${esc(city)}</b>${esc(country)}</span><span class="hrs">${plural(h, 'hour')}</span></div>`).join('')}</section>` : s.cornered ? pointing() : '') + (s.cornered ? '' : gadgets()) +
+        `<section class="card"><h3>Where next</h3>${list(s.next, s.atEnd ? 'Nowhere. They are in this city.' : 'No clues yet.')}<h3>About the thief</h3>${list(s.about, 'Nothing yet.')}</section>` + (L && s.modal === 'lineup' ? '' : suspects());
+    }
+    if (s.ev) { body = s.ev.who[me.id] ? `<section class="card">${eventCard(s.ev.type, s.ev.who[me.id])}</section>` : wait('An emergency! Shout ideas at the others.'); under = ''; }
+    html = `<header class="top r${s.risk || 0}"><p>${top}</p>${under}${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${body}${s.ev ? '' : teamCard()}</main>`;
+  }
+  const st = document.body.style, l = me.in && s?.view !== 'title' && s?.look;
+  for (const [k, v] of [['--tint', l?.[0]], ['--go', l?.[0]], ['--b', l?.[1]]]) v ? st.setProperty(k, v) : st.removeProperty(k);
+  document.body.dataset.risk = (l && s.risk) || 0;
+  // While somebody is hammering, only the bar moves.
+  const bare = h => h.replace(/(class="force"><span style="width:)\d+/, '$1');
+  if (s?.ev?.type === 'jam' && bare(html) === bare(last)) { app.querySelector('.force span').style.width = `${s.ev.who[me.id].p}%`; last = html; return; }
+  if (html === last) return;
+  last = html; app.innerHTML = html;
+  const talk = s?.said ? s.city + s.said.place + s.said.open : '';
+  app.classList.toggle('fresh', !!talk && talk !== toldLast); toldLast = talk;
+  const key = !me.in ? 'join' : s ? s.view + s.modal + s.city + !!s.ev : 'wait';
+  if (key !== shown) { shown = key; app.querySelector('main').classList.add('in'); }
+  const bar = app.querySelector('.track span'); if (bar) { bar.style.setProperty('--from', pctWas + '%'); pctWas = s.pct; }
+}
+
+const LOCAL = {
+  // Hammering counts here and is sent in bunches, so no tap is lost on slow Wi-Fi.
+  ev(d) {
+    if (!s?.ev) return;
+    const n = s.ev.n;
+    if (s.ev.type !== 'jam') return tell('ev', { n, x: +d.x });
+    hammer++; navigator.vibrate?.(8);
+    hammerTimer ||= setTimeout(() => { hammerTimer = 0; if (s?.ev?.n === n) tell('ev', { n, x: hammer }); }, 300);
+  },
+  choose(d) { choice = choice === d.id ? '' : d.id; draw(); },
+  level(d) { level = d.id; draw(); },
+  start() { tell('start', { level: level || s.level }); },
+  fly() { tell('fly', { id: choice }); }, arrest() { tell('arrest', { id: choice }); },
+  answer(d) { tell('time', { a: +d.a }); },
+  leave() { del(me.code, me.id).catch(() => {}); leave(); },
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || Date.now() < calmUntil || (el.dataset.act === 'ev' && e.detail)) return;
+  const { act, ...d } = el.dataset;
+  LOCAL[act] ? LOCAL[act](d) : tell(act, d);
+});
+document.addEventListener('click', e => { const d = e.target.closest('summary')?.parentElement; if (d?.matches('.who-does')) rolesOpen = !d.open; });
+document.addEventListener('toggle', e => { if (e.target.matches?.('.suspects')) peek = e.target.open; }, true);
+document.addEventListener('pointerdown', e => { const el = e.target.closest('[data-act=ev]'); if (el && !el.disabled) LOCAL.ev(el.dataset); });
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('#name').value.trim(), code = cleanCode($('#code').value);
+  if (!name) return note('Type your name first.');
+  if (code.length !== 4) return note('The code has four letters.');
+  me.name = name; me.code = code; me.in = true; save(); stayAwake(); last = '';
+  await tell('hello', {}); connect(); draw();
+});
+if (me.in) { connect(); stayAwake(); }
+draw();
