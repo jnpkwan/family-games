@@ -62,11 +62,11 @@ h2{font-size:clamp(32px,10.4cqw,68px);font-weight:700;letter-spacing:-.042em;lin
 .slot span{transform:rotateX(180deg);background:#fff;gap:calc(var(--k)*12);padding:0 calc(var(--k)*13);font-size:calc(var(--k)*26);line-height:1}
 .slot u{height:calc(var(--k)*13);border-radius:99px;background:#FFB53D;transform-origin:0 50%;transform:scaleX(0);transition:transform .8s .35s var(--settle)}.slot.t1 u{background:#1FBF8A}.slot.up u{transform:none}
 .board.no{animation:no .45s}@keyframes no{20%,60%{transform:translateX(-2.5%)}40%,80%{transform:translateX(2.5%)}}
-.team{top:calc(var(--k)*306);width:calc(var(--k)*92);height:calc(var(--k)*92)}
+.team{top:calc(var(--k)*294 + (100cqh - var(--k)*420)*.4);width:calc(var(--k)*122);height:calc(var(--k)*122)}
 .team b{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;font-size:calc(var(--k)*50);line-height:1;font-weight:400;box-shadow:0 calc(var(--k)*8) calc(var(--k)*20) rgba(90,15,0,.3)}
 .team b{overflow:hidden}.team .face{display:block;width:100%;height:100%}
 .team.t0 b{background:#FFB53D}.team.t1 b{background:#3DD6A0}
-.team.t0{left:calc(50cqw - var(--k)*164)}.team.t1{left:calc(50cqw - var(--k)*4)}
+.team.t0{left:calc(50cqw - var(--k)*164)}.team.t1{left:calc(50cqw - var(--k)*8)}
 .team span{position:absolute;left:78%;bottom:52%;width:calc(var(--k)*74);height:calc(var(--k)*62);display:grid;place-items:center;border-radius:calc(var(--k)*26) calc(var(--k)*26) calc(var(--k)*26) calc(var(--k)*6);background:#fff;font-size:calc(var(--k)*36);line-height:1;transform:scale(0);transform-origin:0 100%;transition:transform .2s;box-shadow:0 calc(var(--k)*6) calc(var(--k)*18) rgba(90,15,0,.28)}
 .team.say span{transform:scale(1);transition:transform .5s var(--pop)}.team.say b{animation:hop .5s var(--settle)}
 
