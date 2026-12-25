@@ -1295,7 +1295,7 @@ const {DATABASE}=(()=>{// The game's own Firebase Realtime Database, used only t
 const DATABASE = 'https://kwan-family-games-default-rtdb.asia-southeast1.firebasedatabase.app';
 
 return {DATABASE}})();
-const {canPair,cleanCode,newCode,put,del,listen,stayAwake}=(()=>{
+const {canPair,cleanCode,newCode,put,del,wipe,sweep,listen,stayAwake}=(()=>{
 // Phones and projector talk through a small Firebase database (see config.js), using plain web requests and no sign-in.
 // Each game has a four-letter room at rooms/CODE. database.rules.json lets anyone with the code use that room and nothing else.
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -1313,9 +1313,29 @@ async function send(method, code, path, value) {
 const put = (code, path, value) => send('PUT', code, path, value);
 const del = (code, path) => send('DELETE', code, path);
 
+// A room only lives while somebody has it open. seen/CODE holds the last sign of life; six quiet hours later the next person to open the game clears it away.
+const QUIET = 6 * 3600e3, BEAT = 10 * 60e3;
+const seenAt = (code, method, body) => fetch(`${DB}/seen/${code}.json`, { method, body }).then(r => { if (!r.ok) throw new Error(`Database said ${r.status}`); });
+const beat = code => seenAt(code, 'PUT', '{".sv":"timestamp"}').catch(e => console.warn('Could not mark the room as open', e));
+/** The game is over for everybody: nothing of it stays behind. */
+async function wipe(code, paths) {
+  await Promise.all(paths.map(p => del(code, p)));
+  await seenAt(code, 'DELETE');
+}
+/** Clear away rooms nobody has had open for six hours. The rules check the time again, so a room that is in use is safe. */
+async function sweep() {
+  if (!canPair) return;
+  try {
+    // Nobody may list rooms that are in use: the database only answers this one question, asked on the hour.
+    const now = Date.now(), r = await fetch(`${DB}/seen.json?orderBy="$value"&endAt=${now - now % 3600e3 - QUIET}&limitToFirst=50`);
+    if (!r.ok) throw new Error(`Database said ${r.status}`);
+    for (const code of Object.keys((await r.json()) || {})) if (cleanCode(code) === code) { await del(code); await seenAt(code, 'DELETE'); }
+  } catch (e) { console.warn('Old rooms were not cleared this time', e); }
+}
+
 /** Keep a live copy of one spot in the room. cb(value) runs on every change; state(ok) says if we are connected. */
 function listen(code, path, cb, state = () => {}) {
-  let es, tree = null, seen = Date.now(), over = false;
+  let es, tree = null, seen = Date.now(), over = false, beaten = 0;
   const apply = (p, v, merge) => {
     const ks = p.split('/').filter(Boolean);
     if (!ks.length) { tree = merge ? { ...(tree || {}), ...v } : v; return; }
@@ -1335,10 +1355,11 @@ function listen(code, path, cb, state = () => {}) {
     es.onerror = () => state(false);
   };
   // Phones drop the line when they lock. Check on it, and pick it up again.
-  const check = () => { if (!document.hidden && (es.readyState === 2 || Date.now() - seen > 45000)) open(); };
+  const alive = () => { if (!document.hidden && Date.now() - beaten > BEAT) { beaten = Date.now(); beat(code); } };
+  const check = () => { alive(); if (!document.hidden && (es.readyState === 2 || Date.now() - seen > 45000)) open(); };
   const t = setInterval(check, 4000);
   document.addEventListener('visibilitychange', check); addEventListener('online', open);
-  open();
+  open(); alive();
   return () => { over = true; clearInterval(t); es.close(); document.removeEventListener('visibilitychange', check); removeEventListener('online', open); };
 }
 
@@ -1348,7 +1369,7 @@ function stayAwake() {
   on(); document.addEventListener('visibilitychange', on);
 }
 
-return {canPair,cleanCode,newCode,put,del,listen,stayAwake}})();
+return {canPair,cleanCode,newCode,put,del,wipe,sweep,listen,stayAwake}})();
 const {qrcode}=(()=>{//---------------------------------------------------------------------
 //
 // QR Code Generator for JavaScript
@@ -4179,6 +4200,7 @@ function openRoom() {
   met = false;                         // say nothing to the phones until we know who is in the room
   unlisten = listen(G.room, '', room => {
     met = true;
+    if (!room?.h) sent = '';           // the room was cleared while we were away, so say everything again
     const before = team().join() + Object.values(folk).map(f => f.name).join();
     folk = {};
     for (const [id, p] of Object.entries(room || {})) if (id !== 'h' && p && typeof p.name === 'string' && p.name.trim()) folk[id] = { name: p.name.trim().slice(0, 16), n: +p.n || 0, cmd: p.cmd };
@@ -4205,7 +4227,7 @@ function openRoom() {
 function closeRoom() {
   unlisten?.(); unlisten = null;
   // The rules only allow clearing a room one entry at a time.
-  for (const x of ['h', ...G.order]) if (G.room) del(G.room, x).catch(() => {});
+  if (G.room) wipe(G.room, ['h', ...G.order]).catch(e => console.warn('The room will be cleared later', e));
   G.me = ''; G.room = ''; G.order = []; G.lead = ''; G.last = {}; folk = {}; sent = ''; document.body.classList.remove('offline'); save();
 }
 function kick(id) { del(G.room, id).catch(() => note('Could not remove them. Check the Wi-Fi.')); }
@@ -4502,6 +4524,7 @@ $('#modal').addEventListener('cancel', e => { e.preventDefault(); if (modal !== 
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && modal !== 'event' && !(G.k?.cornered && modal === 'lineup')) ACT.close(); });
 
 setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $('.title .flapbox'); if (!box) return; $('#app').classList.remove('in'); box.outerHTML = flap(pick(ALL.filter(famous)).city, 'big'); $('.title .flap').classList.add('go'); }, 4200);
+sweep();
 if (G.room && canPair) openRoom(); else { G.room = ''; G.order = []; G.lead = ''; way = ''; }
 draw();
 })();</script>

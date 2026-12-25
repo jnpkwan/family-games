@@ -16,9 +16,29 @@ async function send(method, code, path, value) {
 export const put = (code, path, value) => send('PUT', code, path, value);
 export const del = (code, path) => send('DELETE', code, path);
 
+// A room only lives while somebody has it open. seen/CODE holds the last sign of life; six quiet hours later the next person to open the game clears it away.
+const QUIET = 6 * 3600e3, BEAT = 10 * 60e3;
+const seenAt = (code, method, body) => fetch(`${DB}/seen/${code}.json`, { method, body }).then(r => { if (!r.ok) throw new Error(`Database said ${r.status}`); });
+const beat = code => seenAt(code, 'PUT', '{".sv":"timestamp"}').catch(e => console.warn('Could not mark the room as open', e));
+/** The game is over for everybody: nothing of it stays behind. */
+export async function wipe(code, paths) {
+  await Promise.all(paths.map(p => del(code, p)));
+  await seenAt(code, 'DELETE');
+}
+/** Clear away rooms nobody has had open for six hours. The rules check the time again, so a room that is in use is safe. */
+export async function sweep() {
+  if (!canPair) return;
+  try {
+    // Nobody may list rooms that are in use: the database only answers this one question, asked on the hour.
+    const now = Date.now(), r = await fetch(`${DB}/seen.json?orderBy="$value"&endAt=${now - now % 3600e3 - QUIET}&limitToFirst=50`);
+    if (!r.ok) throw new Error(`Database said ${r.status}`);
+    for (const code of Object.keys((await r.json()) || {})) if (cleanCode(code) === code) { await del(code); await seenAt(code, 'DELETE'); }
+  } catch (e) { console.warn('Old rooms were not cleared this time', e); }
+}
+
 /** Keep a live copy of one spot in the room. cb(value) runs on every change; state(ok) says if we are connected. */
 export function listen(code, path, cb, state = () => {}) {
-  let es, tree = null, seen = Date.now(), over = false;
+  let es, tree = null, seen = Date.now(), over = false, beaten = 0;
   const apply = (p, v, merge) => {
     const ks = p.split('/').filter(Boolean);
     if (!ks.length) { tree = merge ? { ...(tree || {}), ...v } : v; return; }
@@ -38,10 +58,11 @@ export function listen(code, path, cb, state = () => {}) {
     es.onerror = () => state(false);
   };
   // Phones drop the line when they lock. Check on it, and pick it up again.
-  const check = () => { if (!document.hidden && (es.readyState === 2 || Date.now() - seen > 45000)) open(); };
+  const alive = () => { if (!document.hidden && Date.now() - beaten > BEAT) { beaten = Date.now(); beat(code); } };
+  const check = () => { alive(); if (!document.hidden && (es.readyState === 2 || Date.now() - seen > 45000)) open(); };
   const t = setInterval(check, 4000);
   document.addEventListener('visibilitychange', check); addEventListener('online', open);
-  open();
+  open(); alive();
   return () => { over = true; clearInterval(t); es.close(); document.removeEventListener('visibilitychange', check); removeEventListener('online', open); };
 }
 

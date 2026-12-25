@@ -3,8 +3,10 @@
     ".read": false,
     ".write": false,
     "rooms": {
+      ".read": "auth != null && auth.token.email == 'HOST_EMAIL@gmail.com'",
       "$code": {
         ".read": "$code.matches(/^[A-Z]{4}$/)",
+        ".write": "!newData.exists() && ((auth != null && auth.token.email == 'HOST_EMAIL@gmail.com') || root.child('seen/' + $code).val() < now - 21600000)",
         "$who": {
           ".write": "$code.matches(/^[A-Z]{4}$/) && $who.matches(/^(h|p[a-z0-9]{10})$/)",
           ".validate": "($who === 'h' && newData.isString() && newData.val().length < 30000) || ($who !== 'h' && newData.hasChildren(['name', 'n']))",
@@ -21,6 +23,14 @@
             ".validate": false
           }
         }
+      }
+    },
+    "seen": {
+      ".read": "(auth != null && auth.token.email == 'HOST_EMAIL@gmail.com') || (query.orderByValue && query.limitToFirst <= 50 && (query.endAt === now - now % 3600000 - 21600000 || query.endAt === now - now % 3600000 - 25200000))",
+      ".indexOn": ".value",
+      "$code": {
+        ".write": "$code.matches(/^[A-Z]{4}$/) && (newData.exists() || (auth != null && auth.token.email == 'HOST_EMAIL@gmail.com') || !root.child('rooms/' + $code).exists() || data.val() < now - 21600000)",
+        ".validate": "newData.val() === now"
       }
     },
     "g": {

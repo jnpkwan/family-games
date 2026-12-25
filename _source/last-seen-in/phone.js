@@ -3,7 +3,7 @@ import { PLANET } from './planet.js';
 import { castOf, witness, speech } from './cast.js';
 import { eventCard, fuse, burn } from './chaos.js';
 import { gadgetCards, suspectCard, rolePicker } from './gadgets.js';
-import { cleanCode, put, del, listen, stayAwake } from './net.js';
+import { cleanCode, put, del, sweep, listen, stayAwake } from './net.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -167,5 +167,6 @@ document.addEventListener('submit', async e => {
   me.name = name; me.code = code; me.in = true; save(); stayAwake(); last = '';
   await tell('hello', {}); connect(); draw();
 });
+sweep();
 if (me.in) { connect(); stayAwake(); }
 draw();

@@ -7,7 +7,7 @@ import { EVENTS, STANDOFF, makeEvent, rehome, playEvent, pieceOf, eventCard, fus
 import { scene } from './scenes.js';
 import { look, pattern, air, passer, shadow, tumbleweed } from './worlds.js';
 import { LAND, BORDERS } from './map.js';
-import { canPair, newCode, put, del, listen, stayAwake } from './net.js';
+import { canPair, newCode, put, del, wipe, sweep, listen, stayAwake } from './net.js';
 import { gadgetCards, rolePicker } from './gadgets.js';
 import { qrcode } from './qr.js';
 import { sfx, music, setMood, setMuted, isMuted } from './sound.js';
@@ -509,6 +509,7 @@ function openRoom() {
   met = false;                         // say nothing to the phones until we know who is in the room
   unlisten = listen(G.room, '', room => {
     met = true;
+    if (!room?.h) sent = '';           // the room was cleared while we were away, so say everything again
     const before = team().join() + Object.values(folk).map(f => f.name).join();
     folk = {};
     for (const [id, p] of Object.entries(room || {})) if (id !== 'h' && p && typeof p.name === 'string' && p.name.trim()) folk[id] = { name: p.name.trim().slice(0, 16), n: +p.n || 0, cmd: p.cmd };
@@ -535,7 +536,7 @@ function openRoom() {
 function closeRoom() {
   unlisten?.(); unlisten = null;
   // The rules only allow clearing a room one entry at a time.
-  for (const x of ['h', ...G.order]) if (G.room) del(G.room, x).catch(() => {});
+  if (G.room) wipe(G.room, ['h', ...G.order]).catch(e => console.warn('The room will be cleared later', e));
   G.me = ''; G.room = ''; G.order = []; G.lead = ''; G.last = {}; folk = {}; sent = ''; document.body.classList.remove('offline'); save();
 }
 function kick(id) { del(G.room, id).catch(() => note('Could not remove them. Check the Wi-Fi.')); }
@@ -832,5 +833,6 @@ $('#modal').addEventListener('cancel', e => { e.preventDefault(); if (modal !== 
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && modal !== 'event' && !(G.k?.cornered && modal === 'lineup')) ACT.close(); });
 
 setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $('.title .flapbox'); if (!box) return; $('#app').classList.remove('in'); box.outerHTML = flap(pick(ALL.filter(famous)).city, 'big'); $('.title .flap').classList.add('go'); }, 4200);
+sweep();
 if (G.room && canPair) openRoom(); else { G.room = ''; G.order = []; G.lead = ''; way = ''; }
 draw();
