@@ -1,0 +1,9 @@
+{
+  "name": "family-games-source",
+  "private": true,
+  "scripts": {
+    "build": "node build-gameshow.mjs"
+  },
+  "dependencies": { "firebase": "10.14.1", "qrcode": "1.5.4" },
+  "devDependencies": { "esbuild": "0.24.0" }
+}

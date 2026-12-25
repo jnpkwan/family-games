@@ -1,0 +1,66 @@
+// Selfies. They live at draw/pics/<player> in the database, away from scores and names, so each phone downloads each
+// photo once and score updates never resend them. "New game" (host.html?newgame) deletes everything in the database, photos included.
+// They're never written to a file or to this repo.
+import { esc } from './common.js';
+
+const PATH = 'draw/pics', MAX = 19500; // the database refuses anything over 20,000 characters
+const urls = {}, seen = {}; // player -> picture on this device, player -> the text it came from
+// Without a photo (no camera, still uploading, or taken off by the host) it's the first letter of the name on a colored circle.
+const TINTS = ['#C8203A', '#2B5C47', '#B25C1C', '#66792B', '#7E1D2E', '#8A5A12'];
+const plain = (pid, a) => (/^[\p{L}\p{N}]/u.test(a) ? `<u class="ini" style="background:${TINTS[[...String(pid || a)].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length]}">${esc(a)}</u>` : esc(a));
+const inside = (pid, p) => (urls[pid] ? `<img src="${urls[pid]}" alt="">` : plain(pid, (p && p.av) || '🎉'));
+export const initial = (name) => ([...String(name)].find((c) => /[\p{L}\p{N}]/u.test(c)) || '🎉').toUpperCase();
+
+// A player's face: their selfie, or their initial. A photo that arrives later slips into every one already on screen.
+export const av = (p) => `<span class="av" data-f="${esc((p && p.pid) || '')}" data-e="${esc((p && p.av) || '🎉')}">${inside(p && p.pid, p)}</span>`;
+export const hasFace = (pid) => !!urls[pid];
+// So av() can tell whose player record it has.
+export function tag(players) { Object.entries(players).forEach(([pid, p]) => { if (p && typeof p === 'object') Object.defineProperty(p, 'pid', { value: pid, configurable: true }); }); return players; }
+
+function show(pid, d) {
+  if (seen[pid] === d) return; seen[pid] = d;
+  if (urls[pid]) { const old = urls[pid]; setTimeout(() => URL.revokeObjectURL(old), 5000); delete urls[pid]; }
+  const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(d || '');
+  if (m) { try { const b = atob(m[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); urls[pid] = URL.createObjectURL(new Blob([a], { type: 'image/jpeg' })); } catch { /* the initial stays */ } }
+  document.querySelectorAll('.av').forEach((e) => { if (e.dataset.f === pid) e.innerHTML = inside(pid, { av: e.dataset.e }); });
+}
+export function watchFaces(net, changed) {
+  net.on(PATH, (v) => { const all = v || {}; new Set([...Object.keys(all), ...Object.keys(seen)]).forEach((pid) => show(pid, all[pid] && typeof all[pid].d === 'string' ? all[pid].d : '')); if (changed) changed(); });
+}
+export const saveFace = (net, pid, d) => net.set(`${PATH}/${pid}`, { d });
+export const dropFace = (net, pid) => net.remove(`${PATH}/${pid}`);
+
+/* ---------- taking one ---------- */
+// Older browsers draw a photo the way the camera was held. Read which way is up from the file itself.
+async function turnOf(file) {
+  if (window.CSS && CSS.supports && CSS.supports('image-orientation', 'from-image')) return 1; // the browser does it
+  const v = new DataView(await new Response(file.slice(0, 131072)).arrayBuffer()); let i = 2;
+  if (v.byteLength < 4 || v.getUint16(0) !== 0xFFD8) return 1;
+  while (i + 4 < v.byteLength) {
+    const mark = v.getUint16(i), len = v.getUint16(i + 2);
+    if (mark === 0xFFE1 && v.getUint32(i + 4) === 0x45786966) {
+      const t = i + 10, le = v.getUint16(t) === 0x4949, dir = t + v.getUint32(t + 4, le);
+      for (let n = v.getUint16(dir, le), k = 0; k < n; k++) if (v.getUint16(dir + 2 + k * 12, le) === 0x0112) return v.getUint16(dir + 10 + k * 12, le);
+      return 1;
+    }
+    if ((mark & 0xFF00) !== 0xFF00) return 1; i += 2 + len;
+  }
+  return 1;
+}
+// A camera photo of any size -> a small square picture, about 14 KB.
+export async function shrink(file) {
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; setTimeout(no, 15000); i.src = src; });
+    const turn = await turnOf(file).catch(() => 1), w = img.naturalWidth, h = img.naturalHeight, s = Math.min(w, h); if (!s) throw new Error('empty');
+    for (const [size, q] of [[320, .72], [320, .55], [256, .6], [256, .42], [200, .5], [160, .4]]) {
+      const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');
+      x.translate(size / 2, size / 2); x.rotate({ 3: Math.PI, 6: Math.PI / 2, 8: -Math.PI / 2 }[turn] || 0);
+      // Faces sit a little above the middle of a tall photo.
+      const lift = turn === 1 && h > w ? (h - s) * .4 : (h - s) / 2;
+      x.drawImage(img, (w - s) / 2, lift, s, s, -size / 2, -size / 2, size, size);
+      const d = c.toDataURL('image/jpeg', q); if (d.length > 1000 && d.length <= MAX) return d;
+    }
+    throw new Error('too big');
+  } finally { URL.revokeObjectURL(src); }
+}

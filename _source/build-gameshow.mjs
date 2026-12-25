@@ -1,0 +1,16 @@
+// Builds the game shows (gameshow/), on their own, so no other game changes with them.
+// It stamps every page with a version made from the files themselves.
+import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+const here = (p) => new URL(p, import.meta.url), PAGES = ['../gameshow/host.html', '../gameshow/index.html', '../gameshow/edit.html'];
+const plain = (t) => t.replace(/\?v=\w+/g, '?v=0');
+const h = createHash('sha256');
+readdirSync(here('./gameshow/')).sort().forEach((f) => h.update(readFileSync(here(`./gameshow/${f}`))));
+['../gameshow/content.js', '../gameshow/decks.js', '../gameshow/config.js', '../gameshow/theme.css', './package.json'].forEach((f) => h.update(readFileSync(here(f))));
+PAGES.forEach((f) => h.update(plain(readFileSync(here(f), 'utf8'))));
+const v = h.digest('hex').slice(0, 10);
+for (const n of ['host', 'phone', 'edit']) await build({ entryPoints: [here(`./gameshow/${n}.js`).pathname], outfile: here(`../gameshow/js/${n}.js`).pathname, bundle: true, minify: true, format: 'iife', target: 'es2019', define: { BUILD: JSON.stringify(v) } });
+PAGES.forEach((f) => writeFileSync(here(f), readFileSync(here(f), 'utf8').replace(/\?v=\w+/g, `?v=${v}`)));
+writeFileSync(here('../gameshow/version.json'), JSON.stringify({ v }) + '\n');
+console.log('Done. Game shows version', v);

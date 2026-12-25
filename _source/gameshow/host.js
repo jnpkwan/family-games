@@ -1,0 +1,487 @@
+// Projector screen. The host is the referee: it moves the game along, judges the answers and writes the scores.
+import QRCode from 'qrcode';
+import { net, rehearsal } from './net.js';
+import { VERSION, stayFresh, noZoom } from './fresh.js';
+import { makeArena, makeFx, countUp, slam, calm } from './motion.js';
+import { sfx } from './sound.js';
+import { hostAuth } from './auth.js';
+import { G, NAMES, WEDGES, VOWELS, FINALE, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, wheelSVG, SETTLE, POP, keepAwake, watchConnection } from './common.js';
+import { av, tag, watchFaces, dropFace, initial } from './faces.js';
+
+const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
+// The party that's switched on decides the rounds. It can be edited while this screen is open.
+let decks = {}, active = '', deck = readDeck(null), steps = buildSteps(deck), GAMES = [], TEAMS = deck.teams;
+const at = (key) => steps.findIndex((s) => s.key === key);
+function useDeck() {
+  deck = readDeck(decks[active]); TEAMS = deck.teams.map((t) => ({ name: esc(t.name), icon: esc(t.icon) })); steps = buildSteps(deck);
+  GAMES = ['wheel', 'feud'].map((id) => ({ id, rounds: steps.filter((s) => s.type === id) }));
+  $('jump').innerHTML = steps.map((s, i) => `<option value="${esc(s.key)}">${i + 1}. ${esc(where(s))}</option>`).join(''); built = '';
+}
+const TAB = Math.random().toString(36).slice(2, 9); // only one open projector screen referees: the last one opened or clicked
+let st = null, players = {}, points = {}, ans = {}, meta = {}, here = {}, user = null, bots = false;
+const arrived = new Set(), ready = () => arrived.size >= 7;
+const fx = makeFx($('fx')), arena = makeArena((x, y) => { fx.burst(x, y); sfx.play('pop'); });
+let waits = []; const later = (ms, f) => waits.push(setTimeout(f, ms));
+let raf = 0; const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
+
+const cur = () => steps.find((s) => st && s.key === st.key) || steps[st && st.key ? 1 : 0];
+const joined = () => Object.entries(players).filter(([, p]) => p && p.name).sort((a, b) => (a[1].at || 0) - (b[1].at || 0)).map(([pid]) => pid);
+// Phones say "still here" every few seconds, so nobody waits for a locked phone or someone who went home.
+const awake = (pid) => pid.startsWith('bot-') || net.now() - ((here[pid] || {}).t || 0) < 30000;
+const around = (L = joined()) => { const up = L.filter(awake); return up.length ? up : L; };
+const who = (pid) => (players[pid] ? `${av(players[pid])} ${esc(players[pid].name)}` : 'Someone');
+const nameOf = (pid) => esc((players[pid] || {}).name || 'Someone');
+const boom = (sel, n = 40, power = 1.5) => { const e = document.querySelector(sel); if (!e) return; const r = e.getBoundingClientRect(); fx.burst(r.left + r.width / 2, r.top + r.height / 2, n, power); };
+
+/* ---------- state ---------- */
+function put(patch, fresh) { st = Object.assign(fresh ? {} : Object.assign({}, st), patch, { ref: TAB, v: VERSION }); Object.keys(st).forEach((k) => st[k] === undefined && delete st[k]); schedule(); return net.set('state', st); }
+const setMeta = (k, v) => { meta = Object.assign({}, meta, { [k]: v }); net.set(`meta/${k}`, v); };
+const setPts = (k, v) => { points = Object.assign({}, points, { [k]: v }); net.set(`points/${k}`, v); };
+const played = (k) => !!(meta.done || {})[k];
+const finished = (k) => { setMeta('done', Object.assign({}, meta.done, { [k]: 1 })); };
+const newRun = () => 'r' + Date.now().toString(36);
+const tk = () => Math.random().toString(36).slice(2, 9); // every question to a phone has its own ticket, so a late answer can't land on the next one
+
+function open(key) {
+  if (!ready()) return;
+  const s = steps[at(key)]; if (!s) return;
+  const now = net.now(), base = { key, run: (st && st.run) || newRun(), phase: 'show', t0: now, at: now, limit: 0 };
+  undo = null;
+  if (s.type === 'wheel' || s.type === 'feud') {
+    net.remove(`ans/${s.key}`); ans = Object.assign({}, ans, { [s.key]: null }); setPts(s.key, null); setMeta('done', Object.assign({}, meta.done, { [s.key]: null }));
+    return s.type === 'wheel' ? startWheel(s, base) : startFeud(s, base);
+  }
+  if (s.type === 'teams') fillTeams();
+  return put(base, true);
+}
+const after = () => (steps[at(cur().key) + 1] || {}).key;
+// Whoever has waited longest goes next. Someone who just joined hasn't had a turn, so they're up soon.
+const hash = (t) => [...t].reduce((h, c) => (Math.imul(h ^ c.charCodeAt(0), 16777619)) >>> 0, 2166136261);
+const line = (L) => { const t = meta.turns || {}; return around(L).sort((a, b) => (t[a] || 0) - (t[b] || 0) || hash(st.run + a) - hash(st.run + b)); };
+function takeTurn(L) {
+  const pid = line(L)[0]; if (!pid) return null;
+  const t = meta.turns || {}; setMeta('turns', Object.assign({}, t, { [pid]: Math.max(0, ...Object.values(t)) + 1 })); return pid;
+}
+
+/* ---------- Lucky Twelve ---------- */
+// A round keeps the words it started with, even if someone edits the party halfway through.
+const puzzle = () => (meta.now || {}).p || cur().p;
+const left = (mask) => (mask.match(/_/g) || []).length;
+function startWheel(s, base) {
+  st = Object.assign({}, st, base); const p = s.p; setMeta('now', { p });
+  // A few letters are on the house, so the board never starts empty. Never so many that it gives the answer away.
+  const all = [...new Set(p.text.toUpperCase().replace(/[^A-Z]/g, ''))].sort(() => Math.random() - .5), free = all.slice(0, Math.min(W.freeLetters, Math.floor(all.length / 3))).join('');
+  put(Object.assign(base, { phase: 'spin', hint: p.hint, mask: hide(p.text, free), used: free, no: 1, sp: 1, turn: takeTurn(), tk: tk(), wedge: -1, rot: (st && st.rot) || 0, tries: {}, limit: W.spinSeconds * 1000 }), true);
+}
+function nextTurn(same) {
+  const again = same && st.sp < W.spinsPerTurn && players[st.turn];
+  put({ phase: 'spin', sp: again ? st.sp + 1 : 1, no: again ? st.no : st.no + 1, turn: again ? st.turn : takeTurn(), tk: tk(), t0: net.now(), limit: W.spinSeconds * 1000, msg: null });
+}
+function spin() {
+  const w = Math.floor(Math.random() * 12), at = ((st.rot || 0) % 360 + 360) % 360, to = (360 - w * 30) % 360;
+  const rot = (st.rot || 0) + 360 * (4 + Math.floor(Math.random() * 2)) + ((to - at + 360) % 360) + (Math.random() * 20 - 10);
+  put({ phase: 'turning', wedge: w, from: st.rot || 0, rot, t0: net.now(), limit: 3900 });
+}
+const pay = (pid, n) => { const k = cur().key, p = Object.assign({}, points[k]); p[pid] = (p[pid] || 0) + n; setPts(k, p); };
+function landed() {
+  const w = WEDGES[st.wedge], pid = st.turn;
+  if (w.bonk || w.sour) {
+    const had = (points[cur().key] || {})[pid] || 0;
+    if (w.bonk && had) pay(pid, -had);
+    return put({ phase: 'said', t0: net.now(), limit: 2500, go: 'pass', msg: { k: w.bonk ? 'bonk' : 'sour', pid, n: had } });
+  }
+  put({ phase: 'letter', tk: tk(), t0: net.now(), limit: W.letterSeconds * 1000 });
+}
+function letter(l) {
+  const text = puzzle().text.toUpperCase(), used = st.used + l, n = text.split(l).length - 1, w = WEDGES[st.wedge], vowel = VOWELS.includes(l), pid = st.turn;
+  const each = vowel ? W.vowel : w.v * (w.twice ? 2 : 1), mask = hide(text, used);
+  if (n) pay(pid, n * each);
+  if (!left(mask)) return solved(null, { used, mask });
+  put({ phase: 'said', used, mask, t0: net.now(), limit: n ? 1700 + n * 260 : 1700, go: n ? 'again' : 'pass', msg: { k: n ? 'hit' : 'miss', pid, l, n, pay: n * each } });
+}
+function solved(pid, extra) {
+  const text = puzzle().text.toUpperCase(), bonus = pid ? Math.max(W.solveLeast, left(st.mask) * W.solvePerLetter) : 0;
+  if (pid) pay(pid, bonus);
+  finished(cur().key); undo = null;
+  put(Object.assign({ phase: 'done', was: st.mask, limit: 0, t0: net.now(), msg: { k: pid ? 'solved' : 'gone', pid, pay: bonus } }, extra, { mask: text }));
+}
+function refWheel(now) {
+  const a = ans[cur().key] || {}, over = st.limit && now > st.t0 + st.limit, mine = a[st.turn] || {}, tries = st.tries || {};
+  if (st.phase === 'done') return;
+  // Anyone may solve at any moment. First one in is judged first.
+  const news = Object.entries(a).filter(([pid, v]) => players[pid] && v && v.solve && v.solve.id !== (tries[pid] || {}).id && !((tries[pid] || {}).until > st.no)).sort((x, y) => x[1].solve.t - y[1].solve.t)[0];
+  if (news) {
+    const [pid, { solve }] = news;
+    if (solves(solve.text, puzzle().text)) return solved(pid);
+    return put({ tries: Object.assign({}, tries, { [pid]: { id: solve.id, until: st.no + W.lockTurns } }), oops: { id: solve.id, pid, text: String(solve.text).slice(0, 60) } });
+  }
+  if (!st.turn || !players[st.turn]) { if (joined().length && st.phase !== 'turning') nextTurn(); return; }
+  if (st.phase === 'spin' && (mine.spin === st.tk || over)) return spin();
+  if (st.phase === 'turning' && over) return landed();
+  if (st.phase === 'letter') {
+    const l = mine.letter && mine.letter.tk === st.tk ? String(mine.letter.l) : '';
+    if (/^[A-Z]$/.test(l) && !st.used.includes(l)) return letter(l);
+    if (now > st.t0 + st.limit + 700) return put({ phase: 'said', t0: now, limit: 2000, go: 'pass', msg: { k: 'slow', pid: st.turn } });
+  }
+  if (st.phase === 'said' && over) nextTurn(st.go === 'again');
+}
+
+/* ---------- Sabi-Sabi ---------- */
+const teamOf = (pid) => (meta.teams || {})[pid];
+const side = (t) => joined().filter((pid) => teamOf(pid) === t);
+let undo = null; // the moment before the last miss, so the host can say "that counts"
+function fillTeams(shuffle) {
+  const t = shuffle ? {} : Object.assign({}, meta.teams), n = [0, 1].map((k) => Object.keys(t).filter((p) => players[p] && t[p] === k).length); let changed = !!shuffle;
+  const L = joined().filter((p) => t[p] !== 0 && t[p] !== 1); if (shuffle || L.length > 2) L.sort(() => Math.random() - .5);
+  L.forEach((p) => { const k = n[0] <= n[1] ? 0 : 1; t[p] = k; n[k]++; changed = true; });
+  if (changed) setMeta('teams', t);
+}
+const slots = () => Object.values((meta.now || {}).b || boardFor(cur().q));
+const openOf = (x) => x.open || {};
+const allOpen = (o) => slots().every((_, i) => o[`s${i}`]);
+const found = (o, i, pid) => Object.assign({}, o, { [`s${i}`]: Object.assign({ text: slots()[i].text, pts: slots()[i].pts }, pid ? { pid } : { late: true }) });
+function startFeud(s, base) { fillTeams(); setMeta('now', { b: boardFor(s.q) }); st = Object.assign({}, st, base); put(Object.assign(base, { q: s.q.q, slots: boardFor(s.q).length, open: {}, bank: 0, x: 0, ft: 0 }, faceOff()), true); }
+const faceOff = () => ({ phase: 'face', face: [0, 1].map((t) => takeTurn(side(t)) || ''), tk: tk(), t0: net.now(), limit: F.faceSeconds * 1000, msg: null });
+const goPlay = (x) => ({ phase: 'play', turn: takeTurn(side(x.team)), tk: tk(), t0: net.now(), limit: F.answerSeconds * 1000, msg: null });
+const goSteal = () => ({ phase: 'steal', turn: null, tk: tk(), t0: net.now(), limit: F.stealSeconds * 1000, msg: null });
+const say = (patch, msg, go, ms = 2800) => put(Object.assign(patch, { phase: 'said', msg, go, t0: net.now(), limit: ms }));
+const typed = (pid) => { const v = (ans[cur().key] || {})[pid]; return v && v.tk === st.tk ? { pid, text: String(v.text || '').slice(0, 60), t: v.t || 0 } : null; };
+
+function judgeFace() {
+  const B = slots(), A = st.face.map((pid) => typed(pid) || { pid, text: '', t: 9e15 }).map((a) => Object.assign(a, { i: match(a.text, B) }));
+  let open = openOf(st), bank = st.bank; A.forEach((a) => { if (a.i >= 0 && !open[`s${a.i}`]) { open = found(open, a.i, a.pid); bank += B[a.i].pts; } });
+  const got = A.map((a, t) => ({ t, i: a.i, at: a.t })).filter((a) => a.i >= 0).sort((a, b) => a.i - b.i || a.at - b.at)[0], ft = st.ft + 1;
+  const team = got ? got.t : ft >= 3 ? Math.floor(Math.random() * 2) : null;
+  const msg = { k: 'face', a: A.map((a) => ({ pid: a.pid, text: a.text, i: a.i })), team: team === null ? -1 : team, luck: !got && team !== null };
+  say({ open, bank, ft, team: team === null ? undefined : team }, msg, team === null ? 'face' : allOpen(open) ? 'win' : 'play', 4600);
+}
+function judge(prev, a, forced) {
+  const i = forced === undefined ? match(a.text, slots()) : forced, o = openOf(prev), steal = prev.phase === 'steal';
+  if (forced !== undefined) st = prev;
+  if (!steal && i >= 0 && o[`s${i}`]) { undo = null; return put({ tk: tk(), t0: net.now(), limit: F.answerSeconds * 1000, msg: { k: 'dup', pid: a.pid, text: a.text } }); }
+  if (i >= 0 && !o[`s${i}`]) {
+    undo = null; const open = found(o, i, a.pid), bank = prev.bank + slots()[i].pts, x = prev.x;
+    if (steal) return say({ open, bank, x, won: 1 - prev.team }, { k: 'stole', pid: a.pid, text: a.text, i, team: 1 - prev.team, votes: a.votes || 1 }, 'win', 3800);
+    return say({ open, bank, x, won: allOpen(open) ? prev.team : undefined }, { k: 'hit', pid: a.pid, text: a.text, i }, allOpen(open) ? 'win' : 'play');
+  }
+  undo = { st: prev, a };
+  if (steal) return say({ won: prev.team }, { k: 'kept', pid: a.pid, text: a.text, team: prev.team }, 'win', 3800);
+  const x = prev.x + 1; return say({ x }, { k: 'nope', pid: a.pid, text: a.text }, x >= 3 ? 'steal' : 'play', 3000);
+}
+// The stealing team all answer at once. What most of them said is the team's answer.
+function judgeSteal() {
+  const B = slots(), g = {};
+  side(1 - st.team).map(typed).filter((a) => a && a.text).sort((a, b) => a.t - b.t).forEach((a) => { const i = match(a.text, B), k = i >= 0 ? `s${i}` : norm(a.text); (g[k] = g[k] || []).push(a); });
+  const best = Object.values(g).sort((a, b) => b.length - a.length || a[0].t - b[0].t)[0];
+  judge(st, best ? Object.assign({ votes: best.length }, best[0]) : { pid: '', text: '' });
+}
+function win() {
+  const t = st.won === undefined ? st.team : st.won, k = cur().key, pts = {}; let open = openOf(st);
+  side(t).forEach((pid) => { pts[pid] = st.bank; });
+  Object.values(open).forEach((s) => { if (s.pid && players[s.pid]) pts[s.pid] = (pts[s.pid] || 0) + F.foundIt; });
+  slots().forEach((_, i) => { if (!open[`s${i}`]) open = found(open, i); });
+  setPts(k, pts); finished(k); put({ phase: 'done', open, won: t, limit: 0, t0: net.now(), msg: { k: 'won', team: t } });
+}
+function refFeud(now) {
+  const over = st.limit && now > st.t0 + st.limit, late = now > st.t0 + st.limit + 700; // the last answers need a moment to arrive
+  if (joined().some((p) => teamOf(p) === undefined)) fillTeams();
+  if (st.phase === 'face') {
+    const f = st.face.map((p, t) => (players[p] ? p : takeTurn(side(t)) || '')); if (f.join() !== st.face.join()) { if (joined().length > 1) put({ face: f, tk: tk(), t0: now }); return; }
+    if (late || f.every((p) => !p || typed(p))) judgeFace();
+  } else if (st.phase === 'play') {
+    if (!players[st.turn]) { if (side(st.team).length) put(goPlay(st)); return; }
+    const a = typed(st.turn); if (a || late) judge(st, a || { pid: st.turn, text: '' });
+  } else if (st.phase === 'steal') {
+    const L = around(side(1 - st.team)); if (late || (L.length && L.every(typed))) judgeSteal();
+  } else if (st.phase === 'said' && over) {
+    if (st.go === 'win') win(); else put(st.go === 'face' ? faceOff() : st.go === 'steal' ? goSteal() : goPlay(st));
+  }
+}
+
+/* ---------- moving the game along ---------- */
+let sure = null; // Next in the middle of a round asks first
+function next() {
+  if (!ready() || !st) return;
+  const s = cur();
+  if (st.phase === 'done' || !['wheel', 'feud'].includes(s.type)) {
+    if (s.type === 'menu') { const g = GAMES.find((x) => x.rounds.some((r) => !played(r.key))); return g ? startGame(g) : open('final'); }
+    if (s.type === 'board') return open('menu');
+    if (s.type === 'final') { if (!st.cut) put({ cut: true }); return; }
+    if (s.type === 'intro' && s.game === 'wheel' && !joined().length) return open('lobby');
+    return open(after());
+  }
+  if (sure !== st.at) { sure = st.at; label(); setTimeout(() => { sure = null; label(); }, 4000); return; }
+  sure = null; label();
+  if (s.type === 'wheel') solved(null); else { if (st.team === undefined) put({ team: 0, bank: 0 }); win(); }
+}
+const label = () => { const t = sure && st && sure === st.at ? 'End this round?' : 'Next ›', b = $('next'); if (b.textContent !== t) { b.textContent = t; b.classList.toggle('ask', t !== 'Next ›'); } };
+function skip() {
+  const s = cur(); if (!st) return;
+  if (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) nextTurn();
+  if (s.type === 'feud' && st.phase === 'play') put(goPlay(st));
+  if (s.type === 'feud' && st.phase === 'face') put(faceOff());
+}
+const progress = (g) => g.rounds.filter((r) => played(r.key)).length;
+let armed = '';
+function startGame(g) {
+  const n = progress(g); if (!g.rounds.length) return;
+  if (n >= g.rounds.length) {
+    if (armed !== g.id) { armed = g.id; drawMenu(); setTimeout(() => { armed = ''; drawMenu(); }, 4000); return; }
+    armed = ''; const d = Object.assign({}, meta.done); g.rounds.forEach((r) => { delete d[r.key]; setPts(r.key, null); }); setMeta('done', Object.keys(d).length ? d : null);
+  } else if (n) return open(g.rounds.find((r) => !played(r.key)).key);
+  open(`i-${g.id}`);
+}
+function toMenu() {
+  const s = cur(), g = GAMES.find((x) => x.id === s.game);
+  // Leaving in the middle of a round drops it, so it can be played properly later.
+  if (['wheel', 'feud'].includes(s.type) && st.phase !== 'done') setPts(s.key, null);
+  open(g && s.type !== 'board' && progress(g) ? `b-${g.id}` : 'menu');
+}
+function back() { if (st && cur().type !== 'lobby') open(cur().type === 'menu' ? 'lobby' : 'menu'); }
+
+/* ---------- screens ---------- */
+let built = '', seenMsg = '', lastSec = -1, lastOops = '';
+function render() {
+  if (!user || !ready() || !st) return;
+  const s = cur(), key = `${st.run}|${st.key}|${st.at}|${st.cut ? 1 : ''}`;
+  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(); arena.clear(); fx.rain(false); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; leave(); build(s); }
+  live(s);
+  $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
+  $('games').textContent = s.game && s.type !== 'board' ? 'End game' : 'Games';
+  $('skip').hidden = !((s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'play'].includes(st.phase)));
+  $('counts').hidden = !(s.type === 'feud' && undo && undo.a.text && st.phase !== 'done');
+  $('reset').hidden = s.type !== 'lobby';
+  $('more').hidden = !['spin', 'letter', 'face', 'play', 'steal'].includes(st.phase);
+  label();
+}
+const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'menu' ? 'Pick a game' : s.type === 'final' ? 'Final' : s.type === 'board' ? 'Leaderboard' : s.type === 'teams' ? 'The teams' : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
+const ICON = { wheel: '🍉', feud: '📣' };
+// The old screen moves toward you and out of focus while the new one arrives from behind it.
+function leave() {
+  const el = $('stage'); document.querySelectorAll('.ghost').forEach((g) => g.remove()); if (calm || !el.children.length) return;
+  const g = document.createElement('div'); g.className = 'stage ghost'; g.append(...[...el.children].filter((c) => !c.classList.contains('slam'))); g.querySelectorAll('[id]').forEach((e) => { if (!/^w[a-z0-9]{7}$/.test(e.id)) e.removeAttribute('id'); }); el.before(g);
+  g.animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'scale(1.06)', filter: 'blur(14px)' }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).onfinish = () => g.remove();
+  el.animate([{ opacity: 0, transform: 'scale(.94)', filter: 'blur(14px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 850, delay: 90, easing: SETTLE, fill: 'backwards' });
+}
+const roll = (e, n) => { const from = e._n || 0; if (from === n) return; e._n = n; if (calm) { e.textContent = fmt(n); return; } e.dataset.n = n; e.dataset.from = from; countUp([e], 0, 700); };
+const nudge = (e) => { if (e && !calm) e.animate([0, -14, 12, -9, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 460, easing: 'ease-out' }); };
+function build(s) {
+  const el = $('stage');
+  if (s.type === 'lobby') {
+    const url = new URL('./', location.href); if (rehearsal) url.search = '?demo';
+    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow">${esc(deck.title)}</p><h1>Grab your phone</h1><div class="qr" id="qr"></div><p class="url">${esc(url.href.replace(/^https?:\/\//, ''))}</p></div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
+    QRCode.toString(url.href, { type: 'svg', margin: 1, color: { dark: '#0D1230', light: '#FFFFFF' } }).then((svg) => { if ($('qr')) $('qr').innerHTML = svg; });
+  } else if (s.type === 'menu') {
+    el.innerHTML = `<div class="menu"><h1>What’s next?</h1><div class="picker" id="picker"></div><div class="row"><button type="button" data-go="now">Leaderboard</button><button type="button" data-go="final">Crown the winner</button><label>Party <select id="party"></select></label><a class="btn" href="edit.html${rehearsal ? '?demo' : ''}" target="_blank">Edit questions</a></div></div>`; drawMenu();
+  } else if (s.type === 'intro') {
+    el.innerHTML = `<div class="intro ${s.game}"><div class="art">${s.game === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${TEAMS.map((t, i) => `<span class="t${i}">${t.icon}</span>`).join('')}</div>`}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc(G[s.game].line)}</p></div></div>`;
+    sfx.play('start');
+  } else if (s.type === 'teams') el.innerHTML = '<div class="teams"><h1>Pick a side</h1><div class="two" id="two"></div><div class="row"><button type="button" id="shuffle">Shuffle the teams</button></div></div>';
+  else if (s.type === 'wheel') {
+    el.innerHTML = `<div class="wof"><div class="left"><p class="eyebrow"><b>${NAMES.wheel}</b> Puzzle ${s.n} of ${s.of}</p><h2 id="hint"></h2><div class="discs" id="discs"></div><p class="talk" id="talk"></p><div class="used" id="used"></div></div>
+      <div class="right"><div class="wheelbox"><i class="pin"></i><div class="wheel" id="wheel">${wheelSVG()}</div></div><div class="up" id="up"></div></div></div>`;
+  } else if (s.type === 'feud') {
+    el.innerHTML = `<div class="ff"><p class="eyebrow"><b>${NAMES.feud}</b> Round ${s.n} of ${s.of}</p><h1 class="q">${esc(st.q)}</h1><div class="field"><div class="tm t0" id="tm0"></div><div class="slots" id="slots">${Array.from({ length: st.slots }, (_, i) => `<div class="slot" id="s${i}"><i>${i + 1}</i><b></b><em></em></div>`).join('')}</div><div class="tm t1" id="tm1"></div></div><div class="foot"><p class="talk" id="talk"></p><div class="bank"><b id="bank">0</b></div></div></div>`;
+  } else if (s.type === 'board') { el.innerHTML = `<div class="board"><p class="eyebrow">${s.game ? `After ${NAMES[s.game]}` : 'So far'}</p><h1>Leaderboard</h1><div class="bars" id="bars"></div></div>`; bars($('bars')); } else if (s.type === 'final') finale(el);
+}
+function bars(box) {
+  const rk = ranking(players, points).slice(0, 10), max = Math.max(1, ...rk.map((r) => r.score));
+  box.innerHTML = rk.map((r, i) => `<div class="bar" style="--i:${i}"><span class="pl">${r.place}</span><span class="bn">${who(r.pid)}</span><b data-n="${r.score}">0</b><u><i style="width:${r.score / max * 100}%"></i></u></div>`).join('') || '<p class="lede">Nobody has joined yet.</p>';
+  countUp(box.querySelectorAll('[data-n]')); sfx.play('climb');
+}
+function finale(el) {
+  const rk = ranking(players, points), three = [3, 2, 1].map((p) => ({ p, L: rk.filter((r) => r.score && r.place === p) })), w = three[2].L;
+  const pod = [2, 1, 3].map((p) => { const L = rk.filter((r) => r.score && r.place === p); return `<div class="pod p${p}">${L.length ? `<div class="wn${L.length > 3 ? ' many' : ''}">${L.slice(0, 8).map((r) => `<span><i>${av(r.p)}</i>${esc(r.p.name)}</span>`).join('')}</div>` : ''}<div class="step"><b>${p}</b>${L.length ? `<small>${fmt(L[0].score)}</small>` : ''}</div></div>`; }).join('');
+  el.innerHTML = `<div class="final"><h1 id="champ">${w.length ? 'And the winner is…' : 'No scores yet'}</h1><div class="pods">${pod}</div></div>`;
+  if (!w.length) return;
+  const show = (p) => { const e = document.querySelector(`.p${p}`); if (e) e.classList.add('on'); }, crown = () => { [3, 2, 1].forEach(show); $('champ').innerHTML = w.length > 3 ? `${w.length} people tie for first!` : `${w.map((r) => esc(r.p.name)).join(' & ')} ${w.length > 1 ? 'share it' : 'wins the night'}!`; sfx.play('fanfare'); fx.rain(true); [300, 1000, 1700].forEach((m) => later(m, () => boom('.p1 .wn', 90, 2))); };
+  const gone = net.now() - st.t0; if (st.cut || calm || gone > FINALE - 1000) return crown();
+  sfx.roll(1900); later(2000, () => { show(3); sfx.play('hit'); }); later(2900, () => sfx.roll(1500)); later(4500, () => { show(2); sfx.play('hit'); }); later(5200, () => sfx.roll(2300)); later(FINALE, crown);
+}
+function drawMenu() {
+  const b = $('picker'); if (!b) return;
+  b.innerHTML = GAMES.map((g) => { const n = progress(g), all = g.rounds.length; return `<button type="button" class="game" data-theme="${g.id}" data-game="${g.id}"><span>${ICON[g.id]}</span><b>${NAMES[g.id]}</b><small>${armed === g.id ? 'Click again to replay and clear its scores' : n >= all ? 'Played' : n ? `${n} of ${all} played. Carry on` : all ? `${all} rounds` : 'No rounds yet. Edit this party to add some'}</small></button>`; }).join('');
+  const p = $('party'); if (document.activeElement !== p) p.innerHTML = Object.entries(decks).map(([id, d]) => `<option value="${esc(id)}"${id === active ? ' selected' : ''}>${esc(d.name)}</option>`).join('');
+}
+
+/* the parts that move */
+let lastMask = '', lastRot = null, lastOpen = null, out = '', guests = null;
+function live(s) {
+  if (s.type === 'lobby') {
+    const L = joined(); if (guests && L.some((p) => !guests.has(p))) sfx.play('sparkle'); guests = new Set(L);
+    $('joinCount').textContent = L.length ? `${L.length} in` : 'Waiting for the first player';
+    arena.set($('arena'), L.map((pid) => ({ id: pid, cls: 'pill', html: out === pid ? `<b>Click again to remove ${nameOf(pid)}</b>` : `<i>${av(players[pid])}</i><b>${nameOf(pid)}</b>` })));
+  }
+  if (s.type === 'menu') drawMenu();
+  if (s.type === 'teams') { const h = TEAMS.map((t, i) => `<div class="tcard t${i}"><h2>${t.icon} ${t.name} <small>${side(i).length}</small></h2><div>${side(i).map((p) => `<button type="button" data-swap="${esc(p)}" title="Click to switch sides">${who(p)}</button>`).join('')}</div></div>`).join(''), b = $('two'); if (b._h !== h) { b._h = h; b.innerHTML = h; } }
+  if (s.type === 'wheel') liveWheel();
+  if (s.type === 'feud') liveFeud();
+}
+const talk = (h, cls = '') => { const e = $('talk'); if (!e || e._h === h) return; e._h = h; e.innerHTML = h; e.className = `talk ${cls}`; if (!calm) e.animate([{ transform: 'translateY(.5em)', opacity: 0, filter: 'blur(6px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 600, easing: SETTLE }); };
+
+// The answer, on round tiles. Words stay whole, and the tiles are as big as the space allows.
+function discs(mask) {
+  const box = $('discs'), words = mask.split(' '), long = Math.max(...words.map((w) => w.length));
+  const W0 = box.clientWidth, H0 = box.clientHeight; let best = null;
+  for (let c = long; c <= Math.max(long, 18); c++) {
+    const rows = [[]]; let n = 0; words.forEach((w) => { if (n && n + 1 + w.length > c) { rows.push([]); n = 0; } rows[rows.length - 1].push(w); n += (n ? 1 : 0) + w.length; });
+    const wide = Math.max(...rows.map((r) => r.join(' ').length)), z = Math.min(W0 / wide, H0 / rows.length, 150); if (!best || z > best.z) best = { z, rows };
+  }
+  let i = 0; box.style.setProperty('--z', `${Math.floor(best.z)}px`);
+  box.innerHTML = best.rows.map((r) => `<div>${r.map((w) => `<span>${[...w].map((c) => `<i class="${c === '_' ? 'off' : /[A-Z0-9]/.test(c) ? 'on' : 'mark'}" data-i="${i++}">${c === '_' ? '' : esc(c)}</i>`).join('')}</span>`).join('')}</div>`).join('');
+}
+let ticking = 0;
+function turnWheel() {
+  const e = $('wheel'); if (st.rot === lastRot) return; const first = lastRot === null; lastRot = st.rot; e.style.transform = `rotate(${st.rot || 0}deg)`;
+  const gone = net.now() - st.t0; if (st.phase !== 'turning' || (first && gone > 3000) || calm) return;
+  const a = e.animate([{ transform: `rotate(${st.from}deg)` }, { transform: `rotate(${st.rot}deg)` }], { duration: 3500, easing: 'cubic-bezier(.13,.62,.12,1)' }); if (first) a.currentTime = gone;
+  const pin = document.querySelector('.pin'), id = ++ticking; let was = null;
+  const look = () => { if (id !== ticking || a.playState !== 'running' || !e.isConnected) return; const m = new DOMMatrix(getComputedStyle(e).transform), d = Math.floor((Math.atan2(m.b, m.a) * 180 / Math.PI + 375) / 30); if (was !== null && d !== was) { sfx.play('clack'); pin.animate([{ transform: 'rotate(-16deg)' }, { transform: 'none' }], 110); } was = d; requestAnimationFrame(look); }; look();
+}
+function liveWheel() {
+  $('hint').textContent = st.hint;
+  if (st.mask !== lastMask) {
+    const old = lastMask || (st.phase === 'done' && st.was) || ''; discs(st.mask);
+    if (old && old.length === st.mask.length && !calm) {
+      const flat = st.mask.replace(/ /g, ''), was = old.replace(/ /g, ''), fresh = [...flat].map((c, i) => (was[i] !== c ? i : -1)).filter((i) => i >= 0), gap = st.phase === 'done' ? 45 : 260;
+      fresh.forEach((i, n) => { const e = document.querySelector(`#discs [data-i="${i}"]`); e.animate([{ transform: 'scale(.4)', opacity: 0, filter: 'blur(8px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 900, delay: n * gap, easing: POP, fill: 'backwards' }); if (st.phase !== 'done') later(n * gap, () => sfx.play('ding')); });
+    }
+    lastMask = st.mask;
+  }
+  turnWheel(); $('wheel').parentNode.classList.toggle('hot', st.phase === 'turning');
+  const u = `${[...'BCDFGHJKLMNPQRSTVWXYZ'].map((l) => `<i class="${st.used.includes(l) ? 'x' : ''}">${l}</i>`).join('')}<u></u>${[...VOWELS].map((l) => `<i class="${st.used.includes(l) ? 'x' : ''}">${l}</i>`).join('')}`; if ($('used')._h !== u) { $('used')._h = u; $('used').innerHTML = u; }
+  const m = st.msg || {}, w = WEDGES[st.wedge], sig = `${st.no}.${st.sp}.${st.phase}.${m.k || ''}`, fresh = sig !== seenMsg, got = (points[cur().key] || {})[st.turn] || 0; seenMsg = sig;
+  const P = m.pid ? `<b>${who(m.pid)}</b>` : '';
+  const T = { hit: `<strong>${m.n} ${m.l}${m.n > 1 ? '’s' : ''}</strong> ${P} earns ${fmt(m.pay)}`, miss: `No <strong>${m.l}</strong>. Turn passes`, slow: `${P} ran out of time`, sour: `Sour! ${P} loses the turn`, bonk: `Bonk! ${P} loses ${m.n ? `${fmt(m.n)} points` : 'the turn'}`, solved: `${P} solved it for ${fmt(m.pay)}!`, gone: 'That’s the answer' };
+  const X = Object.entries(points[cur().key] || {}).filter(([p, v]) => v > 0 && players[p]).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  if (st.phase === 'said' || st.phase === 'done') talk(T[m.k] || '', { hit: 'good', solved: 'good', miss: 'bad', sour: 'bad', bonk: 'bad' }[m.k]);
+  else if (!st.turn) talk('Waiting for players'); else talk(st.phase === 'spin' ? `<b>${who(st.turn)}</b>, spin!` : st.phase === 'turning' ? 'Round and round…' : `${w.f} <strong>${wedgeTag(w)}</strong> <b>${who(st.turn)}</b>, pick a letter`);
+  if (fresh) {
+    if (st.phase === 'spin' && st.sp === 1) sfx.play('lead');
+    if (st.phase === 'letter') sfx.play('open');
+    if (m.k === 'miss' || m.k === 'slow') sfx.play('time'); if (m.k === 'sour') { sfx.play('nope'); slam($('stage'), '🍋', 1300); } if (m.k === 'bonk') { sfx.play('bonk'); slam($('stage'), '🥥', 1300); }
+    if (m.k === 'solved') { sfx.play('toot'); later(700, () => sfx.play('bells')); boom('#discs', 120, 2.2); later(350, () => boom('#wheel', 70, 1.8)); }
+  }
+  const o = st.oops; if (o && o.id !== lastOops) { lastOops = o.id; toast(`${who(o.pid)} guessed “${esc(o.text)}”. Nope!`); sfx.play('nope'); }
+  const L = st.turn ? line(joined().filter((p) => p !== st.turn)).slice(0, 3) : [];
+  const up = $('up').querySelector('.now b'), had = up ? up._n || 0 : 0;
+  const h = st.phase === 'done' ? `<h3>This puzzle</h3>${X.map(([p, v]) => `<p><span>${who(p)}</span><b>${fmt(v)}</b></p>`).join('') || '<p>Nobody scored</p>'}` : `<div class="now"><span>${st.turn ? who(st.turn) : ''}</span><b>${fmt(got)}</b></div><p class="nx">Next: ${L.map(who).join(', ')}</p>`;
+  if ($('up')._h !== h) { const same = $('up')._who === st.turn; $('up')._h = h; $('up')._who = st.turn; $('up').innerHTML = h; const b = $('up').querySelector('.now b'); if (b && got) { b._n = same ? had : 0; roll(b, got); } else if (b) b._n = 0; if (!same && !calm && st.phase !== 'done') $('up').firstChild.animate([{ transform: 'translateY(40%) scale(.92)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, easing: SETTLE }); }
+}
+function toast(h) { const e = document.createElement('div'); e.className = 'toast'; e.innerHTML = h; document.body.appendChild(e); setTimeout(() => e.remove(), 3600); }
+function liveFeud() {
+  const o = openOf(st), first = lastOpen === null, m = st.msg || {}, sig = `${st.tk}.${st.phase}.${m.k || ''}.${st.x}`, fresh = sig !== seenMsg; seenMsg = sig; let d = 0;
+  for (let i = 0; i < st.slots; i++) {
+    const e = $(`s${i}`), v = o[`s${i}`], on = e.classList.contains('open');
+    if (!v) { if (on) { e.className = 'slot'; e.children[1].innerHTML = e.children[2].textContent = ''; } continue; } if (on) continue;
+    const wait = first ? 0 : m.k === 'face' ? 900 + d++ * 700 : st.phase === 'done' ? 500 + d++ * 550 : 350; e.classList.add('open');
+    const go = () => { e.children[1].textContent = v.text; e.children[2].textContent = v.pts; e.classList.toggle('late', !!v.late); fit(e.children[1]); if (first || calm) return; e.animate([{ transform: 'rotateX(-80deg) scale(.96)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 950, easing: POP }); sfx.play(v.late ? 'pop' : 'ding'); if (!v.late) boom(`#s${i}`, 26, 1.1); };
+    if (wait) later(wait, go); else go();
+  }
+  lastOpen = o;
+  const steal = st.phase === 'steal' || ['stole', 'kept'].includes(m.k), act = st.phase === 'done' ? st.won : st.phase === 'face' || st.team === undefined ? -1 : steal ? 1 - st.team : st.team;
+  [0, 1].forEach((t) => {
+    const p = st.phase === 'face' ? st.face[t] : t === act && st.phase === 'play' ? st.turn : '', L = side(t), sent = st.phase === 'steal' && t === act ? L.filter(typed).length : 0;
+    const h = `<span class="ic">${TEAMS[t].icon}</span><h3>${TEAMS[t].name}</h3>${p ? `<div class="one"><i>${av(players[p])}</i><b>${nameOf(p)}</b>${st.phase === 'face' && typed(p) ? '<small>Locked in</small>' : ''}</div>` : `<p>${st.phase === 'steal' && t === act ? `${sent} of ${around(L).length} answered` : `${L.length} players`}</p>`}${st.team === t && st.phase !== 'done' ? `<div class="xs">${[0, 1, 2].map((k) => `<u class="${k < st.x ? 'x' : ''}"></u>`).join('')}</div>` : ''}`, e = $(`tm${t}`);
+    if (e._h !== h) { e._h = h; e.innerHTML = h; } e.classList.toggle('on', act === t || st.phase === 'face'); e.classList.toggle('won', st.phase === 'done' && st.won === t);
+  });
+  roll($('bank'), st.bank);
+  const q = (a) => (a.text ? `“${esc(a.text)}”` : 'nothing'), P = m.pid ? `<b>${who(m.pid)}</b>` : '';
+  const T = { face: () => `${m.a.filter((a) => a.pid).map((a) => `<b>${nameOf(a.pid)}</b>: ${q(a)}`).join(' &nbsp; ')}. ${m.team < 0 ? 'Not on the board. Next two!' : m.luck ? `Coin toss: ${TEAMS[m.team].name} plays` : `${TEAMS[m.team].name} plays`}`, hit: () => `${P}: ${q(m)}. It’s up there!`, nope: () => (m.text ? `${P}: ${q(m)}. Not on the board` : `${P} ran out of time`), dup: () => `“${esc(m.text)}” is already up. ${P}, try again`, stole: () => `${TEAMS[m.team].name} steals it with “${esc(m.text)}”!`, kept: () => `${m.text ? `“${esc(m.text)}”. Not on the board. ` : ''}${TEAMS[m.team].name} keeps the points`, won: () => `${TEAMS[m.team].name} takes ${fmt(st.bank)} points each!` };
+  if (m.k) talk(T[m.k](), { hit: 'good', stole: 'good', won: 'good', nope: 'bad', kept: 'bad' }[m.k]);
+  else talk(st.phase === 'face' ? 'Face-off! Higher answer plays the round' : st.phase === 'steal' ? `${TEAMS[act].name}, type your steal. Most common answer counts` : `<b>${who(st.turn)}</b>, your answer?`);
+  if (fresh && !first) {
+    if (m.k === 'nope') { sfx.play('nope'); slam($('stage'), 'Mali!', 1300, 'words'); nudge($('slots')); } if (m.k === 'kept') sfx.play('nope'); if (m.k === 'stole') { sfx.play('toot'); boom(`#tm${m.team}`, 100, 2); }
+    if (m.k === 'won') { sfx.play('toot'); boom(`#tm${m.team}`, 90, 2); } if (st.phase === 'steal') sfx.play('go'); if (st.phase === 'face') sfx.play('lead');
+  }
+}
+// Long answers shrink until they fit their slot.
+const fit = (e) => { e.style.fontSize = ''; for (let k = 1; k > .5 && e.scrollWidth > e.clientWidth + 1; k -= .06) e.style.fontSize = `${k}em`; };
+addEventListener('resize', () => { if (!st) return; if (cur().type === 'wheel' && $('discs')) discs(st.mask); document.querySelectorAll('.slot b').forEach(fit); });
+
+/* ---------- the clock ---------- */
+setInterval(() => {
+  if (!st || !ready() || !user) return;
+  const s = cur(), now = net.now(), timed = ['spin', 'letter', 'face', 'play', 'steal'].includes(st.phase), leftMs = st.limit ? Math.max(0, st.t0 + st.limit - now) : 0, sec = Math.ceil(leftMs / 1000);
+  $('timerWrap').hidden = !timed; $('timerWrap').classList.toggle('hurry', timed && sec <= 5);
+  if (timed) { $('timer').textContent = sec; $('ring').style.strokeDashoffset = 100 - 100 * Math.min(1, leftMs / st.limit); if (sec !== lastSec) { if (sec > 0 && sec <= 5) sfx.play('tick'); lastSec = sec; } }
+  if (st.ref !== TAB) return;
+  if (bots) botTick(now);
+  if (s.type === 'wheel') refWheel(now); else if (s.type === 'feud') refFeud(now); else if (s.type === 'teams' && joined().some((p) => teamOf(p) === undefined)) fillTeams();
+}, 200);
+
+/* ---------- pretend players, for a rehearsal ---------- */
+const BOTS = ['Ana', 'Ben', 'Carla', 'Dino', 'Ella', 'Franco', 'Gia', 'Hans', 'Iris', 'Jojo', 'Kaye', 'Leo', 'Mia', 'Nico', 'Olive', 'Paolo', 'Rica', 'Sam', 'Tina', 'Vince'];
+const mem = {}; // ticket -> when each pretend player will answer
+function botTick(now) {
+  const k = cur().key, bot = (p) => p && p.startsWith('bot-'), due = (id, a, b) => { mem[id] = mem[id] || now + a + Math.random() * (b - a); return mem[id] !== 1 && now > mem[id] ? (mem[id] = 1) : 0; };
+  if (cur().type === 'wheel') {
+    if (st.phase === 'spin' && bot(st.turn) && due(st.tk, 700, 1800)) net.set(`ans/${k}/${st.turn}/spin`, st.tk);
+    if (st.phase === 'letter' && bot(st.turn) && due(st.tk, 900, 2600)) { const pool = [...'ETAONRISHLDUPMGCFWYBKVJXZQ'].filter((l) => !st.used.includes(l)); net.set(`ans/${k}/${st.turn}/letter`, { tk: st.tk, l: pool[Math.floor(Math.random() * Math.min(4, pool.length))] }); }
+    if (st.phase === 'spin' && left(st.mask) < 6 && due(`s${st.no}`, 800, 3000)) { const L = joined().filter((p) => bot(p) && !(((st.tries || {})[p] || {}).until > st.no)), p = L[Math.floor(Math.random() * L.length)]; if (p) net.set(`ans/${k}/${p}/solve`, { id: tk(), t: now, text: Math.random() < .5 ? puzzle().text : 'Jingle all the way' }); }
+  }
+  if (cur().type === 'feud' && ['face', 'play', 'steal'].includes(st.phase)) (st.phase === 'face' ? st.face : st.phase === 'play' ? [st.turn] : side(1 - st.team)).filter(bot).forEach((p) => {
+    if (typed(p) || !due(st.tk + p, 1200, 5000)) return; const B = slots(), b = B[Math.floor(Math.random() * B.length)], L = [b.text, ...b.also];
+    net.set(`ans/${k}/${p}`, { tk: st.tk, t: now, text: Math.random() < .66 ? L[Math.floor(Math.random() * L.length)] : ['Karaoke', 'My cousin', 'A giraffe', 'Homework'][Math.floor(Math.random() * 4)] });
+  });
+}
+$('bots').hidden = net.live;
+$('bots').onclick = () => { const up = {}; BOTS.forEach((name, i) => { up[`bot-${i}`] = { name, team: 'solo', av: initial(name), at: net.now() + i, v: VERSION }; }); net.update('players', up); bots = true; $('bots').textContent = 'Pretend players: on'; $('bots').blur(); };
+
+/* ---------- controls ---------- */
+const press = (id, f) => { $(id).onclick = () => { if (st && st.ref !== TAB) put({}); f(); $(id).blur(); }; };
+press('next', next); press('back', back); press('games', toMenu); press('skip', skip); press('more', () => put({ limit: st.limit + 30000 }));
+press('counts', () => {
+  // The clock waits while the host picks the slot.
+  const u = undo; if (!u) return; put({ limit: 600000, t0: net.now() });
+  const e = document.createElement('div'); e.className = 'choose'; e.innerHTML = `<div><h2>Which number is “${esc(u.a.text)}”?</h2><div class="row">${slots().map((_, i) => (openOf(u.st)[`s${i}`] ? '' : `<button type="button" data-n="${i}">${i + 1}</button>`)).join('')}</div><button type="button" data-n="">Never mind</button></div>`;
+  document.body.appendChild(e);
+  e.onclick = (ev) => { const b = ev.target.closest('[data-n]'); if (!b) return; e.remove(); if (b.dataset.n === '') return put({ limit: 1500, t0: net.now() }); judge(Object.assign({}, u.st, { ref: TAB }), u.a, +b.dataset.n); };
+});
+document.addEventListener('click', (e) => {
+  const q = (x) => e.target.closest && e.target.closest(x); let b;
+  if ((b = q('[data-game]'))) return startGame(GAMES.find((g) => g.id === b.dataset.game));
+  if ((b = q('[data-go]'))) return open(b.dataset.go);
+  if (q('#shuffle')) return fillTeams(true);
+  if ((b = q('[data-swap]'))) { const p = b.dataset.swap; setMeta('teams', Object.assign({}, meta.teams, { [p]: 1 - teamOf(p) })); return schedule(); }
+  if ((b = q('.crowd .float'))) { const p = b.dataset.id; if (out === p) { out = ''; net.remove(`players/${p}`); dropFace(net, p); } else { out = p; setTimeout(() => { out = ''; schedule(); }, 4000); } schedule(); }
+});
+$('jump').onchange = (e) => { open(e.target.value); e.target.blur(); };
+document.addEventListener('change', (e) => { if (e.target.id === 'party') { net.set('active', e.target.value); e.target.blur(); } });
+// The dock steps aside when the mouse rests, so the room only sees the game. In the lobby and on the menu it stays.
+let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', 'final', 'intro', 'board'].includes(cur().type) && !document.querySelector('.choose')) document.body.classList.add('idle'); else wake(); }, 3500); };
+['mousemove', 'pointerdown', 'keydown'].forEach((n) => document.addEventListener(n, wake)); wake();
+const sound = () => { $('snd').textContent = sfx.muted || !sfx.vol ? '🔇' : sfx.waiting ? '🔈 Click for sound' : '🔊'; $('vol').value = Math.round(sfx.vol * 100); };
+let asleep = true; $('snd').addEventListener('pointerdown', () => { asleep = $('snd').textContent.includes('Click'); }, true);
+$('snd').onclick = () => { if (asleep && !sfx.muted) { asleep = false; setTimeout(() => sfx.play('beep'), 150); } else sfx.set(sfx.vol || .7, !sfx.muted); $('snd').blur(); };
+$('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchange = (e) => { sfx.play('pop'); e.target.blur(); }; sfx.onChange(sound); sound();
+document.addEventListener('keydown', (e) => {
+  if (['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose')) return;
+  if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); back(); } else if (e.key === 'g') toMenu(); else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+});
+// A new party: names, photos and scores go. The saved parties stay. Only offered in the lobby, and it takes two clicks.
+const blank = () => ({ key: 'lobby', run: newRun(), phase: 'show', t0: net.now(), at: net.now(), limit: 0 });
+let wipe = false;
+$('reset').onclick = async () => { const b = $('reset'); b.blur(); if (!wipe) { wipe = true; b.textContent = 'Click again to wipe names and scores'; setTimeout(() => { wipe = false; b.textContent = 'New game'; }, 3000); return; } wipe = false; b.textContent = 'New game'; bots = false; $('bots').textContent = 'Add pretend players'; await net.clear(); meta = {}; points = {}; ans = {}; st = null; put(blank(), true); };
+$('mode').textContent = net.live ? '' : 'Rehearsal';
+
+/* ---------- data (subscribed last, so everything above is ready) ---------- */
+keepAwake(); watchConnection(net); noZoom(); stayFresh(() => !!st && ['wheel', 'feud'].includes(cur().type) && st.phase !== 'done');
+// Phones only learn the party's title, its teams and which rounds exist. Never the answers.
+function tellPhones() { if (!user || !claimed) return; const i = { title: deck.title, teams: deck.teams, wheel: GAMES[0].rounds.map((r) => r.key), feud: GAMES[1].rounds.map((r) => r.key) }, j = JSON.stringify(i); if (j !== told) { told = j; net.set('info', i); } }
+let claimed = false, told = '';
+const got = (k) => { arrived.add(k); if (ready() && user && !claimed) { claimed = true;
+  if (!st) put(blank(), true); else put({});
+  if (!Object.keys(decks).length) { net.set('decks', starters()); net.set('active', 'start1'); } else if (!decks[active]) net.set('active', Object.keys(decks)[0]); tellPhones(); } schedule(); };
+hostAuth((u) => {
+  user = u; if (!u) return; got('auth');
+});
+net.on('state', (v) => { st = v; got('state'); });
+net.on('players', (v) => { players = tag(v || {}); got('players'); });
+net.on('points', (v) => { points = v || {}; got('points'); });
+net.on('ans', (v) => { ans = v || {}; got('ans'); });
+net.on('decks', (v) => { decks = v || {}; useDeck(); tellPhones(); got('decks'); });
+net.on('active', (v) => { active = v || ''; useDeck(); tellPhones(); got('active'); });
+net.on('meta', (v) => { meta = v || {}; got('meta'); });
+net.on('draw/here', (v) => { here = v || {}; });
+watchFaces(net, schedule);

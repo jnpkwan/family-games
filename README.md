@@ -3,6 +3,7 @@
 Games for one screen, or a big screen and everybody's phone.
 
 - **Last Seen In…** (`last-seen-in/`): a travel mystery. Source and notes: `_source/last-seen-in/`. Build: `node _source/build-last-seen-in.mjs`.
+- **Lucky Twelve** and **Sabi-Sabi** (`gameshow/`): two party games for a big screen and everybody's phone. Notes below.
 
 ## The shared database
 
@@ -12,5 +13,17 @@ One Firebase project links phones to games. Without it, Last Seen In… still pl
 2. Create a Realtime Database in locked mode.
 3. On its Rules tab, replace everything with `database.rules.json`, with `HOST_EMAIL@gmail.com` changed to the host's Google address, and publish.
 4. Put the database address in `_source/last-seen-in/config.js`, and build.
+5. For the game shows: turn on Google sign-in (Authentication), add this site's domain to its authorized domains, paste the web app settings in `gameshow/config.js`, and build.
 
 `rooms` belongs to Last Seen In…, and `g` to the game shows.
+
+## Lucky Twelve and Sabi-Sabi
+
+Big screen: `gameshow/host.html`. Phones: `gameshow/`. Editing: `gameshow/edit.html`.
+
+- **Lucky Twelve:** spin the fruit wheel, pick a letter, get paid. Anyone can type the whole answer at any time; a wrong guess sits out two turns.
+- **Sabi-Sabi:** two teams find the top answers. Face-off, three misses, then the other team steals with its most common answer. If a good answer gets refused, press **That counts** and pick its number.
+- Every party (its puzzles, questions, answers, team names and title) is saved in the database and changed on the edit page. `gameshow/decks.js` only holds the two starter parties, copied in the first time the host signs in.
+- **New game**, in the lobby, clears names, photos and scores. It keeps the saved parties.
+- `gameshow/host.html?demo` is a rehearsal: it stays in that one browser and can add pretend players. Until `gameshow/config.js` is filled in, every page is a rehearsal.
+- Timings and points are in `gameshow/content.js`. After any change: `cd _source && npm install && node build-gameshow.mjs`.
