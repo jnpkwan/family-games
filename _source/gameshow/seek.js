@@ -2,13 +2,13 @@
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for Tempo and Shade.
 import { QUICK, isQuick } from './quick-rules.js';
 import { makeRows } from './quick.js';
-import { PLACES, cluesFor, clueText, pictureOf, hintFor, foundIn, seekPoints } from './seek-rules.js';
+import { PLACES, cluesFor, clueText, pictureOf, hintFor, sceneOf, foundIn, wrongIn, seekPoints } from './seek-rules.js';
 import { makeView } from './seek-view.js';
 
 export function makeSeek(H) {
   const rows = makeRows(H), { G, fmt } = H, T = G.seek, $ = (id) => document.getElementById(id);
   const list = (pid) => { const v = (H.ans()[H.st().key] || {})[pid]; return v && v.tk === H.st().tk ? foundIn(v.text) : []; };
-  const got = (pid, n) => { const s = list(pid)[n]; return typeof s === 'number' ? s : null; }, clues = (st) => cluesFor(st.r.w, st.r.seed, T.clues);
+  const got = (pid, n) => { const s = list(pid)[n]; return typeof s === 'number' ? s : null; }, clues = (st) => cluesFor(st.r.w, st.r.seed, T.clues, st.tw);
   // The first clue of a round waits a little longer, so everybody can take in the scene.
   const lead = (st) => (st.n ? T.leadSeconds : T.firstSeconds) * 1000;
 
@@ -17,7 +17,9 @@ export function makeSeek(H) {
   const show = () => H.put({ phase: 'show', t0: H.now(), limit: T.showSeconds * 1000 });
   function onward() { const st = H.st(); if (st.n + 1 >= clues(st).length) finish(); else H.put({ phase: 'look', n: st.n + 1, t0: H.now(), limit: (T.leadSeconds + T.seconds) * 1000 }); }
   function finish() {
-    const st = H.st(), L = H.joined().map((pid) => { const F = list(pid).slice(0, T.clues).filter((s) => s !== null); return { pid, n: F.length, s: Math.round(F.reduce((a, b) => a + b, 0) * 10) / 10, p: F.reduce((a, s) => a + seekPoints(s, T), 0), none: !((H.ans()[st.key] || {})[pid] || {}).text }; });
+    const st = H.st(), g = st.tw === 'gone' ? clues(st).findIndex((q) => q.gone) : -1, calls = H.joined().map((p) => got(p, g)).filter((s) => s !== null), quick = H.joined().length > 1 ? Math.min(...calls) : -1;
+    // In No-show the first to call the bluff gets extra, and wrong calls cost.
+    const L = H.joined().map((pid) => { const F = list(pid).slice(0, T.clues).filter((s) => s !== null), v = (H.ans()[st.key] || {})[pid], bad = st.tw === 'gone' && v && v.tk === st.tk ? wrongIn(v.text).slice(0, T.clues).filter(Boolean).length : 0; return { pid, n: F.length, s: Math.round(F.reduce((a, b) => a + b, 0) * 10) / 10, p: Math.max(0, F.reduce((a, s) => a + seekPoints(s, T), 0) + (got(pid, g) === quick ? T.bluff : 0) - bad * T.wrongCall), none: !((H.ans()[st.key] || {})[pid] || {}).text }; });
     const good = L.filter((r) => r.n), top = Math.max(0, ...good.map((r) => r.p)), pts = {}, best = L.length > 1 ? good.filter((r) => r.p === top) : [];
     best.forEach((r) => { r.p += T.first; r.top = 1; }); good.forEach((r) => { pts[r.pid] = r.p; });
     good.sort((a, b) => b.p - a.p); good.forEach((r, i) => { r.place = i && good[i - 1].p === r.p ? good[i - 1].place : i + 1; });
@@ -42,17 +44,19 @@ export function makeSeek(H) {
     el.innerHTML = `<div class="sk"><canvas id="skv" aria-hidden="true"></canvas><div class="skc"><p class="eyebrow"><b>${H.NAMES.seek}</b> Round ${s.n} of ${s.of}${H.badge()}</p><h1 id="skq"></h1><p class="skd" id="skd"></p></div><div class="skw" id="skw"></div></div>`;
     view = makeView($('skv'), { now: H.now, calm: H.calm, wide: true, seen: H.seen, lid: () => { const c = document.querySelector('.skc'); return c ? c.offsetTop + c.offsetHeight + 12 : 0; } });
   }
+  // No-show: until the one that's missing has been, every clue could be the bluff, so there are no hints.
+  const bluffing = (st, C) => st.tw === 'gone' && st.n <= C.findIndex((q) => q.gone);
   const names = (L) => (L.length > 3 ? `${L.length} people` : L.map((p) => H.nameOf(p)).join(' & '));
   function live(s) {
     const st = H.st(), box = $('skq'); if (st.phase === 'done') { if (was.phase !== 'done') { was.phase = 'done'; results(s); } return; } if (!box || !view || !st.r) return;
-    if (!was.up) { was.up = 1; view.show(st.r.w, st.r.seed, st.tw === 'flip' ? 'flip' : ''); }
+    if (!was.up) { was.up = 1; view.show(sceneOf(st.r.w, st.r.seed, T.clues, st.tw), ['flip', 'dark'].includes(st.tw) ? st.tw : '', 0, !st.n && H.now() - st.t0 < 1500); }
     const C = clues(st), q = C[st.n], F = H.joined().map((pid) => ({ pid, s: got(pid, st.n) })).filter((x) => x.s !== null).sort((a, b) => a.s - b.s), t = H.now() - st.t0 - lead(st), glance = st.tw === 'peek' && st.phase === 'look' ? (t < T.peekSeconds * 1000 ? 2 : 1) : 0, sig = `${st.n}|${st.phase}|${glance}`;
     if (was.sig !== sig) {
-      was.sig = sig; const text = clueText(q.c), out = st.phase === 'show'; box.innerHTML = glance ? (glance === 2 ? pictureOf(q.c) : 'I spy <b>what you just saw</b>') : `${out ? '' : 'I spy '}<b>${out ? text[0].toUpperCase() + text.slice(1) : text}</b>`;
-      if (out) { view.spot(q.at); H.sfx(F.length ? 'toot' : 'time'); } else if (glance !== 1) { view.spot(-1); H.sfx('ding'); H.say(glance ? 'Take a good look' : `I spy ${text}`); }
+      was.sig = sig; const text = clueText(q.c), out = st.phase === 'show'; box.innerHTML = glance ? (glance === 2 ? pictureOf(q.c) : 'I spy <b>what you just saw</b>') : out && q.gone ? `<b>${text[0].toUpperCase() + text.slice(1)}</b> was never there` : `${out ? '' : 'I spy '}<b>${out ? text[0].toUpperCase() + text.slice(1) : text}</b>`;
+      if (out) { if (q.to >= 0 && F.length) view.run(q.at, q.to, null, true); view.spot(q.to >= 0 && F.length ? q.to : q.at); H.sfx(F.length ? 'toot' : 'time'); } else if (glance !== 1) { view.spot(-1); H.sfx('ding'); H.say(glance ? 'Take a good look' : `I spy ${text}`); }
       if (!H.calm) box.animate([{ transform: 'translateY(.4em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: H.SETTLE });
     }
-    const d = C.map((_, i) => `<i class="${i < st.n ? 'was' : i === st.n ? 'on' : ''}"></i>`).join('') + (st.phase === 'show' ? `<span>${F.length ? `${names(F.slice(0, 1).map((x) => x.pid))} found it first` : 'Nobody found it'}</span>` : F.length ? `<span>${names(F.slice(0, 1).map((x) => x.pid))} found it! Who’s next?</span>` : `<span>${t > T.hintSeconds * 1000 ? hintFor(st.r.w, st.r.seed, q.at, st.tw === 'flip') : PLACES[st.r.w].name}</span>`);
+    const d = C.map((_, i) => `<i class="${i < st.n ? 'was' : i === st.n ? 'on' : ''}"></i>`).join('') + (st.phase === 'show' ? `<span>${F.length ? `${names(F.slice(0, 1).map((x) => x.pid))} ${q.gone ? 'called the bluff' : st.tw === 'run' ? 'caught it' : 'found it'} first` : q.gone ? 'Nobody called it' : st.tw === 'run' ? 'It got away' : 'Nobody found it'}</span>` : F.length ? `<span>${names(F.slice(0, 1).map((x) => x.pid))} ${st.tw === 'gone' ? 'has it' : st.tw === 'run' ? 'caught it' : 'found it'}! Who’s next?</span>` : `<span>${t > T.hintSeconds * 1000 ? bluffing(st, C) ? 'Is it even there?' : hintFor(sceneOf(st.r.w, st.r.seed, T.clues, st.tw), q.at, st.tw === 'flip') : PLACES[st.r.w].name}</span>`);
     if ($('skd')._h !== d) { $('skd')._h = d; $('skd').innerHTML = d; }
     const h = F.map((x) => `<span>${H.who(x.pid)}<b>${x.s.toFixed(1)}</b></span>`).join(''), e = $('skw'); if (e._h !== h) { if (F.length > (was.f || 0) && st.phase === 'look') H.sfx('pop'); e._h = h; e.innerHTML = h; e.classList.toggle('many', F.length > 8); } was.f = F.length;
   }

@@ -1,6 +1,6 @@
 // The picture in Seek: draws a scene on a canvas, moves what moves in it, and lets you drag it around and tap things.
 // Everything's place comes from the room's clock, so it's the same on every phone.
-import { sceneFor, PLACES } from './seek-rules.js';
+import { PLACES } from './seek-rules.js';
 import { landOf } from './seek-scenes.js';
 import { W, H } from './seek-kit.js';
 
@@ -40,6 +40,7 @@ export function paint(g, L, t, B, land, x0, y0, x1, y1, not = -1) {
 // o = { now, calm, seen: is anybody looking, wide: shows the whole width and wanders (the big screen), lid and foot: how much of the top and the bottom something lies over, tap(list, x, y) }
 export function makeView(cv, o) {
   const c = cv.getContext('2d', { alpha: false }), cam = { x: W / 2, y: 1100, z: 1 }; let w = 0, h = 0, dpr = 1, z0 = 1, sc = null, want = null, B = null, land = null, tw = '', raf = 0, dead = false, ask = 0, busy = false, gone = 0;
+  let light = null, held = null, up = 0, ran = [], runner = null; const WHAT = ['a', 'w', 'h', 'd', 'o', 'who', 'find', 'near'];
   let vx = 0, vy = 0, flight = null, spot = -1, spotAt = 0, puffs = [], last = 0, drawn = 0, wander = 0; const mine = new Set(), fingers = new Map();
   const lid = () => (o.lid ? o.lid() : 0), foot = () => (o.foot ? o.foot() : 0), flipped = () => tw === 'flip', least = () => (w > h ? w / W : Math.max(w / W, Math.min(.36, h / H)));
   const mid = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
@@ -54,11 +55,14 @@ export function makeView(cv, o) {
   function draw() {
     if (!w) return; const [top, low] = sc ? PLACES[sc.place].base : ['#A6D672', '#A6D672']; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = low; c.fillRect(0, 0, w, h); if (!sc) return; const t = now(), hw = w / 2 / cam.z, hh = h / 2 / cam.z; world(); c.fillStyle = top; c.fillRect(-900, -3000, W + 1800, 3020);
     paint(c, sc.L, t, B, land, cam.x - hw, cam.y - hh, cam.x + hw, cam.y + hh, spot); if (!B) return;
-    if (tw === 'fog' && spot < 0) { c.setTransform(dpr, 0, 0, dpr, 0, 0); const R = Math.min(w, h - foot()) * .5, y = (h - foot()) / 2, m = c.createRadialGradient(w / 2, y, R * .6, w / 2, y, R); m.addColorStop(0, 'rgba(238,243,240,0)'); m.addColorStop(1, 'rgba(238,243,240,1)'); c.fillStyle = m; c.fillRect(0, 0, w, h); world(); }
+    if (runner) { const it = runner, k = Math.min(1, (performance.now() - it.at) / it.ms), hop = Math.abs(S(k * Math.PI * it.hops)); put(c, Object.assign({}, it, { x: it.x0 + (it.x1 - it.x0) * k, y: it.y0 + (it.y1 - it.y0) * k, m: '', slot: null }), t, B, 1.15, hop * 34); }
+    // Lights out: only what's in the light can be seen. It flickers before it goes.
+    if (tw === 'dark' && spot < 0 && !lit()) { const [x, y] = light || [w / 2, (h - foot() + lid()) / 2], r = beam(); c.setTransform(dpr, 0, 0, dpr, 0, 0); const m = c.createRadialGradient(x, y, r * .55, x, y, r); m.addColorStop(0, 'rgba(8,9,26,0)'); m.addColorStop(.7, 'rgba(8,9,26,.55)'); m.addColorStop(1, 'rgba(8,9,26,.985)'); c.fillStyle = m; c.fillRect(0, 0, w, h); world(); }
     const at = performance.now(); mine.forEach((i) => { if (i !== spot) ring(sc.L[i], t, 1); });
-    if (spot >= 0) { const k = Math.min(1, (at - spotAt) / 500), it = sc.L[spot], [x, y] = pose(it, t), R = radius(it); put(c, it, t, B); c.fillStyle = `rgba(24,16,20,${.6 * k})`; c.beginPath(); c.rect(-3000, -3000, 9000, 9000); c.arc(x, y - it.h * it.s / 2, R * (2.4 - 1.4 * k), 0, TAU, true); c.fill(); put(c, it, t, B, 1 + .16 * k, o.calm ? 0 : Math.abs(S((at - spotAt) / 260)) * 9 * k); ring(it, t, 2.4 - 1.4 * k); }
-    puffs = puffs.filter((q) => { const k = (at - q.at) / (q.good ? 900 : 480); if (k >= 1) return false; if (q.good) { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + .2, d = (18 + 74 * (1 - (1 - k) ** 3)) / cam.z; c.fillStyle = ['#fff', '#C7E64F', '#FF8DBF', '#2C74E8'][i % 4]; c.globalAlpha = 1 - k * k; c.beginPath(); c.arc(q.x + Math.cos(a) * d, q.y + S(a) * d, (7 - 4 * k) / cam.z, 0, TAU); c.fill(); } } else { const e = 15 / cam.z; c.globalAlpha = 1 - k * k; [['#fff', 10], ['#E5342B', 5.5]].forEach(([f, b]) => { c.strokeStyle = f; c.lineWidth = b / cam.z; c.lineCap = 'round'; c.beginPath(); c.moveTo(q.x - e, q.y - e); c.lineTo(q.x + e, q.y + e); c.moveTo(q.x + e, q.y - e); c.lineTo(q.x - e, q.y + e); c.stroke(); }); } c.globalAlpha = 1; return true; });
+    if (spot >= 0) { const k = Math.min(1, (at - spotAt) / 500), it = sc.L[spot], [x, y] = pose(it, t), R = radius(it); put(c, it, t, B); c.fillStyle = tw === 'dark' ? `rgba(8,9,26,${.86 + .08 * k})` : `rgba(24,16,20,${.6 * k})`; c.beginPath(); c.rect(-3000, -3000, 9000, 9000); c.arc(x, y - it.h * it.s / 2, R * (2.4 - 1.4 * k), 0, TAU, true); c.fill(); put(c, it, t, B, 1 + .16 * k, o.calm ? 0 : Math.abs(S((at - spotAt) / 260)) * 9 * k); ring(it, t, 2.4 - 1.4 * k); }
+    puffs = puffs.filter((q) => { const k = (at - q.at) / (q.dust ? 620 : q.good ? 900 : 480); if (k >= 1) return false; if (k < 0) return true; if (q.dust) { c.globalAlpha = .75 * (1 - k); c.fillStyle = '#fff'; c.beginPath(); [-1, 0, 1].forEach((i) => { const X = q.x + i * (9 + 12 * k), Y = q.y - 4 - (i ? 4 : 10) * k; c.moveTo(X + 7 + 6 * k, Y); c.arc(X, Y, 7 + 6 * k, 0, TAU); }); c.fill(); c.globalAlpha = 1; return true; } if (q.good) { for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + .2, d = (18 + 74 * (1 - (1 - k) ** 3)) / cam.z; c.fillStyle = ['#fff', '#C7E64F', '#FF8DBF', '#2C74E8'][i % 4]; c.globalAlpha = 1 - k * k; c.beginPath(); c.arc(q.x + Math.cos(a) * d, q.y + S(a) * d, (7 - 4 * k) / cam.z, 0, TAU); c.fill(); } } else { const e = 15 / cam.z; c.globalAlpha = 1 - k * k; [['#fff', 10], ['#E5342B', 5.5]].forEach(([f, b]) => { c.strokeStyle = f; c.lineWidth = b / cam.z; c.lineCap = 'round'; c.beginPath(); c.moveTo(q.x - e, q.y - e); c.lineTo(q.x + e, q.y + e); c.moveTo(q.x + e, q.y - e); c.lineTo(q.x - e, q.y + e); c.stroke(); }); } c.globalAlpha = 1; return true; });
   }
+  const beam = () => Math.min(w, h - foot() - lid()) * (o.wide ? .26 : .34), lit = () => { const k = performance.now() - up; return k < 0 && !(k > -340 && k < -250) && !(k > -140 && k < -80); };
   const radius = (it) => Math.max(it.w, it.h) * it.s * .5 + 11;
   function ring(it, t, k) { const [x, y] = pose(it, t); [['rgba(30,20,20,.35)', 11], ['#fff', 7]].forEach(([f, b]) => { c.strokeStyle = f; c.lineWidth = b / cam.z; c.beginPath(); c.arc(x, y - it.h * it.s / 2, radius(it) * k, 0, TAU); c.stroke(); }); }
   const free = () => { if (B) B.sheets.forEach(drop); if (land) land.forEach(drop); B = land = null; };
@@ -70,33 +74,44 @@ export function makeView(cv, o) {
   function loop(at) {
     if (dead) return; if (!cv.isConnected) return stop(); raf = requestAnimationFrame(loop); const dt = Math.min(50, at - last || 16); last = at;
     if (document.hidden || (o.seen && !o.seen())) { if (B && !busy && (gone = gone || at) && at - gone > 2500) free(); return; } gone = 0; if (!B) load();
+    // A finger held near the edge takes the light, and the view, further that way.
+    if (held && tw === 'dark' && !flight && spot < 0) { const z = 74, pull = (v, n) => (v < z ? (v - z) / z : v > n - z ? (v - n + z) / z : 0), f = foot(); cam.x += pull(held[0], w) * dt * .75 / cam.z; cam.y += pull(held[1], h - f) * dt * .75 / cam.z; clamp(); }
+    if (tw === 'dark' && o.wide) light = [w * (.5 + .36 * S(at / 2900)), lid() + (h - lid()) * (.46 + .3 * S(at / 2100 + 1))];
     if (flight) { const k = Math.min(1, Math.max(0, performance.now() - flight.at) / flight.ms), e = k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2; ['x', 'y', 'z'].forEach((q) => { cam[q] = flight.a[q] + (flight.b[q] - flight.a[q]) * e; }); clamp(); if (k >= 1) flight = null; }
     else if (o.wide && spot < 0) { if (!o.calm) { wander += dt / 1000; cam.z = z0; const over = lid() / cam.z, y0 = h / 2 / cam.z - over, y1 = H - h / 2 / cam.z, x0 = w / 2 / cam.z, x1 = W - x0; cam.y = y0 + (y1 - y0) * (.5 - .5 * Math.cos(wander * .13)); cam.x = x0 + (x1 - x0) * (.5 + .5 * S(wander * .083)); clamp(); } }
     else if (!fingers.size && (Math.abs(vx) > .01 || Math.abs(vy) > .01)) { cam.x -= vx * dt; cam.y -= vy * dt; const f = Math.pow(.9955, dt); vx *= f; vy *= f; clamp(); }
     // While nobody drags it, half the frames will do. It's easier on the battery.
-    else if (!fingers.size && !puffs.length && spot < 0 && at - drawn < (o.calm ? 250 : 30)) return; drawn = at; draw();
+    else if (!fingers.size && !puffs.length && !runner && !(tw === 'dark' && at - lastMove < 200) && spot < 0 && at - drawn < (o.calm ? 250 : 30)) return; drawn = at; draw();
   }
   const local = (e) => { const r = cv.getBoundingClientRect(), k = cv.offsetWidth / (r.width || 1); return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
   const toWorld = (x, y) => { const s = flipped() ? -1 : 1; return [cam.x + s * (x - w / 2) / cam.z, cam.y + s * (y - h / 2) / cam.z]; };
   // Everything under a finger, with a little room around it.
   function under(X, Y) { const t = now(), m = 9 / cam.z; return sc.L.filter((it) => { if (!it.a) return false; const [x, y] = pose(it, t); return Math.abs(X - x) < it.w * it.s / 2 + m && Y > y - it.h * it.s - m && Y < y + m; }); }
   let moved = 0, gap = 0, lastMove = 0;
-  function down(e) { if (o.wide || !sc) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch { /* a made-up tap */ } fingers.set(e.pointerId, local(e)); vx = vy = 0; if (spot < 0) flight = null; if (fingers.size === 1) moved = 0; else { moved = 99; const [a, b] = [...fingers.values()]; gap = Math.hypot(a[0] - b[0], a[1] - b[1]); } lastMove = performance.now(); }
+  function down(e) { if (o.wide || !sc) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch { /* a made-up tap */ } fingers.set(e.pointerId, local(e)); vx = vy = 0; held = null; if (spot < 0) flight = null; if (fingers.size === 1) moved = 0; else { moved = 99; const [a, b] = [...fingers.values()]; gap = Math.hypot(a[0] - b[0], a[1] - b[1]); } lastMove = performance.now(); }
+  // In the dark a finger is the light. A mouse is the light by itself, and drags as always.
+  const torch = (e) => tw === 'dark' && e.pointerType !== 'mouse';
   function drag(e) {
-    const p = fingers.get(e.pointerId); if (!p) return; const q = local(e), s = flipped() ? -1 : 1, dx = (q[0] - p[0]) * s, dy = (q[1] - p[1]) * s; fingers.set(e.pointerId, q); moved += Math.hypot(dx, dy); if (spot >= 0 || moved < 10) return; const n = fingers.size, at = performance.now(), dt = Math.max(4, at - lastMove); lastMove = at;
+    if (tw === 'dark' && e.pointerType === 'mouse') { light = local(e); lastMove = performance.now(); }
+    const p = fingers.get(e.pointerId); if (!p) return; const q = local(e), s = flipped() ? -1 : 1, dx = (q[0] - p[0]) * s, dy = (q[1] - p[1]) * s; fingers.set(e.pointerId, q); moved += Math.hypot(dx, dy); if (spot >= 0 || moved < 10) return; if (torch(e) && fingers.size === 1) { if (flight) return; held = q; light = [q[0], q[1] - 44]; lastMove = performance.now(); return; } held = null; const n = fingers.size, at = performance.now(), dt = Math.max(4, at - lastMove); lastMove = at;
     cam.x -= dx / cam.z / n; cam.y -= dy / cam.z / n; if (n === 1) { vx = vx * .5 + dx / cam.z / dt * .5; vy = vy * .5 + dy / cam.z / dt * .5; } else { const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (gap) cam.z *= d / gap; gap = d; vx = vy = 0; } clamp();
   }
-  function lift(e) { if (!fingers.delete(e.pointerId)) return; gap = 0; if (performance.now() - lastMove > 90) vx = vy = 0; if (moved < 10 && e.type === 'pointerup' && spot < 0 && B && o.tap) { const [X, Y] = toWorld(...local(e)); o.tap(under(X, Y), X, Y); } }
+  function lift(e) { if (!fingers.delete(e.pointerId)) return; gap = 0; held = null; if (tw === 'dark' && moved < 10) { light = local(e); lastMove = performance.now(); } if (performance.now() - lastMove > 90) vx = vy = 0; if (moved < 10 && e.type === 'pointerup' && spot < 0 && B && o.tap) { const [X, Y] = toWorld(...local(e)); o.tap(under(X, Y), X, Y); } }
   cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', drag); cv.addEventListener('pointerup', lift); cv.addEventListener('pointercancel', lift);
   cv.addEventListener('wheel', (e) => { if (o.wide || spot >= 0) return; e.preventDefault(); const s = flipped() ? -1 : 1; if (e.ctrlKey) { const p = local(e), [X, Y] = toWorld(...p); cam.z *= Math.exp(-e.deltaY * .01); clamp(); const [x, y] = toWorld(...p); cam.x += X - x; cam.y += Y - y; } else { cam.x += s * e.deltaX / cam.z; cam.y += s * e.deltaY / cam.z; } flight = null; clamp(); }, { passive: false });
   const go = (x, y, z, ms) => { const a = Object.assign({}, cam); vx = vy = 0; Object.assign(cam, { x, y, z }); clamp(); const b = Object.assign({}, cam); if (o.calm || !ms) { flight = null; return; } Object.assign(cam, a); flight = { a, b, at: performance.now(), ms }; };
-  function stop() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); free(); }
+  // Puts back whoever ran off, so the scene is as it was the next time it's shown.
+  function back() { ran.splice(0).reverse().forEach(([it, was]) => WHAT.forEach((k, i) => { it[k] = was[i]; })); runner = null; }
+  function stop() { dead = true; back(); cancelAnimationFrame(raf); ro.disconnect(); free(); }
   size(); raf = requestAnimationFrame(loop);
   return {
     stop, move: (dx, dy) => { const s = flipped() ? -1 : 1; go(cam.x + s * dx / cam.z, cam.y + s * dy / cam.z, cam.z, 260); },
     // Puts up a scene. first = where the first clue is, so nobody starts on top of it. from = comes in from high up, so everybody sees what there is.
-    show(name, seed, twist, first, from) { ask++; tw = twist || ''; free(); sc = sceneFor(name, seed); want = { name, sc }; spot = -1; mine.clear(); if (!w) size(); if (!o.wide && w) { const f = sc.L[first] || { x: 0, y: 0 }, s = [[520, 800], [1400, 1150], [2300, 1150], [600, 1500], [2200, 1550], [1400, 1650]].map((a) => [Math.hypot(a[0] - f.x, a[1] - f.y), a]).filter((a) => a[0] > 900), [x, y] = s[seed % s.length][1]; go(x, y, z0, 0); if (from && tw !== 'fog' && !o.calm) { const b = Object.assign({}, cam); cam.z = least(); clamp(); flight = { a: Object.assign({}, cam), b, at: performance.now() + 1500, ms: 1700 }; } } load(); },
+    show(scene, twist, first, from) { const name = scene.place, seed = scene.no; ask++; back(); tw = twist || ''; light = held = null; up = from && tw === 'dark' ? performance.now() + (o.calm ? 1500 : 3000) : 0; free(); sc = scene; want = { name, sc }; spot = -1; mine.clear(); if (!w) size(); if (!o.wide && w) { const f = sc.L[first] || { x: 0, y: 0 }, s = [[520, 800], [1400, 1150], [2300, 1150], [600, 1500], [2200, 1550], [1400, 1650]].map((a) => [Math.hypot(a[0] - f.x, a[1] - f.y), a]).filter((a) => a[0] > 900), [x, y] = s[seed % s.length][1]; go(x, y, z0, 0); if (from && !o.calm) { const b = Object.assign({}, cam); cam.z = least(); clamp(); flight = { a: Object.assign({}, cam), b, at: performance.now() + 1500, ms: 1700 }; } } load(); },
     spot(i, ms = 750) { if (i === spot) return; spot = i; if (i < 0) { if (o.wide) wander = 0; else go(cam.x, cam.y, z0, 500); return; } spotAt = performance.now(); const it = sc.L[i], z = o.wide ? Math.min(2, z0 * 1.7) : z0 * 1.35; go(it.x, it.y - it.h * it.s / 2 + (flipped() ? -1 : 1) * (foot() - lid()) / 2 / z, z, ms); },
+    // Runs from one hiding place to the other. then = it's there.
+    run(i, j, then, now_) { const A = sc.L[i], C = sc.L[j], keep = (it) => WHAT.map((k) => it[k]), a = keep(A), far = Math.hypot(C.x - A.x, C.y - A.y); ran.push([A, a], [C, keep(C)]); const me = Object.assign({}, A); A.a = ''; A.find = undefined; const land_ = () => { WHAT.forEach((k, n) => { C[k] = a[n]; }); runner = null; if (then) then(); }; if (now_ || o.calm) return land_(); const ms = Math.max(850, far * 1.25), hops = Math.round(far / 85); runner = Object.assign(me, { x0: A.x, y0: A.y, x1: C.x, y1: C.y, at: performance.now(), ms, hops, f: C.x < A.x ? -1 : 1 }); const s0 = sc; for (let k = 0; k < hops; k++) puffs.push({ dust: 1, x: A.x + (C.x - A.x) * k / hops, y: A.y + (C.y - A.y) * k / hops, at: performance.now() + ms * k / hops }); setTimeout(() => { if (!dead && sc === s0 && runner) land_(); }, ms); },
+    near: (i, X, Y) => { const it = sc.L[i], [x, y] = pose(it, now()); return Math.hypot(X - x, Y - (y - it.h * it.s / 2)) * cam.z < 78; },
     mark(i) { if (i < 0) mine.clear(); else mine.add(i); }, puff: (x, y, good) => puffs.push({ x, y, good, at: performance.now() }), get scene() { return sc; }, at: (i) => { const it = sc.L[i], [x, y] = pose(it, now()), s = flipped() ? -1 : 1; return [w / 2 + s * (x - cam.x) * cam.z, h / 2 + s * (y - it.h * it.s / 2 - cam.y) * cam.z]; }, ready: () => !!B, cam
   };
 }

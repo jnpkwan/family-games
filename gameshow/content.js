@@ -155,9 +155,13 @@ window.SHOW = {
     wrong: 1.5,         // seconds a wrong tap costs
     best: 120, least: 40, // for a find: the faster, the more
     first: 100,         // extra for the best of the round
-    twists: {
+    bluff: 100,         // extra for the first to call the bluff in No-show
+    callSeconds: 5, wrongCall: 100,      // what a wrong call costs there
+    twists: {           // one a game, never in the first round
+      dark: ['Lights out', 'It’s pitch dark. Your finger is the flashlight.'],
+      run: ['Runaway', 'Get close and it runs off to a new hiding place. Only once.'],
+      gone: ['No-show', 'One of the five isn’t there at all. Call the bluff, but a wrong call costs 100.'],
       peek: ['One look', 'You see what to find, but only for a moment.'],
-      fog: ['Thick fog', 'You only see what’s in the middle of your screen.'],
       flip: ['Upside down', 'The whole picture stands on its head.']
     }
   }
