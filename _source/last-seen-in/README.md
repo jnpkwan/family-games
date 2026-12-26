@@ -16,6 +16,10 @@ Optional. **Each on our own phone**: the device you start on is the lead detecti
 - `net.js`: each game uses its own room at `rooms/CODE` in the Firebase database named in `config.js`. No sign-in.
 - On a big screen the code people scan is the one shared with Carat and Chorus (`_source/gameshow/party.js`, and "One code for every game" in `game.js`). Add `?db=` to test without it.
 - `phone.js`, `phone.css`: the phone. The phone half of the rules is under "phones" in `game.js`.
+- With no big screen, every phone shows what the lead's shows: streets, flights, big moments and the ending. `views.js` draws those screens for both pages, and `atlas.js` holds the places, distances and routes. Beside a big screen the phones stay simple. Only the lead's phone plays sound.
+- `faces.js`: the selfies. They come from the room shared with Carat and Chorus, so nobody takes a second one. Without a photo it is the first letter of the name.
+- At most 20 people in one game, the lead included (`MOST` in `net.js`). The next one waits, and goes in when somebody leaves.
+- With others in the game, whatever closes, restarts or hands it over needs a second tap (`CAREFUL` in `game.js` and `phone.js`).
 - `qr.js`: QR Code Generator by Kazuhiko Arase (MIT).
 - Phones only work from a website, not from a saved file.
 

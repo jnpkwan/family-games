@@ -57,9 +57,9 @@
 @media(min-width:640px) and (max-height:520px){.phone .talker{align-items:start}.phone .card:has(.ev){padding:12px 18px}.phone .ev{gap:8px}.phone .ev-bomb .hatbox{height:70px}}
 .phone .gone{background:#FFF1DC;box-shadow:inset 0 0 0 2px #F2B25C}.phone main:not(.door)>.gone{grid-column:1/-1}
 /* Three pages in a city: Play, Suspects and Team, under the thumb. */
-.phone .tabs{position:fixed;z-index:3;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:520px;margin:auto;display:flex;gap:4px;padding:6px;border-radius:999px;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);box-shadow:0 8px 30px rgba(0,0,0,.16),inset 0 0 0 .5px rgba(0,0,0,.08)}
-.phone .tabs button{flex:1;min-width:0;padding:10px 6px;background:none;color:var(--ink);position:relative}.phone .tabs [aria-pressed=true]{background:var(--tint);color:#fff}
-.phone .tabs i{position:absolute;width:10px;height:10px;border-radius:50%;background:#E0191F;margin:-3px 0 0 4px}
+:is(.phone,.follows) .tabs{position:fixed;z-index:3;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:520px;margin:auto;display:flex;gap:4px;padding:6px;border-radius:999px;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);box-shadow:0 8px 30px rgba(0,0,0,.16),inset 0 0 0 .5px rgba(0,0,0,.08)}
+:is(.phone,.follows) .tabs button{flex:1;min-width:0;padding:10px 6px;background:none;color:var(--ink);position:relative}:is(.phone,.follows) .tabs [aria-pressed=true]{background:var(--tint);color:#fff}
+:is(.phone,.follows) .tabs i{position:absolute;width:10px;height:10px;border-radius:50%;background:#E0191F;margin:-3px 0 0 4px}
 .phone:has(.tabs) main{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}.phone:has(.tabs) .confirm{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .phone .noticed{display:grid;gap:6px;margin:2px -8px}.phone .noticed div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .phone .noticed button{padding:4px 2px;min-height:44px;border-radius:13px;font-size:clamp(12.5px,3.7vw,16px);font-weight:500;letter-spacing:-.02em;color:var(--ink)}.phone .noticed [aria-pressed=true]{background:var(--tint);color:#fff;font-weight:600}
@@ -76,3 +76,14 @@
 .phone:has(.lastcall) .top:not(:has(p+p+p)){display:none}.phone:has(.lastcall) main{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:16px}
 @media(max-width:359px){.phone .hall[data-n]{--cols:5}.phone .hall[data-n="1"],.phone .hall[data-n="2"],.phone .hall[data-n="3"]{--cols:3}.phone .card:has(.lastcall){padding:12px 14px}.phone .lastcall .fuse{height:26px}}
 @media(max-height:520px){.phone .card:has(.lastcall){padding:10px 18px}.phone:has(.lastcall) main{padding-top:8px;padding-bottom:6px}.phone .lastcall .fuse{height:28px}}
+/* No big screen: the phone is the lead's screen, with the three pages under the thumb. */
+.phone .wait{padding-bottom:calc(var(--k)*330 + 40px)}.phone .wait>p{font-size:20px;font-weight:500}.phone .wait .card{color:var(--ink)}.phone .wait .card .go{background:var(--go);color:#fff}
+.follows .city .desk{padding-bottom:calc(100px + env(safe-area-inset-bottom,0px))}.follows .tools b{padding:8px 10px;font-weight:600;max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.follows .gone{background:none;box-shadow:none;padding:0;display:grid;gap:14px}.follows dialog.team .card{background:none;box-shadow:none;padding:0}.follows .folks .who:not(.done){cursor:default}
+@media(min-width:1000px),(min-width:640px) and (max-height:520px){.follows .tabs{left:auto;right:28px;width:min(calc(36vw - 40px),420px);margin:0}}
+@media(max-width:999px) and (min-height:521px),(max-width:639px){.follows .desk>.row{bottom:calc(78px + env(safe-area-inset-bottom,0px))}}
+.follows dialog .card ul{list-style:none;padding:0;display:grid;gap:8px}
+.follows .row>p{align-self:center;margin-right:6px}
+.mates{list-style:none!important;padding:0!important;display:grid;gap:8px}.mates .pal{margin-right:12px;font-size:20px}.phone .top .pal{font-size:.75em;margin:-3px 9px -3px 0}
+.follows .tools{align-items:center}.follows .tools .pal{font-size:16px}.follows .tools b{padding-left:2px}
+.phone .card .wall{display:flex;list-style:none;padding:0;margin:4px 0}.phone .card .wall li{padding:0}

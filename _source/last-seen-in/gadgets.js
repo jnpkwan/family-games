@@ -1,3 +1,4 @@
+import { pal } from './faces.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
 // The four gadgets and the suspect list, drawn the same way on a player's phone and on the lead's own screen.
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -16,9 +17,9 @@ const GADGET = {
   },
 };
 const ROLES = [['nav', 'Navigator', 'Rules out wrong cities'], ['inf', 'Informant', 'Hears a secret clue'], ['pro', 'Profiler', 'Studies photos of the thief'], ['time', 'Timekeeper', 'Wins back hours']];
-/** Who leads and who does what. folk is [[id, name]], roles is {nav: id}; a role nobody was given moves round the team. */
+/** Who leads and who does what. folk is [[id, name, player]], roles is {nav: id}; a role nobody was given moves round the team. */
 export function rolePicker(folk, lead, roles) {
-  const row = (what, title, does, now, auto) => `<div class="role t-${what}" role="group" aria-label="${title}"><p><b>${title}</b>${does}</p><div>${auto ? btn('role', 'Rotate', 'chip', `data-t="${what}" data-id="" aria-pressed="${!now}"`) : ''}${folk.map(([id, n]) => btn('role', esc(n), 'chip', `data-t="${what}" data-id="${id}" aria-pressed="${now === id}"`)).join('')}</div></div>`;
+  const row = (what, title, does, now, auto) => `<div class="role t-${what}" role="group" aria-label="${title}"><p><b>${title}</b>${does}</p><div>${auto ? btn('role', 'Rotate', 'chip', `data-t="${what}" data-id="" aria-pressed="${!now}"`) : ''}${folk.map(([id, n, p]) => btn('role', pal(p, n) + esc(n), 'chip', `data-t="${what}" data-id="${id}" aria-pressed="${now === id}"`)).join('')}</div></div>`;
   return `<div class="roles">${row('lead', 'Lead detective', 'Decides who to question and where to fly', lead)}${ROLES.map(([k, t, d]) => row(k, t, d, folk.some(f => f[0] === roles[k]) ? roles[k] : '', 1)).join('')}</div>`;
 }
 export const gadgetCards = mine => Object.entries(mine || {}).map(([k, v]) => `<section class="card tool t-${k}">${GADGET[k](v)}</section>`).join('');

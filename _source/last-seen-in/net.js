@@ -40,8 +40,11 @@ export async function sweep() {
 /** Keep a live copy of one spot in the room. cb(value) runs on every change; state(ok) says if we are connected. */
 export const listen = (code, path, cb, state) => stream(url(code, path), cb, state, () => beat(code));
 /** What the big screen is showing, when it shares one code with Carat and Chorus (gameshow/party.js). Their rooms are kept alive by the big screen. */
-export const followParty = (code, cb) => stream(`${DB}/g/rooms/${code}/state.json`, cb);
-function stream(address, cb, state = () => {}, sign = () => {}) {
+export const followParty = (code, cb) => stream(shared(code, 'state'), cb);
+export const shared = (code, path) => `${DB}/g/rooms/${code}/${path}.json`;
+/** The most people in one game, the lead included. Carat and Chorus hold as many. */
+export const MOST = 20;
+export function stream(address, cb, state = () => {}, sign = () => {}) {
   let es, tree = null, seen = Date.now(), over = false, beaten = 0;
   const apply = (p, v, merge) => {
     const ks = p.split('/').filter(Boolean);
