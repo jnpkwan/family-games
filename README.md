@@ -25,17 +25,18 @@ One Firebase project links phones to games. Without it, Passage still plays on o
 
 ### One code for all three
 
-On a big screen, Passage uses the same `g/rooms` room as Carat and Chorus, as long as all three are opened on the same device. People scan once, and their phones follow the big screen from game to game.
+Whenever others join by phone, with a big screen or without, Passage uses the same `g/rooms` room as Carat and Chorus, as long as all three are opened on the same device. People scan once and take one selfie, and their phones follow from game to game. The answer to "How do you want to play?" goes along too (`party-way` in the tab's sessionStorage), and so does the host's name.
 
 - `_source/gameshow/party.js` is what Passage's big screen loads to get at that room. It writes the state `trail`, with the code of Passage's own room in `rooms`, and the phones move to `last-seen-in/phone.html?r=<Passage's room>&c=<the shared code>`. When the state changes to anything else, they go back to `gameshow/?c=<the shared code>`.
-- If the shared room can't be reached within eight seconds, Passage shows a code of its own, as it does for "Each on our own phone".
+- If the shared room can't be reached within eight seconds, Passage shows a code of its own.
+- When somebody else takes over a Passage case, their phone opens a shared room of its own. Passage's `h` carries that code (`party`), and the other phones switch to it. Each phone keeps its own last selfie, so nobody is asked again.
 - Scores belong to Carat and Chorus. Passage is won or lost as a team.
 
 ## Carat and Chorus
 
 Big screen: `gameshow/host.html?game=wheel` (Carat) or `?game=feud` (Chorus); the home page has a card for each. Players and scores carry over between the two. Phones: `gameshow/`. Editing: `gameshow/edit.html`.
 
-Opened on a phone, `host.html` first asks how to play (`_source/gameshow/seat.js`). **Just this phone** and **Each on our own phone** put the host's own player page in front of the big screen, on the same phone, and the two take turns; the dock's Board / Phone button switches by hand. **Big screen and phones** is the usual big screen. The choice sits in the address (`&seat=phone`, `phones` or `big`), so a reload keeps it. With no big screen, `info.alone` tells the other phones to show the board themselves. One person can play Chorus this way: no teams, no face-off, no steal. On a laptop, tablet or projector nothing is asked, and Chorus still needs two.
+`host.html` first asks how to play (`_source/gameshow/seat.js`; the scene behind it is `opening.js`). **Just this device** and **Each on our own phone** put the host's own player page in front of the big screen, on the same device, and the two take turns; the dock's Board / Phone button switches by hand. **Big screen and phones** is the usual big screen. The choice sits in the address (`&seat=phone`, `phones` or `big`), so a reload keeps it. With no big screen, `info.alone` tells the other phones to show the board themselves. One person can play Chorus this way: no teams, no face-off, no steal. On a big screen Chorus still needs two.
 
 - **Carat:** spin the gem wheel, pick a letter, get paid. A vowel costs 250 of the points earned in that puzzle and pays nothing; it's free once only vowels are left. Anyone can type the whole answer at any time; a wrong guess sits out two turns.
 - **Chorus:** two teams find the top answers. Face-off, three misses, then the other team steals with its most common answer. If a good answer gets refused, press **That counts** and pick its number.

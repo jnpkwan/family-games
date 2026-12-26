@@ -20,7 +20,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catc
 const linked = cleanCode(new URLSearchParams(location.search).get('r'));
 if (linked && linked !== me.code) { me.code = linked; me.in = false; }
 // ?c= is the code that Passage shares with Carat and Chorus. Somebody who comes from there is on the team straight away.
-const party = cleanCode(new URLSearchParams(location.search).get('c'));
+let party = cleanCode(new URLSearchParams(location.search).get('c'));
 let hopped = '';
 if (party) try { hopped = (sessionStorage.getItem('party-name') || '').trim().slice(0, 16); sessionStorage.removeItem('party-name'); } catch { /* they type their name */ }
 
@@ -35,6 +35,7 @@ function connect() {
     if (next?.alert && next.alert.n !== heard) { if (heard != null || Date.now() - joinedAt > 3000) { note(`${next.alert.title}. ${next.alert.text}`, next.alert.level); navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); } heard = next.alert.n; }
     if (s?.ev && !next?.ev) calmUntil = Date.now() + 700;      // stray taps from the hammering
     s = next; heardAt = Date.now(); quiet = false;
+    if (s?.party && cleanCode(s.party) === s.party && s.party !== party && me.in) { const u = new URL(location.href); u.searchParams.set('r', me.code); u.searchParams.set('c', s.party); history.replaceState(null, '', u); followCode(s.party); }
     if (s?.move === me.id) return take();
     if (s?.clock && s.clock.n !== ticking.n) { ticking = { n: s.clock.n, from: Date.now() + s.clock.wait }; hammer = 0; navigator.vibrate?.([200, 80, 200]); }
     const mine = s?.folk.some(f => f[0] === me.id);
@@ -102,7 +103,7 @@ function take() {
     roles: Object.fromEntries(Object.entries(roles || {}).map(([g, id]) => [g, mine(id)])), ep: (s.ep || 0) + 1, hid: Math.random().toString(36).slice(2, 10), was: me.id };
   try { localStorage.setItem('last-seen-in-v1', JSON.stringify(next)); } catch { taking = false; return note('This phone cannot take over in a private window.'); }
   stop?.(); me.in = false; save();
-  const u = new URL('index.html', location.href); u.search = location.search; u.searchParams.delete('r'); location.replace(u.href);
+  const u = new URL('index.html', location.href); u.search = location.search; u.searchParams.delete('r'); u.searchParams.delete('c'); location.replace(u.href);
 }
 setInterval(() => {
   const q = !!(me.in && ok && s?.own && s.keep && !document.hidden && Date.now() - heardAt > 45000);
@@ -254,14 +255,23 @@ goOutside();
 sweep();
 if (linked && hopped) { me.name = hopped; me.in = true; tell('hello', {}, true); }
 if (me.in) { connect(); stayAwake(); }
-if (party) {
-  let left = false;
-  followParty(party, v => {
+/* The shared code says where everybody goes next. A phone that joined with Passage's own code, or whose case was handed over, learns the code from the game itself. */
+let left = false, unfollow = null;
+function followCode(code) {
+  unfollow?.(); party = code;
+  unfollow = followParty(code, v => {
     let now = null; try { now = JSON.parse(v); } catch { /* not ours */ }
-    if (left || (now?.key === 'trail' && now.room === linked)) return;
-    left = true; ping('away'); wasIn = false;          // the big screen moved on, so this phone does too
-    const u = new URL('../gameshow/', location.href); u.search = `?c=${party}`; location.replace(u.href);
+    clearTimeout(followCode.t);
+    if (left || (now?.key === 'trail' && now.room === me.code)) return;
+    // Everybody moved on, so this phone does too. A phone that just woke up first hears if the case has a new code.
+    followCode.t = setTimeout(() => {
+      if (left || party !== code) return;
+      left = true; ping('away'); wasIn = false;
+      try { sessionStorage.setItem('party-back', me.name); } catch { /* they type their name */ }
+      const u = new URL('../gameshow/', location.href); u.search = `?c=${code}`; location.replace(u.href);
+    }, s?.own || !s ? 1200 : 0);
   });
-  setInterval(() => { if (!left && me.in && s && !wasIn && !document.hidden) tell('hello', {}, true); }, 4000);   // the first hello got lost
 }
+if (party) followCode(party);
+setInterval(() => { if (party && !left && me.in && s && !wasIn && !document.hidden) tell('hello', {}, true); }, 4000);   // the first hello got lost
 draw();

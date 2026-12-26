@@ -17,7 +17,10 @@ let joinName = null, shot = '', camNote = '', noCam = false, pick = '', draft = 
 // The step on screen, worked out from the projector's key. Phones never learn the puzzles or the answers.
 const cur = () => { const k = (st && st.key) || 'lobby', g = /^(w-|b-wheel|i-wheel)/.test(k) ? 'wheel' : /^(f-|b-feud|i-feud|teams)/.test(k) ? 'feud'  : k === 'lobby' ? (st && st.game) || '' : ''; return { key: k, game: g, type: k.startsWith('w-') ? 'wheel' : k.startsWith('f-') ? 'feud' : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
 const TEAM = (t) => esc((((info || {}).teams || [])[t] || {}).name || TEAMS0[t]);
-const alone = () => !!(info && info.alone); // the host plays on a phone: nobody has a big screen
+const alone = () => !!(st && typeof st.alone === 'boolean' ? st.alone : info && info.alone); // the host plays along on their own device: nobody has a big screen. Passage says so in the state (party.js)
+// The last selfie stays on this phone, so a new room doesn't ask for another one. Somebody who comes over from Passage was in the game already, so they walk right in.
+const kept = () => (forced ? '' : store.get('gameshow-face')), keepFace = (d) => { if (!forced) store.set('gameshow-face', d); };
+let came = ''; try { came = (sessionStorage.getItem('party-back') || '').trim().slice(0, 24); sessionStorage.removeItem('party-back'); } catch { /* they type their name */ }
 const nameOf = (pid) => esc((players[pid] || {}).name || 'Someone');
 const drum = () => (st && st.key === 'final' && !st.cut ? Math.max(0, Math.min(FINALE, st.t0 + FINALE - net.now())) : 0);
 
@@ -173,7 +176,7 @@ const cam = picker(true), album = picker(false); let camT = 0;
 cam.onchange = album.onchange = async (e) => {
   const f = e.target.files && e.target.files[0]; if (!f) return; clearTimeout(camT); camNote = 'Getting your photo ready…'; render();
   try { shot = await shrink(f); camNote = ''; } catch { shot = ''; noCam = true; camNote = 'That photo didn’t work. Try another.'; }
-  cam.value = album.value = ''; if (shot && myself && myself.name) { saveFace(net, me, shot); shot = ''; } render();
+  cam.value = album.value = ''; if (shot && myself && myself.name) { saveFace(net, me, shot); keepFace(shot); shot = ''; } render();
 };
 const stuck = () => { if (!noCam) { noCam = true; render(); } };
 cam.addEventListener('cancel', stuck);
@@ -182,13 +185,18 @@ document.addEventListener('click', (e) => {
   if (q('[data-cam]')) { cam.click(); clearTimeout(camT); camT = setTimeout(stuck, 5000); }
   if (q('[data-album]')) album.click();
   if (q('[data-back]')) { joinName = null; shot = ''; camNote = ''; render(); }
-  if (q('[data-in]')) { const d = shot; if (holder(joinName)) { joinName = null; render(); return; } net.set(`players/${me}`, { name: joinName, team: 'solo', av: initial(joinName), at: net.now(), v: VERSION }); if (d) saveFace(net, me, d); joinName = null; shot = ''; beat(); }
+  if (q('[data-in]')) { const d = shot || kept(); if (holder(joinName)) { joinName = null; render(); return; } net.set(`players/${me}`, { name: joinName, team: 'solo', av: initial(joinName), at: net.now(), v: VERSION }); if (d) { saveFace(net, me, d); keepFace(d); } joinName = null; shot = ''; beat(); }
 });
 // Names are unique. Someone who comes back on another phone picks up their old player and points.
 const holder = (name) => Object.keys(players).find((p) => p !== me && players[p] && String(players[p].name).toLowerCase() === String(name).toLowerCase());
+function walkIn() {
+  if (holder(came)) return; const d = kept();
+  if (!d) { joinName = came; return; } // one selfie, the first time
+  net.set(`players/${me}`, { name: came, team: 'solo', av: initial(came), at: net.now(), v: VERSION }); saveFace(net, me, d);
+}
 function join() {
   if (joinName) {
-    const face = shot;
+    const face = shot || kept();
     return { key: `face|${joinName}|${face.length}|${camNote}|${noCam}|${away()}`, html: `<div class="join"><h1>Hi ${esc(joinName)}!</h1>${face ? `<img class="shot" src="${esc(face)}" alt="Your selfie"><button type="button" class="go" data-in>Join the game</button><button type="button" class="ghost" data-cam>Take a new one</button>` : `<p>${alone() ? 'Your face goes next to your name. Smile!' : 'Your face goes up on the big screen. Smile!'}</p><button type="button" class="go" data-cam>Take a selfie</button>`}${camNote ? `<p>${esc(camNote)}</p>` : ''}${noCam && !face ? '<button type="button" class="ghost" data-album>Pick a photo instead</button>' : ''}${(noCam || away()) && !face ? '<button type="button" class="ghost" data-in>Join without a photo</button>' : ''}<button type="button" class="ghost" data-back>Change my name</button></div>` };
   }
   return {
@@ -211,7 +219,7 @@ function join() {
 const away = () => !!st && st.key === 'trail' && /^[A-Z]{4}$/.test(st.room || '');
 let gone = false;
 function hop() {
-  if (gone || !away() || lobbyless || !myself || !myself.name || document.querySelector('.outside')) return;
+  if (seat || gone || !away() || lobbyless || !myself || !myself.name || document.querySelector('.outside')) return;
   gone = true;
   try { sessionStorage.setItem('party-name', myself.name); if (sessionStorage.getItem('gameshow-outside') === 'stay') sessionStorage.setItem('family-games-outside', 'stay'); } catch { /* they type their name again */ }
   const u = new URL('../last-seen-in/phone.html', location.href); u.search = `?r=${st.room}&c=${code}`; location.replace(u.href);
@@ -228,7 +236,7 @@ if (lobbyless) render(); else {
   if (net.live) net.on('host', (v) => { const was = lobbyless; lobbyless = v ? '' : 'over'; if (was !== lobbyless) render(); });
   net.on('info', (v) => { info = v; built = built.startsWith('name') ? built : ''; render(); });
   net.on('state', (v) => { st = v; follow(); render(); });
-  net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; loaded = true; if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
+  net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; loaded = true; if (came && !myself) walkIn(); came = ''; if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
   net.on('points', (v) => { points = v || {}; render(); });
   net.on('meta', (v) => { teams = (v || {}).teams || {}; render(); });
   watchFaces(net, render);

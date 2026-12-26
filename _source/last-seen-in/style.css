@@ -164,6 +164,7 @@ dialog.help{width:min(720px,calc(100vw - 24px))}
   @keyframes spin{to{transform:rotate(360deg)}}@keyframes drain{from{width:var(--from)}}
 }
 @media(prefers-reduced-transparency:reduce){:root{--glass:#F7F7F9}.glass,.desk,.bar,.live blockquote,.sign p,.caption,dialog{-webkit-backdrop-filter:none;backdrop-filter:none}.live blockquote{--glass:#fff}dialog{background:var(--paper)}}
+.hascode{text-align:center;margin:0}.hascode a{display:inline-block;padding:8px;color:inherit;text-underline-offset:4px}
 .way-card{display:grid;gap:6px;text-align:left;border-radius:24px;padding:24px 26px;background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06)}
 .way-card:hover{background:#E3F0FF}.way-card b{font-size:1.35em;font-weight:700;letter-spacing:-.025em}.way-card span{font-weight:400;color:var(--soft);line-height:1.35}
 .extras{margin-left:-12px}

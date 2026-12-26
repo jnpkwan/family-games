@@ -9,7 +9,7 @@ import { openRoom, stayOpen, closeRoom } from './room.js';
 import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, crew, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection } from './common.js';
 import { makeDraw, remember, withBank } from './draw.js';
 import { av, tag, watchFaces, dropFace, initial } from './faces.js';
-import { seat, chooseSeat, sit, turnSeat, flip } from './seat.js';
+import { seat, way, chooseSeat, askAgain, sit, turnSeat, flip } from './seat.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
 // Each game has its own card on the home page, and its own address: ?game=wheel or ?game=feud. Without one there's nothing to open, so go and pick.
@@ -284,6 +284,7 @@ const drop = () => { if (midRound(st)) setPts(st.key, null); };
 function goHome() {
   if (twice('home')) return;
   if (midRound(st) && !quit) { quit = true; label(); setTimeout(() => { quit = false; label(); }, 4000); return; }
+  if (seat.on && joined().length > 1) way('own'); // friends came in after all, so the next game is for everyone too
   drop(); const go = () => { location.href = HOME; }; if (!st || !ready() || !user) return go();
   Promise.race([net.set('state', { key: 'menu', run: st.run, phase: 'show', t0: net.now(), at: net.now(), limit: 0, ref: TAB, v: VERSION }), new Promise((yes) => { setTimeout(yes, 1500); })]).then(go, go);
 }
@@ -331,7 +332,7 @@ function build(s) {
   const el = $('stage');
   if (s.type === 'lobby') {
     const url = new URL('./', location.href), short = url.href.replace(/^https?:\/\//, '').replace(/\/$/, ''); url.search = rehearsal ? '?demo' : `?c=${roomCode()}`;
-    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${esc(deck.title)}</p><h1>${seat.on ? 'Invite friends' : 'Grab your phone'}</h1><div class="qr" id="qr"></div><p class="url">${rehearsal ? esc(short) : `or go to ${esc(short)}<br>and type <b>${roomCode()}</b>`}</p>${seat.on ? '<div class="row"><button type="button" id="share">Send the link</button></div>' : ''}${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
+    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${esc(deck.title)}</p><h1>${seat.on ? 'Invite friends' : 'Grab your phone'}</h1><div class="qr" id="qr"></div><p class="url">${rehearsal ? esc(short) : `or go to ${esc(short)}<br>and type <b>${roomCode()}</b>`}</p><div class="row">${seat.on ? '<button type="button" id="share">Send the link</button>' : ''}<button type="button" id="ways">Change how we play</button></div>${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
     QRCode.toString(url.href, { type: 'svg', margin: 1, color: { dark: '#0D1230', light: '#FFFFFF' } }).then((svg) => { if ($('qr')) $('qr').innerHTML = svg; });
   } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro ${s.game}"><div class="art">${s.game === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc((solo() && G[s.game].solo) || G[s.game].line)}</p></div></div>`;
@@ -528,6 +529,7 @@ press('counts', () => {
 });
 document.addEventListener('click', (e) => {
   const q = (x) => e.target.closest && e.target.closest(x); let b;
+  if (q('#ways')) return askAgain();
   if (q('[data-home]')) return goHome();
   if ((b = q('#share'))) {
     const u = new URL('./', location.href); u.search = rehearsal ? '?demo' : `?c=${roomCode()}`;
@@ -592,4 +594,4 @@ function listen() {
 const slow = (t) => { $('gateMsg').textContent = t; $('gate').classList.remove('wait'); };
 $('retry').onclick = () => location.reload();
 const JOIN = `./${rehearsal ? '?demo' : ''}`;
-if (!lost) chooseSeat({ name: esc(NAMES[GAME]), home: HOME, joinURL: JOIN }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; $('flip').hidden = !seat.on; if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(rehearsal ? './?demo&seat' : `./?c=${roomCode()}&seat`); clearTimeout(tooLong); $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
+if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; $('flip').hidden = !seat.on; if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(rehearsal ? './?demo&seat' : `./?c=${roomCode()}&seat`); clearTimeout(tooLong); $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
