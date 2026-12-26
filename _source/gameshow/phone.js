@@ -90,15 +90,16 @@ flipBtn.onclick = () => {
 setInterval(drawBoard, 200);
 
 /* ---------- where my points came from ---------- */
-// Tap your score, in the top corner or under the board. It closes by itself when it's your turn.
+// Tap your score, in the top corner or under the board. It closes by itself when your turn starts.
+let wasUp = false;
 function drawSheet() {
-  if (sheet.hidden) return; if (!myself || !myself.name || mustAct()) { sheet.hidden = true; return; }
+  if (sheet.hidden) return; const up = mustAct(), start = up && !wasUp; wasUp = up; if (!myself || !myself.name || start) { sheet.hidden = true; return; }
   const r = ranking(players, points).find((q) => q.pid === me), going = st && ['wheel', 'feud'].includes(cur().type) && st.phase !== 'done' ? st.key : '', L = breakdown(me, points, log, info, going);
   const h = `<div role="dialog" aria-modal="true" aria-label="Your points"><h2>${av(myself)} <span>${esc(myself.name)}</span><b>${fmt(r ? r.score : 0)}</b></h2>${r && r.score && !drum() ? `<p class="hint">#${r.place} of ${ranking(players, points).length}</p>` : ''}<div class="book">${L.map((g) => `<section><h3>${esc(NAMES[g.game])}<b>${fmt(g.total)}</b></h3>${g.rounds.map((x) => `<div class="${x.pts ? '' : 'none'}"><span>${x.one} ${x.n}${x.live ? ', still going' : ''}</span><b>${fmt(x.pts)}</b>${x.title ? `<p>${esc(x.title)}</p>` : ''}${x.live ? '' : x.parts.map(([t, n]) => `<small>${t}<i>${n > 0 ? '+' : ''}${fmt(n)}</i></small>`).join('')}</div>`).join('')}</section>`).join('') || '<p class="hint">No points yet. They show up here after your first round.</p>'}</div><button type="button" class="go" data-shut>Close</button></div>`;
   if (sheet._h !== h) { const y = (sheet.querySelector('.book') || {}).scrollTop || 0; sheet._h = h; sheet.innerHTML = h; sheet.querySelector('.book').scrollTop = y; }
 }
 document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-score]')) { if (document.activeElement) document.activeElement.blur(); sheet.hidden = false; drawSheet(); } else if (e.target === sheet || e.target.closest('[data-shut]')) sheet.hidden = true;
+  if (e.target.closest('[data-score]')) { if (document.activeElement) document.activeElement.blur(); sheet.hidden = false; wasUp = mustAct(); drawSheet(); } else if (e.target === sheet || e.target.closest('[data-shut]')) sheet.hidden = true;
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet.hidden = true; });
 let leaving = 0;
