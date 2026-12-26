@@ -1,8 +1,9 @@
-// Differ: which two pictures a round shows, what differs in them, and what it pays. The places themselves are in differ-scenes.js.
+// Differ: which two pictures a round shows, what differs in them, and what it pays. The places themselves are in differ-fiesta.js and differ-places.js.
 // Everybody gets the same two pictures. They follow from the round's number, so only that number is ever sent.
-import { SCENES as CALM } from './differ-scenes.js';
 import { FIESTA } from './differ-fiesta.js';
-export const SCENES = [...CALM, FIESTA];
+import { PLACES } from './differ-places.js';
+import { SIZES } from './differ-sizes.js';
+export const SCENES = [FIESTA, ...PLACES.map((s) => Object.assign(s, { spots: SIZES[s.key] }))];
 export const EIGHT = 8, W = 600, H = 400;
 const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const hash = (t) => [...String(t)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
@@ -15,19 +16,19 @@ export function side(scene, seed, on, m, name, spots) {
   const pick = (id, L) => L[hash(`${seed}${id}`) % L.length];
   const o = { m, id: name, v: (id) => on.has(id), t: (id, ...L) => pick(id, L), c: (id, ...P) => { const two = pick(id, P), i = hash(`${seed}${id}?`) % 2; return two[on.has(id) ? 1 - i : i]; } };
   // The packed scenes: how to dress the street, and where each thing ended up.
-  o.probe = !!spots; o.r = (k, n) => (hash(`${seed}${k}`) >>> 7) % n; o.s = (id, ...where) => { if (spots) spots[id] = where; return on.has(id); }; o.fix = (id, ...where) => { if (spots) spots[id].splice(0, 4, ...where); };
-  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${scene.draw(o)}<g class="alive">${(scene.live || (() => ''))(m)}</g></svg>`;
+  o.probe = !!spots; o.r = (k, n) => Math.floor(rng(hash(`${seed}${k}`))() * n); o.s = (id, ...where) => { if (spots) spots[id] = where; return on.has(id); }; o.fix = (id, ...where) => { if (spots) spots[id].splice(0, 4, ...where); };
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${scene.draw(o)}</svg>`;
 }
 // How far a point lies outside a spot, or how much room there is between two of them. 0 = it's in it.
 const outside = (s, x, y) => Math.hypot(Math.max(0, Math.abs(s[0] - x) - s[2]), Math.max(0, Math.abs(s[1] - y) - s[3]));
 const room = (a, b) => Math.hypot(Math.max(0, Math.abs(a[0] - b[0]) - a[2] - b[2]), Math.max(0, Math.abs(a[1] - b[1]) - a[3] - b[3]));
 // Eight with room between them, so a tap can only mean one of them.
-// In a packed scene: one that catches the eye, three that take a look, and four that hide among others just like them. Not two of a kind.
-const MIX = [0, 1, 3, 4], kind = (id) => id.replace(/\d+$/, '');
+// In a packed scene: one that catches the eye, three that take a look, and four that hide among others just like them. Never three of a kind.
+const MIX = [0, 1, 3, 4], kind = (id) => id.replace(/[\d_]+$/, '');
 export function choose(scene, seed, spots = scene.spots) {
   const r = rng(seed ^ 0x51ED), all = Object.keys(spots), level = (id) => spots[id][5];
-  if (!scene.spots) for (let gap = 26; gap >= 0; gap -= 4) for (let n = 0; n < 30; n++) {
-    const got = [], of = [0, 0, 0, 0]; mix(all, r).forEach((id) => { const v = level(id); if (of[v] < MIX[v] && got.every((x) => kind(x) !== kind(id) && room(spots[x], spots[id]) >= gap)) { got.push(id); of[v]++; } });
+  for (let gap = 26; gap >= 0; gap -= 4) for (let n = 0; n < 30; n++) {
+    const got = [], of = [0, 0, 0, 0]; mix(all, r).forEach((id) => { const v = level(id); if (of[v] < MIX[v] && got.filter((x) => kind(x) === kind(id)).length < 2 && got.every((x) => room(spots[x], spots[id]) >= gap)) { got.push(id); of[v]++; } });
     if (got.length === EIGHT) return got;
   }
   for (let gap = 30; gap >= 0; gap -= 6) for (let n = 0; n < 16; n++) {
@@ -38,10 +39,11 @@ export function choose(scene, seed, spots = scene.spots) {
 }
 // The round r is { s: which place, seed }. Half the time the whole place is turned round, left to right. tw is this round's twist.
 export function pairOf(r) {
-  const scene = SCENES[r.s % SCENES.length], q = rng(r.seed), m = scene.moods[Math.floor(q() * scene.moods.length)], turn = q() < .5 && !!scene.spots, where = scene.spots || {}; if (!scene.spots) side(scene, r.seed, new Set(), m, 'x', where);
+  const scene = SCENES[r.s % SCENES.length], q = rng(r.seed), m = scene.moods[Math.floor(q() * scene.moods.length)], turn = q() < .5 && !!scene.flips, where = scene.spots || {}; if (!scene.spots) side(scene, r.seed, new Set(), m, 'x', where);
   const ids = choose(scene, r.seed, where), right = new Set(mix(ids, q).slice(0, 3 + Math.floor(q() * 3)));
   const spots = ids.map((id) => { const [x, y, a, b, name, level] = where[id]; return { id, x: turn ? W - x : x, y, a, b, name, level }; }), on = [new Set(ids.filter((id) => !right.has(id))), right];
-  const art = on.map((set) => { const g = side(scene, r.seed, set, m, `d${made++}`); return turn ? g.replace(/^<svg([^>]*)>/, `<svg$1><g transform="translate(${W} 0) scale(-1 1)">`).replace(/<\/svg>$/, '</g></svg>') : g; });
+  const read = (g) => g.replace(/<text x="([-\d.]+)"/g, (all, x) => `<text transform="matrix(-1 0 0 1 ${2 * x} 0)" x="${x}"`); // words still read the right way round
+  const art = on.map((set) => { const g = side(scene, r.seed, set, m, `d${made++}`); return turn ? read(g).replace(/^<svg([^>]*)>/, `<svg$1><g transform="translate(${W} 0) scale(-1 1)">`).replace(/<\/svg>$/, '</g></svg>') : g; });
   return { name: scene.name, spots, art };
 }
 // Which one a tap at x, y means, or -1. A finger is wide, so close by counts too, and the nearest one wins. reach is how close, in the picture's own units.
