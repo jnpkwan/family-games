@@ -42,57 +42,64 @@ function toss() {
   }
 }
 
-/* ---------- The two teams: the teams take turns, answers flip up, and now and then one is not on the board ---------- */
-const BOARD = ['🎂', '🎤', '🍗', '🪩', '🎈'], SAID = ['🎤', '🎂', '🧦', '🎈', '🍗', '🪩'], board = $('.board'), teams = all('.team');
-board.innerHTML = BOARD.map((a, i) => `<div class="slot"><b>${i + 1}</b><span>${a}<u style="width:${78 - i * 14}%"></u></span></div>`).join('');
+/* ---------- The show: the teams take turns to shout, answers flip up, and now and then one is not on the board ---------- */
+const BOARD = ['🎂', '🎤', '🍗', '🎈'], SAID = ['🎤', '🎂', '🧦', '🎈', '🍗'], board = $('.board'), teams = all('.team'), says = all('.says', chorus);
+board.innerHTML = BOARD.map((a, i) => `<div class="slot"><b>${i + 1}</b><span>${a}<u style="width:${74 - i * 15}%"></u></span></div>`).join('');
 let said = 0, turns = 0, talking = false;
-teams.forEach((e, t) => { $('b', e).innerHTML = TEAMS[t][0]; });
 async function answer() {
   if (talking) return; talking = true;
   if (said === SAID.length) {
     said = 0; for (const s of [...board.children].reverse()) { s.classList.remove('up'); await wait(90); }
     await wait(600); [...board.children].forEach(s => s.classList.remove('t1'));
   }
-  const a = SAID[said], t = said++ % 2, i = BOARD.indexOf(a);
-  $('b', teams[t]).innerHTML = TEAMS[t][(turns++ >> 1) % 4]; $('span', teams[t]).textContent = a; teams[t].classList.add('say'); await wait(480);
+  const a = SAID[said], t = said++ % 2, i = BOARD.indexOf(a), who = all('.p', teams[t])[(turns++ >> 1) % 2];
+  says[t].textContent = a; says[t].classList.add('on'); who.classList.add('hop'); await wait(480);
   if (i < 0) { board.classList.add('no'); await wait(460); board.classList.remove('no'); }
   else { board.children[i].classList.toggle('t1', t === 1); board.children[i].classList.add('up'); }
-  await wait(620); teams[t].classList.remove('say'); await wait(220); talking = false;
+  await wait(620); says[t].classList.remove('on'); who.classList.remove('hop'); await wait(220); talking = false;
 }
 
-/* ---------- The sheet of paper: a pencil draws one small picture after another ---------- */
-const INKS = ['#1D1D1F', '#E5342B', '#F58A1F', '#F7C61E', '#2FA84F', '#2478D8', '#8A3FC7', '#F27BB0', '#8B5A33'], sheet = $('.page svg');
+/* ---------- The hill of paint: the pencil draws one small picture after another, and the crayons work out what it is ---------- */
+const INKS = ['#1D1D1F', '#E5342B', '#F58A1F', '#F7C61E', '#2FA84F', '#2478D8', '#8A3FC7', '#F27BB0', '#8B5A33'], sheet = $('.page svg'), crayons = all('.crayon'), guess = $('.says', easel);
 let pic = Math.floor(Math.random() * DOODLES.length), drawing = false;
-function doodle() { if (drawing) return; drawing = true; const d = DOODLES[pic++ % DOODLES.length]; sketch(sheet, d.d, INKS[d.c], calm ? 1 : 2600, () => { drawing = false; }); }
+function doodle() {
+  if (drawing) return; drawing = true; const d = DOODLES[pic++ % DOODLES.length]; easel.classList.remove('got'); guess.textContent = '?'; guess.classList.add('on');
+  sketch(sheet, d.d, INKS[d.c], calm ? 1 : 2600, () => { drawing = false; if (calm) $('.pen', sheet).setAttribute('transform', 'translate(96 70) rotate(24)'); guess.textContent = '!'; easel.classList.add('got'); });
+}
 
-/* ---------- The glass drum: numbers tumble on air, and now and then one comes out ---------- */
+/* ---------- The fiesta: numbers tumble in the drum, and when one comes out the whole row jumps ---------- */
 const HUES = ['#2E7BF6', '#E8412F', '#0FA67A', '#8B4DF2', '#27304A'], NUMS = Array.from({ length: 75 }, (_, i) => i + 1).filter(n => n % 3), tub = $('.tub'), out = $('b', tub), drum = makeDrum($('canvas', tub), HUES, calm); let coming = false;
 drum.set(NUMS);
 async function pop() {
-  if (coming) return; coming = true; const n = NUMS[Math.floor(Math.random() * NUMS.length)]; out.innerHTML = `<i>${n}</i>`; out.style.setProperty('--c', HUES[Math.floor((n - 1) / 15)]); drum.pop(); drum.set(NUMS.filter(x => x !== n));
+  if (coming) return; coming = true; const n = NUMS[Math.floor(Math.random() * NUMS.length)]; out.innerHTML = `<i>${n}</i>`; out.style.setProperty('--c', HUES[Math.floor((n - 1) / 15)]); drum.pop(); drum.set(NUMS.filter(x => x !== n)); quint.classList.add('five'); setTimeout(() => quint.classList.remove('five'), 1700);
   await out.animate([{ transform: 'translateY(-82%) scale(.2) rotate(-200deg)', opacity: 1 }, { transform: 'translateY(-96%) scale(.45) rotate(-90deg)', opacity: 1, offset: .16 }, { transform: 'scale(1.08)', opacity: 1, offset: .36 }, { transform: 'none', opacity: 1, offset: .44 }, { transform: 'none', opacity: 1, offset: .86 }, { transform: 'scale(.3)', opacity: 0 }], { duration: 2600, easing: 'ease-out' }).finished;
   drum.set(NUMS); coming = false;
 }
 
 /* ---------- The hidden clock: it runs, goes blank, and now and then somebody stops it dead on ---------- */
-const watch = $('.watch'), hand = $('.hand'), digits = $('b', watch);
+const watch = $('.watch'), tempo = $('.clock'), hand = $('.hand'), digits = $('b', watch);
 let clock = 0, held = 0, shown = '';
 // A browser can be set to show text larger than the page asks for, so the numbers are measured and shrunk if they would touch the ring.
-function fitDigits() { digits.style.transform = ''; digits.textContent = '0.00'; shown = ''; const r = document.createRange(); r.selectNodeContents(digits); const share = r.getBoundingClientRect().width / watch.getBoundingClientRect().width; if (share > .72) digits.style.transform = `scale(${.72 / share})`; }
+function fitDigits() { digits.style.transform = ''; digits.textContent = '0.00'; shown = ''; const r = document.createRange(); r.selectNodeContents(digits); const share = r.getBoundingClientRect().width / watch.getBoundingClientRect().width; if (share > .46) digits.style.transform = `scale(${.46 / share})`; }
 new ResizeObserver(fitDigits).observe(watch); document.fonts?.ready.then(fitDigits);
-function stopClock() { if (held > 0) return; clock = 5; held = 1.5; watch.classList.add('hit'); watch.animate([{ transform: 'scale(1.1)' }, { transform: 'none' }], { duration: 600, easing: SPRING }); }
+function stopClock() { if (held > 0) return; clock = 5; held = 1.5; tempo.classList.add('hit'); }
 function runClock(dt) {
-  if (held > 0) { held -= dt; if (held <= 0) { clock = 0; fitDigits(); watch.classList.remove('hit'); } } else if ((clock += dt) > 5) stopClock();
+  if (held > 0) { held -= dt; if (held <= 0) { clock = 0; fitDigits(); tempo.classList.remove('hit'); } } else if ((clock += dt) > 5) stopClock();
   const t = clock < 2 || held > 0 ? clock.toFixed(2) : '?'; if (t !== shown) digits.textContent = shown = t;
   hand.style.transform = `rotate(${clock * 72}deg)`;
 }
 
-/* ---------- The odd tile: found, and the colors change ---------- */
-const tiles = $('.tiles'); let hue = 8, odd = 6, finding = false;
-tiles.innerHTML = '<i></i>'.repeat(16);
-const paint = () => { tiles.style.setProperty('--c', `hsl(${hue},72%,50%)`); tiles.style.setProperty('--o', `hsl(${hue},80%,68%)`); [...tiles.children].forEach((e, i) => e.classList.toggle('odd', i === odd)); };
-paint();
-async function find() { if (finding) return; finding = true; tiles.classList.add('found'); await wait(700); tiles.classList.remove('found'); await wait(300); hue = (hue + 70 + Math.random() * 90) % 360; odd = (odd + 1 + Math.floor(Math.random() * 15)) % 16; paint(); finding = false; }
+/* ---------- The odd tile: a crowd of them, all alike but one. They look at it, and the colors change ---------- */
+const crowd = $('.tiles'), FACE = '<svg viewBox="-50 -50 100 100"><g class="eyes" fill="#fff"><circle cx="-16" cy="-5" r="12"/><circle cx="16" cy="-5" r="12"/><g class="pu" fill="#12181F"><circle cx="-16" cy="-5" r="6"/><circle cx="16" cy="-5" r="6"/></g></g><path class="sm" d="M-8 18q8 7 16 0" fill="none" stroke="#12181F" stroke-width="4.500" stroke-linecap="round"/><ellipse class="oh" cy="21" rx="6" ry="8" fill="#12181F"/></svg>';
+// Places on the hill, counted from the right edge of the card. The hill climbs to the right, so the words stay clear.
+const SPOTS = [];
+for (let r = 0; r < 4; r++) for (let c = -1; c < 16; c++) { const x = c * 104 + (r % 2 ? 52 : 0) + 8, y = 96 + r * 102 + x * x / (r < 3 ? 2600 : 12000); if (y < 440 && (r > 2 || x < 640)) SPOTS.push([x, y]); }
+crowd.innerHTML = SPOTS.map(([x, y], i) => `<i${x > 270 && y < 312 || x > 520 ? ' class="far"' : ''} style="--x:${x};--y:${y.toFixed(1)};--t:${1.3 + i % 4 * .22}s;--d:-${(i * .77 % 4.6).toFixed(2)}s"><b>${FACE}</b></i>`).join('');
+const tiles = [...crowd.children], pupils = tiles.map(e => $('.pu', e)), CAN = SPOTS.flatMap(([x, y], i) => x > 10 && x < 260 && y > 90 && y < 300 ? [i] : []); let hue = 8, odd = CAN[1], finding = false;
+const stare = i => tiles.forEach((e, n) => { const a = SPOTS[n], b = SPOTS[i], dx = a[0] - b[0], dy = b[1] - a[1], d = Math.hypot(dx, dy); pupils[n].style.transform = d ? `translate(${(dx / d * 6).toFixed(1)}px,${(dy / d * 5).toFixed(1)}px)` : ''; });
+const paint = () => { crowd.style.setProperty('--c', `hsl(${hue},72%,50%)`); crowd.style.setProperty('--o', `hsl(${hue},84%,71%)`); tiles.forEach((e, i) => e.classList.toggle('odd', i === odd)); };
+paint(); stare(odd);
+async function find() { if (finding) return; finding = true; stare(odd); crowd.classList.add('found'); await wait(900); crowd.classList.remove('found'); await wait(300); hue = (hue + 70 + Math.random() * 90) % 360; const now = odd; while (odd === now) odd = CAN[Math.floor(Math.random() * CAN.length)]; paint(); pupils.forEach(p => { p.style.transform = ''; }); finding = false; }
 
 /* ---------- one clock for everything that turns ---------- */
 const tilt = cards.map(() => ({ x: 0, y: 0, s: 1, tx: 0, ty: 0, ts: 1 }));
@@ -119,11 +126,11 @@ function lookAt() {
   mouseAt = null; walker.style.setProperty('--ex', (dx / d * m - 1.6).toFixed(2)); walker.style.setProperty('--ey', (dy / d * m).toFixed(2));
 }
 
-/* ---------- which card has the room's attention ---------- */
 /* ---------- The masked party: a mask slips, and goes right back ---------- */
-const slips = all('.guests .slip'); let slid = -1;
-function slip() { let i; do i = Math.floor(Math.random() * slips.length); while (i === slid); slid = i; slips[i].classList.add('off'); setTimeout(() => slips[i].classList.remove('off'), 1500); }
+const slips = all('.guests .slip'), windows = all('.win'); let slid = -1;
+function slip() { windows.forEach(w => w.classList.toggle('dark', Math.random() < .25)); let i; do i = Math.floor(Math.random() * slips.length); while (i === slid); slid = i; slips[i].classList.add('off'); setTimeout(() => slips[i].classList.remove('off'), 1500); }
 
+/* ---------- which card has the room's attention ---------- */
 const TRICK = [startle, flick, answer, doodle, pop, slip, stopClock, find], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#FCE8F0', '#FDF0DC', '#EFEAF6', '#E4F5EE', '#E9EDF1'];
 let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0);
 function focus(i) {
@@ -152,6 +159,8 @@ if (mouse) {
 }
 cards.forEach((c, i) => { c.addEventListener('focus', () => { if (c.matches(':focus-visible')) focus(i); }); c.addEventListener('blur', () => focus(-1)); });
 
+// A card that's scrolled away rests, to save the battery.
+const seen = new IntersectionObserver(L => L.forEach(e => e.target.classList.toggle('away', !e.isIntersecting))); cards.forEach(c => seen.observe(c));
 doodle();
 if (calm) { [0, 1, 3].forEach(i => board.children[i].classList.add('up')); wheel.style.transform = 'rotate(8deg)'; }
 else {

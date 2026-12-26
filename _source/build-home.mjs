@@ -3,17 +3,18 @@
 import fs from 'node:fs';
 globalThis.window ??= {};
 const load = async f => import('data:text/javascript;base64,' + fs.readFileSync(new URL(f, import.meta.url)).toString('base64'));
-const { BIRDS, bird } = await load('./last-seen-in/birds.js'), { PLANET } = await load('./last-seen-in/planet.js'), { WEDGES, wheelSVG, face, DOODLES, PENCIL_MAN, masked } = await load('./gameshow/art.js');
+const { BIRDS, bird } = await load('./last-seen-in/birds.js'), { PLANET } = await load('./last-seen-in/planet.js'), { WEDGES, wheelSVG, DOODLES, PENCIL_MAN, masked, PEOPLE } = await load('./gameshow/art.js'), { worlds } = await load('./home/worlds.js');
 const NAMES = JSON.parse(fs.readFileSync(new URL('./names.json', import.meta.url), 'utf8'));
 const read = f => fs.readFileSync(new URL('./home/' + f, import.meta.url), 'utf8');
 
 const icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#fff"/><rect x="9" y="16" width="13" height="32" rx="5" fill="#1F7CCB"/><rect x="25.5" y="16" width="13" height="32" rx="5" fill="#7B2BB0"/><rect x="42" y="16" width="13" height="32" rx="5" fill="#E2552A"/></svg>');
 // Quint's drum, with what it takes from bingo-rules.js written in.
 const drum = `const makeDrum=(()=>{const COLS5=[],colOf=n=>Math.floor((n-1)/15);\n${fs.readFileSync(new URL('./gameshow/bingo-drum.js', import.meta.url), 'utf8').replace(/^import .*$/gm, '').replace(/^export /gm, '')}\nreturn makeDrum})();`;
-const js = `{const BIRDS=${JSON.stringify(BIRDS.map(b => bird(b)))},GEMS=${JSON.stringify(WEDGES.map(w => w.f))},TEAMS=${JSON.stringify([0, 1].map(t => [0, 1, 2, 3].map(n => face(t, n))))},DOODLES=${JSON.stringify(DOODLES)};\n${read('../outside.js').replace(/^export /gm, '')}\ngoOutside();\n${read('../gameshow/sketch.js').replace(/^export /gm, '')}\n${drum}\n${read('home.js')}}`;
+const js = `{const BIRDS=${JSON.stringify(BIRDS.map(b => bird(b)))},GEMS=${JSON.stringify(WEDGES.map(w => w.f))},DOODLES=${JSON.stringify(DOODLES)};\n${read('../outside.js').replace(/^export /gm, '')}\ngoOutside();\n${read('../gameshow/sketch.js').replace(/^export /gm, '')}\n${drum}\n${read('home.js')}}`;
 if (js.includes('</script')) throw new Error('The script contains a closing script tag.');
+const WORLDS = worlds({ PEOPLE, WEDGES, masked });
 const html = read('page.html').replace('FAVICON', () => icon).replace('STYLE', () => read('home.css')).replace('PLANET', () => PLANET).replace('WHEEL', () => wheelSVG()).replace('SCRIPT', () => js)
-  .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace('MASKED', () => [[1, 2, 3], [0, 3, 2], [0, 0, 4], [1, 3, 0], [1, 0, 1]].map(([t, n, i]) => `<svg viewBox="-42 -46 84 98">${masked(t, n, i)}</svg>`).join(''));
+  .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace(/(CARAT|CHORUS|EASEL|QUINT|RUSE|TEMPO)\.([a-z]+[0-9]?)/g, (_, world, part) => WORLDS[world][part]);
 fs.writeFileSync(new URL('../index.html', import.meta.url), html);
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);
 
