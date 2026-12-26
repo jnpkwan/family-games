@@ -5,6 +5,8 @@ Games for one screen, or a big screen and everybody's phone.
 - **Passage** (`last-seen-in/`): a travel mystery. Source and notes: `_source/last-seen-in/`. Build: `node _source/build-last-seen-in.mjs`.
 - **Carat** and **Chorus** (`gameshow/`): two party games for a big screen and everybody's phone. Notes below.
 
+- **Dead On** (`spark/`) and **Shade** (`shade/`): quick games to play in your seat while waiting. One page each, written by hand, with no build, no joining and no database. On a computer they show a QR code instead.
+
 The names people see are in `_source/names.json`; build after a change. Folders and web addresses keep their first names (`last-seen-in`, `gameshow`), so old links work.
 
 The home page (`index.html`) is the only place to choose a game: one card each. Source: `_source/home/`. It borrows the birds and the wheel from the games. Build: `node _source/build-home.mjs`.

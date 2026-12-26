@@ -3,7 +3,7 @@ const $ = (s, el = document) => el.querySelector(s), all = (s, el = document) =>
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const SPRING = 'cubic-bezier(.3,1.5,.5,1)', OUT = 'cubic-bezier(.22,1,.36,1)';
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const [trail, carat, chorus] = all('.card'), cards = [trail, carat, chorus];
+const cards = all('.card'), [trail, carat, chorus] = cards;
 
 // A rehearsal stays a rehearsal.
 if (new URLSearchParams(location.search).has('demo')) [carat, chorus].forEach(c => { c.href += '&demo'; });
@@ -60,6 +60,23 @@ async function answer() {
   await wait(620); teams[t].classList.remove('say'); await wait(220); talking = false;
 }
 
+/* ---------- The hidden clock: it runs, goes blank, and now and then somebody stops it dead on ---------- */
+const watch = $('.watch'), hand = $('.hand'), digits = $('b', watch);
+let clock = 0, held = 0, shown = '';
+function stopClock() { if (held > 0) return; clock = 5; held = 1.5; watch.classList.add('hit'); watch.animate([{ transform: 'scale(1.1)' }, { transform: 'none' }], { duration: 600, easing: SPRING }); }
+function runClock(dt) {
+  if (held > 0) { held -= dt; if (held <= 0) { clock = 0; watch.classList.remove('hit'); } } else if ((clock += dt) > 5) stopClock();
+  const t = clock < 2 || held > 0 ? clock.toFixed(2) : '?'; if (t !== shown) digits.textContent = shown = t;
+  hand.style.transform = `rotate(${clock * 72}deg)`;
+}
+
+/* ---------- The odd tile: found, and the colors change ---------- */
+const tiles = $('.tiles'); let hue = 8, odd = 6, finding = false;
+tiles.innerHTML = '<i></i>'.repeat(16);
+const paint = () => { tiles.style.setProperty('--c', `hsl(${hue},72%,50%)`); tiles.style.setProperty('--o', `hsl(${hue},80%,68%)`); [...tiles.children].forEach((e, i) => e.classList.toggle('odd', i === odd)); };
+paint();
+async function find() { if (finding) return; finding = true; tiles.classList.add('found'); await wait(700); tiles.classList.remove('found'); await wait(300); hue = (hue + 70 + Math.random() * 90) % 360; odd = (odd + 1 + Math.floor(Math.random() * 15)) % 16; paint(); finding = false; }
+
 /* ---------- one clock for everything that turns ---------- */
 const tilt = cards.map(() => ({ x: 0, y: 0, s: 1, tx: 0, ty: 0, ts: 1 }));
 let last = 0;
@@ -75,6 +92,7 @@ function frame(now) {
     const now = `rotateX(${t.x.toFixed(2)}deg) rotateY(${t.y.toFixed(2)}deg) scale(${t.s.toFixed(4)})`;
     if (now !== t.now) cards[i].style.transform = t.now = now;      // a card at rest is left alone
   });
+  runClock(dt);
   if (mouseAt) lookAt();
   requestAnimationFrame(frame);
 }
@@ -85,8 +103,8 @@ function lookAt() {
 }
 
 /* ---------- which card has the room's attention ---------- */
-const TRICK = [startle, flick, answer], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4'];
-let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = [0, 0, 0];
+const TRICK = [startle, flick, answer, stopClock, find], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#E4F5EE', '#E9EDF1'];
+let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0);
 function focus(i) {
   if (i === active) return; active = i;
   cards.forEach((c, n) => { c.classList.toggle('on', n === i); tilt[n].ts = n === i && mouse && !calm ? 1.025 : 1; if (n !== i) tilt[n].tx = tilt[n].ty = 0; });
@@ -118,7 +136,7 @@ else {
   requestAnimationFrame(frame);
   // Nobody touching anything? The cards take turns showing off.
   let n = 0; setTimeout(flick, 900);
-  setInterval(() => { if (document.hidden) return; answer(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
+  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
 }
 
 /* ---------- picking one ---------- */
