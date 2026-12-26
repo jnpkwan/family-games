@@ -435,7 +435,7 @@ function liveWheel() {
   const o = st.oops; if (o && o.id !== lastOops) { lastOops = o.id; toast(`${who(o.pid)} guessed “${esc(o.text)}”. Nope!`); sfx.play('nope'); }
   const L = st.turn ? line(joined().filter((p) => p !== st.turn)).slice(0, 3) : [];
   const up = $('up').querySelector('.now b'), had = up ? up._n || 0 : 0;
-  const h = st.phase === 'done' ? `<h3>This puzzle</h3>${X.map(([p, v]) => `<p><span>${who(p)}</span><b>${fmt(v)}</b></p>`).join('') || '<p>Nobody scored</p>'}` : `<div class="now"><span>${st.turn ? who(st.turn) : ''}</span><b>${fmt(got)}</b></div><p class="nx">Next: ${L.map(who).join(', ')}</p>`;
+  const h = st.phase === 'done' ? `<h3>This puzzle</h3>${X.map(([p, v]) => `<p><span>${who(p)}</span><b>${fmt(v)}</b></p>`).join('') || '<p>Nobody scored</p>'}` : `<div class="now"><span>${st.turn ? who(st.turn) : ''}</span><b>${fmt(got)}</b></div><p class="nx">${L.length ? `Next: ${L.map(who).join(', ')}` : ''}</p>`;
   if ($('up')._h !== h) { const same = $('up')._who === st.turn; $('up')._h = h; $('up')._who = st.turn; $('up').innerHTML = h; const b = $('up').querySelector('.now b'); if (b && got) { b._n = same ? had : 0; roll(b, got); } else if (b) b._n = 0; if (!same && !calm && st.phase !== 'done') $('up').firstChild.animate([{ transform: 'translateY(40%) scale(.92)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, easing: SETTLE }); }
 }
 // Winning throws light, the way a cut stone does: rays open behind the spot, turn a little, and fade.
