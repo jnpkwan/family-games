@@ -5,7 +5,9 @@ import { flicker, frame, ring } from './differ-look.js';
 
 export function makeLook(P) {
   const { G, big, fmt } = P, D = G.differ, $ = (id) => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const sent = () => { const v = P.mine(); return v && v.tk === P.st().tk ? v : null; }, buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
+  // What this phone found is also kept on the phone: after a reload the picture is up before the room has answered.
+  const KEEP = 'differ-now', kept0 = () => { try { const v = JSON.parse(localStorage.getItem(KEEP)); return v && v.tk === P.st().tk && v.me === P.me ? v : null; } catch { return null; } }, keep = (v) => { try { localStorage.setItem(KEEP, JSON.stringify({ ...v, me: P.me })); } catch { /* the room has it too */ } };
+  const sent = () => { const v = P.mine(), a = v && v.tk === P.st().tk ? v : null, b = kept0(); return !a || (b && seen(b.text).n > seen(a.text).n) ? b : a; }, buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
   // The room's clock says when it starts. From then on this phone counts by itself.
   const zero = () => { const st = P.st(), k = `${st.at}|${st.tk}|${st.t0}`; if (zero.k !== k) { zero.k = k; zero.t = performance.now() + st.t0 + D.leadSeconds * 1000 - P.now(); } return zero.t; };
   const since = () => (performance.now() - zero()) / 1000, left = () => { const st = P.st(); return (st.limit || 0) / 1000 - D.leadSeconds - since(); };
@@ -14,8 +16,11 @@ export function makeLook(P) {
   let kept = null; // the round's pictures, so they're only drawn once
   const pair = () => { const st = P.st(), k = `${st.r.s}.${st.r.seed}`; if (!kept || kept.k !== k) kept = Object.assign({ k }, pairOf(st.r)); return kept; };
 
+  // A reload can swallow the last find on its way out. Two seconds later this phone tells the room again, if it has to.
+  let told = ''; const again = () => { const k = kept0(); if (!k || told === k.tk || P.st().phase !== 'look') return; told = k.tk; setTimeout(() => { const v = P.mine(), k = kept0(); if (k && P.st().phase === 'look' && (!v || v.tk !== k.tk || seen(v.text).n < seen(k.text).n || (seen(k.text).end && !seen(v.text).end))) P.send({ tk: k.tk, t: k.t, text: k.text }); }, 2000); };
+
   function view(base) {
-    const st = P.st();
+    const st = P.st(); again();
     if (st.phase === 'done') {
       const L = Object.values(st.res || {}), r = L.find((x) => x.pid === P.me), some = L.filter((x) => !x.none).length > 1, v = sent(), had = seen(v && v.text).found;
       if (!r) return { key: `${base}|done`, html: big('👀', 'Next round!') };
@@ -35,11 +40,11 @@ export function makeLook(P) {
     let { w, at } = had, over = false, hold = -99, last = since(), helped = 0, note = '';
     const mark = (i, now) => sides.forEach((e) => e.querySelector('.rgs').insertAdjacentHTML('beforeend', ring(spots[i], now ? 'new' : 'was'))), count = () => dots.forEach((e, i) => e.classList.toggle('on', i < found.length));
     found.forEach((i) => mark(i)); count(); if (P.st().r && had.n) last = Math.max(0, since());
-    const tell = (end) => P.send({ tk, t: P.now(), text: `${found.join('')},${w},${at.toFixed(1)}${end ? ',1' : ''}` });
+    const tell = (end) => { const v = { tk, t: P.now(), text: `${found.join('')},${w},${at.toFixed(1)}${end ? ',1' : ''}` }; keep(v); P.send(v); };
     // Nobody should stare at a picture and give up: after a while a glow passes over one they're missing.
     const help = () => { const L = spots.map((s, i) => i).filter((i) => !found.includes(i)), i = L[helped++ % L.length], s = spots[i]; sides.forEach((e) => { const g = document.createElement('i'); g.className = 'glow'; g.style.cssText = `left:${s.x / W * 100}%;top:${s.y / H * 100}%`; e.querySelector('.rgs').append(g); setTimeout(() => g.remove(), 2600); }); };
     const loop = () => {
-      if (!box.isConnected) return; requestAnimationFrame(loop); if (over) return; const t = since(), l = left(), n = Math.ceil(-t);
+      if (!box.isConnected) return; requestAnimationFrame(loop); if (over) return; const late = seen((sent() || {}).text).found.filter((i) => !found.includes(i)); if (late.length) { late.forEach((i) => { found.push(i); mark(i); }); at = Math.max(at, seen(sent().text).at); count(); } const t = since(), l = left(), n = Math.ceil(-t);
       const c = t < 0 ? (n <= 3 ? String(n) : '') : ''; if ($('dfn').textContent !== c) { $('dfn').textContent = c; if (c) { buzz(20); P.tone([660]); } } $('dfb').classList.toggle('soon', t < 0);
       const s = String(Math.max(0, Math.ceil(l + Math.min(0, t)))); if ($('dfc').textContent !== s) { $('dfc').textContent = s; $('dfc').classList.toggle('late', t >= 0 && l <= 10); }
       box.classList.toggle('dfno', hold > t); const m = t < hold ? 'Not there. Look again' : P.st().who && P.st().who !== P.me ? 'Somebody has all eight. Last look!' : note; if ($('dfm').textContent !== m) $('dfm').textContent = m;
