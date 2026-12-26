@@ -1,9 +1,10 @@
-// Differ: which two pictures a round shows, what differs in them, and what it pays. The places themselves are in differ-fiesta.js and differ-places.js.
+// Differ: which two pictures a round shows, what differs in them, and what it pays. The places themselves are in differ-fiesta.js, differ-places.js and differ-more.js.
 // Everybody gets the same two pictures. They follow from the round's number, so only that number is ever sent.
 import { FIESTA } from './differ-fiesta.js';
 import { PLACES } from './differ-places.js';
+import { MORE } from './differ-more.js';
 import { SIZES } from './differ-sizes.js';
-export const SCENES = [FIESTA, ...PLACES.map((s) => Object.assign(s, { spots: SIZES[s.key] }))];
+export const SCENES = [FIESTA, ...[...PLACES, ...MORE].map((s) => Object.assign(s, { spots: SIZES[s.key] }))];
 export const EIGHT = 8, W = 600, H = 400;
 const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const hash = (t) => [...String(t)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);

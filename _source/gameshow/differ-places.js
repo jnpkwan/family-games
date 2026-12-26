@@ -3,15 +3,15 @@
 // Run it again after moving anything. A change too small to be fair on a phone is left out there.
 import { apart, B, BRIGHT, C, E, GOODS, INK, P, at, b, bird, bush, c, catty, clip, dk, dog, e, flag, grad, hen, l, limb, lt, many, p, person, potted, row, word } from './differ-ink.js';
 
-const eyes = (x, y, g = 3, r = 1.1) => C(x - g, y, r, INK) + C(x + g, y, r, INK), smile = (x, y, w = 3) => l(`M${x - w} ${y}q${w} ${w * .9} ${w * 2} 0`, INK, 1);
-const wash = (o) => B(0, 0, 600, 400, `url(#${o.id}w)`), base = (o, sky) => `<defs>${grad(`${o.id}a`, sky)}${grad(`${o.id}w`, [[0, o.m.wash, .3], [.55, o.m.wash, 0], [1, '#4B2A6E', .22]], 1, 1)}</defs>${B(0, 0, 600, 400, `url(#${o.id}a)`)}`;
-const ink = (g) => `<g stroke="${INK}" stroke-width="1.100" stroke-linejoin="round">${g}</g>`;
-const any = (o, k, L = BRIGHT) => L[o.r(k, L.length)], two = (o, k, ch, L = BRIGHT) => { const f = L[o.r(k, L.length)], A = apart(f, L); return ch ? A[o.r(`${k}+`, A.length)] : f; };
-const starP = (r, q = .45) => `M${many(10, (i) => { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? r * q : r; return `${i ? 'L' : ''}${(Math.cos(a) * d).toFixed(1)} ${(Math.sin(a) * d).toFixed(1)}`; })}Z`;
+export const eyes = (x, y, g = 3, r = 1.1) => C(x - g, y, r, INK) + C(x + g, y, r, INK), smile = (x, y, w = 3) => l(`M${x - w} ${y}q${w} ${w * .9} ${w * 2} 0`, INK, 1);
+export const wash = (o) => B(0, 0, 600, 400, `url(#${o.id}w)`), base = (o, sky) => `<defs>${grad(`${o.id}a`, sky)}${grad(`${o.id}w`, [[0, o.m.wash, .3], [.55, o.m.wash, 0], [1, '#4B2A6E', .22]], 1, 1)}</defs>${B(0, 0, 600, 400, `url(#${o.id}a)`)}`;
+export const ink = (g) => `<g stroke="${INK}" stroke-width="1.100" stroke-linejoin="round">${g}</g>`;
+export const any = (o, k, L = BRIGHT) => L[o.r(k, L.length)], two = (o, k, ch, L = BRIGHT) => { const f = L[o.r(k, L.length)], A = apart(f, L); return ch ? A[o.r(`${k}+`, A.length)] : f; };
+export const starP = (r, q = .45) => `M${many(10, (i) => { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? r * q : r; return `${i ? 'L' : ''}${(Math.cos(a) * d).toFixed(1)} ${(Math.sin(a) * d).toFixed(1)}`; })}Z`;
 const heart = (x, y, s, f) => at(x, y, s, p('M0 6C-9-1-6-8 0-4C6-8 9-1 0 6Z', f)), snow = (n, h, a = .9) => many(n, (i) => C((i * 97) % 600, (i * 53) % h, 1 + (i % 3) * .5, '#fff', a));
 
 /* ---------- toys, about 20 wide, standing at 0, 0 ---------- */
-const TOYS = {
+export const TOYS = {
   bear: (f) => c(-6, -20, 3.4, f) + c(6, -20, 3.4, f) + e(0, -6.5, 8, 7, f) + E(0, -6, 4.4, 4.4, lt(f, .5)) + c(0, -15.500, 7, f) + E(0, -13.4, 3, 2.2, lt(f, .6)) + eyes(0, -16.6, 2.8) + C(0, -14.4, 1, INK) + c(-7, -8, 2.6, f) + c(7, -8, 2.6, f) + c(-4.5, -1.6, 3, f) + c(4.5, -1.6, 3, f),
   robot: (f) => b(-7, -12, 14, 10, f, 1.5) + b(-6, -22, 12, 9, lt(f, .3), 2) + l('M0-22V-26') + c(0, -26.5, 1.6, '#F2B233') + B(-4, -19.5, 8, 3.4, INK) + C(-2, -17.8, 1, '#7FE3D2') + C(2, -17.8, 1, '#7FE3D2') + b(-6, -3, 4.6, 3.6, dk(f), .8) + b(1.4, -3, 4.6, 3.6, dk(f), .8) + b(-10, -11, 3, 7, dk(f), 1) + b(7, -11, 3, 7, dk(f), 1) + C(-2, -7, 1.3, '#F2B233') + C(2.500, -7, 1.3, '#DE4B3B'),
   car: (f) => p('M-11-4V-9H-6L-3-14H5L8-9H11V-4Z', f) + p('M-4-9.500L-2-12.600H.6V-9.500ZM2-9.500V-12.600H4.300L6-9.500Z', '#CFE9EE', 'stroke-width=".8"') + c(-6, -3.4, 3.4, '#4B3B52') + c(6, -3.4, 3.4, '#4B3B52') + C(-6, -3.4, 1.3, '#fff') + C(6, -3.4, 1.3, '#fff'),
@@ -26,7 +26,7 @@ const TOYS = {
   top: (f) => p('M-10-12H10L1.500-1H-1.500Z', f) + p('M-10-12Q0-19 10-12Q0-8-10-12Z', lt(f, .4)) + l('M0-15V-22', INK, 2.4) + c(0, -22.500, 1.8, '#F2B233') + l('M-7-8.500H7', '#FFF6DF', 1.4)
 };
 const T = (...k) => k.map((x) => TOYS[x]);
-const GIFT = [(f) => b(-9, -14, 18, 14, f, 1) + B(-1.8, -13.6, 3.6, 13, '#FFF6DF') + p('M0-14Q-9-14-7-19T0-14Q9-14 7-19T0-14Z', '#FFF6DF', 'stroke-width=".8"'), (f) => b(-7, -20, 14, 20, f, 1) + many(3, (i) => B(-6.4, -17 + i * 6, 12.8, 2.4, '#FFF6DF')) + p('M0-20Q-7-20-6-24.500T0-20Q7-20 6-24.500T0-20Z', '#F2B233', 'stroke-width=".8"'), (f) => b(-10, -10, 20, 10, f, 1) + [[-6, -7], [0, -4], [6, -7]].map(([x, y]) => C(x, y, 1.6, '#FFF6DF')).join('') + b(-11, -13, 22, 4.4, dk(f, .15), 1)];
+export const GIFT = [(f) => b(-9, -14, 18, 14, f, 1) + B(-1.8, -13.6, 3.6, 13, '#FFF6DF') + p('M0-14Q-9-14-7-19T0-14Q9-14 7-19T0-14Z', '#FFF6DF', 'stroke-width=".8"'), (f) => b(-7, -20, 14, 20, f, 1) + many(3, (i) => B(-6.4, -17 + i * 6, 12.8, 2.4, '#FFF6DF')) + p('M0-20Q-7-20-6-24.500T0-20Q7-20 6-24.500T0-20Z', '#F2B233', 'stroke-width=".8"'), (f) => b(-10, -10, 20, 10, f, 1) + [[-6, -7], [0, -4], [6, -7]].map(([x, y]) => C(x, y, 1.6, '#FFF6DF')).join('') + b(-11, -13, 22, 4.4, dk(f, .15), 1)];
 const lantern = (f) => l('M0-4V0') + p(starP(10), f).replace('<path', '<path transform="translate(0 10)"') + C(0, 10, 3, '#FFF6DF', .9) + l('M-7 17L-9 24M7 17L9 24', dk(f), 1.4);
 
 const TOYSHOP = {
@@ -85,7 +85,7 @@ const FOOD = {
   glass: (f) => p('M-4-14H4L3-7Q0-4-3-7Z', '#EAF6F4') + P('M-3.500-11H3.500L2.700-7Q0-4.600-2.700-7Z', f) + l('M0-5.500V-1M-3-.6H3', INK, 1.3)
 };
 const PLATE = [(f) => c(0, -9, 9, '#FFF6DF') + c(0, -9, 5.500, 'none', `stroke="${f}" stroke-width="2"`), (f) => c(0, -9, 9, f) + c(0, -9, 5, '#FFF6DF', 'stroke-width=".8"'), (f) => c(0, -9, 9, '#FFF6DF') + p('M0-14.500L1.700-10.700L5.500-9L1.700-7.300L0-3.500L-1.700-7.300L-5.500-9L-1.700-10.700Z', f, 'stroke-width=".7"')];
-const CUP = [(f) => p('M-6-12H6L5 0H-5Z', f) + l('M6-9.500q5 0 3.600 4q-1 2-4 2', INK, 1.6), (f) => p('M-5-20H5V-16Q9-13 8 0H-8Q-9-13-5-16Z', f) + B(-7, -9, 14, 3, '#FFF6DF'), (f) => p('M-8-9H8Q8 0 0 0T-8-9Z', f) + e(0, -9, 8, 2, '#FFF6DF')];
+export const CUP = [(f) => p('M-6-12H6L5 0H-5Z', f) + l('M6-9.500q5 0 3.600 4q-1 2-4 2', INK, 1.6), (f) => p('M-5-20H5V-16Q9-13 8 0H-8Q-9-13-5-16Z', f) + B(-7, -9, 14, 3, '#FFF6DF'), (f) => p('M-8-9H8Q8 0 0 0T-8-9Z', f) + e(0, -9, 8, 2, '#FFF6DF')];
 const BAUBLE = [(f) => c(0, 0, 4.6, f) + C(-1.5, -1.6, 1.2, '#fff', .8), (f) => p(starP(6.4), f), (f) => p('M-4-3Q0-7 4-3V3H5.500V5H-5.500V3H-4Z', f) + C(0, 6, 1.2, INK), (f) => b(-4, -4, 8, 8, f, .8) + B(-1, -4, 2, 8, '#fff')];
 const SOCK = [(f, i) => p('M-6 0H5V13Q12 14 11 20H-2Q-6 20-6 14Z', f) + b(-7.500, -2, 14, 6, '#FFF6DF', 1.5) + C(4, 15.5, 1.6, '#FFF6DF'), (f) => p('M-6 0H5V13Q12 14 11 20H-2Q-6 20-6 14Z', f) + b(-7.500, -2, 14, 6, '#FFF6DF', 1.5) + B(-5.5, 7, 10, 2.4, '#FFF6DF') + B(-5.5, 11.5, 10, 2.4, '#FFF6DF')];
 const NOCHE = {
@@ -124,7 +124,7 @@ const NOCHE = {
 
 /* ---------- a day at the beach ---------- */
 const SHELL = [(f) => p('M-8 0Q-10-10 0-12Q10-10 8 0Q0 3-8 0Z', f) + l('M0 1V-11M-4 0L-6-8M4 0L6-8', dk(f, .3), 1), (f) => p(starP(8), f).replace('<path', '<path transform="translate(0 -5)"') + many(5, (i) => `<circle cy="-9" cx="0" r=".9" fill="#fff" ${'stroke="none"'} transform="rotate(${i * 72} 0 -5)"/>`), (f) => p('M-8 0Q-8-9 1-9Q9-8 8 0Z', f) + l('M-1-1Q-5-6 1-6.500Q6-5 3-2', dk(f, .35), 1.2), (f) => e(0, -2.5, 8, 3.4, lt(f, .3)) + E(-2, -3.6, 3, 1, '#fff', .7)];
-const CRAB = (f) => l('M-7-3L-12 0M-7-5L-12-5M7-3L12 0M7-5L12-5', dk(f, .2), 1.8) + e(0, -6, 8.500, 6, f) + l('M-3-11V-14M3-11V-14') + c(-3, -14.500, 1.7, '#fff', 'stroke-width=".7"') + c(3, -14.500, 1.7, '#fff', 'stroke-width=".7"') + C(-3, -14.5, .8, INK) + C(3, -14.5, .8, INK) + smile(0, -5, 2.4) + p('M-8-9Q-15-10-13-17L-10-13L-8-17Q-5-12-8-9ZM8-9Q15-10 13-17L10-13L8-17Q5-12 8-9Z', f);
+export const CRAB = (f) => l('M-7-3L-12 0M-7-5L-12-5M7-3L12 0M7-5L12-5', dk(f, .2), 1.8) + e(0, -6, 8.500, 6, f) + l('M-3-11V-14M3-11V-14') + c(-3, -14.500, 1.7, '#fff', 'stroke-width=".7"') + c(3, -14.500, 1.7, '#fff', 'stroke-width=".7"') + C(-3, -14.5, .8, INK) + C(3, -14.5, .8, INK) + smile(0, -5, 2.4) + p('M-8-9Q-15-10-13-17L-10-13L-8-17Q-5-12-8-9ZM8-9Q15-10 13-17L10-13L8-17Q5-12 8-9Z', f);
 const BOARD = [(f) => p('M0-64Q9-46 7-12Q5 0 0 0T-7-12Q-9-46 0-64Z', f) + l('M0-60V-3', '#FFF6DF', 1.6), (f) => p('M0-64Q9-46 7-12Q5 0 0 0T-7-12Q-9-46 0-64Z', '#FFF6DF') + P('M-8-40H8V-30H-8ZM-7.700-24H7.700V-18H-7.700Z', f), (f) => p('M0-64Q9-46 7-12Q5 0 0 0T-7-12Q-9-46 0-64Z', f) + p(starP(5.4), '#FFF6DF').replace('<path', '<path transform="translate(0 -38)"') + C(0, -20, 2.6, '#FFF6DF')];
 const bangka = (o, i, x, y, s, way) => { const sl = S2(o, `sail${i}`, 'A sail'), f = two(o, `sc${i}`, sl, ['#DE4B3B', '#F2B233', '#3F7FCB', '#EC7FA5', '#6FA83F']), st = o.s(`str${i}`, 'The stripe on a sail'), fl = o.s(`pen${i}`, 'The flag of a boat'); return at(x, y, s, `${l('M-2-4V-76', '#8E5727', 3)}${p('M0-72Q34-40 36-10H0Z', f)}${st ? P('M0-34H27L31-24H0Z', '#FFF6DF') : P('M0-52H16L22-42H0Z', '#FFF6DF')}${p('M-4-66Q-26-34-26-10H-4Z', lt(f, .55))}${fl ? '' : p('M-2-76L-14-80L-2-84Z', '#F2B233')}${p('M-50-10Q-44-2-30 2H30Q46-2 54-14Q20-4-50-10Z', '#FFF6DF')}${P('M-44-6Q0 2 48-9Q44-2 30 2H-30Q-40 0-44-6Z', f)}${l('M-34-8L-42 8M30-8L36 8M-54 8H50', '#B5733F', 2)}`, way); };
 const S2 = (o, id, n) => o.s(id, n);

@@ -4,9 +4,9 @@
 .rg{position:absolute;transform:translate(-50%,-50%);pointer-events:none}.rg svg{overflow:visible}.rg rect{fill:none;stroke:#fff;stroke-width:var(--rw,9);vector-effect:non-scaling-stroke;stroke-dasharray:1}.rg .a{stroke:#1A9A5B;stroke-width:var(--ra,4)}.rg.miss .a{stroke:#E5342B}
 .rg.new rect{animation:draw .45s var(--soft-spring) backwards}.rg.new svg{animation:land2 .7s var(--pop)}@keyframes draw{from{stroke-dashoffset:1}}@keyframes land2{from{transform:scale(1.7)}}
 /* The two take turns in one frame. */
-.two .over{animation:blink 2s steps(1) infinite}@keyframes blink{0%{opacity:0}50%{opacity:1}}
+.pic.two .over{animation:blink 2s steps(1) infinite}@keyframes blink{0%{opacity:0}50%{opacity:1}}
 /* Blink: one frame, two pictures, and a pair of lids that close while they change places. */
-.lone .over{visibility:hidden}.lone.b .over{visibility:visible}.lid{position:absolute;left:-2%;right:-2%;height:52%;z-index:2;background:#6B4700;transition:transform .12s ease-in}.lid:nth-of-type(1){top:0;transform:translateY(-102%);border-radius:0 0 50% 50%/0 0 14% 14%}.lid:nth-of-type(2){bottom:0;transform:translateY(102%);border-radius:50% 50% 0 0/14% 14% 0 0}.shut .lid{transform:none}
+.pic.lone .over{visibility:hidden}.pic.lone.b .over{visibility:visible}.lid{position:absolute;left:-2%;right:-2%;height:52%;z-index:2;background:#6B4700;transition:transform .12s ease-in}.lid:nth-of-type(1){top:0;transform:translateY(-102%);border-radius:0 0 50% 50%/0 0 14% 14%}.lid:nth-of-type(2){bottom:0;transform:translateY(102%);border-radius:50% 50% 0 0/14% 14% 0 0}.shut .lid{transform:none}
 /* Shapeshifter: the new picture comes up slowly over the old one. */
 .pic .now{position:absolute;inset:0}.come{animation:come 2.4s linear backwards}@keyframes come{from{opacity:0}}.dfd .yet{opacity:.28}
 .soon .pic .in{filter:blur(18px) saturate(.6);transform:scale(1.1)!important}.pic .in{transition:filter .35s}
