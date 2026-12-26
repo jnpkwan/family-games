@@ -1,7 +1,7 @@
 // The little worlds on the cards of the home page. Each one is drawn like Flight's: a sky with something in it, ground that runs from edge to edge, and somebody busy on it.
 // Everything stands on the same stage, 400 wide and 420 high. The ground goes on far past both sides, so it reaches the edges of any card. Only the build reads this file.
 // It gets the people, gems and masks from the games' own art.
-export const worlds = ({ PEOPLE, WEDGES, masked }) => {
+export const worlds = ({ PEOPLE, WEDGES, masked, K, DEFS }) => {
 
 const p = (d, f, o = '') => `<path d="${d}" fill="${f}" ${o}/>`, c = (x, y, r, f, o = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`;
 const line = (d, s, w, o = '') => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${o}/>`;
@@ -57,16 +57,24 @@ const EASEL = {
   crayons: crayon(0, -52, 372, 1.06, '#35C9D8', '#1795AC', 1) + crayon(1, 26, 392, 1.22, '#FFC52E', '#E89A12', 1) + crayon(2, 420, 390, 1.12, '#8FD14F', '#5FA32B', -1)
 };
 
-/* ---------- Quint: fiesta. Flags across the square, the drum in the middle, and five numbers in a row ---------- */
-const flags = (x0, y0, x1, y1, sag, n, k) => { const q = (t) => [x0 * (1 - t) ** 2 + (x0 + x1) * t * (1 - t) + x1 * t * t, y0 * (1 - t) ** 2 + ((y0 + y1) + sag * 2) * t * (1 - t) + y1 * t * t], F = ['#E8412F', '#fff', '#2E7BF6', '#FFD84D', '#0FA67A', '#FF8FB4']; return line(`M${x0} ${y0}Q${(x0 + x1) / 2} ${(y0 + y1) / 2 + sag} ${x1} ${y1}`, '#6B2C00', 2.6) + Array.from({ length: n }, (_, i) => { const [x, y] = q((i + .5) / n); return p(`M${(x - 12).toFixed(1)} ${(y - 1).toFixed(1)}h24l-12 30z`, F[(i + k) % 6]); }).join(''); };
-const house = (x, y, s, r = 0) => at(x, y, s, `${line('M-44 0V-34M44 0V-34M-14 0V-34M16 0V-34', '#5A2400', 7)}${p('M-54-34H54V-88H-54Z', '#B8621B')}${p('M18-34H54V-88H18Z', '#96480D')}${p('M-34-76H-6V-48H-34Z', '#FFE08A')}${p('M4-80H28V-34H4Z', '#5A2400')}${p('M-76-82L-34-134H34L76-82Z', '#7A3605')}${p('M34-134L76-82H30L18-134Z', '#5F2800')}${line('M10-4V-34M30-4V-34M10-12H30M10-23H30', '#E9A95A', 4)}`, r);
-const palm = (x, y, s, r = 0) => at(x, y, s, `<path d="M0 4q-10-60 8-124" fill="none" stroke="#7A3605" stroke-width="11" stroke-linecap="round"/>${[-168, -125, -80, -35, 8].map((a) => `<path d="M0 0q34-26 74 10q-40-8-74-10z" fill="#5B7A1E" transform="translate(8 -120) rotate(${a})"/><path d="M0 0q36-16 74 10q-38-2-74-10z" fill="#466114" transform="translate(8 -120) rotate(${a})"/>`).join('')}${c(4, -112, 7, '#5F2800')}${c(16, -110, 7, '#5F2800')}`, r);
-const buddy = (i, f, g) => `<svg class="buddy" style="--i:${i}" viewBox="-46 -46 92 112">${line('M-13 34V56H-24M13 34V56H24', '#4A1E00', 7)}${c(0, 0, 42, f)}${p('M0-42A42 42 0 0 1 0 42A60 60 0 0 0 0-42Z', g)}${c(0, 0, 27, '#fff')}<g class="wink">${c(-9, -5, 4.6, '#1D1D1F')}${c(9, -5, 4.6, '#1D1D1F')}</g><path class="sm" d="M-9 6Q0 16 9 6" fill="none" stroke="#1D1D1F" stroke-width="3.800" stroke-linecap="round"/><path class="oh" d="M-10 5H10Q8 19 0 19T-10 5Z" fill="#7A1220"/><ellipse cx="-16" cy="-24" rx="10" ry="6" fill="#fff" opacity=".45" transform="rotate(-38 -16 -24)"/></svg>`;
+/* ---------- Quint: a garden. Five flowers in a row, and a butterfly that can't choose ---------- */
+const leaf = (x, y, l, r, f = 'gL') => `<path transform="translate(${x} ${y}) rotate(${r}) scale(${l / 100})" d="M0 0C-26 -26 -26 -72 0 -100C26 -72 26 -26 0 0Z" fill="url(#${f})"/>`;
+// k = its letter, y = how high the head stands, s = its size. The stem bends toward the middle.
+const bloom = (k, i, x, y, s, bend) => layer(`bloom b${i}`, `${line(`M${200 + (x - 200) * .62} 430Q${x + bend} ${(y + 430) / 2} ${x} ${y}`, '#0B6D69', 11)}<g transform="translate(${x} ${y}) scale(${s})"><g class="head">${K[k]()}<circle r="14" fill="url(#gC)"/></g></g>`);
+const petal = ([x, y, f, r], i) => `<i class="petal" style="--x:${x};--y:${y};--r:${r}deg;--c:${f};--t:${7 + i % 3 * 2}s;--d:${-i * 2.3}s"></i>`;
+const wing = '<path d="M4-4C16-46 58-52 60-26C61-8 34 2 4 2Z" fill="#FFD75A"/><path d="M4 2C30 0 48 12 42 28C35 44 10 32 4 8Z" fill="#FFA92E"/><circle cx="43" cy="-28" r="7" fill="#fff" opacity=".75"/>';
+const tuft = (x, y, s) => leaf(x - 6, y, 58 * s, -34, 'gL2') + leaf(x + 6, y, 54 * s, 32, 'gL2') + leaf(x, y, 76 * s, -3);
+const bud = (x, y, s, f) => at(x, y, s, line('M0 0V-52', '#0B6D69', 6) + Array.from({ length: 6 }, (_, i) => `<ellipse cy="-13" rx="8" ry="13" fill="${f}" transform="translate(0 -60) rotate(${i * 60})"/>`).join('') + c(0, -60, 7, '#FFF4DC'));
 const QUINT = {
-  top: top('', flags(0, 74, -430, -6, 40, 13, 0) + flags(0, 18, -270, -6, 50, 8, 3)),
-  far: layer('', c(200, 220, 260, '#FFE9A8', 'opacity=".2"') + p(`M${L} 380Q-700 330-260 352Q40 306 300 330Q640 296 ${R} 340V700H${L}Z`, '#C96F0C') + palm(-128, 348, .62, -5) + palm(-176, 354, .46, 7) + house(516, 342, .84) + palm(620, 336, .95, 6) + palm(446, 336, .72, -7) + house(-600, 352, .5) + house(760, 336, .7)),
-  hill: layer('', p(`M${L} 460Q-500 386-60 372Q200 350 460 372Q800 392 ${R} 430V720H${L}Z`, '#7A3300') + p(`M${L} 460Q-500 386-60 372Q200 350 460 372Q800 392 ${R} 430V441Q800 403 460 383Q200 361-60 383Q-500 397 ${L} 471Z`, '#A34E08')),
-  row: `<div class="row">${[['#2E7BF6', '#1D5BC4'], ['#E8412F', '#B92717'], ['#0FA67A', '#087C5A'], ['#8B4DF2', '#672FC2'], ['#3B4768', '#27304A']].map(([f, g], i) => buddy(i, f, g)).join('')}</div>`
+  top: DEFS + top('', leaf(6, -30, 150, 214, 'gL2') + leaf(-64, -34, 120, 192, 'gL2') + leaf(8, 46, 120, 246) + leaf(-24, -34, 128, 206) + leaf(-128, -30, 84, 176, 'gL2')),
+  far: layer('', c(200, 210, 250, '#E9FFF6', 'opacity=".13"') + c(200, 210, 184, '#F3FFFA', 'opacity=".15"') + p(`M${L} 380Q-700 316-300 352Q-60 286 160 330Q420 262 640 322Q880 290 ${R} 336V700H${L}Z`, '#1B8E95')
+    + bud(-150, 356, .8, '#FF8B70') + bud(-184, 360, .6, '#FFD02E') + bud(566, 336, 1, '#FFA3C7') + bud(608, 344, .76, '#B9A4FF') + bud(700, 346, 1.05, '#FFD02E') + bud(536, 344, .66, '#fff') + bud(-560, 366, .5, '#FFA3C7')),
+  petals: [[-90, 60, '#FFA3C7', 20], [130, 20, '#FFE678', -30], [452, 74, '#B9A4FF', 40], [330, 34, '#fff', 10], [590, 130, '#FF8B70', -20]].map(petal).join(''),
+  back: layer('', leaf(80, 420, 250, -26, 'gL2') + leaf(320, 420, 250, 26, 'gL2') + leaf(176, 430, 170, -7, 'gL2') + leaf(226, 430, 170, 8, 'gL2') + leaf(-10, 430, 190, -46, 'gL2') + leaf(410, 430, 190, 46, 'gL2')),
+  row: [['N', 3, 318, 196, 1.42, 16], ['U', 1, 84, 192, 1.46, -16], ['Q', 0, -26, 272, 1.36, -20], ['T', 4, 428, 276, 1.36, 20], ['I', 2, 200, 140, 1.52, 0]].map((b) => bloom(...b)).join(''),
+  hill: layer('', leaf(120, 420, 150, -40) + leaf(280, 420, 150, 40) + leaf(160, 430, 170, -14) + leaf(244, 430, 170, 16) + p(`M${L} 470Q-500 400-60 384Q200 360 460 384Q800 400 ${R} 434V720H${L}Z`, '#075A5C') + p(`M${L} 470Q-500 400-60 384Q200 360 460 384Q800 400 ${R} 434V445Q800 411 460 395Q200 371-60 395Q-500 411 ${L} 481Z`, '#12958A')
+    + tuft(-104, 408, .8) + tuft(512, 410, 1) + tuft(706, 420, 1.2) + tuft(-330, 420, .6)),
+  butterfly: `<div class="butterfly"><svg viewBox="0 -56 64 100">${wing}</svg><svg viewBox="0 -56 64 100">${wing}</svg><svg viewBox="-32 -56 64 100">${line('M0-10V20', '#0B3B44', 7)}${line('M-1-12Q-6-28-14-30M1-12Q6-28 14-30', '#0B3B44', 2.6)}</svg></div>`
 };
 
 /* ---------- Ruse: midnight. A house on the hill with the lights on, a big moon, and guests who all look guilty ---------- */

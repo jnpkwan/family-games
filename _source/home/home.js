@@ -67,13 +67,16 @@ function doodle() {
   sketch(sheet, d.d, INKS[d.c], calm ? 1 : 2600, () => { drawing = false; if (calm) $('.pen', sheet).setAttribute('transform', 'translate(96 70) rotate(24)'); guess.textContent = '!'; easel.classList.add('got'); });
 }
 
-/* ---------- The fiesta: numbers tumble in the drum, and when one comes out the whole row jumps ---------- */
-const HUES = ['#2E7BF6', '#E8412F', '#0FA67A', '#8B4DF2', '#27304A'], NUMS = Array.from({ length: 75 }, (_, i) => i + 1).filter(n => n % 3), tub = $('.tub'), out = $('b', tub), drum = makeDrum($('canvas', tub), HUES, calm); let coming = false;
-drum.set(NUMS);
+/* ---------- The garden: the butterfly picks another flower, and all five open up for it, one after the other ---------- */
+const butterfly = $('.butterfly'), REST = [[-26, 272], [84, 192], [200, 140], [318, 196], [428, 276]]; let perch = 2, flying = false;
+const sit = i => `translate(calc(var(--k)*${REST[i][0] - 200}),calc(var(--k)*${REST[i][1] - 26})) rotate(${i < 2 ? -14 : 12}deg)`;
+butterfly.style.transform = sit(perch);
 async function pop() {
-  if (coming) return; coming = true; const n = NUMS[Math.floor(Math.random() * NUMS.length)]; out.innerHTML = `<i>${n}</i>`; out.style.setProperty('--c', HUES[Math.floor((n - 1) / 15)]); drum.pop(); drum.set(NUMS.filter(x => x !== n)); quint.classList.add('five'); setTimeout(() => quint.classList.remove('five'), 1700);
-  await out.animate([{ transform: 'translateY(-82%) scale(.2) rotate(-200deg)', opacity: 1 }, { transform: 'translateY(-96%) scale(.45) rotate(-90deg)', opacity: 1, offset: .16 }, { transform: 'scale(1.08)', opacity: 1, offset: .36 }, { transform: 'none', opacity: 1, offset: .44 }, { transform: 'none', opacity: 1, offset: .86 }, { transform: 'scale(.3)', opacity: 0 }], { duration: 2600, easing: 'ease-out' }).finished;
-  drum.set(NUMS); coming = false;
+  if (flying) return; flying = true; const from = perch; while (perch === from) perch = Math.floor(Math.random() * 5);
+  const mid = (REST[from][0] + REST[perch][0]) / 2 - 200, high = Math.max(84, Math.min(REST[from][1], REST[perch][1]) - 110); quint.classList.add('five');
+  butterfly.classList.add('fly'); butterfly.style.transform = sit(perch);
+  await butterfly.animate([{ transform: sit(from), easing: 'ease-out' }, { transform: `translate(calc(var(--k)*${mid}),calc(var(--k)*${high})) rotate(${REST[perch][0] > REST[from][0] ? 26 : -26}deg)`, easing: 'ease-in' }, { transform: sit(perch) }], { duration: 1500 }).finished;
+  butterfly.classList.remove('fly'); await wait(500); quint.classList.remove('five'); flying = false;
 }
 
 /* ---------- The hidden clock: it runs, goes blank, and now and then somebody stops it dead on ---------- */
@@ -131,7 +134,7 @@ const slips = all('.guests .slip'), windows = all('.win'); let slid = -1;
 function slip() { windows.forEach(w => w.classList.toggle('dark', Math.random() < .25)); let i; do i = Math.floor(Math.random() * slips.length); while (i === slid); slid = i; slips[i].classList.add('off'); setTimeout(() => slips[i].classList.remove('off'), 1500); }
 
 /* ---------- which card has the room's attention ---------- */
-const TRICK = [startle, flick, answer, doodle, pop, slip, stopClock, find], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#FCE8F0', '#FDF0DC', '#EFEAF6', '#E4F5EE', '#E9EDF1'];
+const TRICK = [startle, flick, answer, doodle, pop, slip, stopClock, find], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#FCE8F0', '#E2F4F4', '#EFEAF6', '#E4F5EE', '#E9EDF1'];
 let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0);
 function focus(i) {
   if (i === active) return; active = i;

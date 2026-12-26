@@ -22,7 +22,7 @@ main:has(>:nth-child(8)){grid-template-rows:repeat(4,minmax(100px,1fr)) minmax(1
 .chorus{background:linear-gradient(#B92B16,#D03E1D 50%,#F0702F);--glow:rgba(208,62,29,.5)}
 .deadon{background:linear-gradient(#06513F,#0C8460 55%,#4CCB95);--glow:rgba(12,120,88,.5)}
 .easel{background:linear-gradient(#A30F52,#D42672 55%,#F57FA8);--glow:rgba(200,30,105,.5)}
-.quint{background:linear-gradient(#9A4A00,#CC7300 55%,#F5AE2E);--glow:rgba(190,105,0,.5)}
+.quint{background:linear-gradient(#0A5F78,#1497A6 52%,#8FDCD2);--glow:rgba(12,110,130,.5)}
 .ruse{background:linear-gradient(#120E2B,#3A2257 55%,#B8694F);--glow:rgba(70,35,80,.5)}
 .shade{background:linear-gradient(#0E141B,#1B2632 60%,#34475A);--glow:rgba(20,30,42,.5)}
 .words{position:relative;z-index:3;padding:clamp(24px,8cqw,48px) clamp(24px,8cqw,48px) 0}
@@ -89,10 +89,11 @@ h2{font-size:clamp(32px,10.4cqw,68px);font-weight:700;letter-spacing:-.042em;lin
 .crayon .oh,.got .crayon .sh{opacity:0}.got .crayon .oh{opacity:1}.got .crayon{animation:yes .5s calc(var(--i,0)*90ms) var(--settle) 3}.got .n1{--i:1}.got .n2{--i:2}@keyframes yes{40%{transform:translateY(-9%)}}
 .says.c0{--x:-236;--y:196;color:#A30F52;font-size:calc(var(--k)*52)}
 
-/* The fiesta */
-.tub{--w:calc(var(--k)*384);left:calc(50cqw - var(--w)/2);bottom:calc(var(--k)*30);width:var(--w);height:var(--w);border-radius:50%;background:rgba(110,40,0,.42)}.tub canvas{display:block;width:100%;height:100%}.tub b{position:absolute;inset:16% 24% 36%;display:grid;place-items:center;border-radius:50%;opacity:0;background:radial-gradient(circle at 32% 24%,#fff,transparent 34%),var(--c);box-shadow:0 calc(var(--k)*12) calc(var(--k)*36) rgba(60,25,0,.5)}.tub i{display:grid;place-items:center;width:62%;height:62%;border-radius:50%;background:#fff;color:#1D1D1F;font:700 calc(var(--w)*.2)/1 inherit;font-family:inherit;font-style:normal;letter-spacing:-.05em}
-.row{left:calc(50cqw - var(--k)*236);bottom:calc(var(--k)*4);width:calc(var(--k)*472);display:flex}.buddy{flex:1;min-width:0;display:block;overflow:visible;margin:0 calc(var(--k)*-1);animation:bounce 1.6s calc(var(--i)*-.37s) ease-in-out infinite alternate;transform-origin:50% 100%}.buddy:nth-child(3){translate:0 -5%}.buddy:nth-child(1),.buddy:nth-child(5){translate:0 5%}@keyframes bounce{from{transform:rotate(-3deg)}to{transform:rotate(3deg) translateY(-3%)}}
-.buddy .oh,.five .buddy .sm{opacity:0}.five .buddy .oh{opacity:1}.five .buddy{animation:hooray .56s calc(var(--i)*90ms) var(--settle) 2}@keyframes hooray{40%{transform:translateY(-34%) scale(1.03)}}
+/* The garden */
+.row{inset:0}.row .lay{position:absolute}.bloom{animation:breeze 2.6s calc(var(--i,0)*-.5s) ease-in-out infinite alternate;transform-origin:50% 100%}.b1{--i:1}.b2{--i:2}.b3{--i:3}.b4{--i:4}@keyframes breeze{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg)}}
+.head{transition:transform .9s calc(var(--i,0)*90ms) var(--pop)}.five .head{transform:rotate(38deg) scale(1.13)}
+.petal{left:calc(50cqw + var(--k)*(var(--x) - 200));bottom:calc(var(--k)*(420 - var(--y)));width:calc(var(--k)*26);height:calc(var(--k)*15);border-radius:100% 0;background:var(--c);opacity:.9;animation:drift var(--t) var(--d) ease-in-out infinite alternate}@keyframes drift{from{transform:translate(-60%,-60%) rotate(var(--r))}to{transform:translate(90%,150%) rotate(calc(var(--r) + 150deg))}}
+.butterfly{left:50cqw;top:calc(100cqh - var(--k)*420);width:0;height:0;filter:drop-shadow(0 calc(var(--k)*7) calc(var(--k)*5) rgba(0,40,50,.35))}.butterfly svg{position:absolute;left:0;top:calc(var(--k)*-62);width:calc(var(--k)*70);height:calc(var(--k)*110);overflow:visible;transform-origin:0 50%;animation:flapr 1.5s ease-in-out infinite alternate}.butterfly svg:nth-child(2){animation-name:flapl}.butterfly svg:nth-child(3){left:calc(var(--k)*-35);animation:none}.butterfly.fly svg{animation-duration:.13s}@keyframes flapr{from{transform:none}to{transform:scaleX(.42)}}@keyframes flapl{from{transform:scaleX(-1)}to{transform:scaleX(-.42)}}
 
 /* The masked party */
 .guests{inset:0}.guests .lay{position:absolute}.slip{transition:transform .5s var(--pop)}.slip.off{transform:translate(4px,46px) rotate(16deg)}
