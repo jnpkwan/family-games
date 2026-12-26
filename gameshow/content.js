@@ -79,5 +79,24 @@ window.SHOW = {
       blind: ['Eyes closed', 'The artist can’t see what they’re drawing.'],
       rush: ['Quick draw', 'Half the time to draw it.']
     }
+  },
+  // Quint is bingo with a card on every phone. Three rounds: five in a row, a shape, and the whole card.
+  bingo: {
+    line: 'Bingo, with a card on every phone. Mark your numbers and call it first.',
+    solo: 'Bingo against the drum. How few numbers do you need?',
+    seconds: 5.5,       // from one number to the next. The host can pick Slow or Fast in the bar
+    pairSeconds: 7.5,   // the same, for the full house, where they come two at a time
+    openSeconds: 14,    // to mark the numbers that drop at the start
+    checkSeconds: 3,    // while a card is checked, somebody else with the same number can call it too, and share
+    wonSeconds: 8,      // how long the winning card stays up
+    lastSeconds: 15,    // after the last number
+    prizes: [400, 300, 200],
+    first: 200,         // extra for the first one to call it
+    close: [100, 60, 30], // for everybody else: one square to go, two, three
+    twists: {
+      wild: ['One for free', 'Mark any one square you like. Choose well.'],
+      rush: ['Fast drum', 'The numbers come almost twice as quick.'],
+      double: ['Double prizes', 'Every prize is worth twice as much.']
+    }
   }
 };

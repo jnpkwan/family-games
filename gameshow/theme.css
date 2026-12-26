@@ -20,6 +20,7 @@ body,[data-theme=home]{--bg:#090B18;--g1:#2F55D9;--g2:#6B3FCB;--g3:#0E7490}
 [data-theme=tempo]{--card:linear-gradient(#06513F,#0C8460 55%,#4CCB95);--bg:#06382C;--g1:#0C8460;--g2:#0A6B7A;--g3:#4CCB95}
 [data-theme=shade]{--card:linear-gradient(#0E141B,#1B2632 60%,#34475A);--bg:#12181F;--g1:#34475A;--g2:#7A2B1E;--g3:#1B2632}
 [data-theme=doodle]{--card:linear-gradient(#A30F52,#D42672 55%,#F57FA8);--bg:#4A0726;--g1:#D42672;--g2:#8A2BB0;--g3:#F2667F}
+[data-theme=bingo]{--card:linear-gradient(#9A4A00,#CC7300 55%,#F5AE2E);--bg:#5A2A00;--g1:#CC7300;--g2:#A8441A;--g3:#E8A020}
 [data-theme=feud]{--card:linear-gradient(#B92B16,#D03E1D 50%,#F0702F);--bg:#4E100C;--g1:#F0521C;--g2:#D92C54;--g3:#F08A12}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}

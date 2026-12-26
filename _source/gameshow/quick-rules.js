@@ -1,8 +1,9 @@
-// The games everybody plays at the same time in the shared room: Tempo, Shade and Easel (doodle in the code). Their rounds, and the scoring and tiles of Tempo and Shade.
-// Easel's own rules are in doodle-rules.js.
+// The games everybody plays at the same time in the shared room: Tempo, Shade, Easel (doodle in the code) and Quint (bingo). Their rounds, and the scoring and tiles of Tempo and Shade.
+// Easel's own rules are in doodle-rules.js, Quint's in bingo-rules.js.
 // Playing alone is a page of its own (spark/ and shade/), with the same rounds and no room.
 import { PENCIL } from './art.js';
-export const QUICK = ['tempo', 'shade', 'doodle'], KEY = { wheel: 'w', feud: 'f', tempo: 't', shade: 'h', doodle: 'd' }; // KEY = what a game's round keys start with
+import { drawBingo, FIVE } from './bingo-rules.js';
+export const QUICK = ['tempo', 'shade', 'doodle', 'bingo'], KEY = { wheel: 'w', feud: 'f', tempo: 't', shade: 'h', doodle: 'd', bingo: 'n' }; // KEY = what a game's round keys start with
 export const PLAYED = Object.keys(KEY); // every game with rounds, by its id
 // The game a step belongs to, from its key: t-3 is a round of Tempo, i-tempo and b-tempo are the screens before and after it.
 export const gameAt = (key) => PLAYED.find((g) => String(key).startsWith(`${KEY[g]}-`) || /^[a-z]-/.test(key) && String(key).slice(2) === g) || '';
@@ -12,6 +13,7 @@ const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { 
 
 /* ---------- the rounds ---------- */
 export function drawQuick(game, G) {
+  if (game === 'bingo') return drawBingo(G);
   const n = G[game].rounds;
   if (game === 'shade') return { rounds: Array.from({ length: n }, () => ({ seed: Math.floor(Math.random() * 1e9) })) };
   // Whole seconds, all different. One of them, never the first, is played another way: that's Tempo's twist.
@@ -47,4 +49,4 @@ export const raced = (text) => { const [n, w, end] = String(text || '').split(',
 export const ALARM = '<svg class="alarm" viewBox="-50 -110 100 110" aria-hidden="true"><path d="M-11-26V-3h7M11-26V-3h7" fill="none" stroke="#1D3B33" stroke-width="6" stroke-linecap="round"/><path d="M-27-79a15 15 0 0 1 24-13zM27-79a15 15 0 0 0-24-13z" fill="#FFD15C"/><path d="M0-90v-9" stroke="#1D3B33" stroke-width="5"/><circle cy="-101" r="5" fill="#1D3B33"/><circle cy="-53" r="35" fill="#F0533A"/><circle cy="-53" r="27" fill="#FFF6E3"/><path d="M0-76v5M0-35v5M-23-53h5M18-53h5" stroke="#D9C9A8" stroke-width="3" stroke-linecap="round"/><g fill="#1D1D1F"><circle cx="-10" cy="-56" r="4.6"/><circle cx="10" cy="-56" r="4.6"/></g><path d="M-6-46q6 7 12 0" fill="none" stroke="#1D1D1F" stroke-width="3.4" stroke-linecap="round"/></svg>';
 const tile = (x, y, c, odd) => `<g transform="translate(${x} ${y})"><rect x="-46" y="-46" width="92" height="92" rx="22" fill="${c}"/><g fill="#fff"><circle cx="-15" cy="-4" r="11"/><circle cx="15" cy="-4" r="11"/></g><g fill="#12181F"><circle cx="${odd ? -15 : -15 + (x < 0 ? 4 : -4)}" cy="${odd ? -4 : -4 + (y < 0 ? 4 : -4)}" r="5.6"/><circle cx="${odd ? 15 : 15 + (x < 0 ? 4 : -4)}" cy="${odd ? -4 : -4 + (y < 0 ? 4 : -4)}" r="5.6"/></g>${odd ? '<ellipse cy="20" rx="6" ry="8" fill="#12181F"/>' : '<path d="M-8 17q8 7 16 0" fill="none" stroke="#12181F" stroke-width="4" stroke-linecap="round"/>'}</g>`;
 export const TILES = `<svg class="tiles4" viewBox="-104 -104 208 208" aria-hidden="true">${tile(-52, -52, '#DB3D24')}${tile(52, -52, '#DB3D24')}${tile(-52, 52, '#DB3D24')}${tile(52, 52, '#F47B66', true)}</svg>`;
-export const ART = { tempo: ALARM, shade: TILES, doodle: PENCIL };
+export const ART = { tempo: ALARM, shade: TILES, doodle: PENCIL, bingo: FIVE };

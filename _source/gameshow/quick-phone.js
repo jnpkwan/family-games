@@ -70,5 +70,5 @@ export function makePlay(P) {
       }
     };
   }
-  return { up, view: (type, base) => (type === 'tempo' ? tempo : shade)(base) };
+  return { up, tone, view: (type, base) => (type === 'tempo' ? tempo : shade)(base) };
 }

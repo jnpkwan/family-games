@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game shows · Big Screen</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=6a1fa12d7a">
-<link rel="stylesheet" href="quick.css?v=6a1fa12d7a">
-<link rel="stylesheet" href="doodle.css?v=6a1fa12d7a">
+<link rel="stylesheet" href="theme.css?v=21e210f034">
+<link rel="stylesheet" href="quick.css?v=21e210f034">
+<link rel="stylesheet" href="doodle.css?v=21e210f034">
+<link rel="stylesheet" href="bingo.css?v=21e210f034">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    The dock at the bottom is for the host. It fades away when the mouse rests, and comes back when it moves. */
@@ -176,6 +177,7 @@ h1{font-size:calc(var(--u)*6.2)}
     <button id="scores" type="button" hidden>Scores</button>
     <label id="set" title="Which set of puzzles and questions to play">Party <select id="party"></select></label>
     <a id="edit" target="_blank">Edit questions</a>
+    <label id="pace" hidden title="How fast the numbers come">Speed <select id="speed"><option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select></label>
     <span id="mode"></span>
     <button id="snd" type="button" title="Sound on or off (m)">🔊</button>
     <input id="vol" type="range" min="0" max="100" step="5" aria-label="Volume">
@@ -187,13 +189,14 @@ h1{font-size:calc(var(--u)*6.2)}
   <button id="counts" type="button" hidden title="The last answer should have counted">That counts</button>
   <button id="flip" type="button" hidden>Board</button>
   <button id="skip" type="button" hidden title="Go to the next player">Skip player</button>
+  <button id="hold" type="button" hidden title="Hold the drum (p)">Pause</button>
   <button id="more" type="button" hidden>+30 s</button>
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" class="wait"><div><h1>Game Night</h1><p id="gateMsg">Check the internet, then try again.</p><button id="retry" type="button">Try again</button></div></div>
-<script src="content.js?v=6a1fa12d7a"></script>
-<script src="decks.js?v=6a1fa12d7a"></script>
-<script src="config.js?v=6a1fa12d7a"></script>
-<script src="js/host.js?v=6a1fa12d7a"></script>
+<script src="content.js?v=21e210f034"></script>
+<script src="decks.js?v=21e210f034"></script>
+<script src="config.js?v=21e210f034"></script>
+<script src="js/host.js?v=21e210f034"></script>
 </body>
 </html>

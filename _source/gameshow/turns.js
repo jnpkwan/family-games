@@ -4,11 +4,11 @@ import { PLAYED } from './quick-rules.js';
 // p is the player page's own word (window.PLAYER in phone.js): up() = this player has to act, typing() = they're writing an answer.
 export function front(st, type, p, crowd) {
   if (p.typing()) return 'phone';
-  if (['intro', 'teams', 'board', 'final'].includes(type) || ['twist', 'done'].includes(st.phase)) return 'board';
+  if (['intro', 'teams', 'board', 'final'].includes(type) || ['twist', 'done', 'won'].includes(st.phase)) return 'board';
   if (type === 'lobby') return crowd ? 'board' : 'phone';
   return PLAYED.includes(type) && !p.up() ? 'board' : 'phone';
 }
 // Switching by hand lasts until the game moves on: another screen, the end of the round, or somebody else's turn to be in front.
 export const spell = (st, want) => `${want}|${st.key}|${st.phase === 'done'}`;
 // What the button that switches by hand says. In Carat anyone can solve at any moment, so there it says so.
-export const other = (type, now, p) => (now === 'phone' ? (type === 'lobby' ? 'Invite' : 'Board') : p.solve && p.solve(true) ? 'Solve' : 'Phone');
+export const other = (type, now, p) => (now === 'phone' ? (type === 'lobby' ? 'Invite' : 'Board') : p.solve && p.solve(true) ? 'Solve' : type === 'bingo' ? 'My card' : 'Phone');

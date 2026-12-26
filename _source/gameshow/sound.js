@@ -64,13 +64,21 @@ const kinds = {
   baton: () => { jingle(0); jingle(.11); },
   bells: () => { for (let i = 0; i < 14; i++) jingle(i * .13, i % 2 ? .09 : .16); [784, 988, 1175, 1568].forEach((f, i) => note(f, i * .12, .5, .16, 'triangle')); },
   caught: () => { note(150, 0, .5, .7, 'sine', 42); puff(0, .5, .3, 'bandpass', 1800); [392, 494, 587, 784].forEach((f, i) => brass(f, .05 + i * .1, i > 2 ? .7 : .16, .12)); },
+  roll1: () => { puff(0, .55, .22, 'bandpass', 900, 2400, 2, .1); for (let i = 0; i < 6; i++) note(700 + Math.random() * 900, i * .07, .05, .07, 'triangle'); },
+  drop: () => { note(300, 0, .3, .5, 'sine', 90); [784, 1175].forEach((f, i) => note(f, .03 + i * .07, .5, .16, 'triangle')); },
+  fanfare5: () => { [523, 587, 659, 784, 1047].forEach((f, i) => { brass(f, i * .13, i > 3 ? 1.2 : .14); }); [784, 1319].forEach((f) => brass(f, .52, 1.2, .1)); puff(.52, 1.4, .28, 'highpass', 5000); for (let i = 0; i < 9; i++) jingle(.6 + i * .12, .1); },
   away: () => note(420, 0, .75, .22, 'triangle', 1500),
   climb: () => { note(330, 0, .8, .16, 'triangle', 990); puff(0, .7, .16, 'bandpass', 500, 3000, 1.5, .3); },
   fanfare: () => { [[392, 0, .16], [392, .18, .16], [392, .36, .16], [523, .54, .5], [440, 1.06, .2], [494, 1.28, .2], [523, 1.5, .25], [659, 1.76, 1.6]].forEach(([f, t, l]) => { brass(f, t, l); brass(f * .75, t, l, .07); }); [784, 1047, 1319].forEach((f) => brass(f, 1.76, 1.7, .1)); note(98, 1.76, 1, .5, 'sine', 48); puff(1.76, 1.8, .28, 'highpass', 5000); for (let i = 0; i < 12; i++) jingle(1.8 + i * .13, .1); }
 };
 let rolling = null;
+// The caller's voice, for Quint: the device's own, as loud as the rest. iPhones only let it talk once it has spoken during a tap.
+const talker = window.speechSynthesis; let woken = false;
+const wakeVoice = () => { if (woken || !talker || !document.getElementById('stage')) return; woken = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; talker.speak(u); } catch { /* no voice */ } };
+document.addEventListener('click', wakeVoice, true);
 export const sfx = {
   play(name) { try { if (!ok() || !kinds[name]) return; const t = ctx.currentTime; if (t - (last[name] || -1) < .045) return; last[name] = t; kinds[name](); } catch { /* never stop the game */ } },
+  say(text) { try { if (!talker || muted || !vol || document.hidden) return; if (talker.speaking || talker.pending) talker.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .92; u.pitch = 1.05; u.volume = Math.min(1, vol * 1.3); talker.speak(u); } catch { /* never stop the game */ } },
   // A drumroll that gets louder for this many milliseconds.
   roll(ms) {
     try {

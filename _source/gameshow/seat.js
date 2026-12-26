@@ -17,7 +17,7 @@ export const seat = { on: /^phones?$/.test(asked || ''), crowd: asked === 'phone
 export function chooseSeat({ game, home, joinURL, own, together }, begin) {
   if (own && !['phones', 'big'].includes(asked)) return lend(begin);
   if ($('lent')) $('lent').remove(); if (asked && !(together && asked === 'phone')) return begin();
-  const box = document.createElement('div'); box.id = 'how';
+  const box = document.createElement('div'); box.id = 'how'; box.dataset.game = game;
   box.innerHTML = `${opening(game)}<a class="up" href="${home}">‹ Games</a><section class="pick"><h2>How do you want to play?</h2>
     ${together ? '' : '<button type="button" class="way" data-how="phone"><b>Just this device</b><span>Play alone. Friends can still join later.</span></button>'}
     <button type="button" class="way" data-how="phones"><b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span></button>

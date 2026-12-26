@@ -3,7 +3,7 @@ const $ = (s, el = document) => el.querySelector(s), all = (s, el = document) =>
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const SPRING = 'cubic-bezier(.3,1.5,.5,1)', OUT = 'cubic-bezier(.22,1,.36,1)';
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const cards = all('.card'), [trail, carat, chorus, easel] = cards;
+const cards = all('.card'), [trail, carat, chorus, easel, quint] = cards;
 
 // A rehearsal stays a rehearsal.
 if (new URLSearchParams(location.search).has('demo')) document.querySelectorAll('a[href*="game="]').forEach(c => { c.href += '&demo'; });
@@ -65,6 +65,15 @@ const INKS = ['#1D1D1F', '#E5342B', '#F58A1F', '#F7C61E', '#2FA84F', '#2478D8', 
 let pic = Math.floor(Math.random() * DOODLES.length), drawing = false;
 function doodle() { if (drawing) return; drawing = true; const d = DOODLES[pic++ % DOODLES.length]; sketch(sheet, d.d, INKS[d.c], calm ? 1 : 2600, () => { drawing = false; }); }
 
+/* ---------- The glass drum: numbers tumble on air, and now and then one comes out ---------- */
+const HUES = ['#2E7BF6', '#E8412F', '#0FA67A', '#8B4DF2', '#27304A'], NUMS = Array.from({ length: 75 }, (_, i) => i + 1).filter(n => n % 3), tub = $('.tub'), out = $('b', tub), drum = makeDrum($('canvas', tub), HUES, calm); let coming = false;
+drum.set(NUMS);
+async function pop() {
+  if (coming) return; coming = true; const n = NUMS[Math.floor(Math.random() * NUMS.length)]; out.innerHTML = `<i>${n}</i>`; out.style.setProperty('--c', HUES[Math.floor((n - 1) / 15)]); drum.pop(); drum.set(NUMS.filter(x => x !== n));
+  await out.animate([{ transform: 'translateY(-82%) scale(.2) rotate(-200deg)', opacity: 1 }, { transform: 'translateY(-96%) scale(.45) rotate(-90deg)', opacity: 1, offset: .16 }, { transform: 'scale(1.08)', opacity: 1, offset: .36 }, { transform: 'none', opacity: 1, offset: .44 }, { transform: 'none', opacity: 1, offset: .86 }, { transform: 'scale(.3)', opacity: 0 }], { duration: 2600, easing: 'ease-out' }).finished;
+  drum.set(NUMS); coming = false;
+}
+
 /* ---------- The hidden clock: it runs, goes blank, and now and then somebody stops it dead on ---------- */
 const watch = $('.watch'), hand = $('.hand'), digits = $('b', watch);
 let clock = 0, held = 0, shown = '';
@@ -111,7 +120,7 @@ function lookAt() {
 }
 
 /* ---------- which card has the room's attention ---------- */
-const TRICK = [startle, flick, answer, doodle, stopClock, find], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#FCE8F0', '#E4F5EE', '#E9EDF1'];
+const TRICK = [startle, flick, answer, doodle, pop, stopClock, find], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#FCE8F0', '#FDF0DC', '#E4F5EE', '#E9EDF1'];
 let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0);
 function focus(i) {
   if (i === active) return; active = i;
@@ -145,7 +154,7 @@ else {
   requestAnimationFrame(frame);
   // Nobody touching anything? The cards take turns showing off.
   let n = 0; setTimeout(flick, 900);
-  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
+  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
 }
 
 /* ---------- picking one ---------- */

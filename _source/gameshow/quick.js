@@ -2,7 +2,23 @@
 // host.js owns the room and the run of show. It passes in what this needs as H.
 import { QUICK, isQuick, offBy, tempoPoints, raced, halfOf } from './quick-rules.js';
 
+// Rows that glide to their new place when the order changes.
+export const makeRows = (H) => function rows(box, L) {
+  const old = new Map([...box.children].map((e) => [e.dataset.pid, e.getBoundingClientRect()])); const cols = L.length > 16 && innerHeight <= 500 ? 3 : L.length > 8 ? 2 : 1; box.classList.toggle('lots', cols > 1); box.style.setProperty('--cols', cols); box.style.setProperty('--rows', Math.ceil(L.length / cols)); box.style.setProperty('--n', L.length);
+  L.forEach((r, i) => {
+    let e = [...box.children].find((x) => x.dataset.pid === r.pid);
+    if (!e) { e = document.createElement('div'); e.className = 'qrow'; e.dataset.pid = r.pid; e.innerHTML = '<span class="pl"></span><span class="bn"></span><em></em><b></b><u><i></i></u>'; }
+    if (box.children[i] !== e) box.insertBefore(e, box.children[i] || null);
+    const set = (k, h) => { if (e.children[k]._h !== h) { e.children[k]._h = h; e.children[k].innerHTML = h; } }; set(0, r.place || ''); set(1, H.who(r.pid)); set(2, r.sub || ''); set(3, r.val);
+    e.children[4].firstChild.style.width = `${Math.max(0, Math.min(100, r.w || 0))}%`; e.classList.toggle('top', !!r.top); e.classList.toggle('none', !!r.none);
+  });
+  [...box.children].slice(L.length).forEach((e) => e.remove());
+  if (H.calm) return;
+  [...box.children].forEach((e, i) => { const a = old.get(e.dataset.pid), b = e.getBoundingClientRect(); if (!a) e.animate([{ transform: 'translateY(40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: i * 60, easing: H.SETTLE, fill: 'backwards' }); else if (Math.abs(a.top - b.top) > 2 || Math.abs(a.left - b.left) > 2) e.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: 'none' }], { duration: 500, easing: H.SETTLE }); });
+};
+
 export function makeQuick(H) {
+  const rows = makeRows(H);
   const { G, esc, fmt } = H, T = G.tempo, S = G.shade, $ = (id) => document.getElementById(id);
   const mine = (pid) => { const v = (H.ans()[H.st().key] || {})[pid]; return v && v.tk === H.st().tk ? v : null; };
   const lead = (type) => G[type].leadSeconds * 1000;
@@ -47,20 +63,6 @@ export function makeQuick(H) {
     const n = t < 0 ? Math.ceil(-t) : -1; if (n !== sec) { if (n > 0 && n <= 3) H.sfx('beep'); if (n < 0 && sec !== null && t < 1) H.sfx('go'); sec = n; }
     const show = t < 0 ? (n <= 3 ? String(n) : '') : tempo ? (t < 2 && st.tw !== 'blind' ? (st.tw === 'down' ? st.r.s - t : t).toFixed(2) : '?') : '';
     if (e.textContent !== show) e.textContent = show; e.classList.toggle('dark', show === '?'); if (!tempo) e.hidden = t >= 0;
-  }
-  // Rows that glide to their new place when the order changes.
-  function rows(box, L) {
-    const old = new Map([...box.children].map((e) => [e.dataset.pid, e.getBoundingClientRect()])); const cols = L.length > 16 && innerHeight <= 500 ? 3 : L.length > 8 ? 2 : 1; box.classList.toggle('lots', cols > 1); box.style.setProperty('--cols', cols); box.style.setProperty('--rows', Math.ceil(L.length / cols)); box.style.setProperty('--n', L.length);
-    L.forEach((r, i) => {
-      let e = [...box.children].find((x) => x.dataset.pid === r.pid);
-      if (!e) { e = document.createElement('div'); e.className = 'qrow'; e.dataset.pid = r.pid; e.innerHTML = '<span class="pl"></span><span class="bn"></span><em></em><b></b><u><i></i></u>'; }
-      if (box.children[i] !== e) box.insertBefore(e, box.children[i] || null);
-      const set = (k, h) => { if (e.children[k]._h !== h) { e.children[k]._h = h; e.children[k].innerHTML = h; } }; set(0, r.place || ''); set(1, H.who(r.pid)); set(2, r.sub || ''); set(3, r.val);
-      e.children[4].firstChild.style.width = `${Math.max(0, Math.min(100, r.w || 0))}%`; e.classList.toggle('top', !!r.top); e.classList.toggle('none', !!r.none);
-    });
-    [...box.children].slice(L.length).forEach((e) => e.remove());
-    if (H.calm) return;
-    [...box.children].forEach((e, i) => { const a = old.get(e.dataset.pid), b = e.getBoundingClientRect(); if (!a) e.animate([{ transform: 'translateY(40%)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: i * 60, easing: H.SETTLE, fill: 'backwards' }); else if (Math.abs(a.top - b.top) > 2 || Math.abs(a.left - b.left) > 2) e.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: 'none' }], { duration: 500, easing: H.SETTLE }); });
   }
   function live(s) {
     const st = H.st(), box = $('qmid'); if (!box) return; const tempo = s.type === 'tempo';
