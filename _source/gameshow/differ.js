@@ -1,18 +1,19 @@
 // Echo, which the code calls differ on the big screen: both pictures, how far everybody is, and the referee. The tapping happens on the phones (differ-phone.js).
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games everybody plays at once.
-import { EIGHT, better, pairOf, seen } from './differ-rules.js';
+import { EIGHT, better, pairOf, seen, there } from './differ-rules.js';
 import { makeRows } from './quick.js';
 import { QUICK, isQuick } from './quick-rules.js';
-import { flicker, frame } from './differ-look.js';
+import { flicker, frame, play } from './differ-look.js';
 
 export function makeDiffer(H) {
   const rows = makeRows(H), { G, fmt } = H, D = G.differ, $ = (id) => document.getElementById(id), LEAD = D.leadSeconds * 1000;
   const mine = (pid) => { const v = (H.ans()[H.st().key] || {})[pid]; return v && v.tk === H.st().tk && v.text ? v : null; }, of = (pid) => { const v = mine(pid); return Object.assign({ pid }, seen(v && v.text)); };
+
   const each = (st) => D.each * (st.tw === 'double' ? 2 : 1);
 
   /* ---------- the referee ---------- */
   function start(s, base) {
-    if (s.r.tw) base.tw = s.r.tw; allIn = 0;
+    if (D.twists[s.r.tw]) base.tw = s.r.tw; allIn = 0;
     H.put(H.announce(Object.assign(base, { phase: 'look', r: s.r, tk: H.tk(), limit: LEAD + (s.r.tw === 'rush' ? D.rushSeconds : D.seconds) * 1000 })), true);
   }
   function finish() {
@@ -39,8 +40,9 @@ export function makeDiffer(H) {
   function build(el, s) {
     const st = H.st(); was = {}; P = pairOf(st.r || s.r);
     el.innerHTML = `<div class="df"><div class="dfh"><p class="eyebrow">${H.eyebrow()}</p><h1 id="dfh"></h1></div><div class="dfp" id="dfp">${frame(P, st.tw)}<div class="dfn" id="dfn"></div></div><div class="dfw" id="dfw"></div></div>`;
-    count();
+    count(); move();
   }
+  function move() { const e = $('dfp'), st = H.st(); if (!e || !D.twists[st.tw]) return; if (st.phase === 'look') play(e, P, D, st.tw, (H.now() - st.t0 - LEAD) / 1000); H.later(50, move); }
   function count() { const e = $('dfn'); if (!e) return; const st = H.st(); if (st.phase === 'look') { const n = Math.ceil((st.t0 + LEAD - H.now()) / 1000); if (n !== was.sec) { if (n > 0 && n <= 3) H.sfx('beep'); if (n <= 0 && was.sec > 0) H.sfx('go'); was.sec = n; e.textContent = n > 0 && n <= 3 ? n : ''; } $('dfp').classList.toggle('soon', n > 0); if (n <= 0) return; } H.later(80, count); }
   function live() {
     const st = H.st(), box = $('dfw'); if (st.phase === 'done') { if (was.phase !== 'done') { was.phase = 'done'; results(st); } return; } if (!box) return;
@@ -61,7 +63,7 @@ export function makeDiffer(H) {
   /* ---------- pretend players, for a rehearsal ---------- */
   function bot(p, now, due) {
     const st = H.st(); if (st.phase !== 'look') return null; const gone = (now - st.t0 - LEAD) / 1000; if (gone < 0) return null; const r = of(p); if (r.end) return null;
-    if (!due(`${st.tk}${p}${r.n}`, 1800, 9000)) return null; const L = Array.from({ length: EIGHT }, (_, i) => i).filter((i) => !r.found.includes(i)), f = r.found.concat(L[Math.floor(Math.random() * L.length)]);
+    if (!due(`${st.tk}${p}${r.n}`, 1800, 9000)) return null; const L = there(D, P, st.tw, gone).filter((i) => !r.found.includes(i)); if (!L.length) return null; const f = r.found.concat(L[Math.floor(Math.random() * L.length)]);
     return { tk: st.tk, t: now, text: `${f.join('')},0,${gone.toFixed(1)}` };
   }
   return { is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: (st, now) => st.phase === 'look' && now >= st.t0 + LEAD, more: (st) => st.phase === 'look' };

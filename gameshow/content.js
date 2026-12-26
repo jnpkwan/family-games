@@ -134,11 +134,16 @@ window.SHOW = {
     helpSeconds: 45,    // after this long without finding one, a glow passes over one you're missing
     each: 50,           // for every difference
     first: 200,         // extra for whoever found the most, and soonest
+    blinkSeconds: 2.2,  // Blink: how long each picture stays
+    shiftFirst: 3, shiftEvery: 5, // Shapeshifter: when the first thing changes, and how long until the next
+    // One round in every game, never the first, has one of these.
     twists: {
       mirror: ['Mirror, mirror', 'The second picture is the wrong way round.'],
       upside: ['Upside down', 'The second picture stands on its head.'],
       rush: ['Quick look', 'Half the time. Go!'],
-      double: ['Double points', 'Every difference is worth twice as much.']
+      double: ['Double points', 'Every difference is worth twice as much.'],
+      blink: ['Blink', 'You only see one picture at a time. What changes when it blinks?'],
+      shift: ['Shapeshifter', 'The two pictures start out the same. Then things change, one by one, while you look.']
     }
   },
   // Seek: everybody gets the same clue and the same crowded scene, and drags it around to find what's asked for.

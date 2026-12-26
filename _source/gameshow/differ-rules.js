@@ -43,16 +43,21 @@ export function pairOf(r) {
   const ids = choose(scene, r.seed, where), right = new Set(mix(ids, q).slice(0, 3 + Math.floor(q() * 3)));
   const spots = ids.map((id) => { const [x, y, a, b, name, level] = where[id]; return { id, x: turn ? W - x : x, y, a, b, name, level }; }), on = [new Set(ids.filter((id) => !right.has(id))), right];
   const read = (g) => g.replace(/<text x="([-\d.]+)"/g, (all, x) => `<text transform="matrix(-1 0 0 1 ${2 * x} 0)" x="${x}"`); // words still read the right way round
-  const art = on.map((set) => { const g = side(scene, r.seed, set, m, `d${made++}`); return turn ? read(g).replace(/^<svg([^>]*)>/, `<svg$1><g transform="translate(${W} 0) scale(-1 1)">`).replace(/<\/svg>$/, '</g></svg>') : g; });
-  return { name: scene.name, spots, art };
+  const draw = (set) => { const g = side(scene, r.seed, set, m, `d${made++}`); return turn ? read(g).replace(/^<svg([^>]*)>/, `<svg$1><g transform="translate(${W} 0) scale(-1 1)">`).replace(/<\/svg>$/, '</g></svg>') : g; };
+  // For Shapeshifter: in which order things change, and one side after the first n of them have.
+  const order = mix(ids.map((id, i) => i), rng(r.seed ^ 0x3A7F)), part = (k, n) => draw(new Set(order.slice(0, n).map((i) => ids[i]).filter((id) => on[k].has(id))));
+  return { name: scene.name, spots, art: on.map(draw), order, part, sideOf: (i) => (right.has(ids[i]) ? 1 : 0) };
 }
 // Which one a tap at x, y means, or -1. A finger is wide, so close by counts too, and the nearest one wins. reach is how close, in the picture's own units.
 export function hit(spots, x, y, reach = 16) {
   let best = -1, near = reach + 1; spots.forEach((s, i) => { const d = outside([s.x, s.y, s.a, s.b], x, y) + Math.hypot(s.x - x, s.y - y) / 1e4; if (d < near) { near = d; best = i; } }); return best;
 }
-// How the second picture lies in the two rounds that turn it: where a tap on it really is.
+// How the second picture lies in the two rounds that turn it, and where a tap on it really is.
 export const LIES = { mirror: 'scaleX(-1)', upside: 'rotate(180deg)' };
 export const untwist = (tw, x, y) => (tw === 'mirror' ? [W - x, y] : tw === 'upside' ? [W - x, H - y] : [x, y]);
+// Shapeshifter: how many things have changed t seconds in, and which ones. In every other round it's all of them from the start.
+export const changed = (D, tw, t) => (tw !== 'shift' ? EIGHT : Math.max(0, Math.min(EIGHT, Math.floor((t - D.shiftFirst) / D.shiftEvery) + 1)));
+export const there = (D, P, tw, t) => P.order.slice(0, changed(D, tw, t));
 
 /* ---------- the rounds ---------- */
 // when(id) = when this device last showed that place. The ones it hasn't shown for longest come first.
