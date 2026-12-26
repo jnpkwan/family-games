@@ -18,6 +18,12 @@ export const pal = (id, name) => `<span class="pal" data-f="${good(id)}" data-n=
 export const crew = (folk, lead) => (folk.length > 1 ? `<div class="crew" role="img" aria-label="On the case: ${esc(folk.map(f => f[1]).join(', '))}">${[...folk].sort((a, b) => (b[0] === lead) - (a[0] === lead)).map(f => pal(f[2], f[1])).join('')}</div>` : '');
 /** The lobby: big faces with the names under them. */
 export const wall = (folk, lead, none = '') => `<ul class="wall ${folk.length > 12 ? 'full' : folk.length > 6 ? 'many' : ''}">${folk.map(([id, n, p]) => `<li>${pal(p, n)}<b>${esc(n)}</b>${id === lead ? '<span>leads</span>' : ''}</li>`).join('') || `<li class="none">${none}</li>`}</ul>`;
+/** The team card: the lead up front, everybody else in a grid with what they do. jobs is {id: text}, extra(id) adds a button. */
+export const teamList = (folk, lead, jobs = {}, extra = () => '') => {
+  const boss = folk.find(f => f[0] === lead), rest = folk.filter(f => f !== boss), job = id => (jobs[id] ? `<span>${esc(jobs[id])}</span>` : '');
+  return `<div class="squad">${boss ? `<div class="boss">${pal(boss[2], boss[1])}<p><b>${esc(boss[1])}</b><span>Lead detective</span>${job(lead)}</p>${extra(lead)}</div>` : ''}
+    ${rest.length ? `<ul class="wall ${rest.length > 9 ? 'full' : 'many'}">${rest.map(([id, n, p]) => `<li>${pal(p, n)}<b>${esc(n)}</b>${job(id)}${extra(id)}</li>`).join('')}</ul>` : ''}</div>`;
+};
 
 function show(id, d) {
   if (came[id] === d) return;

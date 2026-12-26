@@ -10,7 +10,7 @@ import { EVENTS, makeEvent, rehome, playEvent, pieceOf, eventCard, fuse, burn } 
 import { GATE, HOLD, seatThem, shareOut, lendEyes, reseat, viewOf, loungeCard, dress, peeks } from './lounge.js';
 import { look, pattern } from './worlds.js';
 import { canPair, newCode, put, del, wipe, sweep, listen, stayAwake, MOST } from './net.js';
-import { MYSELF, mySelfie, playerIn, pal, crew, wall, gallery, bring, takeSelfie } from './faces.js';
+import { MYSELF, mySelfie, playerIn, pal, crew, wall, teamList, gallery, bring, takeSelfie } from './faces.js';
 import { gadgetCards, rolePicker } from './gadgets.js';
 import { qrcode } from './qr.js';
 import { sfx, music, setMood, setMuted, isMuted } from './sound.js';
@@ -598,13 +598,14 @@ function gadgetsOf(id) {
   if (at < 0 || (!loose.length && !idle.length)) return mine;
   return [...mine, ...(hands.length <= free.length ? free.filter((_, g) => (g + turn) % hands.length === at) : [free[(at + turn) % free.length]])];
 }
+const jobs = () => (G.k ? Object.fromEntries(team().map(id => [id, gadgetsOf(id).map(g => GADGETS[g]).join(', ')])) : {});
 const rolesCard = () => (team().length > 1 ? `<details class="card" ${rolesOpen ?? way !== 'own' ? 'open' : ''}><summary>Who does what?</summary>${rolePicker(roll(), G.lead, G.roles)}</details>` : '');
 let rolesOpen = null;
 function teamPanel(all) {
   const t = team();
   return `<h2>${all ? 'The detectives' : 'Scan to join'}</h2><div class="join">${partyWait ? '<div class="qr wait" role="status" aria-label="Getting the code"></div>' : qr(joinUrl())}<ol><li>Point your phone camera at the code.</li><li>Type your name${shared() ? ' and take a selfie' : ''}.</li><li>${all ? 'You are in.' : 'The first to join leads, until you pick someone else.'}</li></ol></div>
     <p class="hand">${partyWait ? 'Getting the code…' : `No camera? Open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\/?\?.*/, ''))} and type <b>${shared() ? party : G.room}</b>`}</p>
-    ${!all ? wall(roll(), G.lead, 'Waiting for the first player…') : `<ul class="folk">${t.map(id => `<li>${pal(playerOf(id), nameOf(id))}<b>${esc(nameOf(id))}</b>${id === G.lead ? '<span>leads</span>' : ''}${id !== 'me' ? btn('kick', 'Remove', 'quiet', `data-id="${id}"`) : ''}</li>`).join('') || '<li>Waiting for the first player…</li>'}</ul>`}
+    ${!all ? wall(roll(), G.lead, 'Waiting for the first player…') : t.length ? teamList(roll(), G.lead, jobs(), id => (id === 'me' ? '' : btn('kick', 'Remove', 'quiet', `data-id="${id}"`))) : '<p>Waiting for the first player…</p>'}
     ${all ? rolesCard() : t.length ? `<p class="ready"><b>${esc(nameOf(G.lead))}</b>, pick who does what on your phone, then start the game when everyone is in.</p>` : ''}
     <div class="row">${G.me && t.length > 1 ? btn('going', 'I have to leave') : btn('nophones', all ? 'Carry on without phones' : 'Back')}</div>`;
 }
@@ -712,7 +713,7 @@ function snapshot() {
   return s;
 }
 function forPhones() {
-  const k = G.k, t = team(), s = { view, modal, lead: G.lead, own: !!G.me, roles: G.roles, level: G.level, muted: isMuted(), folk: roll(), full: full || undefined, open: !!(k && !k.result), who: {} };
+  const k = G.k, t = team(), s = { view, modal, lead: G.lead, own: !!G.me, roles: G.roles, level: G.level, muted: isMuted(), folk: roll(), jobs: k && view !== 'title' ? jobs() : undefined, full: full || undefined, open: !!(k && !k.result), who: {} };
   if (!k || view === 'title') return s;
   const p = here();
   const th = look(p);

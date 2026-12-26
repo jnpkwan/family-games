@@ -18,6 +18,7 @@ Optional. **Each on our own phone**: the device you start on is the lead detecti
 - `phone.js`, `phone.css`: the phone. The phone half of the rules is under "phones" in `game.js`.
 - With no big screen, every phone shows what the lead's shows: streets, flights, big moments and the ending. `views.js` draws those screens for both pages, and `atlas.js` holds the places, distances and routes. Beside a big screen the phones stay simple. Only the lead's phone plays sound.
 - `faces.js`: the selfies. They come from the room shared with Carat and Chorus, so nobody takes a second one. Without a photo it is the first letter of the name.
+- The team card is `teamList` in `faces.js`: the lead up front, then everybody else with their gadget. The sound button sits at the top of the lead's phone, because it turns the big screen's sound on and off.
 - At most 20 people in one game, the lead included (`MOST` in `net.js`). The next one waits, and goes in when somebody leaves.
 - With others in the game, whatever closes, restarts or hands it over needs a second tap (`CAREFUL` in `game.js` and `phone.js`).
 - `qr.js`: QR Code Generator by Kazuhiko Arase (MIT).

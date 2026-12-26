@@ -125,11 +125,13 @@ dialog.help{width:min(720px,calc(100vw - 24px))}
 .folk li{background:var(--card);border-radius:22px;padding:9px 18px;display:flex;gap:10px;align-items:center}.folk li span{color:var(--soft)}
 /* faces: selfies from the shared room, or the first letter of the name */
 .pal{display:inline-flex;align-items:center;justify-content:center;flex:none;width:1.9em;height:1.9em;border-radius:50%;overflow:hidden;background:var(--t);color:#fff!important;font-weight:700;font-style:normal;line-height:1;vertical-align:middle}.pal img{width:100%;height:100%;object-fit:cover;display:block}
-.folk .pal{margin-left:-9px}.chip .pal{font-size:.8em;margin:-4px 8px -4px -8px}.way-card:has(.pal){display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center}.way-card .pal{grid-row:1/3;font-size:1.25em}
+.chip .pal{font-size:.8em;margin:-4px 8px -4px -8px}.way-card:has(.pal){display:grid;grid-template-columns:auto 1fr;column-gap:14px;align-items:center}.way-card .pal{grid-row:1/3;font-size:1.25em}
 .crew{display:flex;flex-wrap:wrap;padding-left:8px;row-gap:4px}.crew .pal{width:38px;height:38px;margin-left:-8px;box-shadow:0 0 0 2.5px var(--paper);font-size:16px}.crew .pal:first-child{z-index:1;box-shadow:0 0 0 2.5px var(--paper),0 0 0 5px var(--go)}.crew .pal:nth-child(2){margin-left:0}
 .wall{--f:92px;list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:14px 10px}.wall.many{--f:68px}.wall.full{--f:52px;gap:10px 6px}
 .wall li{width:calc(var(--f) + 12px);display:grid;justify-items:center;text-align:center;gap:5px;line-height:1.15;animation:rise .55s var(--spring) backwards}.wall .none{width:auto;padding:12px 0}
 .wall .pal{width:var(--f);height:var(--f);font-size:calc(var(--f)*.42);box-shadow:0 0 0 3px #fff,0 6px 18px rgba(0,0,0,.18)}.wall b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}.wall.full b{font-size:14px}.wall span:not(.pal){font-size:14px;opacity:.8;margin-top:-4px}
+.squad{display:grid;gap:22px;padding-top:8px}.boss{display:flex;align-items:center;gap:18px;padding-left:6px}.boss .pal{width:84px;height:84px;font-size:36px;box-shadow:0 0 0 3px #fff,0 0 0 6px var(--go)}.boss p{display:grid;gap:2px;line-height:1.25;min-width:0}.boss b{font-size:1.4em;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis}.boss p span{color:var(--soft);font-size:16px}
+.squad .wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(var(--f) + 32px),1fr));gap:16px 8px;margin:0}.squad .wall li{width:auto;min-width:0;align-content:start}.squad .wall span:not(.pal){margin-top:-3px;color:var(--soft);opacity:1}.squad .wall button{min-height:36px;padding:4px 10px;font-size:15px}
 @media(min-width:1600px){.wall{--f:128px}.wall.many{--f:100px}.wall.full{--f:80px}.wall b{font-size:21px}.wall.full b{font-size:18px}.wall span:not(.pal){font-size:17px}.crew .pal{width:54px;height:54px;margin-left:-11px;font-size:23px}}
 @media(max-width:639px){.join:has(>.hand){flex-wrap:wrap;justify-content:center;gap:12px;text-align:center}.join>.hand{flex-basis:100%}}
 @media(max-width:374px){.wall{--f:70px}.join{flex-wrap:wrap;justify-content:center}}
@@ -497,9 +499,14 @@ button.grab{background:#C4161C}button.grab:hover{background:#A81016}button.grab[
 @media(max-width:999px) and (min-height:521px),(max-width:639px){.follows .desk>.row{bottom:calc(78px + env(safe-area-inset-bottom,0px))}}
 .follows dialog .card ul{list-style:none;padding:0;display:grid;gap:8px}
 .follows .row>p{align-self:center;margin-right:6px}
-.mates{list-style:none!important;padding:0!important;display:grid;gap:8px}.mates .pal{margin-right:12px;font-size:20px}.phone .top .pal{font-size:.75em;margin:-3px 9px -3px 0}
+.phone .top .pal{font-size:.75em;margin:-3px 9px -3px 0}
 .follows .tools{align-items:center}.follows .tools .pal{font-size:16px}.follows .tools b{padding-left:2px}
-.phone .card .wall{display:flex;list-style:none;padding:0;margin:4px 0}.phone .card .wall li{padding:0}
+.phone .card .wall{display:grid;list-style:none;padding:0;margin:0}.phone .card .wall li{padding:0}
+.squadcard h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px}.squadcard h3 small{font-size:16px;font-weight:400;letter-spacing:0;color:var(--soft)}
+.squadcard .acts{border-top:1px solid var(--line);padding-top:16px;margin-top:4px}.squadcard .acts .quiet{color:var(--soft);font-weight:500}
+.phone .top .speaker{align-self:center;flex:none;width:44px;height:44px;min-height:0;padding:10px;margin:-8px -8px -8px 0;border-radius:50%;background:rgba(120,120,128,.16);color:inherit}.phone .top .speaker svg{display:block;width:24px;height:24px}.phone[style*="--tint"] .top .speaker{background:rgba(255,255,255,.2);color:#fff}.phone .top p:has(.speaker) span{margin-left:auto}
+.squadcard .who-does summary{justify-content:space-between;list-style:none}.squadcard .who-does summary::-webkit-details-marker{display:none}.squadcard .who-does summary::after{content:'';width:9px;height:9px;margin-right:6px;border:solid var(--soft);border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg);transition:transform .25s}.squadcard .who-does[open] summary::after{transform:translateY(2px) rotate(225deg)}.squadcard .who-does{border-top:1px solid var(--line);padding-top:8px}.squadcard .who-does:not([open])+.acts{margin-top:-8px}
+.phone .top p span{white-space:nowrap}@media(max-width:400px){.phone .top p:has(.speaker) b{font-size:23px}}@media(max-width:359px){.phone .top p b{font-size:22px}.phone .top p:has(.speaker) b{font-size:20px}}
 </style>
 </head>
 <body class="phone">
@@ -1880,7 +1887,7 @@ function stayAwake() {
 }
 
 return {canPair,cleanCode,newCode,put,del,wipe,sweep,listen,followParty,shared,MOST,stream,stayAwake}})();
-const {MYSELF,mySelfie,playerIn,pal,crew,wall,gallery,bring,takeSelfie}=(()=>{// Everybody's selfie, next to their name. They live in the room that Passage shares with Carat and Chorus (g/rooms/CODE/pics/PLAYER, see
+const {MYSELF,mySelfie,playerIn,pal,crew,wall,teamList,gallery,bring,takeSelfie}=(()=>{// Everybody's selfie, next to their name. They live in the room that Passage shares with Carat and Chorus (g/rooms/CODE/pics/PLAYER, see
 // gameshow/faces.js), so nobody takes a second one. Each phone tells the game which player it is over there. No photo, or no shared room: the first letter of the name.
 
 
@@ -1900,6 +1907,12 @@ const pal = (id, name) => `<span class="pal" data-f="${good(id)}" data-n="${esc(
 const crew = (folk, lead) => (folk.length > 1 ? `<div class="crew" role="img" aria-label="On the case: ${esc(folk.map(f => f[1]).join(', '))}">${[...folk].sort((a, b) => (b[0] === lead) - (a[0] === lead)).map(f => pal(f[2], f[1])).join('')}</div>` : '');
 /** The lobby: big faces with the names under them. */
 const wall = (folk, lead, none = '') => `<ul class="wall ${folk.length > 12 ? 'full' : folk.length > 6 ? 'many' : ''}">${folk.map(([id, n, p]) => `<li>${pal(p, n)}<b>${esc(n)}</b>${id === lead ? '<span>leads</span>' : ''}</li>`).join('') || `<li class="none">${none}</li>`}</ul>`;
+/** The team card: the lead up front, everybody else in a grid with what they do. jobs is {id: text}, extra(id) adds a button. */
+const teamList = (folk, lead, jobs = {}, extra = () => '') => {
+  const boss = folk.find(f => f[0] === lead), rest = folk.filter(f => f !== boss), job = id => (jobs[id] ? `<span>${esc(jobs[id])}</span>` : '');
+  return `<div class="squad">${boss ? `<div class="boss">${pal(boss[2], boss[1])}<p><b>${esc(boss[1])}</b><span>Lead detective</span>${job(lead)}</p>${extra(lead)}</div>` : ''}
+    ${rest.length ? `<ul class="wall ${rest.length > 9 ? 'full' : 'many'}">${rest.map(([id, n, p]) => `<li>${pal(p, n)}<b>${esc(n)}</b>${job(id)}${extra(id)}</li>`).join('')}</ul>` : ''}</div>`;
+};
 
 function show(id, d) {
   if (came[id] === d) return;
@@ -1952,7 +1965,7 @@ async function shrink(file) {
   } finally { URL.revokeObjectURL(src); }
 }
 
-return {MYSELF,mySelfie,playerIn,pal,crew,wall,gallery,bring,takeSelfie}})();
+return {MYSELF,mySelfie,playerIn,pal,crew,wall,teamList,gallery,bring,takeSelfie}})();
 const {rolePicker,gadgetCards,suspectCard}=(()=>{
 
 // The four gadgets and the suspect list, drawn the same way on a player's phone and on the lead's own screen.
@@ -2141,11 +2154,15 @@ const leadCard = () => `<section class="card"><h3>${s.view === 'end' ? 'Next cas
         ${Object.entries(LEVELS).map(([id, [n, d]]) => btn('level', `<span><b>${n}</b>${d}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${(level || s.level) === id}"`)).join('')}${btn('start', s.view === 'end' ? 'Play again' : 'Start', s.view === 'title' && s.open ? 'wide' : 'go wide')}</section>`;
 const myName = () => s.folk.find(f => f[0] === me.id)?.[1] || me.name;
 const departures = () => `<section class="card"><h3>Departures</h3><p>${esc(leadName())} is choosing. Which one fits the clues?</p>${s.gates.map(([, city, country, h, x], i) => `<div class="pickrow" ${x ? 'style="text-decoration:line-through;opacity:.5"' : ''}><span><b>${i + 1}. ${esc(city)}</b>${esc(country)}</span><span class="hrs">${plural(h, 'hour')}</span></div>`).join('')}</section>`;
-function teamCard(lobby) {
-  return `<section class="card"><h3>The team</h3>${lobby ? wall(s.folk, s.lead) : ''}${lobby ? '' : `<ul class="mates">${s.folk.map(([id, n, p]) => `<li>${pal(p, n)}${esc(n)}${id === s.lead ? ', lead detective' : ''}</li>`).join('')}</ul>`}
-    ${lead() && s.folk.length > 1 ? `<details class="who-does" ${rolesOpen ?? s.view === 'title' ? 'open' : ''}><summary>Who does what?</summary>${rolePicker(s.folk, s.lead, s.roles)}</details>` : ''}
-    <div class="row">${lead() ? btn('sound', s.muted ? 'Turn sound on' : 'Turn sound off', 'quiet') + (s.view === 'title' ? '' : btn('home', 'Leave this case', 'quiet')) : btn('takelead', 'Take the lead', 'quiet')}${btn('leave', 'Leave the team', 'quiet')}</div></section>`;
+function teamCard() {
+  const L = lead(), many = s.folk.length;
+  return `<section class="card squadcard"><h3>The team <small>${many > 1 ? `${many} detectives` : 'Just you so far'}</small></h3>${teamList(s.folk, s.lead, s.jobs)}
+    ${L && many > 1 ? `<details class="who-does" ${rolesOpen ?? s.view === 'title' ? 'open' : ''}><summary>Who does what?</summary>${rolePicker(s.folk, s.lead, s.roles)}</details>` : ''}
+    <div class="row acts">${!L ? btn('takelead', 'Take the lead') : s.view === 'title' ? '' : btn('home', 'Leave this case')}${btn('leave', 'Leave the team', 'quiet')}</div></section>`;
 }
+/** The big screen makes the sound, and the lead can turn it off from here. */
+const SPEAKER = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5l5 4.2V5.3l-5 4.2z" fill="currentColor"/><path d="${on ? 'M15.6 9a4.2 4.2 0 0 1 0 6M18 6.4a7.9 7.9 0 0 1 0 11.2' : 'M16 9.5l5 5M21 9.5l-5 5'}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
+const soundButton = () => (lead() && !s.own ? btn('sound', SPEAKER(!s.muted), 'speaker', `aria-label="Turn the big screen's sound ${s.muted ? 'on' : 'off'}"`) : '');
 
 // A redraw while a finger is down would swap the button out from under it and lose the tap, so it waits for the finger to lift.
 let held = 0, owed = false;
@@ -2184,7 +2201,7 @@ function draw() {
       foot = s.lounge ? '' : tabs();
     }
     if (s.ev) { body = s.ev.who[me.id] ? `<section class="card">${eventCard(s.ev.type, s.ev.who[me.id])}</section>` : wait('An emergency! Shout ideas at the others.'); under = foot = ''; }
-    html = `<header class="top r${s.risk || 0}"><p>${top}</p>${under}${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${quietCard()}${body}${s.ev || s.view === 'city' ? '' : teamCard()}</main>${foot}`;
+    html = `<header class="top r${s.risk || 0}"><p>${top}${s.ev || s.lounge ? '' : soundButton()}</p>${under}${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${quietCard()}${body}${s.ev || s.view === 'city' ? '' : teamCard()}</main>${foot}`;
   }
   const st = document.body.style, l = me.in && s?.view !== 'title' && s?.look;
   for (const [k, v] of [['--tint', l?.[0]], ['--go', l?.[0]], ['--b', l?.[1]]]) v ? st.setProperty(k, v) : st.removeProperty(k);
@@ -2207,7 +2224,7 @@ function draw() {
 let drawn = '', pane = '', shut = false, sure = '', inside = '';      // pane: a sheet I opened myself. shut: I closed the departures. sure: a risky flight, tapped once
 const staged = () => !!(me.in && s?.own && byId[s.at] && s.view !== 'title' && s.folk.some(f => f[0] === me.id) && (s.view !== 'city' || tab === 'play' || s.ev || s.lounge));
 function unstage() { drawn = inside = last = shown = ''; document.body.className = 'phone'; delete document.body.dataset.view; document.body.style.removeProperty('--pat'); const m = $('#modal'); if (m.open) m.close(); $('#app').className = ''; }
-const waiting = () => `<main class="door wait"><h2>${lead() ? 'You lead' : 'You are in'}, ${esc(myName())}</h2>${lead() ? leadCard() : `<p>${esc(leadName())} starts the game. It all happens right here on your phone.</p>`}${teamCard(true)}<div class="world" aria-hidden="true"><div class="spin">${PLANET}${BIRDS.map((b, i) => `<div class="on" style="--i:${i}">${bird(b)}</div>`).join('')}</div></div></main>`;
+const waiting = () => `<main class="door wait"><h2>${lead() ? 'You lead' : 'You are in'}, ${esc(myName())}</h2>${lead() ? leadCard() : `<p>${esc(leadName())} starts the game. It all happens right here on your phone.</p>`}${teamCard()}<div class="world" aria-hidden="true"><div class="spin">${PLANET}${BIRDS.map((b, i) => `<div class="on" style="--i:${i}">${bird(b)}</div>`).join('')}</div></div></main>`;
 const STAGE = {
   brief: () => briefView({ at: s.at, loot: s.loot, left: s.left, twist: s.twist, foot: lead() ? btn('go', 'Start asking around', 'go') : `<p>${esc(leadName())} says when to go.</p>` }),
   city: () => {
