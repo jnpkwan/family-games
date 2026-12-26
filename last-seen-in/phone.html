@@ -384,23 +384,46 @@ mark{background:var(--tint);color:#fff;border-radius:8px;padding:2px 8px;font-we
 @media(max-width:359px){.bar{padding-left:14px}.legs{gap:5px;padding-left:2px}.legs i{width:9px;height:9px}.tools button{padding:8px 6px;font-size:14px;white-space:nowrap}.desk>.row button{font-size:16px;padding:10px 8px;white-space:nowrap}.lineup .cards article{grid-template-columns:60px minmax(0,1fr) auto}.lineup .cards button{padding:6px 10px;font-size:14px}.lineup .cards h3{font-size:16px;padding-left:10px}}
 
 /* ---------- last call: the departure lounge ---------- */
-dialog.lounge{width:min(1500px,calc(100vw - 24px));box-shadow:0 0 0 8px #E0191F,0 30px 90px rgba(0,0,0,.5)}dialog.lounge::backdrop{background:rgba(20,28,60,.6)}
+dialog.lounge{width:min(1500px,calc(100vw - 24px));background:#12183A;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 40px 120px rgba(0,0,0,.6)}dialog.lounge::backdrop{background:rgba(6,8,26,.72)}
+.card:has(.lastcall){background:#12183A;color:#fff}.lastcall{--soft:#C3C8E6;color:#fff}.lastcall .fuse b{color:#FFB38A}.lastcall .fuse{height:34px}.lastcall .fuse span{height:10px}
 .lastcall{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}.brief-me{display:grid;gap:8px}.brief-me>p{color:var(--soft)}.lastcall h2{padding:0!important}
-.wanted{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;background:#FFF6D8;border-radius:16px;padding:10px 16px}.wanted>span{display:flex;flex-wrap:wrap;gap:4px 16px}.wanted span span{display:flex;align-items:center;gap:6px;white-space:nowrap}.wanted svg,.wanted i{width:30px;height:30px;font:normal 24px/30px var(--sf);text-align:center}
-.lastcall .clues{list-style:none;padding:0;display:grid;gap:6px;columns:auto}.lastcall .clues li{padding-left:16px;position:relative;break-inside:avoid}.lastcall .clues li::before{content:'';position:absolute;left:0;top:.3em;bottom:.3em;width:4px;border-radius:2px;background:var(--tint);opacity:.55}
-.hall{--cols:5;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:4px 10px;border-radius:24px;padding:14px 14px 10px;background:linear-gradient(rgba(255,255,255,.0) 62%,#9AA5B4 62%,#C9D0D9),repeating-linear-gradient(90deg,#5D6E86 0 8px,transparent 8px 25%),linear-gradient(#1D2F5C,#E58A5B 60%)}
-.guest{position:relative;background:none!important;border-radius:18px;padding:0 0 6px;min-height:0;display:grid;justify-items:center;color:var(--ink);touch-action:manipulation}.guest svg{display:block;width:min(100%,25vh);height:auto;overflow:visible}
-.no{display:grid;place-items:center;min-width:2em;height:2em;border-radius:1em;background:#fff;color:#1D1D1F;font-weight:800;font-size:20px;box-shadow:0 2px 8px rgba(0,0,0,.25)}.guest .no{margin-top:-.7em;position:relative}
+.wanted{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;background:rgba(255,255,255,.1);border-radius:16px;padding:10px 16px}.wanted>span{display:flex;flex-wrap:wrap;gap:4px 16px}.wanted span span{display:flex;align-items:center;gap:6px;white-space:nowrap}.wanted svg{width:36px;height:36px;padding:4px;border-radius:11px;background:#7587CC}
+.lastcall .clues{list-style:none;padding:0;display:grid;gap:6px;columns:auto}.lastcall .clues li{padding-left:16px;position:relative;break-inside:avoid}.lastcall .clues li::before{content:'';position:absolute;left:0;top:.3em;bottom:.3em;width:4px;border-radius:2px;background:#FFD25E;opacity:.9}
+/* The gate at dusk. Rows of travellers stand on a dark, polished floor in front of the window; they are dim until the light finds them. */
+.hall{--h:27vh;--floor:46%;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-wrap:wrap;justify-content:center;gap:2px 0;border-radius:26px;padding:34px 14px 14px;background:linear-gradient(#2C2350 var(--floor),#3A2C5C var(--floor),#1A1738 86%)}
+.hall[data-wide="1"]{--h:38vh;--floor:66%}.turn{flex-basis:100%;height:0}.turn.taller{display:none}
+.gateway{position:absolute;inset:0 0 auto;height:var(--floor);z-index:-1;overflow:hidden}.gateway>svg:first-child{position:absolute;inset:0;width:100%;height:100%}.panes{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(18,16,48,.85) 0 5px,transparent 5px 25%);box-shadow:inset 0 -7px #1A1738}
+.takeoff{position:absolute;width:clamp(70px,11%,150px);left:-14%;bottom:12%;opacity:0}
+.hall::after{content:'';position:absolute;inset:var(--floor) 0 0;z-index:-1;background:radial-gradient(60% 46% at 63% 0,rgba(255,184,112,.5),transparent)}
+.guest,.guest:hover{position:relative;background:none!important;border-radius:18px;padding:0 0 4px;min-height:0;width:calc(100%/var(--wide));display:grid;justify-items:center;align-content:end;color:#fff;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.art{display:block;position:relative;width:min(100%,calc(var(--h)*.695));transform-origin:50% 96%}.guest svg{display:block;width:100%;height:auto;overflow:visible;filter:brightness(.56) saturate(.8)}
+@media(min-width:1000px){.hall.far{--h:31vh}}.far .art svg{filter:brightness(.8)}.beam,.ring{position:absolute;pointer-events:none;left:50%}
+.beam{width:min(150%,calc(var(--h)*1.15));top:-46%;bottom:26px;margin-left:calc(min(150%,calc(var(--h)*1.15))/-2);background:linear-gradient(rgba(255,240,200,.04),rgba(255,236,184,.46) 86%,transparent);clip-path:polygon(44% 0,56% 0,100% 100%,0 100%);opacity:0}
+.ring{width:min(96%,calc(var(--h)*.8));height:calc(var(--h)*.15);bottom:26px;translate:-50% 0;border-radius:50%;background:radial-gradient(rgba(255,240,196,.95),rgba(255,214,130,.45) 60%,transparent 72%);opacity:0}
+.slip .art svg{filter:brightness(1)}.slip .beam,.slip .ring{opacity:1}
+.no{display:grid;place-items:center;min-width:2em;height:2em;border-radius:1em;background:rgba(255,255,255,.16);color:#fff;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}.guest .no{margin-top:2px;position:relative}.slip .no{background:#FFE9B0;color:#1D1D1F}
 .lastcall em{font-style:normal;font-weight:700;font-size:14px;line-height:1.15;color:#fff;background:var(--tint);border-radius:8px;padding:3px 8px;max-width:100%;overflow:hidden;text-overflow:ellipsis}.lastcall em:empty{display:none}.guest em{position:absolute;top:0;z-index:1}
-.lastcall [data-id][aria-pressed=true] .no{background:#E0191F;color:#fff}.guest[aria-pressed=true]{box-shadow:inset 0 0 0 4px #E0191F;background:rgba(255,255,255,.28)!important}.guest.flag:not([aria-pressed=true]){box-shadow:inset 0 0 0 4px var(--tint)}
-.slip-01 .specs,.slip-03 .lid,.slip-03 .specs{visibility:hidden}.slip-03 .specs{visibility:visible}
-.seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.seats button{padding:7px 2px;border-radius:14px;display:grid;justify-items:center;gap:3px;min-height:50px;align-content:center}.seats .no{box-shadow:none}.seats [aria-pressed=true]{background:rgba(224,25,31,.16)}
-button.grab{background:#C4161C}button.grab:hover{background:#A81016}button.grab[hidden]{display:block;visibility:hidden}
+.lastcall [data-id][aria-pressed=true] .no{background:#FF3B40;color:#fff}.guest[aria-pressed=true] .art{translate:0 -4%;scale:1.07}.guest[aria-pressed=true] .art svg{filter:brightness(1)}.guest[aria-pressed=true] .ring{opacity:1;background:radial-gradient(rgba(255,120,110,.95),rgba(255,59,64,.55) 60%,transparent 72%)}.guest.flag:not([aria-pressed=true]) .no{box-shadow:0 0 0 3px #6FA8FF}
+/* What shows, and how each disguise gives way: a hat lifts, a collar opens, a bag comes out from behind the coat, a wing comes up. */
+.tell>*{opacity:0}.slip .tell>*{opacity:1}.wear{transform-origin:104px 112px;transform:scale(.5)}.slip .wear{transform:none}.wear.w2{transform:translateY(-6px) scaleY(.2)}.wear.w3,.wear.w1,.slip .wear.w2{transform:none}.bag>g{transform:translateX(74px)}.slip .bag>g{transform:none}
+.arm{transform-origin:130px 126px;transform:rotate(74deg)}.slip .arm{transform:none}.card0,.card1,.card2{transform-origin:0 18px}.slip .card0,.slip .card1,.slip .card2{transform:rotate(var(--r))}
+.guest .c,.mask .c{fill:var(--c)}.guest .k,.mask .k{fill:var(--k)}.guest .shade,.mask .shade{fill:#0B0E22;opacity:.16}.guest .hat{transform-origin:70px 52px}.slip-03 .hat{transform:translate(-30px,-34px) rotate(-38deg);opacity:0}.slip-01 .specs{transform:translateY(26px);opacity:0}.slip-00 .collar,.slip-02 .collar{opacity:0;transform:translateY(12px)}.joke{transform:scale(.4)}.slip .joke{transform:none}
+
+.seats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.seats button,.seats button:hover{background:rgba(255,255,255,.09);color:#fff;padding:7px 2px;border-radius:14px;display:grid;justify-items:center;gap:3px;min-height:50px;align-content:center}.seats .no{background:none}.seats [aria-pressed=true]{background:rgba(255,59,64,.24)}
+button.grab{background:#C4161C}button.grab:hover{background:#A81016}button.grab[hidden]{display:block;visibility:hidden}.lastcall .grab{position:sticky;bottom:10px;z-index:3}
 .unmask{width:min(46vw,34vh);margin:0 auto 10px;border-radius:28px;background:linear-gradient(rgba(255,255,255,.4),transparent),var(--bg);padding:14px 20px 0;overflow:hidden}
+.unmask{position:relative}.unmask .mask{position:absolute;inset:14px 20px 0;pointer-events:none}.unmask .mask svg{width:100%;height:auto;overflow:visible}.unmask .mask .coat,.unmask .mask .collar,.unmask .mask .mug,.unmask .mask .feet{opacity:0}body:has(#splash.on .worn) :is(main,#modal) *{animation-play-state:paused!important}
 @media(min-width:1700px){.no{font-size:26px}.wanted{font-size:24px}}
-@media(max-width:639px){.hall{--cols:4;padding:10px 8px 8px;gap:2px 4px;border-radius:20px}.guest .no,.seats .no{font-size:16px}.lastcall{gap:10px}.brief-me>p,.lastcall .clues{font-size:16px;line-height:1.3}.wanted{padding:8px 12px;font-size:15px}.wanted>span{gap:2px 12px}.wanted svg,.wanted i{width:24px;height:24px;font-size:19px;line-height:24px}dialog.lounge #sheet{padding:16px 14px}.guest em{font-size:12px;padding:2px 6px}}
-@media(prefers-reduced-motion:no-preference){.guest .mug{animation:nose 3.4s calc(var(--d)*-1) ease-in-out infinite;transform-origin:104px 120px}.tell{animation:pop .3s var(--spring);transform-origin:104px 150px}.slip-32 svg{animation:tap .28s linear infinite}.slip-30 .tell,.slip-33 .tell{animation:floaty .8s ease-in-out infinite alternate}.slip-31 .tell{animation:fan .45s ease-in-out infinite alternate}.crumbs{animation:crumb .5s linear infinite}
-  @keyframes nose{0%,45%,100%{transform:none}55%,90%{transform:rotate(-5deg)}}@keyframes tap{25%{transform:translateY(-7px) rotate(3deg)}75%{transform:translateY(-7px) rotate(-3deg)}}@keyframes fan{to{transform:rotate(8deg)}}@keyframes crumb{to{transform:translateY(26px);opacity:0}}}
+@media(max-width:639px){.hall{--h:15.5vh;--floor:31%;padding:26px 6px 10px;border-radius:22px}.hall[data-tall="2"]{--h:18vh;--floor:42%}.hall[data-tall="1"]{--h:27vh;--floor:64%}.lastcall:has(.seats) .hall[data-tall="2"]{--h:15vh}.guest,.guest:hover{width:calc(100%/var(--tall))}.turn.wider{display:none}.turn.taller{display:block}.guest .no,.seats .no{font-size:16px}.lastcall{gap:10px}.brief-me>p,.lastcall .clues{font-size:16px;line-height:1.3}.wanted{padding:8px 12px;font-size:15px}.wanted>span{gap:2px 12px}.wanted svg{width:28px;height:28px;padding:3px;border-radius:9px}dialog.lounge #sheet{padding:16px 14px}.guest em{font-size:12px;padding:2px 6px}}
+@media(prefers-reduced-motion:no-preference){
+  .art{will-change:transform;transition:translate .5s var(--spring),scale .5s var(--spring)}.guest svg{transition:filter .6s var(--ease)}.beam,.ring{transition:opacity .7s var(--ease)}.no{transition:background .4s,color .4s}
+  .tell>*,.wear,.guest .hat,.guest .specs,.guest .collar{transition:transform .7s cubic-bezier(.22,1,.36,1),opacity .4s ease}.bag>g,.arm,.joke,.card0,.card1,.card2{transition:transform .8s cubic-bezier(.22,1,.36,1)}.slip .tell>*{transition-delay:.12s}.slip .bag>g,.slip .arm,.slip .joke{transition-delay:.12s}.slip .card0,.slip .card1,.slip .card2{transition-delay:.45s}
+  .early .guest{opacity:0}.hall{contain:layout paint}.lastcall:not(.early) .guest{animation:lc-arrive .8s calc(var(--i)*60ms) cubic-bezier(.22,1,.36,1) backwards}.art{animation:lc-breathe 4.6s calc(var(--d)*-1) ease-in-out infinite}
+  .slip .mug{animation:lc-glance 1.9s .1s ease-in-out;transform-origin:104px 112px}.slip-30 .note{animation:lc-drift 1.5s calc(var(--n)*.3s) ease-in-out infinite alternate}.slip-2 .arm{animation:lc-nibble .7s 1s ease-in-out infinite alternate}.slip-33 .joke{animation:lc-chuckle .4s .9s ease-in-out infinite alternate}
+  .slip-32 .shoes>g{animation:lc-tap .36s linear infinite}.slip-32 .shoes>g+g{animation-delay:-.18s}.slip-32 .coat,.slip-32 .mug,.slip-32 .collar{animation:lc-bob .36s ease-in-out infinite}
+  .far .beam{animation:lc-search 9s calc(var(--i)*.9s) ease-in-out infinite}.takeoff{animation:lc-takeoff 24s 4s linear infinite}.beacon{animation:lc-blink 1.6s ease-in-out infinite alternate}.lamp{animation:lc-blink 1.8s calc(var(--n)*-.12s) ease-in-out infinite alternate}
+  .unmask .mask .coat{animation:lc-drop .9s .75s cubic-bezier(.5,0,.8,.4) both}.unmask .mask .collar{animation:lc-drop .9s .7s cubic-bezier(.5,0,.8,.4) both}.unmask .mask .mug{opacity:1}.unmask .mask .skin,.unmask .mask .feet{animation:lc-fade .25s .75s linear both}.unmask .mask .hat{animation:lc-toss 1s .7s cubic-bezier(.3,.5,.5,1) both}.unmask .mask .specs{animation:lc-flick .8s .75s cubic-bezier(.3,.5,.5,1) both}.unmask .mask .tash{animation:lc-peel 1s .8s cubic-bezier(.5,0,.8,.4) both}.unmask.worn>.bird{animation:lc-revealed .5s .72s var(--spring) both}
+  #splash.corner:has(.worn){animation-duration:3.3s}#splash.corner .worn~b{animation-delay:1.1s}#splash.corner .worn~span{animation:rise .5s 1.3s var(--ease) backwards}
+  @keyframes lc-arrive{from{opacity:0;transform:translateY(18px)}}@keyframes lc-breathe{50%{transform:scaleY(1.014)}}@keyframes lc-glance{0%,100%{transform:none}25%{transform:rotate(-7deg)}60%{transform:rotate(5deg)}}@keyframes lc-drift{to{transform:translate(5px,-12px) rotate(8deg)}}@keyframes lc-nibble{to{transform:rotate(-7deg)}}@keyframes lc-chuckle{to{transform:rotate(-5deg) scale(1.05)}}@keyframes lc-tap{0%,100%{transform:none}50%{transform:translateY(-11px) rotate(-3deg)}}@keyframes lc-bob{50%{transform:translateY(-4px)}}@keyframes lc-search{0%,24%,100%{opacity:0}8%,16%{opacity:.8}}@keyframes lc-takeoff{0%{transform:translate(0,0) rotate(0);opacity:1}22%{transform:translate(460%,0) rotate(0);opacity:1}30%{transform:translate(640%,-40%) rotate(-9deg)}48%{transform:translate(1150%,-330%) rotate(-14deg);opacity:1}49%,100%{transform:translate(1150%,-330%);opacity:0}}@keyframes lc-blink{to{opacity:.25}}@keyframes lc-drop{0%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translateY(170px)}}@keyframes lc-toss{0%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translate(60px,-150px) rotate(50deg)}}@keyframes lc-revealed{from{opacity:0;transform:scale(.9)}40%{opacity:1}}@keyframes lc-fade{from{opacity:1}to{opacity:0}}@keyframes lc-flick{0%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(90px,-60px) rotate(80deg)}}@keyframes lc-peel{0%{opacity:1}30%{transform:rotate(14deg);transform-origin:120px 90px}70%{opacity:1}100%{opacity:0;transform:translateY(130px) rotate(60deg);transform-origin:120px 90px}}}
 
 .twist{background:#FFF6D8;border-radius:16px;padding:12px 16px;color:var(--ink)!important}.twist b{display:block}.notes .twist,.card .twist{padding:8px 14px;font-size:.9em}
 .end>.mug.two{display:flex;align-items:flex-end;justify-content:center;gap:2%}.end>.mug.two .bird{width:min(44%,48vh)!important}
@@ -408,7 +431,7 @@ button.grab{background:#C4161C}button.grab:hover{background:#A81016}button.grab[
 .sums{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}.sums button{font-size:28px;font-weight:800;min-height:68px;padding:0;border-radius:18px;background:var(--ink);color:#fff}.sums button:hover{background:var(--ink)}.sums .dead{opacity:.2}
 .pile.clocks{grid-template-columns:repeat(3,minmax(0,1fr))}.pile.clocks button{background:#1D1D1F;color:#FFD25E;font-size:clamp(22px,6.4vw,34px);font-variant-numeric:tabular-nums;min-height:74px}
 @media(min-width:1700px){.brief-me>p,.lastcall .clues{font-size:28px}.lastcall .clues{display:flex;flex-wrap:wrap;gap:6px 44px}}
-@media(min-width:600px) and (max-height:520px){.lastcall{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)!important;grid-template-rows:auto auto auto 1fr;gap:8px 16px!important;align-items:start}.lastcall>.fuse,.lastcall>.fusebox{grid-column:1/-1}.lastcall .brief-me{grid-column:1;gap:4px}.lastcall h2{font-size:24px!important}.brief-me>p,.lastcall .clues{font-size:15px;line-height:1.25}.lastcall .clues{gap:3px}.wanted{padding:6px 10px;font-size:14px;gap:2px 10px}.lastcall .hall{grid-column:2;grid-row:2/5;align-content:center;padding:8px}.guest svg{width:min(100%,24vh)}.lastcall .seats,.lastcall .grab{grid-column:1}.lastcall .seats{gap:4px}.lastcall .seats button{min-height:36px;padding:2px}.lastcall .no{font-size:14px!important}.lastcall .grab{min-height:44px;padding:6px 12px;font-size:17px}}
+@media(min-width:600px) and (max-height:520px){.lastcall{grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr)!important;grid-template-rows:auto auto auto 1fr;gap:8px 16px!important;align-items:start}.lastcall>.fuse,.lastcall>.fusebox{grid-column:1/-1}.lastcall .brief-me{grid-column:1;gap:4px}.lastcall h2{font-size:24px!important}.brief-me>p,.lastcall .clues{font-size:15px;line-height:1.25}.lastcall .clues{gap:3px}.wanted{padding:6px 10px;font-size:14px;gap:2px 10px}.lastcall .hall{grid-column:2;grid-row:2/5;align-content:center;padding:8px}.lastcall .hall{--h:25vh;padding-top:18px}.lastcall .hall[data-wide="1"]{--h:40vh}.lastcall .seats,.lastcall .grab{grid-column:1}.lastcall .seats{gap:4px}.lastcall .seats button{min-height:36px;padding:2px}.lastcall .no{font-size:14px!important}.lastcall .grab{min-height:44px;padding:6px 12px;font-size:17px}}
 @media(max-width:359px){.brief-me>p{font-size:14px;line-height:1.25}.brief-me{gap:5px}.lastcall h2{font-size:26px!important}.lastcall{gap:8px!important}.lastcall .fuse{height:26px}.lastcall .seats{gap:5px}.lastcall .seats button{min-height:40px;padding:2px}.lastcall .no{font-size:14px!important}.lastcall .grab{min-height:46px;padding:8px}.wanted>span{gap:0 10px}.hall{padding:6px}}
 .phone{background:#F2F2F7}
 .phone main{max-width:560px;margin:0 auto;padding:16px 16px 48px;display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
@@ -484,9 +507,9 @@ button.grab{background:#C4161C}button.grab:hover{background:#A81016}button.grab[
 @media(max-height:600px){.phone:has(.confirm) .tabs{display:none}.phone:has(.tabs) .confirm{bottom:calc(14px + env(safe-area-inset-bottom,0px))}}
 /* Last call. A phone only has a few seats to watch, so they can be big. */
 .phone .hall[data-n="1"],.phone .hall[data-n="2"]{--cols:2}.phone .hall[data-n="3"]{--cols:3}.phone .hall[data-n="4"]{--cols:4}.phone .hall[data-n="5"],.phone .hall[data-n="6"]{--cols:3}
-.phone:has(.lastcall) main{padding-top:12px}.phone .lastcall .fuse{position:static;height:34px}.phone .lastcall .no{font-size:18px}
+.phone .lastcall .clues li::before{background:#FFD25E}.phone:has(.lastcall) main{padding-top:12px}.phone .lastcall .fuse{position:static;height:34px}.phone .lastcall .no{font-size:18px}
 .phone:has(.lastcall) .top:not(:has(p+p+p)){display:none}.phone:has(.lastcall) main{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:16px}
-@media(max-width:359px){.phone .hall[data-n]{--cols:5}.phone .hall[data-n="1"],.phone .hall[data-n="2"],.phone .hall[data-n="3"]{--cols:3}.phone .card:has(.lastcall){padding:12px 14px}.phone .lastcall .fuse{height:26px}}
+@media(max-width:359px){.phone .card:has(.lastcall){padding:12px 14px}.phone .lastcall .fuse{height:26px}}
 @media(max-height:520px){.phone .card:has(.lastcall){padding:10px 18px}.phone:has(.lastcall) main{padding-top:8px;padding-bottom:6px}.phone .lastcall .fuse{height:28px}}
 /* No big screen: the phone is the lead's screen, with the three pages under the thumb. */
 .phone .wait{padding-bottom:calc(var(--k)*330 + 40px)}.phone .wait>p{font-size:20px;font-weight:500}.phone .wait .card{color:var(--ink)}.phone .wait .card .go{background:var(--go);color:#fff}
@@ -1274,20 +1297,21 @@ function burn(left, t) {
 }
 
 return {EVENTS,makeEvent,rehome,playEvent,pieceOf,fuse,eventCard,burn}})();
-const {GATE,HOLD,seatThem,shareOut,lendEyes,reseat,viewOf,loungeCard,dress,peeks}=(()=>{
-// LAST CALL, the ending: all ten birds wait at the gate in the same sort of coat, hat and moustache. Nobody can hide everything, so now and then
-// a disguise slips and shows one of the bird's four details. Match the slips to the thief, then grab the right seat before the gate closes.
+const {GATE,HOLD,seatThem,shareOut,lendEyes,reseat,viewOf,lookOf,traveller,loungeCard,dress,peeks}=(()=>{
+// LAST CALL, the ending: all ten birds wait at the gate at dusk, in coats, hats and moustaches that say nothing about who is inside. A light moves from
+// one to the next, and whoever it finds fumbles and shows one of their four details. Match those to the thief, then grab the right seat before the gate closes.
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 const GATE = [80, 60, 45];          // seconds until the gate closes, for easy, medium and hard
-const SHOW = [2400, 1900, 1500];           // milliseconds one slip lasts
+const SHOW = [2700, 2200, 1800], BEAT = [1350, 1150, 1000];      // milliseconds the light stays on somebody, and until it finds the next one
 const HOLD = 20;                    // extra seconds when the warrant names the right bird
 
 /** Everybody takes a seat, and the seats are shared out over the people who are watching. gone holds birds who have already been grabbed. */
 function seatThem(watchers, gone = []) {
-  const seats = mix(BIRDS.filter(b => !gone.includes(b.id))).map(b => ({ id: b.id, o: Math.floor(Math.random() * 32000), s: Math.random() < .5 ? 1 : 3, c: 0 }));
-  mix(seats.map((_, i) => i % 5)).forEach((c, i) => { seats[i].c = c; });
+  const seats = mix(BIRDS.filter(b => !gone.includes(b.id))).map(b => ({ id: b.id, o: Math.floor(Math.random() * 32000), s: Math.random() < .5 ? 1 : 3, c: 0, w: 0 }));
+  mix(seats.map((_, i) => i % 5)).forEach((c, i) => { seats[i].c = c; });      // c is for phones that still have an older page
+  mix(LOOKS.map((_, i) => i)).slice(0, seats.length).forEach((w, i) => { seats[i].w = w; });
   return { seats, eyes: shareOut(seats.length, watchers) };
 }
 /** Who watches which seats: {who: [seats]}. With more people than seats, some seats are watched twice. */
@@ -1311,35 +1335,73 @@ function reseat(l, id) {
   for (const seat of mine) if (!left.some(x => l.eyes[x].includes(seat))) { const to = left.sort((a, b) => l.eyes[a].length - l.eyes[b].length)[0]; l.eyes[to] = [...l.eyes[to], seat].sort((a, b) => a - b); }
   return true;
 }
-/** What one screen needs to show the seats it watches: [seat, details, offset, step, coat]. Never says who the thief is. */
-const viewOf = (l, id) => (id === 'all' ? l.seats.map((_, i) => i) : l.eyes[id] || []).filter(i => !l.seats[i].out).map(i => { const g = l.seats[i]; return [i, BIRDS.find(b => b.id === g.id).t, g.o, g.s, g.c]; });
+/** What one screen needs to show the seats it watches: [seat, details, offset, step, coat, disguise]. Never says who the thief is. */
+const viewOf = (l, id) => (id === 'all' ? l.seats.map((_, i) => i) : l.eyes[id] || []).filter(i => !l.seats[i].out).map(i => { const g = l.seats[i]; return [i, BIRDS.find(b => b.id === g.id).t, g.o, g.s, g.c, lookOf(g, i)]; });
+/** Which disguise somebody in a seat wears. */
+const lookOf = (g, i) => g.w ?? g.c + (i % 2) * 5;
 
-/** The slip on show at this moment: [detail, value], or null. The fewer seats on a screen, the quicker they come. */
-function slip([t, o, step], ms, watching, level) {
-  const every = 3200 + 480 * watching, x = ms + o, turn = Math.floor(x / every);
-  if (ms < 0 || x % every > SHOW[level]) return null;
+/** What the light shows at this moment: [detail, value, turn], or null. The seats take turns, so it is never more than two or three at once. rank is this seat's place in the round. */
+function slip([t, o, step], ms, rank, n, level) {
+  const round = Math.max(BEAT[level] * n, SHOW[level] + 1300), x = ms - 400 - rank * round / n, turn = Math.floor(x / round);
+  if (x < 0 || x - turn * round > SHOW[level]) return null;
   const i = (turn * step + o) % 4; return [i, t[i], turn];
 }
 
-const COATS = [['#B48A58', '#7A5733'], ['#4A5F7E', '#2B3A50'], ['#7B7F5C', '#4C5037'], ['#94504E', '#5E2F2E'], ['#6B6078', '#423A4E']];
-const SNACK = ['🥭', '🍿', '🥒', '🍩'], TRICK = ['🎵', '🃏', '👞', '😂'];
-/** One traveller in disguise. Everybody has the same shape, so only a slip tells you anything. */
-function traveller(c) {
-  const [coat, dark] = COATS[c];
-  return `<svg viewBox="0 0 200 240" aria-hidden="true"><path d="M88 206v22h-10m10 0h12M118 206v22h-10m10 0h12" fill="none" stroke="#E08A3C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M104 100q-34 2-42 44l-12 66q54 16 108 0l-12-66q-8-42-42-44z" fill="${coat}"/><path d="M104 118v98" stroke="${dark}" stroke-width="3"/><path d="M58 160q46 12 92 0l2 14q-48 12-96 0z" fill="${dark}"/><rect x="95" y="161" width="19" height="18" rx="4" fill="#E9C46A"/><circle cx="116" cy="136" r="4" fill="${dark}"/><circle cx="116" cy="196" r="4" fill="${dark}"/>
-    <g class="mug"><circle cx="104" cy="74" r="29" fill="#5C6670"/><path d="M122 70l38 12-36 9z" fill="#E8A33D"/><path d="M118 90q12-10 20 0q10-8 18 2q-12 10-19 3q-9 9-19-5z" fill="#2B2320"/><path class="specs" d="M78 66h52" stroke="#14181C" stroke-width="5"/><rect class="specs" x="98" y="58" width="30" height="19" rx="8" fill="#14181C"/><path class="specs" d="M104 63l8 0" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-    <g class="lid"><ellipse cx="104" cy="52" rx="46" ry="9" fill="${dark}"/><path d="M76 51q-2-30 12-33q16 8 32 0q14 3 12 33q-28 9-56 0z" fill="${dark}"/><path d="M75 42q29 9 58 0v9q-29 9-58 0z" fill="${coat}"/></g>
-    <path d="M70 104l34 22 34-22-8-12q-26 14-52 0z" fill="${dark}"/></g><g class="tell"></g></svg>`;
+// Ten disguises: coat, trim, cut, hat, glasses, moustache, height. They are dealt out by chance, so they never give anybody away.
+const LOOKS = [
+  ['#C89B62', '#6E4B2C', 0, 0, 0, 0, 1], ['#4F6FA5', '#22365C', 1, 1, 1, 1, .94], ['#A8484C', '#561F28', 2, 2, 0, 1, 1.03], ['#6F8F6A', '#33492F', 0, 3, 2, 2, .92], ['#7D669C', '#3B2B55', 1, 4, 1, 0, .98],
+  ['#D07A4A', '#6B3218', 2, 1, 2, 2, .95], ['#3F8C8C', '#174646', 0, 2, 1, 2, 1.02], ['#8D8F99', '#3E404C', 2, 0, 2, 1, 1.04], ['#C66F8E', '#64283F', 1, 3, 0, 0, .93], ['#5A5F9E', '#262A55', 0, 4, 2, 1, .97],
+];
+const CUTS = [      // a trench coat with a belt, a cape, a double-breasted coat
+  '<path class="c" d="M104 100q-34 2-42 44l-12 66q54 16 108 0l-12-66q-8-42-42-44z"/><path class="shade" d="M104 100q-34 2-42 44l-12 66q18 5 36 7q-8-60 18-117z"/><path class="k" d="M103 118h3v100h-3zM58 160q46 12 92 0l2 14q-48 12-96 0z"/><rect x="95" y="161" width="19" height="18" rx="4" fill="#E9C46A"/><rect class="k" x="100" y="166" width="9" height="8" rx="2"/>',
+  '<path class="c" d="M104 102q-30 4-42 50l-16 58q58 18 116 0l-16-58q-10-46-42-50z"/><path class="shade" d="M104 102q-30 4-42 50l-16 58q18 6 38 8q-6-64 20-116z"/><path class="k" d="M104 102q-34 2-48 58q48 20 96 0q-12-56-48-58z"/><path class="c" d="M104 104q-28 4-40 50q40 15 80 0q-10-46-40-50z"/><circle cx="104" cy="132" r="5" fill="#E9C46A"/>',
+  '<path class="c" d="M104 100q-36 2-42 46l-8 66q50 14 100 0l-8-66q-6-44-42-46z"/><path class="shade" d="M104 100q-36 2-42 46l-8 66q16 4 32 6q-6-62 18-118z"/><path class="k" d="M82 116l22 40 22-40 8 10-28 46v44h-4v-44L74 126z"/><g fill="#E9C46A"><circle cx="92" cy="176" r="4"/><circle cx="118" cy="176" r="4"/><circle cx="91" cy="194" r="4"/><circle cx="119" cy="194" r="4"/></g>',
+];
+const HATS = [      // fedora, bowler, top hat, flat cap, bucket hat
+  '<ellipse class="k" cx="104" cy="52" rx="46" ry="9"/><path class="k" d="M76 51q-2-30 12-33q16 8 32 0q14 3 12 33q-28 9-56 0z"/><path class="c" d="M75 42q29 9 58 0v9q-29 9-58 0z"/>',
+  '<path class="k" d="M74 51q-2-35 30-35t30 35q-30 8-60 0z"/><path class="c" d="M74 43q30 8 60 0v8q-30 8-60 0z"/><path class="k" d="M62 46q4 7 42 7t42-7q0 14-42 14t-42-14z"/>',
+  '<path class="k" d="M80 51l-4-49q28 8 56 0l-4 49q-24 7-48 0z"/><path class="c" d="M79 38q25 7 50 0l-1 12q-24 7-48 0z"/><ellipse class="k" cx="104" cy="52" rx="42" ry="8"/>',
+  '<path class="k" d="M72 54q-8-28 28-31q38-2 40 24q-34 14-68 7z"/><path class="c" d="M112 46q26-6 40 7q-20 8-42 3z"/><circle class="c" cx="104" cy="23" r="4"/>',
+  '<path class="k" d="M84 22q20-6 40 0l5 24H79z"/><path class="c" d="M80 40q24 6 48 0l1 7H79z"/><path class="k" d="M79 45h50l13 14q-38 10-76 0z"/>',
+];
+const SPECS = [
+  '<path d="M78 66h52" stroke="#0E1216" stroke-width="5"/><rect x="98" y="58" width="30" height="19" rx="8" fill="#0E1216"/><path d="M104 63h9" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>',
+  '<path d="M77 67h30" stroke="#0E1216" stroke-width="4"/><circle cx="114" cy="68" r="13" fill="#0E1216"/><path d="M107 63q4-5 9-4" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>',
+  '<path d="M78 64h26" stroke="#0E1216" stroke-width="5"/><path d="M96 58q18 4 36-5q2 25-17 26q-16 0-19-21z" fill="#0E1216"/><path d="M104 65q5 2 10 1" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>',
+];
+const TASH = [
+  '<path d="M118 90q12-10 20 0q10-8 18 2q-12 10-19 3q-9 9-19-5z" fill="#2B2320"/>', '<path d="M116 86q20-8 38 2q2 14-8 16q-6-6-11-5q-7 7-14 4q-8-6-5-17z" fill="#4A3328"/>', '<path d="M118 88q10-5 18 2q10-6 17-1q8 0 9-8q6 14-7 16q-11 2-18-3q-9 5-19-6z" fill="#23262B"/>',
+];
+/** One traveller in disguise. Everybody has the same shape underneath, so only the light tells you anything. */
+function traveller(w, still = '') {
+  const [c, k, cut, hat, specs, tash, tall] = LOOKS[w] || LOOKS[0];
+  return `<svg viewBox="22 -2 164 236" aria-hidden="true" style="--c:${c};--k:${k}"><g class="tell back"></g><g transform="translate(104 230) scale(${tall}) translate(-104 -230)">
+    <g class="feet" fill="none" stroke="#E08A3C" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M88 206v22h-10m10 0h12"/><path d="M118 206v22h-10m10 0h12"/></g><g class="coat">${CUTS[cut]}</g>
+    <g class="mug"><g class="skin"><circle cx="104" cy="74" r="29" fill="#66717C"/><path d="M80 90q20 18 46 4q-10 14-24 14t-22-18z" fill="#525C66"/><path d="M122 70l38 12-36 9z" fill="#E8A33D"/><path d="M123 81l37 1-36 9z" fill="#C9822A"/></g><g class="tash">${TASH[tash]}</g><g class="specs">${SPECS[specs]}</g><g class="hat">${HATS[hat]}</g></g>
+    <g class="collar"><path class="k" d="M70 102l34 24-6 6-34-20z"/><path class="k" d="M138 102l-34 24 6 6 34-20z"/><path class="k" d="M72 100q32 18 64 0l-32 26z"/></g><g class="tell front">${still}</g></g></svg>`;
 }
-/** What peeks out when the disguise slips. */
+// The things they eat and the things they cannot stop doing, drawn around 0,0.
+const SNACK = [
+  '<path d="M-20 5q-2-24 20-26q22 0 22 20t-22 22q-18 0-20-16z" fill="#F5A623"/><path d="M0-21q20 2 22 20q0 18-13 21q8-22-9-41z" fill="#E8562A" opacity=".8"/><path d="M0-20q5-14 20-11q-6 13-20 11z" fill="#3E9B57"/>',
+  '<g fill="#FFF1C2"><circle cx="-11" cy="-8" r="8"/><circle cx="0" cy="-13" r="9"/><circle cx="11" cy="-8" r="8"/></g><g fill="#F7D774"><circle cx="-5" cy="-7" r="4"/><circle cx="7" cy="-12" r="3"/></g><path d="M-19-4h38l-6 28h-26z" fill="#fff"/><path d="M-12-4h7l1 28h-5zM5-4h7l-3 28h-5z" fill="#E0191F"/>',
+  '<g transform="rotate(-38)"><rect x="-27" y="-11" width="54" height="22" rx="11" fill="#5E9E3E"/><path d="M-18-6q18-5 36 0" fill="none" stroke="#A6D27A" stroke-width="4" stroke-linecap="round"/><g fill="#3F7A2A"><circle cx="-14" cy="4" r="2.4"/><circle cx="-2" cy="2" r="2.4"/><circle cx="9" cy="5" r="2.4"/><circle cx="18" cy="1" r="2.4"/></g></g>',
+  '<circle r="15" fill="none" stroke="#C98543" stroke-width="15"/><circle cy="-1.500" r="15" fill="none" stroke="#F28BAA" stroke-width="10.500"/><path d="M-15-7l4-4M-3-17l5 2M12-11l3 4M15 4l-4 4M-14 6l3 4M2 13l5-1" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+];
+const NOTE = '<path d="M-7 13V-16l20-5v29" fill="none" stroke="#FFD25E" stroke-width="5" stroke-linejoin="round"/><ellipse cx="-13" cy="14" rx="9" ry="7" fill="#FFD25E"/><ellipse cx="7" cy="9" rx="9" ry="7" fill="#FFD25E"/>';
+const SHOE = '<path d="M-19 6v-20h13q3 9 16 11q12 2 12 9v2h-41z" fill="#E0191F"/><path d="M-14-9h6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M-21 7h45v5h-45z" fill="#F7E3B5"/>';
+const CARDS = [['#fff', '#E0191F', -26], ['#fff', '#1D1D1F', 0], ['#fff', '#E0191F', 26]].map(([a, b, r], i) => `<g class="card${i}" style="--r:${r}deg"><rect x="-11" y="-24" width="22" height="32" rx="4" fill="${a}" stroke="#C9CDD6"/><path d="M0-17q9 9 5 13q-3 3-5 0q-2 3-5 0q-4-4 5-13z" fill="${b}"/></g>`).join('');
+const JOKE = '<path d="M-26-24h52q8 0 8 8v20q0 8-8 8h-28l-14 13 1-13h-11q-8 0-8-8v-20q0-8 8-8z" fill="#fff"/><text x="0" y="3" text-anchor="middle" font-size="24" font-weight="800" letter-spacing="-1" fill="#1D1D1F">HA!</text>';
+const TRICK = [NOTE, CARDS, SHOE, JOKE];
+const at = (x, y, art, z = 1) => `<g transform="translate(${x} ${y}) scale(${z})">${art}</g>`;
+const ARM = art => `<g class="arm">${at(178, 84, art, 1.15)}<path class="k" d="M128 122q20 4 34-14l12 10q-18 28-48 22z"/><path class="c" d="M126 118q18 4 30-12l12 10q-16 26-44 20z"/><circle cx="168" cy="109" r="8" fill="#66717C"/></g>`;
+/** What shows when the light finds somebody. */
 const peek = (i, v) => [
-  () => wearArt(v, 104, 110, 104, 74), () => `<g transform="translate(-2 -6) scale(1.06)">${bagArt(v)}</g>`,
-  () => `<g class="crumbs" fill="#F7D774"><circle cx="150" cy="118" r="4"/><circle cx="166" cy="128" r="3"/><circle cx="142" cy="132" r="3"/></g><text x="138" y="106" font-size="54">${SNACK[v]}</text>`,
-  () => (v === 2 ? `<text x="52" y="226" font-size="44">👞</text><text x="112" y="226" font-size="44">👞</text>` : `<text x="136" y="64" font-size="56">${TRICK[v]}</text>`),
+  () => `<g class="wear w${v}">${wearArt(v, 104, v === 3 ? 74 : 112, 104, 74)}</g>`, () => `<g class="bag" transform="translate(6 -2) scale(1.04)"><g>${bagArt(v)}</g></g>`,
+  () => ARM(SNACK[v]),
+  () => [() => [[158, 52, .8], [176, 30, 1], [152, 12, .7]].map(([x, y, z], n) => at(x, y, `<g class="note" style="--n:${n}">${NOTE}</g>`, z)).join(''), () => ARM(CARDS), () => `<g class="shoes"><g>${at(86, 222, SHOE, .8)}</g><g>${at(120, 222, SHOE, .8)}</g></g>`, () => at(160, 34, `<g class="joke">${JOKE}</g>`, 1.05)][v](),
 ][i]();
 /** A small picture of one detail, for the wanted poster. */
-const badge = (i, v) => (i > 1 ? `<i>${(i === 2 ? SNACK : TRICK)[v]}</i>` : `<svg viewBox="${i ? '0 166 66 66' : ['80 86 48 48', '74 46 60 44', '76 92 54 66', '58 20 92 50'][v]}" aria-hidden="true">${i ? bagArt(v) : wearArt(v, 104, 110, 104, 74)}</svg>`);
+const badge = (i, v) => `<svg viewBox="${i > 1 ? '-32 -34 64 64' : i ? '0 166 66 66' : ['80 86 48 48', '74 46 60 44', '76 92 54 66', '58 20 92 50'][v]}" aria-hidden="true">${i > 1 ? (i === 2 ? SNACK : TRICK)[v] : i ? bagArt(v) : wearArt(v, 104, 110, 104, 74)}</svg>`;
 const WORDS = [['Bow tie', 'Goggles', 'Scarf', 'Straw hat'], ['Trunk', 'Backpack', 'Violin', 'Hatbox'], ['Mangoes', 'Popcorn', 'Pickles', 'Doughnuts'], ['Whistling', 'Card tricks', 'Dancing', 'Jokes']];
 
 /**
@@ -1348,15 +1410,24 @@ const WORDS = [['Bow tie', 'Goggles', 'Scarf', 'Straw hat'], ['Trunk', 'Backpack
  * wanted: the id on the warrant. about: what the witnesses said. boss: who makes the arrest, when it is not you. big: a projector, where nobody slips. out: seats that are empty. pair: there are two thieves.
  */
 function loungeCard({ mine, n, out = [], pair, act, wanted, about, boss, big, level, fuse }) {
-  const w = BIRDS.find(b => b.id === wanted), all = mine.length === n - out.length;
-  const seat = i => `<b class="no">${i + 1}</b><em></em>`;
+  const w = BIRDS.find(b => b.id === wanted), all = mine.length === n - out.length, [wide, tall] = rowsOf(mine.length);
+  const seat = i => `<b class="no">${i + 1}</b><em></em>`, turns = [...mine].sort((a, b) => a[2] - b[2]).map(g => g[0]);
+  const breaks = (rows, k, cls) => rows.slice(0, -1).some((_, r) => rows.slice(0, r + 1).reduce((x, y) => x + y) === k) ? `<i class="turn ${cls}"></i>` : '';
   return `<div class="lastcall" data-watching="${mine.length}" data-level="${level}">${fuse}
-    <div class="brief-me"><h2>Last call!</h2><p>${big ? 'They are all in disguise. Watch your phones and shout the seat number!' : `${pair ? (out.length ? 'One down, one to go.' : 'Two of these are the thieves.') : 'One of these is the thief.'} Watch for disguises that slip${boss ? `, then tap the seat. ${esc(boss)} makes the arrest` : ''}.`}</p>
+    <div class="brief-me"><h2>Last call!</h2><p>${big ? 'They are all in disguise. Watch your phones and shout the seat number!' : `${pair ? (out.length ? 'One down, one to go.' : 'Two of these are the thieves.') : 'One of these is the thief.'} Watch what the light gives away${boss ? `, then tap the seat. ${esc(boss)} makes the arrest` : ''}.`}</p>
     ${w ? `<div class="wanted"><b>Wanted: ${esc(w.name)}</b><span>${TRAITS.map((t, i) => `<span>${badge(i, w.t[i])}${WORDS[i][w.t[i]]}</span>`).join('')}</span></div>` : about.length ? `<ul class="recap clues">${about.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p>No clues about the thief. This will take a lucky guess.</p>'}</div>
-    <div class="hall" data-n="${mine.length}">${mine.map(([i, t, o, s, c]) => `<button type="button" class="guest" data-act="${act}" data-id="${i}" ${big ? '' : `data-slip="${[t.join(''), o, s]}"`} style="--d:${o % 2600}ms" aria-label="Seat ${i + 1}">${traveller(c)}${seat(i)}</button>`).join('')}</div>
+    <div class="hall ${big ? 'far' : ''}" style="--wide:${Math.max(...wide)};--tall:${Math.max(...tall)}" data-wide="${wide.length}" data-tall="${tall.length}">${GATEWAY}${mine.map(([i, t, o, s, c, look], k) => `${breaks(wide, k, 'wider')}${breaks(tall, k, 'taller')}<button type="button" class="guest" data-act="${act}" data-id="${i}" ${big ? '' : `data-slip="${[t.join(''), o, s, turns.indexOf(i)]}"`} style="--d:${o % 4600}ms;--i:${k}" aria-label="Seat ${i + 1}"><i class="beam"></i><i class="ring"></i><span class="art">${traveller(look ?? c)}</span>${seat(i)}</button>`).join('')}</div>
     ${all || act === 'vote' ? '' : `<div class="seats" role="group" aria-label="All the seats">${Array.from({ length: n }, (_, i) => `<button type="button" data-act="${act}" data-id="${i}" aria-label="Seat ${i + 1}" ${out.includes(i) ? 'disabled' : ''}>${seat(i)}</button>`).join('')}</div>`}
     ${act === 'seat' ? '<button type="button" class="go wide grab" data-act="grab" hidden></button>' : ''}</div>`;
 }
+// How they stand: [on a wide screen, on a phone], in rows from back to front.
+const rowsOf = n => [[[], [1], [2], [3], [4], [5], [3, 3], [4, 3], [4, 4], [5, 4], [5, 5]][n] || [n], [[], [1], [2], [3], [2, 2], [3, 2], [3, 3], [3, 4], [4, 4], [3, 3, 3], [3, 4, 3]][n] || [n]];
+/** The window onto the runway at dusk. */
+const GATEWAY = `<div class="gateway" aria-hidden="true"><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="gw-dusk" x2="0" y2="1"><stop stop-color="#0D1440"/><stop offset=".45" stop-color="#3B2F73"/><stop offset=".75" stop-color="#B4527A"/><stop offset="1" stop-color="#FFA868"/></linearGradient><radialGradient id="gw-sun"><stop stop-color="#FFE2A8"/><stop offset=".3" stop-color="#FFB870" stop-opacity=".7"/><stop offset="1" stop-color="#FF9A62" stop-opacity="0"/></radialGradient></defs>
+  <rect width="1200" height="420" fill="url(#gw-dusk)"/><circle cx="760" cy="372" r="250" fill="url(#gw-sun)"/><circle cx="760" cy="352" r="44" fill="#FFEBC2"/><g fill="#fff">${[[80, 60], [190, 130], [290, 40], [405, 96], [520, 34], [640, 84], [745, 30], [880, 100], [985, 48], [1100, 110], [1160, 30], [340, 170], [930, 180]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${1.6 + i % 3 * .7}" opacity="${.45 + i % 3 * .2}"/>`).join('')}</g>
+  <path d="M0 372q90-34 190-18t210-14 230 16 250-20 320 24v60H0z" fill="#4A2A5E" opacity=".75"/><path d="M968 384l6-130h-14l-6-34h60l-6 34h-14l6 130z" fill="#2A1C48"/><path d="M958 226h52l-3 20h-46z" fill="#FFD98A"/><circle class="beacon" cx="984" cy="210" r="6" fill="#FF4B4B"/>
+  <path d="M0 384h1200v36H0z" fill="#241A42"/><g fill="#FFD25E">${Array.from({ length: 20 }, (_, i) => `<circle class="lamp" style="--n:${i}" cx="${30 + i * 60}" cy="398" r="3.500"/>`).join('')}</g></svg>
+  <svg class="takeoff" viewBox="0 0 160 60"><path d="M8 36q-4-6 4-8l96-6q26 0 42 14-10 8-36 8H34q-18 0-26-8z" fill="#EDEBFA"/><path d="M10 30L2 6h12l20 22zM70 34l-30 22h14l44-22z" fill="#E0191F"/><path d="M46 31h70" stroke="#3B2F73" stroke-width="4" stroke-dasharray="4 5"/></svg><i class="panes"></i></div>`;
 /** Show who is picked and who points where, without redrawing anybody. flags is {seat: [names]}. */
 function dress(root, picked, flags, me) {
   for (const b of root.querySelectorAll(".lastcall [data-act=seat],.lastcall [data-act=vote]")) {
@@ -1368,18 +1439,21 @@ function dress(root, picked, flags, me) {
   const g = root.querySelector('.grab'); if (!g) return;
   g.hidden = picked === ''; g.dataset.id = picked; g.textContent = `Grab number ${+picked + 1}`;
 }
-/** Run ten times a second: open and close the slips. ms counts from the moment the clock started. */
+/** Run ten times a second: move the light. ms counts from the moment the clock started. */
 function peeks(ms) {
   const l = document.querySelector(".lastcall"); if (!l) return;
+  l.classList.toggle('early', ms < -500);      // they come in when the big words have gone
   for (const g of l.querySelectorAll('.guest[data-slip]')) {
-    const [t, o, s] = g.dataset.slip.split(','), now = slip([[...t].map(Number), +o, +s], ms, +l.dataset.watching, +l.dataset.level), key = now ? now.join('-') : '';
+    const [t, o, s, rank] = g.dataset.slip.split(','), now = slip([[...t].map(Number), +o, +s], ms, +rank, +l.dataset.watching, +l.dataset.level), key = now ? now.join('-') : '';
     if ((g.dataset.now || '') === key) continue;
-    g.dataset.now = key; g.className = g.className.replace(/ ?slip\S*/g, '') + (now ? ` slip slip-${now[0]} slip-${now[0]}${now[1]}` : '');
-    g.querySelector('.tell').innerHTML = now ? peek(now[0], now[1]) : '';
+    g.dataset.now = key; g.className = g.className.replace(/ ?slip\S*/g, '');
+    if (!now) continue;      // what they showed stays in the drawing, so it can slide back out of sight
+    const [i, v] = now; g.querySelector('.back').innerHTML = i === 1 ? peek(i, v) : ''; g.querySelector('.front').innerHTML = i === 1 ? '' : peek(i, v);
+    void g.offsetWidth; g.classList.add('slip', `slip-${i}`, `slip-${i}${v}`);
   }
 }
 
-return {GATE,HOLD,seatThem,shareOut,lendEyes,reseat,viewOf,loungeCard,dress,peeks}})();
+return {GATE,HOLD,seatThem,shareOut,lendEyes,reseat,viewOf,lookOf,traveller,loungeCard,dress,peeks}})();
 const {landscape,scene}=(()=>{// A poster for every place, drawn with a few flat shapes. viewBox 0 0 800 500, ground line at y=420.
 const P = (d, f) => `<path d="${d}" fill="${f}"/>`;
 const R = (x, y, w, h, f, r = 0) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`;
@@ -1619,6 +1693,7 @@ const {calm,btn,flap,barView,witnesses,cityView,briefView,flightView,endView,RIS
 
 
 
+
 // The screens everybody sees: the city, the flight, the big moments and the ending. The game draws them, and so does every phone when there is no big screen,
 // so nobody gets less than the lead. Nothing here decides anything: each screen is given all it shows.
 const $ = s => document.querySelector(s);
@@ -1716,14 +1791,14 @@ function boardView(v) {
 
 const stampOf = p => `<div class="visa" style="--a:${look(p).a}"><i>${flag(p.id)}</i><b>${esc(p.country)}</b><small>${esc(p.city)}</small></div>`;
 /* The big moments. Each is told as [what, details], so a phone can show the same one: only names and numbers travel, never a piece of page. Gives [html, class, milliseconds, colors]. */
-const face = (id, title, text) => { const b = BIRDS.find(x => x.id === id) || BIRDS[0]; return [`<div class="unmask" style="--bg:${b.bg}">${bird(b)}</div><b>${title}</b><span>${esc(b.name)} ${text}</span>`, 'corner']; };
+const face = (id, title, text, w) => { const b = BIRDS.find(x => x.id === id) || BIRDS[0]; return [`<div class="unmask ${w == null ? '' : 'worn'}" style="--bg:${b.bg}">${bird(b)}${w == null ? '' : `<div class="mask">${traveller(+w)}</div>`}</div><b>${title}</b><span>${esc(b.name)} ${text}</span>`, 'corner']; };
 const MOMENTS = {
   strike: d => [`<b>${esc(EVENTS[d.type].name)}</b><span>The thief strikes back!</span>`, 'strike', 1500],
   settled: d => [d.won ? `<b>${esc(EVENTS[d.type].won)}!</b><span>${plural(+d.h, 'hour')} won back</span>` : `<b>Too slow!</b><span>${plural(+d.h, 'hour')} lost</span>`, `warn ${d.won ? 'w0' : 'w2'}`, 2300],
   call: d => [`<b>Last call!</b><span>${d.hold ? `Your warrant is good. The gate stays open ${+d.hold} seconds longer.` : `${d.pair ? 'Both thieves are' : 'The thief is'} in disguise. Find them before the gate closes.`}</span>`, 'corner', 2400],
-  one: d => [...face(d.id, 'One down!', `was in seat ${+d.seat + 1}. Now find the other one.`), 2600],
-  got: d => [...face(d.id, 'Got them!', `was in seat ${+d.seat + 1}`), 2400],
-  wrong: d => [...face(d.id, 'Wrong bird!', `is only going on holiday. ${plural(+d.h, 'hour')} lost, and everybody has changed seats.`), 2600],
+  one: d => [...face(d.id, 'One down!', `was in seat ${+d.seat + 1}. Now find the other one.`, d.w), 3400],
+  got: d => [...face(d.id, 'Got them!', `was in seat ${+d.seat + 1}`, d.w), 3300],
+  wrong: d => [...face(d.id, 'Wrong bird!', `is only going on holiday. ${plural(+d.h, 'hour')} lost, and everybody has changed seats.`, d.w), 3500],
   warn: d => [`<b>${esc(d.title)}</b><span>${esc(d.text)}</span>`, `warn w${+d.level}`, 3600],
   arrive: d => { const p = byId[d.at], t = look(p); return [`<h2>${esc(t.hi)}</h2><b>${esc(t.native || p.city)}</b><span>${t.native && t.native !== p.city ? esc(p.city) + ', ' : ''}${p.city === p.country ? '' : esc(p.country)}</span>${stampOf(p)}`, 'arrive', 2300, t]; },
 };
@@ -1887,7 +1962,7 @@ function stayAwake() {
 return {canPair,cleanCode,newCode,put,del,wipe,sweep,listen,followParty,shared,MOST,stream,stayAwake}})();
 const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
-const VERSION = 'a7a290fc3b';
+const VERSION = '1c4aa2ad8b';
 const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
 if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
 /** The same page of the same release, whatever this browser has kept. */

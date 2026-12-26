@@ -7,7 +7,7 @@ import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
 import { CAST, castOf, witness, speech } from './cast.js';
 import { EVENTS, makeEvent, rehome, playEvent, pieceOf, eventCard, fuse, burn } from './chaos.js';
-import { GATE, HOLD, seatThem, shareOut, lendEyes, reseat, viewOf, loungeCard, dress, peeks } from './lounge.js';
+import { GATE, HOLD, seatThem, shareOut, lendEyes, reseat, viewOf, lookOf, loungeCard, dress, peeks } from './lounge.js';
 import { look, pattern } from './worlds.js';
 import { canPair, newCode, put, del, wipe, sweep, listen, stayAwake, MOST } from './net.js';
 import { VERSION, pinned, keepFresh } from './fresh.js';
@@ -269,7 +269,7 @@ function drawEvent() {
 }
 
 /** Last call: the thief is at the gate in disguise. Find the right seat before the gate closes, or the flight leaves late and costs hours. */
-const CALL = 2600, OOPS = 2600; let sel = '', callFrom = 0;      // sel: the seat the lead has picked on this screen
+const CALL = 2600, OOPS = 3500; let sel = '', callFrom = 0;      // sel: the seat the lead has picked on this screen
 function lastCall() {
   const k = G.k, good = crooks().some(b => b.id === k.warrant) && !k.held, t = (GATE[LEVEL()] + (good ? HOLD : 0) + (k.mate ? 15 : 0)) * 1000;
   clearTimeout(strikeTimer); strikeTimer = 0; sel = '';
@@ -289,19 +289,19 @@ function lastCall() {
 function grab(seat) {
   const k = G.k, l = k?.lounge, who = k?.cornered && BIRDS.find(b => b.id === l.seats[seat]?.id);
   if (!who || l.seats[seat].out || Date.now() < callFrom || Date.now() < calmUntil) return;
-  const right = crooks().some(b => b.id === who.id), caught = [...l.got, who.id];
+  const w = lookOf(l.seats[seat], +seat), right = crooks().some(b => b.id === who.id), caught = [...l.got, who.id];
   if (right && caught.length < crooks().length) {      // one of two: the seat empties, and everybody else stays put
     l.seats[seat].out = true; l.got = caught; l.gone = [...l.gone, who.id]; l.cut -= OOPS; clock.ends += OOPS;
     k.votes = {}; sel = ''; calmUntil = Date.now() + 900; if (k.warrant === who.id) k.warrant = null; save(); draw(); sfx.win();
-    return tell('one', { id: who.id, seat });
+    return tell('one', { id: who.id, seat, w });
   }
-  if (right) { end('caught'); return tell('got', { id: who.id, seat }); }
+  if (right) { end('caught'); return tell('got', { id: who.id, seat, w }); }
   sfx.lose(); sel = ''; k.votes = {}; if (k.warrant === who.id) k.warrant = null;
   if (!spend(PRICE)) return end('late');
   const gone = [...l.gone, who.id];
   k.lounge = { ...seatThem(hands(), gone), gone, got: l.got, cut: l.cut - OOPS };
   clock.ends += OOPS; calmUntil = Date.now() + 900; save(); draw();
-  tell('wrong', { id: who.id, h: PRICE });
+  tell('wrong', { id: who.id, h: PRICE, w });
 }
 function vote(id, seat) {
   const k = G.k; if (!k?.cornered || !k.lounge.seats[seat] || !team().includes(id)) return;

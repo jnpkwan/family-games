@@ -1,6 +1,7 @@
 import { BIRDS, bird } from './birds.js';
 import { castOf, witness, speech } from './cast.js';
 import { EVENTS } from './chaos.js';
+import { traveller } from './lounge.js';
 import { LAND, BORDERS } from './map.js';
 import { scene } from './scenes.js';
 import { look, pattern, air, passer, shadow, tumbleweed } from './worlds.js';
@@ -102,14 +103,14 @@ export function boardView(v) {
 
 export const stampOf = p => `<div class="visa" style="--a:${look(p).a}"><i>${flag(p.id)}</i><b>${esc(p.country)}</b><small>${esc(p.city)}</small></div>`;
 /* The big moments. Each is told as [what, details], so a phone can show the same one: only names and numbers travel, never a piece of page. Gives [html, class, milliseconds, colors]. */
-const face = (id, title, text) => { const b = BIRDS.find(x => x.id === id) || BIRDS[0]; return [`<div class="unmask" style="--bg:${b.bg}">${bird(b)}</div><b>${title}</b><span>${esc(b.name)} ${text}</span>`, 'corner']; };
+const face = (id, title, text, w) => { const b = BIRDS.find(x => x.id === id) || BIRDS[0]; return [`<div class="unmask ${w == null ? '' : 'worn'}" style="--bg:${b.bg}">${bird(b)}${w == null ? '' : `<div class="mask">${traveller(+w)}</div>`}</div><b>${title}</b><span>${esc(b.name)} ${text}</span>`, 'corner']; };
 const MOMENTS = {
   strike: d => [`<b>${esc(EVENTS[d.type].name)}</b><span>The thief strikes back!</span>`, 'strike', 1500],
   settled: d => [d.won ? `<b>${esc(EVENTS[d.type].won)}!</b><span>${plural(+d.h, 'hour')} won back</span>` : `<b>Too slow!</b><span>${plural(+d.h, 'hour')} lost</span>`, `warn ${d.won ? 'w0' : 'w2'}`, 2300],
   call: d => [`<b>Last call!</b><span>${d.hold ? `Your warrant is good. The gate stays open ${+d.hold} seconds longer.` : `${d.pair ? 'Both thieves are' : 'The thief is'} in disguise. Find them before the gate closes.`}</span>`, 'corner', 2400],
-  one: d => [...face(d.id, 'One down!', `was in seat ${+d.seat + 1}. Now find the other one.`), 2600],
-  got: d => [...face(d.id, 'Got them!', `was in seat ${+d.seat + 1}`), 2400],
-  wrong: d => [...face(d.id, 'Wrong bird!', `is only going on holiday. ${plural(+d.h, 'hour')} lost, and everybody has changed seats.`), 2600],
+  one: d => [...face(d.id, 'One down!', `was in seat ${+d.seat + 1}. Now find the other one.`, d.w), 3400],
+  got: d => [...face(d.id, 'Got them!', `was in seat ${+d.seat + 1}`, d.w), 3300],
+  wrong: d => [...face(d.id, 'Wrong bird!', `is only going on holiday. ${plural(+d.h, 'hour')} lost, and everybody has changed seats.`, d.w), 3500],
   warn: d => [`<b>${esc(d.title)}</b><span>${esc(d.text)}</span>`, `warn w${+d.level}`, 3600],
   arrive: d => { const p = byId[d.at], t = look(p); return [`<h2>${esc(t.hi)}</h2><b>${esc(t.native || p.city)}</b><span>${t.native && t.native !== p.city ? esc(p.city) + ', ' : ''}${p.city === p.country ? '' : esc(p.country)}</span>${stampOf(p)}`, 'arrive', 2300, t]; },
 };
