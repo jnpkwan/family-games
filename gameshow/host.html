@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game shows · Big Screen</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=9a0d67f702">
+<link rel="stylesheet" href="theme.css?v=b4d15cb315">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    The dock at the bottom is for the host. It fades away when the mouse rests, and comes back when it moves. */
@@ -124,6 +124,9 @@ h1{font-size:calc(var(--u)*6.2)}
   .pods{margin-bottom:calc(var(--u)*-1.6 - env(safe-area-inset-bottom)*.5)}.p1 .step{height:calc(var(--u)*19)}.p2 .step{height:calc(var(--u)*13)}.p3 .step{height:calc(var(--u)*10)}.final h1{font-size:calc(var(--u)*5);padding-top:0}
   .choose>div{padding:20px 28px}.choose h2{font-size:22px;margin-bottom:14px}.choose .row{margin-bottom:12px}.choose .row button{width:56px;height:56px;font-size:24px}
 }
+/* A round's surprise rule: first on its own, then as a small label. */
+.twist{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*2);padding:0 6%;text-align:center}.twist h1{font-size:calc(var(--u)*11);letter-spacing:-.055em;color:var(--gold);animation:in .9s var(--pop) .15s backwards}.twist p{font-size:max(19px,calc(var(--u)*2.8));font-weight:500;text-wrap:balance}
+.twisting .stage>div:not(.twist){opacity:0}.tw{display:inline-block;margin-left:.8em;padding:.12em .7em;border-radius:1em;background:var(--gold);color:var(--ink);font-weight:600;line-height:1.4}
 .url{line-height:1.45}.url b{font-size:1.45em;letter-spacing:.09em;color:#fff;margin-left:.15em}
 </style>
 </head>
@@ -155,9 +158,9 @@ h1{font-size:calc(var(--u)*6.2)}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" class="wait"><div><h1>Game Night</h1><p id="gateMsg">Check the internet, then try again.</p><button id="retry" type="button">Try again</button></div></div>
-<script src="content.js?v=9a0d67f702"></script>
-<script src="decks.js?v=9a0d67f702"></script>
-<script src="config.js?v=9a0d67f702"></script>
-<script src="js/host.js?v=9a0d67f702"></script>
+<script src="content.js?v=b4d15cb315"></script>
+<script src="decks.js?v=b4d15cb315"></script>
+<script src="config.js?v=b4d15cb315"></script>
+<script src="js/host.js?v=b4d15cb315"></script>
 </body>
 </html>

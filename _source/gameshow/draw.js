@@ -1,0 +1,35 @@
+// What a game plays: a new draw every time, from the party's own puzzles or questions and the big pool (bank.js).
+// This device remembers what it has shown, and shows nothing twice until everything has had a turn.
+import { G, bare, puzzleIssue, questionIssue } from './common.js';
+import { rehearsal } from './net.js';
+import { PUZZLES, QUESTIONS } from './bank.js';
+
+const BANK = { puzzles: PUZZLES.map(([hint, text], i) => ({ id: `bank${i}`, hint, text })), questions: QUESTIONS.map(([q, answers], i) => ({ id: `bank${i}`, q, answers })) };
+const LIST = { wheel: 'puzzles', feud: 'questions' }, words = (x) => bare(x.text || x.q || '');
+// The party with the pool behind it. Its own version wins when both have the same one.
+export function withBank(deck) {
+  const add = (k) => { const have = new Set(deck[k].map(words)); return deck[k].concat(BANK[k].filter((x) => !have.has(words(x)))); };
+  return Object.assign({}, deck, { puzzles: add('puzzles'), questions: add('questions') });
+}
+
+/* ---------- what this device has shown ---------- */
+const KEY = rehearsal ? 'gameshow-past-demo' : 'gameshow-past';
+let past = {}; try { past = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { /* private mode: it remembers until the page closes */ }
+const mark = (x) => [...words(x)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261).toString(36); // a short stand-in for the words, so an edited round counts as new
+const seen = (k) => (past[k] = past[k] || {});
+export function remember(game, x, tw) { seen(game)[mark(x)] = Date.now(); if (tw) seen(`${game}-twists`)[tw] = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(past)); } catch { /* same */ } }
+
+/* ---------- the draw ---------- */
+const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const oldest = (L, when) => mix(L).sort((a, b) => (when(a) || 0) - (when(b) || 0)); // never shown comes first, in random order
+// The rounds somebody wrote for this party go first, while they're new. The ones that came with the starter parties are part of the pool.
+export function makeDraw(deck, game) {
+  const k = LIST[game], issue = game === 'wheel' ? puzzleIssue : questionIssue, when = (x) => seen(game)[mark(x)];
+  const stock = new Set((window.STARTERS || []).flatMap((s) => s[k].map((r) => bare(game === 'wheel' ? r[1] : r[0]))).concat(BANK[k].map(words)));
+  const all = withBank(deck)[k].filter((x) => !issue(x)), own = mix(all.filter((x) => !stock.has(words(x)) && !when(x)));
+  const L = mix(own.concat(oldest(all.filter((x) => !own.includes(x)), when)).slice(0, G.rounds));
+  // Twists stay out of the first two rounds, so newcomers learn the plain game first.
+  const kinds = oldest(Object.keys(G[game].twists), (t) => seen(`${game}-twists`)[t]), tw = {};
+  mix(L.slice(2)).slice(0, G.twists).forEach((x, i) => { tw[x.id] = kinds[i % kinds.length]; });
+  return { ids: L.map((x) => x.id), tw };
+}
