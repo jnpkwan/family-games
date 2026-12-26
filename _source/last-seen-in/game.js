@@ -271,7 +271,7 @@ function drawEvent() {
 /** Last call: the thief is at the gate in disguise. Find the right seat before the gate closes, or the flight leaves late and costs hours. */
 const CALL = 2600, OOPS = 3500; let sel = '', callFrom = 0;      // sel: the seat the lead has picked on this screen
 function lastCall() {
-  const k = G.k, good = crooks().some(b => b.id === k.warrant) && !k.held, t = (GATE[LEVEL()] + (good ? HOLD : 0) + (k.mate ? 15 : 0)) * 1000;
+  const k = G.k, good = crooks().some(b => b.id === k.warrant) && !k.held, solo = LEVEL() === 2 && hands().length < 2 ? 10 : 0, t = (GATE[LEVEL()] + solo + (good ? HOLD : 0) + (k.mate ? 15 : 0)) * 1000;      // solo: one pair of eyes on every seat needs longer
   clearTimeout(strikeTimer); strikeTimer = 0; sel = '';
   Object.assign(k, { cornered: true, votes: {}, lounge: { ...seatThem(hands(), k.lounge?.gone), gone: k.lounge?.gone || [], got: k.lounge?.got || [], cut: 0, early: !!G.room && !met }, held: k.held || good });
   callFrom = Date.now() + CALL;
