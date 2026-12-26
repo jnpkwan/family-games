@@ -1,5 +1,5 @@
-// The little worlds on the cards of the home page. Each one is drawn like Flight's: a sky with something in it, ground that runs from edge to edge, and somebody busy on it.
-// Everything stands on the same stage, 400 wide and 420 high. The ground goes on far past both sides, so it reaches the edges of any card. Only the build reads this file.
+// The little worlds on the cards of the home page and behind "How do you want to play?" (opening.js). Each one is drawn like Flight's: a sky with something in it, ground that runs from edge to edge, and somebody busy on it.
+// Everything stands on the same stage, 400 wide and 420 high. The ground goes on far past both sides, so it reaches the edges of any card or screen. No imports: the home page's build reads it as it is.
 // It gets the people, gems and masks from the games' own art.
 export const worlds = ({ PEOPLE, WEDGES, masked, K, DEFS }) => {
 
@@ -20,8 +20,8 @@ const far = Array.from({ length: 15 }, (_, i) => { const x = L + 60 + i * 200; i
 const heap = [[-66, 0, 1.5, 9, -12], [-30, -7, 1.7, 0, 14], [6, -10, 1.6, 4, -8], [42, -6, 1.75, 1, 20], [72, 1, 1.4, 7, 0], [-50, -24, 1.35, 5, 10], [60, -23, 1.35, 10, -20]].map(([x, y, s, g, r]) => at(x, y, s, WEDGES[g].g, r)).join('');
 const CARAT = {
   top: top('', crystal(-34, -8, 26, 104, 186, DEEP) + crystal(-92, -8, 20, 70, 174, DEEP) + crystal(-176, -8, 24, 52, 184, DEEP) + crystal(-250, -8, 15, 32, 176, DEEP) + crystal(-8, -8, 18, 66, 172, VIOLET)),
-  far: layer('', far + p(`M${L} 392Q-500 330 200 352T${R} 356V640H${L}Z`, '#5A1E9A')),
-  near: layer('', p(`M${L} 402Q-400 362 180 374T${R} 384V700H${L}Z`, '#35105F') + p(`M${L} 402Q-400 362 180 374T${R} 384V392Q700 376 180 382T${L} 410Z`, '#7B33C4')
+  far: layer('', far + p(`M${L} 392Q-500 330 200 352T${R} 356H3000V640H${L}Z`, '#5A1E9A')),
+  near: layer('', p(`M${L} 402Q-400 362 180 374T${R} 384H3000V700H${L}Z`, '#35105F') + p(`M${L} 402Q-400 362 180 374T${R} 384V392Q700 376 180 382T${L} 410Z`, '#7B33C4')
     + line(`M${L} 408Q-400 372 180 382T${R} 392`, '#F0B450', 5) + patch(-262, 398, 1.05, PINK, VIOLET) + patch(-720, 404, .6, TEAL, VIOLET) + patch(516, 404, 1.25, TEAL, VIOLET) + patch(742, 404, 1.5, PINK, VIOLET)),
   cart: layer('cart', at(44, 224, 1.62, PEOPLE[0][1])
     + line('M4 288Q-54 250-44 184', '#8E1238', 27) + c(-43, 166, 16, '#E2B08A') + at(-44, 130, 2.9, WEDGES[11].g, -8)
@@ -39,7 +39,7 @@ const team = (t, x, who) => layer(`team t${t}`, who.map(([n, dx, y, s, shirt]) =
 const CHORUS = {
   top: top('', p('M-460 0H0V30Q-29 62-58 30Q-86 60-115 30Q-144 58-172 26Q-200 50-230 22Q-259 42-288 18Q-316 34-345 14Q-374 26-402 8Q-430 16-460 0Z', '#8E1710') + line('M0 30Q-29 62-58 30Q-86 60-115 30Q-144 58-172 26Q-200 50-230 22Q-259 42-288 18Q-316 34-345 14Q-374 26-402 8', '#FFC95C', 4)),
   beams: layer('beams', beam(40, 24, 96) + beam(360, -24, 96) + beam(610, -30, 90)),
-  stage: layer('', p(`M${L} 392Q-420 344 200 340T${R} 380V700H${L}Z`, '#7A1420') + p(`M${L} 392Q-420 344 200 340T${R} 380V392Q700 354 200 354T${L} 404Z`, '#FFB347')),
+  stage: layer('', p(`M${L} 392Q-420 344 200 340T${R} 380H3000V700H${L}Z`, '#7A1420') + p(`M${L} 392Q-420 344 200 340T${R} 380V392Q700 354 200 354T${L} 404Z`, '#FFB347')),
   team0: team(0, 14, [[3, -46, 244, 1.42, '#0E6B57'], [0, 42, 240, 1.52, '#fff']]), team1: team(1, 386, [[2, 46, 244, 1.42, '#C22E6A'], [0, -42, 240, 1.52, '#6B3FCB']]),
   fans: layer('fans a', rows(398, 92, .95, '#5C0D1A', 1)) + layer('fans b', rows(424, 108, 1.15, '#3A0712', 2))
 };
@@ -50,8 +50,8 @@ const pool = (x, y, a, b, f, g) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="$
 const crayon = (n, x, y, s, f, g, face) => layer(`crayon n${n}`, at(x, y, s, `${line('M-10 0V20H-20M10 0V20H20', '#5A0C38', 7)}${p('M-26 4V-92H26V4Z', f)}${p('M10 4V-92H26V4Z', g)}${p('M-26-92L-9-122H9L26-92Z', f)}${p('M10-92L4-122H9L26-92Z', g)}${p('M-26-26H26V-14H-26ZM-26-86H26V-78H-26Z', '#fff', 'opacity=".55"')}<g fill="#fff"><circle cx="-9" cy="-58" r="9"/><circle cx="11" cy="-58" r="9"/></g><g class="ey" fill="#1D1D1F">${c(-9 + face * 4, -61, 4.6, '#1D1D1F')}${c(11 + face * 4, -61, 4.6, '#1D1D1F')}</g><path class="sh" d="M-5-42Q1-35 7-42" fill="none" stroke="#1D1D1F" stroke-width="3.6" stroke-linecap="round"/><ellipse class="oh" cx="1" cy="-39" rx="6" ry="7.500" fill="#5A1220"/>`));
 const EASEL = {
   top: top('', p('M-460 0H0V74Q-10 90-20 74V52Q-30 40-40 52V108Q-52 126-64 108V44Q-76 32-88 44V62Q-98 76-108 62V34Q-122 22-136 34V84Q-147 100-158 84V28Q-174 16-190 28V46Q-200 58-210 46V20Q-232 10-254 20V54Q-264 66-274 54V14Q-300 6-330 12V26Q-339 36-348 26V8Q-400 6-460 0Z', '#7E0A40')),
-  far: layer('', c(262, 170, 212, '#FFD3E0', 'opacity=".22"') + c(262, 170, 160, '#FFE3EA', 'opacity=".24"') + p(`M${L} 380Q-700 300-300 356Q-80 296 120 330Q420 250 640 330Q860 290 ${R} 340V700H${L}Z`, '#B0185F') + brush(-122, 338, .62, '#FFC52E', '#E89A12', -5) + brush(-168, 346, .46, '#35C9D8', '#1795AC', 5) + brush(478, 318, .78, '#35C9D8', '#1795AC', 5) + brush(536, 326, .58, '#FF7A3D', '#D9531A', -5) + brush(660, 338, .8, '#FFC52E', '#E89A12', 4)),
-  hill: layer('', p(`M${L} 470Q-500 392-60 366Q200 336 460 366Q800 392 ${R} 430V720H${L}Z`, '#6B0D42') + p(`M${L} 470Q-500 392-60 366Q200 336 460 366Q800 392 ${R} 430V442Q800 404 460 378Q200 348-60 378Q-500 404 ${L} 482Z`, '#93195C')
+  far: layer('', c(262, 170, 212, '#FFD3E0', 'opacity=".22"') + c(262, 170, 160, '#FFE3EA', 'opacity=".24"') + p(`M${L} 380Q-700 300-300 356Q-80 296 120 330Q420 250 640 330Q860 290 ${R} 340H3000V700H${L}Z`, '#B0185F') + brush(-122, 338, .62, '#FFC52E', '#E89A12', -5) + brush(-168, 346, .46, '#35C9D8', '#1795AC', 5) + brush(478, 318, .78, '#35C9D8', '#1795AC', 5) + brush(536, 326, .58, '#FF7A3D', '#D9531A', -5) + brush(660, 338, .8, '#FFC52E', '#E89A12', 4)),
+  hill: layer('', p(`M${L} 470Q-500 392-60 366Q200 336 460 366Q800 392 ${R} 430H3000V720H${L}Z`, '#6B0D42') + p(`M${L} 470Q-500 392-60 366Q200 336 460 366Q800 392 ${R} 430V442Q800 404 460 378Q200 348-60 378Q-500 404 ${L} 482Z`, '#93195C')
     + pool(262, 398, 94, 17, '#35C9D8', '#B5F2F5') + pool(-196, 412, 82, 14, '#FFC52E', '#FFEBAA') + pool(560, 416, 96, 17, '#FF7A3D', '#FFC3A3') + pool(-620, 436, 100, 14, '#35C9D8', '#B5F2F5')),
   stand: layer('', line('M250 20L250 330', '#A8652B', 15) + line('M214 26L140 382M288 26L362 382', '#D9954E', 17) + p('M126 288H374V306H126Z', '#B87333') + p('M126 288H374V296H126Z', '#E9B06A')),
   crayons: crayon(0, -52, 372, 1.06, '#35C9D8', '#1795AC', 1) + crayon(1, 26, 392, 1.22, '#FFC52E', '#E89A12', 1) + crayon(2, 420, 390, 1.12, '#8FD14F', '#5FA32B', -1)
@@ -67,12 +67,12 @@ const tuft = (x, y, s) => leaf(x - 6, y, 58 * s, -34, 'gL2') + leaf(x + 6, y, 54
 const bud = (x, y, s, f) => at(x, y, s, line('M0 0V-52', '#0B6D69', 6) + Array.from({ length: 6 }, (_, i) => `<ellipse cy="-13" rx="8" ry="13" fill="${f}" transform="translate(0 -60) rotate(${i * 60})"/>`).join('') + c(0, -60, 7, '#FFF4DC'));
 const QUINT = {
   top: DEFS + top('', leaf(6, -30, 150, 214, 'gL2') + leaf(-64, -34, 120, 192, 'gL2') + leaf(8, 46, 120, 246) + leaf(-24, -34, 128, 206) + leaf(-128, -30, 84, 176, 'gL2')),
-  far: layer('', c(200, 210, 250, '#E9FFF6', 'opacity=".13"') + c(200, 210, 184, '#F3FFFA', 'opacity=".15"') + p(`M${L} 380Q-700 316-300 352Q-60 286 160 330Q420 262 640 322Q880 290 ${R} 336V700H${L}Z`, '#1B8E95')
+  far: layer('', c(200, 210, 250, '#E9FFF6', 'opacity=".13"') + c(200, 210, 184, '#F3FFFA', 'opacity=".15"') + p(`M${L} 380Q-700 316-300 352Q-60 286 160 330Q420 262 640 322Q880 290 ${R} 336H3000V700H${L}Z`, '#1B8E95')
     + bud(-150, 356, .8, '#FF8B70') + bud(-184, 360, .6, '#FFD02E') + bud(566, 336, 1, '#FFA3C7') + bud(608, 344, .76, '#B9A4FF') + bud(700, 346, 1.05, '#FFD02E') + bud(536, 344, .66, '#fff') + bud(-560, 366, .5, '#FFA3C7')),
   petals: [[-90, 60, '#FFA3C7', 20], [130, 20, '#FFE678', -30], [452, 74, '#B9A4FF', 40], [330, 34, '#fff', 10], [590, 130, '#FF8B70', -20]].map(petal).join(''),
   back: layer('', leaf(80, 420, 250, -26, 'gL2') + leaf(320, 420, 250, 26, 'gL2') + leaf(176, 430, 170, -7, 'gL2') + leaf(226, 430, 170, 8, 'gL2') + leaf(-10, 430, 190, -46, 'gL2') + leaf(410, 430, 190, 46, 'gL2')),
   row: [['N', 3, 318, 196, 1.42, 16], ['U', 1, 84, 192, 1.46, -16], ['Q', 0, -26, 272, 1.36, -20], ['T', 4, 428, 276, 1.36, 20], ['I', 2, 200, 140, 1.52, 0]].map((b) => bloom(...b)).join(''),
-  hill: layer('', leaf(120, 420, 150, -40) + leaf(280, 420, 150, 40) + leaf(160, 430, 170, -14) + leaf(244, 430, 170, 16) + p(`M${L} 470Q-500 400-60 384Q200 360 460 384Q800 400 ${R} 434V720H${L}Z`, '#075A5C') + p(`M${L} 470Q-500 400-60 384Q200 360 460 384Q800 400 ${R} 434V445Q800 411 460 395Q200 371-60 395Q-500 411 ${L} 481Z`, '#12958A')
+  hill: layer('', leaf(120, 420, 150, -40) + leaf(280, 420, 150, 40) + leaf(160, 430, 170, -14) + leaf(244, 430, 170, 16) + p(`M${L} 470Q-500 400-60 384Q200 360 460 384Q800 400 ${R} 434H3000V720H${L}Z`, '#075A5C') + p(`M${L} 470Q-500 400-60 384Q200 360 460 384Q800 400 ${R} 434V445Q800 411 460 395Q200 371-60 395Q-500 411 ${L} 481Z`, '#12958A')
     + tuft(-104, 408, .8) + tuft(512, 410, 1) + tuft(706, 420, 1.2) + tuft(-330, 420, .6)),
   butterfly: `<div class="butterfly"><svg viewBox="0 -56 64 100">${wing}</svg><svg viewBox="0 -56 64 100">${wing}</svg><svg viewBox="-32 -56 64 100">${line('M0-10V20', '#0B3B44', 7)}${line('M-1-12Q-6-28-14-30M1-12Q6-28 14-30', '#0B3B44', 2.6)}</svg></div>`
 };
@@ -83,11 +83,11 @@ const manor = `${p('M-150 40V-62H150V40Z', '#241345')}${p('M60 40V-62H150V40Z', 
 const cypress = (x, y, s) => at(x, y, s, p('M0-150C22-96 26-40 16 6H-16C-26-40-22-96 0-150Z', '#160A2E') + p('M0-150C22-96 26-40 16 6H2C12-40 12-96 0-150Z', '#0E0620'));
 const RUSE = {
   top: top('', [[-40, 44, 1.5], [-120, 22, 1], [-196, 52, 1.2], [-270, 20, .8], [-330, 40, 1], [-90, 88, .9], [-16, 118, 1.1]].map(([x, y, r]) => c(x, y, r * 2, '#fff', 'opacity=".8"')).join('')),
-  far: layer('', c(338, 122, 156, '#FFE9C4', 'opacity=".1"') + c(338, 122, 124, '#FFEFD2', 'opacity=".16"') + c(338, 122, 94, '#FFF1D6') + c(372, 92, 15, '#F0D9B4') + c(330, 144, 21, '#F0D9B4') + c(378, 158, 11, '#F0D9B4') + p(`M${L} 420Q-700 340-200 356Q120 214 420 262Q700 300 ${R} 330V700H${L}Z`, '#4A2A66') + at(150, 232, .84, manor) + p(`M${L} 440Q-600 372-160 372Q160 246 440 290Q760 330 ${R} 350V700H${L}Z`, '#33194F')
+  far: layer('', c(338, 122, 156, '#FFE9C4', 'opacity=".1"') + c(338, 122, 124, '#FFEFD2', 'opacity=".16"') + c(338, 122, 94, '#FFF1D6') + c(372, 92, 15, '#F0D9B4') + c(330, 144, 21, '#F0D9B4') + c(378, 158, 11, '#F0D9B4') + p(`M${L} 420Q-700 340-200 356Q120 214 420 262Q700 300 ${R} 330H3000V700H${L}Z`, '#4A2A66') + at(150, 232, .84, manor) + p(`M${L} 440Q-600 372-160 372Q160 246 440 290Q760 330 ${R} 350H3000V700H${L}Z`, '#33194F')
     + cypress(-22, 326, .74) + cypress(-64, 344, .56) + cypress(466, 312, .9) + cypress(516, 322, .68) + cypress(690, 352, 1) + cypress(752, 360, .74) + cypress(-420, 380, .5)),
   bats: layer('bats', [[70, 74, 1], [128, 40, .66], [424, 92, .8]].map(([x, y, s]) => at(x, y, s, p('M0 0Q-8-12-14-4Q-26-16-40-6Q-28-4-26 6Q-16 0-10 8Q-4 4 0 10Q4 4 10 8Q16 0 26 6Q28-4 40-6Q26-16 14-4Q8-12 0 0Z', '#160A2E'))).join('')),
   guests: [[0, 0, 4, 18, 336, 1.7], [1, 0, 2, 388, 336, 1.7], [1, 3, 1, 202, 326, 2.05]].map(([t, n, m, x, y, s]) => layer('guest', at(x, y, s, masked(t, n, m)))).join(''),
-  hedge: layer('', p(`M${L} 404${Array.from({ length: Math.ceil((R - L) / 62) }, (_, i) => `q31-${34 + i * 7 % 13} 62 0`).join('')}V700H${L}Z`, '#12081F') + [[-104, 0], [500, 2], [-330, 1], [790, 1]].map(([x, i]) => `${line(`M${x} 440V372`, '#5A3A1E', 7)}${p(`M${x - 15} 376H${x + 15}L${x + 9} 334H${x - 9}Z`, '#FFCB6B')}${p(`M${x - 18} 336H${x + 18}L${x} 316Z`, '#5A3A1E')}`).join(''))
+  hedge: layer('', p(`M${L} 404${Array.from({ length: Math.ceil((R - L) / 62) }, (_, i) => `q31-${34 + i * 7 % 13} 62 0`).join('')}H3000V700H${L}Z`, '#12081F') + [[-104, 0], [500, 2], [-330, 1], [790, 1]].map(([x, i]) => `${line(`M${x} 440V372`, '#5A3A1E', 7)}${p(`M${x - 15} 376H${x + 15}L${x + 9} 334H${x - 9}Z`, '#FFCB6B')}${p(`M${x - 18} 336H${x + 18}L${x} 316Z`, '#5A3A1E')}`).join(''))
 };
 
 /* ---------- Tempo: the clock is the ground, and the alarm clock jumps on its button ---------- */
@@ -100,5 +100,28 @@ const TEMPO = {
   dial: `<svg viewBox="-250 -250 500 500">${c(0, 0, 250, '#fff')}${c(0, 0, 237, '#0A5A45')}${c(0, 0, 226, '#F2FFF8', 'class="face"')}${Array.from({ length: 50 }, (_, i) => `<path transform="rotate(${i * 7.2})" d="M0-214v${i % 5 ? 12 : 24}" stroke="#0A5A45" stroke-width="${i % 5 ? 4 : 7}" stroke-linecap="round" opacity="${i % 5 ? .45 : 1}"/>`).join('')}</svg>`
 };
 
-return { CARAT, CHORUS, EASEL, QUINT, RUSE, TEMPO };
+/* Tempo's opening: a town of clocks at the edge of the big one, with the clockwork of the sky turning behind it */
+const gear = (cls, x, y, r, n, f) => `<svg class="gear ${cls}" style="--x:${x};--y:${y};--r:${r}" viewBox="-110 -110 220 220">${Array.from({ length: n }, (_, i) => `<path transform="rotate(${i * 360 / n})" d="M-9-84L-6-106H6L9-84Z" fill="${f}"/>`).join('')}<path d="M0-88A88 88 0 1 1-.1-88ZM0-62A62 62 0 1 0 .1-62ZM0-24A24 24 0 1 1-.1-24Z" fill="${f}" fill-rule="evenodd"/>${[0, 60, 120].map((a) => `<path transform="rotate(${a})" d="M-6-70H6V70H-6Z" fill="${f}"/>`).join('')}</svg>`;
+const dialface = (x, y, r, h, m) => `${c(x, y, r + 3, '#0A4334')}${c(x, y, r, '#FFF1C9')}${line(`M${x} ${y}V${y - r * .62}`, '#0A4334', r * .17, `transform="rotate(${m} ${x} ${y})"`)}${line(`M${x} ${y}V${y - r * .42}`, '#F0533A', r * .2, `transform="rotate(${h} ${x} ${y})"`)}`;
+const pane = (x, y) => p(`M${x - 5} ${y}v-9a5 5 0 0 1 10 0v9Z`, '#FFD98A');
+const tower = (x, y, s, h, a = '#0F7355', b = '#0B5C45') => at(x, y, s, `${p('M-24 90V-84H24V90Z', a)}${p('M8 90V-84H24V90Z', b)}${p('M-32-82H32V-90H-32Z', '#0A4334')}${p('M-30-90L0-140L30-90Z', '#F0533A')}${p('M10-90L0-140L30-90Z', '#C93A24')}${line('M0-140V-154', '#0A4334', 4)}${c(0, -157, 5, '#FFD15C')}${dialface(0, -58, 17, h, h * 5 + 40)}${pane(-9, -14)}${pane(9, -14)}${pane(0, 18)}`);
+const cuckoo = (x, y, s, h) => at(x, y, s, `${p('M-34 60V-34H34V60Z', '#B5703A')}${p('M12 60V-34H34V60Z', '#94562A')}${p('M-50-24L0-74L50-24L42-16L0-56L-42-16Z', '#6E3B1C')}${p('M-9-38a9 9 0 0 1 18 0v10H-9Z', '#3C1E0D')}<g class="bird">${c(1, -35, 6, '#FFD15C')}${p('M6-37l9 3-9 3z', '#F0533A')}</g>${dialface(0, 0, 18, h, 200)}`);
+const pine = (x, y, s) => at(x, y, s, `${p('M-4 40V0H4V40Z', '#6E3B1C')}${p('M0-86L22-44H12L28-10H-28L-12-44H-22Z', '#0A6B4E')}${p('M0-86L22-44H12L28-10H4Z', '#085A41')}`);
+const sway = (x, len, art, i) => `<g class="swing" style="--i:${i};transform-origin:${x}px -10px">${line(`M${x} -10V${len}`, '#FFD98A', 3)}${art}</g>`;
+TEMPO.top = top('', sway(-52, 92, `${c(-52, 108, 20, '#FFC44D')}${c(-57, 102, 11, '#FFE09A')}`, 0) + sway(-128, 44, p('M-139 44H-117L-121 80Q-128 92-135 80Z', '#C98A4B') + line('M-136 56H-120M-134 67H-122', '#8E5727', 3), 1) + sway(-160, 74, p('M-171 74H-149L-153 110Q-160 122-167 110Z', '#C98A4B') + line('M-168 86H-152M-166 97H-154', '#8E5727', 3), 2) + sway(-250, 26, `${c(-250, 36, 12, '#FFC44D')}${c(-253, 32, 6, '#FFE09A')}`, 3));
+TEMPO.sky = gear('g0', 60, 190, 118, 16, '#8FF0C4') + gear('g1', 236, 104, 74, 12, '#8FF0C4') + gear('g2', 404, 220, 150, 20, '#8FF0C4') + gear('g3', -170, 250, 100, 14, '#8FF0C4') + gear('g4', 640, 150, 96, 14, '#8FF0C4');
+TEMPO.town = layer('', p(`M${L} 330Q-700 300-300 318Q-60 276 160 304Q420 262 640 300Q880 270 ${R} 300H3000V700H${L}Z`, '#0E7D5B') + pine(-226, 296, .7) + pine(-262, 304, .9) + tower(-184, 330, .82, 50) + cuckoo(-112, 296, .82, 300) + pine(-60, 296, .8) + tower(-14, 318, 1.04, 120) + pine(34, 292, .56) + cuckoo(86, 300, .7, 70) + pine(296, 280, .62) + pine(372, 286, .7) + tower(412, 312, 1, 280) + pine(476, 286, .86) + pine(508, 292, .62) + tower(566, 330, .72, 20) + cuckoo(640, 300, .9, 40) + pine(700, 296, .9) + tower(770, 320, 1, 200) + pine(-420, 316, .8) + tower(-350, 330, .7, 90)
+  + p(`M${L} 366Q-600 330-240 340Q100 316 420 334Q760 322 ${R} 340H3000V700H${L}Z`, '#0A6148'));
+
+/* Shade's opening: a hill of tiles in the dark, all awake, and lamps that search the crowd */
+const dim = (x, y, z, f, i) => `<g transform="translate(${x} ${y}) rotate(${(i * 7 % 9) - 4}) scale(${z})">${p('M-31-47H31Q47-47 47-31V31Q47 47 31 47H-31Q-47 47-47 31V-31Q-47-47-31-47Z', f)}<g class="ey" style="--i:${i % 7}">${c(-15, -6, 10, '#DCE8F2')}${c(15, -6, 10, '#DCE8F2')}${c(-15 + (x > 200 ? -4 : 4), -5, 5, '#12181F')}${c(15 + (x > 200 ? -4 : 4), -5, 5, '#12181F')}</g></g>`;
+const rank = (y, step, z, f, odd) => Array.from({ length: Math.ceil(1700 / step) }, (_, i) => { const x = -640 + i * step + odd; return dim(x, y - 34 * Math.sin((x + 160) / 190) + i * 29 % 17, z, f, i + odd); }).join('');
+const lamp = (x, r, z) => at(x, 0, z, `${p('M-3-20H3V22H-3Z', '#5B7086')}<g transform="translate(0 30) rotate(${r})">${p('M-15-16H15L23 26H-23Z', '#42566B')}${p('M4-16H15L23 26H8Z', '#334456')}<ellipse cy="26" rx="23" ry="7" fill="#FFF3C4"/></g>`);
+const SHADE = {
+  top: top('', p('M-460-6H0V6H-460Z', '#42566B') + lamp(-60, 24, 1.1) + lamp(-190, 6, .9) + lamp(-318, -14, .74)),
+  beams: [[78, 14, 120], [330, -10, 130], [560, -20, 120]].map(([x, a, w], i) => layer(`beam m${i}`, `<path d="M${x} -700L${x - w * 1.6} 640H${x + w * 1.6}Z" fill="#FFF3C4" opacity=".1" transform="rotate(${a / 2} ${x} -700)"/>`)).join(''),
+  town: layer('', rank(222, 62, .56, '#24323F', 0) + rank(268, 80, .74, '#2D3E4F', 31) + rank(322, 100, .95, '#38506A', 12))
+};
+
+return { SHADE, CARAT, CHORUS, EASEL, QUINT, RUSE, TEMPO };
 };

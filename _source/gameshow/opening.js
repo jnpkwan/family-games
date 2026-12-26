@@ -1,11 +1,15 @@
-// What stands behind "How do you want to play?". Each game shows what it is, small and moving, the way Passage does with its globe:
-// Carat has the wheel with loose gems riding on it, and spells a gem. Chorus has everybody singing out answers to a question.
-// Ruse has the same people in masks, and everybody says it wasn't them. Now and then a mask slips.
-// Easel draws one small picture after another, and the word fills in as you'd guess it. Quint has its garden, with a butterfly going from flower to flower.
+// What stands behind "How do you want to play?". Each game opens on a whole little world, the way Flight does with its planet: a sky, ground from edge to edge, and somebody busy on it.
+// They are the same worlds as on the cards of the home page (worlds.js), drawn bigger. Here the game plays itself on them, small, over and over:
+// Carat spells a gem, and the wheel throws stones when it's done. Chorus answers a question on its board. Easel draws a picture and the word fills in.
+// Quint's butterfly goes from flower to flower. In Ruse everybody says it wasn't them, and now and then a mask slips.
+// A world has a shadow root of its own, so its styles and the big screen's never touch.
 import { NAMES, WEDGES, PEOPLE, wheelSVG, esc, DOODLES, PENCIL_MAN, masked } from './common.js';
 import { COLORS } from './doodle-rules.js';
-import { garden } from './quint-flowers.js';
+import { petals, GRADS } from './quint-flowers.js';
 import { sketch } from './sketch.js';
+import { worlds } from './worlds.js';
+import MOVES from './worlds.css';
+import FRAME from './opening.css';
 
 const GEMS = ['RUBY', 'OPAL', 'TOPAZ', 'PEARL', 'EMERALD', 'DIAMOND'];
 // None of these are in the question bank, so nothing is given away.
@@ -13,40 +17,71 @@ const ASKED = [['Name a party food', ['Lechon!', 'Cake!', 'Pancit!']], ['Name an
 const LIES = [['Who did it?', ['Not me!', 'Not me!', 'I was asleep!']], ['Who’s lying?', ['They are!', 'You are!', 'Why me?']], ['Who can you trust?', ['Me!', 'Me!', 'Nobody!']]];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
+const W = worlds({ PEOPLE, WEDGES, masked, K: Object.fromEntries([...'QUINT'].map((l, i) => [l, () => petals(i)])), DEFS: `<svg width="0" height="0" style="position:absolute"><defs>${GRADS}</defs></svg>` });
 const art = {
-  bingo: garden,
-  wheel: () => `<div class="moon"><div class="round"><div class="wheel">${wheelSVG()}</div>${[[0, 12], [5, 9], [1, 10], [7, 13], [9, 9], [3, 11], [4, 10], [10, 12], [11, 14]].map(([n, s], i) => `<i style="--a:${i * 40 + 14}deg;--z:${s}">${WEDGES[n].f}</i>`).join('')}</div></div>${[[12, 30], [84, 16], [70, 44], [30, 58], [93, 62]].map(([x, y], i) => `<i class="star" style="--x:${x}%;--y:${y}%;--t:${4 + i % 3}s;--d:${-i * 1.4}s"></i>`).join('')}`,
-  feud: () => { const who = [[0, 1], [1, 0], [0, 3], [1, 2], [0, 2], [1, 3], [0, 0], [1, 1]]; return `<div class="choir">${who.map(([t, n], i) => `<div class="${i < 4 ? 'rear' : 'front'}" style="--i:${i % 4}"><svg viewBox="-42 -46 84 98" aria-hidden="true"><g class="bob" style="animation-delay:${-i * .37}s;animation-duration:${1.3 + i % 3 * .25}s">${PEOPLE[t][n]}</g></svg></div>`).join('')}<b class="call c0"></b><b class="call c1"></b><b class="call c2"></b></div>`; },
-  doodle: () => `<div class="sheet"><svg viewBox="0 0 100 100"><g class="ink"></g><g class="pen"><g transform="scale(.42)">${PENCIL_MAN}</g></g></svg></div>`,
-  ruse: () => { const who = [[0, 2], [1, 0], [0, 3], [1, 2], [0, 0], [1, 1], [0, 1], [1, 3]]; return `${[[9, 26, 3], [22, 44, 2], [48, 30, 2.6], [57, 50, 1.8], [36, 20, 1.6]].map(([x, y, s], i) => `<i class="glow" style="--x:${x}%;--y:${y}%;--s:${s};--t:${3 + i % 3}s;--d:${-i * .8}s"></i>`).join('')}<div class="choir masks">${who.map(([t, n], i) => `<div class="${i < 4 ? 'rear' : 'front'}" style="--i:${i % 4}"><svg viewBox="-42 -46 84 98" aria-hidden="true">${masked(t, n, i)}</svg></div>`).join('')}<b class="call c0"></b><b class="call c1"></b><b class="call c2"></b></div>`; }
+  wheel: [W.CARAT, (w) => `${w.far}<div class="wheelbox"><div class="wheel">${wheelSVG()}</div><b class="pin"></b></div>${w.stars}${w.near}<div class="ride">${w.cart}</div>`],
+  feud: [W.CHORUS, (w) => `${w.beams}<div class="screen"><div class="board">${[1, 2, 3, 4].map((n) => `<div class="slot"><b>${n}</b><span></span></div>`).join('')}</div></div>${w.stage}${w.team0}${w.team1}<span class="says s0"></span><span class="says s1"></span>${w.fans}`],
+  doodle: [W.EASEL, (w) => `${w.far}${w.hill}${w.stand}<div class="page"><svg viewBox="0 0 100 100"><g class="ink"></g><g class="pen"><g transform="scale(.5)">${PENCIL_MAN}</g></g></svg></div>${w.crayons}<span class="says c0">?</span>`],
+  bingo: [W.QUINT, (w) => `${w.far}${w.petals}${w.back}<div class="row">${w.row}</div>${w.hill}${w.butterfly}`],
+  ruse: [W.RUSE, (w) => `${w.far}${w.bats}<div class="guests">${w.guests}</div>${w.hedge}<span class="says s0"></span><span class="says s1"></span>`]
 };
-export const opening = (game) => `<div class="view" aria-hidden="true">${art[game]()}</div><section class="hello"><h1>${esc(NAMES[game])}</h1><p class="play" aria-hidden="true"></p><p class="lede">${esc(SHOW[game].line)}</p></section>`;
+export const opening = (game) => `<div class="view" aria-hidden="true"></div><section class="hello"><h1>${esc(NAMES[game])}</h1><p class="play" aria-hidden="true"></p><p class="lede">${esc(SHOW[game].line)}</p></section>`;
 
-// Sets the small game going, until the box is gone.
+// Draws the world and sets the small game going, until the box is gone.
 export function play(box, game) {
-  const line = box.querySelector('.play'), waits = []; let n = 0;
+  const line = box.querySelector('.play'), pick = box.querySelector('.pick'), [w, draw] = art[game], waits = []; let n = 0;
+  const root = box.querySelector('.view').attachShadow({ mode: 'open' }), $ = (q) => root.querySelector(q), all = (q) => [...root.querySelectorAll(q)];
+  root.innerHTML = `<style>${MOVES}${FRAME}</style><div class="scene w-${game}"><i class="earth"></i>${draw(w)}</div><div class="sky">${w.top}</div><div class="sky m">${w.top.replace(/^<svg width="0".*?<\/svg>/, '')}</div>`;
+  // The world stands on the sheet when the sheet lies along the bottom.
+  const stand = () => { if (box.isConnected) box.style.setProperty('--sheet', `${pick.offsetTop}px`); else removeEventListener('resize', stand); };
+  addEventListener('resize', stand); stand();
   const later = (ms, f) => waits.push(setTimeout(() => { if (box.isConnected) f(); else waits.forEach(clearTimeout); }, ms));
+  const tiles = (word) => { line.innerHTML = [...word].map((c) => (c === ' ' ? '<s></s>' : `<i><b>${c}</b></i>`)).join(''); return [...line.querySelectorAll('i')].map((e) => [Math.random(), e]).sort((a, b) => a[0] - b[0]).map((a) => a[1]); };
+  const spin = game === 'wheel' && !calm && $('.wheel').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: 48000, iterations: Infinity });
+  const shine = () => {
+    const l = document.createElement('i'); l.className = 'light'; $('.scene').append(l); spin.updatePlaybackRate(9); later(1100, () => spin.updatePlaybackRate(1));
+    l.animate([{ transform: 'scale(.15)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: 'scale(1) rotate(45deg)', opacity: 0 }], { duration: 1700, easing: 'cubic-bezier(.22,1,.36,1)' }).onfinish = () => l.remove();
+    for (let i = 0; i < 7; i++) {
+      const b = document.createElement('b'), x = (i - 3) * 105 + Math.random() * 40 - 20, up = -40 - Math.random() * 70; b.className = 'toss'; b.innerHTML = WEDGES[[0, 1, 4, 5, 7, 9, 10][i]].f; $('.scene').append(b);
+      b.animate([{ transform: 'scale(.2)', easing: 'cubic-bezier(.2,.7,.4,1)' }, { transform: `translate(${x * .55}%,${up}%) rotate(${x * .7}deg)`, offset: .38, easing: 'cubic-bezier(.5,0,.9,.6)' }, { transform: `translate(${x * 1.5}%,760%) rotate(${x * 2.8}deg)` }], { duration: 1500 + Math.random() * 400 }).onfinish = () => b.remove();
+    }
+  };
   const spell = () => {
-    const w = GEMS[n++ % GEMS.length]; line.innerHTML = [...w].map((c) => `<i><b>${c}</b></i>`).join(''); const L = [...line.children];
-    if (calm) return L.forEach((e) => e.classList.add('on'));
-    L.map((e) => [Math.random(), e]).sort((a, b) => a[0] - b[0]).forEach(([, e], i) => later(700 + i * 420, () => e.classList.add('on')));
-    later(700 + L.length * 420 + 2200, spell);
+    const L = tiles(GEMS[n++ % GEMS.length]); if (calm) return L.forEach((e) => e.classList.add('on'));
+    L.forEach((e, i) => later(700 + i * 420, () => e.classList.add('on'))); later(700 + L.length * 420, shine); later(700 + L.length * 420 + 2600, spell);
   };
+  const say = (t, text) => { const e = all('.says')[t]; if (text) e.textContent = text; e.classList.toggle('on', !!text); };
+  // A second helping of the same answer isn't on the board.
   const ask = () => {
-    const [q, L] = ASKED[n++ % ASKED.length], calls = [...box.querySelectorAll('.call')]; line.innerHTML = `<span>${esc(q)}</span>`;
-    calls.forEach((e, i) => { e.classList.remove('on'); later(calm ? 0 : 1100 + i * 750, () => { e.textContent = L[i]; e.classList.add('on'); }); });
-    if (!calm) { later(6000, () => calls.forEach((e) => e.classList.remove('on'))); later(6500, ask); }
+    const [q, L] = ASKED[n++ % ASKED.length], slots = all('.slot'), board = $('.board'), teams = [all('.t0 .p'), all('.t1 .p')], got = []; line.innerHTML = `<span>${esc(q)}</span>`;
+    slots.forEach((e) => e.classList.remove('up', 't1'));
+    L.forEach((a, i) => {
+      const t = i % 2, who = teams[t][i % 3 ? 0 : 1], new_ = !got.includes(a), slot = slots[[1, 0, 2][i]]; got.push(a);
+      const flip = () => { if (!new_) return; slot.lastChild.textContent = a.replace(/!$/, ''); slot.classList.toggle('t1', t === 1); slot.classList.add('up'); };
+      if (calm) return flip();
+      later(1100 + i * 1500, () => { say(t, a); who.classList.add('hop'); }); later(1700 + i * 1500, () => { if (new_) flip(); else board.classList.add('no'); });
+      later(2350 + i * 1500, () => { say(t, ''); who.classList.remove('hop'); board.classList.remove('no'); });
+    });
+    if (!calm) later(1100 + L.length * 1500 + 1900, ask);
   };
-  const draw = () => {
-    const D = DOODLES[n++ % DOODLES.length], svg = box.querySelector('.sheet svg'), ink = svg.querySelector('.ink'), ms = calm ? 1 : 3600; ink.style.opacity = '';
-    line.innerHTML = [...D.n].map((c) => (c === ' ' ? '<s></s>' : `<i><b>${c}</b></i>`)).join(''); const L = [...line.querySelectorAll('i')].map((e) => [Math.random(), e]).sort((a, b) => a[0] - b[0]);
-    L.forEach(([, e], i) => later(calm ? 0 : ms * (.4 + .6 * (i + 1) / L.length), () => e.classList.add('on')));
-    sketch(svg, D.d, COLORS[D.c], ms, () => { if (!calm) { later(2000, () => { ink.style.opacity = 0; }); later(2500, draw); } });
+  const doodle = () => {
+    const D = DOODLES[n++ % DOODLES.length], L = tiles(D.n), ms = calm ? 1 : 3600, scene = $('.scene'); scene.classList.remove('got'); $('.ink').style.opacity = ''; say(0, '?');
+    L.forEach((e, i) => later(calm ? 0 : ms * (.4 + .6 * (i + 1) / L.length), () => e.classList.add('on')));
+    sketch($('.page svg'), D.d, COLORS[D.c], ms, () => { say(0, '!'); scene.classList.add('got'); if (calm) $('.pen').setAttribute('transform', 'translate(96 70) rotate(24)'); else { later(2200, () => { $('.ink').style.opacity = 0; }); later(2700, doodle); } });
+  };
+  // The butterfly picks another flower, and all five open up for it.
+  const REST = [[-26, 272], [84, 192], [200, 140], [318, 196], [428, 276]], sit = (i) => `translate(calc(var(--k)*${REST[i][0] - 200}),calc(var(--k)*${REST[i][1] - 26})) rotate(${i < 2 ? -14 : 12}deg)`; let perch = 2;
+  const visit = () => {
+    const b = $('.butterfly'), from = perch; if (!n++) { b.style.transform = sit(perch); return calm || later(1800, visit); }
+    while (perch === from) perch = Math.floor(Math.random() * 5);
+    const mid = (REST[from][0] + REST[perch][0]) / 2 - 200, high = Math.max(20, Math.min(REST[from][1], REST[perch][1]) - 110); $('.scene').classList.add('five'); b.classList.add('fly'); b.style.transform = sit(perch);
+    b.animate([{ transform: sit(from), easing: 'ease-out' }, { transform: `translate(calc(var(--k)*${mid}),calc(var(--k)*${high})) rotate(${REST[perch][0] > REST[from][0] ? 26 : -26}deg)`, easing: 'ease-in' }, { transform: sit(perch) }], { duration: 1500 }).onfinish = () => b.classList.remove('fly');
+    later(2100, () => $('.scene').classList.remove('five')); later(3600, visit);
   };
   const deny = () => {
-    const [q, L] = LIES[n++ % LIES.length], calls = [...box.querySelectorAll('.call')], who = [...box.querySelectorAll('.slip')]; line.innerHTML = `<span>${esc(q)}</span>`;
-    calls.forEach((e, i) => { e.classList.remove('on'); later(calm ? 0 : 1100 + i * 850, () => { e.textContent = L[i]; e.classList.add('on'); }); });
-    if (calm) return; const w = who[Math.floor(Math.random() * who.length)]; later(4300, () => w.classList.add('off')); later(6300, () => { w.classList.remove('off'); calls.forEach((e) => e.classList.remove('on')); }); later(7000, deny);
+    const [q, L] = LIES[n++ % LIES.length], masks = all('.slip'), wins = all('.win'); line.innerHTML = `<span>${esc(q)}</span>`; if (calm) return say(0, L[0]);
+    L.slice(0, 2).forEach((a, i) => { later(1000 + i * 900, () => say(i, a)); later(3700, () => say(i, '')); }); later(4000, () => say(0, L[2])); later(6000, () => say(0, ''));
+    const m = masks[n % masks.length], d = wins[Math.floor(Math.random() * wins.length)]; later(3000, () => d.classList.add('dark')); later(4600, () => m.classList.add('off')); later(6400, () => { m.classList.remove('off'); d.classList.remove('dark'); }); later(7200, deny);
   };
-  const go = { wheel: spell, feud: ask, doodle: draw, ruse: deny }[game]; if (go) go();
+  ({ wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny })[game]();
 }
