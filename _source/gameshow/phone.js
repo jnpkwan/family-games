@@ -216,9 +216,10 @@ document.addEventListener('click', (e) => {
 });
 // Names are unique. Someone who comes back on another phone picks up their old player and points.
 // So many can play (most, in content.js). Whoever is in already can always come back, and the one who hosts always gets in.
-const full = () => !seat && !players[me] && Object.keys(players).filter((p) => players[p] && players[p].name && !p.startsWith('bot-')).length >= G.most;
+const most = () => G.most - (alone() && st && st.key === 'trail' ? 1 : 0); // Passage's lead plays too, but isn't on this list until Carat or Chorus opens
+const full = () => !seat && !players[me] && Object.keys(players).filter((p) => players[p] && players[p].name && !p.startsWith('bot-')).length >= most();
 // Two people can take the last place in the same second. Then the one who was later gives it back.
-function squeeze() { const at = (myself || {}).at || 0; if (seat || !at || net.now() - at > 5000) return; const L = Object.keys(players).filter((p) => !p.startsWith('bot-')).sort((a, b) => (players[a].at || 0) - (players[b].at || 0) || (a < b ? -1 : 1)); if (L.indexOf(me) >= G.most) { net.remove(`players/${me}`); dropFace(net, me); } }
+function squeeze() { const at = (myself || {}).at || 0; if (seat || !at || net.now() - at > 5000) return; const L = Object.keys(players).filter((p) => !p.startsWith('bot-')).sort((a, b) => (players[a].at || 0) - (players[b].at || 0) || (a < b ? -1 : 1)); if (L.indexOf(me) >= most()) { net.remove(`players/${me}`); dropFace(net, me); } }
 const holder = (name) => Object.keys(players).find((p) => p !== me && players[p] && String(players[p].name).toLowerCase() === String(name).toLowerCase());
 function walkIn() {
   if (holder(came) || full()) return; const d = kept();
