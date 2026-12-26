@@ -52,6 +52,8 @@ export function ranking(players, points) {
 
 /* ---------- the wheel game ---------- */
 export const VOWELS = 'AEIOU';
+// What a letter costs. free = only vowels are left, so nobody has to pay for one.
+export const costOf = (l, free) => (VOWELS.includes(l) && !free ? G.wheel.vowelCost : 0);
 export const hide = (text, used = '') => text.toUpperCase().replace(/[A-Z]/g, (c) => (used.includes(c) ? c : '_'));
 const bare = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/&/g, 'AND').replace(/[^A-Z0-9]/g, '');
 // A typo or two in a long answer is forgiven.
