@@ -36,6 +36,7 @@ function connect() {
     if (s?.ev && !next?.ev) calmUntil = Date.now() + 700;      // stray taps from the hammering
     s = next; heardAt = Date.now(); quiet = false;
     if (s?.party && cleanCode(s.party) === s.party && s.party !== party && me.in) { const u = new URL(location.href); u.searchParams.set('r', me.code); u.searchParams.set('c', s.party); history.replaceState(null, '', u); followCode(s.party); }
+    if (party && s?.party === party) runner = s.hid;
     if (s?.move === me.id) return take();
     if (s?.clock && s.clock.n !== ticking.n) { ticking = { n: s.clock.n, from: Date.now() + s.clock.wait }; hammer = 0; navigator.vibrate?.([200, 80, 200]); }
     const mine = s?.folk.some(f => f[0] === me.id);
@@ -256,7 +257,7 @@ sweep();
 if (linked && hopped) { me.name = hopped; me.in = true; tell('hello', {}, true); }
 if (me.in) { connect(); stayAwake(); }
 /* The shared code says where everybody goes next. A phone that joined with Passage's own code, or whose case was handed over, learns the code from the game itself. */
-let left = false, unfollow = null;
+let left = false, unfollow = null, runner = '';      // runner: whose game the shared code belongs to
 function followCode(code) {
   unfollow?.(); party = code;
   unfollow = followParty(code, v => {
@@ -266,6 +267,7 @@ function followCode(code) {
     // Everybody moved on, so this phone does too. A phone that just woke up first hears if the case has a new code.
     followCode.t = setTimeout(() => {
       if (left || party !== code) return;
+      if (s?.own && s.party !== code && s.hid !== runner) return;      // the old lead went elsewhere. Whoever leads now has not opened a shared code yet
       left = true; ping('away'); wasIn = false;
       try { sessionStorage.setItem('party-back', me.name); } catch { /* they type their name */ }
       const u = new URL('../gameshow/', location.href); u.search = `?c=${code}`; location.replace(u.href);
