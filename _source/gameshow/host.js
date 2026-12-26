@@ -4,6 +4,7 @@ import { net, rehearsal, roomCode } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { makeArena, makeFx, countUp, slam, calm } from './motion.js';
 import { sfx } from './sound.js';
+import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
 import { G, NAMES, WEDGES, VOWELS, FINALE, crew, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, wheelSVG, SETTLE, POP, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, dropFace, initial } from './faces.js';
@@ -103,7 +104,7 @@ function letter(l) {
   const text = puzzle().text.toUpperCase(), used = st.used + l, n = text.split(l).length - 1, w = WEDGES[st.wedge], vowel = VOWELS.includes(l), pid = st.turn;
   const each = vowel ? W.vowel : w.v * (w.twice ? 2 : 1), mask = hide(text, used);
   if (n) pay(pid, n * each);
-  if (!left(mask)) return solved(null, { used, mask });
+  if (!left(mask)) return solved(null, { used, msg: { k: 'last', pid, l, n, pay: n * each } });
   put({ phase: 'said', used, mask, t0: net.now(), limit: n ? 1700 + n * 260 : 1700, go: n ? 'again' : 'pass', msg: { k: n ? 'hit' : 'miss', pid, l, n, pay: n * each } });
 }
 function solved(pid, extra) {
@@ -208,8 +209,10 @@ function refFeud(now) {
 
 /* ---------- moving the game along ---------- */
 let sure = null; // Next in the middle of a round asks first
+// A double-click is one click: it may not answer its own question, or skip the screen it just opened.
+const taps = {}, twice = (id) => { const now = performance.now(), quick = now - (taps[id] || -1e4) < 600; taps[id] = now; return quick; };
 function next() {
-  if (!ready() || !st) return;
+  if (!ready() || !st || twice('next')) return;
   const s = cur();
   if (st.phase === 'done' || !['wheel', 'feud'].includes(s.type)) {
     if (s.type === 'lobby') return joined().length ? startGame() : nudge($('joinCount'));
@@ -223,9 +226,9 @@ function next() {
   if (s.type === 'wheel') solved(null); else { if (st.team === undefined) put({ team: 0, bank: 0 }); win(); }
 }
 const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || plain)) { b.textContent = t || plain; b.classList.toggle('ask', !!t); } };
-const label = () => { ask('next', sure && st && sure === st.at ? 'End this round?' : armed ? 'Play again and clear its scores?' : '', 'Next ›'); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); };
+const label = () => { ask('next', sure && st && sure === st.at ? 'End this round?' : armed ? 'Play again and clear its scores?' : '', 'Next ›'); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); ask('back', quitLobby ? 'Leave this round?' : '', 'Lobby'); };
 function skip() {
-  const s = cur(); if (!st) return;
+  const s = cur(); if (!st || twice('skip')) return;
   if (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) nextTurn();
   if (s.type === 'feud' && st.phase === 'play') put(goPlay(st));
   if (s.type === 'feud' && st.phase === 'face') put(faceOff());
@@ -233,7 +236,7 @@ function skip() {
 const progress = (g) => g.rounds.filter((r) => played(r.key)).length;
 const mine = () => GAMES.find((g) => g.id === GAME);
 // Carries on with the first round nobody has played. A finished game only starts over on a second click, because that clears its scores.
-let armed = false, quit = false;
+let armed = false, quit = false, quitLobby = false;
 function startGame() {
   const g = mine(), n = progress(g); if (!g.rounds.length) return nudge($('none'));
   if (n >= g.rounds.length) {
@@ -247,11 +250,16 @@ const midRound = (x) => !!x && /^[wf]-/.test(x.key || '') && x.phase !== 'done';
 const drop = () => { if (midRound(st)) setPts(st.key, null); };
 // Back to the page with all the games. Phones wait there too, and keep their names and points.
 function goHome() {
+  if (twice('home')) return;
   if (midRound(st) && !quit) { quit = true; label(); setTimeout(() => { quit = false; label(); }, 4000); return; }
   drop(); const go = () => { location.href = HOME; }; if (!st || !ready() || !user) return go();
   Promise.race([net.set('state', { key: 'menu', run: st.run, phase: 'show', t0: net.now(), at: net.now(), limit: 0, ref: TAB, v: VERSION }), new Promise((yes) => { setTimeout(yes, 1500); })]).then(go, go);
 }
-function back() { if (st && cur().type !== 'lobby') { drop(); open('lobby'); } }
+function back() {
+  if (!st || cur().type === 'lobby' || twice('back')) return;
+  if (midRound(st) && !quitLobby) { quitLobby = true; label(); setTimeout(() => { quitLobby = false; label(); }, 4000); return; }
+  quitLobby = false; drop(); open('lobby');
+}
 // What the screen starts with. A round, intro or team list of this game carries on where it was, and so does a reloaded page.
 // Anything else (the other game, an old leaderboard) makes way for this game's lobby. Names and scores stay.
 function arrive() {
@@ -304,7 +312,9 @@ function build(s) {
   } else if (s.type === 'board') { el.innerHTML = `<div class="board"><p class="eyebrow">${s.game ? `After ${NAMES[s.game]}` : 'So far'}</p><h1>Leaderboard</h1><div class="bars" id="bars"></div><div class="row"><button type="button" data-home>Pick another game</button><button type="button" data-go="final">Crown the winner</button></div></div>`; bars($('bars')); } else if (s.type === 'final') finale(el);
 }
 function bars(box) {
-  const rk = ranking(players, points).slice(0, 10), max = Math.max(1, ...rk.map((r) => r.score));
+  const rk = ranking(players, points), max = Math.max(1, ...rk.map((r) => r.score));
+  // Everyone's on it. Past ten names it gets more columns and smaller type.
+  const cols = rk.length > 20 ? 3 : 2; box.classList.toggle('lots', rk.length > 10); box.style.setProperty('--cols', cols); box.style.setProperty('--rows', Math.max(5, Math.ceil(rk.length / cols))); box.style.setProperty('--tall', Math.ceil(rk.length / 2));
   box.innerHTML = rk.map((r, i) => `<div class="bar" style="--i:${i}"><span class="pl">${r.place}</span><span class="bn">${who(r.pid)}</span><b data-n="${r.score}">0</b><u><i style="width:${r.score / max * 100}%"></i></u></div>`).join('') || '<p class="lede">Nobody has joined yet.</p>';
   countUp(box.querySelectorAll('[data-n]')); sfx.play('climb');
 }
@@ -372,16 +382,16 @@ function liveWheel() {
   const u = `${[...'BCDFGHJKLMNPQRSTVWXYZ'].map((l) => `<i class="${st.used.includes(l) ? 'x' : ''}">${l}</i>`).join('')}<u></u>${[...VOWELS].map((l) => `<i class="${st.used.includes(l) ? 'x' : ''}">${l}</i>`).join('')}`; if ($('used')._h !== u) { $('used')._h = u; $('used').innerHTML = u; }
   const m = st.msg || {}, w = WEDGES[st.wedge], sig = `${st.no}.${st.sp}.${st.phase}.${m.k || ''}`, fresh = sig !== seenMsg, got = (points[cur().key] || {})[st.turn] || 0; seenMsg = sig;
   const P = m.pid ? `<b>${who(m.pid)}</b>` : '';
-  const T = { hit: `<strong>${m.n} ${m.l}${m.n > 1 ? '’s' : ''}</strong> ${P} earns ${fmt(m.pay)}`, miss: `No <strong>${m.l}</strong>. Turn passes`, slow: `${P} ran out of time`, fake: `It’s a fake! ${P} loses the turn`, bonk: `Bonk! ${P} loses ${m.n ? `${fmt(m.n)} points` : 'the turn'}`, solved: `${P} solved it for ${fmt(m.pay)}!`, gone: 'That’s the answer' };
+  const T = { hit: `<strong>${m.n} ${m.l}${m.n > 1 ? '’s' : ''}</strong> ${P} earns ${fmt(m.pay)}`, miss: `No <strong>${m.l}</strong>. Turn passes`, slow: `${P} ran out of time`, fake: `It’s a fake! ${P} loses the turn`, bonk: `Bonk! ${P} loses ${m.n ? `${fmt(m.n)} points` : 'the turn'}`, solved: `${P} solved it for ${fmt(m.pay)}!`, last: `${P} finished it with <strong>${m.l}</strong> and earns ${fmt(m.pay)}!`, gone: 'That’s the answer' };
   const X = Object.entries(points[cur().key] || {}).filter(([p, v]) => v > 0 && players[p]).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  if (st.phase === 'said' || st.phase === 'done') talk(T[m.k] || '', { hit: 'good', solved: 'good', miss: 'bad', fake: 'bad', bonk: 'bad' }[m.k]);
-  else if (!st.turn) talk('Waiting for players'); else talk(st.phase === 'spin' ? `<b>${who(st.turn)}</b>, spin!` : st.phase === 'turning' ? 'Round and round…' : `${w.f} <strong>${wedgeTag(w)}</strong> <b>${who(st.turn)}</b>, pick a letter`);
+  if (st.phase === 'said' || st.phase === 'done') talk(T[m.k] || '', { hit: 'good', solved: 'good', last: 'good', miss: 'bad', fake: 'bad', bonk: 'bad' }[m.k]);
+  else if (!st.turn) talk('Waiting for players'); else talk(st.phase === 'spin' ? `<b>${who(st.turn)}</b>, ${st.sp > 1 ? `spin again! ${st.sp} of ${W.spinsPerTurn}` : 'spin!'}` : st.phase === 'turning' ? 'Round and round…' : `${w.f} <strong>${wedgeTag(w)}</strong> <b>${who(st.turn)}</b>, pick a letter`);
   if (fresh) {
     if (st.phase === 'spin' && st.sp === 1) sfx.play('lead');
     if (st.phase === 'letter') sfx.play('open');
     if (m.k === 'miss' || m.k === 'slow') sfx.play('time'); if (m.k === 'fake') { sfx.play('nope'); slam($('stage'), w.f, 1300); } if (m.k === 'bonk') { sfx.play('bonk'); slam($('stage'), w.f, 1300); }
     if (m.k === 'hit') shine($('wheel'), 34);
-    if (m.k === 'solved') { shine($('discs'), 90); sfx.play('toot'); later(700, () => sfx.play('bells')); boom('#discs', 120, 2.2); later(350, () => boom('#wheel', 70, 1.8)); }
+    if (m.k === 'solved' || m.k === 'last') { shine($('discs'), 90); sfx.play('toot'); later(700, () => sfx.play('bells')); boom('#discs', 120, 2.2); later(350, () => boom('#wheel', 70, 1.8)); }
   }
   const o = st.oops; if (o && o.id !== lastOops) { lastOops = o.id; toast(`${who(o.pid)} guessed “${esc(o.text)}”. Nope!`); sfx.play('nope'); }
   const L = st.turn ? line(joined().filter((p) => p !== st.turn)).slice(0, 3) : [];
@@ -459,7 +469,7 @@ $('bots').onclick = () => { const up = {}; BOTS.forEach((name, i) => { up[`bot-$
 const menu = (on) => { document.body.classList.toggle('menu', on); $('menu').setAttribute('aria-expanded', String(on)); };
 $('menu').onclick = () => menu(!document.body.classList.contains('menu'));
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#extra,#menu')) menu(false); });
-$('extra').addEventListener('click', (e) => { const b = e.target.closest('button,a'); if (b && !['snd', 'reset', 'close'].includes(b.id)) menu(false); });
+$('extra').addEventListener('click', (e) => { const b = e.target.closest('button,a'); if (b && !['snd', 'reset', 'close'].includes(b.id) && !b.classList.contains('ask')) menu(false); });
 $('extra').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') menu(false); });
 const press = (id, f) => { $(id).onclick = () => { if (st && st.ref !== TAB) put({}); f(); $(id).blur(); }; };
 press('next', next); press('back', back); press('games', goHome); press('scores', () => open('now')); press('skip', skip); press('more', () => put({ limit: st.limit + 30000 }));
@@ -488,24 +498,24 @@ let asleep = true; $('snd').addEventListener('pointerdown', () => { asleep = $('
 $('snd').onclick = () => { if (asleep && !sfx.muted) { asleep = false; setTimeout(() => sfx.play('beep'), 150); } else sfx.set(sfx.vol || .7, !sfx.muted); $('snd').blur(); };
 $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchange = (e) => { sfx.play('pop'); e.target.blur(); }; sfx.onChange(sound); sound();
 document.addEventListener('keydown', (e) => {
-  if (['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose')) return;
+  if (e.repeat || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose')) return;
   if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); back(); } else if (e.key === 'g') goHome(); else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
 });
 // A new party: names, photos and scores go. The saved parties stay. Only offered in the lobby, and it takes two clicks.
 const blank = () => ({ key: 'lobby', game: GAME, run: newRun(), phase: 'show', t0: net.now(), at: net.now(), limit: 0 });
 let wipe = false;
-$('reset').onclick = async () => { const b = $('reset'); b.blur(); if (!wipe) { wipe = true; b.textContent = 'Click again to wipe names and scores'; setTimeout(() => { wipe = false; b.textContent = 'New game'; }, 3000); return; } wipe = false; b.textContent = 'New game'; bots = false; $('bots').textContent = 'Add pretend players'; await net.clear(); meta = {}; points = {}; ans = {}; st = null; put(blank(), true); };
+$('reset').onclick = async () => { const b = $('reset'); b.blur(); if (twice('reset')) return; if (!wipe) { wipe = true; b.textContent = 'Click again to wipe names and scores'; setTimeout(() => { wipe = false; b.textContent = 'New game'; }, 3000); return; } wipe = false; b.textContent = 'New game'; bots = false; $('bots').textContent = 'Add pretend players'; await net.clear(); meta = {}; points = {}; ans = {}; st = null; put(blank(), true); };
 // Closing the game for good deletes the whole room at once: names, scores and photos. Also two clicks.
 let shut = false;
 $('close').onclick = async () => {
-  const b = $('close'); b.blur(); if (!shut) { shut = true; b.classList.add('ask'); b.textContent = 'Delete names, scores and photos?'; setTimeout(() => { shut = false; b.classList.remove('ask'); b.textContent = 'Close the game'; }, 4000); return; }
+  const b = $('close'); b.blur(); if (twice('close')) return; if (!shut) { shut = true; b.classList.add('ask'); b.textContent = 'Delete names, scores and photos?'; setTimeout(() => { shut = false; b.classList.remove('ask'); b.textContent = 'Close the game'; }, 4000); return; }
   b.textContent = 'Closing…'; try { await closeRoom(); location.href = HOME; } catch { b.textContent = 'Not closed. Check the internet'; }
 };
 $('edit').href = `edit.html?game=${GAME}${rehearsal ? '&demo' : ''}`;
 $('mode').textContent = net.live ? '' : 'Rehearsal';
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
-keepAwake(); watchConnection(net); noZoom(); stayFresh(() => !!st && ['wheel', 'feud'].includes(cur().type) && st.phase !== 'done');
+goOutside(NAMES[GAME]); keepAwake(); watchConnection(net); noZoom(); stayFresh(() => !!st && ['wheel', 'feud'].includes(cur().type) && st.phase !== 'done');
 // Phones only learn the party's title, its teams and which rounds exist. Never the answers.
 function tellPhones() { if (!user || !claimed) return; const i = { title: deck.title, teams: deck.teams, wheel: GAMES[0].rounds.map((r) => r.key), feud: GAMES[1].rounds.map((r) => r.key) }, j = JSON.stringify(i); if (j !== told) { told = j; net.set('info', i); } }
 let claimed = false, told = '';

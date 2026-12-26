@@ -2,8 +2,10 @@
 // Nothing here may ever stop the game: if sound isn't available, every call does nothing.
 const KEY = 'gameshow-sound';
 let vol = .7, muted = false, ctx = null, out = null, hiss = null, onChange = () => {}, last = {};
-try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s.vol >= 0 && s.vol <= 1) vol = s.vol; muted = !!s.muted; } catch { /* private mode */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vol, muted })); } catch { /* private mode */ } };
+try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s.vol >= 0 && s.vol <= 1) vol = s.vol; } catch { /* private mode */ }
+// Muting lasts until this tab closes, so the next party doesn't start silent.
+try { muted = sessionStorage.getItem(KEY) === 'muted'; } catch { /* private mode */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vol })); sessionStorage.setItem(KEY, muted ? 'muted' : 'on'); } catch { /* private mode */ } };
 const level = () => (muted ? 0 : vol * vol * 1.1);
 
 function unlock() {

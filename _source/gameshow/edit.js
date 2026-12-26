@@ -2,6 +2,7 @@
 // A saved party holds both games' content. Changes save by themselves, and nothing is rewritten unless it was edited.
 import { net, rehearsal } from './net.js';
 import { hostAuth } from './auth.js';
+import { goOutside } from './outside.js';
 import { G, NAMES, LONGEST, esc, uid, readDeck, readBoard, starters, puzzleIssue, questionIssue, watchConnection, wheelSVG, crew, face, WEDGES, SETTLE, POP } from './common.js';
 import { calm as still } from './motion.js';
 
@@ -164,7 +165,7 @@ $('pickWheel').querySelector('b').textContent = NAMES.wheel; $('pickFeud').query
 all('.both').forEach((e) => { e.innerHTML = `${WEDGES[0].f}<span class="t0">${face(0, 1)}</span>Shared by ${NAMES.wheel} and ${NAMES.feud}`; });
 document.body.dataset.theme = game; if (rehearsal) $('saved').textContent = 'Rehearsal';
 
-watchConnection(net);
+goOutside(`${NAMES.wheel} and ${NAMES.feud}`); watchConnection(net);
 function start() {
   if (!user || decks === null || active === null) return; const first = $('page').hidden; $('page').hidden = false;
   if (!Object.keys(decks).length) { decks = starters(); active = 'start1'; net.set('decks', decks); net.set('active', active); }
