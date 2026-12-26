@@ -1,3 +1,4 @@
+import { goOutside } from '../outside.js';
 import { PLACES } from './places.js';
 import { WORLD } from './world.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
@@ -94,12 +95,14 @@ const pathOf = pts => pts.map((p, i) => `${i && Math.abs(p[0] - pts[i - 1][0]) <
 
 /* ---------- saved on this device ---------- */
 const KEY = 'last-seen-in-v1';
-const fresh = () => ({ level: 'easy', off: [], solved: 0, turn: 0, k: null, me: '', myName: '', room: '', order: [], lead: '', last: {}, roles: {}, stamps: [], ep: 0, hid: '', was: '', back: '' });
+const fresh = () => ({ level: 'easy', off: [], solved: 0, turn: 0, k: null, me: '', myName: '', room: '', order: [], lead: '', last: {}, roles: {}, stamps: [], ep: 0, hid: '', was: '', back: '', left: false, t: 0 });
 let G = fresh();
 try { G = { ...G, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* private window: play without saving */ }
 if (G.k && ![...G.k.route, G.k.at].every(id => byId[id])) G.k = null;
 if (G.k) G.k.ev = null;              // an emergency does not survive closing the page
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(G)); } catch { /* same */ } };
+// A phone throws a page away when it is locked for a while. If this device was running a game with phones, it goes straight back to it.
+const carryOn = !!(G.room && G.k && !G.k.result && !G.left && !G.back && Date.now() - G.t < 3600e3);
+const save = () => { G.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(G)); } catch { /* same */ } };
 
 let view = 'title', modal = null, talk = null, picks = {}, busy = false;
 let way = G.room ? (G.me ? 'own' : 'phones') : '';   // '' (not chosen yet), 'one' screen, 'own' phones, or 'phones' round a big screen
@@ -121,7 +124,7 @@ function newCase() {
   let best = 0;
   for (let i = 1; i < route.length; i++) best += hoursTo(byId[route[i - 1]], byId[route[i]]);
   const total = best + STOPS * 2 * ASK + Math.round(lv.spare * (team().length ? .75 : 1));   // phones earn hours back, so they start with fewer
-  hoursShown = null;
+  hoursShown = null; G.left = false;
   G.k = {
     thief: pick(BIRDS).id, loot: start.loot || `${pick(BASIC_LOOT)} ${start.city}`, route, idx: 0, at: start.id,
     left: total, total, traits: shuffle([0, 1, 2, 3]), notes: [], marks: [], warrant: null, legs: route.map(() => []), flown: [start.id], result: null,
@@ -226,7 +229,7 @@ function strike() {
   if (view !== 'city' || busy || k.cornered || k.ev || k.result) return;
   if (!(k.plan ||= []).length) k.plan = shuffle(Object.keys(EVENTS));
   (k.struck ||= []).push(k.idx);
-  k.ev = makeEvent(k.plan.pop(), team().length ? team() : ['all'], LEVEL(), postcards);
+  k.ev = makeEvent(k.plan.pop(), hands(), LEVEL(), postcards);
   const ev = k.ev;
   clock = { n: ev.n, ends: Date.now() + INTRO + ev.t, t: ev.t, done: () => settle(false) };
   modal = 'event'; talk = null; save(); draw(); sfx.alarm();
@@ -374,11 +377,12 @@ function spread(list) {
   return pts;
 }
 
+const soundLabel = () => (isMuted() ? 'Sound off' : music.asleep() ? 'Tap 🔈' : 'Sound on');
 const top = () => {
   const k = G.k, pct = Math.round(k.left / k.total * 100);
   return `<header class="bar"><div class="legs" role="img" aria-label="Stop ${k.idx + 1} of ${k.route.length}"><b>Stop ${k.idx + 1} of ${k.route.length}</b>${k.route.map((_, i) => `<i class="${i < k.idx ? 'past' : i === k.idx ? 'now' : ''}"></i>`).join('')}</div>
     <div class="clock r${danger()}" role="status"><b id="hrs">${plural(k.left, 'hour')} left</b><span class="track"><span style="--from:${Math.round((hoursShown ?? k.left) / k.total * 100)}%;width:${pct}%"></span></span></div>
-    <div class="tools">${team().length || G.room ? btn('team', 'Team', 'quiet') : ''}${btn('sound', isMuted() ? 'Sound off' : 'Sound on', 'quiet')}${btn('quit', 'Leave case', 'quiet')}</div></header>`;
+    <div class="tools">${team().length || G.room ? btn('team', 'Team', 'quiet') : ''}${btn('sound', soundLabel(), 'quiet')}${btn('quit', 'Leave case', 'quiet')}</div></header>`;
 };
 
 const levels = () => `<fieldset aria-label="How hard?">${Object.entries(LEVELS).map(([id, l]) => `<label class="opt"><input type="radio" name="level" value="${id}" ${G.level === id ? 'checked' : ''}><span><b>${l.name}</b>${l.note}</span></label>`).join('')}</fieldset>`;
@@ -399,7 +403,7 @@ const SCREENS = {
       <p class="lede">Ten light-fingered birds are loose in the world. Follow the clues, work out who did it, and catch them before the trail goes cold.</p>
     </section>
     <div class="world" aria-hidden="true" style="--from:${-(Date.now() % 110000)}ms"><div class="spin">${PLANET}${BIRDS.map((b, i) => `<div class="on" style="--i:${i}">${bird(b)}</div>`).join('')}</div></div>
-    <section class="setup">${way ? '' : G.k && !G.k.result ? `<div class="resume"><p>You left a case open in ${esc(where(here()))}.</p>${btn('resume', 'Pick up the trail', 'go')}</div>` : ''}${{
+    <section class="setup">${way && way !== 'one' && !G.me || way === 'phones' ? '' : G.k && !G.k.result ? `<div class="resume"><p>You left a case open in ${esc(where(here()))}.</p>${btn('resume', 'Pick up the trail', 'go')}</div>` : ''}${{
       '': () => `<h2>How do you want to play?</h2>
         ${btn('one', '<b>Just this device</b><span>Play alone, or share one screen.</span>', 'way-card')}
         ${btn('own', '<b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span>', 'way-card')}
@@ -504,6 +508,16 @@ const continent = p => /Asia/.test(p.region) ? 'Asia' : /Europe/.test(p.region) 
 // When the lead plays on this very screen, they are 'me'; everyone else is a phone in the room.
 const team = () => (G.room ? [...(G.me ? ['me'] : []), ...G.order.filter(id => folk[id])] : []);
 const nameOf = id => (id === 'me' ? G.me : folk[id]?.name || '');
+// Phones say 'here' every so often and 'away' when they lock. A phone that never said either (an older page) counts as here.
+const lastHere = {}, AWAY = 50e3, awake = id => id === 'me' || !(id in lastHere) || Date.now() - lastHere[id] < AWAY;
+const hands = () => { const t = team(), up = t.filter(awake); return up.length ? up : t.length ? t : ['all']; };
+/** Somebody left or locked their phone in the middle of an emergency: the others get their pieces. */
+function passOn(id) {
+  const ev = G.k?.ev, rest = ev?.hands.filter(x => x !== id && awake(x)) || [];
+  if (!ev?.hands.includes(id) || !rest.length) return;
+  rehome(ev, id, pick(rest)); if (modal === 'event') drawEvent();
+  save(); share();
+}
 let unlisten = null, met = false, sent = '', lastPush = 0, pushTimer = 0;
 
 function openRoom() {
@@ -524,6 +538,9 @@ function openRoom() {
     folk = {};
     for (const [id, p] of Object.entries(room || {})) if (id !== 'h' && p && typeof p.name === 'string' && p.name.trim()) folk[id] = { name: p.name.trim().slice(0, 16), n: +p.n || 0, cmd: p.cmd };
     G.order = [...G.order.filter(id => folk[id]), ...Object.keys(folk).filter(id => !G.order.includes(id)).sort()];
+    // Two people with the same name: the second one gets a number.
+    const taken = new Set(G.me ? [G.me.toLowerCase()] : []);
+    for (const id of G.order) { const plain = folk[id].name; for (let n = 2; taken.has(folk[id].name.toLowerCase()); n++) folk[id].name = `${plain} ${n}`; taken.add(folk[id].name.toLowerCase()); }
     const ev = G.k?.ev;
     if (ev) for (const id of ev.hands.filter(x => !team().includes(x))) { rehome(ev, id, team()[0] || 'all'); if (modal === 'event') drawEvent(); }
     if (!folk[G.lead] && !(G.me && G.lead === 'me')) G.lead = G.me ? 'me' : G.order[0] || '';
@@ -655,6 +672,9 @@ function tipAboutBird() {
 
 /** A tap that came in from a phone. Only the lead runs the game; everyone may use their own gadgets. */
 function obey(id, { act, d = {} }) {
+  if (act === 'away') { lastHere[id] = 0; return passOn(id); }
+  if (act === 'here' || id in lastHere) lastHere[id] = Date.now();
+  if (act === 'here') return;
   if (act === 'ev') return d.n === G.k?.ev?.n && hit(id, +d.x);
   if (act === 'vote') return vote(id, d.id);
   if (GADGETS[act]) return G.k && gadget(id, act, d);
@@ -813,10 +833,10 @@ const LEADS = new Set(['ask', 'board', 'fly', 'arrest', 'go', 'start', 'resume']
 const MIN_PLACES = 8;
 const ACT = {
   start() { readSetup(); if (pool().length < MIN_PLACES) return note(`Turn on at least ${MIN_PLACES} countries first.`); newCase(); save(); draw(); },
-  resume() { readSetup(); view = 'city'; if (G.k.cornered) { modal = 'lineup'; standoff(); } draw(); },
+  resume() { readSetup(); G.left = false; save(); view = 'city'; if (G.k.cornered) { modal = 'lineup'; standoff(); } draw(); },
   go() { view = 'city'; picks = {}; draw(); arrived(); },
   home() { view = 'title'; draw(); },
-  quit() { clock = null; clearTimeout(strikeTimer); strikeTimer = 0; if (G.k) G.k.ev = null; view = 'title'; modal = null; save(); draw(); },
+  quit() { G.left = true; clock = null; clearTimeout(strikeTimer); strikeTimer = 0; if (G.k) G.k.ev = null; view = 'title'; modal = null; save(); draw(); },
   ev(d) { const id = G.me ? 'me' : 'all', ev = G.k.ev; if (ev) hit(id, ev.type === 'jam' ? (ev.taps[id] || 0) + 1 : +d.x); },
   sound() { setMuted(!isMuted()); draw(); },
   ask(d) { const s = G.k.spots[d.i]; if (s.asked) { if (s.lines) { talk = { spot: s, lines: s.lines, open: pick(castOf(s.name).again), bye: '' }; lastSaid = ''; draw(); } } else ask(+d.i); },
@@ -843,8 +863,9 @@ function readSetup() { const l = $('input[name=level]:checked'); if (l) G.level 
 function note(t) { const n = $('#note'); n.textContent = t; try { n.hidePopover(); n.showPopover(); } catch { /* older browser: plain toast */ } n.classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => n.classList.remove('on'), 3500); }
 
 document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'), silent = music.asleep();
   music.wake();
-  const el = e.target.closest('[data-act]');
+  if (el?.dataset.act === 'sound' && silent && !isMuted()) return;      // the tap itself brought the sound back
   if (!el || busy || Date.now() < calmUntil || (el.dataset.act === 'ev' && e.detail)) return;      // emergencies answer to the finger going down, see below
   if (G.me && G.lead !== 'me' && el.dataset.act === 'arrest' && G.k.cornered) return vote('me', el.dataset.id);
   if (G.me && G.lead !== 'me' && LEADS.has(el.dataset.act) && !(el.dataset.act === 'ask' && G.k.spots[el.dataset.i].asked)) return note(`${nameOf(G.lead)} is leading. You can take over under ${view === 'title' ? 'Who does what' : 'Team'}.`);
@@ -879,10 +900,13 @@ $('#modal').addEventListener('cancel', e => { e.preventDefault(); if (modal !== 
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && modal !== 'event' && !(G.k?.cornered && modal === 'lineup')) ACT.close(); });
 
 setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $('.title .flapbox'); if (!box) return; $('#app').classList.remove('in'); box.outerHTML = flap(pick(ALL.filter(famous)).city, 'big'); $('.title .flap').classList.add('go'); }, 4200);
+document.addEventListener('soundstate', () => { const b = $('.bar [data-act=sound]'); if (b) b.textContent = soundLabel(); });
+goOutside();
 sweep();
 if (G.back) {       // carrying on for somebody who left
   const v = G.back; G.back = ''; save();
   if (G.k && v !== 'title') { view = v; if (v === 'city' && G.k.cornered) { modal = 'lineup'; standoff(); } }
 }
+if (carryOn && canPair) { view = 'city'; if (G.k.cornered) { modal = 'lineup'; standoff(); } }
 if (G.room && canPair) openRoom(); else { G.room = ''; G.order = []; G.lead = ''; way = ''; }
 draw();

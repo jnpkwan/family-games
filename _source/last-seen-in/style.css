@@ -361,3 +361,5 @@ mark{background:var(--tint);color:#fff;border-radius:8px;padding:2px 8px;font-we
 }
 /* While somebody talks, their words get the room: the name tags drop their second line. */
 @media(max-width:999px),(max-height:520px){.live:has(.says) .tag{font-size:0}.live:has(.says) .tag b{font-size:16px}.live:has(.says) .tag em{display:none}}
+/* The narrowest phones: one tidy bar, whole name tags, and bird names clear of their buttons. */
+@media(max-width:359px){.bar{padding-left:14px}.legs{gap:5px;padding-left:2px}.legs i{width:9px;height:9px}.tools button{padding:8px 6px;font-size:14px;white-space:nowrap}.desk>.row button{font-size:16px;padding:10px 8px;white-space:nowrap}.lineup .cards article{grid-template-columns:60px minmax(0,1fr) auto}.lineup .cards button{padding:6px 10px;font-size:14px}.lineup .cards h3{font-size:16px;padding-left:10px}}

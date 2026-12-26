@@ -3,10 +3,11 @@ let ctx, out, muted = false, timer, step = 0, next = 0;
 try { muted = localStorage.getItem('last-seen-in-muted') === '1'; } catch { /* no storage */ }
 
 function start() {
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+  if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return; }      // an iPhone says 'interrupted' after a call or a lock
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   ctx = new AC(); out = ctx.createGain(); out.gain.value = muted ? 0 : .6; out.connect(ctx.destination);
+  ctx.onstatechange = () => document.dispatchEvent(new Event('soundstate'));
   next = ctx.currentTime + .1; timer = setInterval(tune, 60);
 }
 function tone(f, t, len, { type = 'triangle', vol = .2, to } = {}) {
@@ -57,7 +58,7 @@ function tune() {
     next += beat; step++;
   }
 }
-const play = f => (...a) => { if (ctx && !muted) f(ctx.currentTime + .01, ...a); };
+const play = f => (...a) => { if (ctx && !muted && ctx.state !== 'interrupted') f(ctx.currentTime + .01, ...a); };
 export const sfx = {
   arrive: play(t => { hiss(t, .5, .035, 900, 3200); tone(587, t + .12, .5, { type: 'sine', vol: .06 }); tone(880, t + .2, .7, { type: 'sine', vol: .05 }); }),
   // A voice made of little chirps: v is [pitch, wobble, sound, milliseconds per word], n is how many words.
@@ -74,6 +75,6 @@ export const sfx = {
   win: play(t => [62, 66, 69, 74, 69, 74, 78].forEach((n, i) => tone(hz(n), t + i * .11, .4, { vol: .2 }))),
   lose: play(t => [57, 56, 55, 50].forEach((n, i) => tone(hz(n), t + i * .24, .4, { vol: .2 }))),
 };
-export const music = { wake: start };
+export const music = { wake: start, asleep: () => !ctx || ctx.state !== 'running' };
 export const isMuted = () => muted;
 export function setMuted(v) { muted = v; if (out) out.gain.value = v ? 0 : .6; try { localStorage.setItem('last-seen-in-muted', v ? '1' : '0'); } catch { /* no storage */ } }

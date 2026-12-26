@@ -9,11 +9,12 @@ export const canPair = !!DB && (local || (location.protocol === 'https:' && !/cl
 export const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
 export const newCode = () => Array.from({ length: 4 }, () => 'BCDFGHJKLMNPQRSTVWXZ'[Math.floor(Math.random() * 20)]).join('');
 
-async function send(method, code, path, value) {
-  const r = await fetch(url(code, path), { method, body: value === undefined ? undefined : JSON.stringify(value) });
+async function send(method, code, path, value, leaving) {
+  const r = await fetch(url(code, path), { method, body: value === undefined ? undefined : JSON.stringify(value), keepalive: !!leaving });
   if (!r.ok) throw new Error(`Database said ${r.status}`);
 }
-export const put = (code, path, value) => send('PUT', code, path, value);
+/** leaving: finish sending even if the page is being put away. */
+export const put = (code, path, value, leaving) => send('PUT', code, path, value, leaving);
 export const del = (code, path) => send('DELETE', code, path);
 
 // A room only lives while somebody has it open. seen/CODE holds the last sign of life; six quiet hours later the next person to open the game clears it away.
