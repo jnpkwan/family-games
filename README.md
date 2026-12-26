@@ -5,7 +5,7 @@ Games for one screen, or a big screen and everybody's phone.
 - **Passage** (`last-seen-in/`): a travel mystery. Source and notes: `_source/last-seen-in/`. Build: `node _source/build-last-seen-in.mjs`.
 - **Carat** and **Chorus** (`gameshow/`): two party games for a big screen and everybody's phone. Notes below.
 
-- **Dead On** (`spark/`) and **Shade** (`shade/`): quick games to play in your seat while waiting. One page each, written by hand, with no build, no joining and no database. On a computer they show a QR code instead.
+- **Dead On** (`spark/`) and **Shade** (`shade/`): quick games to play in your seat while waiting. One page each, written by hand, with no joining and no database. `build-home.mjs` only refreshes the part that opens links from Viber or Messenger in the real browser (`_source/outside.js`). On a computer they show a QR code instead.
 
 The names people see are in `_source/names.json`; build after a change. Folders and web addresses keep their first names (`last-seen-in`, `gameshow`), so old links work.
 
