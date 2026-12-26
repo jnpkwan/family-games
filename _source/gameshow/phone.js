@@ -4,16 +4,17 @@ import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection } from './common.js';
 import { goOutside } from './outside.js';
 import { front, other, spell } from './turns.js';
+import { breakdown } from './scores.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
 // seat = this page sits in front of the big screen, on the phone that hosts (seat.js). The big screen then looks after updates and warnings for both.
-const seat = window.parent !== window && new URLSearchParams(location.search).has('seat'); if (seat) document.documentElement.classList.add('seat');
+const seat = window.parent !== window && new URLSearchParams(location.search).has('seat'); if (seat) document.documentElement.classList.add('seat', 'hosts');
 const forced = new URLSearchParams(location.search).get('as'); // testing: several players in one browser
 const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
 const me = forced ? 'p' + forced : store.get('gameshow-me') || (() => { const id = 'p' + uid(); store.set('gameshow-me', id); return id; })();
 
-let st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, mine = null, mineOff = null, mineKey = '';
+let st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, log = {}, mine = null, mineOff = null, mineKey = '';
 let joinName = null, shot = '', camNote = '', noCam = false, pick = '', draft = '', built = '';
 // The step on screen, worked out from the projector's key. Phones never learn the puzzles or the answers.
 const cur = () => { const k = (st && st.key) || 'lobby', g = /^(w-|b-wheel|i-wheel)/.test(k) ? 'wheel' : /^(f-|b-feud|i-feud|teams)/.test(k) ? 'feud'  : k === 'lobby' ? (st && st.game) || '' : ''; return { key: k, game: g, type: k.startsWith('w-') ? 'wheel' : k.startsWith('f-') ? 'feud' : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
@@ -42,13 +43,13 @@ function render() {
   if (document.body.dataset.theme !== th) { document.body.dataset.theme = th; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim(); }
   const v = lobbyless ? askCode() : !joined ? join() : view(s), typing = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement.id : '';
   if (v.key !== built) { const same = v.still && v.still === still; still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; $('app').innerHTML = (joined ? '<header id="head"></header>' : '') + `<main class="${same ? 'same' : held ? 'held' : ''}">${v.html}</main>`; if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else scrollTo(0, 0); }
-  if (joined) head(); if (v.live) v.live(); drawBoard();
+  if (joined) head(); if (v.live) v.live(); drawBoard(); drawSheet();
   const w = drum(); if (w) { clearTimeout(drumT); drumT = setTimeout(render, w + 50); }
 }
 function head() {
   if (drum() && $('head').innerHTML) return;
   const r = ranking(players, points).find((q) => q.pid === me), t = cur().game === 'feud' && teams[me] !== undefined ? `<i class="side t${teams[me] ? 1 : 0}"></i>` : '';
-  const h = `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button><span id="clock" hidden></span><b>${r && r.score ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</b>`;
+  const h = `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button><span id="clock" hidden></span><button type="button" class="score" data-score aria-label="Your points, round by round">${r && r.score ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>`;
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
 // The seconds left, for whoever has to do something. The big screen runs the real clock; this one reads the same start and limit.
@@ -60,7 +61,7 @@ function clock() {
 setInterval(clock, 250);
 const canSolve = () => !!st && cur().type === 'wheel' && ['spin', 'turning', 'letter', 'said'].includes(st.phase) && !((((st.tries || {})[me] || {}).until || 0) > st.no);
 window.PLAYER = {
-  me, up: () => mustAct(), typing: () => { const e = document.activeElement; return (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
+  me, up: () => mustAct(), typing: () => { const e = document.activeElement; return (seat && !sheet.hidden) || (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
   solve: (ask) => { const can = canSolve() && !mustAct(); if (!ask && can && $('guess')) $('guess').focus(); return can; } // ask = only asking whether they could
 };
 
@@ -68,23 +69,38 @@ window.PLAYER = {
 // When everybody plays on their own phone, everybody gets the host's board, wheel, tiles and all. It lies over this page and steps aside when there's something to do here.
 let board = null, boardAt = '', auto = '', hand = '';
 const flipBtn = document.createElement('button'); flipBtn.type = 'button'; flipBtn.id = 'flip'; flipBtn.hidden = true;
+const scoreBtn = document.createElement('button'); scoreBtn.type = 'button'; scoreBtn.id = 'mypts'; scoreBtn.hidden = true; scoreBtn.dataset.score = ''; scoreBtn.setAttribute('aria-label', 'Your points, round by round');
+const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.hidden = true; document.body.append(sheet);
 function drawBoard() {
   const s = cur(), on = !seat && !lobbyless && !!(myself && myself.name) && alone() && !!st.game && ['lobby', 'intro', 'teams', 'wheel', 'feud', 'board', 'final'].includes(s.type);
   if (on && boardAt !== `${code}${st.game}`) {
     if (board) board.remove(); boardAt = `${code}${st.game}`; auto = hand = '';
     board = document.createElement('iframe'); board.id = 'board'; board.title = 'The game'; board.inert = true; board.tabIndex = -1;
-    board.src = `./host.html?${net.live ? '' : 'demo&'}game=${st.game === 'feud' ? 'feud' : 'wheel'}&watch=${code || 'DEMO'}&v=${VERSION}`; document.body.append(board, flipBtn);
+    board.src = `./host.html?${net.live ? '' : 'demo&'}game=${st.game === 'feud' ? 'feud' : 'wheel'}&watch=${code || 'DEMO'}&v=${VERSION}`; document.body.append(board, flipBtn, scoreBtn);
   } else if (board && !alone()) { board.remove(); board = null; boardAt = ''; }
   const B = board && board.contentWindow && board.contentWindow.BOARD, up = on && !!B && B.ready(), want = up ? front(st, s.type, window.PLAYER, true) : 'phone'; // until it has loaded, this page does it all
   const sp = st ? spell(st, want) : ''; if (sp !== auto) { auto = sp; hand = ''; }
-  const now = up ? hand || want : 'phone', h = document.documentElement; h.classList.toggle('seat', seat || up); h.classList.toggle('see', now === 'board'); $('app').inert = now === 'board'; flipBtn.hidden = !up;
-  if (up) { const t = other(s.type, now, window.PLAYER); if (flipBtn.textContent !== t) flipBtn.textContent = t; }
+  const now = up ? hand || want : 'phone', h = document.documentElement; h.classList.toggle('seat', seat || up); h.classList.toggle('see', now === 'board'); $('app').inert = now === 'board'; flipBtn.hidden = !up; scoreBtn.hidden = now !== 'board';
+  if (up) { const t = other(s.type, now, window.PLAYER); if (flipBtn.textContent !== t) flipBtn.textContent = t; const r = ranking(players, points).find((q) => q.pid === me), p = `${fmt(r ? r.score : 0)} pts`; if (!drum() && scoreBtn.textContent !== p) scoreBtn.textContent = p; }
 }
 flipBtn.onclick = () => {
   hand = document.documentElement.classList.contains('see') ? 'phone' : 'board'; if (hand === 'board' && document.activeElement) document.activeElement.blur(); drawBoard();
   if (hand === 'phone') window.PLAYER.solve();
 };
 setInterval(drawBoard, 200);
+
+/* ---------- where my points came from ---------- */
+// Tap your score, in the top corner or under the board. It closes by itself when it's your turn.
+function drawSheet() {
+  if (sheet.hidden) return; if (!myself || !myself.name || mustAct()) { sheet.hidden = true; return; }
+  const r = ranking(players, points).find((q) => q.pid === me), going = st && ['wheel', 'feud'].includes(cur().type) && st.phase !== 'done' ? st.key : '', L = breakdown(me, points, log, info, going);
+  const h = `<div role="dialog" aria-modal="true" aria-label="Your points"><h2>${av(myself)} <span>${esc(myself.name)}</span><b>${fmt(r ? r.score : 0)}</b></h2>${r && r.score && !drum() ? `<p class="hint">#${r.place} of ${ranking(players, points).length}</p>` : ''}<div class="book">${L.map((g) => `<section><h3>${esc(NAMES[g.game])}<b>${fmt(g.total)}</b></h3>${g.rounds.map((x) => `<div class="${x.pts ? '' : 'none'}"><span>${x.one} ${x.n}${x.live ? ', still going' : ''}</span><b>${fmt(x.pts)}</b>${x.title ? `<p>${esc(x.title)}</p>` : ''}${x.live ? '' : x.parts.map(([t, n]) => `<small>${t}<i>${n > 0 ? '+' : ''}${fmt(n)}</i></small>`).join('')}</div>`).join('')}</section>`).join('') || '<p class="hint">No points yet. They show up here after your first round.</p>'}</div><button type="button" class="go" data-shut>Close</button></div>`;
+  if (sheet._h !== h) { const y = (sheet.querySelector('.book') || {}).scrollTop || 0; sheet._h = h; sheet.innerHTML = h; sheet.querySelector('.book').scrollTop = y; }
+}
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-score]')) { if (document.activeElement) document.activeElement.blur(); sheet.hidden = false; drawSheet(); } else if (e.target === sheet || e.target.closest('[data-shut]')) sheet.hidden = true;
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet.hidden = true; });
 let leaving = 0;
 document.addEventListener('click', (e) => {
   if (!e.target.closest || !e.target.closest('#mename')) return;
@@ -272,6 +288,6 @@ if (lobbyless) render(); else {
   net.on('state', (v) => { st = v; follow(); render(); });
   net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; loaded = true; if (came && !myself) walkIn(); came = ''; squeeze(); if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
   net.on('points', (v) => { points = v || {}; render(); });
-  net.on('meta', (v) => { teams = (v || {}).teams || {}; render(); });
+  net.on('meta', (v) => { teams = (v || {}).teams || {}; log = (v || {}).log || {}; render(); });
   watchFaces(net, render);
 }

@@ -55,7 +55,11 @@ function put(patch, fresh) { if (watching) return Promise.resolve(); st = Object
 const setMeta = (k, v) => { if (watching) return; meta = Object.assign({}, meta, { [k]: v }); net.set('meta', meta); };
 const setPts = (k, v) => { if (watching) return; points = Object.assign({}, points, { [k]: v }); net.set('points', points); };
 const played = (k) => !!(meta.done || {})[k];
-const finished = (k) => { setMeta('done', Object.assign({}, meta.done, { [k]: 1 })); };
+// A round is over. note = what it was and who got its bonus, for the players who tap their score (scores.js). Notes on rounds that were cleared go.
+const finished = (k, note) => {
+  const done = Object.assign({}, meta.done, { [k]: 1 }), log = Object.assign({}, meta.log, { [k]: note }); Object.keys(log).forEach((x) => { if (!done[x]) delete log[x]; });
+  if (watching) return; meta = Object.assign({}, meta, { done, log }); net.set('meta', meta);
+};
 const newRun = () => 'r' + Date.now().toString(36);
 const tk = () => Math.random().toString(36).slice(2, 9); // every question to a phone has its own ticket, so a late answer can't land on the next one
 
@@ -127,7 +131,7 @@ function letter(l) {
 function solved(pid, extra) {
   const text = puzzle().text.toUpperCase(), bonus = pid ? Math.max(W.solveLeast, left(st.mask) * W.solvePerLetter) * (st.tw === 'jackpot' ? 2 : 1) : 0;
   if (pid) pay(pid, bonus);
-  finished(cur().key); undo = null;
+  finished(cur().key, Object.assign({ t: puzzle().hint }, pid ? { b: bonus, to: [pid] } : {})); undo = null;
   put(Object.assign({ phase: 'done', was: st.mask, hint: puzzle().hint, limit: 0, t0: net.now(), msg: { k: pid ? 'solved' : 'gone', pid, pay: bonus } }, extra, { mask: text }));
 }
 function refWheel(now) {
@@ -219,7 +223,7 @@ function win() {
   side(t).forEach((pid) => { pts[pid] = st.bank; });
   Object.values(open).forEach((s) => { if (s.pid && players[s.pid]) pts[s.pid] = (pts[s.pid] || 0) + F.foundIt; });
   slots().forEach((_, i) => { if (!open[`s${i}`]) open = found(open, i); });
-  setPts(k, pts); finished(k); put({ phase: 'done', open, won: t, limit: 0, t0: net.now(), msg: { k: 'won', team: t } });
+  setPts(k, pts); finished(k, Object.assign({ t: st.q }, t < 0 ? {} : { b: st.bank, to: side(t) })); put({ phase: 'done', open, won: t, limit: 0, t0: net.now(), msg: { k: 'won', team: t } });
 }
 function refFeud(now) {
   const over = st.limit && now > st.t0 + st.limit, late = now > st.t0 + st.limit + 700; // the last answers need a moment to arrive

@@ -1,0 +1,21 @@
+// Where a player's points came from: by game, by round, and what each round paid for. Shown when they tap their own score (phone.js).
+// The numbers are the scores themselves, points[round][player]. When a round ends, the big screen adds a line about it to meta.log[round]:
+//   { t: the clue or question, b: a bonus, to: [who got it] }. All three are optional. Whatever isn't the bonus goes under `rest`.
+// Another game joins by adding itself here, with what its round keys start with.
+export const BOOK = {
+  wheel: { pre: 'w-', one: 'Puzzle', bonus: 'Solving it', rest: 'Letters' },
+  feud: { pre: 'f-', one: 'Round', bonus: 'Winning the round', rest: 'Answers you found' }
+};
+export const gameOf = (key) => Object.keys(BOOK).find((g) => String(key).startsWith(BOOK[g].pre)) || '';
+// order = { game: [round keys, as played] }. now = the round that's still going, if there is one.
+export function breakdown(pid, points, log, order, now) {
+  const keys = [...new Set([...Object.keys(log || {}), ...Object.keys(points || {}).filter((k) => points[k])])];
+  return Object.keys(BOOK).map((game) => {
+    const B = BOOK[game], L = (order || {})[game] || [], place = (k) => (L.indexOf(k) < 0 ? 999 : L.indexOf(k));
+    const rounds = keys.filter((k) => gameOf(k) === game).sort((a, b) => place(a) - place(b)).map((k, i) => {
+      const e = (log || {})[k] || {}, pts = (points[k] || {})[pid] || 0, bonus = (e.to || []).includes(pid) ? e.b || 0 : 0, rest = pts - bonus;
+      return { key: k, n: place(k) < 999 ? place(k) + 1 : i + 1, one: B.one, title: e.t || '', pts, live: k === now, parts: [[B.bonus, bonus], [B.rest, rest]].filter((x) => x[1]) };
+    });
+    return { game, rounds, total: rounds.reduce((t, r) => t + r.pts, 0) };
+  }).filter((g) => g.rounds.length);
+}
