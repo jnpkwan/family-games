@@ -24,6 +24,7 @@ window.SHOW = {
   },
   feud: {
     line: 'Two teams. One question. Find the top answers.',
+    solo: 'One question. Find the top answers before you run out of misses.', // for one person on one phone
     points: [500, 400, 300, 200, 150, 100], // top answer first. This also sets the most answers on a board
     foundIt: 100,       // extra for the person who found an answer
     faceSeconds: 20, answerSeconds: 25, stealSeconds: 30,
