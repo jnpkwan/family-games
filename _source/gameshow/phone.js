@@ -3,6 +3,7 @@ import { net, isCode, useRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection } from './common.js';
 import { goOutside } from './outside.js';
+import { front, other, spell } from './turns.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -41,7 +42,7 @@ function render() {
   if (document.body.dataset.theme !== th) { document.body.dataset.theme = th; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim(); }
   const v = lobbyless ? askCode() : !joined ? join() : view(s), typing = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement.id : '';
   if (v.key !== built) { const same = v.still && v.still === still; still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; $('app').innerHTML = (joined ? '<header id="head"></header>' : '') + `<main class="${same ? 'same' : held ? 'held' : ''}">${v.html}</main>`; if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else scrollTo(0, 0); }
-  if (joined) head(); if (v.live) v.live();
+  if (joined) head(); if (v.live) v.live(); drawBoard();
   const w = drum(); if (w) { clearTimeout(drumT); drumT = setTimeout(render, w + 50); }
 }
 function head() {
@@ -57,7 +58,33 @@ function clock() {
   e.hidden = !on; if (e.textContent !== String(n)) e.textContent = n; e.classList.toggle('hurry', on && n <= 5);
 }
 setInterval(clock, 250);
-window.PLAYER = { me, up: () => mustAct(), typing: () => { const e = document.activeElement; return !!e && e.tagName === 'INPUT' && !!e.value.trim(); } };
+const canSolve = () => !!st && cur().type === 'wheel' && ['spin', 'turning', 'letter', 'said'].includes(st.phase) && !((((st.tries || {})[me] || {}).until || 0) > st.no);
+window.PLAYER = {
+  me, up: () => mustAct(), typing: () => { const e = document.activeElement; return (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
+  solve: (ask) => { const can = canSolve() && !mustAct(); if (!ask && can && $('guess')) $('guess').focus(); return can; } // ask = only asking whether they could
+};
+
+/* ---------- the board, on this phone ---------- */
+// When everybody plays on their own phone, everybody gets the host's board, wheel, tiles and all. It lies over this page and steps aside when there's something to do here.
+let board = null, boardAt = '', auto = '', hand = '';
+const flipBtn = document.createElement('button'); flipBtn.type = 'button'; flipBtn.id = 'flip'; flipBtn.hidden = true;
+function drawBoard() {
+  const s = cur(), on = !seat && !lobbyless && !!(myself && myself.name) && alone() && !!st.game && ['lobby', 'intro', 'teams', 'wheel', 'feud', 'board', 'final'].includes(s.type);
+  if (on && boardAt !== `${code}${st.game}`) {
+    if (board) board.remove(); boardAt = `${code}${st.game}`; auto = hand = '';
+    board = document.createElement('iframe'); board.id = 'board'; board.title = 'The game'; board.inert = true; board.tabIndex = -1;
+    board.src = `./host.html?${net.live ? '' : 'demo&'}game=${st.game === 'feud' ? 'feud' : 'wheel'}&watch=${code || 'DEMO'}&v=${VERSION}`; document.body.append(board, flipBtn);
+  } else if (board && !alone()) { board.remove(); board = null; boardAt = ''; }
+  const B = board && board.contentWindow && board.contentWindow.BOARD, up = on && !!B && B.ready(), want = up ? front(st, s.type, window.PLAYER, true) : 'phone'; // until it has loaded, this page does it all
+  const sp = st ? spell(st, want) : ''; if (sp !== auto) { auto = sp; hand = ''; }
+  const now = up ? hand || want : 'phone', h = document.documentElement; h.classList.toggle('seat', seat || up); h.classList.toggle('see', now === 'board'); $('app').inert = now === 'board'; flipBtn.hidden = !up;
+  if (up) { const t = other(s.type, now, window.PLAYER); if (flipBtn.textContent !== t) flipBtn.textContent = t; }
+}
+flipBtn.onclick = () => {
+  hand = document.documentElement.classList.contains('see') ? 'phone' : 'board'; if (hand === 'board' && document.activeElement) document.activeElement.blur(); drawBoard();
+  if (hand === 'phone') window.PLAYER.solve();
+};
+setInterval(drawBoard, 200);
 let leaving = 0;
 document.addEventListener('click', (e) => {
   if (!e.target.closest || !e.target.closest('#mename')) return;
@@ -185,22 +212,27 @@ document.addEventListener('click', (e) => {
   if (q('[data-cam]')) { cam.click(); clearTimeout(camT); camT = setTimeout(stuck, 5000); }
   if (q('[data-album]')) album.click();
   if (q('[data-back]')) { joinName = null; shot = ''; camNote = ''; render(); }
-  if (q('[data-in]')) { const d = shot || kept(); if (holder(joinName)) { joinName = null; render(); return; } net.set(`players/${me}`, { name: joinName, team: 'solo', av: initial(joinName), at: net.now(), v: VERSION }); if (d) { saveFace(net, me, d); keepFace(d); } joinName = null; shot = ''; beat(); }
+  if (q('[data-in]')) { const d = shot || kept(); if (holder(joinName) || full()) { joinName = null; render(); return; } net.set(`players/${me}`, { name: joinName, team: 'solo', av: initial(joinName), at: net.now(), v: VERSION }); if (d) { saveFace(net, me, d); keepFace(d); } joinName = null; shot = ''; beat(); }
 });
 // Names are unique. Someone who comes back on another phone picks up their old player and points.
+// So many can play (most, in content.js). Whoever is in already can always come back, and the one who hosts always gets in.
+const full = () => !seat && !players[me] && Object.keys(players).filter((p) => players[p] && players[p].name && !p.startsWith('bot-')).length >= G.most;
+// Two people can take the last place in the same second. Then the one who was later gives it back.
+function squeeze() { const at = (myself || {}).at || 0; if (seat || !at || net.now() - at > 5000) return; const L = Object.keys(players).filter((p) => !p.startsWith('bot-')).sort((a, b) => (players[a].at || 0) - (players[b].at || 0) || (a < b ? -1 : 1)); if (L.indexOf(me) >= G.most) { net.remove(`players/${me}`); dropFace(net, me); } }
 const holder = (name) => Object.keys(players).find((p) => p !== me && players[p] && String(players[p].name).toLowerCase() === String(name).toLowerCase());
 function walkIn() {
-  if (holder(came)) return; const d = kept();
+  if (holder(came) || full()) return; const d = kept();
   if (!d) { joinName = came; return; } // one selfie, the first time
   net.set(`players/${me}`, { name: came, team: 'solo', av: initial(came), at: net.now(), v: VERSION }); saveFace(net, me, d);
 }
 function join() {
-  if (joinName) {
+  const no = full();
+  if (joinName && !no) {
     const face = shot || kept();
     return { key: `face|${joinName}|${face.length}|${camNote}|${noCam}|${away()}`, html: `<div class="join"><h1>Hi ${esc(joinName)}!</h1>${face ? `<img class="shot" src="${esc(face)}" alt="Your selfie"><button type="button" class="go" data-in>Join the game</button><button type="button" class="ghost" data-cam>Take a new one</button>` : `<p>${alone() ? 'Your face goes next to your name. Smile!' : 'Your face goes up on the big screen. Smile!'}</p><button type="button" class="go" data-cam>Take a selfie</button>`}${camNote ? `<p>${esc(camNote)}</p>` : ''}${noCam && !face ? '<button type="button" class="ghost" data-album>Pick a photo instead</button>' : ''}${(noCam || away()) && !face ? '<button type="button" class="ghost" data-in>Join without a photo</button>' : ''}<button type="button" class="ghost" data-back>Change my name</button></div>` };
   }
   return {
-    key: `name|${(info || {}).title || ''}`, html: `<form class="join" id="nameForm"><p class="hint">${esc((info || {}).title || 'Game Night')}</p><h1>What’s your name?</h1><input id="nameIn" maxlength="24" placeholder="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(store.get('gameshow-name') || store.get('gamenight-name'))}"><button class="go" id="nameGo">Next</button><p id="nameMsg"></p></form>`,
+    key: `name|${(info || {}).title || ''}|${no}`, html: `<form class="join" id="nameForm"><p class="hint">${esc((info || {}).title || 'Game Night')}</p><h1>${no ? 'This game is full' : 'What’s your name?'}</h1>${no ? `<p>It has ${G.most} players. A spot opens when somebody leaves.<br>Already in? Type your name to come back.</p>` : ''}<input id="nameIn" maxlength="24" placeholder="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(store.get('gameshow-name') || store.get('gamenight-name'))}"><button class="go" id="nameGo">Next</button><p id="nameMsg"></p></form>`,
     bind: () => {
       let armed = ''; $('nameIn').oninput = () => { armed = ''; $('nameGo').textContent = 'Next'; $('nameMsg').textContent = ''; };
       $('nameForm').onsubmit = (e) => {
@@ -208,6 +240,7 @@ function join() {
         const p = holder(name);
         if (p && armed === name && !forced && store.set('gameshow-me', p)) { location.reload(); return; }
         if (p) { armed = name; $('nameGo').textContent = `Yes, I’m ${name}`; $('nameMsg').textContent = `${name} is already playing. If that’s you, tap the button to keep your points. If not, add an initial.`; return; }
+        if (full()) { $('nameMsg').textContent = `${name} isn’t in this game yet.`; return; }
         store.set('gameshow-name', name); $('nameIn').blur(); joinName = name; render();
       };
     }
@@ -236,7 +269,7 @@ if (lobbyless) render(); else {
   if (net.live) net.on('host', (v) => { const was = lobbyless; lobbyless = v ? '' : 'over'; if (was !== lobbyless) render(); });
   net.on('info', (v) => { info = v; built = built.startsWith('name') ? built : ''; render(); });
   net.on('state', (v) => { st = v; follow(); render(); });
-  net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; loaded = true; if (came && !myself) walkIn(); came = ''; if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
+  net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; loaded = true; if (came && !myself) walkIn(); came = ''; squeeze(); if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
   net.on('points', (v) => { points = v || {}; render(); });
   net.on('meta', (v) => { teams = (v || {}).teams || {}; render(); });
   watchFaces(net, render);

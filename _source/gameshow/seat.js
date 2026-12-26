@@ -2,6 +2,7 @@
 // Without a big screen (seat), this person's own player page sits in front of the big screen, on the same device. The two take turns: the
 // player page when there's something to do, the big screen when there's something to see.
 import { opening, play } from './opening.js';
+import { front, other, spell } from './turns.js';
 const $ = (id) => document.getElementById(id);
 // Kept for as long as this tab is open, under the names Passage uses: 'one' device, 'own' phones, or 'phones' round a big screen.
 const WAY = 'party-way', HOW = { one: 'phone', own: 'phones', phones: 'big' };
@@ -31,17 +32,14 @@ const page = () => (frame && frame.contentWindow && frame.contentWindow.PLAYER) 
 export function sit(url) { frame = document.createElement('iframe'); frame.id = 'seat'; frame.title = 'Your own screen'; frame.allow = 'camera; clipboard-write'; frame.src = url; document.body.append(frame); document.body.classList.add('seated'); }
 // Which of the two is in front. players and s (the step) come from the big screen.
 export function turnSeat(st, s, players) {
-  if (!frame) return; const p = page(), ph = st.phase, mine = !!p && st.turn === p.me;
-  let want = 'phone';
-  if (p && players[p.me] && !p.typing()) {
-    if (['intro', 'teams', 'board', 'final'].includes(s.type) || (s.type === 'lobby' && seat.crowd) || ['twist', 'done'].includes(ph)) want = 'board';
-    else if (s.type === 'wheel') want = mine && ['turning', 'said'].includes(ph) ? 'board' : 'phone';
-    else if (s.type === 'feud') want = p.up() ? 'phone' : 'board';
-  }
-  if (want !== auto) { auto = want; hand = ''; }
-  const now = hand || auto; document.body.classList.toggle('see', now === 'board'); frame.inert = now === 'board';
-  const t = s.type === 'lobby' ? (now === 'board' ? 'Phone' : 'Invite') : now === 'board' ? 'Phone' : 'Board'; if ($('flip').textContent !== t) $('flip').textContent = t;
+  if (!frame) return; const p = page(), want = p && players[p.me] ? front(st, s.type, p, seat.crowd) : 'phone';
+  const sp = spell(st, want); if (sp !== auto) { auto = sp; hand = ''; }
+  const now = hand || want; document.body.classList.toggle('see', now === 'board'); frame.inert = now === 'board';
+  const t = other(s.type, now, p || {}); if ($('flip').textContent !== t) $('flip').textContent = t;
 }
-export const flip = () => { hand = document.body.classList.contains('see') ? 'phone' : 'board'; };
+export const flip = () => {
+  hand = document.body.classList.contains('see') ? 'phone' : 'board'; if (hand === 'board') return;
+  document.body.classList.remove('see'); frame.inert = false; const p = page(); if (p) p.solve(); // right away: iPhones only open the keyboard during the tap itself
+};
 // Pick again. The room and everyone in it stay.
 export function askAgain() { way(''); const u = new URL(location.href); u.searchParams.delete('seat'); location.replace(u); }

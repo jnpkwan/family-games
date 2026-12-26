@@ -1,6 +1,7 @@
 // Settings for the game shows: timings and points. They apply to every party.
 // The puzzles, questions, answers and team names are edited on edit.html, not here.
 window.SHOW = {
+  most: 20,             // players in one game. The next one hears that it's full
   rounds: 8,            // rounds in one game, drawn at random. The host's screen doesn't repeat one until it has shown them all
   twists: 1,            // how many of those rounds get a surprise rule. 0 turns them off
   twistSeconds: 5,      // how long the surprise stays up

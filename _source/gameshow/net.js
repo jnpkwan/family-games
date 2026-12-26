@@ -96,5 +96,8 @@ function localNet() {
 }
 
 const base = live ? packed(firebaseNet()) : localNet();
+// Somebody else's board, shown on a player's phone (host.html?watch=<CODE>, see phone.js), only looks. It never writes anything.
+export const watching = big ? new URLSearchParams(location.search).get('watch') || '' : '';
+if (watching) ['set', 'update', 'remove', 'raw'].forEach((k) => { base[k] = () => Promise.resolve(); });
 // A new game night in the same room: names, photos and scores go, the room and the saved parties stay.
 export const net = Object.assign(base, { clear: () => Promise.all(['pics', 'here', 'players', 'ans', 'points', 'meta', 'state'].map((p) => base.remove(p))) });
