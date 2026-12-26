@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Passage</title>
-<meta name="claude:search" content="Passage is an original travel mystery game for a family on one big screen or one phone. Players question witnesses, use geography clues to follow a bird thief from country to country, and name the right suspect before the hours run out. Illustrated city posters, a world map and a departures map.">
+<title>Flight</title>
+<meta name="claude:search" content="Flight is an original travel mystery game for a family on one big screen or one phone. Players question witnesses, use geography clues to follow a bird thief from country to country, and name the right suspect before the hours run out. Illustrated city posters, a world map and a departures map.">
 <meta name="description" content="A family travel mystery. Follow the clues around the world and catch the Flyaways.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22%2358B7F5%22%2F%3E%3Ccircle%20cx%3D%2228%22%20cy%3D%2234%22%20r%3D%2218%22%20fill%3D%22%23173B45%22%2F%3E%3Cpath%20d%3D%22M42%2028l18%207-18%207z%22%20fill%3D%22%23D23B26%22%2F%3E%3Ccircle%20cx%3D%2233%22%20cy%3D%2230%22%20r%3D%225%22%20fill%3D%22%23fff%22%2F%3E%3Ccircle%20cx%3D%2234%22%20cy%3D%2230%22%20r%3D%222.5%22%20fill%3D%22%23173B45%22%2F%3E%3C%2Fsvg%3E">
 <link rel="apple-touch-icon" href="icon.png">
@@ -1795,7 +1795,7 @@ function stayAwake() {
 }
 
 return {canPair,cleanCode,newCode,put,del,wipe,sweep,listen,followParty,shared,MOST,stream,stayAwake}})();
-const {MYSELF,mySelfie,playerIn,pal,crew,wall,teamList,gallery,bring,takeSelfie}=(()=>{// Everybody's selfie, next to their name. They live in the room that Passage shares with Carat and Chorus (g/rooms/CODE/pics/PLAYER, see
+const {MYSELF,mySelfie,playerIn,pal,crew,wall,teamList,gallery,bring,takeSelfie}=(()=>{// Everybody's selfie, next to their name. They live in the room that Flight shares with Carat and Chorus (g/rooms/CODE/pics/PLAYER, see
 // gameshow/faces.js), so nobody takes a second one. Each phone tells the game which player it is over there. No photo, or no shared room: the first letter of the name.
 
 
@@ -4605,7 +4605,7 @@ const SCREENS = {
   title: () => `<main class="title">
     <section class="hero">
       <a class="games" href="../">‹ Games</a>
-      <h1>Passage</h1>
+      <h1>Flight</h1>
       <div class="where"><span>Last seen in</span>${flap(pick(PLACES).city, 'big')}</div>
       <p class="lede">Ten light-fingered birds are loose in the world. Follow the clues, work out who did it, and catch them before the trail goes cold.</p>
     </section>
@@ -4697,8 +4697,8 @@ function passOn(id) {
   rehome(ev, id, pick(rest)); if (modal === 'event') drawEvent();
   save(); share();
 }
-/* One code for every game: when others join by phone, Passage shares its room with Carat and Chorus, and the phones follow. If that room
-   cannot be reached, or takes too long, Passage uses its own code. */
+/* One code for every game: when others join by phone, Flight shares its room with Carat and Chorus, and the phones follow. If that room
+   cannot be reached, or takes too long, Flight uses its own code. */
 let party = '', partyWait = false, partyAsked = false;
 const shared = () => !!party;
 async function joinParty() {
@@ -4711,7 +4711,7 @@ async function joinParty() {
     party = code; gallery(code);
     if (G.me) bring(code, true).catch(() => {});
     if (G.room) await callParty();
-  } catch (e) { party = ''; console.warn('Passage uses its own code this time', e); }
+  } catch (e) { party = ''; console.warn('Flight uses its own code this time', e); }
   partyWait = false; draw(); share();
 }
 let called = '';      // the shared code, once it points at this room

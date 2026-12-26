@@ -472,8 +472,8 @@ function passOn(id) {
   rehome(ev, id, pick(rest)); if (modal === 'event') drawEvent();
   save(); share();
 }
-/* One code for every game: when others join by phone, Passage shares its room with Carat and Chorus, and the phones follow. If that room
-   cannot be reached, or takes too long, Passage uses its own code. */
+/* One code for every game: when others join by phone, Flight shares its room with Carat and Chorus, and the phones follow. If that room
+   cannot be reached, or takes too long, Flight uses its own code. */
 let party = '', partyWait = false, partyAsked = false;
 const shared = () => !!party;
 async function joinParty() {
@@ -486,7 +486,7 @@ async function joinParty() {
     party = code; gallery(code);
     if (G.me) bring(code, true).catch(() => {});
     if (G.room) await callParty();
-  } catch (e) { party = ''; console.warn('Passage uses its own code this time', e); }
+  } catch (e) { party = ''; console.warn('Flight uses its own code this time', e); }
   partyWait = false; draw(); share();
 }
 let called = '';      // the shared code, once it points at this room

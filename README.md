@@ -2,7 +2,7 @@
 
 Games for one screen, or a big screen and everybody's phone.
 
-- **Passage** (`last-seen-in/`): a travel mystery. Source and notes: `_source/last-seen-in/`. Build: `node _source/build-last-seen-in.mjs`.
+- **Flight** (`last-seen-in/`): a travel mystery. Source and notes: `_source/last-seen-in/`. Build: `node _source/build-last-seen-in.mjs`.
 - **Carat** and **Chorus** (`gameshow/`): two party games for a big screen and everybody's phone. Notes below.
 
 - **Tempo** (`spark/`) and **Shade** (`shade/`): quick games to play in your seat while waiting. Playing alone is one page each, written by hand, with no database. With others they run in the shared room of Carat and Chorus (`gameshow/host.html?game=tempo` or `shade`), on the same leaderboard. `build-home.mjs` fills in what they share: the look and choices of the opening screen (`_source/small/`). The moving scene behind it is in each page. Both are different every game: Tempo draws five times that always add up to 42 seconds, with one odd round; Shade mixes shade, shape and movement, six at a time in the same proportions. That keeps scores at the table comparable.
@@ -13,7 +13,7 @@ The home page (`index.html`) is the only place to choose a game: one card each. 
 
 ## The shared database
 
-One Firebase project links phones to games. Without it, Passage still plays on one device.
+One Firebase project links phones to games. Without it, Flight still plays on one device.
 
 1. In the [Firebase console](https://console.firebase.google.com), create a project. Analytics is not needed.
 2. Create a Realtime Database in locked mode.
@@ -21,16 +21,16 @@ One Firebase project links phones to games. Without it, Passage still plays on o
 4. Put the database address in `_source/last-seen-in/config.js`, and build.
 5. For the game shows: turn on Google and Anonymous sign-in (Authentication), add this site's domain to its authorized domains, paste the web app settings in `gameshow/config.js`, and build.
 
-`rooms` belongs to Passage, and `g` to the game shows: `g/show` holds the saved parties, `g/rooms/<CODE>` one group's game.
+`rooms` belongs to Flight, and `g` to the game shows: `g/show` holds the saved parties, `g/rooms/<CODE>` one group's game.
 
 ### One code for all three
 
-Whenever others join by phone, with a big screen or without, Passage uses the same `g/rooms` room as Carat and Chorus, as long as all three are opened on the same device. People scan once and take one selfie, and their phones follow from game to game. The answer to "How do you want to play?" goes along too (`party-way` in the tab's sessionStorage), and so does the host's name.
+Whenever others join by phone, with a big screen or without, Flight uses the same `g/rooms` room as Carat and Chorus, as long as all three are opened on the same device. People scan once and take one selfie, and their phones follow from game to game. The answer to "How do you want to play?" goes along too (`party-way` in the tab's sessionStorage), and so does the host's name.
 
-- `_source/gameshow/party.js` is what Passage's big screen loads to get at that room. It writes the state `trail`, with the code of Passage's own room in `rooms`, and the phones move to `last-seen-in/phone.html?r=<Passage's room>&c=<the shared code>`. When the state changes to anything else, they go back to `gameshow/?c=<the shared code>`.
-- If the shared room can't be reached within eight seconds, Passage shows a code of its own.
-- When somebody else takes over a Passage case, their phone opens a shared room of its own. Passage's `h` carries that code (`party`), and the other phones switch to it. Each phone keeps its own last selfie, so nobody is asked again.
-- Scores belong to Carat and Chorus. Passage is won or lost as a team.
+- `_source/gameshow/party.js` is what Flight's big screen loads to get at that room. It writes the state `trail`, with the code of Flight's own room in `rooms`, and the phones move to `last-seen-in/phone.html?r=<Flight's room>&c=<the shared code>`. When the state changes to anything else, they go back to `gameshow/?c=<the shared code>`.
+- If the shared room can't be reached within eight seconds, Flight shows a code of its own.
+- When somebody else takes over a Flight case, their phone opens a shared room of its own. Flight's `h` carries that code (`party`), and the other phones switch to it. Each phone keeps its own last selfie, so nobody is asked again.
+- Scores belong to Carat and Chorus. Flight is won or lost as a team.
 
 ## Carat and Chorus
 

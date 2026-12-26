@@ -1,4 +1,4 @@
-// Everybody's selfie, next to their name. They live in the room that Passage shares with Carat and Chorus (g/rooms/CODE/pics/PLAYER, see
+// Everybody's selfie, next to their name. They live in the room that Flight shares with Carat and Chorus (g/rooms/CODE/pics/PLAYER, see
 // gameshow/faces.js), so nobody takes a second one. Each phone tells the game which player it is over there. No photo, or no shared room: the first letter of the name.
 import { shared, stream } from './net.js';
 

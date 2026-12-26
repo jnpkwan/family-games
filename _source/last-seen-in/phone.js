@@ -21,7 +21,7 @@ try { me = { ...me, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch 
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { /* same */ } };
 const linked = cleanCode(new URLSearchParams(location.search).get('r'));
 if (linked && linked !== me.code) { me.code = linked; me.in = false; }
-// ?c= is the code that Passage shares with Carat and Chorus. Somebody who comes from there is on the team straight away.
+// ?c= is the code that Flight shares with Carat and Chorus. Somebody who comes from there is on the team straight away.
 let party = cleanCode(new URLSearchParams(location.search).get('c'));
 let hopped = '';
 if (party) try { hopped = (sessionStorage.getItem('party-name') || '').trim().slice(0, 16); sessionStorage.removeItem('party-name'); } catch { /* they type their name */ }
@@ -350,7 +350,7 @@ goOutside();
 sweep();
 if (linked && hopped) { me.name = hopped; me.in = true; tell('hello', {}, true); }
 if (me.in) { connect(); stayAwake(); }
-/* The shared code says where everybody goes next. A phone that joined with Passage's own code, or whose case was handed over, learns the code from the game itself. */
+/* The shared code says where everybody goes next. A phone that joined with Flight's own code, or whose case was handed over, learns the code from the game itself. */
 let left = false, unfollow = null, runner = '';      // runner: whose game the shared code belongs to
 function followCode(code) {
   unfollow?.(); party = code; gallery(code); if (me.in) bring(code);
