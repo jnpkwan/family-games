@@ -471,7 +471,7 @@ function liveFeud() {
   if (m.k) talk(T[m.k](), { hit: 'good', stole: 'good', won: m.team < 0 ? '' : 'good', nope: 'bad', kept: 'bad' }[m.k]);
   else talk(st.phase === 'face' ? `Face-off! ${st.tw === 'flip' ? 'The answer worth more' : 'Higher answer'} plays the round` : st.phase === 'steal' ? `${team(act).name}, type your steal. Most common answer counts` : `<b>${who(st.turn)}</b>, your answer?`);
   if (fresh && !first) {
-    if (m.k === 'nope') { sfx.play('nope'); slam($('stage'), 'Mali!', 1300, 'words'); nudge($('slots')); } if (m.k === 'kept') sfx.play('nope'); if (m.k === 'stole') { sfx.play('toot'); boom(`#tm${m.team}`, 100, 2); }
+    if (m.k === 'nope') { sfx.play('nope'); slam($('stage'), 'Nope!', 1300, 'words'); nudge($('slots')); } if (m.k === 'kept') sfx.play('nope'); if (m.k === 'stole') { sfx.play('toot'); boom(`#tm${m.team}`, 100, 2); }
     if (m.k === 'dup' || (m.k === 'face' && m.a.every((a) => a.i < 0))) sfx.play('time');
     if (m.k === 'won' && m.team >= 0) { sfx.play('toot'); boom(`#tm${m.team}`, 90, 2); } if (st.phase === 'steal') sfx.play('go'); if (st.phase === 'face') sfx.play('lead');
   } else if (first && st.phase === 'face' && net.now() - st.t0 < 2000) sfx.play('lead');
