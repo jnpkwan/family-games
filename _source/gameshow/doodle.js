@@ -1,5 +1,6 @@
 // Easel (doodle in the code) on the big screen. One player picks a word and draws it on their phone; this shows the drawing as it grows, judges what the others type,
 // and hands out the points. host.js owns the room and the run of show. It passes in what this needs as H.
+import { fadeFrom } from './soft.js';
 import { QUICK, isQuick, PENCIL, DOODLES } from './common.js';
 import { WORDS, makePaper, makePen, pieces, inkAt, inkText, judgeGuess, guessPays, artistPays, SIDE } from './doodle-rules.js';
 
@@ -70,6 +71,7 @@ export function makeDoodle(H) {
     const st = H.st(), top = $('dtop'), feed = $('dfeed'); if (!top) return; const fresh = was.phase !== st.phase || was.tk !== st.tk, first = !was.phase; was.phase = st.phase; was.tk = st.tk;
     $('dwait').hidden = st.phase !== 'pick'; paper.all(inkText(ink(), st.tk), first);
     const artist = `<b>${H.who(st.turn)}</b>`, got = st.got || {}, n = Object.keys(got).length;
+    if (fresh && !first) { fadeFrom(top); fadeFrom(feed); }
     if (st.phase === 'pick') { set(top, `<h1>${st.turn ? `${artist} is picking what to draw` : 'Waiting for players'}</h1>`); set(feed, ''); }
     if (st.phase === 'draw') {
       const more = set(top, `<p class="dwho">${artist} is drawing</p>${tiles(st.mask)}`); if (more && !fresh) H.sfx('ding');

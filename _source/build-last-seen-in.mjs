@@ -16,7 +16,7 @@ const bundle = (mods, main) => {
 };
 // Every page carries a version made from the sources, and version.json tells the browser which one is current (fresh.js).
 const hash = createHash('sha256');
-for (const f of [...fs.readdirSync(dir).filter(f => /\.(js|css|html)$/.test(f)).sort(), '../outside.js', '../build-last-seen-in.mjs']) hash.update(read(f));
+for (const f of [...fs.readdirSync(dir).filter(f => /\.(js|css|html)$/.test(f)).sort(), '../outside.js', '../gameshow/soft.js', '../build-last-seen-in.mjs']) hash.update(read(f));
 hash.update(NAMES.trail);
 const VERSION = hash.digest('hex').slice(0, 10);
 const css = read('style.css').replace('INTER', data('inter.woff2'));
@@ -27,6 +27,6 @@ const page = (file, shell, style, js) => {
   fs.writeFileSync(new URL(file, out), html);
   console.log(`last-seen-in/${file} ${(html.length / 1024).toFixed(0)} KB`);
 };
-page('index.html', 'page.html', css, bundle(['../outside.js', 'places.js', 'world.js', 'birds.js', 'planet.js', 'cast.js', 'chaos.js', 'lounge.js', 'scenes.js', 'worlds.js', 'map.js', 'atlas.js', 'views.js', 'config.js', 'net.js', 'fresh.js', 'faces.js', 'gadgets.js', 'qr.js', 'sound.js'], 'game.js'));
-page('phone.html', 'phone-page.html', css + read('phone.css'), bundle(['../outside.js', 'places.js', 'world.js', 'birds.js', 'planet.js', 'cast.js', 'chaos.js', 'lounge.js', 'scenes.js', 'worlds.js', 'map.js', 'atlas.js', 'views.js', 'config.js', 'net.js', 'fresh.js', 'faces.js', 'gadgets.js'], 'phone.js'));
+page('index.html', 'page.html', css, bundle(['../outside.js', '../gameshow/soft.js', 'places.js', 'world.js', 'birds.js', 'planet.js', 'cast.js', 'chaos.js', 'lounge.js', 'scenes.js', 'worlds.js', 'map.js', 'atlas.js', 'views.js', 'config.js', 'net.js', 'fresh.js', 'faces.js', 'gadgets.js', 'qr.js', 'sound.js'], 'game.js'));
+page('phone.html', 'phone-page.html', css + read('phone.css'), bundle(['../outside.js', '../gameshow/soft.js', 'places.js', 'world.js', 'birds.js', 'planet.js', 'cast.js', 'chaos.js', 'lounge.js', 'scenes.js', 'worlds.js', 'map.js', 'atlas.js', 'views.js', 'config.js', 'net.js', 'fresh.js', 'faces.js', 'gadgets.js'], 'phone.js'));
 fs.writeFileSync(new URL('version.json', out), JSON.stringify({ v: VERSION }) + '\n');

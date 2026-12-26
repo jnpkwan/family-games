@@ -1,5 +1,6 @@
 // Quint on the big screen: the number that's up, the bed of 75, the bouquet, and the referee. The cards are on the phones (bingo-phone.js).
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for Tempo and Shade.
+import { fadeFrom } from './soft.js';
 import { COLS5, SHAPES, FREE, bloom, bunch, shapeSVG, turnShapes, cardState, wildOf, step, lastDraw, winnersOf, prizes, prizeFor, firstFor, colOf } from './bingo-rules.js';
 import { makeRows } from './quick.js';
 import { QUICK, isQuick } from './quick-rules.js';
@@ -96,7 +97,7 @@ export function makeBingo(H) {
     }
     const [t, cls = ''] = chatter(st), e = $('btalk'); if (e._h !== t) { e._h = t; e.innerHTML = t; e.className = `talk ${cls}`; if (!H.calm) e.animate([{ transform: 'translateY(.5em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: H.SETTLE }); }
     const left = prizes(st, B), p = Array.from({ length: left }, (_, i) => { const g = st.wins[i]; return `<span class="${g ? 'won' : i === st.wins.length ? 'up' : ''}">${g ? (g.p.length > 1 ? `${g.p.length} winners` : H.who(g.p[0].pid)) : `${['1st', '2nd', '3rd'][i]}`}<b>${fmt(prizeFor(st, B, i) + (i ? 0 : firstFor(st, B)))}</b></span>`; }).join(''); if ($('bprize')._h !== p) { $('bprize')._h = p; $('bprize').innerHTML = p; }
-    if (was.phase !== st.phase) { was.phase = st.phase; const box = $('bwin'); if (st.phase === 'check' && !first) H.roll(B.checkSeconds * 1000 - 300); if (st.phase === 'won') won(box, st); else box.hidden = true; }
+    if (was.phase !== st.phase) { was.phase = st.phase; const box = $('bwin'); if (st.phase === 'check' && !first) H.roll(B.checkSeconds * 1000 - 300); if (st.phase === 'won') won(box, st); else { if (!box.hidden) fadeFrom(box, { ms: 360 }); box.hidden = true; } }
   }
   // What they won: the flowers of their row with the numbers in them, so everybody can check.
   const prizeOf = (st, x) => { const c = cardState(st, x.pid, x.w === undefined ? -1 : x.w); return bunch(c.card, c.way); };

@@ -141,7 +141,7 @@ dialog::backdrop{background:rgba(0,0,0,.32)}
 @media(max-width:639px){.stage .scene,.pic .scene{width:170%;left:-35%;right:auto}.bar{gap:0 8px;padding:6px 8px 12px 18px;border-radius:24px}.brand{flex:1;font-size:17px}.tools button{padding:8px 9px;font-size:15px}.clock{order:3;flex-basis:100%;padding-right:10px}.stage{margin-top:-104px;height:max(70vh,590px)}.sign{top:104px}.traits b{width:100%}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cards .mug{padding:8px 8px 0}.cards button{padding:10px 6px;font-size:16px;margin:0 8px 8px}.cards p{padding:0 10px 10px}.cards h3{padding:10px 10px 4px;font-size:19px}.desk{border-radius:28px 28px 0 0;margin-top:-26px;position:relative;z-index:2;--glass:var(--paper);box-shadow:none}.gang{gap:8px}}
 @media(min-width:1000px),(min-width:640px) and (max-height:520px){
   .title{grid-template-columns:1.5fr 1fr}.brief{grid-template-columns:1.4fr 1fr}.end{grid-template-columns:1fr 1.2fr}
-  body[data-view=city] #app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+  body[data-view=city] #app,.w-app[data-view=city]{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
   .city{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(380px,1fr);min-height:0}
   .stage{height:auto;min-height:0;overflow:visible}.sign{padding:22px 34px}.sign .flapbox{--max:118px}
   .desk{position:relative;z-index:2;overflow:auto;padding:26px;margin:12px 12px 12px 0;border-radius:var(--R)}
@@ -159,8 +159,10 @@ dialog::backdrop{background:rgba(0,0,0,.32)}
 }
 @media(min-width:1700px){body{font-size:22px}button,.opt b{font-size:21px}.opt>span{font-size:19px}.spot{font-size:25px;padding:20px 24px}.spot span{font-size:21px}h3{font-size:27px}.chip,.cards p{font-size:18px}.gate b{font-size:27px}.gate span{font-size:20px}dialog{width:min(1680px,calc(100vw - 60px))}.brand,.clock b{font-size:24px}.lineup .cards h3{font-size:25px}.lineup .cards p{font-size:18px}.lineup .remote .cards p{font-size:21px}.sheet{font-size:24px}.way span{font-size:19px}}
 @media(prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}      /* from one page to the next, where the browser can */
   dialog{transition:transform .5s var(--ease),opacity .3s,overlay .3s allow-discrete,display .3s allow-discrete;opacity:0;transform:translateY(40px) scale(.96)}
   dialog[open]{opacity:1;transform:none}@starting-style{dialog[open]{opacity:0;transform:translateY(70px) scale(.94)}}
+  dialog::backdrop{opacity:0;transition:opacity .3s,overlay .3s allow-discrete,display .3s allow-discrete}dialog[open]::backdrop{opacity:1}@starting-style{dialog[open]::backdrop{opacity:0}}
   .in .flap i,.flap.go i{animation:letter .8s calc(var(--i)*38ms) var(--ease) backwards}
   .in .hero h1,.in .where>span,.in .lede,.in .sheet>*,.in .setup>*,.in .caption p{animation:rise .8s calc(.12s + var(--k,0)*70ms) var(--ease) backwards}
   .sheet>:nth-child(2),.setup>:nth-child(2){--k:1}.sheet>:nth-child(3),.setup>:nth-child(3){--k:2}.sheet>:nth-child(4),.setup>:nth-child(4){--k:3}.sheet>:nth-child(n+5),.setup>:nth-child(n+5){--k:4}
@@ -583,6 +585,57 @@ function goOutside() {
 }
 
 return {whereAmI,outsideURL,goOutside}})();
+const {fadeFrom,nextScreen,onward,homeward}=(()=>{// Soft changes. Nothing on a screen is swapped in one blink: what was there stays for a moment and fades away, on top of what replaces it.
+// Used by the big screen, the phones, and Flight (last-seen-in). With "reduce motion" on, everything here steps aside.
+const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const every = (e) => [e, ...e.querySelectorAll('*')];
+// Nobody should find a part of the old screen by its name. #hint becomes .w-hint, which the style sheets know too. Inside a drawing the names stay: its colors are looked up by them.
+const nameless = (L) => L.forEach((e) => { if (e.id && !e.ownerSVGElement) { e.classList.add(`w-${e.id}`); e.removeAttribute('id'); } });
+const go = (e, ms, to) => {
+  e.classList.add('passing'); e.inert = true; e.setAttribute('aria-hidden', 'true'); e.style.pointerEvents = 'none';
+  e.animate([{ opacity: getComputedStyle(e).opacity }, Object.assign({ opacity: 0 }, to)], { duration: ms, easing: 'ease-out', fill: 'forwards' });
+  setTimeout(() => e.remove(), ms); return e;
+};
+
+// Call this just before drawing a part again. A copy of how it looks right now fades away over it.
+// keep = colors that are about to change around it. rise = how long the new one takes to come up. up = how far the page is about to scroll back.
+function fadeFrom(el, { ms = 280, to = {}, rise = 0, up = 0, keep = [] } = {}) {
+  if (calm || document.hidden || !el || !el.offsetWidth) return;
+  const c = el.cloneNode(true), A = every(el), B = every(c), at = new Map(A.map((e, i) => [e, B[i]])), runs = new Map();
+  // Whatever is moving goes on from where it is: a copy would start over.
+  el.getAnimations({ subtree: true }).forEach((a) => {
+    const t = a.effect && a.effect.target, b = at.get(t); if (!b) return;
+    if (a.animationName) runs.set(a.animationName + (a.effect.pseudoElement || '') + B.indexOf(b), a.currentTime); else if (!a.effect.pseudoElement) { const s = getComputedStyle(t); b.style.opacity = s.opacity; b.style.transform = s.transform; b.style.filter = s.filter; }
+  });
+  A.forEach((e, i) => { if (e.tagName === 'CANVAS' && e.width && e.height) { const x = B[i].getContext('2d'); if (x) x.drawImage(e, 0, 0); } else if (e.tagName === 'INPUT') B[i].value = e.value; });
+  // The page around it may be about to change its look, so the copy keeps its own.
+  const now = getComputedStyle(el), fixed = now.position === 'fixed'; ['--soft', '--glass', '--glass2', 'padding', 'gap', 'color', ...keep].forEach((k) => c.style.setProperty(k, now.getPropertyValue(k)));
+  if (!fixed) Object.assign(c.style, { position: 'absolute', boxSizing: 'border-box', margin: 0, left: `${el.offsetLeft}px`, top: `${el.offsetTop - up}px`, right: 'auto', bottom: 'auto', width: `${el.offsetWidth}px`, height: `${el.offsetHeight}px`, minHeight: 0, maxWidth: 'none', maxHeight: 'none' });
+  nameless(B); el.after(c);
+  c.getAnimations({ subtree: true }).forEach((a) => { const t = a.effect && runs.get(a.animationName + (a.effect.pseudoElement || '') + B.indexOf(a.effect.target)); if (t != null) a.currentTime = t; else try { a.finish(); } catch { /* one that never ends */ } });
+  A.forEach((e, i) => { if (e.scrollTop) B[i].scrollTop = e.scrollTop; });
+  if (rise) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: rise, easing: 'ease-out' });
+  return go(c, ms, to);
+}
+
+// A whole screen makes way for the next one: the old one stays exactly as it is, still moving, and an empty one takes its place. Returns the empty one.
+function nextScreen(old, ms, to) {
+  const n = old.cloneNode(false); n.className = old.classList[0] || ''; if (calm || document.hidden) { old.replaceWith(n); return n; }
+  nameless(every(old)); old.before(n); go(old, ms, to); return n;
+}
+
+// On to another page: one color comes up over everything, and the next page starts on that color.
+function onward(paint, then) {
+  if (calm) return then(); const e = document.createElement('div'); e.className = 'onward'; e.style.cssText = 'position:fixed;inset:0;z-index:99'; e.style.background = paint; document.body.append(e);
+  e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' }); setTimeout(then, 300);
+}
+// The games page closes that color back into the game's own card (home.js).
+const homeward = (game, paint, then) => { try { sessionStorage.setItem('party-from', JSON.stringify({ g: game, c: paint })); } catch { /* it just opens */ } onward(paint, then); };
+addEventListener('pageshow', (e) => { if (e.persisted) document.querySelectorAll('.onward').forEach((x) => x.remove()); });
+// Color to the same color needs no melt of its own: for a moment, that one could show plain white.
+addEventListener('pageswap', (e) => { if (document.querySelector('.onward')) e.viewTransition?.skipTransition(); });
+
+return {fadeFrom,nextScreen,onward,homeward}})();
 const {PLACES}=(()=>{// THE PLACES. Edit this file to add, cut or change where the thieves can run.
 //
 //   id       short code, never reused (the poster for it is in scenes.js; without one, a plain skyline is drawn)
@@ -1962,7 +2015,7 @@ function stayAwake() {
 return {canPair,cleanCode,newCode,put,del,wipe,sweep,listen,followParty,shared,MOST,stream,stayAwake}})();
 const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
-const VERSION = '6976312ab6';
+const VERSION = 'e39d028e6d';
 const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
 if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
 /** The same page of the same release, whatever this browser has kept. */
@@ -2102,6 +2155,7 @@ const suspectCard = open => `<details class="card suspects" ${open ? 'open' : ''
 
 return {rolePicker,gadgetCards,suspectCard}})();
 (()=>{
+
 
 
 
@@ -2319,10 +2373,11 @@ function draw() {
   if (s?.ev?.type === 'jam' && bare(html) === bare(last)) { app.querySelector('.force span').style.width = `${s.ev.who[me.id].p}%`; last = html; return; }
   const dressed = () => { if (s?.lounge) { dress(app, choice, s.votes || {}, myName()); peeks(Date.now() - ticking.from); } };
   if (html === last) return dressed();
+  const key = !me.in ? 'join' : s ? s.view + s.city + !!s.ev + !!s.cornered + (s.view === 'city' ? tab + (tab === 'play' ? s.modal : '') : '') : 'wait';
+  if (last && key !== shown) fadeFrom(app, { ms: 260, up: scrollY });
   last = html; app.innerHTML = html; dressed();
   const talk = s?.said ? s.city + s.said.place + s.said.open : '';
   app.classList.toggle('fresh', !!talk && talk !== toldLast); toldLast = talk;
-  const key = !me.in ? 'join' : s ? s.view + s.city + !!s.ev + !!s.cornered + (s.view === 'city' ? tab + (tab === 'play' ? s.modal : '') : '') : 'wait';
   if (key !== shown) { shown = key; app.querySelector('main').classList.add('in'); }
   const bar = app.querySelector('.track span'); if (bar) { bar.style.setProperty('--from', pctWas + '%'); pctWas = s.pct; }
 }
@@ -2355,6 +2410,7 @@ function sheet() {
 function drawStage() {
   const app = $('#app'), dlg = $('#modal'), key = s.view + s.at + s.flown.length, moved = key !== drawn, html = s.view === 'flight' && !s.hop ? '' : (STAGE[s.view] || STAGE.city)();
   if (moved && !drawn) { last = shown = ''; document.body.className = 'follows'; app.className = ''; }
+  if (moved && app.firstChild) { const old = fadeFrom(app, { ms: 360, up: scrollY, keep: ['--tint', '--go', '--b', '--pat'] }); if (old) old.dataset.view = document.body.dataset.view; }
   const t = look(byId[s.at]), theme = s.view === 'end' ? null : t, st = document.body.style;
   for (const [n, v] of [['--tint', theme?.a], ['--go', theme?.a], ['--b', theme?.b], ['--pat', theme && pattern(theme)]]) v ? st.setProperty(n, v) : st.removeProperty(n);
   document.body.dataset.risk = s.risk || 0; document.body.dataset.view = s.view;
@@ -2362,7 +2418,7 @@ function drawStage() {
     drawn = key; app.classList.remove('in', 'fresh'); app.innerHTML = html; scrollTo(0, 0); void app.offsetWidth; app.classList.add('in');
     if (s.view === 'flight' && s.hop) animatePlane({ from: byId[s.hop[0]], to: byId[s.hop[1]] });
   } else if (s.view === 'city') {      // the same street: swap the parts that changed, and let the rest keep moving
-    const next = document.createElement('template'); next.innerHTML = html;
+    const next = document.createElement('template'); next.innerHTML = html; if (s.said && s.city + s.said.place + s.said.open !== toldLast) fadeFrom(app.querySelector('.live'), { ms: 220 });
     for (const q of ['.bar', '.live', '.desk', '.tabs']) { const was = app.querySelector(q), now = next.content.querySelector(q); if (was.dataset.is !== now.outerHTML) { const is = now.outerHTML, y = was.scrollTop; now.dataset.is = is; was.replaceWith(now); now.scrollTop = y; } }
   } else if (s.view !== 'flight') { const next = document.createElement('template'); next.innerHTML = html; const was = app.querySelector('.sheet .row'), now = next.content.querySelector('.sheet .row'); if (was && now && was.innerHTML !== now.innerHTML) was.replaceWith(now); }
   const talk = s.said ? s.city + s.said.place + s.said.open : '';
@@ -2475,7 +2531,7 @@ function followCode(code) {
       if (s?.own && s.party !== code && s.hid !== runner) return;      // the old lead went elsewhere. Whoever leads now has not opened a shared code yet
       left = true; ping('away'); wasIn = false;
       try { sessionStorage.setItem('party-back', me.name); } catch { /* they type their name */ }
-      const u = new URL('../gameshow/', location.href); u.search = `?c=${code}`; location.replace(u.href);
+      const u = new URL('../gameshow/', location.href); u.search = `?c=${code}`; onward(getComputedStyle(document.body).backgroundColor, () => location.replace(u.href));
     }, s?.own || !s ? 1200 : 0);
   });
 }

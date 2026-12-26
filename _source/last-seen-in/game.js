@@ -1,4 +1,5 @@
 import { goOutside } from '../outside.js';
+import { fadeFrom, homeward } from '../gameshow/soft.js';
 import { PLACES } from './places.js';
 import { WORLD } from './world.js';
 import { byId, ALL, famous, flag, where, plural, hoursTo } from './atlas.js';
@@ -737,14 +738,16 @@ function share() {
 /* ---------- drawing and input ---------- */
 const fit = () => fitIn(modal);
 addEventListener('resize', fit); document.fonts?.ready.then(fit);
-let shown = '', lastSaid = '', loungeWas = '';
+let shown = '', wayWas = '', lastSaid = '', loungeWas = '';
 const locked = () => modal === 'event' || modal === 'lounge';      // no way out but through
+const COLORS = ['--tint', '--go', '--b', '--pat'];
 function draw(data) {
   const app = $('#app'), dlg = $('#modal');
   const key = view + (G.k ? G.k.at + G.k.flown.length : ''), html = SCREENS[view](data || {});
-  app.classList.remove('in', 'fresh');
+  if (shown && (key !== shown || (view === 'title' && way !== wayWas))) { const old = fadeFrom(app, { ms: 360, up: scrollY, keep: COLORS }); if (old) old.dataset.view = document.body.dataset.view; }
+  wayWas = way; app.classList.remove('in', 'fresh');
   if (view === 'city' && key === shown && $('.city')) {   // same city: swap the parts that change, and let the street keep moving
-    const t = document.createElement('template'); t.innerHTML = html;
+    const t = document.createElement('template'); t.innerHTML = html; if (talk && G.k.at + talk.spot.name !== lastSaid) fadeFrom($('.live'), { ms: 220 });
     for (const s of ['.bar', '.live', '.desk']) $(s).replaceWith(t.content.querySelector(s));
   } else app.innerHTML = html;
   const theme = G.k && ['brief', 'city', 'flight'].includes(view) ? look(here()) : null, st = document.body.style;
@@ -830,8 +833,8 @@ document.addEventListener('click', e => {
 // Off to another game: the phones wait in between, and the case can be picked up later.
 document.addEventListener('click', e => {
   const a = e.target.closest('a.games');
-  if (!a || !shared() || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  e.preventDefault(); G.left = true; save(); partyDone().then(() => { location.href = a.href; });
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault(); const said = shared() ? (G.left = true, save(), partyDone()) : 0; homeward('trail', 'linear-gradient(#0F62B4,#2D8FDD 52%,#8FD4F7)', () => Promise.resolve(said).then(() => { location.href = a.href; }));
 });
 // This screen is in use again after another tab had the phones: call them back.
 document.addEventListener('pointerdown', e => { if (shared() && G.room && !e.target.closest('a.games')) callParty(); });

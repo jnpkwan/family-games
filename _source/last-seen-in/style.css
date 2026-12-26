@@ -132,7 +132,7 @@ dialog::backdrop{background:rgba(0,0,0,.32)}
 @media(max-width:639px){.stage .scene,.pic .scene{width:170%;left:-35%;right:auto}.bar{gap:0 8px;padding:6px 8px 12px 18px;border-radius:24px}.brand{flex:1;font-size:17px}.tools button{padding:8px 9px;font-size:15px}.clock{order:3;flex-basis:100%;padding-right:10px}.stage{margin-top:-104px;height:max(70vh,590px)}.sign{top:104px}.traits b{width:100%}.cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cards .mug{padding:8px 8px 0}.cards button{padding:10px 6px;font-size:16px;margin:0 8px 8px}.cards p{padding:0 10px 10px}.cards h3{padding:10px 10px 4px;font-size:19px}.desk{border-radius:28px 28px 0 0;margin-top:-26px;position:relative;z-index:2;--glass:var(--paper);box-shadow:none}.gang{gap:8px}}
 @media(min-width:1000px),(min-width:640px) and (max-height:520px){
   .title{grid-template-columns:1.5fr 1fr}.brief{grid-template-columns:1.4fr 1fr}.end{grid-template-columns:1fr 1.2fr}
-  body[data-view=city] #app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+  body[data-view=city] #app,.w-app[data-view=city]{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
   .city{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(380px,1fr);min-height:0}
   .stage{height:auto;min-height:0;overflow:visible}.sign{padding:22px 34px}.sign .flapbox{--max:118px}
   .desk{position:relative;z-index:2;overflow:auto;padding:26px;margin:12px 12px 12px 0;border-radius:var(--R)}
@@ -150,8 +150,10 @@ dialog::backdrop{background:rgba(0,0,0,.32)}
 }
 @media(min-width:1700px){body{font-size:22px}button,.opt b{font-size:21px}.opt>span{font-size:19px}.spot{font-size:25px;padding:20px 24px}.spot span{font-size:21px}h3{font-size:27px}.chip,.cards p{font-size:18px}.gate b{font-size:27px}.gate span{font-size:20px}dialog{width:min(1680px,calc(100vw - 60px))}.brand,.clock b{font-size:24px}.lineup .cards h3{font-size:25px}.lineup .cards p{font-size:18px}.lineup .remote .cards p{font-size:21px}.sheet{font-size:24px}.way span{font-size:19px}}
 @media(prefers-reduced-motion:no-preference){
+  @view-transition{navigation:auto}      /* from one page to the next, where the browser can */
   dialog{transition:transform .5s var(--ease),opacity .3s,overlay .3s allow-discrete,display .3s allow-discrete;opacity:0;transform:translateY(40px) scale(.96)}
   dialog[open]{opacity:1;transform:none}@starting-style{dialog[open]{opacity:0;transform:translateY(70px) scale(.94)}}
+  dialog::backdrop{opacity:0;transition:opacity .3s,overlay .3s allow-discrete,display .3s allow-discrete}dialog[open]::backdrop{opacity:1}@starting-style{dialog[open]::backdrop{opacity:0}}
   .in .flap i,.flap.go i{animation:letter .8s calc(var(--i)*38ms) var(--ease) backwards}
   .in .hero h1,.in .where>span,.in .lede,.in .sheet>*,.in .setup>*,.in .caption p{animation:rise .8s calc(.12s + var(--k,0)*70ms) var(--ease) backwards}
   .sheet>:nth-child(2),.setup>:nth-child(2){--k:1}.sheet>:nth-child(3),.setup>:nth-child(3){--k:2}.sheet>:nth-child(4),.setup>:nth-child(4){--k:3}.sheet>:nth-child(n+5),.setup>:nth-child(n+5){--k:4}

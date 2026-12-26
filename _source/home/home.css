@@ -2,6 +2,8 @@
    Motion: springs. --settle comes to rest, --pop overshoots a touch. Only transform and opacity move. */
 :root{color-scheme:light;--ink:#1D1D1F;--room:#F5F5F7;--side:clamp(18px,4.2vw,84px);--gap:clamp(14px,1.7vw,30px);
   --settle:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.3,1.5,.5,1)}
+/* Back from a game: its color fills the screen from the first moment (page.html), and home.js closes it into the game's card. */
+html.back{overflow:hidden}html.back body{background:none;transition:none}html.back main{visibility:hidden}:is(.back,.home) .card{animation:none}
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 body{min-height:100dvh;display:flex;flex-direction:column;background:var(--room);color:var(--ink);transition:background-color .9s;
   padding:calc(clamp(18px,6vh,76px) + env(safe-area-inset-top)) max(var(--side),env(safe-area-inset-right)) calc(clamp(18px,6vh,76px) + env(safe-area-inset-bottom)) max(var(--side),env(safe-area-inset-left));

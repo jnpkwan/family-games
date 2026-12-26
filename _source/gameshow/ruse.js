@@ -1,5 +1,6 @@
 // Ruse on the big screen: a masked party where some of the guests are impostors. This page deals the cards, runs the nights and the votes, and hands out the points.
 // It's the only place that knows every card, and it never shows one before its owner has left. host.js owns the room; it passes in what this needs as H.
+import { fadeFrom } from './soft.js';
 import { QUICK, isQuick, mask } from './common.js';
 import { ROLE, dealCards, impostors, inside, winner, nightEnds, voteEnds, newKeys, isPub, share, seal, unseal, upOnce, downOnce, BOX } from './ruse-rules.js';
 
@@ -120,7 +121,7 @@ export function makeRuse(H) {
     for (let c = 1; c <= n; c++) { const z = Math.min(W / c, Ht / Math.ceil(n / c) / 1.36); if (z > best) { best = z; cols = c; } }
     e.style.setProperty('--z', `${Math.floor(Math.min(best, Ht * .62, 260))}px`); e.style.setProperty('--cols', cols);
   }
-  const head = (h, p, cls = '') => { const e = $('rtop'), sig = `${cls}|${h}|${p}`; if (e._s === sig) return; const same = e._t === h; e._s = sig; e._t = h; e.className = `rtop ${cls}`; if (!same) { e.innerHTML = `<h1>${h}</h1><p></p>`; if (!H.calm) e.firstChild.animate([{ transform: 'translateY(.35em) scale(.96)', opacity: 0, filter: 'blur(10px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 800, easing: H.SETTLE }); } e.lastChild.innerHTML = p || ''; };
+  const head = (h, p, cls = '') => { const e = $('rtop'), sig = `${cls}|${h}|${p}`; if (e._s === sig) return; const same = e._t === h; e._s = sig; e._t = h; e.className = `rtop ${cls}`; if (!same) { if (e.firstChild) fadeFrom(e, { ms: 320 }); e.innerHTML = `<h1>${h}</h1><p></p>`; if (!H.calm) e.firstChild.animate([{ transform: 'translateY(.35em) scale(.96)', opacity: 0, filter: 'blur(10px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 800, easing: H.SETTLE }); } e.lastChild.innerHTML = p || ''; };
   // Everybody at the party, each behind a mask. The mask comes off when they leave.
   function faces(st, open) {
     const box = $('rgrid'), L = st.seats || []; if (box.children.length !== L.length) { box.innerHTML = L.map((s, i) => `<div class="rp" data-i="${i}" style="--i:${i}"><div class="rface">${H.face(s.p)}<div class="rmask">${mask(i)}</div></div><b>${esc(s.n)}</b><em></em><div class="rv"></div></div>`).join(''); fit(); }

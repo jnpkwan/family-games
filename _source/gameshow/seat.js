@@ -2,6 +2,8 @@
 // Without a big screen (seat), this person's own player page sits in front of the big screen, on the same device. The two take turns: the
 // player page when there's something to do, the big screen when there's something to see.
 import { opening, play } from './opening.js';
+import { onward, homeward } from './soft.js';
+import { calm } from './motion.js';
 import { front, other, spell } from './turns.js';
 const $ = (id) => document.getElementById(id);
 // Kept for as long as this tab is open, under the names Passage uses: 'one' device, 'own' phones, or 'phones' round a big screen.
@@ -15,7 +17,7 @@ export const seat = { on: /^phones?$/.test(asked || ''), crowd: asked === 'phone
 // own = this game has a page of its own, as Tempo and Shade do. It asks, and playing alone happens there too.
 // together = this game needs at least two, so there's no playing it alone.
 export function chooseSeat({ game, home, joinURL, own, together }, begin) {
-  if (own && !['phones', 'big'].includes(asked)) return lend(begin);
+  if (own && !['phones', 'big'].includes(asked)) return lend(begin, game);
   if ($('lent')) { $('lent').remove(); asking(false); } if (asked && !(together && asked === 'phone')) return begin();
   const box = document.createElement('div'); box.id = 'how'; box.dataset.game = game;
   box.innerHTML = `${opening(game)}<a class="up" href="${home}">‹ Games</a><section class="pick"><h2>How do you want to play?</h2>
@@ -25,22 +27,33 @@ export function chooseSeat({ game, home, joinURL, own, together }, begin) {
     <a class="code" href="${joinURL}">I have a code to join</a></section>`;
   document.body.append(box); asking(true); play(box, game);
   box.onclick = (e) => {
-    const b = e.target.closest('[data-how]'); if (!b) return; settle(b.dataset.how); box.remove(); asking(false); begin();
+    if (goingHome(e, game)) return;
+    const b = e.target.closest('[data-how]'); if (!b) return; if (box.inert) return; box.inert = true; settle(b.dataset.how); const y = scrollY; asking(false); box.style.cssText = `position:fixed;top:${-y}px;left:0;width:100%`; begin(); drawn(() => away(box));
   };
+}
+// "‹ Games" on that page.
+function goingHome(e, game) {
+  const up = e.target.closest('.up'); if (!up || e.metaKey || e.ctrlKey || e.shiftKey) return false;
+  e.preventDefault(); homeward(game, getComputedStyle($('deco')).getPropertyValue('--card').trim(), () => { location.href = up.href; }); return true;
 }
 // While the question is up, the page itself scrolls (host.html), so the world runs on behind the phone's address bar.
 const asking = (on) => { document.documentElement.classList.toggle('asking', on); scrollTo(0, 0); };
 function settle(how) { const u = new URL(location.href); u.searchParams.set('seat', how); history.replaceState(null, '', u); way(Object.keys(HOW).find((k) => HOW[k] === how)); seat.on = how !== 'big'; seat.crowd = how === 'phones'; }
 // The game's own page lies over this one (host.html puts it there), so choosing never loads another page. It stays up until the next screen is drawn, then fades away.
-function lend(begin) {
-  seat.on = seat.crowd = false; const f = $('lent');
+function lend(begin, game) {
+  seat.on = seat.crowd = false; const f = $('lent'), hear = () => { const d = f.contentDocument; if (d && !d.heard) { d.heard = true; d.addEventListener('click', (e) => goingHome(e, game)); } }; hear(); f.addEventListener('load', hear);
   window.CHOSEN = (how) => {
-    delete window.CHOSEN; settle(how); f.inert = true; const y = scrollY; asking(false); f.contentWindow.scrollTo(0, y); begin(); const since = Date.now();
-    const drawn = () => { if (!$('gate').classList.contains('wait') && !$('gate').hidden) return true; if (how === 'big') return !!document.querySelector('#qr svg, #qr canvas, #qr img'); try { return !!frame.contentDocument.querySelector('#app main'); } catch { return false; } };
-    const t = setInterval(() => { if (!drawn() && Date.now() - since < 8000) return; clearInterval(t); f.classList.add('gone'); setTimeout(() => f.remove(), 600); }, 60);
+    delete window.CHOSEN; settle(how); f.inert = true; const y = scrollY; asking(false); f.contentWindow.scrollTo(0, y); begin(); drawn(() => away(f));
   };
   if (window.CHOICE) window.CHOSEN(window.CHOICE); // tapped before this script was in
 }
+
+// The page underneath is still being put together. Runs then() once there's something to see: the player's page, the code to scan, or what went wrong.
+export function drawn(then) {
+  const since = Date.now(), up = () => { if (!$('gate').classList.contains('wait') && !$('gate').hidden) return true; if (!seat.on) return !!document.querySelector('#qr svg'); try { return !!frame.contentDocument.querySelector('#app main'); } catch { return false; } };
+  const t = setInterval(() => { if (!up() && Date.now() - since < 8000) return; clearInterval(t); then(); }, 60);
+}
+const away = (e) => { e.classList.add('gone'); setTimeout(() => e.remove(), calm ? 0 : 600); };
 
 let frame = null, auto = '', hand = '';
 const page = () => (frame && frame.contentWindow && frame.contentWindow.PLAYER) || null;
@@ -57,4 +70,4 @@ export const flip = () => {
   document.body.classList.remove('see'); frame.inert = false; const p = page(); if (p) p.solve(); // right away: iPhones only open the keyboard during the tap itself
 };
 // Pick again. The room and everyone in it stay.
-export function askAgain() { way(''); const u = new URL(location.href); u.searchParams.delete('seat'); location.replace(u); }
+export function askAgain() { way(''); const u = new URL(location.href); u.searchParams.delete('seat'); onward(getComputedStyle($('deco')).getPropertyValue('--card'), () => location.replace(u)); }

@@ -1,4 +1,5 @@
 // Phone screen. Type a name, take a selfie, then the phone follows the projector.
+import { fadeFrom, onward } from './soft.js';
 import { net, isCode, useRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, ART, PLAYED, gameAt, isRound } from './common.js';
@@ -48,14 +49,21 @@ const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look
 
 /* ---------- screens ---------- */
 const big = (em, h, p = '') => `<div class="wait"><div class="em">${em}</div><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
+// The old screen fades while the new one comes into focus under it. Your name and points at the top stay where they are.
+function turn(joined, same, held, html) {
+  const app = $('app'), old = app.querySelector('main:not(.passing)'), m = document.createElement('main'); m.className = same ? 'same' : held ? 'held' : ''; m.innerHTML = html;
+  if (joined !== !!$('head')) { if (joined) app.insertAdjacentHTML('afterbegin', '<header id="head"></header>'); else $('head').remove(); }
+  if (old) old.replaceWith(m); else app.append(m);
+}
 let drumT = 0, round = '', still = ''; // still = redrawing the same screen after a tap, so it shouldn't animate in again
 function render() {
   if (!loaded && !lobbyless) return;
   const s = cur(), joined = !lobbyless && !!(myself && myself.name), th = themeOf(s);
-  document.body.dataset.type = joined ? s.type : 'lobby';
-  if (document.body.dataset.theme !== th) { document.body.dataset.theme = th; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim(); }
   const v = lobbyless ? askCode() : !joined ? join() : view(s), typing = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement.id : '';
-  if (v.key !== built) { const same = v.still && v.still === still; still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; $('app').innerHTML = (joined ? '<header id="head"></header>' : '') + `<main class="${same ? 'same' : held ? 'held' : ''}">${v.html}</main>`; if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else if (!same) scrollTo(0, 0); }
+  const next = v.key !== built, same = next && v.still && v.still === still; if (next && !same) fadeFrom($('app').querySelector('main'), { ms: 260, up: scrollY });
+  document.body.dataset.type = joined ? s.type : 'lobby';
+  if (document.body.dataset.theme !== th) { const c = $('card'), h = document.documentElement; if (!built) { h.classList.add('first'); setTimeout(() => h.classList.remove('first'), 100); } if (th !== 'home') { if (c.dataset.theme && c.dataset.theme !== th) fadeFrom(c, { ms: 700 }); c.dataset.theme = th; } document.body.dataset.theme = th; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim(); }
+  if (next) { still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; turn(joined, same, held, v.html); if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else if (!same) scrollTo(0, 0); }
   if (joined) head(); if (v.live) v.live(); drawBoard(); drawSheet();
   const w = drum(); if (w) { clearTimeout(drumT); drumT = setTimeout(render, w + 50); }
 }
@@ -88,13 +96,14 @@ let board = null, boardAt = '', auto = '', hand = '';
 const flipBtn = document.createElement('button'); flipBtn.type = 'button'; flipBtn.id = 'flip'; flipBtn.hidden = true;
 const scoreBtn = document.createElement('button'); scoreBtn.type = 'button'; scoreBtn.id = 'mypts'; scoreBtn.hidden = true; scoreBtn.dataset.score = ''; scoreBtn.setAttribute('aria-label', 'Your points, round by round');
 const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.hidden = true; document.body.append(sheet);
+const shed = () => { const b = board; b.removeAttribute('id'); b.className = 'board0'; if (document.documentElement.classList.contains('see')) b.classList.add('up'); void b.offsetWidth; b.classList.remove('up'); setTimeout(() => b.remove(), 400); }; // the last game's board fades away
 function drawBoard() {
   const s = cur(), on = !seat && !lobbyless && !!(myself && myself.name) && alone() && !!st.game && ['lobby', 'intro', 'teams', ...PLAYED, 'board', 'final'].includes(s.type);
   if (on && boardAt !== `${code}${st.game}`) {
-    if (board) board.remove(); boardAt = `${code}${st.game}`; auto = hand = '';
+    if (board) shed(); boardAt = `${code}${st.game}`; auto = hand = '';
     board = document.createElement('iframe'); board.id = 'board'; board.title = 'The game'; board.inert = true; board.tabIndex = -1;
     board.src = `./host.html?${net.live ? '' : 'demo&'}game=${st.game}&watch=${code || 'DEMO'}&v=${VERSION}`; document.body.append(board, flipBtn, scoreBtn);
-  } else if (board && !alone()) { board.remove(); board = null; boardAt = ''; }
+  } else if (board && !alone()) { shed(); board = null; boardAt = ''; }
   const B = board && board.contentWindow && board.contentWindow.BOARD, up = on && !!B && B.ready(), want = up ? front(st, s.type, window.PLAYER, true) : 'phone'; // until it has loaded, this page does it all
   const sp = st ? spell(st, want) : ''; if (sp !== auto) { auto = sp; hand = ''; }
   const now = up ? hand || want : 'phone', h = document.documentElement; h.classList.toggle('seat', seat || up); h.classList.toggle('see', now === 'board'); $('app').inert = now === 'board'; flipBtn.hidden = !up; scoreBtn.hidden = now !== 'board';
@@ -291,7 +300,7 @@ function hop() {
   if (seat || gone || !away() || lobbyless || !myself || !myself.name || document.querySelector('.outside')) return;
   gone = true;
   try { sessionStorage.setItem('party-name', myself.name); if (sessionStorage.getItem('gameshow-outside') === 'stay') sessionStorage.setItem('family-games-outside', 'stay'); } catch { /* they type their name again */ }
-  const u = new URL('../last-seen-in/phone.html', location.href); u.search = `?r=${st.room}&c=${code}`; location.replace(u.href);
+  const u = new URL('../last-seen-in/phone.html', location.href); u.search = `?r=${st.room}&c=${code}`; onward(getComputedStyle(document.body).getPropertyValue('--bg'), () => location.replace(u.href));
 }
 setInterval(hop, 700); addEventListener('pageshow', (e) => { if (e.persisted) gone = false; });
 

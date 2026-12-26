@@ -59,7 +59,7 @@ export function makePlay(P) {
         const deal = () => { T = tilesFor(st.r.seed, n, P.me, calm); g.style.gridTemplate = `repeat(${T.k},minmax(0,1fr))/repeat(${T.k},minmax(0,1fr))`; g.innerHTML = Array.from({ length: T.k * T.k }, (_, i) => { const o = i === T.odd; return `<i data-i="${i}" class="${o && T.kind === 'move' ? 'mv' : ''}" style="background:hsl(${T.hue},${T.sat}%,${(o && T.kind === 'shade' ? T.up : T.L).toFixed(1)}%);${o && T.kind === 'shape' ? `border-radius:${T.round.toFixed(1)}%;` : ''}--a:${T.way.toFixed(1)}%"></i>`; }).join(''); $('sn').textContent = n; $('sk').textContent = NAME[T.kind]; };
         const loop = () => {
           if (!box.isConnected) { clearTimeout(wait); return; } requestAnimationFrame(loop); const t = since('shade'), l = left(); if (over) return;
-          const show = t < 0 ? (-t <= 3 ? String(Math.ceil(-t)) : 'Ready?') : ''; if ($('tdig').textContent !== show) { $('tdig').textContent = show; if (show) buzz(20); }
+          const show = t < 0 ? (-t <= 3 ? String(Math.ceil(-t)) : 'Ready?') : ''; if ($('tdig').textContent !== show) { $('tdig').textContent = show; $('tdig').classList.toggle('word', show === 'Ready?'); if (show) buzz(20); }
           if (t >= 0 && !T) { fit(); deal(); } const c = String(Math.max(0, Math.ceil(Math.min(l, S.seconds)))); if ($('st').textContent !== c) $('st').textContent = c; $('sl').style.transform = `scaleX(${Math.max(0, Math.min(1, l / S.seconds))})`; box.classList.toggle('late', l <= 6);
           if (t >= 0 && l <= 0) { over = true; buzz(120); tone([523, 392]); tell(true); }
         }; loop(); addEventListener('resize', () => { if (g.isConnected) fit(); });

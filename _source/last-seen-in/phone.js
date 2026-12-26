@@ -1,4 +1,5 @@
 import { goOutside } from '../outside.js';
+import { fadeFrom, onward } from '../gameshow/soft.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
 import { castOf, witness, speech } from './cast.js';
@@ -216,10 +217,11 @@ function draw() {
   if (s?.ev?.type === 'jam' && bare(html) === bare(last)) { app.querySelector('.force span').style.width = `${s.ev.who[me.id].p}%`; last = html; return; }
   const dressed = () => { if (s?.lounge) { dress(app, choice, s.votes || {}, myName()); peeks(Date.now() - ticking.from); } };
   if (html === last) return dressed();
+  const key = !me.in ? 'join' : s ? s.view + s.city + !!s.ev + !!s.cornered + (s.view === 'city' ? tab + (tab === 'play' ? s.modal : '') : '') : 'wait';
+  if (last && key !== shown) fadeFrom(app, { ms: 260, up: scrollY });
   last = html; app.innerHTML = html; dressed();
   const talk = s?.said ? s.city + s.said.place + s.said.open : '';
   app.classList.toggle('fresh', !!talk && talk !== toldLast); toldLast = talk;
-  const key = !me.in ? 'join' : s ? s.view + s.city + !!s.ev + !!s.cornered + (s.view === 'city' ? tab + (tab === 'play' ? s.modal : '') : '') : 'wait';
   if (key !== shown) { shown = key; app.querySelector('main').classList.add('in'); }
   const bar = app.querySelector('.track span'); if (bar) { bar.style.setProperty('--from', pctWas + '%'); pctWas = s.pct; }
 }
@@ -252,6 +254,7 @@ function sheet() {
 function drawStage() {
   const app = $('#app'), dlg = $('#modal'), key = s.view + s.at + s.flown.length, moved = key !== drawn, html = s.view === 'flight' && !s.hop ? '' : (STAGE[s.view] || STAGE.city)();
   if (moved && !drawn) { last = shown = ''; document.body.className = 'follows'; app.className = ''; }
+  if (moved && app.firstChild) { const old = fadeFrom(app, { ms: 360, up: scrollY, keep: ['--tint', '--go', '--b', '--pat'] }); if (old) old.dataset.view = document.body.dataset.view; }
   const t = look(byId[s.at]), theme = s.view === 'end' ? null : t, st = document.body.style;
   for (const [n, v] of [['--tint', theme?.a], ['--go', theme?.a], ['--b', theme?.b], ['--pat', theme && pattern(theme)]]) v ? st.setProperty(n, v) : st.removeProperty(n);
   document.body.dataset.risk = s.risk || 0; document.body.dataset.view = s.view;
@@ -259,7 +262,7 @@ function drawStage() {
     drawn = key; app.classList.remove('in', 'fresh'); app.innerHTML = html; scrollTo(0, 0); void app.offsetWidth; app.classList.add('in');
     if (s.view === 'flight' && s.hop) animatePlane({ from: byId[s.hop[0]], to: byId[s.hop[1]] });
   } else if (s.view === 'city') {      // the same street: swap the parts that changed, and let the rest keep moving
-    const next = document.createElement('template'); next.innerHTML = html;
+    const next = document.createElement('template'); next.innerHTML = html; if (s.said && s.city + s.said.place + s.said.open !== toldLast) fadeFrom(app.querySelector('.live'), { ms: 220 });
     for (const q of ['.bar', '.live', '.desk', '.tabs']) { const was = app.querySelector(q), now = next.content.querySelector(q); if (was.dataset.is !== now.outerHTML) { const is = now.outerHTML, y = was.scrollTop; now.dataset.is = is; was.replaceWith(now); now.scrollTop = y; } }
   } else if (s.view !== 'flight') { const next = document.createElement('template'); next.innerHTML = html; const was = app.querySelector('.sheet .row'), now = next.content.querySelector('.sheet .row'); if (was && now && was.innerHTML !== now.innerHTML) was.replaceWith(now); }
   const talk = s.said ? s.city + s.said.place + s.said.open : '';
@@ -372,7 +375,7 @@ function followCode(code) {
       if (s?.own && s.party !== code && s.hid !== runner) return;      // the old lead went elsewhere. Whoever leads now has not opened a shared code yet
       left = true; ping('away'); wasIn = false;
       try { sessionStorage.setItem('party-back', me.name); } catch { /* they type their name */ }
-      const u = new URL('../gameshow/', location.href); u.search = `?c=${code}`; location.replace(u.href);
+      const u = new URL('../gameshow/', location.href); u.search = `?c=${code}`; onward(getComputedStyle(document.body).backgroundColor, () => location.replace(u.href));
     }, s?.own || !s ? 1200 : 0);
   });
 }

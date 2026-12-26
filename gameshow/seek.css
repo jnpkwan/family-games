@@ -20,7 +20,7 @@
 
 /* ---------- the phones ---------- */
 .wait .em .spy{height:170px;margin:0 auto}
-body[data-type=seek]{--soft:rgba(255,255,255,.92)}body[data-type=seek] #card{opacity:1;background:linear-gradient(#3B6B10,#6FA51A)}
+body[data-type=seek]{--soft:rgba(255,255,255,.92)}body[data-type=seek] :is(#card,.w-card){opacity:1;background:linear-gradient(#3B6B10,#6FA51A)}
 body[data-type=seek] #app{height:100vh;height:100dvh;max-width:none}body[data-type=seek] main{min-height:0}body[data-type=seek] main:has(.hunt){padding:4px 0 0}body[data-type=seek] header{width:100%}
 .hunt{flex:1;min-height:0;display:flex;flex-direction:column;-webkit-user-select:none;user-select:none}
 .hq{padding:0 20px;min-height:5.1em;display:flex;flex-direction:column;justify-content:center}.hq p{font-size:17px;font-weight:500;color:var(--soft)}.hq p b:not(.tw){color:#fff;font-weight:600}.hq h1{font-size:28px;line-height:1.08;letter-spacing:-.04em;text-wrap:balance;margin-top:2px}

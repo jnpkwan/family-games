@@ -81,7 +81,7 @@ export function makeArena(onPop) {
     L.forEach(place);
     raf = requestAnimationFrame(step);
   }
-  function clear() { cancelAnimationFrame(raf); raf = 0; bodies.forEach((b) => b.el.remove()); bodies = new Map(); box = null; }
+  function clear(leave) { cancelAnimationFrame(raf); raf = 0; if (!leave) bodies.forEach((b) => b.el.remove()); /* leave = they fade away with the screen they're on */ bodies = new Map(); box = null; }
   // Where everything is on screen right now, so the next screen can fly in from there.
   function where() { const o = {}; if (!box || !box.isConnected) return o; const q = box.getBoundingClientRect(); bodies.forEach((b, id) => { o[id] = [q.left + b.x, q.top + b.y]; }); return o; }
   addEventListener('resize', () => refit());

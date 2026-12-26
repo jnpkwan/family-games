@@ -187,10 +187,10 @@ else {
 }
 
 /* ---------- picking one ---------- */
-let going = false;
+let going = false, picked = null;
 cards.forEach(c => c.addEventListener('click', e => {
   if (calm || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-  e.preventDefault(); if (going) return; going = true;
+  e.preventDefault(); if (going) return; going = true; picked = c;
   const r = c.getBoundingClientRect(), cover = document.createElement('div'), name = document.createElement('span');
   cover.className = 'cover'; cover.style.background = getComputedStyle(c).backgroundImage; name.textContent = $('h2', c).textContent; cover.append(name); document.body.append(cover);
   const from = `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px round 40px)`;
@@ -198,5 +198,14 @@ cards.forEach(c => c.addEventListener('click', e => {
   cover.animate([{ clipPath: from, opacity: .4 }, { opacity: 1, offset: .2 }, { clipPath: 'inset(0 round 0)', opacity: 1 }], { duration: 560, easing: OUT });
   setTimeout(() => { location.href = c.href; }, 640);
 }));
-// Coming back with the Back button: close the card again.
-addEventListener('pageshow', e => { if (e.persisted) { going = false; all('.cover').forEach(x => x.remove()); } });
+// Back from a game: its color closes into its own card, the way it opened.
+function close(c, paint) {
+  const v = document.createElement('div'), root = document.documentElement; v.className = 'cover'; v.style.background = paint; document.body.append(v); root.classList.add('home'); root.classList.remove('back'); root.removeAttribute('style');
+  c.scrollIntoView({ block: 'nearest' }); const r = c.getBoundingClientRect(), to = `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px round 40px)`;
+  v.animate([{ clipPath: 'inset(0 round 0)', opacity: 1 }, { clipPath: to, opacity: 1, offset: .72 }, { clipPath: to, opacity: 0 }], { duration: 820, delay: 120, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }).onfinish = () => v.remove();
+}
+const FROM = window.FROM, home = FROM && cards.find(c => FROM.g === 'trail' ? c === trail : new URL(c.href).searchParams.get('game') === FROM.g);
+if (home && !calm) requestAnimationFrame(() => setTimeout(() => close(home, FROM.c), 30)); // that color first, on its own: the ten pictures take a moment to draw
+ else { document.documentElement.classList.remove('back'); document.documentElement.removeAttribute('style'); }
+// With the Back button the page is just as it was left, still covered.
+addEventListener('pageshow', e => { if (!e.persisted) return; going = false; const v = $('.cover'); all('.cover').forEach(x => x.remove()); if (v && picked) close(picked, v.style.background); });

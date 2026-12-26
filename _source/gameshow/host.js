@@ -2,6 +2,7 @@
 import QRCode from 'qrcode';
 import { net, rehearsal, roomCode, useRoom, watching } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
+import { fadeFrom, nextScreen, homeward } from './soft.js';
 import { makeArena, makeFx, countUp, slam, calm } from './motion.js';
 import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
@@ -16,13 +17,13 @@ import { flower, drift, PETALS } from './quint-flowers.js';
 import { makeRuse } from './ruse.js';
 import { makeDiffer } from './differ.js';
 import { makeSeek } from './seek.js';
-import { seat, way, chooseSeat, askAgain, sit, turnSeat, flip } from './seat.js';
+import { seat, way, chooseSeat, askAgain, sit, turnSeat, flip, drawn } from './seat.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
 // Each game has its own card on the home page, and its own address: ?game=wheel or ?game=feud. Without one there's nothing to open, so go and pick.
 const HOME = `../${rehearsal ? '?demo' : ''}`, asked = new URLSearchParams(location.search).get('game'), GAME = asked === 'feud' || isQuick(asked) ? asked : 'wheel', QK = isQuick(GAME), lost = !['wheel', 'feud'].includes(asked) && !QK;
 if (lost) location.replace(HOME);
-document.title = `${NAMES[GAME]} · Big Screen`; document.body.dataset.theme = GAME; $('gate').querySelector('h1').textContent = NAMES[GAME];
+document.title = `${NAMES[GAME]} · Big Screen`; document.body.dataset.theme = $('deco').dataset.theme = GAME; $('gate').querySelector('h1').textContent = NAMES[GAME];
 // The party that's switched on decides the rounds. It can be edited while this screen is open.
 let decks = {}, active = '', picked = '', usual = '', deck = readDeck(null), pool = deck, steps = buildSteps(deck, GAME), GAMES = [];
 const at = (key) => steps.findIndex((s) => s.key === key);
@@ -305,12 +306,12 @@ function startGame() {
 const midRound = (x) => !!x && isRound(x.key) && x.phase !== 'done';
 const drop = () => { if (midRound(st)) setPts(st.key, null); };
 // Back to the page with all the games. Phones wait there too, and keep their names and points.
+let leavingHome = false; const card = () => getComputedStyle($('deco')).getPropertyValue('--card').trim();
 function goHome() {
   if (twice('home')) return;
   if (midRound(st) && !quit) { quit = true; label(); setTimeout(() => { quit = false; label(); }, 4000); return; }
   if (seat.on && joined().length > 1) way('own'); // friends came in after all, so the next game is for everyone too
-  drop(); const go = () => { location.href = HOME; }; if (!st || !ready() || !user) return go();
-  Promise.race([net.set('state', { key: 'menu', run: st.run, phase: 'show', t0: net.now(), at: net.now(), limit: 0, ref: TAB, v: VERSION }), new Promise((yes) => { setTimeout(yes, 1500); })]).then(go, go);
+  drop(); if (leavingHome) return; leavingHome = true; const said = !st || !ready() || !user ? 0 : Promise.race([net.set('state', { key: 'menu', run: st.run, phase: 'show', t0: net.now(), at: net.now(), limit: 0, ref: TAB, v: VERSION }), new Promise((yes) => { setTimeout(yes, 1500); })]); homeward(GAME, card(), () => Promise.resolve(said).catch(() => 0).then(() => { location.href = HOME; }));
 }
 function back() {
   if (!st || cur().type === 'lobby' || twice('back')) return;
@@ -327,11 +328,11 @@ function arrive() {
 }
 
 /* ---------- screens ---------- */
-let built = '', seenMsg = '', lastSec = -1, lastOops = '';
+let phaseWas = '', crownNow = null, built = '', seenMsg = '', lastSec = -1, lastOops = '';
 function render() {
   if (!user || !ready() || !st) return;
-  const s = cur(), key = `${st.run}|${st.key}|${st.at}|${st.cut ? 1 : ''}`;
-  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(); arena.clear(); fx.rain(false); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; leave(); build(s); }
+  const s = cur(), key = `${st.run}|${st.key}|${st.at}`;
+  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(); crownNow = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; build(s); }
   live(s);
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
   $('skip').hidden = !((s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'play'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
@@ -345,9 +346,10 @@ function render() {
 const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
 // The old screen moves toward you and out of focus while the new one arrives from behind it. The wheel game rolls in, the answers game pops in.
 function leave() {
-  const el = $('stage'); document.querySelectorAll('.ghost').forEach((g) => g.remove()); if (calm || !el.children.length) return;
-  const g = document.createElement('div'); g.className = 'stage ghost'; g.append(...[...el.children].filter((c) => !c.classList.contains('slam'))); g.querySelectorAll('[id]').forEach((e) => { if (!/^w[a-z0-9]{7}$/.test(e.id)) e.removeAttribute('id'); }); el.before(g);
-  g.animate([{ opacity: 1, transform: 'none', filter: 'blur(0)' }, { opacity: 0, transform: 'scale(1.06)', filter: 'blur(14px)' }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).onfinish = () => g.remove();
+  const old = $('stage'); if (!old.children.length) return; old.querySelectorAll('.slam').forEach((e) => e.remove());
+  // It keeps the look of its own step while the page around it moves on.
+  const look = getComputedStyle(old); ['--soft', '--glass'].forEach((k) => old.style.setProperty(k, look.getPropertyValue(k))); const { theme, type } = document.body.dataset;
+  const el = nextScreen(old, 380, { transform: 'scale(1.06)', filter: 'blur(14px)' }); el.removeAttribute('style'); Object.assign(old.dataset, { theme, type }); if (calm) return;
   el.animate([{ opacity: 0, transform: GAME === 'wheel' ? 'translateX(5%) rotate(3deg) scale(.95)' : 'scale(.86)', filter: 'blur(14px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 900, delay: 90, easing: GAME === 'wheel' ? SETTLE : POP, fill: 'backwards' });
 }
 const roll = (e, n) => { const from = e._n || 0; if (from === n) return; e._n = n; if (calm) { e.textContent = fmt(n); return; } e.dataset.n = n; e.dataset.from = from; countUp([e], 0, 700); };
@@ -384,8 +386,9 @@ function finale(el) {
   el.innerHTML = `<div class="final"><h1 id="champ">${w.length ? 'And the winner is…' : 'No scores yet'}</h1><div class="pods">${pod}</div></div>`;
   if (!w.length) return;
   const show = (p) => { const e = document.querySelector(`.p${p}`); if (e) e.classList.add('on'); }, crown = () => { [3, 2, 1].forEach(show); $('champ').innerHTML = w.length > 3 ? `${w.length} people tie for first!` : `${w.map((r) => esc(r.p.name)).join(' & ')} ${w.length > 1 ? 'share it' : 'wins the night'}!`; sfx.play('fanfare'); fx.rain(true); [300, 1000, 1700].forEach((m) => later(m, () => boom('.p1 .wn', 90, 2))); };
-  const gone = net.now() - st.t0; if (st.cut || calm || gone > FINALE - 1000) return crown();
-  sfx.roll(1900); later(2000, () => { show(3); sfx.play('hit'); }); later(2900, () => sfx.roll(1500)); later(4500, () => { show(2); sfx.play('hit'); }); later(5200, () => sfx.roll(2300)); later(FINALE, crown);
+  crownNow = () => { waits.forEach(clearTimeout); waits = []; crownNow = null; crown(); };
+  const gone = net.now() - st.t0; if (st.cut || calm || gone > FINALE - 1000) return crownNow();
+  sfx.roll(1900); later(2000, () => { show(3); sfx.play('hit'); }); later(2900, () => sfx.roll(1500)); later(4500, () => { show(2); sfx.play('hit'); }); later(5200, () => sfx.roll(2300)); later(FINALE, crownNow);
 }
 function drawParties() { const p = $('party'); if (document.activeElement !== p) p.innerHTML = Object.entries(decks).map(([id, d]) => `<option value="${esc(id)}"${id === active ? ' selected' : ''}>${esc(d.name)}</option>`).join(''); }
 
@@ -405,9 +408,13 @@ $('deco').innerHTML = GAME === 'bingo' ? [[-5, 66, 17, 0], [92, 76, 18, 1], [95,
 /* the parts that move */
 let lastMask = '', lastRot = null, lastOpen = null, out = '', guests = null;
 function live(s) {
-  const T = st.phase === 'twist' && twistOf(GAME, st.tw), shown = $('twist'); document.body.classList.toggle('twisting', !!T);
-  if (T && !shown) { const e = document.createElement('div'); e.id = 'twist'; e.className = 'twist'; e.innerHTML = `<p>This round has a twist</p><h1>${esc(T[0])}</h1><p>${esc(T[1])}</p>`; $('stage').append(e); sfx.play('start'); later(350, () => boom('#twist h1', 70, 1.8)); } else if (!T && shown) shown.remove();
-  if (T) return;
+  const T = st.phase === 'twist' && twistOf(GAME, st.tw), shown = $('twist'); $('stage').classList.toggle('twisting', !!T);
+  if (T && !shown) { const e = document.createElement('div'); e.id = 'twist'; e.className = 'twist'; e.innerHTML = `<p>This round has a twist</p><h1>${esc(T[0])}</h1><p>${esc(T[1])}</p>`; $('stage').append(e); sfx.play('start'); later(350, () => boom('#twist h1', 70, 1.8)); } else if (!T && shown) { fadeFrom(shown, { ms: 320, to: { transform: 'scale(1.06)', filter: 'blur(14px)' } }); shown.remove(); }
+  if (T) return; if (s.type === 'final' && st.cut && crownNow) crownNow();
+  // The round makes way for its results. Easel and Ruse keep their screen and change only what's different.
+  if (Q.is(s.type) && !['doodle', 'ruse'].includes(s.type) && st.phase === 'done' && phaseWas && phaseWas !== 'done') fadeFrom($('stage').firstElementChild, { ms: 380, rise: 420 });
+  if (s.type === 'seek' && phaseWas === 'show' && st.phase === 'look') fadeFrom($('skv'), { ms: 450 }); // the picture goes to another part of the scene
+  phaseWas = st.phase;
   if (s.type === 'lobby') {
     drawParties(); const L = joined(); if (guests && L.some((p) => !guests.has(p))) sfx.play('sparkle'); guests = new Set(L);
     $('joinCount').textContent = L.length ? `${L.length} in` : 'Waiting for the first player';
@@ -599,7 +606,7 @@ $('reset').onclick = async () => { const b = $('reset'); b.blur(); if (twice('re
 let shut = false;
 $('close').onclick = async () => {
   const b = $('close'); b.blur(); if (twice('close')) return; if (!shut) { shut = true; b.classList.add('ask'); b.textContent = 'Delete names, scores and photos?'; setTimeout(() => { shut = false; b.classList.remove('ask'); b.textContent = 'Close the game'; }, 4000); return; }
-  b.textContent = 'Closing…'; try { await closeRoom(); location.href = HOME; } catch { b.textContent = 'Not closed. Check the internet'; }
+  b.textContent = 'Closing…'; try { await closeRoom(); homeward(GAME, card(), () => { location.href = HOME; }); } catch { b.textContent = 'Not closed. Check the internet'; }
 };
 $('edit').href = `edit.html?game=${GAME}${rehearsal ? '&demo' : ''}`;
 $('mode').textContent = net.live ? '' : 'Rehearsal';
@@ -635,4 +642,4 @@ if (watching && !lost) {
   ['click', 'keydown', 'change', 'input'].forEach((n) => addEventListener(n, (e) => { e.stopImmediatePropagation(); e.preventDefault(); }, true)); // only the host runs the game
   document.body.classList.add('seated', 'watch'); useRoom(watching); seat.on = true; user = true; $('gate').hidden = true;
   window.BOARD = { ready: () => ready() && !!st && !!built }; listen(); got('auth');
-} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN, own: ['tempo', 'shade'].includes(GAME), together: ['doodle', 'ruse'].includes(GAME) }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; $('flip').hidden = !seat.on; if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(`./?${rehearsal ? 'demo' : `c=${roomCode()}`}&seat&v=${VERSION}`); clearTimeout(tooLong); $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
+} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN, own: ['tempo', 'shade'].includes(GAME), together: ['doodle', 'ruse'].includes(GAME) }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; $('flip').hidden = !seat.on; if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(`./?${rehearsal ? 'demo' : `c=${roomCode()}`}&seat&v=${VERSION}`); clearTimeout(tooLong); if (seat.on) drawn(() => { $('gate').hidden = true; }); else $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
