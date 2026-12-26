@@ -174,6 +174,7 @@ dialog.help{width:min(720px,calc(100vw - 24px))}
   @keyframes spin{to{transform:rotate(360deg)}}@keyframes drain{from{width:var(--from)}}
 }
 @media(prefers-reduced-transparency:reduce){:root{--glass:#F7F7F9}.glass,.desk,.bar,.live blockquote,.sign p,.caption,dialog{-webkit-backdrop-filter:none;backdrop-filter:none}.live blockquote{--glass:#fff}dialog{background:var(--paper)}}
+.hascode{text-align:center;margin:0}.hascode a{display:inline-block;padding:8px;color:inherit;text-underline-offset:4px}
 .way-card{display:grid;gap:6px;text-align:left;border-radius:24px;padding:24px 26px;background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06)}
 .way-card:hover{background:#E3F0FF}.way-card b{font-size:1.35em;font-weight:700;letter-spacing:-.025em}.way-card span{font-weight:400;color:var(--soft);line-height:1.35}
 .extras{margin-left:-12px}
@@ -4012,6 +4013,8 @@ const carryOn = !!(G.room && G.k && !G.k.result && !G.left && !G.back && Date.no
 const save = () => { G.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(G)); } catch { /* same */ } };
 
 let view = 'title', modal = null, talk = null, picks = {}, busy = false;
+/* The choice goes along to Carat and Chorus and back, for as long as this tab is open (gameshow/seat.js keeps the same note). */
+const carried = v => { try { if (v === undefined) return sessionStorage.getItem('party-way') || ''; if (v) sessionStorage.setItem('party-way', v); else sessionStorage.removeItem('party-way'); } catch { /* asked again next time */ } return v || ''; };
 let way = G.room ? (G.me ? 'own' : 'phones') : '';   // '' (not chosen yet), 'one' screen, 'own' phones, or 'phones' round a big screen
 let folk = {}, online = false;          // the phones in the room, straight from the database
 
@@ -4368,12 +4371,13 @@ const SCREENS = {
       '': () => `<h2>How do you want to play?</h2>
         ${btn('one', '<b>Just this device</b><span>Play alone, or share one screen.</span>', 'way-card')}
         ${btn('own', '<b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span>', 'way-card')}
-        ${btn('phones', '<b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span>', 'way-card')}`,
+        ${btn('phones', '<b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span>', 'way-card')}
+        <p class="hascode"><a href="../gameshow/">I have a code to join</a></p>`,
       one: () => `<h2>How hard?</h2>${levels()}
         <div class="row">${btn('start', 'Start', 'go')}${btn('back', 'Back')}</div>`,
-      own: () => (G.me ? `<h2>${G.lead === 'me' ? `${esc(G.me)}, you are the lead detective` : `${esc(nameOf(G.lead))} is the lead detective`}</h2><p>The others scan this with their phone camera and type their name.</p>
-        <div class="join">${qr(joinUrl())}<ul class="folk">${team().filter(id => id !== 'me').map(id => `<li><b>${esc(nameOf(id))}</b><span>is in</span></li>`).join('') || '<li>Waiting for the others…</li>'}</ul></div>
-        <p class="hand">Or open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\?.*/, ''))} and type <b>${G.room}</b></p>${rolesCard()}${levels()}
+      own: () => (G.me ? `<h2>${G.lead === 'me' ? `${esc(G.me)}, you are the lead detective` : `${esc(nameOf(G.lead))} is the lead detective`}</h2><p>The others scan this with their phone camera${party ? ', once for all the games' : ' and type their name'}.</p>
+        <div class="join">${partyWait ? '<div class="qr wait" role="status" aria-label="Getting the code"></div>' : qr(joinUrl())}<ul class="folk">${team().filter(id => id !== 'me').map(id => `<li><b>${esc(nameOf(id))}</b><span>is in</span></li>`).join('') || '<li>Waiting for the others…</li>'}</ul></div>
+        <p class="hand">${partyWait ? 'Getting the code…' : `Or open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\/?\?.*/, ''))} and type <b>${party || G.room}</b>`}</p>${rolesCard()}${levels()}
         <div class="row">${btn('start', 'Start', 'go')}${btn('nophones', 'Back')}</div>` : `<h2>What is your name?</h2><form class="named" id="mine"><label>You lead to begin with. You can hand it over later.<input id="myname" maxlength="16" autocomplete="given-name" value="${esc(G.myName)}"></label><div class="row"><button class="go">Next</button>${btn('back', 'Back')}</div></form>`),
       phones: () => teamPanel(false),
     }[way]()}
@@ -4481,24 +4485,24 @@ function passOn(id) {
   rehome(ev, id, pick(rest)); if (modal === 'event') drawEvent();
   save(); share();
 }
-/* One code for every game: on a big screen, Passage shares its room with Carat and Chorus, and the phones follow. If that room cannot be
-   reached, or takes too long, Passage uses its own code as before. With no big screen there is nothing to follow, so that stays as it was. */
+/* One code for every game: when others join by phone, Passage shares its room with Carat and Chorus, and the phones follow. If that room
+   cannot be reached, or takes too long, Passage uses its own code. */
 let party = '', partyWait = false, partyAsked = false;
-const shared = () => !!party && !G.me;
+const shared = () => !!party;
 async function joinParty() {
-  if (G.me) return;
   if (party) return callParty();
   if (partyAsked || new URLSearchParams(location.search).has('db')) return;
   partyAsked = partyWait = true; window.PARTY_SCREEN = true;
   const file = f => new Promise((yes, no) => { const s = document.createElement('script'); s.src = new URL(`../gameshow/${f}?x=${Date.now()}`, location.href).href; s.onload = yes; s.onerror = () => no(new Error(`${f} did not load`)); document.head.append(s); });
   try {
-    const code = await Promise.race([(async () => { await file('config.js'); await file('js/party.js'); return window.PARTY.open(() => { party = ''; draw(); }); })(), new Promise((_, no) => { setTimeout(() => no(new Error('It took too long')), 8000); })]);
+    const code = await Promise.race([(async () => { await file('config.js'); await file('js/party.js'); return window.PARTY.open(() => { party = called = ''; draw(); }); })(), new Promise((_, no) => { setTimeout(() => no(new Error('It took too long')), 8000); })]);
     party = code;
-    if (G.room && !G.me) await callParty();
+    if (G.room) await callParty();
   } catch (e) { party = ''; console.warn('Passage uses its own code this time', e); }
-  partyWait = false; draw();
+  partyWait = false; draw(); share();
 }
-const callParty = () => window.PARTY.call(G.room).catch(e => console.warn('The phones were not called over', e));
+let called = '';      // the shared code, once it points at this room
+const callParty = () => window.PARTY.call(G.room, !!G.me).then(() => { called = party; }).catch(e => console.warn('The phones were not called over', e));
 const partyDone = () => (party ? Promise.race([window.PARTY.done().catch(() => {}), new Promise(yes => { setTimeout(yes, 1500); })]) : Promise.resolve());
 let unlisten = null, met = false, sent = '', lastPush = 0, pushTimer = 0;
 
@@ -4570,6 +4574,8 @@ async function yieldTo(now) {
   await put(room, id, { name, n }).catch(() => {});
   const u = new URL('phone.html', location.href); u.search = location.search; u.searchParams.set('r', room); location.href = u.href;
 }
+/** On our own phones, whoever opens the game leads, and plays along. Carat and Chorus know them by the same name. */
+function leadAs(name) { G.me = G.myName = name; G.lead = 'me'; G.room ||= newCode(); try { localStorage.setItem('gameshow-name', name); sessionStorage.setItem('party-back', name); } catch { /* they type it again */ } save(); openRoom(); }
 /** What the next phone needs to carry on. An emergency does not travel. */
 const keepsake = () => ({ level: G.level, off: G.off, roles: G.roles, view: view === 'flight' ? 'city' : view, k: G.k && { ...G.k, ev: null, votes: {} } });
 function forget() { G.me = ''; G.room = ''; G.order = []; G.lead = ''; G.last = {}; G.ep = 0; G.hid = ''; G.was = ''; folk = {}; sent = ''; document.body.classList.remove('offline'); save(); }
@@ -4711,7 +4717,7 @@ function holding(id) {
 /** What the phones need to draw themselves, sent whenever it changes. */
 function snapshot() {
   const s = forPhones();
-  Object.assign(s, { ep: G.ep, hid: G.hid });
+  Object.assign(s, { ep: G.ep, hid: G.hid, party: called });      // whoever runs the case also says which shared code to follow, so a hand-over takes the phones along
   if (G.me) { Object.assign(s, { beat: Math.floor(Date.now() / 15000), move: moving, keep: keepsake() }); if (JSON.stringify(JSON.stringify(s)).length > 29000) delete s.keep; }
   return s;
 }
@@ -4840,14 +4846,14 @@ const ACT = {
   board() { if (strikeTimer) return strike(); sure = ''; modal = 'board'; draw(); }, passport() { modal = 'passport'; draw(); }, lineup() { modal = 'lineup'; draw(); },
   places() { readSetup(); modal = 'places'; draw(); }, help() { readSetup(); modal = 'help'; draw(); },
   close() { modal = null; draw(); }, team() { modal = 'team'; draw(); },
-  phones() { readSetup(); if (!canPair) return note('Phones are not set up here yet. Play on this device for now.'); way = 'phones'; G.room ||= newCode(); save(); openRoom(); draw(); },
-  one() { way = 'one'; draw(); },
-  own() { if (!canPair) return note('Phones are not set up here yet. Play on this device for now.'); way = 'own'; draw(); $('#myname')?.focus(); },
+  phones() { readSetup(); if (!canPair) return note('Phones are not set up here yet. Play on this device for now.'); carried(way = 'phones'); G.room ||= newCode(); save(); openRoom(); draw(); },
+  one() { carried(way = 'one'); draw(); },
+  own() { if (!canPair) return note('Phones are not set up here yet. Play on this device for now.'); carried(way = 'own'); draw(); $('#myname')?.focus(); },
   nav() { gadget('me', 'nav', {}); }, inf() { gadget('me', 'inf', {}); }, time() { gadget('me', 'time', {}); }, answer(d) { gadget('me', 'time', d); },
-  back() { way = ''; draw(); },
+  back() { carried(way = ''); draw(); },
   nophones() { if (G.me && team().length > 1) return ACT.going(); ACT.endall(); },
   going() { modal = 'going'; draw(); }, handto(d) { handTo(d.id); },
-  endall() { closeRoom(); way = view === 'title' ? '' : 'one'; modal = null; draw(); },
+  endall() { closeRoom(); way = view === 'title' ? '' : 'one'; carried(way); modal = null; draw(); },
   role(d) { setRole(d.t, d.id); },
   kick(d) { kick(d.id); },
   gate() { if (atEnd() && !G.k.cornered) lastCall(); }, seat(d) { if (Date.now() < callFrom) return; sel = sel === d.id ? '' : d.id; draw(); }, grab(d) { grab(+d.id); }, vote(d) { vote('me', d.id); },
@@ -4884,7 +4890,7 @@ document.addEventListener('submit', e => {
   e.preventDefault();
   const name = $('#myname').value.trim();
   if (!name) return note('Type your name first.');
-  G.me = G.myName = name; G.lead = 'me'; G.room ||= newCode(); save(); openRoom(); draw();
+  leadAs(name); draw();
 });
 document.addEventListener('click', e => { const d = e.target.closest('summary')?.parentElement; if (d?.matches('details.card')) { rolesOpen = !d.open; setTimeout(fit, 50); } });
 document.addEventListener('change', e => { if (e.target.closest('.setup')) readSetup(); });
@@ -4909,11 +4915,16 @@ document.addEventListener('soundstate', () => { const b = $('.bar [data-act=soun
 goOutside();
 sweep();
 if (G.back) {       // carrying on for somebody who left
-  const v = G.back; G.back = ''; save();
+  const v = G.back; G.back = ''; save(); carried('own');
+  try { sessionStorage.setItem('party-back', G.me); } catch { /* they type it again in the next game */ }
   if (G.k && v !== 'title') { view = v; if (v === 'city' && G.k.cornered) lastCall(); }
 }
 if (carryOn && canPair) { view = 'city'; if (G.k.cornered) lastCall(); }
-if (G.room && canPair) openRoom(); else { G.room = ''; G.order = []; G.lead = ''; way = ''; }
+if (G.room && carried() && carried() !== way) closeRoom();      // they chose another way to play since. The case itself stays
+else if (G.room) carried(way);
+if (G.room && canPair) openRoom(); else { G.room = ''; G.order = []; G.lead = ''; way = canPair ? carried() : ''; }
+if (way === 'phones' && !G.room) ACT.phones();
+if (way === 'own' && !G.me) { let name = ''; try { name = (localStorage.getItem('gameshow-name') || '').trim().slice(0, 16); } catch { /* they type it */ } if (name) leadAs(name); }
 draw();
 })();</script>
 </body>
