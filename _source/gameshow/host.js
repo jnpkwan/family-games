@@ -6,10 +6,11 @@ import { makeArena, makeFx, countUp, slam, calm } from './motion.js';
 import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
-import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, crew, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART } from './common.js';
-import { makeDraw, remember, withBank } from './draw.js';
+import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, crew, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES } from './common.js';
+import { makeDraw, drawDoodle, remember, withBank } from './draw.js';
 import { av, tag, watchFaces, dropFace, initial } from './faces.js';
 import { makeQuick } from './quick.js';
+import { makeDoodle } from './doodle.js';
 import { seat, way, chooseSeat, askAgain, sit, turnSeat, flip } from './seat.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
@@ -24,7 +25,7 @@ const at = (key) => steps.findIndex((s) => s.key === key);
 function useDeck() {
   if (arrived.has('decks') && !Object.keys(decks).length) decks = starters();
   active = [picked, usual, ...Object.keys(decks)].find((k) => decks[k]) || '';
-  deck = readDeck(decks[active]); pool = withBank(deck); const D = meta.draw || {}, ids = { wheel: (D.wheel || {}).ids, feud: (D.feud || {}).ids, tempo: (D.tempo || {}).rounds, shade: (D.shade || {}).rounds };
+  deck = readDeck(decks[active]); pool = withBank(deck); const D = meta.draw || {}, ids = { wheel: (D.wheel || {}).ids, feud: (D.feud || {}).ids }; if (QK) ids[GAME] = (D[GAME] || {}).rounds;
   steps = buildSteps(pool, GAME, ids);
   GAMES = ['wheel', 'feud'].map((id) => ({ id, rounds: buildSteps(pool, '', ids).filter((s) => s.type === id) }));
   if (QK) GAMES.push({ id: GAME, rounds: steps.filter((s) => s.type === GAME) });
@@ -33,7 +34,7 @@ function useDeck() {
 // Every game gets its own draw: which rounds, in what order, and which one has a twist. It's kept with the room, so a reloaded page carries on with the same one.
 function deal() {
   const d = Object.assign({}, meta.done); mine().rounds.forEach((r) => { delete d[r.key]; });
-  meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, QK ? drawQuick(GAME, G) : makeDraw(deck, GAME)) }) }); net.set('meta', meta); useDeck(); tellPhones();
+  meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, GAME === 'doodle' ? drawDoodle(joined().length) : QK ? drawQuick(GAME, G) : makeDraw(deck, GAME)) }) }); net.set('meta', meta); useDeck(); tellPhones();
 }
 const dealt = () => ((meta.draw || {})[GAME] || {}).d === active && mine().rounds.length > 0;
 const TAB = Math.random().toString(36).slice(2, 9); // only one open projector screen referees: the last one opened or clicked
@@ -67,7 +68,7 @@ const tk = () => Math.random().toString(36).slice(2, 9); // every question to a 
 
 function open(key) {
   if (!ready()) return;
-  const s = steps[at(key)]; if (!s || (s.type === 'feud' && tooFew())) return;
+  const s = steps[at(key)]; if (!s || (['feud', 'doodle'].includes(s.type) && tooFew())) return;
   const now = net.now(), base = { key, game: GAME, run: (st && st.run) || newRun(), phase: 'show', t0: now, at: now, limit: 0 };
   undo = null;
   if (Q.is(s.type)) { net.remove(`ans/${s.key}`); ans = Object.assign({}, ans, { [s.key]: null }); setPts(s.key, null); setMeta('done', Object.assign({}, meta.done, { [s.key]: null })); return Q.start(s, base); }
@@ -175,7 +176,7 @@ function fillTeams(shuffle) {
 function evenOut() { const L = [side(0), side(1)], k = L[0].length ? 1 : 0; if (!L[k].length && L[1 - k].length > 1) setMeta('teams', Object.assign({}, meta.teams, { [L[1 - k].pop()]: k })); }
 // One person playing on the phone that hosts: no teams, no face-off and no steal. They find what they can until their misses run out.
 const solo = () => seat.on && joined().length === 1;
-const tooFew = () => { if (GAME !== 'feud' || joined().length > 1 || solo()) return false; toast('Chorus needs at least two players'.replace('Chorus', NAMES.feud)); return true; };
+const tooFew = () => { if (!['feud', 'doodle'].includes(GAME) || joined().length > 1 || (GAME === 'feud' && solo())) return false; toast(`${NAMES[GAME]} needs at least two players`); return true; };
 const slots = () => Object.values((meta.now || {}).b || boardFor(cur().q, st.tw));
 const openOf = (x) => x.open || {};
 const allOpen = (o) => slots().every((_, i) => o[`s${i}`]);
@@ -246,8 +247,8 @@ function refFeud(now) {
   }
 }
 
-/* ---------- Tempo and Shade: quick.js ---------- */
-const Q = makeQuick({ G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), boom, sfx: (n) => sfx.play(n) });
+/* ---------- Tempo and Shade: quick.js. Doodle: doodle.js ---------- */
+const Q = (GAME === 'doodle' ? makeDoodle : makeQuick)({ G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), boom, sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v) });
 
 /* ---------- moving the game along ---------- */
 let sure = null; // Next in the middle of a round asks first
@@ -270,7 +271,7 @@ function next() {
 const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || plain)) { b.textContent = t || plain; b.classList.toggle('ask', !!t); } };
 const label = () => { ask('next', sure && st && sure === st.at ? 'End this round?' : armed ? 'Play again and clear its scores?' : '', seat.on && st && cur().type === 'lobby' ? 'Start ›' : 'Next ›'); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); ask('back', quitLobby ? 'Leave this round?' : '', 'Lobby'); };
 function skip() {
-  const s = cur(); if (!st || twice('skip')) return;
+  const s = cur(); if (!st || twice('skip')) return; if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
   if (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) nextTurn();
   if (s.type === 'feud' && st.phase === 'play') put(goPlay(st));
   if (s.type === 'feud' && st.phase === 'face') put(faceOff());
@@ -288,7 +289,7 @@ function startGame() {
   open(`i-${GAME}`);
 }
 // Leaving in the middle of a round drops it, so it can be played properly later.
-const midRound = (x) => !!x && /^[wfth]-/.test(x.key || '') && x.phase !== 'done';
+const midRound = (x) => !!x && isRound(x.key) && x.phase !== 'done';
 const drop = () => { if (midRound(st)) setPts(st.key, null); };
 // Back to the page with all the games. Phones wait there too, and keep their names and points.
 function goHome() {
@@ -320,11 +321,11 @@ function render() {
   if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(); arena.clear(); fx.rain(false); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; leave(); build(s); }
   live(s);
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
-  $('skip').hidden = !((s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'play'].includes(st.phase)));
+  $('skip').hidden = !((s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'play'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
   $('counts').hidden = !(s.type === 'feud' && undo && (undo.face || undo.a.text) && st.phase !== 'done');
   ['reset', 'edit', 'set'].forEach((id) => { $(id).hidden = s.type !== 'lobby' || (QK && id !== 'reset'); }); $('back').hidden = s.type === 'lobby'; $('close').hidden = !['lobby', 'board', 'final'].includes(s.type);
   $('scores').hidden = midRound(st) || ['board', 'final'].includes(s.type);
-  $('more').hidden = !['spin', 'letter', 'face', 'play', 'steal'].includes(st.phase);
+  $('more').hidden = !['spin', 'letter', 'face', 'play', 'steal', 'draw'].includes(st.phase);
   label(); turnSeat(st, s, players);
 }
 const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
@@ -377,6 +378,7 @@ function drawParties() { const p = $('party'); if (document.activeElement !== p)
 // Gems drift by at their own pace, nearer ones bigger and softer, with a glint here and there. Bubbles pop up around the edges, like a room full of answers.
 $('deco').innerHTML = GAME === 'tempo' ? [[-6, 58, 24], [78, -14, 30], [88, 66, 14], [30, 84, 12], [18, -8, 11]].map(([x, y, s], i) => `<i class="ring" style="--x:${x}%;--y:${y}%;--s:${s};--t:${20 + i * 14}s"></i>`).join('')
   : GAME === 'shade' ? Array.from({ length: 12 }, (_, i) => `<i class="sq${i === 7 ? ' o' : ''}" style="--x:${[-3, 6, 15, -3, 6, 88, 97, 79, 88, 97, 88, 97][i]}%;--y:${[72, 72, 88, 88, 88, -4, -4, -4, 12, 12, 28, 28][i]}%;--s:8"></i>`).join('')
+  : GAME === 'doodle' ? [[31, 74, 12, 0], [86, 4, 13, 1], [48, 84, 10, 2], [70, 74, 12, 3], [26, -3, 10, 4], [93, 54, 11, 5], [58, 5, 8, 0]].map(([x, y, s, n], i) => `<i class="dood" style="--x:${x}%;--y:${y}%;--s:${s};--t:${9 + i % 3 * 3}s;--d:${-i * 2.3}s"><svg viewBox="0 0 100 100">${DOODLES[n].d.map((d) => `<path d="${d}" pathLength="1"/>`).join('')}</svg></i>`).join('')
   : GAME === 'wheel'
   ? [0, 4, 11, 9, 1, 3, 5, 7, 10].map((n, i) => { const near = i % 3; return `<i class="drift" style="--y:${[4, 78, 40, 88, 16, 62, 30, 70, 52][i]}%;--s:${[3.4, 5.5, 9][near]};--b:${[0, .12, .4][near]};--t:${[80, 60, 44][near]}s;--d:${-i * 9.7}s">${WEDGES[n].f}</i>`; }).join('')
     + [[8, 12], [31, 90], [47, 18], [58, 70], [72, 8], [83, 46], [94, 82], [40, 52]].map(([x, y], i) => `<i class="glint" style="--x:${x}%;--y:${y}%;--s:${2.4 + i % 3};--t:${4 + i % 4}s;--d:${-i * 1.3}s"></i>`).join('')
@@ -614,4 +616,4 @@ if (watching && !lost) {
   ['click', 'keydown', 'change', 'input'].forEach((n) => addEventListener(n, (e) => { e.stopImmediatePropagation(); e.preventDefault(); }, true)); // only the host runs the game
   document.body.classList.add('seated', 'watch'); useRoom(watching); seat.on = true; user = true; $('gate').hidden = true;
   window.BOARD = { ready: () => ready() && !!st && !!built }; listen(); got('auth');
-} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN, own: QK }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; $('flip').hidden = !seat.on; if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(rehearsal ? './?demo&seat' : `./?c=${roomCode()}&seat`); clearTimeout(tooLong); $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
+} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN, own: QK && GAME !== 'doodle', together: GAME === 'doodle' }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; $('flip').hidden = !seat.on; if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(rehearsal ? './?demo&seat' : `./?c=${roomCode()}&seat`); clearTimeout(tooLong); $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });

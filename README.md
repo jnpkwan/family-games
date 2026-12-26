@@ -5,6 +5,7 @@ Games for one screen, or a big screen and everybody's phone.
 - **Flight** (`last-seen-in/`): a travel mystery. Source and notes: `_source/last-seen-in/`. Build: `node _source/build-last-seen-in.mjs`.
 - **Carat** and **Chorus** (`gameshow/`): two party games for a big screen and everybody's phone. Notes below.
 
+- **Easel** (`gameshow/host.html?game=doodle`): one player draws on their phone, the others race to guess it. `doodle` in the code. The words are in `_source/gameshow/doodle-words.js`, the rules and how a drawing travels in `doodle-rules.js`, the times and points in `gameshow/content.js`. It needs two players, and no database rule of its own: a drawing goes up as short answers under `ans/ink-<round>`.
 - **Tempo** (`spark/`) and **Shade** (`shade/`): quick games to play in your seat while waiting. Playing alone is one page each, written by hand, with no database. With others they run in the shared room of Carat and Chorus (`gameshow/host.html?game=tempo` or `shade`), on the same leaderboard. `build-home.mjs` fills in what they share: the look and choices of the opening screen (`_source/small/`). The moving scene behind it is in each page. Both are different every game: Tempo draws five times that always add up to 42 seconds, with one odd round; Shade mixes shade, shape and movement, six at a time in the same proportions. That keeps scores at the table comparable.
 
 The names people see are in `_source/names.json`; build after a change. Folders and web addresses keep their first names (`last-seen-in`, `gameshow`), so old links work.

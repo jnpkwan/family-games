@@ -13,12 +13,13 @@ export const seat = { on: /^phones?$/.test(asked || ''), crowd: asked === 'phone
 
 // Runs begin() once we know how this screen is used. joinURL is the page that asks for a code.
 // own = this game has a page of its own, as Tempo and Shade do. It asks, and playing alone happens there too.
-export function chooseSeat({ game, home, joinURL, own }, begin) {
+// together = this game needs at least two, so there's no playing it alone.
+export function chooseSeat({ game, home, joinURL, own, together }, begin) {
   if (own && !['phones', 'big'].includes(asked)) return lend(begin);
-  if ($('lent')) $('lent').remove(); if (asked) return begin();
+  if ($('lent')) $('lent').remove(); if (asked && !(together && asked === 'phone')) return begin();
   const box = document.createElement('div'); box.id = 'how';
   box.innerHTML = `${opening(game)}<a class="up" href="${home}">‹ Games</a><section class="pick"><h2>How do you want to play?</h2>
-    <button type="button" class="way" data-how="phone"><b>Just this device</b><span>Play alone. Friends can still join later.</span></button>
+    ${together ? '' : '<button type="button" class="way" data-how="phone"><b>Just this device</b><span>Play alone. Friends can still join later.</span></button>'}
     <button type="button" class="way" data-how="phones"><b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span></button>
     <button type="button" class="way" data-how="big"><b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span></button>
     <a class="code" href="${joinURL}">I have a code to join</a></section>`;

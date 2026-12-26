@@ -1,9 +1,10 @@
 // Phone screen. Type a name, take a selfie, then the phone follows the projector.
 import { net, isCode, useRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
-import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, ART } from './common.js';
+import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, ART, PLAYED, gameAt, isRound } from './common.js';
 import { goOutside } from './outside.js';
 import { makePlay } from './quick-phone.js';
+import { makeSketch } from './doodle-phone.js';
 import { front, other, spell } from './turns.js';
 import { breakdown } from './scores.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
@@ -18,7 +19,7 @@ const me = forced ? 'p' + forced : store.get('gameshow-me') || (() => { const id
 let st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, log = {}, mine = null, mineOff = null, mineKey = '';
 let joinName = null, shot = '', camNote = '', noCam = false, pick = '', draft = '', built = '';
 // The step on screen, worked out from the projector's key. Phones never learn the puzzles or the answers.
-const cur = () => { const k = (st && st.key) || 'lobby', g = /^(w-|b-wheel|i-wheel)/.test(k) ? 'wheel' : /^(f-|b-feud|i-feud|teams)/.test(k) ? 'feud' : /^(t-|.-tempo)/.test(k) ? 'tempo' : /^(h-|.-shade)/.test(k) ? 'shade' : k === 'lobby' ? (st && st.game) || '' : ''; return { key: k, game: g, type: k.startsWith('w-') ? 'wheel' : k.startsWith('f-') ? 'feud' : k.startsWith('t-') ? 'tempo' : k.startsWith('h-') ? 'shade' : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
+const cur = () => { const k = (st && st.key) || 'lobby', g = gameAt(k) || (k === 'teams' ? 'feud' : k === 'lobby' ? (st && st.game) || '' : ''); return { key: k, game: g, type: isRound(k) ? g : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
 const TEAM = (t) => esc((((info || {}).teams || [])[t] || {}).name || TEAMS0[t]);
 const alone = () => !!(st && typeof st.alone === 'boolean' ? st.alone : info && info.alone); // the host plays along on their own device: nobody has a big screen. Passage says so in the state (party.js)
 // The last selfie stays on this phone, so a new room doesn't ask for another one. Somebody who comes over from Passage was in the game already, so they walk right in.
@@ -34,6 +35,8 @@ function follow() {
 }
 const send = (v) => { mine = Object.assign({}, mine, v); net.update(`ans/${cur().key}/${me}`, v); render(); };
 const quick = makePlay({ G, me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v) }); // Tempo and Shade
+const sketch = makeSketch({ me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, points: () => points, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), av: (p) => av(players[p]), on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }); // Doodle
+const together = () => (cur().type === 'doodle' ? sketch : quick);
 
 /* ---------- screens ---------- */
 const big = (em, h, p = '') => `<div class="wait"><div class="em">${em}</div><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
@@ -55,9 +58,9 @@ function head() {
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
 // The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
-const mustAct = () => { const s = cur(), t = teams[me]; return !!st && !!st.limit && (isQuick(s.type) ? quick.up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (st.phase === 'play' && st.turn === me) || (st.phase === 'steal' && t === 1 - st.team)) && !(mine && mine.tk === st.tk)); };
+const mustAct = () => { const s = cur(), t = teams[me]; return !!st && !!st.limit && (isQuick(s.type) ? together().up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (st.phase === 'play' && st.turn === me) || (st.phase === 'steal' && t === 1 - st.team)) && !(mine && mine.tk === st.tk)); };
 function clock() {
-  const e = $('clock'); if (!e) return; const on = mustAct() && !isQuick(cur().type), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
+  const e = $('clock'); if (!e) return; const on = mustAct() && !['tempo', 'shade'].includes(cur().type), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
   e.hidden = !on; if (e.textContent !== String(n)) e.textContent = n; e.classList.toggle('hurry', on && n <= 5);
 }
 setInterval(clock, 250);
@@ -67,6 +70,9 @@ window.PLAYER = {
   solve: (ask) => { const can = canSolve() && !mustAct(); if (!ask && can && $('guess')) $('guess').focus(); return can; } // ask = only asking whether they could
 };
 
+// How much of the screen the keyboard leaves. In front of the big screen (seat) this page is inside another one, and only the outer page is told.
+{ const V = (seat ? window.parent : window).visualViewport, h = document.documentElement, fit = () => { h.style.setProperty('--vv', `${Math.round(V.height)}px`); h.classList.toggle('typing', (seat ? window.parent : window).innerHeight - V.height > 120); }; if (V) { V.addEventListener('resize', fit); fit(); } }
+
 /* ---------- the board, on this phone ---------- */
 // When everybody plays on their own phone, everybody gets the host's board, wheel, tiles and all. It lies over this page and steps aside when there's something to do here.
 let board = null, boardAt = '', auto = '', hand = '';
@@ -74,7 +80,7 @@ const flipBtn = document.createElement('button'); flipBtn.type = 'button'; flipB
 const scoreBtn = document.createElement('button'); scoreBtn.type = 'button'; scoreBtn.id = 'mypts'; scoreBtn.hidden = true; scoreBtn.dataset.score = ''; scoreBtn.setAttribute('aria-label', 'Your points, round by round');
 const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.hidden = true; document.body.append(sheet);
 function drawBoard() {
-  const s = cur(), on = !seat && !lobbyless && !!(myself && myself.name) && alone() && !!st.game && ['lobby', 'intro', 'teams', 'wheel', 'feud', 'tempo', 'shade', 'board', 'final'].includes(s.type);
+  const s = cur(), on = !seat && !lobbyless && !!(myself && myself.name) && alone() && !!st.game && ['lobby', 'intro', 'teams', ...PLAYED, 'board', 'final'].includes(s.type);
   if (on && boardAt !== `${code}${st.game}`) {
     if (board) board.remove(); boardAt = `${code}${st.game}`; auto = hand = '';
     board = document.createElement('iframe'); board.id = 'board'; board.title = 'The game'; board.inert = true; board.tabIndex = -1;
@@ -96,7 +102,7 @@ setInterval(drawBoard, 200);
 let wasUp = false;
 function drawSheet() {
   if (sheet.hidden) return; const up = mustAct(), start = up && !wasUp; wasUp = up; if (!myself || !myself.name || start) { sheet.hidden = true; return; }
-  const r = ranking(players, points).find((q) => q.pid === me), going = st && ['wheel', 'feud', 'tempo', 'shade'].includes(cur().type) && st.phase !== 'done' ? st.key : '', L = breakdown(me, points, log, info, going);
+  const r = ranking(players, points).find((q) => q.pid === me), going = st && PLAYED.includes(cur().type) && st.phase !== 'done' ? st.key : '', L = breakdown(me, points, log, info, going);
   const h = `<div role="dialog" aria-modal="true" aria-label="Your points"><h2>${av(myself)} <span>${esc(myself.name)}</span><b>${fmt(r ? r.score : 0)}</b></h2>${r && r.score && !drum() ? `<p class="hint">#${r.place} of ${ranking(players, points).length}</p>` : ''}<div class="book">${L.map((g) => `<section><h3>${esc(NAMES[g.game])}<b>${fmt(g.total)}</b></h3>${g.rounds.map((x) => `<div class="${x.pts ? '' : 'none'}"><span>${x.one} ${x.n}${x.live ? ', still going' : ''}</span><b>${fmt(x.pts)}</b>${x.title ? `<p>${esc(x.title)}</p>` : ''}${x.live ? '' : x.parts.map(([t, n]) => `<small>${t}<i>${n > 0 ? '+' : ''}${fmt(n)}</i></small>`).join('')}</div>`).join('')}</section>`).join('') || '<p class="hint">No points yet. They show up here after your first round.</p>'}</div><button type="button" class="go" data-shut>Close</button></div>`;
   if (sheet._h !== h) { const y = (sheet.querySelector('.book') || {}).scrollTop || 0; sheet._h = h; sheet.innerHTML = h; sheet.querySelector('.book').scrollTop = y; }
 }
@@ -114,7 +120,7 @@ document.addEventListener('click', (e) => {
 function view(s) {
   if (s.type === 'wheel') return wheel();
   if (s.type === 'feud') return feud();
-  if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : quick.view(s.type, `${st.run}|${st.key}|${st.at}`);
+  if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : s.type === 'doodle' ? sketch.view(`${st.run}|${st.key}|${st.at}`) : quick.view(s.type, `${st.run}|${st.key}|${st.at}`);
   const r = ranking(players, points).find((q) => q.pid === me), t = teams[me], score = r && r.score ? `${fmt(r.score)} points so far` : '';
   if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : 'Watch the big screen. We start soon.') + '<button type="button" class="ghost" data-cam>Change my selfie</button>' };
   if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (s.game === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc(G[s.game].line)) };
@@ -281,7 +287,7 @@ function hop() {
 setInterval(hop, 700); addEventListener('pageshow', (e) => { if (e.persisted) gone = false; });
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
-keepAwake(); noZoom(); if (!seat) { goOutside('Game Night'); watchConnection(net); stayFresh(() => !!st && ['wheel', 'feud', 'tempo', 'shade'].includes(cur().type) && st.phase !== 'done'); }
+keepAwake(); noZoom(); if (!seat) { goOutside('Game Night'); watchConnection(net); stayFresh(() => !!st && PLAYED.includes(cur().type) && st.phase !== 'done'); }
 const beat = () => { if (myself && myself.name && !document.hidden) net.set(`here/${me}`, { d: '', t: net.now() }); };
 const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
 if (!net.live) useRoom('DEMO'); else if (isCode(code)) useRoom(code); else lobbyless = 'ask';

@@ -62,5 +62,22 @@ window.SHOW = {
     first: 100,         // extra for whoever found the most
     wrong: 3,           // seconds a wrong tap costs
     leadSeconds: 4
+  },
+  // Easel (doodle in the code): one player draws, everybody else types guesses. Its words are in _source/gameshow/doodle-words.js.
+  doodle: {
+    line: 'One of you draws. Everybody else races to guess it.',
+    rounds: 8, fewest: 4, // drawings in one game: one each, or two each with four players or fewer, within these limits
+    pickSeconds: 15,    // to pick one of three words. Then one is picked for them
+    drawSeconds: 80,
+    quickSeconds: 40,   // the clock in Quick draw
+    best: 500, least: 200, // a right guess pays the most at the start and the least at the end
+    first: 100,         // extra for the first one to get it
+    artist: 500,        // for the one who draws, when everybody gets it. Half of them get it, half the points
+    hints: [.5, .75],   // when a letter shows up, as a part of the time
+    twists: {
+      one: ['One line', 'The artist gets a single line. Lift the finger and it’s over.'],
+      blind: ['Eyes closed', 'The artist can’t see what they’re drawing.'],
+      rush: ['Quick draw', 'Half the time to draw it.']
+    }
   }
 };

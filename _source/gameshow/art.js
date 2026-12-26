@@ -59,3 +59,14 @@ export const PEOPLE = [[
 // One face, or three of a team standing together. The box around it cuts them off at the chest.
 export const face = (t, n = 0) => `<svg class="face" viewBox="-44 -46 88 88" aria-hidden="true">${PEOPLE[t][n % 4]}</svg>`;
 export const crew = (t) => `<svg class="crew" viewBox="-78 -50 156 100" aria-hidden="true"><g transform="translate(-41 9) scale(.88)"><g class="bob">${PEOPLE[t][1]}</g></g><g transform="translate(41 9) scale(.88)"><g class="bob">${PEOPLE[t][2]}</g></g><g transform="translate(0 4)"><g class="bob">${PEOPLE[t][t ? 3 : 0]}</g></g></svg>`;
+// Doodle: a pencil with a face (its tip is at 0 0), and small pictures it can draw. d = the lines, in order, on a 100 by 100 sheet. c = its color in doodle-rules.js.
+export const PENCIL_MAN = '<path d="M-15-96V-32L0 0L15-32V-96Z" fill="#FFC52E"/><path d="M5-96V-32L0 0L15-32V-96Z" fill="#EDA412"/><path d="M-15-32Q-10-37-5-32T5-32T15-32L0 0Z" fill="#FFE7C2"/><path d="M-5.200-11L0 0L5.200-11Q0-14-5.200-11Z" fill="#2B2030"/><path d="M-15-104H15V-94H-15Z" fill="#D9DEE8"/><path d="M-15-100.500H15M-15-97.500H15" stroke="#A9B1C2" stroke-width="1.200"/><path d="M-15-104V-112Q-15-121 0-121T15-112V-104Z" fill="#FF8FB4"/><g fill="#fff"><circle cx="-6" cy="-72" r="7"/><circle cx="7" cy="-72" r="7"/></g><g fill="#1D1D1F"><circle cx="-5" cy="-70" r="3.400"/><circle cx="6" cy="-70" r="3.400"/></g><path d="M-5-57Q.5-50 6-57" fill="none" stroke="#1D1D1F" stroke-width="2.600" stroke-linecap="round"/>';
+export const PENCIL = `<svg class="pencil" viewBox="-62 -124 124 128" aria-hidden="true"><path d="M-46-1Q-34-13-24-2T-4-2" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><g transform="rotate(20)">${PENCIL_MAN}</g></svg>`;
+export const DOODLES = [
+  { n: 'CAT', c: 2, d: ['M21 46L18 15L38 27Q50 23 62 27L82 15L79 46Q86 82 50 85Q14 82 21 46', 'M38 46V52', 'M62 46V52', 'M46 60H54L50 65Z', 'M50 65Q49 73 41 71', 'M50 65Q51 73 59 71', 'M30 62L6 57', 'M30 68L8 73', 'M70 62L94 57', 'M70 68L92 73'] },
+  { n: 'HOUSE', c: 1, d: ['M20 47V88H80V47', 'M8 54L50 14L92 54', 'M42 88V64H58V88', 'M64 54H73V63H64Z', 'M70 32V16H79V41'] },
+  { n: 'FISH', c: 5, d: ['M70 50Q42 14 10 50Q42 86 70 50L92 30Q86 50 92 70L70 50', 'M27 44V47', 'M42 36Q51 50 42 64', 'M52 46Q55 50 52 54', 'M12 22Q16 16 20 22T28 22'] },
+  { n: 'BALLOON', c: 6, d: ['M50 64Q22 46 26 28Q31 8 50 8Q69 8 74 28Q78 46 50 64', 'M45 71L50 64L55 71Z', 'M50 71Q41 79 50 86Q57 92 50 98', 'M60 18Q66 22 66 30'] },
+  { n: 'SUN', c: 3, d: ['M50 31A19 19 0 1 1 49.900 31', 'M50 20V7', 'M71 29L81 19', 'M80 50H93', 'M71 71L81 81', 'M50 80V93', 'M29 71L19 81', 'M20 50H7', 'M29 29L19 19', 'M44 47V49', 'M56 47V49', 'M43 56Q50 63 57 56'] },
+  { n: 'ICE CREAM', c: 8, d: ['M30 48L50 95L70 48', 'M26 48Q18 48 22 40Q22 10 50 10Q78 10 78 40Q82 48 74 48Q68 54 62 48Q56 54 50 48Q44 54 38 48Q32 54 26 48', 'M37 64L61 69', 'M42 77L65 59', 'M38 24L41 28', 'M56 20L60 23', 'M60 35L64 32'] }
+];

@@ -1,9 +1,9 @@
-// BIRDS (ten drawings) , GEMS (what sits on each wedge) and TEAMS (four faces each) are put in by the build.
+// BIRDS (ten drawings) , GEMS (what sits on each wedge), TEAMS (four faces each) and DOODLES (small pictures) are put in by the build.
 const $ = (s, el = document) => el.querySelector(s), all = (s, el = document) => [...el.querySelectorAll(s)];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const SPRING = 'cubic-bezier(.3,1.5,.5,1)', OUT = 'cubic-bezier(.22,1,.36,1)';
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const cards = all('.card'), [trail, carat, chorus] = cards;
+const cards = all('.card'), [trail, carat, chorus, easel] = cards;
 
 // A rehearsal stays a rehearsal.
 if (new URLSearchParams(location.search).has('demo')) document.querySelectorAll('a[href*="game="]').forEach(c => { c.href += '&demo'; });
@@ -60,6 +60,11 @@ async function answer() {
   await wait(620); teams[t].classList.remove('say'); await wait(220); talking = false;
 }
 
+/* ---------- The sheet of paper: a pencil draws one small picture after another ---------- */
+const INKS = ['#1D1D1F', '#E5342B', '#F58A1F', '#F7C61E', '#2FA84F', '#2478D8', '#8A3FC7', '#F27BB0', '#8B5A33'], sheet = $('.page svg');
+let pic = Math.floor(Math.random() * DOODLES.length), drawing = false;
+function doodle() { if (drawing) return; drawing = true; const d = DOODLES[pic++ % DOODLES.length]; sketch(sheet, d.d, INKS[d.c], calm ? 1 : 2600, () => { drawing = false; }); }
+
 /* ---------- The hidden clock: it runs, goes blank, and now and then somebody stops it dead on ---------- */
 const watch = $('.watch'), hand = $('.hand'), digits = $('b', watch);
 let clock = 0, held = 0, shown = '';
@@ -106,7 +111,7 @@ function lookAt() {
 }
 
 /* ---------- which card has the room's attention ---------- */
-const TRICK = [startle, flick, answer, stopClock, find], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#E4F5EE', '#E9EDF1'];
+const TRICK = [startle, flick, answer, doodle, stopClock, find], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#FCE8F0', '#E4F5EE', '#E9EDF1'];
 let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0);
 function focus(i) {
   if (i === active) return; active = i;
@@ -134,12 +139,13 @@ if (mouse) {
 }
 cards.forEach((c, i) => { c.addEventListener('focus', () => { if (c.matches(':focus-visible')) focus(i); }); c.addEventListener('blur', () => focus(-1)); });
 
+doodle();
 if (calm) { [0, 1, 3].forEach(i => board.children[i].classList.add('up')); wheel.style.transform = 'rotate(8deg)'; }
 else {
   requestAnimationFrame(frame);
   // Nobody touching anything? The cards take turns showing off.
   let n = 0; setTimeout(flick, 900);
-  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
+  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
 }
 
 /* ---------- picking one ---------- */

@@ -1,6 +1,9 @@
 // What stands behind "How do you want to play?". Each game shows what it is, small and moving, the way Passage does with its globe:
 // Carat has the wheel with loose gems riding on it, and spells a gem. Chorus has everybody singing out answers to a question.
-import { NAMES, WEDGES, PEOPLE, wheelSVG, esc } from './common.js';
+// Easel draws one small picture after another, and the word fills in as you'd guess it.
+import { NAMES, WEDGES, PEOPLE, wheelSVG, esc, DOODLES, PENCIL_MAN } from './common.js';
+import { COLORS } from './doodle-rules.js';
+import { sketch } from './sketch.js';
 
 const GEMS = ['RUBY', 'OPAL', 'TOPAZ', 'PEARL', 'EMERALD', 'DIAMOND'];
 // None of these are in the question bank, so nothing is given away.
@@ -9,7 +12,8 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const art = {
   wheel: () => `<div class="moon"><div class="round"><div class="wheel">${wheelSVG()}</div>${[[0, 12], [5, 9], [1, 10], [7, 13], [9, 9], [3, 11], [4, 10], [10, 12], [11, 14]].map(([n, s], i) => `<i style="--a:${i * 40 + 14}deg;--z:${s}">${WEDGES[n].f}</i>`).join('')}</div></div>${[[12, 30], [84, 16], [70, 44], [30, 58], [93, 62]].map(([x, y], i) => `<i class="star" style="--x:${x}%;--y:${y}%;--t:${4 + i % 3}s;--d:${-i * 1.4}s"></i>`).join('')}`,
-  feud: () => { const who = [[0, 1], [1, 0], [0, 3], [1, 2], [0, 2], [1, 3], [0, 0], [1, 1]]; return `<div class="choir">${who.map(([t, n], i) => `<div class="${i < 4 ? 'rear' : 'front'}" style="--i:${i % 4}"><svg viewBox="-42 -46 84 98" aria-hidden="true"><g class="bob" style="animation-delay:${-i * .37}s;animation-duration:${1.3 + i % 3 * .25}s">${PEOPLE[t][n]}</g></svg></div>`).join('')}<b class="call c0"></b><b class="call c1"></b><b class="call c2"></b></div>`; }
+  feud: () => { const who = [[0, 1], [1, 0], [0, 3], [1, 2], [0, 2], [1, 3], [0, 0], [1, 1]]; return `<div class="choir">${who.map(([t, n], i) => `<div class="${i < 4 ? 'rear' : 'front'}" style="--i:${i % 4}"><svg viewBox="-42 -46 84 98" aria-hidden="true"><g class="bob" style="animation-delay:${-i * .37}s;animation-duration:${1.3 + i % 3 * .25}s">${PEOPLE[t][n]}</g></svg></div>`).join('')}<b class="call c0"></b><b class="call c1"></b><b class="call c2"></b></div>`; },
+  doodle: () => `<div class="sheet"><svg viewBox="0 0 100 100"><g class="ink"></g><g class="pen"><g transform="scale(.42)">${PENCIL_MAN}</g></g></svg></div>`
 };
 export const opening = (game) => `<div class="view" aria-hidden="true">${art[game]()}</div><section class="hello"><h1>${esc(NAMES[game])}</h1><p class="play" aria-hidden="true"></p><p class="lede">${esc(SHOW[game].line)}</p></section>`;
 
@@ -28,5 +32,11 @@ export function play(box, game) {
     calls.forEach((e, i) => { e.classList.remove('on'); later(calm ? 0 : 1100 + i * 750, () => { e.textContent = L[i]; e.classList.add('on'); }); });
     if (!calm) { later(6000, () => calls.forEach((e) => e.classList.remove('on'))); later(6500, ask); }
   };
-  (game === 'wheel' ? spell : ask)();
+  const draw = () => {
+    const D = DOODLES[n++ % DOODLES.length], svg = box.querySelector('.sheet svg'), ink = svg.querySelector('.ink'), ms = calm ? 1 : 3600; ink.style.opacity = '';
+    line.innerHTML = [...D.n].map((c) => (c === ' ' ? '<s></s>' : `<i><b>${c}</b></i>`)).join(''); const L = [...line.querySelectorAll('i')].map((e) => [Math.random(), e]).sort((a, b) => a[0] - b[0]);
+    L.forEach(([, e], i) => later(calm ? 0 : ms * (.4 + .6 * (i + 1) / L.length), () => e.classList.add('on')));
+    sketch(svg, D.d, COLORS[D.c], ms, () => { if (!calm) { later(2000, () => { ink.style.opacity = 0; }); later(2500, draw); } });
+  };
+  ({ wheel: spell, feud: ask, doodle: draw })[game]();
 }
