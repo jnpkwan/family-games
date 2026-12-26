@@ -6,7 +6,7 @@
 /* Room to spread out: the teams stand clear of their board, and what they say is written out. */
 .team.t0{margin-left:calc(var(--k)*-62)}.team.t1{margin-left:calc(var(--k)*62)}.slot span{justify-content:center;font-weight:700;letter-spacing:-.03em;color:#1D1D1F;font-size:calc(var(--k)*30)}
 .w-feud .says,.w-ruse .says{width:auto;height:auto;padding:.36em .7em;border-radius:1.1em 1.1em 1.1em .25em;font-size:max(15px,calc(var(--k)*30));letter-spacing:-.025em;line-height:1.2;white-space:nowrap;color:#1D1D1F}
-.w-feud .says.s0{left:auto;right:calc(50cqw + var(--k)*162);bottom:calc(var(--k)*282);border-radius:1.1em 1.1em .25em 1.1em}.w-feud .says.s1{left:calc(50cqw + var(--k)*112);bottom:calc(var(--k)*282)}
-.w-ruse .says.s0{left:calc(50cqw - var(--k)*150);bottom:calc(var(--k)*166)}.w-ruse .says.s1{left:auto;right:calc(50cqw - var(--k)*150);bottom:calc(var(--k)*166);border-radius:1.1em 1.1em .25em 1.1em;transform-origin:100% 100%}
+.w-feud .says.s0{left:auto;right:calc(50cqw + var(--k)*162);bottom:calc(var(--k)*282);border-radius:1.1em 1.1em .25em 1.1em}.w-feud .says.s1{left:calc(50cqw + var(--k)*134);bottom:calc(var(--k)*282)}
+.w-ruse .says.s0{left:calc(50cqw - var(--k)*196);bottom:calc(var(--k)*166)}.w-ruse .says.s1{left:auto;right:calc(50cqw - var(--k)*196);bottom:calc(var(--k)*166);border-radius:1.1em 1.1em .25em 1.1em;transform-origin:100% 100%}
 @media (max-aspect-ratio:1/1){.earth{display:block}.sky.m{display:none}.sky{width:100%}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
