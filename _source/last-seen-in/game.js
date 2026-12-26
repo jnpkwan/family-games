@@ -10,6 +10,7 @@ import { EVENTS, makeEvent, rehome, playEvent, pieceOf, eventCard, fuse, burn } 
 import { GATE, HOLD, seatThem, shareOut, lendEyes, reseat, viewOf, loungeCard, dress, peeks } from './lounge.js';
 import { look, pattern } from './worlds.js';
 import { canPair, newCode, put, del, wipe, sweep, listen, stayAwake, MOST } from './net.js';
+import { VERSION, pinned, keepFresh } from './fresh.js';
 import { MYSELF, mySelfie, playerIn, pal, crew, wall, teamList, gallery, bring, takeSelfie } from './faces.js';
 import { gadgetCards, rolePicker } from './gadgets.js';
 import { qrcode } from './qr.js';
@@ -562,7 +563,7 @@ async function yieldTo(now) {
   const id = 'p' + Array.from({ length: 10 }, () => Math.floor(Math.random() * 36).toString(36)).join(''), n = Date.now();
   try { localStorage.setItem('last-seen-in-phone', JSON.stringify({ id, name, code: room, in: true, n })); } catch { /* private window: they can join again by hand */ }
   await put(room, id, { name, n }).catch(() => {});
-  const u = new URL('phone.html', location.href); u.search = location.search; u.searchParams.set('r', room); location.href = u.href;
+  const u = new URL('phone.html', location.href); u.search = location.search; u.searchParams.set('r', room); location.href = pinned(u.href);
 }
 /** On our own phones, whoever opens the game leads, and plays along. Carat and Chorus know them by the same name. */
 function leadAs(name) { G.me = G.myName = name; G.lead = 'me'; G.room ||= newCode(); try { localStorage.setItem('gameshow-name', name); sessionStorage.setItem('party-back', name); } catch { /* they type it again */ } save(); openRoom(); }
@@ -708,7 +709,7 @@ function holding(id) {
 /** What the phones need to draw themselves, sent whenever it changes. */
 function snapshot() {
   const s = forPhones();
-  Object.assign(s, { ep: G.ep, hid: G.hid, party: called });      // whoever runs the case also says which shared code to follow, so a hand-over takes the phones along
+  Object.assign(s, { v: VERSION, ep: G.ep, hid: G.hid, party: called });      // whoever runs the case also says which shared code to follow, so a hand-over takes the phones along
   if (G.me) { Object.assign(s, { beat: Math.floor(Date.now() / 15000), move: moving, keep: keepsake() }); if (JSON.stringify(JSON.stringify(s)).length > 29000) delete s.keep; }
   return s;
 }
@@ -871,6 +872,8 @@ setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $
 document.addEventListener('soundstate', () => { const b = $('.bar [data-act=sound]'); if (b) b.textContent = soundLabel(); });
 goOutside();
 sweep();
+// Between cases only: a case that is under way finishes on the page it started on.
+keepFresh(() => view === 'title' && !modal && !busy && !partyWait && !moving && !$('.outside') && !$('#camera') && !$('#myname')?.value, () => note('This page is out of date. Close it and open the game again.'));
 if (G.back) {       // carrying on for somebody who left
   const v = G.back; G.back = ''; save(); carried('own');
   try { sessionStorage.setItem('party-back', G.me); } catch { /* they type it again in the next game */ }

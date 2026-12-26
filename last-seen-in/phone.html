@@ -1888,6 +1888,40 @@ function stayAwake() {
 }
 
 return {canPair,cleanCode,newCode,put,del,wipe,sweep,listen,followParty,shared,MOST,stream,stayAwake}})();
+const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
+// version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
+const VERSION = 'cd76a0348e';
+const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
+if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
+/** The same page of the same release, whatever this browser has kept. */
+const pinned = url => { const u = new URL(url); u.searchParams.set('v', VERSION); return u.href; };
+let newest = VERSION, going = false, told = false, look = () => {};
+/** Someone else in the game runs another version. Then it is worth asking right away. */
+const heardVersion = v => { if (v && v !== VERSION && v !== heardVersion.v) { heardVersion.v = v; look(); } };
+/** Is there a newer page than this one? */
+const isOld = () => newest !== VERSION;
+function keepFresh(ready, stuck) {
+  const tries = n => { try { if (n) sessionStorage.setItem(KEY, JSON.stringify([newest, n])); const [v, had] = JSON.parse(sessionStorage.getItem(KEY) || '[]'); return v === newest ? had : 0; } catch { return 9; } };
+  const act = async () => {
+    if (!isOld() || going || !ready()) return;
+    const n = tries();
+    if (n > 2) { if (!told) { told = true; stuck(); } return; }
+    going = true; tries(n + 1);
+    // Replace the kept copy as well, so the plain address opens the new page next time.
+    await Promise.race([fetch(here().href, { cache: 'reload' }).then(r => r.text()).catch(() => {}), new Promise(yes => { setTimeout(yes, 4000); })]);
+    if (!ready()) { going = false; return; }
+    const u = here(); u.searchParams.set('v', `${newest}-${Date.now().toString(36)}`); location.replace(u.href);
+  };
+  look = async () => {
+    try { const r = await fetch(new URL(`version.json?x=${Date.now()}`, location.href).href, { cache: 'no-store' }); if (r.ok) newest = (await r.json()).v || newest; } catch { /* no connection, or a saved file: ask again later */ }
+    act();
+  };
+  look(); setInterval(() => { if (!document.hidden) look(); }, 60e3); setInterval(act, 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+  addEventListener('pageshow', e => { if (e.persisted) look(); });
+}
+
+return {VERSION,pinned,heardVersion,isOld,keepFresh}})();
 const {MYSELF,mySelfie,playerIn,pal,crew,wall,teamList,gallery,bring,takeSelfie}=(()=>{// Everybody's selfie, next to their name. They live in the room that Flight shares with Carat and Chorus (g/rooms/CODE/pics/PLAYER, see
 // gameshow/faces.js), so nobody takes a second one. Each phone tells the game which player it is over there. No photo, or no shared room: the first letter of the name.
 
@@ -2008,6 +2042,7 @@ return {rolePicker,gadgetCards,suspectCard}})();
 
 
 
+
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const LEVELS = { easy: ['Window seat', 'Famous places, plain clues'], medium: ['Middle seat', 'More of the world'], hard: ['Baggage hold', 'Every country, no time to waste'] };
@@ -2034,7 +2069,7 @@ function connect() {
     const now = next?.show, moment = now && now.n !== (s ? s.show?.n : now.n) && Date.now() - joinedAt > 1500 ? now : null, slipped = !!next?.ev && next.ev.n === s?.ev?.n && next.clock?.cut > s.clock?.cut;
     if (next?.alert && next.alert.n !== heard) { if (now) navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); else if (heard != null || Date.now() - joinedAt > 3000) { note(`${next.alert.title}. ${next.alert.text}`, next.alert.level); navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); } heard = next.alert.n; }
     if (s?.ev && !next?.ev) calmUntil = Date.now() + 700;      // stray taps from the hammering
-    s = next; heardAt = Date.now(); quiet = false;
+    s = next; heardVersion(s?.v); heardAt = Date.now(); quiet = false;
     if (s?.party && cleanCode(s.party) === s.party && s.party !== party && me.in) { const u = new URL(location.href); u.searchParams.set('r', me.code); u.searchParams.set('c', s.party); history.replaceState(null, '', u); followCode(s.party); }
     if (party && s?.party === party) runner = s.hid;
     if (s?.move === me.id) return take();
@@ -2110,7 +2145,7 @@ function take() {
     roles: Object.fromEntries(Object.entries(roles || {}).map(([g, id]) => [g, mine(id)])), ep: (s.ep || 0) + 1, hid: Math.random().toString(36).slice(2, 10), was: me.id };
   try { localStorage.setItem('last-seen-in-v1', JSON.stringify(next)); } catch { taking = false; return note('This phone cannot take over in a private window.'); }
   stop?.(); me.in = false; save();
-  const u = new URL('index.html', location.href); u.search = location.search; u.searchParams.delete('r'); u.searchParams.delete('c'); location.replace(u.href);
+  const u = new URL('index.html', location.href); u.search = location.search; u.searchParams.delete('r'); u.searchParams.delete('c'); location.replace(pinned(u.href));
 }
 setInterval(() => {
   const q = !!(me.in && ok && s?.own && s.keep && !document.hidden && Date.now() - heardAt > 45000);
@@ -2345,6 +2380,13 @@ document.addEventListener('submit', async e => {
 });
 goOutside();
 sweep();
+// Quiet moments only: never with an emergency or Last call on, or while somebody types. In the middle of a case it waits, unless the game itself is on another version.
+const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)).id === me.id; } catch { return false; } };
+keepFresh(() => {
+  if (taking || document.querySelector('.outside') || (me.in ? !stored() || !s : $('#name')?.value && document.activeElement?.tagName === 'INPUT')) return false;
+  if (!me.in) return true;
+  return !s.ev && !s.lounge && s.view !== 'flight' && (['title', 'brief', 'end'].includes(s.view) || s.v !== VERSION);
+}, () => note('This page is out of date. Close it and scan the code again.'));
 if (linked && hopped) { me.name = hopped; me.in = true; tell('hello', {}, true); }
 if (me.in) { connect(); stayAwake(); }
 /* The shared code says where everybody goes next. A phone that joined with Flight's own code, or whose case was handed over, learns the code from the game itself. */

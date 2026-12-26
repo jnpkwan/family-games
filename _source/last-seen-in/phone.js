@@ -9,6 +9,7 @@ import { byId, plural } from './atlas.js';
 import { btn, RISK, cityView, briefView, flightView, endView, boardView, splash, fitIn, resetHours, countHours, animatePlane, twice } from './views.js';
 import { gadgetCards, rolePicker } from './gadgets.js';
 import { cleanCode, put, del, sweep, listen, followParty, stayAwake, MOST } from './net.js';
+import { VERSION, pinned, keepFresh, heardVersion } from './fresh.js';
 import { MYSELF, pal, crew, teamList, gallery, bring } from './faces.js';
 
 const $ = s => document.querySelector(s);
@@ -37,7 +38,7 @@ function connect() {
     const now = next?.show, moment = now && now.n !== (s ? s.show?.n : now.n) && Date.now() - joinedAt > 1500 ? now : null, slipped = !!next?.ev && next.ev.n === s?.ev?.n && next.clock?.cut > s.clock?.cut;
     if (next?.alert && next.alert.n !== heard) { if (now) navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); else if (heard != null || Date.now() - joinedAt > 3000) { note(`${next.alert.title}. ${next.alert.text}`, next.alert.level); navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); } heard = next.alert.n; }
     if (s?.ev && !next?.ev) calmUntil = Date.now() + 700;      // stray taps from the hammering
-    s = next; heardAt = Date.now(); quiet = false;
+    s = next; heardVersion(s?.v); heardAt = Date.now(); quiet = false;
     if (s?.party && cleanCode(s.party) === s.party && s.party !== party && me.in) { const u = new URL(location.href); u.searchParams.set('r', me.code); u.searchParams.set('c', s.party); history.replaceState(null, '', u); followCode(s.party); }
     if (party && s?.party === party) runner = s.hid;
     if (s?.move === me.id) return take();
@@ -113,7 +114,7 @@ function take() {
     roles: Object.fromEntries(Object.entries(roles || {}).map(([g, id]) => [g, mine(id)])), ep: (s.ep || 0) + 1, hid: Math.random().toString(36).slice(2, 10), was: me.id };
   try { localStorage.setItem('last-seen-in-v1', JSON.stringify(next)); } catch { taking = false; return note('This phone cannot take over in a private window.'); }
   stop?.(); me.in = false; save();
-  const u = new URL('index.html', location.href); u.search = location.search; u.searchParams.delete('r'); u.searchParams.delete('c'); location.replace(u.href);
+  const u = new URL('index.html', location.href); u.search = location.search; u.searchParams.delete('r'); u.searchParams.delete('c'); location.replace(pinned(u.href));
 }
 setInterval(() => {
   const q = !!(me.in && ok && s?.own && s.keep && !document.hidden && Date.now() - heardAt > 45000);
@@ -348,6 +349,13 @@ document.addEventListener('submit', async e => {
 });
 goOutside();
 sweep();
+// Quiet moments only: never with an emergency or Last call on, or while somebody types. In the middle of a case it waits, unless the game itself is on another version.
+const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)).id === me.id; } catch { return false; } };
+keepFresh(() => {
+  if (taking || document.querySelector('.outside') || (me.in ? !stored() || !s : $('#name')?.value && document.activeElement?.tagName === 'INPUT')) return false;
+  if (!me.in) return true;
+  return !s.ev && !s.lounge && s.view !== 'flight' && (['title', 'brief', 'end'].includes(s.view) || s.v !== VERSION);
+}, () => note('This page is out of date. Close it and scan the code again.'));
 if (linked && hopped) { me.name = hopped; me.in = true; tell('hello', {}, true); }
 if (me.in) { connect(); stayAwake(); }
 /* The shared code says where everybody goes next. A phone that joined with Flight's own code, or whose case was handed over, learns the code from the game itself. */

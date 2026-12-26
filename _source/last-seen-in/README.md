@@ -17,6 +17,7 @@ Optional. **Each on our own phone**: the device you start on is the lead detecti
 - On a big screen the code people scan is the one shared with Carat and Chorus (`_source/gameshow/party.js`, and "One code for every game" in `game.js`). Add `?db=` to test without it.
 - `phone.js`, `phone.css`: the phone. The phone half of the rules is under "phones" in `game.js`.
 - With no big screen, every phone shows what the lead's shows: streets, flights, big moments and the ending. `views.js` draws those screens for both pages, and `atlas.js` holds the places, distances and routes. Beside a big screen the phones stay simple. Only the lead's phone plays sound.
+- `fresh.js`: a browser can keep an old copy of a page after a release. Each page knows its version, asks `last-seen-in/version.json` (written by the build) which one is current, and swaps itself at a quiet moment. A case under way is not interrupted, and a phone only swaps in the middle of one when the game itself runs another version.
 - `faces.js`: the selfies. They come from the room shared with Carat and Chorus, so nobody takes a second one. Without a photo it is the first letter of the name.
 - The team card is `teamList` in `faces.js`: the lead up front, then everybody else with their gadget. The sound button sits at the top of the lead's phone, because it turns the big screen's sound on and off.
 - At most 20 people in one game, the lead included (`MOST` in `net.js`). The next one waits, and goes in when somebody leaves.

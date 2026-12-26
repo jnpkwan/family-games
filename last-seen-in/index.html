@@ -1795,6 +1795,40 @@ function stayAwake() {
 }
 
 return {canPair,cleanCode,newCode,put,del,wipe,sweep,listen,followParty,shared,MOST,stream,stayAwake}})();
+const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
+// version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
+const VERSION = 'cd76a0348e';
+const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
+if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
+/** The same page of the same release, whatever this browser has kept. */
+const pinned = url => { const u = new URL(url); u.searchParams.set('v', VERSION); return u.href; };
+let newest = VERSION, going = false, told = false, look = () => {};
+/** Someone else in the game runs another version. Then it is worth asking right away. */
+const heardVersion = v => { if (v && v !== VERSION && v !== heardVersion.v) { heardVersion.v = v; look(); } };
+/** Is there a newer page than this one? */
+const isOld = () => newest !== VERSION;
+function keepFresh(ready, stuck) {
+  const tries = n => { try { if (n) sessionStorage.setItem(KEY, JSON.stringify([newest, n])); const [v, had] = JSON.parse(sessionStorage.getItem(KEY) || '[]'); return v === newest ? had : 0; } catch { return 9; } };
+  const act = async () => {
+    if (!isOld() || going || !ready()) return;
+    const n = tries();
+    if (n > 2) { if (!told) { told = true; stuck(); } return; }
+    going = true; tries(n + 1);
+    // Replace the kept copy as well, so the plain address opens the new page next time.
+    await Promise.race([fetch(here().href, { cache: 'reload' }).then(r => r.text()).catch(() => {}), new Promise(yes => { setTimeout(yes, 4000); })]);
+    if (!ready()) { going = false; return; }
+    const u = here(); u.searchParams.set('v', `${newest}-${Date.now().toString(36)}`); location.replace(u.href);
+  };
+  look = async () => {
+    try { const r = await fetch(new URL(`version.json?x=${Date.now()}`, location.href).href, { cache: 'no-store' }); if (r.ok) newest = (await r.json()).v || newest; } catch { /* no connection, or a saved file: ask again later */ }
+    act();
+  };
+  look(); setInterval(() => { if (!document.hidden) look(); }, 60e3); setInterval(act, 1500);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) look(); });
+  addEventListener('pageshow', e => { if (e.persisted) look(); });
+}
+
+return {VERSION,pinned,heardVersion,isOld,keepFresh}})();
 const {MYSELF,mySelfie,playerIn,pal,crew,wall,teamList,gallery,bring,takeSelfie}=(()=>{// Everybody's selfie, next to their name. They live in the room that Flight shares with Carat and Chorus (g/rooms/CODE/pics/PLAYER, see
 // gameshow/faces.js), so nobody takes a second one. Each phone tells the game which player it is over there. No photo, or no shared room: the first letter of the name.
 
@@ -4240,6 +4274,7 @@ return {setMood,sfx,music,isMuted,setMuted}})();
 
 
 
+
 /* ---------- settings ---------- */
 const STOPS = 5;           // cities in a chase, the first one included
 const ASK = 2;             // hours to question one witness
@@ -4787,7 +4822,7 @@ async function yieldTo(now) {
   const id = 'p' + Array.from({ length: 10 }, () => Math.floor(Math.random() * 36).toString(36)).join(''), n = Date.now();
   try { localStorage.setItem('last-seen-in-phone', JSON.stringify({ id, name, code: room, in: true, n })); } catch { /* private window: they can join again by hand */ }
   await put(room, id, { name, n }).catch(() => {});
-  const u = new URL('phone.html', location.href); u.search = location.search; u.searchParams.set('r', room); location.href = u.href;
+  const u = new URL('phone.html', location.href); u.search = location.search; u.searchParams.set('r', room); location.href = pinned(u.href);
 }
 /** On our own phones, whoever opens the game leads, and plays along. Carat and Chorus know them by the same name. */
 function leadAs(name) { G.me = G.myName = name; G.lead = 'me'; G.room ||= newCode(); try { localStorage.setItem('gameshow-name', name); sessionStorage.setItem('party-back', name); } catch { /* they type it again */ } save(); openRoom(); }
@@ -4933,7 +4968,7 @@ function holding(id) {
 /** What the phones need to draw themselves, sent whenever it changes. */
 function snapshot() {
   const s = forPhones();
-  Object.assign(s, { ep: G.ep, hid: G.hid, party: called });      // whoever runs the case also says which shared code to follow, so a hand-over takes the phones along
+  Object.assign(s, { v: VERSION, ep: G.ep, hid: G.hid, party: called });      // whoever runs the case also says which shared code to follow, so a hand-over takes the phones along
   if (G.me) { Object.assign(s, { beat: Math.floor(Date.now() / 15000), move: moving, keep: keepsake() }); if (JSON.stringify(JSON.stringify(s)).length > 29000) delete s.keep; }
   return s;
 }
@@ -5096,6 +5131,8 @@ setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $
 document.addEventListener('soundstate', () => { const b = $('.bar [data-act=sound]'); if (b) b.textContent = soundLabel(); });
 goOutside();
 sweep();
+// Between cases only: a case that is under way finishes on the page it started on.
+keepFresh(() => view === 'title' && !modal && !busy && !partyWait && !moving && !$('.outside') && !$('#camera') && !$('#myname')?.value, () => note('This page is out of date. Close it and open the game again.'));
 if (G.back) {       // carrying on for somebody who left
   const v = G.back; G.back = ''; save(); carried('own');
   try { sessionStorage.setItem('party-back', G.me); } catch { /* they type it again in the next game */ }
