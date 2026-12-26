@@ -1,0 +1,75 @@
+// Seek on the big screen: the scene, the clue, who has found it, and the referee. The hunting happens on the phones (seek-phone.js).
+// host.js owns the room and the run of show. It passes in what this needs as H, the same way as for Tempo and Shade.
+import { QUICK, isQuick } from './quick-rules.js';
+import { makeRows } from './quick.js';
+import { PLACES, cluesFor, clueText, pictureOf, hintFor, foundIn, seekPoints } from './seek-rules.js';
+import { makeView } from './seek-view.js';
+
+export function makeSeek(H) {
+  const rows = makeRows(H), { G, fmt } = H, T = G.seek, $ = (id) => document.getElementById(id);
+  const list = (pid) => { const v = (H.ans()[H.st().key] || {})[pid]; return v && v.tk === H.st().tk ? foundIn(v.text) : []; };
+  const got = (pid, n) => { const s = list(pid)[n]; return typeof s === 'number' ? s : null; }, clues = (st) => cluesFor(st.r.w, st.r.seed, T.clues);
+  // The first clue of a round waits a little longer, so everybody can take in the scene.
+  const lead = (st) => (st.n ? T.leadSeconds : T.firstSeconds) * 1000;
+
+  /* ---------- the referee ---------- */
+  function start(s, base) { if (s.r.tw) base.tw = s.r.tw; H.put(H.announce(Object.assign(base, { phase: 'look', r: s.r, n: 0, tk: H.tk(), limit: (T.firstSeconds + T.seconds) * 1000 })), true); }
+  const show = () => H.put({ phase: 'show', t0: H.now(), limit: T.showSeconds * 1000 });
+  function onward() { const st = H.st(); if (st.n + 1 >= clues(st).length) finish(); else H.put({ phase: 'look', n: st.n + 1, t0: H.now(), limit: (T.leadSeconds + T.seconds) * 1000 }); }
+  function finish() {
+    const st = H.st(), L = H.joined().map((pid) => { const F = list(pid).slice(0, T.clues).filter((s) => s !== null); return { pid, n: F.length, s: Math.round(F.reduce((a, b) => a + b, 0) * 10) / 10, p: F.reduce((a, s) => a + seekPoints(s, T), 0), none: !((H.ans()[st.key] || {})[pid] || {}).text }; });
+    const good = L.filter((r) => r.n), top = Math.max(0, ...good.map((r) => r.p)), pts = {}, best = L.length > 1 ? good.filter((r) => r.p === top) : [];
+    best.forEach((r) => { r.p += T.first; r.top = 1; }); good.forEach((r) => { pts[r.pid] = r.p; });
+    good.sort((a, b) => b.p - a.p); good.forEach((r, i) => { r.place = i && good[i - 1].p === r.p ? good[i - 1].place : i + 1; });
+    H.setPts(st.key, pts); H.finished(st.key, Object.assign({ t: PLACES[st.r.w].name }, best.length ? { b: T.first, to: best.map((r) => r.pid) } : {})); H.put({ phase: 'done', res: good.concat(L.filter((r) => !r.n)), limit: 0, t0: H.now() });
+  }
+  let allIn = '', since = 0;
+  function ref(now) {
+    const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; }
+    if (st.phase === 'show') { if (over) onward(); return; } if (st.phase !== 'look') return;
+    const L = H.around(), F = H.joined().map((p) => got(p, st.n)).filter((s) => s !== null), id = `${st.at}|${st.n}`;
+    if (now > st.t0 + st.limit + 900) return show(); // the last finds need a moment to arrive
+    if (L.length && L.every((p) => got(p, st.n) !== null)) { if (allIn !== id) { allIn = id; since = now; } if (now > since + 700) show(); return; } allIn = '';
+    // Once somebody has it, the others have a little longer.
+    if (F.length && !st.hurry) { const to = lead(st) + (Math.min(...F) + T.moreSeconds) * 1000; if (to < st.limit) return void H.put({ hurry: st.n + 1, limit: Math.max(to, now - st.t0 + 3000) }); }
+    else if (st.hurry && st.hurry !== st.n + 1) H.put({ hurry: undefined });
+  }
+
+  /* ---------- the screen ---------- */
+  let view = null, was = {};
+  function build(el, s) {
+    if (view) view.stop(); view = null; was = {};
+    el.innerHTML = `<div class="sk"><canvas id="skv" aria-hidden="true"></canvas><div class="skc"><p class="eyebrow"><b>${H.NAMES.seek}</b> Round ${s.n} of ${s.of}${H.badge()}</p><h1 id="skq"></h1><p class="skd" id="skd"></p></div><div class="skw" id="skw"></div></div>`;
+    view = makeView($('skv'), { now: H.now, calm: H.calm, wide: true, seen: H.seen, lid: () => { const c = document.querySelector('.skc'); return c ? c.offsetTop + c.offsetHeight + 12 : 0; } });
+  }
+  const names = (L) => (L.length > 3 ? `${L.length} people` : L.map((p) => H.nameOf(p)).join(' & '));
+  function live(s) {
+    const st = H.st(), box = $('skq'); if (st.phase === 'done') { if (was.phase !== 'done') { was.phase = 'done'; results(s); } return; } if (!box || !view || !st.r) return;
+    if (!was.up) { was.up = 1; view.show(st.r.w, st.r.seed, st.tw === 'flip' ? 'flip' : ''); }
+    const C = clues(st), q = C[st.n], F = H.joined().map((pid) => ({ pid, s: got(pid, st.n) })).filter((x) => x.s !== null).sort((a, b) => a.s - b.s), t = H.now() - st.t0 - lead(st), glance = st.tw === 'peek' && st.phase === 'look' ? (t < T.peekSeconds * 1000 ? 2 : 1) : 0, sig = `${st.n}|${st.phase}|${glance}`;
+    if (was.sig !== sig) {
+      was.sig = sig; const text = clueText(q.c), out = st.phase === 'show'; box.innerHTML = glance ? (glance === 2 ? pictureOf(q.c) : 'I spy <b>what you just saw</b>') : `${out ? '' : 'I spy '}<b>${out ? text[0].toUpperCase() + text.slice(1) : text}</b>`;
+      if (out) { view.spot(q.at); H.sfx(F.length ? 'toot' : 'time'); } else if (glance !== 1) { view.spot(-1); H.sfx('ding'); H.say(glance ? 'Take a good look' : `I spy ${text}`); }
+      if (!H.calm) box.animate([{ transform: 'translateY(.4em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: H.SETTLE });
+    }
+    const d = C.map((_, i) => `<i class="${i < st.n ? 'was' : i === st.n ? 'on' : ''}"></i>`).join('') + (st.phase === 'show' ? `<span>${F.length ? `${names(F.slice(0, 1).map((x) => x.pid))} found it first` : 'Nobody found it'}</span>` : F.length ? `<span>${names(F.slice(0, 1).map((x) => x.pid))} found it! Who’s next?</span>` : `<span>${t > T.hintSeconds * 1000 ? hintFor(st.r.w, st.r.seed, q.at, st.tw === 'flip') : PLACES[st.r.w].name}</span>`);
+    if ($('skd')._h !== d) { $('skd')._h = d; $('skd').innerHTML = d; }
+    const h = F.map((x) => `<span>${H.who(x.pid)}<b>${x.s.toFixed(1)}</b></span>`).join(''), e = $('skw'); if (e._h !== h) { if (F.length > (was.f || 0) && st.phase === 'look') H.sfx('pop'); e._h = h; e.innerHTML = h; e.classList.toggle('many', F.length > 8); } was.f = F.length;
+  }
+  function results(s) {
+    if (view) view.stop(); view = null; const st = H.st(), L = Object.values(st.res || {}), good = L.filter((r) => r.n), win = good.filter((r) => r.place === 1), all = T.clues;
+    const head = !good.length ? 'Nobody found a thing' : L.length === 1 ? (good[0].n === all ? 'You found them all!' : `${good[0].n} of ${all} found`) : `${names(win.map((r) => r.pid))} had the sharpest eyes`, root = document.querySelector('.sk'); if (!root) return;
+    root.className = 'qk seek'; root.innerHTML = `<p class="eyebrow">${H.eyebrow()}</p><div class="qmid"><h1 class="qh">${head}</h1><p class="qwas">${PLACES[st.r.w].name}</p><div class="qrows" id="qrows"></div></div>`;
+    const most = Math.max(1, ...good.map((r) => r.p)); rows($('qrows'), L.map((r) => ({ pid: r.pid, place: r.place || '', none: !r.n, top: r.place === 1, w: (r.p || 0) / most * 100, val: r.p ? `+${fmt(r.p)}` : '0', sub: r.none ? 'Didn’t find any' : `${r.n} of ${all}` })));
+    if (win.length && H.now() - st.t0 < 3000) { H.sfx('toot'); H.boom('.qrow.top', 90, 2); } else if (!win.length) H.sfx('time');
+  }
+
+  /* ---------- pretend players, for a rehearsal ---------- */
+  function bot(p, now, due) {
+    const st = H.st(); if (st.phase !== 'look' || got(p, st.n) !== null) return null; const s = (now - st.t0 - lead(st)) / 1000; if (!due(`${st.tk}${p}${st.n}`, lead(st) + 9000, lead(st) + (T.seconds - 12) * 1000)) return null;
+    const L = list(p).slice(0, st.n); while (L.length < st.n) L.push(null); return { tk: st.tk, t: now, text: L.concat(Math.max(.5, s)).map((x) => (x === null ? '-' : x.toFixed(1))).join(',') };
+  }
+  // Next goes to the next clue, and from the last one to the scores.
+  const nextIs = (st) => (st.phase === 'look' ? 'Show ›' : st.phase === 'show' ? 'Next ›' : ''), step = () => (H.st().phase === 'look' ? show() : onward());
+  return { is: isQuick, all: QUICK, start, finish, ref, build, live, bot, nextIs, step, racing: (st, now) => st.phase === 'look' && now >= st.t0 + lead(st) };
+}

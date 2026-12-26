@@ -140,5 +140,25 @@ window.SHOW = {
       rush: ['Quick look', 'Half the time. Go!'],
       double: ['Double points', 'Every difference is worth twice as much.']
     }
+  },
+  // Seek: everybody gets the same clue and the same crowded scene, and drags it around to find what's asked for.
+  seek: {
+    line: 'Everybody gets the same clue. Drag the picture around and be the first to find it.',
+    rounds: 3,          // three of the six worlds
+    clues: 5,           // things to find in a round
+    firstSeconds: 5, leadSeconds: 2.5, // to read the clue before the clock starts. The first one also shows the scene
+    seconds: 75,        // to find it
+    hintSeconds: 30,    // after this long, whoever is still looking hears where to look
+    peekSeconds: 2.5,   // how long you see it in the One look round
+    moreSeconds: 15,    // what the others still get once somebody has it
+    showSeconds: 5,     // how long the answer stays up
+    wrong: 1.5,         // seconds a wrong tap costs
+    best: 120, least: 40, // for a find: the faster, the more
+    first: 100,         // extra for the best of the round
+    twists: {
+      peek: ['One look', 'You see what to find, but only for a moment.'],
+      fog: ['Thick fog', 'You only see what’s in the middle of your screen.'],
+      flip: ['Upside down', 'The whole picture stands on its head.']
+    }
   }
 };

@@ -1,0 +1,48 @@
+// The rules of Seek: which scene, where things are hidden in it, what's asked for, and what a find is worth.
+// Every phone lays out the same scene from the same number, so nothing but that number goes over the network.
+import { PLACES } from './seek-scenes.js';
+import { rng } from './seek-kit.js';
+import { FINDS } from './seek-finds.js';
+import { SPOTS } from './seek-spots.js';
+export { PLACES };
+export const WORLDS6 = Object.keys(PLACES);
+const mixBy = (L, r) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- a scene, with everything hidden in it ---------- */
+// Which kinds of thing can go in which kind of hiding place.
+export const goesIn = (who, k) => (who === 'duck' ? k !== 'shelf' : k === 'water' ? false : ['teddy', 'gift', 'cake'].includes(who) ? true : k === 'shelf' ? false : ['folk', 'ghost', 'astro', 'clown'].includes(who) ? k === 'folk' || k === 'tree' : true);
+const kindOf = (put) => { const s = {}; put(s); return s.who; };
+// Scene number n of a place. spots = where each find goes, by hiding place. seek-tools/hide.html works those out once, because only a picture can tell how much of something shows.
+export function layout(w, n, spots = []) {
+  const P = PLACES[w], K = P.make(n), r = rng(n ^ 0x51ED), pool = mixBy(K.slots, r), used = new Set();
+  P.finds.forEach((id) => FINDS[id].like.forEach(([many, make]) => { for (let k = 0; k < many; k++) { const put = make(r), who = kindOf(put), s = pool.find((q) => !used.has(q) && !q.want && goesIn(who, q.slot.kind)); if (!s) continue; used.add(s); put(s); s.near = id; } }));
+  spots.forEach((at, i) => { if (at >= 0) { const s = K.slots[at], id = P.finds[i]; FINDS[id].put(s); s.find = id; } });
+  K.slots.forEach((s, i) => { s.no = i; }); K.L.sort((a, b) => a.z - b.z); K.L.forEach((it, i) => { it.i = i; }); return K;
+}
+const kept = new Map(), numberOf = (seed) => Math.floor(seed / 1000);
+export function sceneFor(w, seed) { const n = numberOf(seed), id = `${w}|${n}`; if (!kept.has(id)) { if (kept.size > 1) kept.clear(); const K = layout(w, n, SPOTS[w][n]); K.place = w; kept.set(id, K); } return kept.get(id); }
+
+/* ---------- what's asked for ---------- */
+export const fits = (it, c) => it.find === c, clueText = (c) => FINDS[c].say;
+// What it looks like, for the round where you get one look.
+export const pictureOf = (c) => { const s = {}; FINDS[c].put(s); return `<svg viewBox="${-s.w / 2} ${-s.h} ${s.w} ${s.h + s.d}" aria-hidden="true">${s.a}</svg>`; };
+// Five of the things hidden in this scene. Each one is a good way from the one before.
+export function cluesFor(w, seed, n = 5) {
+  const S = sceneFor(w, seed), r = rng(seed * 7 + 3), left = mixBy(S.L.filter((it) => it.find), r), out = []; let last = null;
+  while (out.length < n && left.length) { const far = left.findIndex((it) => !last || (it.x - last.x) ** 2 + (it.y - last.y) ** 2 > 640000), it = left.splice(far < 0 ? 0 : far, 1)[0]; out.push({ c: it.find, at: it.i }); last = it; } return out;
+}
+// Where to look, for when nobody has it: 'Try the maze, top left'.
+export function hintFor(w, seed, at, flip) { const it = sceneFor(w, seed).L[at], y = it.y < 900 ? 'top' : it.y < 1400 ? '' : 'bottom', x = it.x < 930 ? 'left' : it.x < 1870 ? 'middle' : 'right', where = !y && x === 'middle' ? 'right in the middle' : !y ? `on the ${x}` : `${y} ${x}`; return `Try ${it.slot.area}${flip ? '' : `, ${where}`}`; }
+
+/* ---------- the rounds and the points ---------- */
+const mix = (L) => mixBy(L, Math.random), SEEN = 'gameshow-seek-worlds', DONE = 'gameshow-seek-scenes', read = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
+// Three places a game. This screen remembers which ones it had, and starts with the ones it hasn't had for the longest.
+export function drawSeek(G) {
+  const old = read(SEEN).filter((w) => WORLDS6.includes(w)), L = mix(WORLDS6.filter((w) => !old.includes(w))).concat(old).slice(0, G.seek.rounds); write(SEEN, old.filter((w) => !L.includes(w)).concat(L)); let had = read(DONE);
+  const rounds = mix(L).map((w) => { const all = SPOTS[w].map((_, i) => i); let can = all.filter((i) => !had.includes(w + i)); if (!can.length) { can = all; had = had.filter((x) => !x.startsWith(w)); } const n = mix(can)[0]; had.push(w + n); return { w, seed: n * 1000 + Math.floor(Math.random() * 1000) }; }); write(DONE, had);
+  if (G.twists && rounds.length > 1) rounds[1 + Math.floor(Math.random() * (rounds.length - 1))].tw = mix(Object.keys(G.seek.twists))[0];
+  return { rounds };
+}
+// What a phone sent: the seconds each clue took, with - for one it didn't find. '3.4,-,7.1'
+export const foundIn = (text) => String(text || '').split(',').filter(Boolean).map((x) => { const s = parseFloat(x); return s >= 0 && s < 200 ? s : null; });
+export const seekPoints = (s, T) => (s === null || s === undefined ? 0 : Math.round((T.best - (T.best - T.least) * Math.min(1, Math.max(0, s - 3) / (T.seconds - 15))) / 5) * 5);

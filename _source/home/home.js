@@ -137,8 +137,17 @@ function slip() { windows.forEach(w => w.classList.toggle('dark', Math.random() 
 const things = all('.differ .ei'); let changed = -1, changing = false;
 async function change() { if (changing) return; changing = true; let i; do i = Math.floor(Math.random() * things.length); while (i === changed); changed = i; const e = things[i]; e.classList.add('on'); await wait(700); e.classList.add('got'); await wait(1500); e.classList.remove('got'); await wait(300); e.classList.remove('on'); changing = false; }
 
+/* ---------- The hill where everybody is: the glass goes and finds somebody else ---------- */
+const spyer = $('.spyer'), finds = all('.seek .find').filter(e => +e.dataset.x > 230); let spied = -1, spying = false;
+const lens = (e) => { const d = e.dataset; $('.under', spyer).innerHTML = `<g transform="translate(0 ${-124 + d.h * d.s / 2}) scale(${d.s})">${e.innerHTML}</g>`; }, over = (e) => { spyer.style.transform = `translate(calc(var(--k)*${e.dataset.x - 200}),calc(var(--k)*${e.dataset.y - 294}))`; };
+async function spy() {
+  if (spying) return; spying = true; spied = (spied + 1) % finds.length; const e = finds[spied]; spyer.classList.add('on-way'); over(e); await wait(1050);
+  lens(e); spyer.classList.remove('on-way'); await wait(200); e.classList.add('yes'); await wait(1500); e.classList.remove('yes'); spying = false;
+}
+over(finds[spied = 0]); lens(finds[0]);
+
 /* ---------- which card has the room's attention ---------- */
-const TRICK = [startle, flick, answer, doodle, pop, slip, stopClock, find, change], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#FCE8F0', '#E2F4F4', '#EFEAF6', '#E4F5EE', '#E9EDF1', '#FBF0DC'];
+const TRICK = [startle, flick, answer, doodle, pop, slip, stopClock, find, change, spy], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#FCE8F0', '#E2F4F4', '#EFEAF6', '#E4F5EE', '#E9EDF1', '#FBF0DC', '#EFF5DF'];
 let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0);
 function focus(i) {
   if (i === active) return; active = i;
@@ -174,7 +183,7 @@ else {
   requestAnimationFrame(frame);
   // Nobody touching anything? The cards take turns showing off.
   let n = 0; setTimeout(flick, 900);
-  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (n % 4 === 1) slip(); if (n % 4 === 3) change(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
+  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (n % 4 === 1) slip(); if (n % 4 === 3) change(); if (n % 3 === 0) spy(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
 }
 
 /* ---------- picking one ---------- */

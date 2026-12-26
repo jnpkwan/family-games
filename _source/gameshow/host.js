@@ -15,6 +15,7 @@ import { makeBingo } from './bingo.js';
 import { flower, drift, PETALS } from './quint-flowers.js';
 import { makeRuse } from './ruse.js';
 import { makeDiffer } from './differ.js';
+import { makeSeek } from './seek.js';
 import { seat, way, chooseSeat, askAgain, sit, turnSeat, flip } from './seat.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
@@ -252,8 +253,8 @@ function refFeud(now) {
   }
 }
 
-/* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Quint: bingo.js. Ruse: ruse.js. Differ: differ.js ---------- */
-const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer }[GAME] || makeQuick)({ G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), boom, sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
+/* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Quint: bingo.js. Ruse: ruse.js. Differ: differ.js. Seek: seek.js ---------- */
+const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek }[GAME] || makeQuick)({ G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), boom, sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${badge()}`; },
   // Ruse deals again when this device has lost the cards.
   demo: rehearsal, toast: (h) => toast(h), name: (p) => (players[p] || {}).name || 'Someone', face: (p) => av(players[p]), again: () => { toast('This screen lost the cards, so we deal again'); open(st.key); },
@@ -395,6 +396,7 @@ $('deco').innerHTML = GAME === 'bingo' ? [[-5, 66, 17, 0], [92, 76, 18, 1], [95,
   : GAME === 'doodle' ? [[31, 74, 12, 0], [86, 4, 13, 1], [48, 84, 10, 2], [70, 74, 12, 3], [26, -3, 10, 4], [93, 54, 11, 5], [58, 5, 8, 0]].map(([x, y, s, n], i) => `<i class="dood" style="--x:${x}%;--y:${y}%;--s:${s};--t:${9 + i % 3 * 3}s;--d:${-i * 2.3}s"><svg viewBox="0 0 100 100">${DOODLES[n].d.map((d) => `<path d="${d}" pathLength="1"/>`).join('')}</svg></i>`).join('')
   : GAME === 'ruse' ? [[4, 66, 17, 1], [84, 6, 15, 3], [44, 86, 12, 0], [92, 58, 13, 2], [24, -4, 11, 4], [64, -5, 9, 5]].map(([x, y, s, n], i) => `<i class="rm" style="--x:${x}%;--y:${y}%;--s:${s};--t:${11 + i * 2}s;--d:${-i * 3.1}s">${mask(n)}</i>`).join('')
   : GAME === 'differ' ? [[-7, 60, 26], [84, -12, 24], [90, 70, 17], [36, 88, 13], [22, -9, 12]].map(([x, y, s], i) => `<i class="dfr" style="--x:${x}%;--y:${y}%;--s:${s};--t:${9 + i * 2}s;--d:${-i * 2.6}s"></i>`).join('')
+  : GAME === 'seek' ? [[8, 20], [34, 12], [62, 16], [22, 9], [78, 24]].map(([y, s], i) => `<i class="far6" style="--x:0%;--y:${y}%;--s:${s};--t:${46 + i * 13}s;--d:${-i * 17 - 9}s"></i>`).join('')
   : GAME === 'wheel'
   ? [0, 4, 11, 9, 1, 3, 5, 7, 10].map((n, i) => { const near = i % 3; return `<i class="drift" style="--y:${[4, 78, 40, 88, 16, 62, 30, 70, 52][i]}%;--s:${[3.4, 5.5, 9][near]};--b:${[0, .12, .4][near]};--t:${[80, 60, 44][near]}s;--d:${-i * 9.7}s">${WEDGES[n].f}</i>`; }).join('')
     + [[8, 12], [31, 90], [47, 18], [58, 70], [72, 8], [83, 46], [94, 82], [40, 52]].map(([x, y], i) => `<i class="glint" style="--x:${x}%;--y:${y}%;--s:${2.4 + i % 3};--t:${4 + i % 4}s;--d:${-i * 1.3}s"></i>`).join('')

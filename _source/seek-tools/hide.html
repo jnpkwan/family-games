@@ -1,0 +1,28 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Seek: hiding places</title>
+<!-- Works out where everything is hidden in each Seek scene, and only takes places where enough of it shows to be fair and enough is covered to be hard.
+     Run it again after any change to seek-scenes.js, seek-kit.js, seek-finds.js, seek-folk.js or seek-art.js: node _source/seek-tools/hide.mjs -->
+<script type="module">
+import { layout, goesIn, PLACES } from '../gameshow/seek-rules.js';
+import { FINDS } from '../gameshow/seek-finds.js';
+import { rng } from '../gameshow/seek-kit.js';
+import { bake, floor, put, meets, paint } from '../gameshow/seek-view.js';
+const probe = document.createElement('canvas'); probe.width = probe.height = 240; const pc = probe.getContext('2d', { willReadFrequently: true });
+const KEEP = ['a', 'w', 'h', 'd', 'o', 'who'];
+function shows(L, it, tell, B) {
+  const count = () => { const d = pc.getImageData(0, 0, 240, 240).data; let n = 0, m = 0; for (let y = 0; y < 240; y++) for (let x = 0; x < 240; x++) if (d[(y * 240 + x) * 4 + 3] > 120) { n++; const X = (x - 120) / it.s * it.f, Y = (y - 190) / it.s; if (X >= tell[0] && X <= tell[0] + tell[2] && Y >= tell[1] && Y <= tell[1] + tell[3]) m++; } return [n, m]; };
+  pc.setTransform(1, 0, 0, 1, 0, 0); pc.globalCompositeOperation = 'source-over'; pc.clearRect(0, 0, 240, 240); pc.translate(120 - it.x, 190 - it.y); put(pc, it, 0, B); const a = count(); pc.globalCompositeOperation = 'destination-out';
+  const X0 = it.x - it.w * it.s / 2, X1 = it.x + it.w * it.s / 2, Y0 = it.y - it.h * it.s, Y1 = it.y + 5; for (let k = it.i + 1; k < L.length; k++) { const o = L[k]; if (o.a && o.m !== 'orbit' && meets(o, X0, Y0, X1, Y1)) put(pc, o, 0, B); } const b = count(); return [b[0] / (a[0] || 1), b[1] / (a[1] || 1), b[0]];
+}
+window.hide = async (w, n) => {
+  const K = layout(w, n), P = PLACES[w], r = rng(n * 31 + 7), extra = P.finds.map((id) => { const s = { s: .7, d: 4 }; FINDS[id].put(s); return s; }), B = await bake(K.L.concat(extra), 1), out = P.finds.map(() => -1), seen = P.finds.map(() => 0), areas = {};
+  const order = P.finds.map((id, i) => i).sort(() => r() - .5); // the ones that go last have fewer new places left
+  for (const i of order) {
+    const F = FINDS[P.finds[i]], E = extra[i], small = E.w * E.h < 7000, lo = small ? .42 : .26, hi = small ? .72 : .6, all = K.slots.map((s) => [r(), s]).sort((a, b) => a[0] - b[0]).map((a) => a[1]).filter((s) => !s.want && !s.find && !s.near && goesIn(E.who, s.slot.kind) && s.x > 60 && s.x < 2740 && s.y < 1990);
+    for (const [A, Z, px, most] of [[lo, hi, 300, 1], [lo, hi, 220, 2], [lo, .85, 180, 9]]) { if (out[i] >= 0) break; for (const s of all) { if ((areas[s.slot.area] || 0) >= most) continue; const was = KEEP.map((k) => s[k]); FINDS[P.finds[i]].put(s); const [v, m, p] = shows(K.L, s, F.tell, B); if (v >= A && v <= Z && m >= .8 && p > px) { out[i] = s.no; seen[i] = v; s.find = P.finds[i]; areas[s.slot.area] = (areas[s.slot.area] || 0) + 1; break; } KEEP.forEach((k, j) => { s[k] = was[j]; }); } }
+  }
+  // A later one may have covered an earlier one: look once more at the end.
+  P.finds.forEach((id, i) => { if (out[i] < 0) return; const s = K.slots[out[i]], [v, m] = shows(K.L, s, FINDS[id].tell, B); if (m < .75 || v < .24) out[i] = -1; else seen[i] = v; }); B.sheets.forEach((c) => { c.width = 0; }); return { out, seen, areas };
+};
+window.picture = async (w, n, x, y, W, H, k, spots) => { const K = layout(w, n, spots), B = await bake(K.L, Math.max(.6, k)), g = await floor(w, 1), c = document.createElement('canvas'); c.width = W * k; c.height = H * k; const q = c.getContext('2d'); q.scale(k, k); q.translate(-x, -y); paint(q, K.L, 3, B, g, x, y, x + W, y + H); return c.toDataURL('image/jpeg', .9); };
+window.ready = 1;
+</script>

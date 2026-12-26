@@ -1,13 +1,14 @@
 // What stands behind "How do you want to play?". Each game opens on a whole little world, the way Flight does with its planet: a sky, ground from edge to edge, and somebody busy on it.
 // They are the same worlds as on the cards of the home page (worlds.js), drawn bigger. Here the game plays itself on them, small, over and over:
 // Carat spells a gem, and the wheel throws stones when it's done. Chorus answers a question on its board. Easel draws a picture and the word fills in.
-// Quint's butterfly goes from flower to flower. In Differ something changes on one of two houses, and gets a ring. In Ruse everybody says it wasn't them, and now and then a mask slips.
+// Quint's butterfly goes from flower to flower. In Differ something changes on one of two houses, and gets a ring. In Ruse everybody says it wasn't them, and now and then a mask slips. In Seek the glass goes looking for whatever is asked.
 // A world has a shadow root of its own, so its styles and the big screen's never touch.
 import { NAMES, WEDGES, PEOPLE, wheelSVG, esc, DOODLES, PENCIL_MAN, masked } from './common.js';
 import { COLORS } from './doodle-rules.js';
 import { petals, GRADS } from './quint-flowers.js';
 import { sketch } from './sketch.js';
 import { worlds } from './worlds.js';
+import { seekWorld } from './seek-world.js';
 import MOVES from './worlds.css';
 import FRAME from './opening.css';
 
@@ -18,13 +19,15 @@ const LIES = [['Who did it?', ['Not me!', 'Not me!', 'I was asleep!']], ['Who’
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const W = worlds({ PEOPLE, WEDGES, masked, K: Object.fromEntries([...'QUINT'].map((l, i) => [l, () => petals(i)])), DEFS: `<svg width="0" height="0" style="position:absolute"><defs>${GRADS}</defs></svg>` });
+const game = new URLSearchParams(location.search).get('game'); // the crowd on Seek's hill is only drawn where it's needed
 const art = {
   wheel: [W.CARAT, (w) => `${w.far}<div class="wheelbox"><div class="wheel">${wheelSVG()}</div><b class="pin"></b></div>${w.stars}${w.near}<div class="ride">${w.cart}</div>`],
   feud: [W.CHORUS, (w) => `${w.beams}<div class="screen"><div class="board">${[1, 2, 3, 4].map((n) => `<div class="slot"><b>${n}</b><span></span></div>`).join('')}</div></div>${w.stage}${w.team0}${w.team1}<span class="says s0"></span><span class="says s1"></span>${w.fans}`],
   doodle: [W.EASEL, (w) => `${w.far}${w.hill}${w.stand}<div class="page"><svg viewBox="0 0 100 100"><g class="ink"></g><g class="pen"><g transform="scale(.5)">${PENCIL_MAN}</g></g></svg></div>${w.crayons}<span class="says c0">?</span>`],
   bingo: [W.QUINT, (w) => `${w.far}${w.petals}${w.back}<div class="row">${w.row}</div>${w.hill}${w.butterfly}`],
   differ: [W.DIFFER, (w) => `${w.far}${w.birds}${w.hill}<div class="guests">${w.twins}</div>${w.front}`],
-  ruse: [W.RUSE, (w) => `${w.far}${w.bats}<div class="guests">${w.guests}</div>${w.hedge}<span class="says s0"></span><span class="says s1"></span>`]
+  ruse: [W.RUSE, (w) => `${w.far}${w.bats}<div class="guests">${w.guests}</div>${w.hedge}<span class="says s0"></span><span class="says s1"></span>`],
+  seek: [game === 'seek' ? seekWorld() : {}, (w) => `${w.far}${w.hill}${w.back}${w.mid}${w.front}${w.spy}`]
 };
 export const opening = (game) => `<div class="view" aria-hidden="true"></div><section class="hello"><h1>${esc(NAMES[game])}</h1><p class="play" aria-hidden="true"></p><p class="lede">${esc(SHOW[game].line)}</p></section>`;
 
@@ -91,5 +94,11 @@ export function play(box, game) {
     if (calm) { e.classList.add('on', 'got'); return tell(WHAT[i][1]); }
     tell(WHAT[i][0]); later(500, () => e.classList.add('on')); later(2000, () => { e.classList.add('got'); tell(WHAT[i][1]); }); later(4100, () => e.classList.remove('got')); later(4500, () => e.classList.remove('on')); later(5000, change);
   };
-  ({ differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny })[game]();
+  // The glass looks for what it's asked, and whoever it finds jumps for joy.
+  const seek = () => {
+    const L = all('.find'), e = L[n++ % L.length], d = e.dataset, g = $('.spyer'), look = () => { $('.under').innerHTML = `<g transform="translate(0 ${-124 + d.h * d.s / 2}) scale(${d.s})">${e.innerHTML}</g>`; };
+    line.innerHTML = `<span>I spy ${d.n}</span>`; const go = () => { g.style.transform = `translate(calc(var(--k)*${d.x - 200}),calc(var(--k)*${d.y - 294}))`; }; if (calm || n === 1) { go(); look(); return calm || later(2600, seek); }
+    later(700, () => { g.classList.add('on-way'); go(); }); later(1750, () => { look(); g.classList.remove('on-way'); }); later(1950, () => e.classList.add('yes')); later(3500, () => e.classList.remove('yes')); later(4300, seek);
+  };
+  ({ differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek })[game]();
 }
