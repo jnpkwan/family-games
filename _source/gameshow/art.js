@@ -25,7 +25,9 @@ export const WEDGES = [
   { g: `${gem('brilliant', '#B9BEC9', { dull: 1, lit: .3, dim: .3, top: .1 })}<path d="M-3.4 -9.6L.6 -3.4L-2 .4L2.8 4L1.2 9.8" fill="none" stroke="#3A3F4C" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/>`, fake: true, c: '#4B5060' }, { g: gem('step', '#12C27A', { deep: '#00301F' }), v: 500, c: '#07633F' }, { g: gem('trillion', '#B6E03A', { deep: '#1F3A00' }), v: 250, c: '#567512' }, { g: gem('brilliant', '#CFEFFF', { deep: '#3E6FB0', lit: .85, top: .55 }), v: 800, c: '#5B8FC4' }];
 WEDGES.forEach((w) => { w.f = `<svg class="gem" viewBox="-13 -13 26 26" aria-hidden="true">${w.g}</svg>`; });
 export const DIAMOND = WEDGES[11].f;
-export const wedgeTag = (w) => (w.bonk ? 'BONK' : w.fake ? 'FAKE' : w.twice ? '2×300' : String(w.v));
+// tw = this round's twist. Double gems doubles what every gem pays.
+export const gemPays = (w, tw) => w.v * (tw === 'gems' ? 2 : 1);
+export const wedgeTag = (w, tw) => (w.bonk ? 'BONK' : w.fake ? 'FAKE' : `${w.twice ? '2×' : ''}${gemPays(w, tw)}`);
 // The wheel, drawn once. Wedge 0 starts at the top, under the pointer.
 export function wheelSVG() {
   const P = (r, d) => [Math.sin(d * Math.PI / 180) * r, -Math.cos(d * Math.PI / 180) * r].map((v) => v.toFixed(2)).join(' ');

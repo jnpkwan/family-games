@@ -27,9 +27,11 @@ export const starters = () => Object.fromEntries((window.STARTERS || []).map((s,
 
 // The whole night as a list of steps, from the party that's switched on. Each round is known by its own id, so editing never mixes up scores.
 // With a game, only that game's steps: each game has its own card on the home page, and opens on its own.
-export function buildSteps(deck, game) {
+// draw = the ids picked for this game, in order: { wheel: [...], feud: [...] }.
+export function buildSteps(deck, game, draw = {}) {
+  const drawn = (L, ids) => (ids || []).map((id) => L.find((x) => x.id === id)).filter(Boolean);
   const s = [{ type: 'lobby', key: 'lobby', game }, { type: 'board', key: 'now' }];
-  const P = deck.puzzles.filter((p) => !puzzleIssue(p)), Q = deck.questions.filter((q) => !questionIssue(q));
+  const P = drawn(deck.puzzles, draw.wheel).filter((p) => !puzzleIssue(p)), Q = drawn(deck.questions, draw.feud).filter((q) => !questionIssue(q));
   s.push({ type: 'intro', key: 'i-wheel', game: 'wheel' });
   P.forEach((p, i) => s.push({ type: 'wheel', key: `w-${p.id}`, n: i + 1, of: P.length, game: 'wheel', p }));
   s.push({ type: 'board', key: 'b-wheel', game: 'wheel' });
@@ -52,10 +54,10 @@ export function ranking(players, points) {
 
 /* ---------- the wheel game ---------- */
 export const VOWELS = 'AEIOU';
-// What a letter costs. free = only vowels are left, so nobody has to pay for one.
-export const costOf = (l, free) => (VOWELS.includes(l) && !free ? G.wheel.vowelCost : 0);
+// What a letter costs in this round (st). Vowels are free once only vowels are left, or when that's the twist.
+export const costOf = (l, st) => (VOWELS.includes(l) && !st.free && st.tw !== 'free' ? G.wheel.vowelCost : 0);
 export const hide = (text, used = '') => text.toUpperCase().replace(/[A-Z]/g, (c) => (used.includes(c) ? c : '_'));
-const bare = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/&/g, 'AND').replace(/[^A-Z0-9]/g, '');
+export const bare = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/&/g, 'AND').replace(/[^A-Z0-9]/g, '');
 // A typo or two in a long answer is forgiven.
 export const solves = (guess, text) => { const a = bare(guess), b = bare(text); return !!a && lev(a, b) <= (b.length >= 16 ? 2 : b.length >= 8 ? 1 : 0); };
 
@@ -88,8 +90,13 @@ export function match(text, slots) {
   }));
   return best;
 }
-// The board for one question, best answer first.
-export const boardFor = (q) => readBoard(q.answers).slice(0, G.feud.points.length).map((a, i) => Object.assign(a, { pts: G.feud.points[i] }));
+// The board for one question, best answer first. Two twists change what the answers are worth.
+export const boardFor = (q, tw) => {
+  const B = readBoard(q.answers).slice(0, G.feud.points.length), pts = G.feud.points.slice(0, B.length); if (tw === 'flip') pts.reverse();
+  return B.map((a, i) => Object.assign(a, { pts: pts[i] * (tw === 'double' ? 2 : 1) }));
+};
+// This round's surprise rule, as [name, line], or null.
+export const twistOf = (game, tw) => ((G[game] || {}).twists || {})[tw] || null;
 
 // Springs, for animations started from code. Older browsers can't read linear() and would throw, so they get a plain curve.
 const can = (v, or) => (window.CSS && CSS.supports && CSS.supports('transition-timing-function', v) ? v : or);

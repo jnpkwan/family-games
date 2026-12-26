@@ -1,6 +1,9 @@
 // Settings for the game shows: timings and points. They apply to every party.
 // The puzzles, questions, answers and team names are edited on edit.html, not here.
 window.SHOW = {
+  rounds: 8,            // rounds in one game, drawn at random. The host's screen doesn't repeat one until it has shown them all
+  twists: 1,            // how many of those rounds get a surprise rule. 0 turns them off
+  twistSeconds: 5,      // how long the surprise stays up
   wheel: {
     line: 'Spin, pick a letter, get paid. Know the answer? Anyone can solve it, any time.',
     freeLetters: 3,     // letters already showing when a puzzle starts
@@ -9,12 +12,29 @@ window.SHOW = {
     spinsPerTurn: 3,    // so nobody hogs the wheel
     vowelCost: 250,     // a vowel is bought with points from this puzzle, and pays nothing. Free once only vowels are left
     solvePerLetter: 100, solveLeast: 300, // solving pays for every letter still hidden
-    lockTurns: 2        // turns to sit out after a wrong solve
+    lockTurns: 2,       // turns to sit out after a wrong solve
+    quickSeconds: 8,    // the clock in Quick hands
+    twists: {
+      free: ['Free vowels', 'Vowels cost nothing this round.'],
+      gems: ['Double gems', 'Every gem pays twice as much.'],
+      hint: ['Hidden clue', 'No clue until somebody guesses wrong.'],
+      rush: ['Quick hands', 'Eight seconds to spin, eight to pick a letter.'],
+      jackpot: ['Big finish', 'Solving it pays double.']
+    }
   },
   feud: {
     line: 'Two teams. One question. Find the top answers.',
     points: [500, 400, 300, 200, 150, 100], // top answer first. This also sets the most answers on a board
     foundIt: 100,       // extra for the person who found an answer
-    faceSeconds: 20, answerSeconds: 25, stealSeconds: 30
+    faceSeconds: 20, answerSeconds: 25, stealSeconds: 30,
+    quickSeconds: 10,   // the clock in Ten seconds
+    missCost: 100,      // what a miss takes from the bank in Costly misses
+    twists: {
+      flip: ['Upside down', 'The least common answer pays the most.'],
+      cost: ['Costly misses', 'Every miss takes 100 out of the bank.'],
+      double: ['Double points', 'Every answer is worth twice as much.'],
+      one: ['One chance', 'One miss, and the other team can steal.'],
+      rush: ['Ten seconds', 'Everyone gets ten seconds to answer. Go!']
+    }
   }
 };

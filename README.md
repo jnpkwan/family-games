@@ -5,7 +5,7 @@ Games for one screen, or a big screen and everybody's phone.
 - **Passage** (`last-seen-in/`): a travel mystery. Source and notes: `_source/last-seen-in/`. Build: `node _source/build-last-seen-in.mjs`.
 - **Carat** and **Chorus** (`gameshow/`): two party games for a big screen and everybody's phone. Notes below.
 
-- **Dead On** (`spark/`) and **Shade** (`shade/`): quick games to play in your seat while waiting. One page each, written by hand, with no joining and no database. `build-home.mjs` only refreshes the part that opens links from Viber or Messenger in the real browser (`_source/outside.js`). On a computer they show a QR code instead.
+- **Dead On** (`spark/`) and **Shade** (`shade/`): quick games to play in your seat while waiting. One page each, written by hand, with no joining and no database. `build-home.mjs` only refreshes the part that opens links from Viber or Messenger in the real browser (`_source/outside.js`). On a computer they show a QR code instead. Both are different every game: Dead On draws five times that always add up to 42 seconds, with one odd round; Shade mixes shade, shape and movement, six at a time in the same proportions. That keeps scores at the table comparable.
 
 The names people see are in `_source/names.json`; build after a change. Folders and web addresses keep their first names (`last-seen-in`, `gameshow`), so old links work.
 
@@ -37,6 +37,8 @@ Big screen: `gameshow/host.html?game=wheel` (Carat) or `?game=feud` (Chorus); th
 
 - **Carat:** spin the gem wheel, pick a letter, get paid. A vowel costs 250 of the points earned in that puzzle and pays nothing; it's free once only vowels are left. Anyone can type the whole answer at any time; a wrong guess sits out two turns.
 - **Chorus:** two teams find the top answers. Face-off, three misses, then the other team steals with its most common answer. If a good answer gets refused, press **That counts** and pick its number.
+- **Every game is a new draw** (`_source/gameshow/draw.js`): 8 rounds from the party's own content plus the big pool in `bank.js`. Rounds somebody wrote for that party come first while they're new. The host's screen remembers what it has shown (in that browser) and repeats nothing until everything has had a turn. The draw is kept in the room's `meta`, so a reload carries on.
+- **One round per game has a twist**, never one of the first two. Names, wording and numbers are in `gameshow/content.js` (`twists: 0` turns them off).
 - Every party (its puzzles, questions, answers, team names and title) is saved in the database and changed on the edit page. `gameshow/decks.js` only holds the two starter parties, used until the owner opens the edit page for the first time.
 - **Anyone can host.** Opening a game gives that device its own room and a four-letter code, so groups never meet. Nobody signs in; Firebase gives the device an id behind the scenes, and the rules let only that id change the room. **Close the game** deletes the room at once; after six idle hours (`QUIET` in `_source/gameshow/room.js`, and 21600000 in the rules) it's deleted, photos included, by the next big screen anybody opens (the free plan has no timed jobs). The rules cap the size of everything that gets written. Only the edit page asks for the owner's Google account, and the saved parties are never swept.
 - **New game**, in the lobby, clears names, photos and scores. It keeps the saved parties.

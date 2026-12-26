@@ -7,6 +7,7 @@ import { G, NAMES, LONGEST, esc, uid, readDeck, readBoard, starters, puzzleIssue
 import { calm as still } from './motion.js';
 
 const $ = (id) => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)], S = window.SHOW, PTS = S.feud.points, MAX = PTS.length;
+const DRAWN = `Each game draws ${S.rounds}: new ones you wrote come first, and the big pool fills the rest.`;
 const KEY = 'gameshow-edit', asked = new URLSearchParams(location.search).get('game');
 let game = ['wheel', 'feud'].includes(asked) ? asked : 'wheel'; if (!asked) try { game = localStorage.getItem(KEY) === 'feud' ? 'feud' : 'wheel'; } catch { /* private mode */ }
 let decks = null, active = null, id = '', d = null, open = '', more = false, rows = null, user = null, timer = 0;
@@ -44,7 +45,7 @@ function draw() {
   $('more').setAttribute('aria-expanded', String(more)); $('details').hidden = !more;
   $('name').value = d.name; $('title').value = d.title;
   $('teams').hidden = W(); $('teams').innerHTML = W() ? '' : d.teams.map((t, i) => `<label class="team t${i}">${crew(i)}<span><small>Team ${i + 1}</small><input data-team="${i}" value="${esc(t.name)}" maxlength="22" aria-label="Name of team ${i + 1}"></span></label>`).join('');
-  $('what').textContent = W() ? `${NAMES.wheel} puzzles` : `${NAMES.feud} questions`; $('how').textContent = W() ? 'Players see the clue, then uncover the answer letter by letter.' : 'Best answer first. It’s worth the most.';
+  $('what').textContent = W() ? `${NAMES.wheel} puzzles` : `${NAMES.feud} questions`; $('how').textContent = W() ? `Players see the clue, then uncover the answer letter by letter. ${DRAWN}` : `Best answer first. It’s worth the most. ${DRAWN}`;
   $('add').innerHTML = `${ico('plus')}${W() ? 'Add a puzzle' : 'Add a question'}`;
   items();
 }

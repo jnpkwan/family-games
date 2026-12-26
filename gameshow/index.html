@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#090B18">
 <title>Game Night</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=9a0d67f702">
+<link rel="stylesheet" href="theme.css?v=b4d15cb315">
 <style>
 /* The phones. One thing to do per screen, in big plain letters. The waiting screens wear the game's card color. */
 body::before{transition:opacity 1s}body[data-type=lobby],body[data-type=intro]{--soft:rgba(255,255,255,.88);--glass:rgba(255,255,255,.18);--glass2:rgba(255,255,255,.24)}body #card{position:fixed;inset:0;z-index:-1;background:var(--card);opacity:0;transition:opacity 1s}body[data-type=lobby] #card,body[data-type=intro] #card{opacity:1}
@@ -23,6 +23,7 @@ h1{font-size:clamp(34px,10.4vw,46px)}h1.q{font-size:clamp(28px,8vw,36px);line-he
 @keyframes land{from{transform:scale(.5);opacity:0}}
 .shake{display:inline-block;animation:sh .5s ease-in-out infinite alternate}@keyframes sh{from{transform:rotate(-8deg)}to{transform:rotate(8deg) scale(1.05)}}
 .hint{font-weight:500;font-size:18px;color:var(--soft);text-align:center}
+.tw{display:inline-block;margin-right:.35em;padding:.05em .65em;border-radius:1em;background:var(--gold);color:var(--ink);font-weight:600}
 .go{display:block;width:100%;min-height:60px;padding:12px 22px;border-radius:30px;background:#fff;color:var(--ink);font-weight:600;font-size:20px}.go:disabled{opacity:.35}
 .ghost{align-self:center;padding:12px 22px;border-radius:26px;background:var(--glass);box-shadow:var(--edge);font-weight:500}
 input{width:100%;font-size:20px;font-weight:500;background:var(--glass2);box-shadow:var(--edge);border-radius:20px;padding:18px 20px;caret-color:#fff;transition:background-color .25s}input:focus{outline:none;background:rgba(255,255,255,.26)}input::placeholder{color:rgba(255,255,255,.72);opacity:1;font-weight:400}input:disabled{opacity:.5}
@@ -69,8 +70,8 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 </head>
 <body data-theme="home">
 <div id="card"></div><div id="app"></div>
-<script src="content.js?v=9a0d67f702"></script>
-<script src="config.js?v=9a0d67f702"></script>
-<script src="js/phone.js?v=9a0d67f702"></script>
+<script src="content.js?v=b4d15cb315"></script>
+<script src="config.js?v=b4d15cb315"></script>
+<script src="js/phone.js?v=b4d15cb315"></script>
 </body>
 </html>
