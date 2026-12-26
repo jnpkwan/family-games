@@ -16,7 +16,7 @@ const html = read('page.html').replace('FAVICON', () => icon).replace('STYLE', (
 fs.writeFileSync(new URL('../index.html', import.meta.url), html);
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);
 
-// Dead On and Shade are written by hand. Only the part that leaves Viber's and Messenger's own browsers is put in here, so it exists once.
+// Tempo and Shade are written by hand. Only the part that leaves Viber's and Messenger's own browsers is put in here, so it exists once.
 const out = `{${read('../outside.js').replace(/^export /gm, '')}\ngoOutside();}`, MARK = /(<!-- in-app browsers: [^>]*-->)<script>[\s\S]*?<\/script>/;
 for (const g of ['spark', 'shade']) {
   const f = new URL(`../${g}/index.html`, import.meta.url), t = fs.readFileSync(f, 'utf8'); if (!MARK.test(t)) throw new Error(`${g} has lost its in-app browser line.`);
