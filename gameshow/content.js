@@ -1,6 +1,19 @@
 // Settings for the game shows: timings and points. They apply to every party.
 // The puzzles, questions, answers and team names are edited on edit.html, not here.
 window.SHOW = {
+  // The warm-up in the lobby. Two people who find each other both pick one side. Three of these per meeting.
+  spark: {
+    questions: [
+      ['Beach', 'Mountains'], ['Adobo', 'Sinigang'], ['Early bird', 'Night owl'], ['Window seat', 'Aisle seat'], ['Call', 'Text'],
+      ['Sweet', 'Salty'], ['Cook', 'Wash the dishes'], ['Coffee', 'Tea'], ['Dogs', 'Cats'], ['Sing', 'Dance'],
+      ['Plan everything', 'Wing it'], ['Lechon skin', 'Lechon meat'], ['Movie at home', 'Movie at the cinema'], ['Too hot', 'Too cold'], ['Halo-halo', 'Leche flan'],
+      ['Be the driver', 'Be the DJ'], ['Save it', 'Spend it'], ['Big party', 'Small dinner'], ['Rice', 'Noodles'], ['The past', 'The future'],
+      ['Fly', 'Be invisible'], ['First to arrive', 'Last to leave'], ['City', 'Province'], ['Book', 'Podcast'], ['Tell the joke', 'Laugh the loudest'],
+      ['Karaoke ballad', 'Karaoke rap'], ['Pack light', 'Pack everything'], ['Japan', 'Italy'], ['Haggle', 'Just pay'], ['Breakfast', 'Midnight snack'],
+      ['Shoes', 'Bags'], ['Rainy day', 'Sunny day'], ['Puzzle', 'Sport'], ['Mango', 'Durian'], ['Take the photo', 'Be in the photo'],
+      ['Ask for directions', 'Get lost'], ['Comedy', 'Horror'], ['Shower', 'Bath'], ['Pandesal', 'Croissant'], ['Win the argument', 'Keep the peace']
+    ]
+  },
   wheel: {
     line: 'Spin, pick a letter, get paid. Know the answer? Anyone can solve it, any time.',
     freeLetters: 3,     // letters already showing when a puzzle starts

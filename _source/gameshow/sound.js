@@ -60,6 +60,7 @@ const kinds = {
   start: () => { [523, 659, 784, 1047].forEach((f, i) => note(f, i * .09, .35, .22, 'triangle')); jingle(.36); jingle(.5); },
   hit: () => { note(150, 0, .5, .7, 'sine', 42); puff(0, 1.1, .3, 'highpass', 5000); [523, 659, 784].forEach((f) => note(f, .02, .8, .14, 'triangle')); },
   sparkle: () => [1047, 1319, 1568, 2093, 2637].forEach((f, i) => note(f, i * .06, .3, .1)),
+  spark: () => { [784, 1175, 1568].forEach((f, i) => note(f, i * .05, .7, .14)); puff(0, .35, .12, 'highpass', 5200); },
   lead: () => { note(659, 0, .12, .2, 'triangle'); note(988, .1, .25, .22, 'triangle'); },
   baton: () => { jingle(0); jingle(.11); },
   bells: () => { for (let i = 0; i < 14; i++) jingle(i * .13, i % 2 ? .09 : .16); [784, 988, 1175, 1568].forEach((f, i) => note(f, i * .12, .5, .16, 'triangle')); },
@@ -68,9 +69,12 @@ const kinds = {
   climb: () => { note(330, 0, .8, .16, 'triangle', 990); puff(0, .7, .16, 'bandpass', 500, 3000, 1.5, .3); },
   fanfare: () => { [[392, 0, .16], [392, .18, .16], [392, .36, .16], [523, .54, .5], [440, 1.06, .2], [494, 1.28, .2], [523, 1.5, .25], [659, 1.76, 1.6]].forEach(([f, t, l]) => { brass(f, t, l); brass(f * .75, t, l, .07); }); [784, 1047, 1319].forEach((f) => brass(f, 1.76, 1.7, .1)); note(98, 1.76, 1, .5, 'sine', 48); puff(1.76, 1.8, .28, 'highpass', 5000); for (let i = 0; i < 12; i++) jingle(1.8 + i * .13, .1); }
 };
+// Every light has its own note, all from one scale, so a whole room tapping at once still sounds like music.
+const CHIME = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760]; let chimed = 0;
 let rolling = null;
 export const sfx = {
   play(name) { try { if (!ok() || !kinds[name]) return; const t = ctx.currentTime; if (t - (last[name] || -1) < .045) return; last[name] = t; kinds[name](); } catch { /* never stop the game */ } },
+  chime(n) { try { if (!ok() || ctx.currentTime - chimed < .05) return; chimed = ctx.currentTime; const f = CHIME[n % CHIME.length]; note(f, 0, .9, .13); note(f * 2.01, 0, .45, .05); note(f * 3.02, 0, .2, .025); } catch { /* never stop the game */ } },
   // A drumroll that gets louder for this many milliseconds.
   roll(ms) {
     try {

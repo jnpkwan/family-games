@@ -4,6 +4,7 @@ import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, wheelSVG, uid, keepAwake, watchConnection } from './common.js';
 import { goOutside } from './outside.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
+import { makeSpark } from './spark-phone.js';
 
 const $ = (id) => document.getElementById(id);
 const forced = new URLSearchParams(location.search).get('as'); // testing: several players in one browser
@@ -24,6 +25,8 @@ function follow() {
   if (k) mineOff = net.on(`ans/${s.key}/${me}`, (v) => { mine = v; render(); });
 }
 const send = (v) => { mine = Object.assign({}, mine, v); net.update(`ans/${cur().key}/${me}`, v); render(); };
+
+const spark = makeSpark({ net, me, players: () => players, render: () => render() });
 
 /* ---------- screens ---------- */
 const big = (em, h, p = '') => `<div class="wait"><div class="em">${em}</div><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
@@ -62,7 +65,7 @@ function view(s) {
   if (s.type === 'wheel') return wheel();
   if (s.type === 'feud') return feud();
   const r = ranking(players, points).find((q) => q.pid === me), t = teams[me], score = r && r.score ? `${fmt(r.score)} points so far` : '';
-  if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', 'Watch the big screen. We start soon.') + '<button type="button" class="ghost" data-cam>Change my selfie</button>' };
+  if (s.type === 'lobby') return spark.view(); // the wait is a game of its own
   if (s.type === 'intro') return { key: s.key, html: big(s.game === 'wheel' ? DIAMOND : '📣', NAMES[s.game], esc(G[s.game].line)) };
   if (s.type === 'teams') return { key: `teams${t}`, html: t === undefined ? big('⏳', 'Picking teams…') : `<div class="myteam t${t}">${big(crew(t), TEAM(t), 'Find your teammates and sit together')}</div>` };
   if (s.type === 'final') {
@@ -212,5 +215,5 @@ if (lobbyless) render(); else {
   net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; loaded = true; if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
   net.on('points', (v) => { points = v || {}; render(); });
   net.on('meta', (v) => { teams = (v || {}).teams || {}; render(); });
-  watchFaces(net, render);
+  watchFaces(net, render); spark.start();
 }

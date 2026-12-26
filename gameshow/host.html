@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game shows · Big Screen</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=9a0d67f702">
+<link rel="stylesheet" href="theme.css?v=551d6e4b38">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    The dock at the bottom is for the host. It fades away when the mouse rests, and comes back when it moves. */
@@ -27,6 +27,10 @@ h1{font-size:calc(var(--u)*6.2)}
 /* lobby */
 .lobby{display:grid;grid-template-columns:auto 1fr;gap:calc(var(--u)*6);align-items:center}.join h1{margin:.12em 0 .45em}.qr{width:calc(var(--u)*29);aspect-ratio:1;background:#fff;border-radius:calc(var(--u)*3);padding:calc(var(--u)*1.7);box-shadow:var(--lift)}.qr svg{display:block;width:100%}.url{margin-top:1em;font-weight:500;color:var(--soft)}
 .crowd{height:100%;display:flex;flex-direction:column}#joinCount{font-weight:600;font-size:calc(var(--u)*2.2);letter-spacing:-.025em;text-align:center;color:var(--soft)}.arena{position:relative;flex:1;--fit:1}.float{position:absolute;left:0;top:0;cursor:pointer;font-size:calc(var(--u)*2.1*var(--fit))}.pop{animation:in .8s var(--pop)}.pill{display:flex;align-items:center;gap:.4em;padding:.42em 1.05em .42em .5em;border-radius:2em;background:rgba(255,255,255,.16);box-shadow:var(--edge),0 8px 24px rgba(0,0,0,.18);white-space:nowrap}.pill b{font-weight:600}.pill i{font-style:normal;font-size:1.25em}
+/* the warm-up: faces are lights, and meetings are lines between them */
+.arena{--d:90px}.sky{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.light.float{width:0;height:0;font-size:calc(var(--d)*.2);will-change:transform}.light i{position:absolute;left:calc(var(--d)*-.5);top:calc(var(--d)*-.5);width:var(--d);height:var(--d);border-radius:50%;font-style:normal;box-shadow:0 0 0 calc(var(--d)*.035) #fff,0 10px 30px rgba(0,0,0,.25)}.light .av{display:block;width:100%;height:100%}.light .av img{display:block;width:100%;height:100%;margin:0}.light .ini{display:grid;place-items:center;width:100%;height:100%;margin:0;font-size:calc(var(--d)*.44);line-height:1}
+.light b{position:absolute;top:calc(var(--d)*.5 + .5em);left:0;transform:translateX(-50%);font-weight:600;white-space:nowrap;line-height:1.1;text-shadow:0 1px 6px rgba(0,0,0,.45);max-width:calc(var(--d)*1.7);overflow:hidden;text-overflow:ellipsis}.far .light{font-size:calc(var(--d)*.27)}.light.rest{opacity:.4}.light .ask{background:var(--bad);border-radius:1em;padding:.3em .8em;max-width:none;font-size:max(13px,1em)}
+.news{min-height:2.7em;display:grid;place-content:center;text-align:center;font-size:calc(var(--u)*2.2);line-height:1.35;color:rgba(255,255,255,.92)}.news b{font-weight:600}
 /* intros, teams */
 .teams,.final{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*3.6)}
 .intro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:calc(var(--u)*6)}.intro h1{font-size:calc(var(--u)*9.4);letter-spacing:-.05em;margin-bottom:.25em}.art .wheel{width:calc(var(--u)*41);margin-left:auto;filter:drop-shadow(0 30px 60px rgba(0,0,0,.45))}.slow{animation:sp 60s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
@@ -155,9 +159,9 @@ h1{font-size:calc(var(--u)*6.2)}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" class="wait"><div><h1>Game Night</h1><p id="gateMsg">Check the internet, then try again.</p><button id="retry" type="button">Try again</button></div></div>
-<script src="content.js?v=9a0d67f702"></script>
-<script src="decks.js?v=9a0d67f702"></script>
-<script src="config.js?v=9a0d67f702"></script>
-<script src="js/host.js?v=9a0d67f702"></script>
+<script src="content.js?v=551d6e4b38"></script>
+<script src="decks.js?v=551d6e4b38"></script>
+<script src="config.js?v=551d6e4b38"></script>
+<script src="js/host.js?v=551d6e4b38"></script>
 </body>
 </html>

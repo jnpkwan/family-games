@@ -2,12 +2,13 @@
 import QRCode from 'qrcode';
 import { net, rehearsal, roomCode } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
-import { makeArena, makeFx, countUp, slam, calm } from './motion.js';
+import { makeFx, countUp, slam, calm } from './motion.js';
 import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
 import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, crew, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, wheelSVG, SETTLE, POP, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, dropFace, initial } from './faces.js';
+import { ASK, makeMatch, makeSky, packTo, readTo, packSay, readSay } from './spark.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
 // Each game has its own card on the home page, and its own address: ?game=wheel or ?game=feud. Without one there's nothing to open, so go and pick.
@@ -28,7 +29,7 @@ function useDeck() {
 const TAB = Math.random().toString(36).slice(2, 9); // only one open projector screen referees: the last one opened or clicked
 let st = null, players = {}, points = {}, ans = {}, meta = {}, here = {}, user = null, bots = false;
 const arrived = new Set(), ready = () => arrived.size >= 9;
-const fx = makeFx($('fx')), arena = makeArena((x, y) => { fx.burst(x, y); sfx.play('pop'); });
+const fx = makeFx($('fx')), sky = makeSky();
 let waits = []; const later = (ms, f) => waits.push(setTimeout(f, ms));
 let raf = 0; const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
 
@@ -285,7 +286,7 @@ let built = '', seenMsg = '', lastSec = -1, lastOops = '';
 function render() {
   if (!user || !ready() || !st) return;
   const s = cur(), key = `${st.run}|${st.key}|${st.at}|${st.cut ? 1 : ''}`;
-  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(); arena.clear(); fx.rain(false); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; leave(); build(s); }
+  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(); sky.clear(); fx.rain(false); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; leave(); build(s); }
   live(s);
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
   $('skip').hidden = !((s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'play'].includes(st.phase)));
@@ -309,7 +310,7 @@ function build(s) {
   const el = $('stage');
   if (s.type === 'lobby') {
     const url = new URL('./', location.href), short = url.href.replace(/^https?:\/\//, '').replace(/\/$/, ''); url.search = rehearsal ? '?demo' : `?c=${roomCode()}`;
-    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${esc(deck.title)}</p><h1>Grab your phone</h1><div class="qr" id="qr"></div><p class="url">${rehearsal ? esc(short) : `or go to ${esc(short)}<br>and type <b>${roomCode()}</b>`}</p>${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
+    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${esc(deck.title)}</p><h1>Grab your phone</h1><div class="qr" id="qr"></div><p class="url">${rehearsal ? esc(short) : `or go to ${esc(short)}<br>and type <b>${roomCode()}</b>`}</p>${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div><p class="news" id="news"></p></div></div>`;
     QRCode.toString(url.href, { type: 'svg', margin: 1, color: { dark: '#0D1230', light: '#FFFFFF' } }).then((svg) => { if ($('qr')) $('qr').innerHTML = svg; });
   } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro ${s.game}"><div class="art">${s.game === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc(G[s.game].line)}</p></div></div>`;
@@ -351,12 +352,40 @@ let lastMask = '', lastRot = null, lastOpen = null, out = '', guests = null;
 function live(s) {
   if (s.type === 'lobby') {
     drawParties(); const L = joined(); if (guests && L.some((p) => !guests.has(p))) sfx.play('sparkle'); guests = new Set(L);
-    $('joinCount').textContent = L.length ? `${L.length} in` : 'Waiting for the first player';
-    arena.set($('arena'), L.map((pid) => ({ id: pid, cls: 'pill', html: out === pid ? `<b>Click again to remove ${nameOf(pid)}</b>` : `<i>${av(players[pid])}</i><b>${nameOf(pid)}</b>` })));
+    liveSpark(L);
   }
   if (s.type === 'teams') { const h = [0, 1].map(team).map((t, i) => `<div class="tcard t${i}"><h2>${t.crew}<span>${t.name}</span><small>${side(i).length}</small></h2><div>${side(i).map((p) => `<button type="button" data-swap="${esc(p)}" title="Click to switch sides">${who(p)}</button>`).join('')}</div></div>`).join(''), b = $('two'); if (b._h !== h) { b._h = h; b.innerHTML = h; } }
   if (s.type === 'wheel') liveWheel();
   if (s.type === 'feud') liveFeud();
+}
+/* ---------- the warm-up in the lobby (spark.js) ---------- */
+// Who met whom is kept on this device only, for this party. It has nothing to do with the scores.
+const SPARK = 'gameshow-spark', WORD = ['Total opposites', 'One in common', 'Pretty close', 'Same brain!'];
+let spark = null, matchRun = '', rung = {}, news = '', newsTill = 0;
+const lines = () => { try { const s = JSON.parse(localStorage.getItem(SPARK) || '{}'); return s.run === st.run && Array.isArray(s.lines) ? s.lines : []; } catch { return []; } };
+const tellNews = (h, ms) => { news = h; newsTill = Date.now() + ms; schedule(); };
+const saidBy = (pid) => readSay((ans.spark || {})[pid]);
+const noteOf = (pid) => hash(pid) % 10;
+function startSpark() {
+  matchRun = st.run; net.remove('ans/spark-to'); net.remove('ans/spark'); ans = Object.assign({}, ans, { spark: null, 'spark-to': null });
+  spark = makeMatch({
+    questions: G.spark.questions.length,
+    tell: (pid, d) => (d ? net.set(`ans/spark-to/${pid}`, { text: packTo(d), t: net.now() }) : net.remove(`ans/spark-to/${pid}`)),
+    save: (L) => { try { localStorage.setItem(SPARK, JSON.stringify({ run: st.run, lines: L.slice(-400) })); } catch { /* private mode */ } },
+    met: (a, b) => { sky.meet(a, b); sfx.play('spark'); tellNews(`<b>${who(a)}</b> found <b>${who(b)}</b>`, 5000); },
+    tuned: (a, b, n) => { sky.meet(a, b, n === ASK); if (n === ASK) sfx.play('sparkle'); tellNews(`<b>${who(a)}</b> and <b>${who(b)}</b>: ${n} of ${ASK}. ${WORD[n]}`, 7000); }
+  }, lines());
+}
+function refSpark(now) { if (!spark || matchRun !== st.run) startSpark(); if (spark.tick(now, joined().filter(awake), saidBy)) schedule(); }
+function liveSpark(L) {
+  const P = spark && st.ref === TAB ? spark.pairs() : [], n = spark ? spark.lines.length : 0;
+  $('joinCount').textContent = !L.length ? 'Waiting for the first player' : `${L.length} in${n ? ` · ${n} spark${n === 1 ? '' : 's'}` : ''}`;
+  sky.set($('arena'), L.map((pid) => ({ id: pid, dim: !awake(pid), html: out === pid ? `<i>${av(players[pid])}</i><b class="ask">Click again to remove</b>` : `<i>${av(players[pid])}</i><b>${nameOf(pid)}</b>` })));
+  sky.net(spark ? spark.lines : [], P.filter((p) => !p.done).map((p) => ({ a: p.a, b: p.b, kind: p.kind, close: p.kind === 'find' && saidBy(p.a).down && saidBy(p.b).down && saidBy(p.a).tk === p.tk && saidBy(p.b).tk === p.tk })));
+  L.forEach((pid) => { const t = saidBy(pid).taps; if (rung[pid] !== undefined && t > rung[pid]) { sky.ring(pid); sfx.chime(noteOf(pid)); } rung[pid] = t; });
+  const h = Date.now() < newsTill ? news : L.length > 1 ? 'Find the face on your phone. Then both press and hold.' : L.length ? 'One more person and the sparks start.' : '', e = $('news');
+  if (e._h !== h) { e._h = h; e.innerHTML = h; if (!calm) e.animate([{ transform: 'translateY(.5em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, easing: SETTLE }); }
+  if (Date.now() < newsTill) { clearTimeout(liveSpark.t); liveSpark.t = setTimeout(schedule, newsTill - Date.now() + 60); }
 }
 const talk = (h, cls = '') => { const e = $('talk'); if (!e || e._h === h) return; e._h = h; e.innerHTML = h; e.className = `talk ${cls}`; if (!calm) e.animate([{ transform: 'translateY(.5em)', opacity: 0, filter: 'blur(6px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 600, easing: SETTLE }); };
 
@@ -455,6 +484,7 @@ setInterval(() => {
   if (timed && st.limit) { $('timer').textContent = sec; $('ring').style.strokeDashoffset = 100 - 100 * Math.min(1, leftMs / st.limit); if (sec !== lastSec) { if (sec > 0 && sec <= 5) sfx.play('tick'); lastSec = sec; } }
   if (st.ref !== TAB) return;
   if (bots) botTick(now);
+  if (s.type === 'lobby') refSpark(now); else spark = null;
   if (s.type === 'wheel') refWheel(now); else if (s.type === 'feud') refFeud(now); else if (s.type === 'teams' && joined().some((p) => teamOf(p) === undefined)) fillTeams();
 }, 200);
 
@@ -462,6 +492,14 @@ setInterval(() => {
 const BOTS = ['Ana', 'Ben', 'Carla', 'Dino', 'Ella', 'Franco', 'Gia', 'Hans', 'Iris', 'Jojo', 'Kaye', 'Leo', 'Mia', 'Nico', 'Olive', 'Paolo', 'Rica', 'Sam', 'Tina', 'Vince'];
 const mem = {}; // ticket -> when each pretend player will answer
 function botTick(now) {
+  if (cur().type === 'lobby') return joined().filter((p) => p.startsWith('bot-')).forEach((p) => {
+    const d = readTo((ans['spark-to'] || {})[p]), r = saidBy(p), put = (x) => net.set(`ans/spark/${p}`, { text: packSay(Object.assign({}, r, x)), t: now });
+    if (!d) { if (Math.random() < .02) put({ taps: r.taps + 1 }); return; }
+    const key = d.tk + d.kind + (r.tk === d.tk ? r.picks.length : 0), human = d.who && !d.who.startsWith('bot-');
+    mem[key] = mem[key] || now + (human && d.kind === 'find' ? 6000 : 1500) + Math.random() * (d.kind === 'find' ? 9000 : 2500); if (now < mem[key]) return;
+    if (d.kind === 'find' && !(r.tk === d.tk && r.down)) put({ tk: d.tk, down: true, picks: '', act: '' });
+    if (d.kind === 'go' && (r.tk !== d.tk || r.picks.length < ASK)) put({ tk: d.tk, down: false, picks: (r.tk === d.tk ? r.picks : '') + (Math.random() < .5 ? 'a' : 'b') });
+  });
   const k = cur().key, bot = (p) => p && p.startsWith('bot-'), due = (id, a, b) => { mem[id] = mem[id] || now + a + Math.random() * (b - a); return mem[id] !== 1 && now > mem[id] ? (mem[id] = 1) : 0; };
   if (cur().type === 'wheel') {
     if (st.phase === 'spin' && bot(st.turn) && due(st.tk, 700, 1800)) net.set(`ans/${k}/${st.turn}/spin`, st.tk);
