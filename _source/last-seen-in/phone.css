@@ -70,3 +70,9 @@
 @media(max-width:359px){.phone .noticed button{font-size:11.5px;letter-spacing:-.03em}}
 /* On a short screen the confirm button takes the place of the pages. Tapping the bird again brings them back. */
 @media(max-height:600px){.phone:has(.confirm) .tabs{display:none}.phone:has(.tabs) .confirm{bottom:calc(14px + env(safe-area-inset-bottom,0px))}}
+/* Last call. A phone only has a few seats to watch, so they can be big. */
+.phone .hall[data-n="1"],.phone .hall[data-n="2"]{--cols:2}.phone .hall[data-n="3"]{--cols:3}.phone .hall[data-n="4"]{--cols:4}.phone .hall[data-n="5"],.phone .hall[data-n="6"]{--cols:3}
+.phone:has(.lastcall) main{padding-top:12px}.phone .lastcall .fuse{position:static;height:34px}.phone .lastcall .no{font-size:18px}
+.phone:has(.lastcall) .top:not(:has(p+p+p)){display:none}.phone:has(.lastcall) main{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:16px}
+@media(max-width:359px){.phone .hall[data-n]{--cols:5}.phone .hall[data-n="1"],.phone .hall[data-n="2"],.phone .hall[data-n="3"]{--cols:3}.phone .card:has(.lastcall){padding:12px 14px}.phone .lastcall .fuse{height:26px}}
+@media(max-height:520px){.phone .card:has(.lastcall){padding:10px 18px}.phone:has(.lastcall) main{padding-top:8px;padding-bottom:6px}.phone .lastcall .fuse{height:28px}}

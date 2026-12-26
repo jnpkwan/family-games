@@ -21,5 +21,5 @@ const page = (file, shell, style, js) => {
   fs.writeFileSync(new URL(file, out), html);
   console.log(`last-seen-in/${file} ${(html.length / 1024).toFixed(0)} KB`);
 };
-page('index.html', 'page.html', css, bundle(['../outside.js', 'places.js', 'world.js', 'birds.js', 'planet.js', 'cast.js', 'chaos.js', 'scenes.js', 'worlds.js', 'map.js', 'gadgets.js', 'config.js', 'net.js', 'qr.js', 'sound.js'], 'game.js'));
-page('phone.html', 'phone-page.html', css + read('phone.css'), bundle(['../outside.js', 'birds.js', 'planet.js', 'cast.js', 'chaos.js', 'gadgets.js', 'config.js', 'net.js'], 'phone.js'));
+page('index.html', 'page.html', css, bundle(['../outside.js', 'places.js', 'world.js', 'birds.js', 'planet.js', 'cast.js', 'chaos.js', 'lounge.js', 'scenes.js', 'worlds.js', 'map.js', 'gadgets.js', 'config.js', 'net.js', 'qr.js', 'sound.js'], 'game.js'));
+page('phone.html', 'phone-page.html', css + read('phone.css'), bundle(['../outside.js', 'birds.js', 'planet.js', 'cast.js', 'chaos.js', 'lounge.js', 'gadgets.js', 'config.js', 'net.js'], 'phone.js'));

@@ -3,6 +3,7 @@ import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
 import { castOf, witness, speech } from './cast.js';
 import { eventCard, fuse, burn } from './chaos.js';
+import { loungeCard, dress, peeks } from './lounge.js';
 import { gadgetCards, rolePicker } from './gadgets.js';
 import { cleanCode, put, del, sweep, listen, followParty, stayAwake } from './net.js';
 
@@ -49,7 +50,7 @@ function follow(was, next) {
   if (next.view === 'brief') { marks = {}; read = 0; }
   if (!was) return;
   const moved = was.view !== next.view || was.city !== next.city || was.cornered !== next.cornered, L = next.lead === me.id;
-  if (moved || was.modal !== next.modal) choice = '';
+  if (moved || was.modal !== next.modal || (was.lounge && was.clock?.cut !== next.clock?.cut)) choice = '';
   if (moved) tab = 'play';
   else if (L && was.modal !== next.modal) { if (next.modal === 'lineup') tab = 'suspects'; else if (next.modal === 'board' || was.modal === 'lineup' && tab === 'suspects') tab = 'play'; else return; }
   else return;
@@ -118,25 +119,28 @@ const tabs = () => `<nav class="tabs">${[['play', 'Play'], ['suspects', 'Suspect
 /** The suspects. Tap what the witnesses noticed and the list shrinks. The lead's taps also show on the game's screen; everybody else's stay on their own phone. */
 function suspects() {
   const L = lead(), on = L ? s.picks : marks, set = TRAITS.some((t, i) => on[i] != null), fits = b => TRAITS.every((t, i) => on[i] == null || b.t[i] === on[i]);
-  const votes = b => s.votes?.[b.id] || [], left = BIRDS.filter(fits), rows = [...left, ...BIRDS.filter(b => !fits(b) && (votes(b).length || b.id === choice))], out = BIRDS.filter(b => !rows.includes(b)), c = BIRDS.find(b => b.id === choice);
+  const left = BIRDS.filter(fits), rows = [...left, ...BIRDS.filter(b => !fits(b) && b.id === choice)], out = BIRDS.filter(b => !rows.includes(b)), c = BIRDS.find(b => b.id === choice);
   const row = b => {
-    const v = votes(b), inside = `<span class="face" style="--bg:${b.bg}">${bird(b)}</span><span><b>${esc(b.name)}</b>${TRAITS.map((t, i) => (on[i] === b.t[i] ? `<em>${SHORT[i][b.t[i]]}</em>` : SHORT[i][b.t[i]])).join(', ')}${s.warrant === b.id ? '<u>On the warrant</u>' : ''}${v.length ? `<u>${esc(v.join(', '))}</u>` : ''}</span>`, cls = `pickrow ${fits(b) ? '' : 'out'}`;
-    return L ? btn('choose', inside, cls, `data-id="${b.id}" aria-pressed="${choice === b.id}"`) : s.cornered ? btn('vote', inside, cls, `data-id="${b.id}" aria-pressed="${v.includes(myName())}"`) : `<div class="${cls}">${inside}</div>`;
+    const inside = `<span class="face" style="--bg:${b.bg}">${bird(b)}</span><span><b>${esc(b.name)}</b>${TRAITS.map((t, i) => (on[i] === b.t[i] ? `<em>${SHORT[i][b.t[i]]}</em>` : SHORT[i][b.t[i]])).join(', ')}${s.warrant === b.id ? '<u>On the warrant</u>' : ''}</span>`, cls = `pickrow ${fits(b) ? '' : 'out'}`;
+    return L ? btn('choose', inside, cls, `data-id="${b.id}" aria-pressed="${choice === b.id}"`) : `<div class="${cls}">${inside}</div>`;
   };
-  return `<section class="card flock">${s.cornered ? `${fuse}<h3>${L ? 'Cornered! Who is it?' : 'Cornered! Point at the thief'}</h3>${L ? '' : `<p>${esc(leadName())} makes the arrest. Shout!</p>`}` : ''}
-    ${list(s.about, 'No clues about the thief yet. Ask around.')}
+  return `<section class="card flock">${list(s.about, 'No clues about the thief yet. Ask around.')}
     <h3>Tap what they noticed</h3><div class="noticed">${TRAITS.map((t, i) => `<div role="group" aria-label="${esc(t.label)}">${SHORT[i].map((v, j) => btn('trait', v, '', `data-t="${i}" data-v="${j}" aria-pressed="${on[i] === j}"`)).join('')}</div>`).join('')}</div>
     <h3>${!set ? 'All ten suspects' : !left.length ? 'Nobody fits. Check the clues.' : left.length === 1 ? 'Only one fits' : `${left.length} still fit`}</h3>
     <div class="fits">${rows.map(row).join('')}</div>
     ${out.length ? `<div class="ruled" role="img" aria-label="Ruled out: ${esc(out.map(b => b.name).join(', '))}">${out.map(b => `<span class="face" style="--bg:${b.bg}">${bird(b)}</span>`).join('')}</div>` : ''}
-    ${L && c ? btn('arrest', `${s.cornered ? 'Arrest' : 'Write the warrant for'} ${esc(c.name)}`, 'go wide confirm') : ''}</section>`;
+    ${L && c ? btn('arrest', `Write the warrant for ${esc(c.name)}`, 'go wide confirm') : ''}</section>`;
 }
+
+/** Last call: this phone watches its own seats. The lead picks one and grabs it, everybody else points. */
+const lounge = () => `<section class="card">${loungeCard({ mine: s.lounge.who[me.id] || [], n: s.lounge.n, out: s.lounge.out, pair: s.lounge.pair, act: lead() ? 'seat' : 'vote', wanted: s.warrant, about: s.about, boss: lead() ? '' : leadName(), level: Math.max(0, Object.keys(LEVELS).indexOf(s.level)), fuse })}</section>`;
+setInterval(() => { if (s?.lounge) peeks(Date.now() - ticking.from); }, 100);
 
 function controls() {
   if (s.modal === 'board') return `<section class="card"><h3>Where to?</h3>${s.gates.map(([id, city, country, h, x, risk], i) => btn('choose', `<span><b>${i + 1}. ${esc(city)}</b>${esc(country)}${risk && !x ? `<u>${risk}</u>` : ''}</span><span class="hrs">${plural(h, 'hour')}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${choice === id}" ${x ? 'disabled' : ''}`)).join('')}
     ${choice ? btn('fly', `Fly to ${esc(s.gates.find(g => g[0] === choice)?.[1] || '')}`, 'go wide confirm') : ''}${btn('close', 'Back to the city', 'wide')}</section>`;
-  return `<section class="card"><h3>${s.atEnd ? 'Search the city' : 'Ask around'}</h3>${s.spots.map(([n, done], i) => btn('ask', `<span class="face">${witness(castOf(n))}</span><b>${esc(castOf(n).name)}<small>${esc(n)}</small></b><span>${done ? 'Hear again' : '2 hours'}</span>`, `spot ${done ? 'done' : ''}`, `data-i="${i}"`)).join('')}
-    ${s.atEnd ? '' : btn('board', 'Fly somewhere', 'go wide')}</section>`;
+  return `<section class="card"><h3>${s.atEnd ? 'The end of the trail' : 'Ask around'}</h3>${s.spots.map(([n, done], i) => btn('ask', `<span class="face">${witness(castOf(n))}</span><b>${esc(castOf(n).name)}<small>${esc(n)}</small></b><span>${done ? 'Hear again' : '2 hours'}</span>`, `spot ${done ? 'done' : ''}`, `data-i="${i}"`)).join('')}
+    ${s.atEnd ? `<p>${s.warrant ? `On the warrant: <b>${esc(BIRDS.find(b => b.id === s.warrant).name)}</b>. If that is right, you get extra time at the gate.` : 'No warrant yet. The right name buys you extra time at the gate.'}</p>${btn('gate', 'Go to the gate', 'go wide')}` : btn('board', 'Fly somewhere', 'go wide')}</section>`;
 }
 
 const myName = () => s.folk.find(f => f[0] === me.id)?.[1] || me.name;
@@ -166,19 +170,20 @@ function draw() {
     let top = `<b>${esc(myName())}</b><span>${L ? 'Lead detective' : 'Detective'}</span>`, body = '', under = '', foot = '';
     if (s.view === 'title' || s.view === 'end') {
       const t = BIRDS.find(b => b.id === s.thief);
-      if (s.view === 'end') body += `<section class="card"><h2>${s.result === 'caught' ? 'Case closed!' : 'They got away.'}</h2><p>${s.result === 'caught' ? `${esc(t.name)} is under arrest.` : `It was ${esc(t.name)}.`}</p></section>`;
+      if (s.view === 'end') body += `<section class="card"><h2>${s.result === 'caught' ? 'Case closed!' : 'They got away.'}</h2><p>${s.result === 'caught' ? `${esc(s.names || t.name)} ${/ and /.test(s.names) ? 'are' : 'is'} under arrest.` : `It was ${esc(s.names || t.name)}.`}</p></section>`;
       body += L ? `<section class="card"><h3>${s.view === 'end' ? 'Next case' : 'You are the lead detective. How hard?'}</h3>${s.view === 'title' && s.open ? btn('resume', 'Pick up the open case', 'go wide') : ''}
         ${Object.entries(LEVELS).map(([id, [n, d]]) => btn('level', `<span><b>${n}</b>${d}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${(level || s.level) === id}"`)).join('')}${btn('start', s.view === 'end' ? 'Play again' : 'Start', s.view === 'title' && s.open ? 'wide' : 'go wide')}</section>` : wait(`${esc(leadName())} is the lead detective and will start the game. ${s.own ? 'Hang tight.' : 'Watch the big screen.'}`);
-    } else if (s.view === 'brief') body += `<section class="card"><h2>Someone has stolen ${esc(s.loot)}.</h2>${L ? btn('go', 'Start asking around', 'go wide') : `<p>Your gadget turns on as soon as you hit the streets.</p>`}</section>`;
+    } else if (s.view === 'brief') body += `<section class="card"><h2>Someone has stolen ${esc(s.loot)}.</h2>${s.twist ? `<p class="twist"><b>${s.twist[0]}</b>${s.twist[1]}</p>` : ''}${L ? btn('go', 'Start asking around', 'go wide') : `<p>Your gadget turns on as soon as you hit the streets.</p>`}</section>`;
     else if (s.view === 'flight') { top = `<b>In the air</b><span>${plural(s.left, 'hour')} left</span>`; body += wait(`Next stop, ${esc(s.city)}.`); }
     else {
       top = `<b>${esc(s.city)} ${s.flag}</b><span>${plural(s.left, 'hour')} left</span>`; under = `<p><span>Stop ${s.stop[0]} of ${s.stop[1]}</span><span>${esc(s.look[2])}</span></p>`;
-      if (tab === 'suspects' || s.cornered) read = s.about.length;
+      if (tab === 'suspects' || s.lounge) read = s.about.length;
       // Beside a big screen the witness talks up there. Without one, they talk on every phone.
-      if (s.cornered || tab === 'suspects') body += suspects();
+      if (s.lounge) body += lounge();
+      else if (tab === 'suspects') body += suspects();
       else if (tab === 'team') body += teamCard();
-      else body += (s.own && !s.modal ? talker() : '') + (L ? controls() : s.modal === 'board' ? departures() : '') + gadgets() + `<section class="card"><h3>Where next</h3>${list(s.next, s.atEnd ? 'Nowhere. They are in this city.' : 'No clues yet.')}</section>`;
-      foot = s.cornered ? '' : tabs();
+      else body += (s.own && !s.modal ? talker() : '') + (L ? controls() : s.modal === 'board' ? departures() : '') + gadgets() + `<section class="card">${s.twist ? `<p class="twist"><b>${s.twist[2]}</b></p>` : ''}<h3>Where next</h3>${list(s.next, s.atEnd ? 'Nowhere. They are at the airport, waiting for a flight out.' : 'No clues yet.')}</section>`;
+      foot = s.lounge ? '' : tabs();
     }
     if (s.ev) { body = s.ev.who[me.id] ? `<section class="card">${eventCard(s.ev.type, s.ev.who[me.id])}</section>` : wait('An emergency! Shout ideas at the others.'); under = foot = ''; }
     html = `<header class="top r${s.risk || 0}"><p>${top}</p>${under}${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${quietCard()}${body}${s.ev || s.view === 'city' ? '' : teamCard()}</main>${foot}`;
@@ -189,8 +194,9 @@ function draw() {
   // While somebody is hammering, only the bar moves.
   const bare = h => h.replace(/(class="force"><span style="width:)\d+/, '$1');
   if (s?.ev?.type === 'jam' && bare(html) === bare(last)) { app.querySelector('.force span').style.width = `${s.ev.who[me.id].p}%`; last = html; return; }
-  if (html === last) return;
-  last = html; app.innerHTML = html;
+  const dressed = () => { if (s?.lounge) { dress(app, choice, s.votes || {}, myName()); peeks(Date.now() - ticking.from); } };
+  if (html === last) return dressed();
+  last = html; app.innerHTML = html; dressed();
   const talk = s?.said ? s.city + s.said.place + s.said.open : '';
   app.classList.toggle('fresh', !!talk && talk !== toldLast); toldLast = talk;
   const key = !me.in ? 'join' : s ? s.view + s.city + !!s.ev + !!s.cornered + (s.view === 'city' ? tab + (tab === 'play' ? s.modal : '') : '') : 'wait';
@@ -208,6 +214,7 @@ const LOCAL = {
     hammerTimer ||= setTimeout(() => { hammerTimer = 0; if (s?.ev?.n === n) tell('ev', { n, x: hammer }); }, 300);
   },
   choose(d) { choice = choice === d.id ? '' : d.id; draw(); },
+  seat(d) { choice = choice === d.id ? '' : d.id; draw(); },
   level(d) { level = d.id; draw(); },
   // The lead's line-up is on the game's screen too, so it opens and closes there with this page.
   tab(d) {

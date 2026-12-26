@@ -66,6 +66,15 @@ const BAGS = [
   '<g><rect x="4" y="190" width="56" height="38" rx="4" fill="#E98BA0"/><rect x="0" y="180" width="64" height="14" rx="5" fill="#C5546F"/><path d="M14 180q18-26 36 0" fill="none" stroke="#C5546F" stroke-width="4"/></g>',
 ];
 
+/** Clothes and luggage on their own. nx, ny is the neck and hx, hy the head. */
+export const wearArt = (v, nx, ny, hx, hy) => [
+  `<path d="M${nx} ${ny}l-20-12v24zM${nx} ${ny}l20-12v24z" fill="#E8562A"/><circle cx="${nx}" cy="${ny}" r="6" fill="#B7371F"/>`,
+  `<path d="M${hx - 26} ${hy - 8}h30" stroke="#6B4129" stroke-width="7"/><circle cx="${hx + 7}" cy="${hy - 6}" r="14" fill="#BFE6EE" fill-opacity=".85" stroke="#E0A526" stroke-width="5"/><circle cx="${hx + 9}" cy="${hy - 6}" r="4" fill="#10242B"/>`,
+  `<path d="M${nx - 22} ${ny - 4}q22 14 44 0" fill="none" stroke="#E0432F" stroke-width="15" stroke-linecap="round"/><path d="M${nx - 14} ${ny}l-8 46h18l6-42z" fill="#E0432F"/><path d="M${nx - 17} ${ny + 14}h17M${nx - 20} ${ny + 30}h17M${nx - 2} ${ny - 4}v14M${nx + 12} ${ny - 7}v13" stroke="#fff" stroke-width="5"/>`,
+  `<ellipse cx="${hx}" cy="${hy - 20}" rx="42" ry="8" fill="#E9C46A"/><path d="M${hx - 22} ${hy - 21}v-20q22-10 44 0v20q-22 7-44 0z" fill="#F4D88B"/><path d="M${hx - 22} ${hy - 30}q22 7 44 0v9q-22 7-44 0z" fill="#2F7F8C"/>`,
+][v];
+export const bagArt = v => BAGS[v];
+
 /** One bird as an SVG string. Everything is drawn from the entry above. */
 export function bird(b, { bag = true, wear = true } = {}) {
   const cx = 104, rx = b.round ? 56 : b.tall ? 42 : 48, ry = b.round ? 50 : b.tall ? 60 : 44;
@@ -100,12 +109,7 @@ export function bird(b, { bag = true, wear = true } = {}) {
   if (b.dress) o.splice(o.indexOf('<g class="head">'), 0, `<g transform="translate(${cx} ${by})"><path d="M26-4L62 6" stroke="${b.wing}" stroke-width="15" stroke-linecap="round"/>${b.dress.front}</g>`);
   if (wear && b.t.length) {
     const ny = hy + hr + 4, nx = hx - (b.s === 'owl' ? 0 : b.neck > 60 ? 12 : 4);
-    o.push([
-      `<path d="M${nx} ${ny}l-20-12v24zM${nx} ${ny}l20-12v24z" fill="#E8562A"/><circle cx="${nx}" cy="${ny}" r="6" fill="#B7371F"/>`,
-      `<path d="M${hx - 26} ${hy - 8}h30" stroke="#6B4129" stroke-width="7"/><circle cx="${hx + 7}" cy="${hy - 6}" r="14" fill="#BFE6EE" fill-opacity=".85" stroke="#E0A526" stroke-width="5"/><circle cx="${hx + 9}" cy="${hy - 6}" r="4" fill="#10242B"/>`,
-      `<path d="M${nx - 22} ${ny - 4}q22 14 44 0" fill="none" stroke="#E0432F" stroke-width="15" stroke-linecap="round"/><path d="M${nx - 14} ${ny}l-8 46h18l6-42z" fill="#E0432F"/><path d="M${nx - 17} ${ny + 14}h17M${nx - 20} ${ny + 30}h17M${nx - 2} ${ny - 4}v14M${nx + 12} ${ny - 7}v13" stroke="#fff" stroke-width="5"/>`,
-      `<ellipse cx="${hx}" cy="${hy - 20}" rx="42" ry="8" fill="#E9C46A"/><path d="M${hx - 22} ${hy - 21}v-20q22-10 44 0v20q-22 7-44 0z" fill="#F4D88B"/><path d="M${hx - 22} ${hy - 30}q22 7 44 0v9q-22 7-44 0z" fill="#2F7F8C"/>`,
-    ][b.t[0]]);
+    o.push(wearArt(b.t[0], nx, ny, hx, hy));
   }
   if (bag && b.t.length) o.push(BAGS[b.t[1]]);
   return `<svg class="bird" viewBox="0 0 200 240" role="img" aria-label="${b.kind}">${o.join('')}</svg>`;

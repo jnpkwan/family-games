@@ -4,7 +4,8 @@ import { WORLD } from './world.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
 import { CAST, castOf, witness, speech } from './cast.js';
-import { EVENTS, STANDOFF, makeEvent, rehome, playEvent, pieceOf, eventCard, fuse, burn } from './chaos.js';
+import { EVENTS, makeEvent, rehome, playEvent, pieceOf, eventCard, fuse, burn } from './chaos.js';
+import { GATE, HOLD, seatThem, shareOut, lendEyes, reseat, viewOf, loungeCard, dress, peeks } from './lounge.js';
 import { scene } from './scenes.js';
 import { look, pattern, air, passer, shadow, tumbleweed } from './worlds.js';
 import { LAND, BORDERS } from './map.js';
@@ -98,6 +99,7 @@ const KEY = 'last-seen-in-v1';
 const fresh = () => ({ level: 'easy', off: [], solved: 0, turn: 0, k: null, me: '', myName: '', room: '', order: [], lead: '', last: {}, roles: {}, stamps: [], ep: 0, hid: '', was: '', back: '', left: false, t: 0 });
 let G = fresh();
 try { G = { ...G, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* private window: play without saving */ }
+if (G.k?.cornered && !G.k.lounge) G.k.cornered = false;      // saved in the middle of the old ending: back to the last city, where the gate is
 if (G.k && ![...G.k.route, G.k.at].every(id => byId[id])) G.k = null;
 if (G.k) G.k.ev = null;              // an emergency does not survive closing the page
 // A phone throws a page away when it is locked for a while. If this device was running a game with phones, it goes straight back to it.
@@ -113,6 +115,24 @@ const thief = () => BIRDS.find(b => b.id === G.k.thief);
 const here = () => byId[G.k.at];
 
 /* ---------- a case ---------- */
+/** Every case gets a twist from the pack, and the pack is only shuffled again once it is used up. */
+const TWISTS = {
+  plain: null,
+  pair: { name: 'Two thieves', tell: 'A boss and a lookout, working together. Work them out one at a time. You need both.', short: 'Two thieves: a boss and a lookout.' },
+  liar: { name: 'A lying witness', tell: 'Somebody in every city has been paid to lie about where they went. Two witnesses will agree. One will not.', short: 'One witness in every city is lying.' },
+  back: { name: 'Back again', tell: 'This one likes to double back. Do not cross out a city just because you have been there.', short: 'This thief doubles back.' },
+  traps: { name: 'A trail of traps', tell: 'This one hates being followed. Expect twice the trouble.', short: 'This thief strikes twice as often.' },
+};
+function draftTwist() {
+  if (!G.stamps.length) return 'plain';                  // a first game keeps things simple
+  if (!G.deck?.length) { const d = shuffle(Object.keys(TWISTS)); if (d.at(-1) === G.twist) d.unshift(d.pop()); G.deck = d; }
+  return (G.twist = G.deck.pop());
+}
+const twist = () => TWISTS[G.k?.twist] || null, twisted = t => G.k?.twist === t;
+const crooks = () => [G.k.thief, G.k.mate].filter(Boolean).map(id => BIRDS.find(b => b.id === id));
+/** What a witness says about detail t of a thief. With two of them about, they say which one they mean. */
+const sayings = (b, t) => TRAITS[t].say[b.t[t]].map(x => (G.k.mate ? `The ${b.id === G.k.thief ? 'boss' : 'lookout'}? ${x}` : x));
+const both = a => a.map(b => b.name).join(' and ');
 const pool = () => ALL.filter(p => !G.off.includes(p.id));
 
 function newCase() {
@@ -120,13 +140,17 @@ function newCase() {
   const known = on.filter(famous), rest = on.filter(p => !famous(p));
   const from = G.level === 'easy' && known.length >= 9 ? known : G.level === 'medium' ? shuffle([...known, ...shuffle(rest).slice(0, Math.ceil(known.length / 2) || 9)]) : on;
   const start = pick(from.filter(p => p.written)) || pick(from.filter(famous)) || pick(from);
-  const route = [start.id, ...shuffle((from.length > STOPS ? from : on).filter(p => p !== start)).slice(0, STOPS - 1).map(p => p.id)];
+  const tw = draftTwist(), stops = STOPS + pick(tw === 'back' ? [0, 1] : [-1, 0, 0, 1]);      // four to six cities
+  const route = [start.id, ...shuffle((from.length > stops ? from : on).filter(p => p !== start)).slice(0, stops - 1).map(p => p.id)];
+  // Doubling back: somewhere after the second stop, they return to a city from before the last one.
+  if (tw === 'back') { const i = 2 + Math.floor(Math.random() * (stops - 3)); route[i] = route[Math.floor(Math.random() * (i - 1))]; }
   let best = 0;
   for (let i = 1; i < route.length; i++) best += hoursTo(byId[route[i - 1]], byId[route[i]]);
-  const total = best + STOPS * 2 * ASK + Math.round(lv.spare * (team().length ? .75 : 1));   // phones earn hours back, so they start with fewer
+  const total = best + stops * 2 * ASK + (tw === 'liar' ? stops * ASK : tw === 'pair' ? 6 : 0) + Math.round(lv.spare * (team().length ? .75 : 1));   // phones earn hours back, so they start with fewer
   hoursShown = null; G.left = false;
+  const gang = shuffle(BIRDS);
   G.k = {
-    thief: pick(BIRDS).id, loot: start.loot || `${pick(BASIC_LOOT)} ${start.city}`, route, idx: 0, at: start.id,
+    thief: gang[0].id, mate: tw === 'pair' ? gang[1].id : '', twist: tw, loot: start.loot || `${pick(BASIC_LOOT)} ${start.city}`, route, idx: 0, at: start.id,
     left: total, total, traits: shuffle([0, 1, 2, 3]), notes: [], marks: [], warrant: null, legs: route.map(() => []), flown: [start.id], result: null,
   };
   land();
@@ -145,10 +169,10 @@ function whoIsHere() {
 /** Set up the city we just arrived in: who is here, what they saw, and where we can fly next. */
 function land() {
   const k = G.k, on = k.at === k.route[k.idx], last = k.idx === k.route.length - 1, next = byId[k.route[k.idx + 1]];
-  const spots = whoIsHere();
+  const spots = whoIsHere(), lv = LEVELS[G.level];
+  const liar = on && !last && twisted('liar') && pick(pool().filter(p => p.id !== next.id && p.id !== k.at && p.region !== next.region && (G.level !== 'easy' || famous(p))));
   if (on && last) {
-    const hide = 1 + Math.floor(Math.random() * 2);
-    k.hunt = hide;               // found at the second or third place you look
+    // Nobody here knows where they went: they are at the airport. Whatever the team missed about the thief, it can still learn now.
   } else if (on) {
     const c = cluesFor(next), used = [], mix = LEVELS[G.level].mix;
     spots.forEach((s, i) => {
@@ -156,20 +180,23 @@ function land() {
       s.clue = pick(own.filter(t => !used.includes(t))) || pick([...c.easy, ...c.medium, ...c.hard].filter(t => !used.includes(t)));
       used.push(s.clue);
     });
-    const t = k.traits[k.idx], v = thief().t[t];
-    const w = pick(spots);
-    w.trait = t; w.say = pick(TRAITS[t].say[v]);
+    const t = k.traits[k.idx], tell = shuffle(spots);
+    if (t != null) crooks().forEach((b, i) => { tell[i].say = pick(sayings(b, t)); });
+    // The liar talks just as plainly as the others, and says nothing that could also be true.
+    if (liar) { const f = cluesFor(liar), told = [...c.easy, ...c.medium, ...c.hard], s = tell[2], lie = pick([...f.easy, ...f.medium].filter(x => !told.includes(x))); if (lie) { s.clue = lie; s.lie = true; } }
     k.spots = shuffle(spots);
   }
   if (!on || last) k.spots = spots;
   // Departures: the right one, some decoys, and the way back if we have lost the trail.
   const must = last ? [] : [next.id];
   if (!on) must.push(k.route[k.idx]);
-  const lv = LEVELS[G.level], cand = shuffle(pool().filter(p => !must.includes(p.id) && p.id !== k.at && (G.level !== 'easy' || famous(p))));
+  if (liar) must.push(liar.id);
+  if (on && !last && twisted('back')) { const been = pick([...new Set(k.flown)].filter(id => !must.includes(id) && id !== k.at)); if (been) must.push(been); }
+  const cand = shuffle(pool().filter(p => !must.includes(p.id) && p.id !== k.at && (G.level !== 'easy' || famous(p))));
   const near = next ? cand.filter(p => p.region === next.region).slice(0, lv.near) : [];
   const far = cand.filter(p => !near.includes(p) && (!next || p.region !== next.region));
   k.board = shuffle([...new Set([...must, ...[...near, ...far, ...cand].map(p => p.id)])].slice(0, Math.max(4, must.length)));
-  k.found = 0; k.crossed = []; k.stops = (k.stops ?? -1) + 1;
+  k.crossed = []; k.stops = (k.stops ?? -1) + 1;
   k.gad = { nav: '', inf: '', quiz: null };
   talk = null;
 }
@@ -184,12 +211,12 @@ function ask(i) {
   const alive = spend(ASK), on = k.at === k.route[k.idx], last = k.idx === k.route.length - 1;
   if (!alive) return end('late');
   if (on && last) {
-    if (k.found >= k.hunt) { sfx.sting(); k.cornered = true; talk = null; save(); modal = 'lineup'; standoff(); draw(); return splash(`<div class="spot-on">${shadow(true)}</div><b>Cornered!</b><span>Now name the thief</span>`, 'corner', 2100); }
-    k.found++;
-    talk = { spot: s, lines: [pick(who.near)] };
+    const say = missing()[0];
+    talk = { spot: s, lines: [pick(who.near), say || 'If you know who it is, get to the airport!'] };
+    if (say) k.notes.push({ at: k.at, text: say, kind: 'bird' });
   } else if (on) {
     talk = { spot: s, lines: [s.clue, s.say].filter(Boolean) };
-    k.legs[k.idx + 1].push(s.clue);
+    k.legs[k.idx + 1].push(s.lie ? `${s.clue} (a lie)` : s.clue);
     k.notes.push({ at: k.at, text: s.clue, kind: 'place', leg: k.idx });
     if (s.say) k.notes.push({ at: k.at, text: s.say, kind: 'bird' });
   } else {
@@ -198,7 +225,8 @@ function ask(i) {
   Object.assign(talk, { open: `${look(here()).hi} ${pick(who.hi)}`, bye: pick(who.bye) });
   s.lines = talk.lines;
   save(); draw(); heed();
-  if (on && !last && k.idx && !(k.struck ||= []).includes(k.idx)) strikeSoon(speech(talk, who).ms + 1200);
+  const hits = (k.struck ||= []).filter(i => i === k.idx).length;
+  if (on && !last && (k.idx || twisted('traps')) && hits < (twisted('traps') && k.idx ? 2 : 1)) strikeSoon(speech(talk, who).ms + 1200);
 }
 
 function fly(id) {
@@ -269,23 +297,52 @@ function drawEvent() {
   tickTock();
 }
 
-/** Cornered: name the bird before the time is up, or it slips away. */
-function standoff() {
-  const t = STANDOFF[LEVEL()] * 1000; G.k.votes = {};
-  clearTimeout(strikeTimer); strikeTimer = 0;
-  clock = { n: Date.now(), ends: Date.now() + 2100 + t, t, done: () => {
-    const k = G.k; clock = null;
+/** Last call: the thief is at the gate in disguise. Find the right seat before the gate closes, or the flight leaves late and costs hours. */
+const CALL = 2600, OOPS = 2600; let sel = '', callFrom = 0;      // sel: the seat the lead has picked on this screen
+function lastCall() {
+  const k = G.k, good = crooks().some(b => b.id === k.warrant) && !k.held, t = (GATE[LEVEL()] + (good ? HOLD : 0) + (k.mate ? 15 : 0)) * 1000;
+  clearTimeout(strikeTimer); strikeTimer = 0; sel = '';
+  Object.assign(k, { cornered: true, votes: {}, lounge: { ...seatThem(hands(), k.lounge?.gone), gone: k.lounge?.gone || [], got: k.lounge?.got || [], cut: 0, early: !!G.room && !met }, held: k.held || good });
+  callFrom = Date.now() + CALL;
+  clock = { n: Date.now(), ends: callFrom + t, t, done: () => {
+    clock = null;
     if (!spend(SLIP)) return end('late');
-    Object.assign(k, { cornered: false, spots: whoIsHere(), found: 0, hunt: 1 });
+    Object.assign(k, { cornered: false, spots: whoIsHere() });
     modal = null; talk = null; save(); draw();
-    warn('They slipped out the back!', `${plural(SLIP, 'hour')} lost. They are still in the city, so search again.`, 2);
+    warn('The flight is delayed!', `You get another try, but it cost ${plural(SLIP, 'hour')}. Check your clues, then go back to the gate.`, 2);
   } };
+  modal = 'lounge'; talk = null; save(); draw(); sfx.chime();
+  splash(`<b>Last call!</b><span>${good ? `Your warrant is good. The gate stays open ${HOLD} seconds longer.` : `${k.mate ? 'Both thieves are' : 'The thief is'} in disguise. Find them before the gate closes.`}</span>`, 'corner', CALL - 200);
 }
-function vote(id, who) {
-  if (!G.k?.cornered || !BIRDS.some(b => b.id === who) || !team().includes(id)) return;
-  G.k.votes = { ...G.k.votes, [id]: who }; sfx.stamp(); save(); draw();
+/** Grab whoever sits there. The wrong bird costs hours, and everybody jumps up and sits down somewhere else. */
+function grab(seat) {
+  const k = G.k, l = k?.lounge, who = k?.cornered && BIRDS.find(b => b.id === l.seats[seat]?.id);
+  if (!who || l.seats[seat].out || Date.now() < callFrom || Date.now() < calmUntil) return;
+  const right = crooks().some(b => b.id === who.id), caught = [...l.got, who.id];
+  if (right && caught.length < crooks().length) {      // one of two: the seat empties, and everybody else stays put
+    l.seats[seat].out = true; l.got = caught; l.gone = [...l.gone, who.id]; l.cut -= OOPS; clock.ends += OOPS;
+    k.votes = {}; sel = ''; calmUntil = Date.now() + 900; if (k.warrant === who.id) k.warrant = null; save(); draw(); sfx.win();
+    return splash(`<div class="unmask" style="--bg:${who.bg}">${bird(who)}</div><b>One down!</b><span>${esc(who.name)} was in seat ${seat + 1}. Now find the other one.</span>`, 'corner', OOPS);
+  }
+  if (right) { end('caught'); return splash(`<div class="unmask" style="--bg:${who.bg}">${bird(who)}</div><b>Got them!</b><span>${esc(who.name)} was in seat ${seat + 1}</span>`, 'corner', 2400); }
+  sfx.lose(); sel = ''; k.votes = {}; if (k.warrant === who.id) k.warrant = null;
+  if (!spend(PRICE)) return end('late');
+  const gone = [...l.gone, who.id];
+  k.lounge = { ...seatThem(hands(), gone), gone, got: l.got, cut: l.cut - OOPS };
+  clock.ends += OOPS; calmUntil = Date.now() + 900; save(); draw();
+  splash(`<div class="unmask" style="--bg:${who.bg}">${bird(who)}</div><b>Wrong bird!</b><span>${esc(who.name)} is only going on holiday. ${plural(PRICE, 'hour')} lost, and everybody has changed seats.</span>`, 'corner', OOPS);
 }
-const votesFor = who => Object.entries(G.k.votes || {}).filter(([id, b]) => b === who && team().includes(id)).map(([id]) => nameOf(id));
+function vote(id, seat) {
+  const k = G.k; if (!k?.cornered || !k.lounge.seats[seat] || !team().includes(id)) return;
+  const v = { ...k.votes }; if (v[id] === +seat) delete v[id]; else v[id] = +seat;
+  k.votes = v; sfx.stamp(); save(); draw();
+}
+/** Who points at which seat: {seat: [names]}. */
+const flags = () => { const f = {}; for (const [id, seat] of Object.entries(G.k.votes || {})) if (team().includes(id)) (f[seat] ||= []).push(nameOf(id)); return f; };
+const pointer = () => !!G.me && G.lead !== 'me';      // I play on this device, and somebody else leads
+const empties = l => l.seats.flatMap((s, i) => (s.out ? [i] : []));
+const loungeView = () => { const k = G.k, big = !G.me && team().length > 0, l = k.lounge; return loungeCard({ mine: viewOf(l, G.me && team().length > 1 ? 'me' : 'all'), n: l.seats.length, out: empties(l), pair: !!k.mate, act: pointer() ? 'vote' : 'seat', wanted: k.warrant, about: k.notes.filter(n => n.kind === 'bird').map(n => n.text), boss: pointer() ? nameOf(G.lead) : '', big, level: LEVEL(), fuse }); };
+setInterval(() => { if (modal === 'lounge') peeks(Date.now() - callFrom); }, 100);
 
 let lastSecond = 0;
 function tickTock() {
@@ -312,6 +369,7 @@ function arrived() {
   setTimeout(sfx.thunk, calm ? 0 : 750);
   splash(`<h2>${esc(t.hi)}</h2><b>${esc(t.native || p.city)}</b><span>${t.native && t.native !== p.city ? esc(p.city) + ', ' : ''}${p.city === p.country ? '' : esc(p.country)}</span>${stampOf(p)}`, 'arrive', 2300, t);
   // Said after the welcome has cleared.
+  if (atEnd()) setTimeout(() => warn('The trail ends here', 'The thief is at the airport, in disguise. Know who you are looking for, then go to the gate.', 1), calm ? 0 : 2300);
   if (!onTrail()) setTimeout(() => warn('No sign of the thief here', 'This trail is cold. Fly back and read the clues again.', 1), calm ? 0 : 2300);
   else if (G.k.flown.length > 1) { setTimeout(sfx.giggle, calm ? 0 : 1900); setTimeout(() => heed(), calm ? 0 : 2500); }
 }
@@ -344,9 +402,7 @@ function splash(html, cls, ms, theme) {
 }
 
 function arrest(id) {
-  G.k.warrant = id;
-  if (!G.k.cornered) { sfx.stamp(); modal = null; save(); return draw(); }
-  end(id === G.k.thief ? 'caught' : 'wrong');
+  G.k.warrant = id; sfx.stamp(); modal = null; save(); draw();
 }
 
 function end(result) {
@@ -390,7 +446,7 @@ const levels = () => `<fieldset aria-label="How hard?">${Object.entries(LEVELS).
 /** The three witnesses, in person. Tap one and they step up and talk. */
 function witnesses(lastLeg) {
   const k = G.k, now = talk ? k.spots.findIndex(s => s.name === talk.spot.name) : -1, sp = talk && speech(talk, castOf(talk.spot.name));
-  return `<blockquote class="${talk ? 'says' : 'quiet'}" style="--at:${now < 0 ? 1 : now};--pace:${talk ? castOf(talk.spot.name).voice[3] : 60}ms" aria-live="polite">${talk ? sp.html : `<p class="clue">${lastLeg ? 'The trail ends here. Who saw where they hid?' : !G.me && team().length ? `${esc(nameOf(G.lead))}, pick somebody to question.` : 'Tap someone to question them.'}</p>`}</blockquote>
+  return `<blockquote class="${talk ? 'says' : 'quiet'}" style="--at:${now < 0 ? 1 : now};--pace:${talk ? castOf(talk.spot.name).voice[3] : 60}ms" aria-live="polite">${talk ? sp.html : `<p class="clue">${lastLeg ? 'They are at the airport, in disguise. Check your clues, then go to the gate.' : !G.me && team().length ? `${esc(nameOf(G.lead))}, pick somebody to question.` : 'Tap someone to question them.'}</p>`}</blockquote>
     <div class="folks">${k.spots.map((s, i) => { const c = castOf(s.name); return btn('ask', `<span class="body">${witness(c)}</span><span class="tag"><b>${esc(c.name)}</b>${esc(s.name)}<em>${s.asked ? 'Asked' : plural(ASK, 'hour')}</em></span>`, `who ${c.mood} ${i === now ? 'speaker' : now < 0 ? '' : 'aside'} ${s.asked ? 'done' : ''}`, `data-i="${i}" style="--i:${i};--say:${i === now ? sp.ms : 0}ms" aria-label="Question ${esc(c.name)}, ${esc(s.name)}"`); }).join('')}</div>`;
 }
 
@@ -422,6 +478,7 @@ const SCREENS = {
   brief: () => `<main class="brief"><div class="pic">${scene(byId[G.k.route[0]])}${flap(byId[G.k.route[0]].city)}</div>
     <section class="sheet"><h2>Someone has stolen ${esc(G.k.loot)}.</h2>
       <p>One of the Flyaways was seen leaving in a hurry. You have <b>${plural(G.k.left, 'hour')}</b> before the trail goes cold.</p>
+      ${twist() ? `<p class="twist"><b>${twist().name}</b>${twist().tell}</p>` : ''}
       <p>Question witnesses to learn where the thief went next, and to pick up details about who it is.</p>
       <div class="row">${btn('go', 'Start asking around', 'go')}</div></section></main>`,
 
@@ -434,10 +491,10 @@ const SCREENS = {
         <div class="live">${witnesses(lastLeg)}</div>
       </section>
       <section class="desk" style="--say:${talk ? speech(talk, castOf(talk.spot.name)).ms : 0}ms"><div class="cloth"></div>
-        <h2>${name ? `${esc(name)} leads` : lastLeg ? 'Search the city' : 'Your notebook'}</h2>
-        <div class="row">${btn('board', 'Fly somewhere', 'go')}${btn('lineup', k.warrant ? `Warrant: ${esc(BIRDS.find(b => b.id === k.warrant).name)}` : 'Line-up')}</div>
+        <h2>${name ? `${esc(name)} leads` : lastLeg ? 'The end of the trail' : 'Your notebook'}</h2>
+        <div class="row">${lastLeg ? btn('gate', 'Go to the gate', 'go') : btn('board', 'Fly somewhere', 'go')}${btn('lineup', k.warrant ? `Warrant: ${esc(BIRDS.find(b => b.id === k.warrant).name)}` : 'Line-up')}</div>
         ${G.me && !k.cornered && team().length ? gadgetCards(holding('me')) : ''}
-        <div class="notes"><h3>Where next</h3>${leg.length ? `<ul>${leg.map(n => `<li ${talk?.lines.includes(n.text) ? 'class="new"' : ''}>${esc(n.text)}</li>`).join('')}</ul>` : `<p>${lastLeg ? 'Nowhere. They are in this city.' : 'No clues yet.'}</p>`}
+        <div class="notes">${twist() ? `<p class="twist"><b>${twist().short}</b></p>` : ''}<h3>Where next</h3>${leg.length ? `<ul>${leg.map(n => `<li ${talk?.lines.includes(n.text) ? 'class="new"' : ''}>${esc(n.text)}</li>`).join('')}</ul>` : `<p>${lastLeg ? 'Nowhere. They are at the airport, waiting for a flight out.' : 'No clues yet.'}</p>`}
           <h3>About the thief</h3>${about.length ? `<ul>${about.map(n => `<li ${talk?.lines.includes(n.text) ? 'class="new"' : ''}>${esc(n.text)}</li>`).join('')}</ul>` : '<p>Nothing yet.</p>'}</div>
       </section></main>`;
   },
@@ -452,10 +509,10 @@ const SCREENS = {
   },
 
   end: () => {
-    const k = G.k, t = thief(), w = BIRDS.find(b => b.id === k.warrant), ok = k.result === 'caught';
-    const line = ok ? `${esc(t.name)} was carrying ${esc(k.loot)}. It is all on its way home.` :
-      k.result === 'wrong' ? `You arrested ${esc(w.name)}, who was only on holiday. It was ${esc(t.name)} all along.` : `The trail went cold. It was ${esc(t.name)}, and you were ${plural(k.route.length - 1 - k.idx, 'city').replace('citys', 'cities')} behind.`;
-    return `<main class="end ${ok ? 'won' : 'gone'}"><section class="mug" style="--bg:${t.bg}">${bird(t)}${ok ? '<div class="cage" aria-hidden="true"></div>' + air('confetti', 46) : ''}<b class="stamp">${ok ? 'Caught' : 'Got away'}</b></section>
+    const k = G.k, t = thief(), ok = k.result === 'caught';
+    const line = ok ? `${esc(both(crooks()))} ${k.mate ? 'were' : 'was'} carrying ${esc(k.loot)}. It is all on its way home.` :
+      k.idx === k.route.length - 1 ? `${esc(both(crooks()))} waved from the window seat, with ${esc(k.loot)} in the overhead locker.` : `The trail went cold. It was ${esc(both(crooks()))}, and you were ${plural(k.route.length - 1 - k.idx, 'city').replace('citys', 'cities')} behind.`;
+    return `<main class="end ${ok ? 'won' : 'gone'}"><section class="mug ${k.mate ? 'two' : ''}" style="--bg:${t.bg}">${crooks().map(b => bird(b)).join('')}${ok ? '<div class="cage" aria-hidden="true"></div>' + air('confetti', 46) : ''}<b class="stamp">${ok ? 'Caught' : 'Got away'}</b></section>
       <section class="sheet"><h2>${ok ? 'Case closed!' : 'So close.'}</h2><p>${line}</p>${ok ? `<p>${plural(k.left, 'hour')} to spare.</p>` : ''}
         <h3>The way they went</h3><ol class="way">${k.route.map((id, i) => `<li><b>${flag(id)} ${esc(where(byId[id]))}</b>${k.legs[i].map(c => `<span>${esc(c)}</span>`).join('')}</li>`).join('')}</ol>
         <div class="row">${btn('start', 'Take another case', 'go')}${btn('home', 'Back to the start')}</div></section></main>`;
@@ -463,7 +520,7 @@ const SCREENS = {
 };
 
 const MODALS = {
-  event: eventView,
+  event: eventView, lounge: loungeView,
   board: () => {
     const k = G.k, from = here(), list = spread(k.board.map(id => byId[id]));
     const lines = trail() + list.map((d, i) => `<path class="maybe" data-id="${d.p.id}" d="${pathOf(arc(from, d.p, 60))}"/>`).join('');
@@ -477,11 +534,11 @@ const MODALS = {
   lineup: () => {
     const k = G.k, about = k.notes.filter(n => n.kind === 'bird');
     const fits = b => TRAITS.every((t, i) => picks[i] == null || b.t[i] === picks[i]);
-    return `<div class="lineup ${team().length && !G.me ? 'remote' : ''}">${k.cornered ? fuse : ''}<h2>${k.cornered ? 'You have them cornered. Who is it?' : 'The Flyaways'}</h2>
-      <p>${k.cornered ? 'Name the right bird, or they walk free.' : 'Tap what the witnesses noticed. Then put a name on the warrant. You can change it until you find them.'}</p>
+    return `<div class="lineup ${team().length && !G.me ? 'remote' : ''}"><h2>The Flyaways</h2>
+      <p>Tap what the witnesses noticed, then put a name on the warrant. The right name buys you extra time at the end.</p>
       ${about.length ? `<ul class="recap">${about.map(n => `<li>${esc(n.text)}</li>`).join('')}</ul>` : ''}
       <div class="traits">${TRAITS.map((t, i) => `<div role="group" aria-label="${esc(t.label)}"><b>${esc(t.label)}</b>${t.values.map((v, j) => btn('trait', v, 'chip', `data-t="${i}" data-v="${j}" aria-pressed="${picks[i] === j}"`)).join('')}</div>`).join('')}</div>
-      <div class="cards">${BIRDS.map(b => `<article class="${fits(b) ? '' : 'out'}" style="--bg:${b.bg}"><div class="mug">${bird(b)}</div><h3>${esc(b.name)}</h3><p>${k.cornered && votesFor(b.id).length ? `<mark>${esc(votesFor(b.id).join(', '))}</mark> ` : ''}${b.kind}. Wears ${TRAITS[0].values[b.t[0]]}, carries ${TRAITS[1].values[b.t[1]]}. Always eating ${TRAITS[2].values[b.t[2]]}, can't stop ${TRAITS[3].values[b.t[3]]}.</p>${btn('arrest', k.cornered ? (G.me && G.lead !== 'me' ? 'Point' : 'Arrest') : k.warrant === b.id ? 'On the warrant' : 'Write warrant', k.warrant === b.id ? 'go' : '', `data-id="${b.id}" aria-label="${k.cornered ? 'Arrest' : 'Write warrant for'} ${esc(b.name)}"`)}</article>`).join('')}</div></div>`;
+      <div class="cards">${BIRDS.map(b => `<article class="${fits(b) ? '' : 'out'}" style="--bg:${b.bg}"><div class="mug">${bird(b)}</div><h3>${esc(b.name)}</h3><p>${b.kind}. Wears ${TRAITS[0].values[b.t[0]]}, carries ${TRAITS[1].values[b.t[1]]}. Always eating ${TRAITS[2].values[b.t[2]]}, can't stop ${TRAITS[3].values[b.t[3]]}.</p>${btn('arrest', k.warrant === b.id ? 'On the warrant' : 'Write warrant', k.warrant === b.id ? 'go' : '', `data-id="${b.id}" aria-label="Write warrant for ${esc(b.name)}"`)}</article>`).join('')}</div></div>`;
   },
   places: () => {
     const groups = {};
@@ -498,7 +555,7 @@ const MODALS = {
     <li><b>Ask around.</b> Each city has three witnesses. They tell you where the thief went next. Each one costs ${ASK} hours.</li>
     <li><b>Fly.</b> Pick the city that fits the clues. Long flights cost more hours. If nobody there has seen the thief, you took a wrong turn, so fly back.</li>
     <li><b>Work out who it is.</b> Witnesses also notice what the thief wears, carries, eats and does. Three details are enough to name one bird.</li>
-    <li><b>Catch them.</b> In the last city, keep searching until you corner the thief, then name the right bird before the clock runs out.</li>
+    <li><b>Catch them.</b> In the last city, write the warrant and go to the gate. Everybody is in disguise, so watch for the details that slip out, and grab the right seat before the gate closes. A right warrant buys ${HOLD} more seconds.</li>
     <li><b>Watch out.</b> The thief strikes back along the way. Beat the emergency together to win ${PRIZE} hours, or lose ${PRICE}.</li></ol>
     <p><b>Just this device:</b> play alone, or gather round one screen. <b>Each on our own phone:</b> you start and lead, and the others scan your code. <b>Big screen and phones:</b> the projector shows the game, everybody scans, and the first to join leads. With phones, everyone gets gadgets with secret clues.</p><p>Keys 1, 2 and 3 pick a witness, F flies, L opens the line-up, M mutes.</p></div>`,
 };
@@ -513,6 +570,7 @@ const lastHere = {}, AWAY = 50e3, awake = id => id === 'me' || !(id in lastHere)
 const hands = () => { const t = team(), up = t.filter(awake); return up.length ? up : t.length ? t : ['all']; };
 /** Somebody left or locked their phone in the middle of an emergency: the others get their pieces. */
 function passOn(id) {
+  if (G.k?.cornered && reseat(G.k.lounge, id)) { save(); draw(); }
   const ev = G.k?.ev, rest = ev?.hands.filter(x => x !== id && awake(x)) || [];
   if (!ev?.hands.includes(id) || !rest.length) return;
   rehome(ev, id, pick(rest)); if (modal === 'event') drawEvent();
@@ -561,6 +619,11 @@ function openRoom() {
     const taken = new Set(G.me ? [G.me.toLowerCase()] : []);
     for (const id of G.order) { const plain = folk[id].name; for (let n = 2; taken.has(folk[id].name.toLowerCase()); n++) folk[id].name = `${plain} ${n}`; taken.add(folk[id].name.toLowerCase()); }
     const ev = G.k?.ev;
+    if (G.k?.cornered && team().length) {      // after a reload the seats are shared out once the phones are back
+      const l = G.k.lounge; if (l.eyes.all || l.early) { l.eyes = shareOut(l.seats.length, hands()); l.early = false; }
+      for (const id of Object.keys(l.eyes)) if (!team().includes(id)) reseat(l, id);
+      for (const id of team()) if (awake(id)) lendEyes(l, id);
+    }
     if (ev) for (const id of ev.hands.filter(x => !team().includes(x))) { rehome(ev, id, team()[0] || 'all'); if (modal === 'event') drawEvent(); }
     if (!folk[G.lead] && !(G.me && G.lead === 'me')) G.lead = G.me ? 'me' : G.order[0] || '';
     const todo = [];
@@ -684,7 +747,10 @@ function gadget(id, what, d) {
   }
   save(); draw();
 }
+/** What nobody has told the team yet, in the order the trail gives it away. */
+const missing = () => { const k = G.k, heard = k.notes.map(n => n.text); return k.traits.flatMap(t => crooks().map(b => sayings(b, t))).filter(xs => !xs.some(x => heard.includes(x))).map(pick); };
 function tipAboutBird() {
+  if (G.k.mate) return missing()[0] || pick(sayings(pick(crooks()), pick([0, 1, 2, 3])));
   const heard = G.k.notes.filter(n => n.kind === 'bird').map(n => n.text), t = thief();
   const left = TRAITS.map((x, i) => x.say[t.t[i]]).filter(say => !say.some(s => heard.includes(s)));
   return pick(left.length ? pick(left) : pick(TRAITS.map((x, i) => x.say[t.t[i]])));
@@ -694,7 +760,7 @@ function tipAboutBird() {
 function obey(id, { act, d = {} }) {
   if (act === 'away') { lastHere[id] = 0; return passOn(id); }
   if (act === 'here' || id in lastHere) lastHere[id] = Date.now();
-  if (act === 'here') return;
+  if (act === 'here') { if (G.k?.cornered && team().includes(id) && lendEyes(G.k.lounge, id)) draw(); return; }
   if (act === 'ev') return d.n === G.k?.ev?.n && hit(id, +d.x);
   if (act === 'vote') return vote(id, d.id);
   if (GADGETS[act]) return G.k && gadget(id, act, d);
@@ -711,6 +777,8 @@ function obey(id, { act, d = {} }) {
   if (act === 'role') return setRole(d.t, d.id);
   if (act === 'sound') return ACT.sound();
   if (act === 'trait' && modal === 'lineup' && TRAITS[d.t]?.values[d.v]) return ACT.trait(d);
+  if (act === 'grab') return grab(+d.id);
+  if (act === 'gate' && inCity && atEnd()) return lastCall();
   if (act === 'arrest' && modal === 'lineup' && BIRDS.some(b => b.id === d.id)) return arrest(d.id);
   if (!inCity) return;
   if (act === 'ask' && G.k.spots[d.i]) { modal = null; return ACT.ask(d); }
@@ -747,13 +815,13 @@ function forPhones() {
   if (!k || view === 'title') return s;
   const p = here();
   const th = look(p);
-  Object.assign(s, { look: [th.a, th.b, th.hi], risk: danger(), stop: [k.idx + 1, k.route.length], alert, said: talk && view === 'city' ? { place: talk.spot.name, open: talk.open, lines: talk.lines, bye: talk.bye } : null, city: p.city, country: p.city === p.country ? '' : p.country, flag: flag(p.id), left: k.left, pct: Math.round(k.left / k.total * 100), cornered: !!k.cornered, atEnd: atEnd(), loot: k.loot,
+  Object.assign(s, { look: [th.a, th.b, th.hi], risk: danger(), stop: [k.idx + 1, k.route.length], alert, said: talk && view === 'city' ? { place: talk.spot.name, open: talk.open, lines: talk.lines, bye: talk.bye } : null, city: p.city, country: p.city === p.country ? '' : p.country, flag: flag(p.id), left: k.left, pct: Math.round(k.left / k.total * 100), cornered: !!k.cornered, atEnd: atEnd(), loot: k.loot, twist: twist() && [twist().name, twist().tell, twist().short], names: k.result ? both(crooks()) : '',
     spots: k.spots.map(x => [x.name, x.asked]), warrant: k.warrant, picks, result: k.result, thief: k.result ? k.thief : '',
     gates: k.board.map(id => [id, byId[id].city, byId[id].city === byId[id].country ? '' : byId[id].country, hoursTo(p, byId[id]), k.crossed.includes(id), RISK[risky(hoursTo(p, byId[id]))]]),
     next: k.notes.filter(n => n.kind === 'place' && n.leg === k.idx).map(n => n.text), about: k.notes.filter(n => n.kind === 'bird').map(n => n.text) });
-  if (clock && (k.ev || k.cornered)) s.clock = { n: clock.n, t: clock.t, wait: k.ev ? INTRO : 2100, cut: k.ev?.cut || 0 };
+  if (clock && (k.ev || k.cornered)) s.clock = { n: clock.n, t: clock.t, wait: k.ev ? INTRO : CALL, cut: (k.ev || k.lounge).cut || 0 };
   if (k.ev) s.ev = { n: k.ev.n, type: k.ev.type, who: Object.fromEntries(t.filter(id => id !== 'me').map(id => [id, pieceOf(k.ev, id)])) };
-  if (k.cornered) s.votes = Object.fromEntries(BIRDS.map(b => [b.id, votesFor(b.id)]).filter(v => v[1].length));
+  if (k.cornered) Object.assign(s, { votes: flags(), lounge: { n: k.lounge.seats.length, out: empties(k.lounge), pair: !!k.mate, who: Object.fromEntries(t.filter(id => id !== 'me').map(id => [id, viewOf(k.lounge, id)])) } });
   if (view === 'city' && !k.ev) for (const id of t) if (id !== 'me') s.who[id] = holding(id);
   return s;
 }
@@ -770,7 +838,8 @@ function share() {
 }
 
 /* ---------- drawing and input ---------- */
-let shown = '', lastSaid = '';
+let shown = '', lastSaid = '', loungeWas = '';
+const locked = () => modal === 'event' || modal === 'lounge';      // no way out but through
 function draw(data) {
   const app = $('#app'), dlg = $('#modal');
   const key = view + (G.k ? G.k.at + G.k.flown.length : ''), html = SCREENS[view](data || {});
@@ -793,8 +862,11 @@ function draw(data) {
   if (modal) {
     const y = dlg.open ? $('#sheet').scrollTop : 0;
     dlg.className = modal;
-    const locked = modal === 'event' || (G.k?.cornered && modal === 'lineup');
-    dlg.innerHTML = `<div id="sheet">${MODALS[modal]()}</div>${locked ? '' : btn('close', 'Close', 'x')}`;
+    const inside = MODALS[modal]();
+    // The lounge stays as it is while people point, so nobody's slip is cut short.
+    if (modal !== 'lounge' || inside !== loungeWas || !dlg.querySelector('.lastcall')) dlg.innerHTML = `<div id="sheet">${inside}</div>${locked() ? '' : btn('close', 'Close', 'x')}`;
+    loungeWas = modal === 'lounge' ? inside : '';
+    if (modal === 'lounge') { dress(dlg, sel, flags(), nameOf('me')); peeks(Date.now() - callFrom); }
     if (!dlg.open) dlg.showModal();
     $('#sheet').scrollTop = y;
   } else if (dlg.open) dlg.close();
@@ -811,7 +883,7 @@ function fit() {
   const shrink = (els, tooTall, least = .68) => { for (const e of els) e.style.zoom = ''; for (let z = .96; z >= least && tooTall(); z -= .04) for (const e of els) e.style.zoom = z; };
   const over = e => e.scrollHeight > e.clientHeight + 1, desk = $('.desk'), sheet = $('#sheet');
   // An emergency always fits, whatever the screen. The rest may scroll on a small one.
-  if (sheet && modal && (WIDE.matches && !SIDE.matches || modal === 'event') && !['places', 'help', 'passport'].includes(modal)) shrink([sheet.firstElementChild], () => over(sheet));
+  if (sheet && modal && (WIDE.matches && !SIDE.matches || modal === 'event' || modal === 'lounge') && !['places', 'help', 'passport'].includes(modal)) shrink([sheet.firstElementChild], () => over(sheet));
   for (const c of document.querySelectorAll('.lineup .chip[aria-pressed=true]')) c.parentElement.scrollLeft = c.offsetLeft - c.parentElement.offsetLeft + c.offsetWidth + 70 - c.parentElement.clientWidth;
   if (!WIDE.matches) return;
   if (desk) shrink([...desk.children], () => over(desk), SIDE.matches ? .88 : .68);
@@ -849,11 +921,11 @@ function animatePlane({ from, to }) {
   requestAnimationFrame(step);
 }
 
-const LEADS = new Set(['ask', 'board', 'fly', 'arrest', 'go', 'start', 'resume']);   // only the lead detective may do these
+const LEADS = new Set(['ask', 'board', 'fly', 'arrest', 'go', 'start', 'resume', 'gate', 'grab', 'seat']);   // only the lead detective may do these
 const MIN_PLACES = 8;
 const ACT = {
   start() { readSetup(); if (pool().length < MIN_PLACES) return note(`Turn on at least ${MIN_PLACES} countries first.`); newCase(); save(); draw(); },
-  resume() { readSetup(); G.left = false; save(); view = 'city'; if (G.k.cornered) { modal = 'lineup'; standoff(); } draw(); },
+  resume() { readSetup(); G.left = false; save(); view = 'city'; if (G.k.cornered) lastCall(); draw(); },
   go() { view = 'city'; picks = {}; draw(); arrived(); },
   home() { view = 'title'; draw(); },
   quit() { G.left = true; clock = null; clearTimeout(strikeTimer); strikeTimer = 0; if (G.k) G.k.ev = null; view = 'title'; modal = null; save(); draw(); },
@@ -873,6 +945,7 @@ const ACT = {
   endall() { closeRoom(); way = view === 'title' ? '' : 'one'; modal = null; draw(); },
   role(d) { setRole(d.t, d.id); },
   kick(d) { kick(d.id); },
+  gate() { if (atEnd() && !G.k.cornered) lastCall(); }, seat(d) { if (Date.now() < callFrom) return; sel = sel === d.id ? '' : d.id; draw(); }, grab(d) { grab(+d.id); }, vote(d) { vote('me', d.id); },
   fly(d) { tryFly(d.id); }, arrest(d) { arrest(d.id); },
   trait(d) { picks[d.t] = picks[d.t] === +d.v ? null : +d.v; draw(); },
   toggle(d) { G.off = G.off.includes(d.id) ? G.off.filter(x => x !== d.id) : [...G.off, d.id]; save(); draw(); },
@@ -887,7 +960,6 @@ document.addEventListener('click', e => {
   music.wake();
   if (el?.dataset.act === 'sound' && silent && !isMuted()) return;      // the tap itself brought the sound back
   if (!el || busy || Date.now() < calmUntil || (el.dataset.act === 'ev' && e.detail)) return;      // emergencies answer to the finger going down, see below
-  if (G.me && G.lead !== 'me' && el.dataset.act === 'arrest' && G.k.cornered) return vote('me', el.dataset.id);
   if (G.me && G.lead !== 'me' && LEADS.has(el.dataset.act) && !(el.dataset.act === 'ask' && G.k.spots[el.dataset.i].asked)) return note(`${nameOf(G.lead)} is leading. You can take over under ${view === 'title' ? 'Who does what' : 'Team'}.`);
   const key = `[data-act="${el.dataset.act}"]` + ['id', 'i', 't', 'v', 'g'].filter(a => el.dataset[a] != null).map(a => `[data-${a}="${el.dataset[a]}"]`).join('');
   ACT[el.dataset.act](el.dataset);
@@ -921,11 +993,11 @@ document.addEventListener('keydown', e => {
   if (modal === 'board' && G.k.board[+key - 1]) return tryFly(G.k.board[+key - 1]);
   if (modal) return;
   if (G.k.spots[+key - 1]) ACT.ask({ i: +key - 1 });
-  if (key === 'f') ACT.board();
+  if (key === 'f') atEnd() ? ACT.gate() : ACT.board();
   if (key === 'l') ACT.lineup();
 });
-$('#modal').addEventListener('cancel', e => { e.preventDefault(); if (modal !== 'event' && !(G.k?.cornered && modal === 'lineup')) ACT.close(); });
-$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && modal !== 'event' && !(G.k?.cornered && modal === 'lineup')) ACT.close(); });
+$('#modal').addEventListener('cancel', e => { e.preventDefault(); if (!locked()) ACT.close(); });
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !locked()) ACT.close(); });
 
 setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $('.title .flapbox'); if (!box) return; $('#app').classList.remove('in'); box.outerHTML = flap(pick(ALL.filter(famous)).city, 'big'); $('.title .flap').classList.add('go'); }, 4200);
 document.addEventListener('soundstate', () => { const b = $('.bar [data-act=sound]'); if (b) b.textContent = soundLabel(); });
@@ -933,8 +1005,8 @@ goOutside();
 sweep();
 if (G.back) {       // carrying on for somebody who left
   const v = G.back; G.back = ''; save();
-  if (G.k && v !== 'title') { view = v; if (v === 'city' && G.k.cornered) { modal = 'lineup'; standoff(); } }
+  if (G.k && v !== 'title') { view = v; if (v === 'city' && G.k.cornered) lastCall(); }
 }
-if (carryOn && canPair) { view = 'city'; if (G.k.cornered) { modal = 'lineup'; standoff(); } }
+if (carryOn && canPair) { view = 'city'; if (G.k.cornered) lastCall(); }
 if (G.room && canPair) openRoom(); else { G.room = ''; G.order = []; G.lead = ''; way = ''; }
 draw();

@@ -71,6 +71,7 @@ export const sfx = {
   alarm: play(t => [0, .22, .44].forEach(d => tone(740, t + d, .17, { type: 'square', vol: .06, to: 520 }))),
   giggle: play(t => [0, .09, .18, .3].forEach((d, i) => tone(620 - i * 60, t + d, .1, { type: 'triangle', vol: .14, to: 860 - i * 70 }))),
   thunk: play(t => { tone(90, t, .25, { type: 'sine', vol: .7, to: 40 }); hiss(t, .09, .3, 700); }),
+  chime: play(t => [76, 72, 67, 72].forEach((n, i) => tone(hz(n), t + i * .3, .9, { type: 'sine', vol: .2 }))),
   sting: play(t => [50, 56, 62, 68].forEach((n, i) => tone(hz(n), t + i * .09, .7, { type: 'sawtooth', vol: .07 }))),
   win: play(t => [62, 66, 69, 74, 69, 74, 78].forEach((n, i) => tone(hz(n), t + i * .11, .4, { vol: .2 }))),
   lose: play(t => [57, 56, 55, 50].forEach((n, i) => tone(hz(n), t + i * .24, .4, { vol: .2 }))),

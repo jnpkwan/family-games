@@ -24,7 +24,9 @@ Optional. **Each on our own phone**: the device you start on is the lead detecti
 - `cast.js`: the twelve witnesses, with their costumes, moods, voices and lines. Add one by copying an entry.
 - `worlds.js`: what each country feels like (colors, pattern, greeting, what is in the air, who goes past, music). The 24 written places have their own; the rest follow their landscape.
 - Roles are kept in `G.roles` in `game.js`. A role nobody was given moves round the team.
-- `chaos.js`: the emergencies (jammed gate, fake postcard, ticking hatbox, spilled passports) and the standoff clock. Seconds for easy, medium and hard are in `EVENTS` and `STANDOFF`; the hours won and lost are `PRIZE`, `PRICE` and `SLIP` in `game.js`.
+- `chaos.js`: the emergencies (jammed gate, fake postcard, ticking hatbox, spilled passports, ducks on the runway, scrambled flights). Seconds for easy, medium and hard are in `EVENTS`; the hours won and lost are `PRIZE`, `PRICE` and `SLIP` in `game.js`.
+- `lounge.js`: Last call, the ending. Seconds before the gate closes are in `GATE`, how long a disguise slips in `SHOW`, the warrant's extra seconds in `HOLD`.
+- The kinds of case (two thieves, a lying witness, doubling back, more traps) are `TWISTS` in `game.js`. They are dealt from a shuffled deck, so each comes up before any repeats. The first case on a device is always a plain one.
 
 ## Credits
 
