@@ -120,5 +120,25 @@ window.SHOW = {
       short: ['Hurry up', 'One minute to talk. Then you vote.'],
       closed: ['No goodbyes', 'Whoever leaves doesn’t show their card.']
     }
+  },
+  // Differ: two pictures, eight differences, everybody at once on their own phone.
+  differ: {
+    line: 'Two pictures, eight differences. First to tap them all wins.',
+    solo: 'Two pictures, eight differences. How fast can you find them all?',
+    rounds: 4,
+    leadSeconds: 4,     // three, two, one
+    seconds: 100,       // to find them
+    lastSeconds: 20,    // what's left for everybody else once somebody has all eight
+    rushSeconds: 45,    // the clock in Quick look
+    waitSeconds: 2,     // how long a wrong tap holds you up
+    helpSeconds: 25,    // after this long without finding one, a glow passes over one you're missing
+    each: 50,           // for every difference
+    first: 200,         // extra for whoever found the most, and soonest
+    twists: {
+      mirror: ['Mirror, mirror', 'The second picture is the wrong way round.'],
+      upside: ['Upside down', 'The second picture stands on its head.'],
+      rush: ['Quick look', 'Forty-five seconds. Go!'],
+      double: ['Double points', 'Every difference is worth twice as much.']
+    }
   }
 };

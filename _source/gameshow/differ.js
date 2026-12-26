@@ -1,0 +1,68 @@
+// Differ on the big screen: both pictures, how far everybody is, and the referee. The tapping happens on the phones (differ-phone.js).
+// host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games everybody plays at once.
+import { EIGHT, better, pairOf, seen } from './differ-rules.js';
+import { makeRows } from './quick.js';
+import { QUICK, isQuick } from './quick-rules.js';
+import { flicker, frame } from './differ-look.js';
+
+export function makeDiffer(H) {
+  const rows = makeRows(H), { G, fmt } = H, D = G.differ, $ = (id) => document.getElementById(id), LEAD = D.leadSeconds * 1000;
+  const mine = (pid) => { const v = (H.ans()[H.st().key] || {})[pid]; return v && v.tk === H.st().tk && v.text ? v : null; }, of = (pid) => { const v = mine(pid); return Object.assign({ pid }, seen(v && v.text)); };
+  const each = (st) => D.each * (st.tw === 'double' ? 2 : 1);
+
+  /* ---------- the referee ---------- */
+  function start(s, base) {
+    if (s.r.tw) base.tw = s.r.tw; allIn = 0;
+    H.put(H.announce(Object.assign(base, { phase: 'look', r: s.r, tk: H.tk(), limit: LEAD + (s.r.tw === 'rush' ? D.rushSeconds : D.seconds) * 1000 })), true);
+  }
+  function finish() {
+    const st = H.st(), L = H.joined().map(of), good = L.filter((r) => mine(r.pid)).sort(better), pts = {}, top = good[0];
+    good.forEach((r, i) => { const q = good[i - 1]; r.p = r.n * each(st); r.place = q && !better(q, r) ? q.place : i + 1; });
+    // The best one gets a bit extra, shared by a tie. Not when somebody plays alone.
+    const best = good.length > 1 && top.n ? good.filter((r) => r.place === 1) : []; best.forEach((r) => { r.p += D.first; });
+    good.forEach((r) => { if (r.p) pts[r.pid] = r.p; });
+    H.setPts(st.key, pts); H.finished(st.key, Object.assign({ t: pairOf(st.r).name }, best.length ? { b: D.first, to: best.map((r) => r.pid) } : {}));
+    H.put({ phase: 'done', limit: 0, t0: H.now(), res: good.map((r) => ({ pid: r.pid, n: r.n, at: r.at, p: r.p, place: r.place })).concat(L.filter((r) => !mine(r.pid)).map((r) => ({ pid: r.pid, none: 1 }))) });
+  }
+  let allIn = 0;
+  function ref(now) {
+    const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; }
+    if (st.phase !== 'look') return; const L = H.around();
+    if (now > st.t0 + st.limit + 1200) return finish(); // the last answers need a moment to arrive
+    if (L.length && L.every((p) => mine(p) && of(p).end)) { allIn = allIn || now; if (now > allIn + 900) finish(); return; } allIn = 0;
+    // Somebody has all eight: the rest get a last look.
+    if (!st.who) { const w = H.joined().map(of).filter((r) => r.n === EIGHT).sort(better)[0]; if (w) H.put({ who: w.pid, limit: Math.min(st.limit, now - st.t0 + D.lastSeconds * 1000) }); }
+  }
+
+  /* ---------- the screen ---------- */
+  let was = {}, P = null;
+  function build(el, s) {
+    const st = H.st(); was = {}; P = pairOf(st.r || s.r);
+    el.innerHTML = `<div class="df"><div class="dfh"><p class="eyebrow">${H.eyebrow()}</p><h1 id="dfh"></h1></div><div class="dfp" id="dfp">${frame(P, st.tw)}<div class="dfn" id="dfn"></div></div><div class="dfw" id="dfw"></div></div>`;
+    count();
+  }
+  function count() { const e = $('dfn'); if (!e) return; const st = H.st(); if (st.phase === 'look') { const n = Math.ceil((st.t0 + LEAD - H.now()) / 1000); if (n !== was.sec) { if (n > 0 && n <= 3) H.sfx('beep'); if (n <= 0 && was.sec > 0) H.sfx('go'); was.sec = n; e.textContent = n > 0 && n <= 3 ? n : ''; } $('dfp').classList.toggle('soon', n > 0); if (n <= 0) return; } H.later(80, count); }
+  function live() {
+    const st = H.st(), box = $('dfw'); if (st.phase === 'done') { if (was.phase !== 'done') { was.phase = 'done'; results(st); } return; } if (!box) return;
+    if (was.phase !== st.phase) { was.phase = st.phase; count(); }
+    const L = H.joined().map(of).sort(better), sum = L.reduce((n, r) => n + r.n, 0), h = L.map((r) => `<span class="${r.n === EIGHT ? 'all' : ''}">${H.who(r.pid)}<b>${r.n}</b></span>`).join('');
+    if (box._h !== h) { if (was.sum !== undefined && sum > was.sum) H.sfx('pop'); was.sum = sum; box._h = h; box.innerHTML = h; box.classList.toggle('many', L.length > 9); }
+    const t = st.who && L.length > 1 ? `${H.nameOf(st.who)} found all eight! Last look` : 'Find eight differences'; if ($('dfh')._h !== t) { if (st.who) H.sfx('sparkle'); $('dfh')._h = t; $('dfh').innerHTML = t; }
+  }
+  function results(st) {
+    const L = Object.values(st.res || {}), good = L.filter((r) => !r.none), win = good.filter((r) => r.place === 1 && r.n), names = win.map((r) => H.nameOf(r.pid)), who = names.length > 3 ? `${names.length} people` : names.join(' & ');
+    const head = !win.length ? 'Nobody found one' : L.length === 1 ? (win[0].n === EIGHT ? `All eight in ${Math.round(win[0].at)} seconds` : `You found ${win[0].n} of eight`) : win[0].n === EIGHT ? `${who} found all eight first` : `${who} found the most`;
+    const root = document.querySelector('.df'); root.className = 'df end'; root.innerHTML = `<div class="dfh"><p class="eyebrow">${H.eyebrow()}</p><h1>${head}</h1></div><div class="dfe"><div class="dfs">${flicker(P)}</div><div class="qrows" id="qrows"></div></div>`;
+    const most = Math.max(1, ...good.map((r) => r.p));
+    rows($('qrows'), L.map((r) => (r.none ? { pid: r.pid, none: 1, val: '0', sub: 'Found none' } : { pid: r.pid, place: r.place, top: r.place === 1 && r.n, w: r.p / most * 100, val: r.p ? `+${fmt(r.p)}` : '0', sub: r.n === EIGHT ? `${Math.round(r.at)} seconds` : `${r.n} of ${EIGHT}` })));
+    if (win.length && H.now() - st.t0 < 3000) { H.sfx('toot'); H.boom('.qrow.top', 90, 2); } else if (!win.length) H.sfx('time');
+  }
+
+  /* ---------- pretend players, for a rehearsal ---------- */
+  function bot(p, now, due) {
+    const st = H.st(); if (st.phase !== 'look') return null; const gone = (now - st.t0 - LEAD) / 1000; if (gone < 0) return null; const r = of(p); if (r.end) return null;
+    if (!due(`${st.tk}${p}${r.n}`, 1800, 9000)) return null; const L = Array.from({ length: EIGHT }, (_, i) => i).filter((i) => !r.found.includes(i)), f = r.found.concat(L[Math.floor(Math.random() * L.length)]);
+    return { tk: st.tk, t: now, text: `${f.join('')},0,${gone.toFixed(1)}` };
+  }
+  return { is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: (st, now) => st.phase === 'look' && now >= st.t0 + LEAD, more: (st) => st.phase === 'look' };
+}

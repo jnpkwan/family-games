@@ -1,0 +1,63 @@
+// Differ on a phone: the two pictures, and the finger. Everything is judged here, so a slow connection never costs anybody a find.
+// phone.js follows the room and draws the page. It passes in what this needs as P.
+import { EIGHT, W, H, hit, pairOf, seen, untwist } from './differ-rules.js';
+import { flicker, frame, ring } from './differ-look.js';
+
+export function makeLook(P) {
+  const { G, big, fmt } = P, D = G.differ, $ = (id) => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const sent = () => { const v = P.mine(); return v && v.tk === P.st().tk ? v : null; }, buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
+  // The room's clock says when it starts. From then on this phone counts by itself.
+  const zero = () => { const st = P.st(), k = `${st.at}|${st.tk}|${st.t0}`; if (zero.k !== k) { zero.k = k; zero.t = performance.now() + st.t0 + D.leadSeconds * 1000 - P.now(); } return zero.t; };
+  const since = () => (performance.now() - zero()) / 1000, left = () => { const st = P.st(); return (st.limit || 0) / 1000 - D.leadSeconds - since(); };
+  const up = () => { const st = P.st(), v = sent(); return !!st && st.phase === 'look' && !(v && seen(v.text).end); };
+  const nth = (n) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
+  let kept = null; // the round's pictures, so they're only drawn once
+  const pair = () => { const st = P.st(), k = `${st.r.s}.${st.r.seed}`; if (!kept || kept.k !== k) kept = Object.assign({ k }, pairOf(st.r)); return kept; };
+
+  function view(base) {
+    const st = P.st();
+    if (st.phase === 'done') {
+      const L = Object.values(st.res || {}), r = L.find((x) => x.pid === P.me), some = L.filter((x) => !x.none).length > 1, v = sent(), had = seen(v && v.text).found;
+      if (!r) return { key: `${base}|done`, html: big('👀', 'Next round!') };
+      const h = r.n === EIGHT ? 'All eight!' : `${r.n || 0} of eight`, p = r.p ? `+${fmt(r.p)} points${some ? `. ${r.place === 1 ? 'The best eye!' : `${nth(r.place)} place`}` : ''}` : 'Next round!';
+      return { key: `${base}|done`, html: `<div class="dfo"><h1>${h}</h1><p>${p}</p><div class="dfs">${flicker(pair(), had)}</div>${had.length < EIGHT ? '<p class="dfk">The red ones got away.</p>' : ''}</div>` };
+    }
+    const v = sent(), had = seen(v && v.text); if (had.end) return { key: `${base}|end`, html: had.n === EIGHT ? big('🎉', 'All eight!', 'The others get one last look.') : big('⏰', `${had.n} of eight`, 'Time’s up! Waiting for the others.') };
+    return {
+      key: `${base}|look${st.tk}`,
+      html: `<div class="dfl" id="dfl"><div class="dft"><div class="dfd" id="dfd">${'<i></i>'.repeat(EIGHT)}</div><b id="dfc"></b></div><p class="dfm" id="dfm"></p><div class="dfb" id="dfb">${frame(pair(), st.tw)}<div class="dfn" id="dfn"></div></div></div>`,
+      bind: () => bind(had, st.tk)
+    };
+  }
+
+  function bind(had, tk) {
+    const { spots } = pair(), tw = P.st().tw, box = $('dfl'), found = [...had.found], dots = [...$('dfd').children], sides = [...box.querySelectorAll('.pic')];
+    let { w, at } = had, over = false, hold = -99, last = since(), helped = 0, note = '';
+    const mark = (i, now) => sides.forEach((e) => e.querySelector('.rgs').insertAdjacentHTML('beforeend', ring(spots[i], now ? 'new' : 'was'))), count = () => dots.forEach((e, i) => e.classList.toggle('on', i < found.length));
+    found.forEach((i) => mark(i)); count(); if (P.st().r && had.n) last = Math.max(0, since());
+    const tell = (end) => P.send({ tk, t: P.now(), text: `${found.join('')},${w},${at.toFixed(1)}${end ? ',1' : ''}` });
+    // Nobody should stare at a picture and give up: after a while a glow passes over one they're missing.
+    const help = () => { const L = spots.map((s, i) => i).filter((i) => !found.includes(i)), i = L[helped++ % L.length], s = spots[i]; sides.forEach((e) => { const g = document.createElement('i'); g.className = 'glow'; g.style.cssText = `left:${s.x / W * 100}%;top:${s.y / H * 100}%`; e.querySelector('.rgs').append(g); setTimeout(() => g.remove(), 2600); }); };
+    const loop = () => {
+      if (!box.isConnected) return; requestAnimationFrame(loop); if (over) return; const t = since(), l = left(), n = Math.ceil(-t);
+      const c = t < 0 ? (n <= 3 ? String(n) : '') : ''; if ($('dfn').textContent !== c) { $('dfn').textContent = c; if (c) { buzz(20); P.tone([660]); } } $('dfb').classList.toggle('soon', t < 0);
+      const s = String(Math.max(0, Math.ceil(l + Math.min(0, t)))); if ($('dfc').textContent !== s) { $('dfc').textContent = s; $('dfc').classList.toggle('late', t >= 0 && l <= 10); }
+      box.classList.toggle('dfno', hold > t); const m = t < hold ? 'Not there. Look again' : P.st().who && P.st().who !== P.me ? 'Somebody has all eight. Last look!' : note; if ($('dfm').textContent !== m) $('dfm').textContent = m;
+      if (t >= 0 && t - last > D.helpSeconds) { last = t; help(); }
+      if (l <= 0) { over = true; buzz(120); P.tone([523, 392]); tell(true); }
+    };
+    note = tw === 'mirror' ? 'The second one is mirrored' : tw === 'upside' ? 'The second one is upside down' : 'Tap what’s different, in either one'; loop();
+    $('dfb').onpointerdown = (e) => {
+      e.preventDefault(); const pic = e.target.closest('.pic'), t = since(); if (!pic || e.isPrimary === false || over || t < 0 || t < hold || left() <= 0) return;
+      const r = pic.getBoundingClientRect(), k = +pic.dataset.side, [x, y] = untwist(k ? tw : '', (e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H), i = hit(spots, x, y, Math.max(16, 14 * W / r.width));
+      if (i >= 0 && found.includes(i)) return; // it has a ring already
+      if (i < 0) {
+        w++; hold = t + D.waitSeconds; buzz([50, 30, 50]); P.tone([196]); const no = document.createElement('i'); no.className = 'nox'; no.style.cssText = `left:${(e.clientX - r.left) / r.width * 100}%;top:${(e.clientY - r.top) / r.height * 100}%`; pic.append(no); setTimeout(() => no.remove(), D.waitSeconds * 1000);
+        if (!calm) pic.animate([0, -9, 8, -4, 0].map((a) => ({ transform: `translateX(${a}px)` })), 320); return;
+      }
+      found.push(i); at = last = t; mark(i, true); count(); buzz(found.length === EIGHT ? [40, 40, 40, 40, 160] : 18); const f = 523 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][found.length - 1] / 12); P.tone(found.length === EIGHT ? [523, 659, 784, 1047] : [f, f * 1.5]);
+      if (found.length < EIGHT) return tell(); over = true; box.classList.add('df8'); setTimeout(() => tell(true), calm ? 300 : 1100); // a moment to enjoy it
+    };
+  }
+  return { up, view };
+}

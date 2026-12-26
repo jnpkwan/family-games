@@ -12,7 +12,7 @@ const js = `{const BIRDS=${JSON.stringify(BIRDS.map(b => bird(b)))},GEMS=${JSON.
 if (js.includes('</script')) throw new Error('The script contains a closing script tag.');
 const WORLDS = worlds({ PEOPLE, WEDGES, masked, K: Object.fromEntries([...'QUINT'].map((l, i) => [l, () => petals(i)])), DEFS: `<svg width="0" height="0" style="position:absolute"><defs>${GRADS}</defs></svg>` });
 const html = read('page.html').replace('FAVICON', () => icon).replace('STYLE', () => read('home.css').replace('WORLDS\n', () => read('../gameshow/worlds.css'))).replace('PLANET', () => PLANET).replace('WHEEL', () => wheelSVG()).replace('SCRIPT', () => js)
-  .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace(/(CARAT|CHORUS|EASEL|QUINT|RUSE|TEMPO)\.([a-z]+[0-9]?)/g, (_, world, part) => WORLDS[world][part]);
+  .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace('NAME-TWINS', NAMES.differ).replace(/(CARAT|CHORUS|EASEL|QUINT|RUSE|TEMPO|DIFFER)\.([a-z]+[0-9]?)/g, (_, world, part) => WORLDS[world][part]);
 fs.writeFileSync(new URL('../index.html', import.meta.url), html);
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);
 

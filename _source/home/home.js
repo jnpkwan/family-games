@@ -133,8 +133,12 @@ function lookAt() {
 const slips = all('.guests .slip'), windows = all('.win'); let slid = -1;
 function slip() { windows.forEach(w => w.classList.toggle('dark', Math.random() < .25)); let i; do i = Math.floor(Math.random() * slips.length); while (i === slid); slid = i; slips[i].classList.add('off'); setTimeout(() => slips[i].classList.remove('off'), 1500); }
 
+/* ---------- The two houses: something changes on one of them, and gets a ring ---------- */
+const things = all('.differ .ei'); let changed = -1, changing = false;
+async function change() { if (changing) return; changing = true; let i; do i = Math.floor(Math.random() * things.length); while (i === changed); changed = i; const e = things[i]; e.classList.add('on'); await wait(700); e.classList.add('got'); await wait(1500); e.classList.remove('got'); await wait(300); e.classList.remove('on'); changing = false; }
+
 /* ---------- which card has the room's attention ---------- */
-const TRICK = [startle, flick, answer, doodle, pop, slip, stopClock, find], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#FCE8F0', '#E2F4F4', '#EFEAF6', '#E4F5EE', '#E9EDF1'];
+const TRICK = [startle, flick, answer, doodle, pop, slip, stopClock, find, change], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#FCE8F0', '#E2F4F4', '#EFEAF6', '#E4F5EE', '#E9EDF1', '#FBF0DC'];
 let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0);
 function focus(i) {
   if (i === active) return; active = i;
@@ -170,7 +174,7 @@ else {
   requestAnimationFrame(frame);
   // Nobody touching anything? The cards take turns showing off.
   let n = 0; setTimeout(flick, 900);
-  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (n % 4 === 1) slip(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
+  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (n % 4 === 1) slip(); if (n % 4 === 3) change(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
 }
 
 /* ---------- picking one ---------- */

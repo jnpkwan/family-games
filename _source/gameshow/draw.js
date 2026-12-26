@@ -5,6 +5,7 @@ import { rehearsal } from './net.js';
 import { PUZZLES, QUESTIONS } from './bank.js';
 import { WORDS } from './doodle-words.js';
 import { ruseRounds } from './ruse-rules.js';
+import { differRounds } from './differ-rules.js';
 
 const BANK = { puzzles: PUZZLES.map(([hint, text], i) => ({ id: `bank${i}`, hint, text })), questions: QUESTIONS.map(([q, answers], i) => ({ id: `bank${i}`, q, answers })) };
 const LIST = { wheel: 'puzzles', feud: 'questions' }, words = (x) => bare(x.text || x.q || '');
@@ -29,6 +30,8 @@ export function drawDoodle(players) {
   return { rounds };
 }
 export const drawRuse = (players) => ruseRounds(G, oldest(Object.keys(G.ruse.twists), (t) => seen('ruse-twists')[t]), players);
+// Differ: which places, and which of the rounds is turned round. It's written down here, because the place itself is all there is to remember.
+export function drawDiffer() { const P = seen('differ'), d = differRounds(G, oldest, (k) => P[k]); d.rounds.forEach((r) => { P[`s${r.s}`] = Date.now(); if (r.tw) P[r.tw] = Date.now(); }); try { localStorage.setItem(KEY, JSON.stringify(past)); } catch { /* same */ } return d; }
 const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const oldest = (L, when) => mix(L).sort((a, b) => (when(a) || 0) - (when(b) || 0)); // never shown comes first, in random order
 // The rounds somebody wrote for this party go first, while they're new. The ones that came with the starter parties are part of the pool.

@@ -1,7 +1,7 @@
 // What stands behind "How do you want to play?". Each game opens on a whole little world, the way Flight does with its planet: a sky, ground from edge to edge, and somebody busy on it.
 // They are the same worlds as on the cards of the home page (worlds.js), drawn bigger. Here the game plays itself on them, small, over and over:
 // Carat spells a gem, and the wheel throws stones when it's done. Chorus answers a question on its board. Easel draws a picture and the word fills in.
-// Quint's butterfly goes from flower to flower. In Ruse everybody says it wasn't them, and now and then a mask slips.
+// Quint's butterfly goes from flower to flower. In Differ something changes on one of two houses, and gets a ring. In Ruse everybody says it wasn't them, and now and then a mask slips.
 // A world has a shadow root of its own, so its styles and the big screen's never touch.
 import { NAMES, WEDGES, PEOPLE, wheelSVG, esc, DOODLES, PENCIL_MAN, masked } from './common.js';
 import { COLORS } from './doodle-rules.js';
@@ -23,6 +23,7 @@ const art = {
   feud: [W.CHORUS, (w) => `${w.beams}<div class="screen"><div class="board">${[1, 2, 3, 4].map((n) => `<div class="slot"><b>${n}</b><span></span></div>`).join('')}</div></div>${w.stage}${w.team0}${w.team1}<span class="says s0"></span><span class="says s1"></span>${w.fans}`],
   doodle: [W.EASEL, (w) => `${w.far}${w.hill}${w.stand}<div class="page"><svg viewBox="0 0 100 100"><g class="ink"></g><g class="pen"><g transform="scale(.5)">${PENCIL_MAN}</g></g></svg></div>${w.crayons}<span class="says c0">?</span>`],
   bingo: [W.QUINT, (w) => `${w.far}${w.petals}${w.back}<div class="row">${w.row}</div>${w.hill}${w.butterfly}`],
+  differ: [W.DIFFER, (w) => `${w.far}${w.birds}${w.hill}<div class="guests">${w.twins}</div>${w.front}`],
   ruse: [W.RUSE, (w) => `${w.far}${w.bats}<div class="guests">${w.guests}</div>${w.hedge}<span class="says s0"></span><span class="says s1"></span>`]
 };
 export const opening = (game) => `<div class="view" aria-hidden="true"></div><section class="hello"><h1>${esc(NAMES[game])}</h1><p class="play" aria-hidden="true"></p><p class="lede">${esc(SHOW[game].line)}</p></section>`;
@@ -83,5 +84,12 @@ export function play(box, game) {
     L.slice(0, 2).forEach((a, i) => { later(1000 + i * 900, () => say(i, a)); later(3700, () => say(i, '')); }); later(4000, () => say(0, L[2])); later(6000, () => say(0, ''));
     const m = masks[n % masks.length], d = wins[Math.floor(Math.random() * wins.length)]; later(3000, () => d.classList.add('dark')); later(4600, () => m.classList.add('off')); later(6400, () => { m.classList.remove('off'); d.classList.remove('dark'); }); later(7200, deny);
   };
-  ({ wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny })[game]();
+  // Something changes on one of the two houses. It gets a ring, and changes back.
+  const WHAT = [['What changed?', 'The hat!'], ['What changed?', 'The door!'], ['What changed?', 'The window!'], ['What changed?', 'The flowers!'], ['What changed?', 'A visitor!'], ['What changed?', 'The scarf!']]; let bag = [];
+  const change = () => {
+    if (!bag.length) bag = WHAT.map((_, i) => i).sort(() => Math.random() - .5); const i = n++ ? bag.pop() : (bag = bag.filter((x) => x), 0), e = root.querySelector(`.h${Math.random() < .5 ? 0 : 1} .e${i}`), tell = (t) => { line.innerHTML = `<span>${t}</span>`; };
+    if (calm) { e.classList.add('on', 'got'); return tell(WHAT[i][1]); }
+    tell(WHAT[i][0]); later(500, () => e.classList.add('on')); later(2000, () => { e.classList.add('got'); tell(WHAT[i][1]); }); later(4100, () => e.classList.remove('got')); later(4500, () => e.classList.remove('on')); later(5000, change);
+  };
+  ({ differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny })[game]();
 }

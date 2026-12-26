@@ -123,5 +123,26 @@ const SHADE = {
   town: layer('', rank(222, 62, .56, '#24323F', 0) + rank(268, 80, .74, '#2D3E4F', 31) + rank(322, 100, .95, '#38506A', 12))
 };
 
-return { SHADE, CARAT, CHORUS, EASEL, QUINT, RUSE, TEMPO };
+/* ---------- Differ: a golden evening. Two houses, the same down to the flower pots, and the same cat on both roofs. Nearly the same ---------- */
+// Every thing that can change is drawn twice, and .on shows the other one. The ring comes when somebody spots it.
+const either = (n, a, b, [x, y, r]) => `<g class="ei e${n}"><g class="a">${a}</g><g class="b">${b}</g><g class="spot"><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#fff" stroke-width="13"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#E5342B" stroke-width="6"/></g></g>`;
+const flowers = (f) => [-22, 0, 22].map((x, i) => `${line(`M${x} 0V${i === 1 ? -18 : -11}`, '#3C6B2E', 4)}${c(x, i === 1 ? -24 : -16, 9, f)}${c(x, i === 1 ? -24 : -16, 3.4, '#FFF1C9')}`).join('');
+const twin = (n, x) => layer(`twin h${n}`, at(x, 0, 1, `${p('M46 250V186H72V270Z', '#8E3A1E')}${p('M42 178H76V190H42Z', '#6B2A14')}${either(4, '', `${p('M50 176Q44 160 58 160Q72 160 68 176Z', '#8E5727')}${c(54, 154, 7, '#FFF1C9')}${c(66, 152, 7, '#FFF1C9')}${p('M46 162Q34 154 40 144Q50 146 54 160Z', '#2F7FE0')}`, [58, 160, 30])}
+  ${p('M-76 262H76V440H-76Z', '#FFE7B8')}${p('M34 262H76V440H34Z', '#EFC588')}${p('M-96 270L-46 196H46L96 270Z', '#C2412B')}${p('M46 196L96 270H50L18 196Z', '#9C2F1D')}${p('M-100 266H100V278H-100Z', '#7A2414')}
+  ${either(2, `${c(-38, 318, 21, '#7A3B14')}${c(-38, 318, 15.500, '#FFC94D')}${line('M-38 303V333M-53 318H-23', '#7A3B14', 4)}`, `${p('M-60 296H-16V340H-60Z', '#7A3B14')}${p('M-54 302H-22V334H-54Z', '#FFF6D8')}`, [-38, 318, 33])}${p('M-66 354H-10V368H-66Z', '#8E5727')}<g transform="translate(-38 354)">${either(3, flowers('#E5342B'), flowers('#8A4FD0'), [0, -14, 34])}</g>
+  ${either(1, `${p('M12 420V330a22 22 0 0 1 44 0V420Z', '#1F7A70')}${c(46, 372, 4, '#FFC94D')}`, `${p('M12 420V330a22 22 0 0 1 44 0V420Z', '#7A2F8E')}${c(22, 372, 4, '#FFC94D')}`, [34, 350, 40])}
+  <g transform="translate(-14 200) scale(1.32)"><g class="purr"><path class="tail" d="M24-6C48-8 44-34 38-46C34-56 44-62 48-56" fill="none" stroke="#F08A3C" stroke-width="11" stroke-linecap="round"/>${p('M-26 0C-30-34-14-48 0-48S30-34 26 0Z', '#F59345')}${p('M6 0C14-20 12-40 2-48C20-46 30-30 26 0Z', '#D9752A')}${p('M-26-56L-24-86L-8-74H8L24-86L26-56C26-38 12-32 0-32S-26-38-26-56Z', '#F59345')}${p('M-22-79L-20-70L-13-73ZM22-79L20-70L13-73Z', '#FFC9B0')}${line('M0-73V-66M-7-72V-67M7-72V-67', '#C4611C', 3)}<g class="ey">${c(-10, -57, 5.4, '#1D1D1F')}${c(10, -57, 5.4, '#1D1D1F')}${c(-8.4, -59, 1.7, '#fff')}${c(11.600, -59, 1.7, '#fff')}</g>${p('M-3.500-49H3.500L0-45Z', '#C93A4E')}${line('M0-45q-4 5-8 1M0-45q4 5 8 1', '#1D1D1F', 2.2)}${line('M-18-49L-33-52M-18-46L-33-45M18-49L33-52M18-46L33-45', '#A8501C', 1.5)}
+  ${either(5, `${p('M0-31L-16-40V-21ZM0-31L16-40V-21Z', '#2F7FE0')}${c(0, -31, 5, '#1E5FB0')}`, `${p('M-19-37Q0-26 19-37L17-26Q0-16-17-26Z', '#E5342B')}${p('M6-26L20-4L8-2L0-22Z', '#C22418')}`, [0, -30, 22])}${either(0, '', `${p('M-20-76L4-118L23-78Q0-70-20-76Z', '#7A3FC0')}${p('M-20-76L-13-88Q6-82 18-88L23-78Q0-70-20-76Z', '#FFD95C')}${c(4, -118, 7, '#FFD95C')}`, [1, -96, 34])}</g></g>`));
+const tidy = (x, y, s) => at(x, y, s, `${p('M0-120C20-80 24-32 14 6H-14C-24-32-20-80 0-120Z', '#8A4A12')}${p('M0-120C20-80 24-32 14 6H2C12-32 10-80 0-120Z', '#6E380C')}`);
+const small = (x, y, s, f, g) => at(x, y, s, `${p('M-30 40V-20H30V40Z', f)}${p('M10 40V-20H30V40Z', g)}${p('M-40-16L-14-50H14L40-16Z', '#A83A20')}${p('M-8 40V14h16V40ZM-20-8h12V4h-12ZM10-8h12V4H10Z', '#7A3B14')}`);
+const DIFFER = {
+  top: top('', line('M0 26Q-60 66-120 30T-240 26T-360 16T-460 0', '#6B3400', 3) + [[-28, 43], [-64, 52], [-100, 42], [-148, 22], [-184, 22], [-220, 28], [-268, 28], [-306, 22], [-342, 17]].map(([x, y], i) => `${c(x, y + 10, 17, '#FFE28A', 'opacity=".25"')}${c(x, y + 10, 9, i % 2 ? '#FFF1C9' : '#FFD35C')}${p(`M${x - 5} ${y - 2}h10v6h-10z`, '#6B3400')}`).join('')),
+  far: layer('', c(200, 206, 168, '#FFE9A8', 'opacity=".2"') + c(200, 206, 128, '#FFF1C4', 'opacity=".28"') + c(200, 206, 88, '#FFF4D2') + p(`M${L} 392Q-700 300-260 344Q-60 262 160 322Q420 250 660 326Q880 276 ${R} 330H3000V700H${L}Z`, '#D98A24') + small(-190, 318, .8, '#FFDC9C', '#EDBE72') + small(-262, 334, .66, '#FFE7B8', '#EFC588') + small(560, 296, .9, '#FFDC9C', '#EDBE72') + small(648, 314, .72, '#FFE7B8', '#EFC588') + tidy(-140, 344, .6) + tidy(498, 316, .7) + tidy(-320, 350, .8) + tidy(604, 330, .54) + tidy(730, 350, .8) + tidy(790, 350, .6)),
+  birds: layer('flock', [[52, 62, 1], [350, 30, .8], [384, 52, .6], [-90, 90, .8], [520, 100, .9]].map(([x, y, s]) => at(x, y, s, line('M-16 0Q-8-12 0 0Q8-12 16 0', '#8A4300', 4.5))).join('')),
+  hill: layer('', p(`M${L} 452Q-500 388-60 374Q200 350 460 374Q800 392 ${R} 424H3000V720H${L}Z`, '#A85A08') + p(`M${L} 452Q-500 388-60 374Q200 350 460 374Q800 392 ${R} 424V436Q800 404 460 386Q200 362-60 386Q-500 400 ${L} 464Z`, '#E8A02E')),
+  twins: twin(0, 76) + twin(1, 324),
+  front: layer('', p(`M${L} 470Q-500 414-60 404Q200 388 460 404Q800 414 ${R} 440H3000V720H${L}Z`, '#6B3400') + line('M168 408V376M232 408V376M156 384H244', '#FFE7B8', 7) + tidy(-64, 412, .78) + tidy(464, 412, .78) + tidy(-250, 420, 1) + tidy(690, 424, 1.1))
+};
+
+return { SHADE, CARAT, CHORUS, EASEL, QUINT, RUSE, TEMPO, DIFFER };
 };
