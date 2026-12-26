@@ -13,11 +13,21 @@ function choices() {
   sheet.innerHTML = `<h2>How do you want to play?</h2>${way('play', 'Just this device', 'Play alone and beat your best score.')}${way('own', 'Each on our own phone', 'You lead from this one. The others scan your code.')}${way('phones', 'Big screen and phones', 'This is the projector. Everybody joins by phone.')}`
     + (b ? `<button type="button" class="code" data-do="forget">Clear ${b}</button>` : `<a class="code" target="_top" href="../gameshow/${demo ? '?demo' : ''}">I have a code to join</a>`);
 }
+// The page around this one scrolls, not this one, so the frame is as tall as what's in it. 100svh and 100lvh are the screen with and without the address bar.
+const screenIs = u => { const d = parent.document, e = d.createElement('i'); e.style.cssText = `position:absolute;visibility:hidden;height:100vh;height:100${u}`; d.documentElement.append(e); const h = e.offsetHeight; e.remove(); return `${h}px`; };
+const asking = on => { [document, parent.document].forEach(d => d.documentElement.classList.toggle('asking', on)); parent.scrollTo(0, 0); };
 // The scene stands on the sheet.
-const stand = () => { if (!how.hidden) how.style.setProperty('--sheet', sheet.offsetTop + 'px'); };
-addEventListener('resize', stand);
-function openHow() { how.hidden = false; choices(); stand(); scene.start(); }
+const stand = () => {
+  if (how.hidden) return; const box = inside && frameElement;
+  if (box) { box.style.setProperty('--tall', screenIs('lvh')); void box.offsetHeight; } // as tall as the screen first, so the layout fits the way it's held
+  how.style.setProperty('--s', screenIs('svh')); how.style.setProperty('--l', screenIs('lvh')); how.style.setProperty('--sheet', sheet.offsetTop + 'px');
+  if (box) box.style.setProperty('--tall', how.offsetHeight + 'px');
+};
+// Only when the screen itself changes, as when a phone is turned. Safari's bar coming and going is a resize too, in the middle of a scroll, and the frame's own height is another.
+let drawnFor = ''; const screenSize = () => `${parent.innerWidth} ${screenIs('lvh')}`;
+(inside ? parent : self).addEventListener('resize', () => { const now = screenSize(); if (now !== drawnFor) { drawnFor = now; stand(); } });
+function openHow() { how.hidden = false; asking(true); choices(); drawnFor = screenSize(); stand(); scene.start(); }
 sheet.addEventListener('click', e => {
   const b = e.target.closest('[data-do]'), d = b && b.dataset.do; if (!b) return;
-  if (d === 'play') { how.hidden = true; scene.stop(); begin(); } else if (d === 'forget') { forget(); choices(); stand(); } else together(d, b);
+  if (d === 'play') { how.hidden = true; asking(false); scene.stop(); begin(); } else if (d === 'forget') { forget(); choices(); stand(); } else together(d, b);
 });

@@ -16,24 +16,26 @@ export const seat = { on: /^phones?$/.test(asked || ''), crowd: asked === 'phone
 // together = this game needs at least two, so there's no playing it alone.
 export function chooseSeat({ game, home, joinURL, own, together }, begin) {
   if (own && !['phones', 'big'].includes(asked)) return lend(begin);
-  if ($('lent')) $('lent').remove(); if (asked && !(together && asked === 'phone')) return begin();
+  if ($('lent')) { $('lent').remove(); asking(false); } if (asked && !(together && asked === 'phone')) return begin();
   const box = document.createElement('div'); box.id = 'how'; box.dataset.game = game;
   box.innerHTML = `${opening(game)}<a class="up" href="${home}">‹ Games</a><section class="pick"><h2>How do you want to play?</h2>
     ${together ? '' : '<button type="button" class="way" data-how="phone"><b>Just this device</b><span>Play alone. Friends can still join later.</span></button>'}
     <button type="button" class="way" data-how="phones"><b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span></button>
     <button type="button" class="way" data-how="big"><b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span></button>
     <a class="code" href="${joinURL}">I have a code to join</a></section>`;
-  document.body.append(box); play(box, game);
+  document.body.append(box); asking(true); play(box, game);
   box.onclick = (e) => {
-    const b = e.target.closest('[data-how]'); if (!b) return; settle(b.dataset.how); box.remove(); begin();
+    const b = e.target.closest('[data-how]'); if (!b) return; settle(b.dataset.how); box.remove(); asking(false); begin();
   };
 }
+// While the question is up, the page itself scrolls (host.html), so the world runs on behind the phone's address bar.
+const asking = (on) => { document.documentElement.classList.toggle('asking', on); scrollTo(0, 0); };
 function settle(how) { const u = new URL(location.href); u.searchParams.set('seat', how); history.replaceState(null, '', u); way(Object.keys(HOW).find((k) => HOW[k] === how)); seat.on = how !== 'big'; seat.crowd = how === 'phones'; }
 // The game's own page lies over this one (host.html puts it there), so choosing never loads another page. It stays up until the next screen is drawn, then fades away.
 function lend(begin) {
   seat.on = seat.crowd = false; const f = $('lent');
   window.CHOSEN = (how) => {
-    delete window.CHOSEN; settle(how); f.inert = true; begin(); const since = Date.now();
+    delete window.CHOSEN; settle(how); f.inert = true; const y = scrollY; asking(false); f.contentWindow.scrollTo(0, y); begin(); const since = Date.now();
     const drawn = () => { if (!$('gate').classList.contains('wait') && !$('gate').hidden) return true; if (how === 'big') return !!document.querySelector('#qr svg, #qr canvas, #qr img'); try { return !!frame.contentDocument.querySelector('#app main'); } catch { return false; } };
     const t = setInterval(() => { if (!drawn() && Date.now() - since < 8000) return; clearInterval(t); f.classList.add('gone'); setTimeout(() => f.remove(), 600); }, 60);
   };
