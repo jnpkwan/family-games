@@ -934,7 +934,7 @@ export const FACTS = {
     hard: ["They were learning how chocolate is made, from the tree to the bar.",
       "They told me about Kirani James, who won the country's first Olympic gold, in 2012.",
       "They were painting themselves black with oil, for Jab Jab."],
-    know: ["People call Grenada the Isle of Spice. It is one of the world's biggest growers of nutmeg.",
+    know: ["People call Grenada the Isle of Spice. Until a hurricane in 2004 it was the second biggest grower of nutmeg in the world.",
       "The underwater sculpture park of Grenada opened in 2006, the first in the world. Coral now grows on the faces."],
   },
   // Guatemala
@@ -2004,7 +2004,7 @@ export const FACTS = {
     medium: ["They were taking a ferry across a river to another capital, on the other side.",
       "They were buying paintings from the school of Poto-Poto."],
     hard: ["They wanted to see the sapeurs, men who dress in the finest suits of all.",
-      "They told me the capital was named after an explorer who arrived barefoot.",
+      "They told me the capital is still named after a European explorer, which is rare.",
       "They told me its capital was the capital of Free France for a while, in the Second World War."],
     know: ["Two capitals face each other across the Congo River: Brazzaville in the Republic of the Congo and Kinshasa in DR Congo.",
       "At Mbeli Bai, in the Republic of the Congo, scientists saw wild gorillas use a stick as a tool for the first time, in 2005."],
