@@ -63,9 +63,12 @@ async function answer() {
 /* ---------- The hidden clock: it runs, goes blank, and now and then somebody stops it dead on ---------- */
 const watch = $('.watch'), hand = $('.hand'), digits = $('b', watch);
 let clock = 0, held = 0, shown = '';
+// A browser can be set to show text larger than the page asks for, so the numbers are measured and shrunk if they would touch the ring.
+function fitDigits() { digits.style.transform = ''; digits.textContent = '0.00'; shown = ''; const r = document.createRange(); r.selectNodeContents(digits); const share = r.getBoundingClientRect().width / watch.getBoundingClientRect().width; if (share > .72) digits.style.transform = `scale(${.72 / share})`; }
+new ResizeObserver(fitDigits).observe(watch); document.fonts?.ready.then(fitDigits);
 function stopClock() { if (held > 0) return; clock = 5; held = 1.5; watch.classList.add('hit'); watch.animate([{ transform: 'scale(1.1)' }, { transform: 'none' }], { duration: 600, easing: SPRING }); }
 function runClock(dt) {
-  if (held > 0) { held -= dt; if (held <= 0) { clock = 0; watch.classList.remove('hit'); } } else if ((clock += dt) > 5) stopClock();
+  if (held > 0) { held -= dt; if (held <= 0) { clock = 0; fitDigits(); watch.classList.remove('hit'); } } else if ((clock += dt) > 5) stopClock();
   const t = clock < 2 || held > 0 ? clock.toFixed(2) : '?'; if (t !== shown) digits.textContent = shown = t;
   hand.style.transform = `rotate(${clock * 72}deg)`;
 }

@@ -23,9 +23,6 @@ main{flex:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-temp
 .words{position:relative;z-index:3;padding:clamp(24px,8cqw,48px) clamp(24px,8cqw,48px) 0}
 h2{font-size:clamp(32px,10.4cqw,68px);font-weight:700;letter-spacing:-.042em;line-height:1.02}
 .card p{margin-top:.5em;font-size:clamp(17px,4.5cqw,28px);line-height:1.28;font-weight:500;max-width:17em;text-wrap:balance}
-.go{position:absolute;z-index:4;right:clamp(16px,5cqw,30px);bottom:clamp(16px,5cqw,30px);width:clamp(46px,12cqw,68px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--ink);box-shadow:0 6px 20px rgba(0,0,0,.18);transition:transform .6s var(--pop)}
-.go svg{width:42%;transition:transform .6s var(--pop)}
-.on .go{transform:scale(1.14)}.on .go svg{transform:translateX(8%)}
 
 /* Every picture is drawn on a 400 by 420 stage. --k is one unit of it. */
 .scene{position:relative;flex:1;min-height:0;container-type:size;z-index:1}
@@ -71,7 +68,7 @@ h2{font-size:clamp(32px,10.4cqw,68px);font-weight:700;letter-spacing:-.042em;lin
 
 /* The two quick ones: half as tall, words on the left, picture on the right */
 .wide .words{padding:clamp(20px,4.4cqw,40px) 0 0 clamp(24px,5cqw,48px);width:62%}.wide h2{font-size:clamp(30px,7cqw,60px)}.wide p{font-size:clamp(17px,2.9cqw,24px)}
-.wide .go{right:auto;left:clamp(24px,5cqw,48px);bottom:clamp(16px,3.4cqw,28px);width:clamp(42px,8cqw,58px)}
+
 .wide .scene{position:absolute;inset:0}.wide .scene>*{--k:min(100cqh/250,100cqw/400)}
 .watch{right:calc(var(--k)*34);top:calc(50cqh - var(--k)*92);width:calc(var(--k)*200);height:calc(var(--k)*200);border-radius:50%;background:#fff;color:#0A5A45;box-shadow:inset 0 0 0 calc(var(--k)*11) #0A5A45,0 0 0 calc(var(--k)*7) #fff,0 calc(var(--k)*16) calc(var(--k)*36) rgba(0,40,30,.35)}
 .watch b{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--k)*62);font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums}.watch.hit{background:#FFD15C}
@@ -84,8 +81,8 @@ h2{font-size:clamp(32px,10.4cqw,68px);font-weight:700;letter-spacing:-.042em;lin
 .cover{position:fixed;inset:0;z-index:20;display:grid;place-items:center;color:#fff;font-size:clamp(44px,8vw,140px);font-weight:700;letter-spacing:-.045em;text-align:center}
 
 /* Held upright, phone or tablet: three wide cards and two half ones on one screen, words on the left and the picture on the right. */
-@media (max-aspect-ratio:1/1){main{grid-template-rows:none;grid-auto-rows:minmax(142px,1fr)}.card:not(.wide){grid-column:1/-1;flex-direction:row}.card:not(.wide) .words{flex:0 0 46%;padding:clamp(24px,3.4cqw,44px) 0 0 clamp(30px,5cqw,56px)}.card:not(.wide) h2{font-size:clamp(38px,6.6cqw,72px)}.card:not(.wide) p{font-size:clamp(19px,2.6cqw,27px)}.card:not(.wide) .go{right:auto;left:clamp(30px,5cqw,56px);bottom:clamp(18px,2.6cqw,36px);width:52px}.wide .scene>*{--k:min(100cqh/300,100cqw/330)}.watch{top:auto;bottom:calc(var(--k)*24)}.tiles{top:auto;bottom:calc(var(--k)*28)}}
-@media (max-aspect-ratio:1/1) and (max-width:600px){body{--side:14px;--gap:12px;padding-block:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-bottom))}.card{border-radius:30px}.card:not(.wide) .words{flex-basis:50%;padding:20px 0 0 22px}.card:not(.wide) h2{font-size:clamp(30px,10cqw,42px)}.card:not(.wide) p{font-size:clamp(16px,4.7cqw,19px);margin-top:.35em}.card:not(.wide) .go{left:auto;right:12px;bottom:12px;width:40px}.wide .words{width:auto;padding:14px 10px 0 18px}.wide h2{font-size:27px}.wide p{font-size:15px;margin-top:.2em}.wide .go{display:none}.wide .scene>*{--k:.38px}.watch{right:4px;bottom:-27px}.tiles{right:12px;bottom:-25px}.chorus .scene{transform:translateX(-20px)}}
+@media (max-aspect-ratio:1/1){main{grid-template-rows:none;grid-auto-rows:minmax(142px,1fr)}.card:not(.wide){grid-column:1/-1;flex-direction:row}.card:not(.wide) .words{flex:0 0 46%;padding:clamp(24px,3.4cqw,44px) 0 0 clamp(30px,5cqw,56px)}.card:not(.wide) h2{font-size:clamp(38px,6.6cqw,72px)}.card:not(.wide) p{font-size:clamp(19px,2.6cqw,27px)}.wide .scene>*{--k:min(100cqh/300,100cqw/330)}.watch{top:auto;bottom:calc(var(--k)*24)}.tiles{top:auto;bottom:calc(var(--k)*28)}}
+@media (max-aspect-ratio:1/1) and (max-width:600px){body{--side:14px;--gap:12px;padding-block:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-bottom))}.card{border-radius:30px}.card:not(.wide) .words{flex-basis:50%;padding:20px 0 0 22px}.card:not(.wide) h2{font-size:clamp(30px,10cqw,42px)}.card:not(.wide) p{font-size:clamp(16px,4.7cqw,19px);margin-top:.35em}.wide .words{width:auto;padding:14px 10px 0 18px}.wide h2{font-size:27px}.wide p{font-size:15px;margin-top:.2em}.wide .scene>*{--k:.38px}.watch{right:4px;bottom:-27px}.tiles{right:12px;bottom:-25px}.chorus .scene{transform:translateX(-20px)}}
 /* A phone on its side: the first three fill the screen, the quick ones are one swipe down. */
-@media (max-height:520px) and (min-aspect-ratio:1/1){body{--side:18px;--gap:12px;padding-block:14px calc(12px + env(safe-area-inset-bottom))}main{grid-template-rows:minmax(270px,1fr) 150px}.card{border-radius:28px}.words{padding:18px 18px 0}h2{font-size:clamp(28px,12cqw,36px)}.wide h2{font-size:32px}.card p{font-size:16px;margin-top:.3em}.card:not(.wide) .go{right:12px;bottom:12px;width:40px}.wide .go{bottom:12px;left:18px;width:36px}.wide .words{padding:14px 18px 0}}
+@media (max-height:520px) and (min-aspect-ratio:1/1){body{--side:18px;--gap:12px;padding-block:14px calc(12px + env(safe-area-inset-bottom))}main{grid-template-rows:minmax(270px,1fr) 150px}.card{border-radius:28px}.words{padding:18px 18px 0}h2{font-size:clamp(28px,12cqw,36px)}.wide h2{font-size:32px}.card p{font-size:16px;margin-top:.3em}.wide .words{padding:14px 18px 0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.cloud.a{left:8%}.cloud.b{left:66%}.cloud.c{left:40%}}
