@@ -3,7 +3,7 @@ const $ = (s, el = document) => el.querySelector(s), all = (s, el = document) =>
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const SPRING = 'cubic-bezier(.3,1.5,.5,1)', OUT = 'cubic-bezier(.22,1,.36,1)';
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const cards = all('.card'), [trail, carat, chorus, easel, quint] = cards;
+const cards = all('.card'), [trail, carat, chorus, easel, quint, ruse] = cards;
 
 // A rehearsal stays a rehearsal.
 if (new URLSearchParams(location.search).has('demo')) document.querySelectorAll('a[href*="game="]').forEach(c => { c.href += '&demo'; });
@@ -120,7 +120,11 @@ function lookAt() {
 }
 
 /* ---------- which card has the room's attention ---------- */
-const TRICK = [startle, flick, answer, doodle, pop, stopClock, find], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#FCE8F0', '#FDF0DC', '#E4F5EE', '#E9EDF1'];
+/* ---------- The masked party: a mask slips, and goes right back ---------- */
+const slips = all('.guests .slip'); let slid = -1;
+function slip() { let i; do i = Math.floor(Math.random() * slips.length); while (i === slid); slid = i; slips[i].classList.add('off'); setTimeout(() => slips[i].classList.remove('off'), 1500); }
+
+const TRICK = [startle, flick, answer, doodle, pop, slip, stopClock, find], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#FCE8F0', '#FDF0DC', '#EFEAF6', '#E4F5EE', '#E9EDF1'];
 let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0);
 function focus(i) {
   if (i === active) return; active = i;
@@ -154,7 +158,7 @@ else {
   requestAnimationFrame(frame);
   // Nobody touching anything? The cards take turns showing off.
   let n = 0; setTimeout(flick, 900);
-  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
+  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (n % 4 === 1) slip(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
 }
 
 /* ---------- picking one ---------- */

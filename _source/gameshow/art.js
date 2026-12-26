@@ -70,3 +70,31 @@ export const DOODLES = [
   { n: 'SUN', c: 3, d: ['M50 31A19 19 0 1 1 49.900 31', 'M50 20V7', 'M71 29L81 19', 'M80 50H93', 'M71 71L81 81', 'M50 80V93', 'M29 71L19 81', 'M20 50H7', 'M29 29L19 19', 'M44 47V49', 'M56 47V49', 'M43 56Q50 63 57 56'] },
   { n: 'ICE CREAM', c: 8, d: ['M30 48L50 95L70 48', 'M26 48Q18 48 22 40Q22 10 50 10Q78 10 78 40Q82 48 74 48Q68 54 62 48Q56 54 50 48Q44 54 38 48Q32 54 26 48', 'M37 64L61 69', 'M42 77L65 59', 'M38 24L41 28', 'M56 20L60 23', 'M60 35L64 32'] }
 ];
+
+/* ---------- the masks ---------- */
+// A half mask on a face: eyes at -17 and 17. Five cuts, six colors, so everybody at the party looks different.
+const CUTS = [
+  'M0-9C10-20 34-22 46-13C47 4 38 18 22 18C11 18 6 11 0 8C-6 11-11 18-22 18C-38 18-47 4-46-13C-34-22-10-20 0-9Z',
+  'M0-12C12-18 32-20 54-34C52-6 42 17 23 17C11 17 7 9 0 5C-7 9-11 17-23 17C-42 17-52-6-54-34C-32-20-12-18 0-12Z',
+  'M0-20C8-14 14-18 24-18C36-18 44-14 48-8C46 10 36 20 23 20C12 20 7 13 0 20C-7 13-12 20-23 20C-36 20-46 10-48-8C-44-14-36-18-24-18C-14-18-8-14 0-20Z',
+  'M0-14C6-24 16-26 22-20C28-28 42-26 46-14C46 6 38 18 22 18C12 18 6 10 0 8C-6 10-12 18-22 18C-38 18-46 6-46-14C-42-26-28-28-22-20C-16-26-6-24 0-14Z',
+  'M0-16C14-16 30-20 47-16C48 0 42 16 26 19C14 20 8 10 0 24C-8 10-14 20-26 19C-42 16-48 0-47-16C-30-20-14-16 0-16Z'
+];
+const DYE = [['#F4E6D8', '#C9A98B'], ['#D8395F', '#7C0F2C'], ['#2A1B3D', '#8E6BC9'], ['#1F8F86', '#0B4A48'], ['#F2A65A', '#9A4E12'], ['#8EA8F0', '#33479C']];
+const EYES = '<path d="M-28 0Q-18-10-7 0Q-17 7-28 0ZM28 0Q18-10 7 0Q17 7 28 0Z"/>';
+let masks = 0;
+function maskArt(i) {
+  const k = i % CUTS.length, [c, d] = DYE[(i + Math.floor(i / CUTS.length)) % DYE.length], m = `rm${++masks}`;
+  const deco = [
+    `<path d="M-39-8Q-20-19-5-7M39-8Q20-19 5-7" fill="none" stroke="${d}" stroke-width="1.8" stroke-linecap="round"/><circle cy="-2" r="3" fill="${d}"/>`,
+    `<path d="M-48-27Q-30-14-8-10M48-27Q30-14 8-10" fill="none" stroke="${d}" stroke-width="1.8" stroke-linecap="round"/><g fill="${d}"><circle cx="-46" cy="-22" r="1.900"/><circle cx="46" cy="-22" r="1.900"/></g>`,
+    `<path d="M0-15L4-9 0-3-4-9Z" fill="${d}"/><path d="M-41-7Q-24-16-9-8M41-7Q24-16 9-8" fill="none" stroke="${d}" stroke-width="1.8" stroke-linecap="round"/>`,
+    `<g fill="${d}"><circle cx="-22" cy="-15" r="2.3"/><circle cx="22" cy="-15" r="2.3"/><circle cx="-34" cy="-14" r="1.7"/><circle cx="34" cy="-14" r="1.7"/><circle cx="-11" cy="-14" r="1.7"/><circle cx="11" cy="-14" r="1.7"/></g>`,
+    `<path d="M0-12V14M-42-11Q-22-13-7-9M42-11Q22-13 7-9" fill="none" stroke="${d}" stroke-width="1.8" stroke-linecap="round"/>`][k];
+  const plume = k === 1 || k === 3 ? `<g transform="translate(${k === 1 ? 0 : 38} ${k === 1 ? -13 : -20}) rotate(${k === 1 ? 0 : 16})"><path d="M0 2C-10-10-9-26 1-36C9-26 9-10 0 2Z" fill="${d}"/><path d="M0 1Q-1-18 1-32" stroke="${c}" stroke-width="1.3" fill="none"/></g>` : '';
+  return `<defs><mask id="${m}"><rect x="-60" y="-60" width="120" height="100" fill="#fff"/><g fill="#000">${EYES}</g></mask></defs>${plume}<g mask="url(#${m})"><path d="${CUTS[k]}" fill="${c}"/><path d="${CUTS[k]}" fill="#fff" opacity=".14" transform="translate(0 -3) scale(.94 .8)"/>${deco}</g><g fill="none" stroke="${d}" stroke-width="1.6">${EYES}</g>`;
+}
+export const mask = (i = 0) => `<svg class="mask1" viewBox="-58 -52 116 80" aria-hidden="true">${maskArt(i)}</svg>`;
+// One of the team people at the party. The mask sits in a group of its own, so it can slip.
+export const masked = (t, n, i) => `<g class="bob">${PEOPLE[t][n]}<g transform="translate(0 -3.5) scale(.45)"><g class="slip">${maskArt(i)}</g></g></g>`;
+export const MASK = `<span class="ruseart">${mask(1)}</span>`;

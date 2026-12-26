@@ -4,6 +4,6 @@
   "scripts": {
     "build": "node build-gameshow.mjs"
   },
-  "dependencies": { "firebase": "10.14.1", "qrcode": "1.5.4" },
+  "dependencies": { "firebase": "10.14.1", "qrcode": "1.5.4", "tweetnacl": "1.0.3" },
   "devDependencies": { "esbuild": "0.24.0" }
 }

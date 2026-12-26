@@ -6,6 +6,7 @@ import { goOutside } from './outside.js';
 import { makePlay } from './quick-phone.js';
 import { makeCard } from './bingo-phone.js';
 import { makeSketch } from './doodle-phone.js';
+import { makeParty } from './ruse-phone.js';
 import { front, other, spell } from './turns.js';
 import { breakdown } from './scores.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
@@ -38,7 +39,8 @@ const send = (v) => { mine = Object.assign({}, mine, v); net.update(`ans/${cur()
 const quick = makePlay({ G, me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v) }); // Tempo and Shade
 const sketch = makeSketch({ me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, points: () => points, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), av: (p) => av(players[p]), on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }); // Doodle
 const card = makeCard({ G, NAMES, me, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), tone: (L) => quick.tone(L) }); // Quint
-const together = () => ({ doodle: sketch, bingo: card }[cur().type] || quick);
+const party = makeParty({ G, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), tell: (v) => { mine = Object.assign({}, mine, v); net.update(`ans/${cur().key}/${me}`, v); }, alone: () => alone(), av: (p) => av(players[p]), store: { get: () => store.get(`gameshow-ruse-${me}`), set: (v) => store.set(`gameshow-ruse-${me}`, v), locked: () => store.get(`gameshow-ruse-in-${me}`), lock: (tk) => store.set(`gameshow-ruse-in-${me}`, tk) } }); // Ruse
+const together = () => ({ doodle: sketch, bingo: card, ruse: party }[cur().type] || quick);
 
 /* ---------- screens ---------- */
 const big = (em, h, p = '') => `<div class="wait"><div class="em">${em}</div><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
@@ -49,7 +51,7 @@ function render() {
   document.body.dataset.type = joined ? s.type : 'lobby';
   if (document.body.dataset.theme !== th) { document.body.dataset.theme = th; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim(); }
   const v = lobbyless ? askCode() : !joined ? join() : view(s), typing = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement.id : '';
-  if (v.key !== built) { const same = v.still && v.still === still; still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; $('app').innerHTML = (joined ? '<header id="head"></header>' : '') + `<main class="${same ? 'same' : held ? 'held' : ''}">${v.html}</main>`; if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else scrollTo(0, 0); }
+  if (v.key !== built) { const same = v.still && v.still === still; still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; $('app').innerHTML = (joined ? '<header id="head"></header>' : '') + `<main class="${same ? 'same' : held ? 'held' : ''}">${v.html}</main>`; if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else if (!same) scrollTo(0, 0); }
   if (joined) head(); if (v.live) v.live(); drawBoard(); drawSheet();
   const w = drum(); if (w) { clearTimeout(drumT); drumT = setTimeout(render, w + 50); }
 }
@@ -69,6 +71,7 @@ setInterval(clock, 250);
 const canSolve = () => !!st && cur().type === 'wheel' && ['spin', 'turning', 'letter', 'said'].includes(st.phase) && !((((st.tries || {})[me] || {}).until || 0) > st.no);
 window.PLAYER = {
   me, up: () => mustAct(), typing: () => { const e = document.activeElement; return (seat && !sheet.hidden) || (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
+  label: () => (cur().type === 'ruse' ? party.label() : ''), // what the button that brings this page back says
   solve: (ask) => { const can = canSolve() && !mustAct(); if (!ask && can && $('guess')) $('guess').focus(); return can; } // ask = only asking whether they could
 };
 
@@ -122,7 +125,7 @@ document.addEventListener('click', (e) => {
 function view(s) {
   if (s.type === 'wheel') return wheel();
   if (s.type === 'feud') return feud();
-  if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : s.type === 'doodle' ? sketch.view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);
+  if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse'].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);
   const r = ranking(players, points).find((q) => q.pid === me), t = teams[me], score = r && r.score ? `${fmt(r.score)} points so far` : '';
   if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : 'Watch the big screen. We start soon.') + '<button type="button" class="ghost" data-cam>Change my selfie</button>' };
   if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (s.game === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc(G[s.game].line)) };

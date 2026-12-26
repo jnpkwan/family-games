@@ -67,6 +67,8 @@ const kinds = {
   roll1: () => { puff(0, .55, .22, 'bandpass', 900, 2400, 2, .1); for (let i = 0; i < 6; i++) note(700 + Math.random() * 900, i * .07, .05, .07, 'triangle'); },
   drop: () => { note(300, 0, .3, .5, 'sine', 90); [784, 1175].forEach((f, i) => note(f, .03 + i * .07, .5, .16, 'triangle')); },
   fanfare5: () => { [523, 587, 659, 784, 1047].forEach((f, i) => { brass(f, i * .13, i > 3 ? 1.2 : .14); }); [784, 1319].forEach((f) => brass(f, .52, 1.2, .1)); puff(.52, 1.4, .28, 'highpass', 5000); for (let i = 0; i < 9; i++) jingle(.6 + i * .12, .1); },
+  night: () => { [294, 233, 196, 147].forEach((f, i) => note(f, i * .22, 1.3, .16, 'triangle')); puff(0, 1.6, .12, 'lowpass', 900, 160, 1, .5); },
+  gasp: () => { puff(0, .45, .3, 'bandpass', 700, 2600, 1.6, .3); note(110, .5, 1.1, .5, 'sine', 52); [311, 370, 440].forEach((f) => note(f, .5, 1, .1, 'triangle')); },
   away: () => note(420, 0, .75, .22, 'triangle', 1500),
   climb: () => { note(330, 0, .8, .16, 'triangle', 990); puff(0, .7, .16, 'bandpass', 500, 3000, 1.5, .3); },
   fanfare: () => { [[392, 0, .16], [392, .18, .16], [392, .36, .16], [523, .54, .5], [440, 1.06, .2], [494, 1.28, .2], [523, 1.5, .25], [659, 1.76, 1.6]].forEach(([f, t, l]) => { brass(f, t, l); brass(f * .75, t, l, .07); }); [784, 1047, 1319].forEach((f) => brass(f, 1.76, 1.7, .1)); note(98, 1.76, 1, .5, 'sine', 48); puff(1.76, 1.8, .28, 'highpass', 5000); for (let i = 0; i < 12; i++) jingle(1.8 + i * .13, .1); }

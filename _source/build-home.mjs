@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 globalThis.window ??= {};
 const load = async f => import('data:text/javascript;base64,' + fs.readFileSync(new URL(f, import.meta.url)).toString('base64'));
-const { BIRDS, bird } = await load('./last-seen-in/birds.js'), { PLANET } = await load('./last-seen-in/planet.js'), { WEDGES, wheelSVG, face, DOODLES, PENCIL_MAN } = await load('./gameshow/art.js');
+const { BIRDS, bird } = await load('./last-seen-in/birds.js'), { PLANET } = await load('./last-seen-in/planet.js'), { WEDGES, wheelSVG, face, DOODLES, PENCIL_MAN, masked } = await load('./gameshow/art.js');
 const NAMES = JSON.parse(fs.readFileSync(new URL('./names.json', import.meta.url), 'utf8'));
 const read = f => fs.readFileSync(new URL('./home/' + f, import.meta.url), 'utf8');
 
@@ -13,7 +13,7 @@ const drum = `const makeDrum=(()=>{const COLS5=[],colOf=n=>Math.floor((n-1)/15);
 const js = `{const BIRDS=${JSON.stringify(BIRDS.map(b => bird(b)))},GEMS=${JSON.stringify(WEDGES.map(w => w.f))},TEAMS=${JSON.stringify([0, 1].map(t => [0, 1, 2, 3].map(n => face(t, n))))},DOODLES=${JSON.stringify(DOODLES)};\n${read('../outside.js').replace(/^export /gm, '')}\ngoOutside();\n${read('../gameshow/sketch.js').replace(/^export /gm, '')}\n${drum}\n${read('home.js')}}`;
 if (js.includes('</script')) throw new Error('The script contains a closing script tag.');
 const html = read('page.html').replace('FAVICON', () => icon).replace('STYLE', () => read('home.css')).replace('PLANET', () => PLANET).replace('WHEEL', () => wheelSVG()).replace('SCRIPT', () => js)
-  .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN);
+  .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace('MASKED', () => [[1, 2, 3], [0, 3, 2], [0, 0, 4], [1, 3, 0], [1, 0, 1]].map(([t, n, i]) => `<svg viewBox="-42 -46 84 98">${masked(t, n, i)}</svg>`).join(''));
 fs.writeFileSync(new URL('../index.html', import.meta.url), html);
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);
 

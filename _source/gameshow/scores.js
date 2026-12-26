@@ -8,7 +8,8 @@ export const BOOK = {
   tempo: { pre: 't-', one: 'Round', bonus: 'The closest', rest: 'How close you were' },
   shade: { pre: 'h-', one: 'Round', bonus: 'The most tiles', rest: 'Tiles you found' },
   doodle: { pre: 'd-', one: 'Drawing', bonus: 'First to get it', rest: 'Guessing or drawing' },
-  bingo: { pre: 'n-', one: 'Card', bonus: 'First to call it', rest: 'Your card' }
+  bingo: { pre: 'n-', one: 'Card', bonus: 'First to call it', rest: 'Your card' },
+  ruse: { pre: 'm-', one: 'Party', bonus: 'Your side won', rest: 'Good votes and secret jobs' }
 };
 export const gameOf = (key) => Object.keys(BOOK).find((g) => String(key).startsWith(BOOK[g].pre)) || '';
 // order = { game: [round keys, as played] }. now = the round that's still going, if there is one.

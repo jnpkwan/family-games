@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game shows · Big Screen</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=21e210f034">
-<link rel="stylesheet" href="quick.css?v=21e210f034">
-<link rel="stylesheet" href="doodle.css?v=21e210f034">
-<link rel="stylesheet" href="bingo.css?v=21e210f034">
+<link rel="stylesheet" href="theme.css?v=7af8888bd9">
+<link rel="stylesheet" href="quick.css?v=7af8888bd9">
+<link rel="stylesheet" href="doodle.css?v=7af8888bd9">
+<link rel="stylesheet" href="bingo.css?v=7af8888bd9">
+<link rel="stylesheet" href="ruse.css?v=7af8888bd9">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    The dock at the bottom is for the host. It fades away when the mouse rests, and comes back when it moves. */
@@ -76,7 +77,7 @@ h1{font-size:calc(var(--u)*6.2)}
 .hello{grid-area:1/1;padding:clamp(76px,6.6vw,116px) clamp(24px,4vw,72px) 0;min-width:0}.hello h1{font-size:clamp(68px,10vw,176px);letter-spacing:-.05em;line-height:.95;margin:0}.hello .lede{font-size:clamp(18px,1.5vw,25px);max-width:29em;margin:0;color:rgba(255,255,255,.92);text-wrap:pretty}
 .play{margin:clamp(14px,1.6vw,26px) 0;font-size:clamp(25px,3vw,54px);font-weight:600;letter-spacing:-.03em;height:1.25em;display:flex;align-items:center;gap:.14em;white-space:nowrap}.play>i{font-style:normal;width:1.2em;height:1.2em;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center}.play>i b{font-size:.62em;line-height:1;letter-spacing:0;font-weight:700;color:var(--ink);opacity:0}.play>i.on{background:#fff;animation:tile .6s var(--pop)}.play>i.on b{opacity:1}@keyframes tile{from{transform:scale(.5)}}.play span{animation:up .6s var(--soft-spring)}@keyframes up{from{transform:translateY(.5em);opacity:0}}
 .pick{grid-area:1/2;position:relative;margin:clamp(12px,1.6vw,28px);padding:clamp(24px,2.6vw,48px);border-radius:clamp(28px,2.6vw,48px);background:#F5F5F7;color:#1D1D1F;box-shadow:0 30px 80px rgba(0,0,0,.32);display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,1.5vw,24px);min-width:0}.pick h2{font-size:clamp(25px,2.7vw,48px);letter-spacing:-.035em;line-height:1.08;margin:0 0 .1em;text-wrap:balance}
-#how .way{display:grid;gap:4px;text-align:left;border-radius:24px;padding:clamp(15px,1.6vw,26px) clamp(18px,1.8vw,28px);background:#fff;color:#1D1D1F;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);font-size:clamp(17px,1.25vw,20px);white-space:normal;height:auto;line-height:1.3;transition:background .2s,transform .3s var(--soft-spring)}#how .way b{font-size:1.25em;font-weight:700;letter-spacing:-.025em}#how .way span{color:#5F5F65;font-weight:400}#how .way:active{transform:scale(.98)}@media(hover:hover){#how .way:hover{background:var(--tap)}}[data-theme=wheel]{--tap:#F4E8FD}[data-theme=feud]{--tap:#FFEDE5}[data-theme=doodle]{--tap:#FFE9F1}
+#how .way{display:grid;gap:4px;text-align:left;border-radius:24px;padding:clamp(15px,1.6vw,26px) clamp(18px,1.8vw,28px);background:#fff;color:#1D1D1F;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);font-size:clamp(17px,1.25vw,20px);white-space:normal;height:auto;line-height:1.3;transition:background .2s,transform .3s var(--soft-spring)}#how .way b{font-size:1.25em;font-weight:700;letter-spacing:-.025em}#how .way span{color:#5F5F65;font-weight:400}#how .way:active{transform:scale(.98)}@media(hover:hover){#how .way:hover{background:var(--tap)}}[data-theme=wheel]{--tap:#F4E8FD}[data-theme=feud]{--tap:#FFEDE5}[data-theme=doodle]{--tap:#FFE9F1}[data-theme=ruse]{--tap:#FFF1E2}
 .pick .code{align-self:center;padding:8px 12px;font-size:17px;color:inherit;text-underline-offset:4px}
 .view{position:absolute;inset:0;z-index:-1;overflow:hidden}
 .moon{position:absolute;left:32%;top:calc(100% - var(--k)*280);width:0;height:0}.round{position:absolute;width:calc(var(--k)*1500);height:calc(var(--k)*1500);left:calc(var(--k)*-750);top:0;animation:sp 110s linear infinite}.round .wheel{width:100%;height:100%;box-shadow:0 0 0 calc(var(--k)*9) #F4DFA6,0 0 calc(var(--k)*160) rgba(255,190,255,.5)}.round>i{position:absolute;inset:0;transform:rotate(var(--a));pointer-events:none}.round>i .gem{position:absolute;left:50%;top:0;width:calc(var(--k)*var(--z)*8.5);height:calc(var(--k)*var(--z)*8.5);transform:translate(-50%,-90%);filter:drop-shadow(0 calc(var(--k)*8) calc(var(--k)*12) rgba(30,0,60,.35))}
@@ -194,9 +195,9 @@ h1{font-size:calc(var(--u)*6.2)}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" class="wait"><div><h1>Game Night</h1><p id="gateMsg">Check the internet, then try again.</p><button id="retry" type="button">Try again</button></div></div>
-<script src="content.js?v=21e210f034"></script>
-<script src="decks.js?v=21e210f034"></script>
-<script src="config.js?v=21e210f034"></script>
-<script src="js/host.js?v=21e210f034"></script>
+<script src="content.js?v=7af8888bd9"></script>
+<script src="decks.js?v=7af8888bd9"></script>
+<script src="config.js?v=7af8888bd9"></script>
+<script src="js/host.js?v=7af8888bd9"></script>
 </body>
 </html>

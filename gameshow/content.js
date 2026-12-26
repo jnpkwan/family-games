@@ -98,5 +98,27 @@ window.SHOW = {
       rush: ['Fast drum', 'The numbers come almost twice as quick.'],
       double: ['Double prizes', 'Every prize is worth twice as much.']
     }
+  },
+  // Ruse: a masked party with a few impostors in it. Everybody gets a secret card.
+  ruse: {
+    line: 'A masked party. A few of you are impostors. Work out who’s lying.',
+    rounds: 2,          // parties in one game. With 10 players, one takes about 15 minutes
+    bigGroup: 13,       // from this many players on it's one party, because that takes about half an hour
+    least: 5,           // it needs this many players
+    cardSeconds: 45,    // to read your card
+    nightSeconds: 40, nightLeast: 10, // a night is never shorter than nightLeast, so a quick one gives nothing away
+    dawnSeconds: 9, verdictSeconds: 9, // how long what happened stays up
+    talkSeconds: 120, shortSeconds: 60, // to argue. shortSeconds is for Hurry up
+    voteSeconds: 30,
+    townWin: 600, impWin: 900, // for everybody on the winning side
+    right: 100,         // every vote for an impostor, also from people who are out
+    missed: 100,        // for an impostor, every vote that didn't send them away
+    save: 200,          // for the Guardian, every guest they saved
+    found: 100,         // for the Detective, every impostor they checked
+    twists: {
+      secret: ['Secret ballot', 'You’ll see how many votes, but not who voted for whom.'],
+      short: ['Hurry up', 'One minute to talk. Then you vote.'],
+      closed: ['No goodbyes', 'Whoever leaves doesn’t show their card.']
+    }
   }
 };
