@@ -91,7 +91,7 @@ const quick = (s) => (st.tw === 'rush' ? W.quickSeconds : s) * 1000;
 const left = (mask) => (mask.match(/_/g) || []).length;
 function startWheel(s, base) {
   st = Object.assign({}, st, { tw: undefined }, base); const p = s.p; setMeta('now', { p });
-  // A few letters are on the house, so the board never starts empty. Never so many that it gives the answer away.
+  // The board can start with a few letters showing (freeLetters in content.js), but never so many that it gives the answer away.
   const all = [...new Set(p.text.toUpperCase().replace(/[^A-Z]/g, ''))].sort(() => Math.random() - .5), free = all.slice(0, Math.min(W.freeLetters, Math.floor(all.length / 3))).join('');
   put(announce(Object.assign(base, { phase: 'spin', hint: base.tw === 'hint' ? 'A wrong guess reveals it' : p.hint, mask: hide(p.text, free), used: free, no: 1, sp: 1, turn: takeTurn(), tk: tk(), wedge: -1, rot: (st && st.rot) || 0, tries: {}, limit: quick(W.spinSeconds) })), true);
 }

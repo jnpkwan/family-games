@@ -7,7 +7,7 @@ window.SHOW = {
   twistSeconds: 5,      // how long the surprise stays up
   wheel: {
     line: 'Spin, pick a letter, get paid. Know the answer? Anyone can solve it, any time.',
-    freeLetters: 3,     // letters already showing when a puzzle starts
+    freeLetters: 0,     // letters already showing when a puzzle starts. 0 = an empty board
     spinSeconds: 15,    // then the wheel spins by itself
     letterSeconds: 20,  // then the turn passes
     spinsPerTurn: 3,    // so nobody hogs the wheel
