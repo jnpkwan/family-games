@@ -1,7 +1,7 @@
 // Phone screen. Type a name, take a selfie, then the phone follows the projector.
 import { net, isCode, useRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
-import { G, NAMES, WEDGES, VOWELS, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, wheelSVG, uid, keepAwake, watchConnection } from './common.js';
+import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, wheelSVG, uid, keepAwake, watchConnection } from './common.js';
 import { goOutside } from './outside.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
 
@@ -78,12 +78,12 @@ let wheelTk = '', solving = false, wasMine = false; // solving = typing the answ
 const maskHTML = () => st.mask.split(' ').map((w) => `<span>${[...w].map((c) => `<i class="${c === '_' ? 'off' : ''}">${c === '_' ? '' : esc(c)}</i>`).join('')}</span>`).join('');
 const solveBox = '<form id="solve" class="solve"><input id="guess" maxlength="60" placeholder="Know it? Type the whole answer" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button>Solve</button><p id="note"></p></form>';
 function wheel() {
-  const my = st.turn === me, ph = st.phase, base = `${st.run}|${st.key}|${st.at}`, w = WEDGES[st.wedge];
+  const my = st.turn === me, ph = st.phase, base = `${st.run}|${st.key}|${st.at}`, w = WEDGES[st.wedge], have = (points[st.key] || {})[me] || 0; // have = earned in this puzzle, which is what buys a vowel
   if (ph === 'done') { const p = (points[st.key] || {})[me] || 0, won = st.msg && st.msg.pid === me; return { key: `${base}|done${p}`, html: big(won ? '🎉' : DIAMOND, won ? (st.msg.k === 'last' ? 'You finished it!' : 'You solved it!') : p > 0 ? `+${fmt(p)}` : 'On to the next one', p > 0 ? `${fmt(p)} points from this puzzle` : 'Watch the big screen') }; }
   const top = `<p class="hint">${esc(st.hint)}</p><div class="mask" id="mask"></div>`;
   // Someone who's halfway through typing when their turn comes keeps typing. The wheel is one tap away.
   const lost = (((st.tries || {})[me] || {}).until || 0) > st.no; if (my && !wasMine && draft.trim()) solving = true; if (!my || lost) solving = false; wasMine = my;
-  const M = st.msg || {}, said = ph === 'said' && M.pid ? { hit: `${M.n} ${M.l}${M.n > 1 ? '’s' : ''}! +${fmt(M.pay)}`, miss: `No ${M.l}`, slow: 'Out of time', fake: 'A fake! Turn over', bonk: M.n ? `Bonk! −${fmt(M.n)}` : 'Bonk! Turn over' }[M.k] : '';
+  const M = st.msg || {}, said = ph === 'said' && M.pid ? { hit: `${M.n} ${M.l}${M.n > 1 ? '’s' : ''}!${M.pay ? ` +${fmt(M.pay)}` : M.cost ? ` −${fmt(M.cost)}` : ''}`, miss: `No ${M.l}${M.cost ? `. −${fmt(M.cost)}` : ''}`, slow: 'Out of time', fake: 'A fake! Turn over', bonk: M.n ? `Bonk! −${fmt(M.n)}` : 'Bonk! Turn over' }[M.k] : '';
   const live = () => {
     const m = maskHTML(), e = $('mask'); if (e._h !== m) { e._h = m; e.innerHTML = m; }
     const t = ((st.tries || {})[me] || {}), out = t.until > st.no, sent = mine && mine.solve && mine.solve.id !== t.id;
@@ -97,8 +97,8 @@ function wheel() {
   if (my && ph === 'spin' && !solving) return { key: `${base}|spin${st.tk}${lost ? 'x' : ''}${mine && mine.spin === st.tk ? 1 : 0}`, html: `${top}<div class="flick" id="flick"><i class="pin"></i><div class="wheel" id="mini">${wheelSVG()}</div></div><button type="button" class="go" id="spin">${st.sp > 1 ? `Spin again! ${st.sp} of ${G.wheel.spinsPerTurn}` : 'Your turn. Spin!'}</button>${know}`, live, bind: () => { bindFlick(); bindKnow(); if (wheelTk !== st.tk) { wheelTk = st.tk; if (navigator.vibrate) navigator.vibrate([40, 60, 40]); } } };
   if (my && ph === 'turning' && !solving) return { key: `${base}|turn${st.tk}`, html: `${top}${big('<span class="shake">🤞</span>', 'Round it goes…')}`, live };
   if (my && ph === 'letter' && !solving) return {
-    still: `letter${st.tk}`, key: `${base}|letter${st.tk}|${mine && mine.letter && mine.letter.tk === st.tk ? 1 : 0}|${pick}${lost ? 'x' : ''}`,
-    html: `${top}<p class="won">${w.f} <b>${wedgeTag(w)}</b> for each letter. Vowels pay ${G.wheel.vowel}.</p><div class="keys">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l) => `<button type="button" data-l="${l}" class="${VOWELS.includes(l) ? 'v ' : ''}${pick === l ? 'on' : ''}" ${st.used.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div><button type="button" class="go" id="take" ${pick && !(mine && mine.letter && mine.letter.tk === st.tk) ? '' : 'disabled'}>${mine && mine.letter && mine.letter.tk === st.tk ? `You picked ${esc(mine.letter.l)}` : pick ? `Pick ${pick}` : 'Pick a letter'}</button>${know}`,
+    still: `letter${st.tk}`, key: `${base}|letter${st.tk}|${mine && mine.letter && mine.letter.tk === st.tk ? 1 : 0}|${pick}${lost ? 'x' : ''}|${have}`,
+    html: `${top}<p class="won">${st.free ? '<b>Only vowels left.</b> They’re free!' : `${w.f} <b>${wedgeTag(w)}</b> for each consonant. Vowels cost ${G.wheel.vowelCost}${have < G.wheel.vowelCost ? `, and you have ${fmt(have)}` : ''}.`}</p><div class="keys">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l) => `<button type="button" data-l="${l}" class="${VOWELS.includes(l) ? 'v ' : ''}${pick === l ? 'on' : ''}" ${st.used.includes(l) || costOf(l, st.free) > have ? 'disabled' : ''}>${l}</button>`).join('')}</div><button type="button" class="go" id="take" ${pick && !(mine && mine.letter && mine.letter.tk === st.tk) ? '' : 'disabled'}>${mine && mine.letter && mine.letter.tk === st.tk ? `You picked ${esc(mine.letter.l)}` : pick ? (costOf(pick, st.free) ? `Buy ${pick} for ${costOf(pick, st.free)}` : `Pick ${pick}`) : 'Pick a letter'}</button>${know}`,
     live, bind: () => { bindKnow(); document.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => { pick = b.dataset.l; render(); }; }); $('take').onclick = () => { const l = pick; pick = ''; send({ letter: { tk: st.tk, l } }); }; }
   };
   return { key: `${base}|watch`, html: `${top}<p class="now" id="now"></p><button type="button" class="ghost" id="play" hidden>Your turn! Go play</button>${solveBox}`, live, bind: bindSolve };

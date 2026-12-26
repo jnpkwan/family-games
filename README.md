@@ -25,7 +25,7 @@ One Firebase project links phones to games. Without it, Passage still plays on o
 
 Big screen: `gameshow/host.html?game=wheel` (Carat) or `?game=feud` (Chorus); the home page has a card for each. Players and scores carry over between the two. Phones: `gameshow/`. Editing: `gameshow/edit.html`.
 
-- **Carat:** spin the gem wheel, pick a letter, get paid. Anyone can type the whole answer at any time; a wrong guess sits out two turns.
+- **Carat:** spin the gem wheel, pick a letter, get paid. A vowel costs 250 of the points earned in that puzzle and pays nothing; it's free once only vowels are left. Anyone can type the whole answer at any time; a wrong guess sits out two turns.
 - **Chorus:** two teams find the top answers. Face-off, three misses, then the other team steals with its most common answer. If a good answer gets refused, press **That counts** and pick its number.
 - Every party (its puzzles, questions, answers, team names and title) is saved in the database and changed on the edit page. `gameshow/decks.js` only holds the two starter parties, used until the owner opens the edit page for the first time.
 - **Anyone can host.** Opening a game gives that device its own room and a four-letter code, so groups never meet. Nobody signs in; Firebase gives the device an id behind the scenes, and the rules let only that id change the room. **Close the game** deletes the room at once; after six idle hours (`QUIET` in `_source/gameshow/room.js`, and 21600000 in the rules) it's deleted, photos included, by the next big screen anybody opens (the free plan has no timed jobs). The rules cap the size of everything that gets written. Only the edit page asks for the owner's Google account, and the saved parties are never swept.

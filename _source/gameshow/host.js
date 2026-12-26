@@ -6,7 +6,7 @@ import { makeArena, makeFx, countUp, slam, calm } from './motion.js';
 import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
-import { G, NAMES, WEDGES, VOWELS, FINALE, crew, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, wheelSVG, SETTLE, POP, keepAwake, watchConnection } from './common.js';
+import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, crew, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, wheelSVG, SETTLE, POP, keepAwake, watchConnection } from './common.js';
 import { av, tag, watchFaces, dropFace, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
@@ -98,14 +98,17 @@ function landed() {
     if (w.bonk && had) pay(pid, -had);
     return put({ phase: 'said', t0: net.now(), limit: 2500, go: 'pass', msg: { k: w.bonk ? 'bonk' : 'fake', pid, n: had } });
   }
-  put({ phase: 'letter', tk: tk(), t0: net.now(), limit: W.letterSeconds * 1000 });
+  put({ phase: 'letter', free: onlyVowels() || undefined, tk: tk(), t0: net.now(), limit: W.letterSeconds * 1000 });
 }
+const onlyVowels = () => ![...puzzle().text.toUpperCase()].some((c) => /[A-Z]/.test(c) && !VOWELS.includes(c) && !st.used.includes(c));
+// A vowel is bought with what the player has earned in this puzzle.
+const affords = (pid, l) => costOf(l, st.free) <= ((points[cur().key] || {})[pid] || 0);
 function letter(l) {
-  const text = puzzle().text.toUpperCase(), used = st.used + l, n = text.split(l).length - 1, w = WEDGES[st.wedge], vowel = VOWELS.includes(l), pid = st.turn;
-  const each = vowel ? W.vowel : w.v * (w.twice ? 2 : 1), mask = hide(text, used);
-  if (n) pay(pid, n * each);
-  if (!left(mask)) return solved(null, { used, msg: { k: 'last', pid, l, n, pay: n * each } });
-  put({ phase: 'said', used, mask, t0: net.now(), limit: n ? 1700 + n * 260 : 1700, go: n ? 'again' : 'pass', msg: { k: n ? 'hit' : 'miss', pid, l, n, pay: n * each } });
+  const text = puzzle().text.toUpperCase(), used = st.used + l, n = text.split(l).length - 1, w = WEDGES[st.wedge], cost = costOf(l, st.free), pid = st.turn;
+  const each = VOWELS.includes(l) ? 0 : w.v * (w.twice ? 2 : 1), mask = hide(text, used);
+  if (n * each || cost) pay(pid, n * each - cost);
+  if (!left(mask)) return solved(null, { used, msg: { k: 'last', pid, l, n, pay: n * each, cost } });
+  put({ phase: 'said', used, mask, t0: net.now(), limit: n ? 1700 + n * 260 : 1700, go: n ? 'again' : 'pass', msg: { k: n ? 'hit' : 'miss', pid, l, n, pay: n * each, cost } });
 }
 function solved(pid, extra) {
   const text = puzzle().text.toUpperCase(), bonus = pid ? Math.max(W.solveLeast, left(st.mask) * W.solvePerLetter) : 0;
@@ -128,7 +131,7 @@ function refWheel(now) {
   if (st.phase === 'turning' && over) return landed();
   if (st.phase === 'letter') {
     const l = mine.letter && mine.letter.tk === st.tk ? String(mine.letter.l) : '';
-    if (/^[A-Z]$/.test(l) && !st.used.includes(l)) return letter(l);
+    if (/^[A-Z]$/.test(l) && !st.used.includes(l) && affords(st.turn, l)) return letter(l);
     if (now > st.t0 + st.limit + 700) return put({ phase: 'said', t0: now, limit: 2000, go: 'pass', msg: { k: 'slow', pid: st.turn } });
   }
   if (st.phase === 'said' && over) nextTurn(st.go === 'again');
@@ -390,7 +393,7 @@ function liveWheel() {
   const u = `${[...'BCDFGHJKLMNPQRSTVWXYZ'].map((l) => `<i class="${st.used.includes(l) ? 'x' : ''}">${l}</i>`).join('')}<u></u>${[...VOWELS].map((l) => `<i class="${st.used.includes(l) ? 'x' : ''}">${l}</i>`).join('')}`; if ($('used')._h !== u) { $('used')._h = u; $('used').innerHTML = u; }
   const m = st.msg || {}, w = WEDGES[st.wedge], sig = `${st.no}.${st.sp}.${st.phase}.${m.k || ''}`, fresh = sig !== seenMsg, got = (points[cur().key] || {})[st.turn] || 0; seenMsg = sig;
   const P = m.pid ? `<b>${who(m.pid)}</b>` : '';
-  const T = { hit: `<strong>${m.n} ${m.l}${m.n > 1 ? '’s' : ''}</strong> ${P} earns ${fmt(m.pay)}`, miss: `No <strong>${m.l}</strong>. Turn passes`, slow: `${P} ran out of time`, fake: `It’s a fake! ${P} loses the turn`, bonk: `Bonk! ${P} loses ${m.n ? `${fmt(m.n)} points` : 'the turn'}`, solved: `${P} solved it for ${fmt(m.pay)}!`, last: `${P} finished it with <strong>${m.l}</strong> and earns ${fmt(m.pay)}!`, gone: 'That’s the answer' };
+  const T = { hit: `<strong>${m.n} ${m.l}${m.n > 1 ? '’s' : ''}</strong> ${m.pay ? `${P} earns ${fmt(m.pay)}` : m.cost ? `${P} paid ${fmt(m.cost)}` : `free for ${P}`}`, miss: `No <strong>${m.l}</strong>. ${m.cost ? `${P} paid ${fmt(m.cost)}. ` : ''}Turn passes`, slow: `${P} ran out of time`, fake: `It’s a fake! ${P} loses the turn`, bonk: `Bonk! ${P} loses ${m.n ? `${fmt(m.n)} points` : 'the turn'}`, solved: `${P} solved it for ${fmt(m.pay)}!`, last: `${P} finished it with <strong>${m.l}</strong>${m.pay ? ` and earns ${fmt(m.pay)}` : ''}!`, gone: 'That’s the answer' };
   const X = Object.entries(points[cur().key] || {}).filter(([p, v]) => v > 0 && players[p]).sort((a, b) => b[1] - a[1]).slice(0, 4);
   if (st.phase === 'said' || st.phase === 'done') talk(T[m.k] || '', { hit: 'good', solved: 'good', last: 'good', miss: 'bad', fake: 'bad', bonk: 'bad' }[m.k]);
   else if (!st.turn) talk('Waiting for players'); else talk(st.phase === 'spin' ? `<b>${who(st.turn)}</b>, ${st.sp > 1 ? `spin again! ${st.sp} of ${W.spinsPerTurn}` : 'spin!'}` : st.phase === 'turning' ? 'Round and round…' : `${w.f} <strong>${wedgeTag(w)}</strong> <b>${who(st.turn)}</b>, pick a letter`);
@@ -462,7 +465,7 @@ function botTick(now) {
   const k = cur().key, bot = (p) => p && p.startsWith('bot-'), due = (id, a, b) => { mem[id] = mem[id] || now + a + Math.random() * (b - a); return mem[id] !== 1 && now > mem[id] ? (mem[id] = 1) : 0; };
   if (cur().type === 'wheel') {
     if (st.phase === 'spin' && bot(st.turn) && due(st.tk, 700, 1800)) net.set(`ans/${k}/${st.turn}/spin`, st.tk);
-    if (st.phase === 'letter' && bot(st.turn) && due(st.tk, 900, 2600)) { const pool = [...'ETAONRISHLDUPMGCFWYBKVJXZQ'].filter((l) => !st.used.includes(l)); net.set(`ans/${k}/${st.turn}/letter`, { tk: st.tk, l: pool[Math.floor(Math.random() * Math.min(4, pool.length))] }); }
+    if (st.phase === 'letter' && bot(st.turn) && due(st.tk, 900, 2600)) { const pool = [...'ETAONRISHLDUPMGCFWYBKVJXZQ'].filter((l) => !st.used.includes(l) && affords(st.turn, l)); net.set(`ans/${k}/${st.turn}/letter`, { tk: st.tk, l: pool[Math.floor(Math.random() * Math.min(4, pool.length))] }); }
     if (st.phase === 'spin' && left(st.mask) < 6 && due(`s${st.no}`, 800, 3000)) { const L = joined().filter((p) => bot(p) && !(((st.tries || {})[p] || {}).until > st.no)), p = L[Math.floor(Math.random() * L.length)]; if (p) net.set(`ans/${k}/${p}/solve`, { id: tk(), t: now, text: Math.random() < .5 ? puzzle().text : 'Jingle all the way' }); }
   }
   if (cur().type === 'feud' && ['face', 'play', 'steal'].includes(st.phase)) (st.phase === 'face' ? st.face : st.phase === 'play' ? [st.turn] : side(1 - st.team)).filter(bot).forEach((p) => {

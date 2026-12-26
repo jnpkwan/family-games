@@ -7,7 +7,7 @@ window.SHOW = {
     spinSeconds: 15,    // then the wheel spins by itself
     letterSeconds: 20,  // then the turn passes
     spinsPerTurn: 3,    // so nobody hogs the wheel
-    vowel: 50,          // what each vowel pays, whatever the wheel says
+    vowelCost: 250,     // a vowel is bought with points from this puzzle, and pays nothing. Free once only vowels are left
     solvePerLetter: 100, solveLeast: 300, // solving pays for every letter still hidden
     lockTurns: 2        // turns to sit out after a wrong solve
   },
