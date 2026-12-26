@@ -36,12 +36,14 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 .flick{position:relative;width:min(100%,46vh,340px);aspect-ratio:1;margin:auto;touch-action:none;cursor:grab}.flick .wheel{width:100%;height:100%}
 .won{text-wrap:balance;text-align:center;font-size:18px;color:var(--soft)}.won b{font-weight:700;font-size:1.4em;color:#fff;letter-spacing:-.03em}
 .keys{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:100%;margin:auto}.keys button{height:min(52px,calc((100vh - 330px)/5.6));min-height:38px;border-radius:14px;background:var(--glass2);box-shadow:var(--edge);font-weight:500;font-size:22px;line-height:1;padding:0}.keys .v{color:#FFC1EC}.keys button:disabled{opacity:.22}.keys .on{background:#fff;color:var(--ink);transform:scale(1.08)}
+#clock{margin-left:auto;min-width:2.1em;padding:.22em .5em;border-radius:1em;background:var(--glass2);font-weight:700;text-align:center;font-variant-numeric:tabular-nums}#clock.hurry{background:var(--bad)}header [hidden]{display:none}.now b{font-size:1.35em}#play{background:#fff;color:var(--ink);font-weight:600}#play[hidden]{display:none}
 /*---------- the answers game */
 
 .side{display:inline-block;width:.62em;height:.62em;margin-left:.45em;border-radius:50%;background:var(--t0)}.side.t1{background:var(--t1)}.wait .em .crew{width:min(300px,72vw);line-height:0}
 #say{display:flex;flex-direction:column;gap:12px}
 .myteam{flex:1;display:flex;flex-direction:column;gap:18px;border-radius:34px;padding:26px 20px;text-align:center;background:var(--glass);box-shadow:var(--edge)}.myteam.t0,.myteam:not(.t1){border-bottom-left-radius:8px}.myteam.t1{border-bottom-right-radius:8px}.myteam.t0{background:linear-gradient(170deg,#FFCB70,var(--t0));color:var(--ink)}.myteam.t1{background:linear-gradient(170deg,#74E8C0,var(--t1));color:var(--ink)}.myteam.t0 :is(.hint,.wait p),.myteam.t1 :is(.hint,.wait p){color:rgba(29,29,31,.76)}
 @media(max-height:600px){.wait .em{font-size:72px}main{gap:10px}.go{min-height:52px}}
+@media (max-height:700px) and (max-aspect-ratio:1/1){main:has(>.know){gap:10px}main:has(>.know)>.keys{gap:6px;margin:0 auto}main:has(>.know)>.keys button{height:min(46px,calc((100vh - 350px)/5.6));min-height:32px}main:has(>.know)>.go{min-height:50px;padding:8px 22px}main>.know{padding:9px 20px;font-size:16px}main:has(>.know)>.won{font-size:16px}}
 /*---------- iPad: the same screens, larger ----------*/
 @media (min-width:700px) and (min-height:600px){
   #app{max-width:680px}header{font-size:21px;padding-top:calc(18px + env(safe-area-inset-top))}main{gap:24px;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
@@ -59,6 +61,7 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
   main:has(>.mask){display:grid;grid-template:auto 1fr auto/minmax(0,1fr) minmax(0,1.1fr);column-gap:24px;row-gap:8px;align-items:center}main:has(>.mask)>.hint{grid-area:1/1;align-self:end}main:has(>.mask)>.mask{grid-area:2/1;align-self:start;--m:clamp(19px,3.3vw,28px)}
   main>.flick{grid-area:1/2/3/3;width:min(100%,calc(100vh - 118px))}main>.flick+.go{grid-area:3/2}main>.mask~.wait{grid-area:1/2/4/3}
   main>.won{grid-area:3/1;font-size:16px;align-self:end}main>.keys{grid-area:1/2/3/3;grid-template-columns:repeat(7,1fr);gap:6px}.keys button{height:auto;min-height:0;aspect-ratio:auto;height:calc((100vh - 150px)/4);max-height:52px;font-size:20px;border-radius:12px}main>.keys+.go{grid-area:3/2}
+  main:has(>.know){grid-template-rows:auto 1fr auto auto}main>.know{grid-area:4/2;justify-self:center}main:has(>.know)>.flick{width:min(100%,calc(100vh - 170px))}main:has(>.know)>.keys button{height:calc((100vh - 205px)/4)}main:has(>.now){grid-template-rows:auto auto 1fr}main>#play{grid-area:2/2;justify-self:center;align-self:start}main:has(>#play:not([hidden]))>.solve{grid-area:3/2}
   main>.mask~.now{grid-area:1/2;margin:0;font-size:18px}main>.solve{grid-area:2/2/4/3;align-self:center}.solve button{min-height:46px;font-size:17px}
 }
 @supports(height:1dvh){.flick{width:min(100%,46dvh,340px)}@media (min-width:700px) and (min-height:600px){.flick{width:min(100%,46dvh,480px)}}@media (max-height:500px) and (min-aspect-ratio:1/1){main>.flick{width:min(100%,calc(100dvh - 118px))}.keys button{height:calc((100dvh - 150px)/4)}}}

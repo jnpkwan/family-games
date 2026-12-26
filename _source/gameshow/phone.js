@@ -2,6 +2,7 @@
 import { net, isCode, useRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { G, NAMES, WEDGES, VOWELS, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, wheelSVG, uid, keepAwake, watchConnection } from './common.js';
+import { goOutside } from './outside.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
 
 const $ = (id) => document.getElementById(id);
@@ -40,9 +41,16 @@ function render() {
 function head() {
   if (drum() && $('head').innerHTML) return;
   const r = ranking(players, points).find((q) => q.pid === me), t = cur().game === 'feud' && teams[me] !== undefined ? `<i class="side t${teams[me] ? 1 : 0}"></i>` : '';
-  const h = `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button><b>${r && r.score ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</b>`;
-  if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; }
+  const h = `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button><span id="clock" hidden></span><b>${r && r.score ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</b>`;
+  if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
+// The seconds left, for whoever has to do something. The big screen runs the real clock; this one reads the same start and limit.
+const mustAct = () => { const s = cur(), t = teams[me]; return !!st && !!st.limit && (s.type === 'wheel' ? st.turn === me && ['spin', 'letter'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (st.phase === 'play' && st.turn === me) || (st.phase === 'steal' && t === 1 - st.team)) && !(mine && mine.tk === st.tk)); };
+function clock() {
+  const e = $('clock'); if (!e) return; const on = mustAct(), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
+  e.hidden = !on; if (e.textContent !== String(n)) e.textContent = n; e.classList.toggle('hurry', on && n <= 5);
+}
+setInterval(clock, 250);
 let leaving = 0;
 document.addEventListener('click', (e) => {
   if (!e.target.closest || !e.target.closest('#mename')) return;
@@ -66,28 +74,34 @@ function view(s) {
 }
 
 /* ---------- the wheel game ---------- */
+let wheelTk = '', solving = false, wasMine = false; // solving = typing the answer on your own turn, in place of the wheel or the letters
 const maskHTML = () => st.mask.split(' ').map((w) => `<span>${[...w].map((c) => `<i class="${c === '_' ? 'off' : ''}">${c === '_' ? '' : esc(c)}</i>`).join('')}</span>`).join('');
 const solveBox = '<form id="solve" class="solve"><input id="guess" maxlength="60" placeholder="Know it? Type the whole answer" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button>Solve</button><p id="note"></p></form>';
 function wheel() {
   const my = st.turn === me, ph = st.phase, base = `${st.run}|${st.key}|${st.at}`, w = WEDGES[st.wedge];
-  if (ph === 'done') { const p = (points[st.key] || {})[me] || 0, won = st.msg && st.msg.pid === me; return { key: `${base}|done${p}`, html: big(won ? '🎉' : DIAMOND, won ? 'You solved it!' : p > 0 ? `+${fmt(p)}` : 'On to the next one', p > 0 ? `${fmt(p)} points from this puzzle` : 'Watch the big screen') }; }
+  if (ph === 'done') { const p = (points[st.key] || {})[me] || 0, won = st.msg && st.msg.pid === me; return { key: `${base}|done${p}`, html: big(won ? '🎉' : DIAMOND, won ? (st.msg.k === 'last' ? 'You finished it!' : 'You solved it!') : p > 0 ? `+${fmt(p)}` : 'On to the next one', p > 0 ? `${fmt(p)} points from this puzzle` : 'Watch the big screen') }; }
   const top = `<p class="hint">${esc(st.hint)}</p><div class="mask" id="mask"></div>`;
+  // Someone who's halfway through typing when their turn comes keeps typing. The wheel is one tap away.
+  const lost = (((st.tries || {})[me] || {}).until || 0) > st.no; if (my && !wasMine && draft.trim()) solving = true; if (!my || lost) solving = false; wasMine = my;
+  const M = st.msg || {}, said = ph === 'said' && M.pid ? { hit: `${M.n} ${M.l}${M.n > 1 ? '’s' : ''}! +${fmt(M.pay)}`, miss: `No ${M.l}`, slow: 'Out of time', fake: 'A fake! Turn over', bonk: M.n ? `Bonk! −${fmt(M.n)}` : 'Bonk! Turn over' }[M.k] : '';
   const live = () => {
     const m = maskHTML(), e = $('mask'); if (e._h !== m) { e._h = m; e.innerHTML = m; }
     const t = ((st.tries || {})[me] || {}), out = t.until > st.no, sent = mine && mine.solve && mine.solve.id !== t.id;
     const b = $('solve'); if (!b) return; $('guess').disabled = b.querySelector('button').disabled = !!(out || sent);
     $('note').textContent = sent ? 'Checking…' : out ? `Not quite. You can try again in ${t.until - st.no} turn${t.until - st.no > 1 ? 's' : ''}` : '';
-    const n = $('now'); if (n) { const h = st.turn ? `${av(players[st.turn])} ${nameOf(st.turn)} ${{ spin: 'is up', turning: 'spun the wheel', letter: 'is picking a letter' }[ph] || 'just played'}` : 'Waiting for players'; if (n._h !== h) { n._h = h; n.innerHTML = h; } }
+    const n = $('now'); if (n) { const h = st.turn ? `${av(players[st.turn])} ${nameOf(st.turn)} ${{ spin: 'is up', turning: 'spun the wheel', letter: 'is picking a letter' }[ph] || ''}${said ? `<br><b>${said}</b>` : ''}` : 'Waiting for players'; if (n._h !== h) { n._h = h; n.innerHTML = h; } }
+    const p = $('play'); if (p) p.hidden = !(my && ['spin', 'letter'].includes(ph));
   };
-  const bindSolve = () => { $('guess').value = draft; $('guess').oninput = (e) => { draft = e.target.value; }; $('solve').onsubmit = (e) => { e.preventDefault(); const t = draft.trim(); if (!t) return; draft = ''; $('guess').value = ''; $('guess').blur(); send({ solve: { id: uid(), text: t, t: net.now() } }); }; };
-  if (my && ph === 'spin') return { key: `${base}|spin${st.tk}${mine && mine.spin === st.tk ? 1 : 0}`, html: `${top}<div class="flick" id="flick"><i class="pin"></i><div class="wheel" id="mini">${wheelSVG()}</div></div><button type="button" class="go" id="spin">Your turn. Spin!</button>`, live, bind: bindFlick };
-  if (my && ph === 'turning') return { key: `${base}|turn${st.tk}`, html: `${top}${big('<span class="shake">🤞</span>', 'Round it goes…')}`, live };
-  if (my && ph === 'letter') return {
-    still: `letter${st.tk}`, key: `${base}|letter${st.tk}|${mine && mine.letter && mine.letter.tk === st.tk ? 1 : 0}|${pick}`,
-    html: `${top}<p class="won">${w.f} <b>${wedgeTag(w)}</b> for each letter. Vowels pay ${G.wheel.vowel}.</p><div class="keys">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l) => `<button type="button" data-l="${l}" class="${VOWELS.includes(l) ? 'v ' : ''}${pick === l ? 'on' : ''}" ${st.used.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div><button type="button" class="go" id="take" ${pick && !(mine && mine.letter && mine.letter.tk === st.tk) ? '' : 'disabled'}>${pick ? `Pick ${pick}` : 'Pick a letter'}</button>`,
-    live, bind: () => { document.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => { pick = b.dataset.l; render(); }; }); $('take').onclick = () => { const l = pick; pick = ''; send({ letter: { tk: st.tk, l } }); }; }
+  const know = lost ? '' : '<button type="button" class="ghost know" id="know">I know the whole answer</button>', bindKnow = () => { if ($('know')) $('know').onclick = () => { solving = true; render(); $('guess').focus(); }; };
+  const bindSolve = () => { $('play').onclick = () => { solving = false; render(); }; $('guess').value = draft; $('guess').oninput = (e) => { draft = e.target.value; }; $('solve').onsubmit = (e) => { e.preventDefault(); const t = draft.trim(); if (!t) return; draft = ''; $('guess').value = ''; $('guess').blur(); send({ solve: { id: uid(), text: t, t: net.now() } }); }; };
+  if (my && ph === 'spin' && !solving) return { key: `${base}|spin${st.tk}${lost ? 'x' : ''}${mine && mine.spin === st.tk ? 1 : 0}`, html: `${top}<div class="flick" id="flick"><i class="pin"></i><div class="wheel" id="mini">${wheelSVG()}</div></div><button type="button" class="go" id="spin">${st.sp > 1 ? `Spin again! ${st.sp} of ${G.wheel.spinsPerTurn}` : 'Your turn. Spin!'}</button>${know}`, live, bind: () => { bindFlick(); bindKnow(); if (wheelTk !== st.tk) { wheelTk = st.tk; if (navigator.vibrate) navigator.vibrate([40, 60, 40]); } } };
+  if (my && ph === 'turning' && !solving) return { key: `${base}|turn${st.tk}`, html: `${top}${big('<span class="shake">🤞</span>', 'Round it goes…')}`, live };
+  if (my && ph === 'letter' && !solving) return {
+    still: `letter${st.tk}`, key: `${base}|letter${st.tk}|${mine && mine.letter && mine.letter.tk === st.tk ? 1 : 0}|${pick}${lost ? 'x' : ''}`,
+    html: `${top}<p class="won">${w.f} <b>${wedgeTag(w)}</b> for each letter. Vowels pay ${G.wheel.vowel}.</p><div class="keys">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l) => `<button type="button" data-l="${l}" class="${VOWELS.includes(l) ? 'v ' : ''}${pick === l ? 'on' : ''}" ${st.used.includes(l) ? 'disabled' : ''}>${l}</button>`).join('')}</div><button type="button" class="go" id="take" ${pick && !(mine && mine.letter && mine.letter.tk === st.tk) ? '' : 'disabled'}>${mine && mine.letter && mine.letter.tk === st.tk ? `You picked ${esc(mine.letter.l)}` : pick ? `Pick ${pick}` : 'Pick a letter'}</button>${know}`,
+    live, bind: () => { bindKnow(); document.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => { pick = b.dataset.l; render(); }; }); $('take').onclick = () => { const l = pick; pick = ''; send({ letter: { tk: st.tk, l } }); }; }
   };
-  return { key: `${base}|watch`, html: `${top}<p class="now" id="now"></p>${solveBox}`, live, bind: bindSolve };
+  return { key: `${base}|watch`, html: `${top}<p class="now" id="now"></p><button type="button" class="ghost" id="play" hidden>Your turn! Go play</button>${solveBox}`, live, bind: bindSolve };
 }
 // Flick the wheel (a harder flick spins further), or press the button. Where it lands is decided on the big screen.
 function bindFlick() {
@@ -173,7 +187,7 @@ function join() {
 }
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
-keepAwake(); watchConnection(net); noZoom(); stayFresh(() => !!st && ['wheel', 'feud'].includes(cur().type) && st.phase !== 'done');
+goOutside('Game Night'); keepAwake(); watchConnection(net); noZoom(); stayFresh(() => !!st && ['wheel', 'feud'].includes(cur().type) && st.phase !== 'done');
 const beat = () => { if (myself && myself.name && !document.hidden) net.set(`here/${me}`, { d: '', t: net.now() }); };
 const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
 if (!net.live) useRoom('DEMO'); else if (isCode(code)) useRoom(code); else lobbyless = 'ask';
