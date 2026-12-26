@@ -390,7 +390,7 @@ const levels = () => `<fieldset aria-label="How hard?">${Object.entries(LEVELS).
 /** The three witnesses, in person. Tap one and they step up and talk. */
 function witnesses(lastLeg) {
   const k = G.k, now = talk ? k.spots.findIndex(s => s.name === talk.spot.name) : -1, sp = talk && speech(talk, castOf(talk.spot.name));
-  return `<blockquote class="${talk ? 'says' : 'quiet'}" style="--at:${now < 0 ? 1 : now};--pace:${talk ? castOf(talk.spot.name).voice[3] : 60}ms" aria-live="polite">${talk ? sp.html : `<p class="clue">${lastLeg ? 'The trail ends here. Who saw where they hid?' : 'Tap someone to question them.'}</p>`}</blockquote>
+  return `<blockquote class="${talk ? 'says' : 'quiet'}" style="--at:${now < 0 ? 1 : now};--pace:${talk ? castOf(talk.spot.name).voice[3] : 60}ms" aria-live="polite">${talk ? sp.html : `<p class="clue">${lastLeg ? 'The trail ends here. Who saw where they hid?' : !G.me && team().length ? `${esc(nameOf(G.lead))}, pick somebody to question.` : 'Tap someone to question them.'}</p>`}</blockquote>
     <div class="folks">${k.spots.map((s, i) => { const c = castOf(s.name); return btn('ask', `<span class="body">${witness(c)}</span><span class="tag"><b>${esc(c.name)}</b>${esc(s.name)}<em>${s.asked ? 'Asked' : plural(ASK, 'hour')}</em></span>`, `who ${c.mood} ${i === now ? 'speaker' : now < 0 ? '' : 'aside'} ${s.asked ? 'done' : ''}`, `data-i="${i}" style="--i:${i};--say:${i === now ? sp.ms : 0}ms" aria-label="Question ${esc(c.name)}, ${esc(s.name)}"`); }).join('')}</div>`;
 }
 
