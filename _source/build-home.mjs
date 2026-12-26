@@ -15,9 +15,14 @@ const html = read('page.html').replace('FAVICON', () => icon).replace('STYLE', (
 fs.writeFileSync(new URL('../index.html', import.meta.url), html);
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);
 
-// Tempo and Shade are written by hand. Only the part that leaves Viber's and Messenger's own browsers is put in here, so it exists once.
-const out = `{${read('../outside.js').replace(/^export /gm, '')}\ngoOutside();}`, MARK = /(<!-- in-app browsers: [^>]*-->)<script>[\s\S]*?<\/script>/;
+// Tempo and Shade are written by hand. What they share is put in here, so it exists once: the way out of Viber's and Messenger's own browsers,
+// and the look and the choices of the opening screen (small/).
+const small = f => read('../small/' + f), PARTS = [
+  [/(<!-- in-app browsers: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>{${read('../outside.js').replace(/^export /gm, '')}\ngoOutside();}</script>`],
+  [/(<!-- opening screen: [^>]*-->)<style>[\s\S]*?<\/style>/, `<style>\n${small('opening.css')}</style>`],
+  [/(<!-- opening choices: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${small('opening.js')}</script>`]];
 for (const g of ['spark', 'shade']) {
-  const f = new URL(`../${g}/index.html`, import.meta.url), t = fs.readFileSync(f, 'utf8'); if (!MARK.test(t)) throw new Error(`${g} has lost its in-app browser line.`);
-  fs.writeFileSync(f, t.replace(MARK, (_, m) => `${m}<script>${out}</script>`));
+  const f = new URL(`../${g}/index.html`, import.meta.url); let t = fs.readFileSync(f, 'utf8');
+  for (const [mark, part] of PARTS) { if (!mark.test(t)) throw new Error(`${g} has lost a line that _source/build-home.mjs fills in: ${mark}`); t = t.replace(mark, (_, m) => m + part); }
+  fs.writeFileSync(f, t);
 }
