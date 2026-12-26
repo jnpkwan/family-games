@@ -1,4 +1,4 @@
-// EVERY COUNTRY, with the facts the basic clues are made from.
+// EVERY COUNTRY, with its money, language and neighbours. What each one is known for is in facts.js.
 // id, country, capital, lat, lon, region, money, language, neighbours, landlocked, area in km2
 // Adapted from mledoze/countries (ODbL 1.0) and GeoNames (CC BY 4.0). Places with their own written clues are in places.js.
 export const WORLD = [

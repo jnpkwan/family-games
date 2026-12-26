@@ -35,27 +35,18 @@ const REGION = {
 const regionName = p => REGION[p.region] || p.region.replace(/^(Southeast|Northern|Southern|Eastern|Western|Central) (?=Europe|Africa|Asia)/, (_, d) =>
   ({ Southeast: 'southeast ', Northern: 'the north of ', Southern: 'the south of ', Eastern: 'the east of ', Western: 'the west of ', Central: 'the middle of ' })[d]);
 
-/** Clues for a place: the written ones, or basic ones made from the facts in world.js. */
+/** Clues for a place: its own entry in places.js, or what it is known for (facts.js) together with its money, language, flag and neighbours (world.js). */
 function cluesFor(p) {
   if (p.written) return { easy: p.easy, medium: p.medium, hard: p.hard, family: p.family || [] };
-  const L0 = p.city.normalize('NFD')[0].toUpperCase(), letters = p.city.normalize('NFD').replace(/[^a-z]/gi, '').length;
-  const nb = p.near.map(i => byId[i]).filter(Boolean), names = shuffle(nb).slice(0, 2).map(n => n.country);
-  const c = { easy: [], medium: [], hard: [], family: [] };
-  c.easy.push(`The flag on their luggage tag looked like this: ${flag(p.id)}`);
-  c.easy.push(`They were flying to a capital in ${regionName(p)}. It starts with the letter ${L0}.`);
+  const [sight, food, nature, person, odd] = p.facts, names = shuffle(p.near.map(i => byId[i]).filter(Boolean)).slice(0, 2).map(n => n.country);
+  const c = { easy: [sight, food, nature], medium: [nature, person], hard: [person, odd], family: [] };
   if (p.money) c.medium.push(`They were off to ${regionName(p)}, and changed all their money into ${p.money}.`);
   if (p.lang) c.medium.push(`They were learning how to say hello in ${p.lang}.`);
-  if (!p.near.length) c.medium.push(`They were bound for ${regionName(p)}, for a country with no land borders at all.`);
-  if (c.medium.length < 2) c.medium.push(`Their ticket was for ${regionName(p)}, to a capital with ${letters} letters in its name.`);
-  if (c.medium.length < 2) c.medium.push(`They said the country is ${sizeOf(p.area)}, in ${regionName(p)}.`);
+  else c.medium.push(`The flag on their luggage tag looked like this: ${flag(p.id)}`);
   if (names.length === 2) c.hard.push(`They were planning day trips over the border, to ${names[0]} and ${names[1]}.`);
   if (names.length === 1) c.hard.push(`They said the only country next door is ${names[0]}.`);
-  if (p.locked) c.hard.push(`They left their swimsuit behind. It is in ${regionName(p)}, with no coast and a capital that starts with ${L0}.`);
-  c.hard.push(`I saw half a ticket: ${regionName(p)}, a capital with ${letters} letters, and the last one was ${p.city.normalize('NFD').replace(/[^a-z]/gi, '').slice(-1).toUpperCase()}.`);
-  if (c.hard.length < 2) c.hard.push(`They said the whole country is ${sizeOf(p.area)}, in ${regionName(p)}. The capital starts with ${L0}.`);
   return c;
 }
-const sizeOf = a => { const r = a / 300000; return r >= 1.6 ? `about ${Math.round(r)} times the size of the Philippines` : r > .7 ? 'about as big as the Philippines' : r > .02 ? `small enough to fit inside the Philippines ${Math.round(1 / r)} times` : 'tiny, smaller than most islands'; };
 
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -440,8 +431,8 @@ const MODALS = {
   places: () => {
     const groups = {};
     for (const p of ALL) (groups[continent(p)] ||= []).push(p);
-    return `<div class="places"><h2>Where can they run?</h2><p>${plural(pool().length, 'country').replace('countrys', 'countries')} on. Tap to take one out or put it back. Bold ones have their own written clues, the rest use basic ones for now.</p>
-      ${Object.entries(groups).sort().map(([g, ps]) => `<section><h3>${g}</h3><div class="row">${btn('all', 'All on', 'quiet', `data-g="${g}"`)}${btn('none', 'All off', 'quiet', `data-g="${g}"`)}</div><div class="chips">${ps.map(p => btn('toggle', `${flag(p.id)} ${esc(p.country)}`, `chip ${p.written ? 'own' : ''}`, `data-id="${p.id}" aria-pressed="${!G.off.includes(p.id)}"`)).join('')}</div></section>`).join('')}</div>`;
+    return `<div class="places"><h2>Where can they run?</h2><p>${plural(pool().length, 'country').replace('countrys', 'countries')} on. Tap to take one out or put it back.</p>
+      ${Object.entries(groups).sort().map(([g, ps]) => `<section><h3>${g}</h3><div class="row">${btn('all', 'All on', 'quiet', `data-g="${g}"`)}${btn('none', 'All off', 'quiet', `data-g="${g}"`)}</div><div class="chips">${ps.map(p => btn('toggle', `${flag(p.id)} ${esc(p.country)}`, 'chip', `data-id="${p.id}" aria-pressed="${!G.off.includes(p.id)}"`)).join('')}</div></section>`).join('')}</div>`;
   },
   team: () => `<div class="team">${teamPanel(true)}</div>`,
   going: () => `<div class="going"><h2>Who takes over?</h2><p>The game moves to their phone, just as it is. Everybody keeps playing, and you can go.</p>

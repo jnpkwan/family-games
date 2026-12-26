@@ -4,8 +4,9 @@ A family travel mystery, playable on a big screen or on one phone. Ten bird thie
 
 The code is in `_source/last-seen-in/`. `last-seen-in/index.html` and `last-seen-in/phone.html` are built from it, so never edit those two by hand.
 
-- `places.js`: the places with their own written clues. Add a country here to replace its basic clues. `family` holds clues from your own trips.
-- `world.js`: every country and the facts its basic clues are made from (mledoze/countries, ODbL 1.0; GeoNames, CC BY 4.0).
+- `places.js`: 24 places with their own full entry. `family` holds clues from your own trips.
+- `facts.js`: what every other country is known for (a sight, food, nature, people, history), five clues each, and one "Good to know" line for all 198 that players read once they have landed. Clues are about the place itself, never about the letters in its name.
+- `world.js`: every country with its money, language and neighbours, which also turn into clues (mledoze/countries, ODbL 1.0; GeoNames, CC BY 4.0).
 - `birds.js`: the suspects. `scenes.js`: the posters. `game.js`: the rules, with stops, hours and difficulty at the top.
 - After any change: `node _source/build-last-seen-in.mjs`, from the top folder. Nothing to install.
 

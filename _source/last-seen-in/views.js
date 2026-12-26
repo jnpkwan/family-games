@@ -57,7 +57,8 @@ export function cityView(v) {
         ${v.buttons ? `<div class="row">${v.buttons}</div>` : ''}
         ${v.extra || ''}
         <div class="notes">${v.twist ? `<p class="twist"><b>${v.twist}</b></p>` : ''}<h3>Where next</h3>${v.next.length ? ul(v.next) : `<p>${v.atEnd ? 'Nowhere. They are at the airport, waiting for a flight out.' : 'No clues yet.'}</p>`}
-          <h3>About the thief</h3>${v.about.length ? ul(v.about) : '<p>Nothing yet.</p>'}</div>
+          <h3>About the thief</h3>${v.about.length ? ul(v.about) : '<p>Nothing yet.</p>'}
+          ${p.know ? `<h3>Good to know</h3><p class="know">${esc(p.know)}</p>` : ''}</div>
       </section></main>`;
 }
 

@@ -1,11 +1,13 @@
 import { PLACES } from './places.js';
 import { WORLD } from './world.js';
+import { FACTS } from './facts.js';
 // Every place in the game, and the sums for flying between them. The game and the phones share it.
 const FAMOUS = new Set('ar at be bo br bt ca cl cn co cr cu cz de dk fi fj hr hu ie is jm jo ke kh la lk ma mc mg mm mn mv mx my no np pl pt qa ru sa se tz va za'.split(' '));
 export const byId = {};
 for (const [id, country, city, lat, lon, region, money, lang, near, locked, area] of WORLD)
   byId[id] = { id, country, city, lat, lon, region, money, lang, near: near ? near.split(' ') : [], locked, area };
 for (const p of PLACES) byId[p.id] = { ...byId[p.id], ...p, written: true };
+for (const [id, f] of Object.entries(FACTS)) Object.assign(byId[id], { facts: f.length > 1 ? f.slice(0, -1) : null, know: f.at(-1) });
 export const ALL = Object.values(byId).sort((a, b) => a.country.localeCompare(b.country));
 export const famous = p => p.written || FAMOUS.has(p.id);
 export const flag = id => String.fromCodePoint(...[...id.toUpperCase()].map(c => 0x1F1A5 + c.charCodeAt(0)));

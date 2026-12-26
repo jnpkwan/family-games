@@ -105,7 +105,7 @@ dialog::backdrop{background:rgba(0,0,0,.32)}
 .cards h3{padding:12px 14px 4px}.cards p{padding:0 14px 12px;font-size:16px;line-height:1.35;flex:1;color:var(--soft)}.cards button{margin:0 14px 14px}
 .cards .out{opacity:.3;transform:scale(.955);filter:saturate(.2)}
 .places section{display:grid;gap:10px;margin-top:8px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}.places .chip.own{font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.know{color:var(--soft)}
 .places .chip{background:var(--card);color:var(--ink)}.places .chip[aria-pressed=false]{background:none;box-shadow:inset 0 0 0 1px var(--line);color:#6E6E73;text-decoration:line-through}
 /* joining */
 .join{display:flex;gap:22px;align-items:center}.qr{width:clamp(170px,15vw,300px);flex:none;border-radius:24px}.qr.wait{aspect-ratio:1;background:rgba(255,255,255,.2)}
