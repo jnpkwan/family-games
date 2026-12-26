@@ -10,6 +10,7 @@ import { byId, plural } from './atlas.js';
 import { btn, RISK, cityView, briefView, flightView, endView, boardView, splash, fitIn, resetHours, countHours, animatePlane, twice } from './views.js';
 import { gadgetCards, rolePicker } from './gadgets.js';
 import { cleanCode, put, del, sweep, listen, followParty, stayAwake, MOST } from './net.js';
+import { remember } from './heard.js';
 import { VERSION, pinned, keepFresh, heardVersion } from './fresh.js';
 import { MYSELF, pal, crew, teamList, gallery, bring } from './faces.js';
 
@@ -36,6 +37,7 @@ function connect() {
     let next = null;
     try { next = v ? JSON.parse(v) : null; } catch { return; }
     if (next) follow(s, next);
+    learn(s, next);
     const now = next?.show, moment = now && now.n !== (s ? s.show?.n : now.n) && Date.now() - joinedAt > 1500 ? now : null, slipped = !!next?.ev && next.ev.n === s?.ev?.n && next.clock?.cut > s.clock?.cut;
     if (next?.alert && next.alert.n !== heard) { if (now) navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); else if (heard != null || Date.now() - joinedAt > 3000) { note(`${next.alert.title}. ${next.alert.text}`, next.alert.level); navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); } heard = next.alert.n; }
     if (s?.ev && !next?.ev) calmUntil = Date.now() + 700;      // stray taps from the hammering
@@ -53,6 +55,11 @@ function connect() {
     if (moment && byId[s.at]) splash(moment.what, moment);
   }, now => { if (now !== ok) { ok = now; draw(); } });
   setTimeout(draw, 7000);
+}
+/** This phone remembers what the team has heard too, in case the next game runs on it. */
+function learn(was, next) {
+  const seen = x => (x?.view === 'city' ? [...x.next, x.fact, x.at && '@' + x.at].filter(Boolean) : []), before = seen(was), now = seen(next).filter(t => !before.includes(t));
+  if (now.length) remember(...now);
 }
 /** What a change on the big screen does to this phone. Only a new place, or something this player has to act on, may move the page: nobody loses their spot while reading. */
 function follow(was, next) {
@@ -236,7 +243,7 @@ const STAGE = {
   brief: () => briefView({ at: s.at, loot: s.loot, left: s.left, twist: s.twist, foot: lead() ? btn('go', 'Start asking around', 'go') : `<p>${esc(leadName())} says when to go.</p>` }),
   city: () => {
     const L = lead(), who = esc(leadName());
-    return cityView({ at: s.at, stop: s.stop, left: s.left, total: s.total, risk: s.risk, ask: 2, atEnd: s.atEnd, tools: `${pal(MYSELF, myName())}<b>${ok ? esc(myName()) : 'Reconnecting…'}</b>`, trace: s.trace, spots: s.spots, said: s.said,
+    return cityView({ at: s.at, fact: s.fact, stop: s.stop, left: s.left, total: s.total, risk: s.risk, ask: 2, atEnd: s.atEnd, tools: `${pal(MYSELF, myName())}<b>${ok ? esc(myName()) : 'Reconnecting…'}</b>`, trace: s.trace, spots: s.spots, said: s.said,
       hint: s.atEnd ? `They are at the airport, in disguise. ${L ? 'Check your clues, then go to the gate.' : `${who} takes everybody to the gate.`}` : L ? 'Tap someone to question them.' : `${who}, pick somebody to question.`,
       title: L ? 'You lead' : `${who} leads`, crew: crew(s.folk, s.lead), buttons: L ? (s.atEnd ? btn('gate', 'Go to the gate', 'go') : btn('board', 'Fly somewhere', 'go')) : '', extra: gadgets(), twist: s.twist?.[2], next: s.next, about: s.about }) + tabs();
   },

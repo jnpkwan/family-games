@@ -53,7 +53,7 @@ export const WORLD = [
   ["ec","Ecuador","Quito",-0.23,-78.52,"South America","","","co pe",0,276841],
   ["eg","Egypt","Cairo",30.06,31.25,"Northern Africa","pounds","","il ly ps sd",0,1002450],
   ["sv","El Salvador","San Salvador",13.69,-89.19,"Central America","","","gt hn",0,21041],
-  ["gq","Equatorial Guinea","Malabo",3.76,8.78,"Middle Africa","","","cm ga",0,28051],
+  ["gq","Equatorial Guinea","Ciudad de la Paz",1.59,10.82,"Middle Africa","","","cm ga",0,28051],
   ["er","Eritrea","Asmara",15.34,38.93,"Eastern Africa","nakfa","Tigrinya","dj et sd",0,117600],
   ["ee","Estonia","Tallinn",59.44,24.75,"Northern Europe","","Estonian","lv ru",0,45227],
   ["sz","Eswatini","Mbabane",-26.32,31.14,"Southern Africa","emalangeni","Swazi","mz za",1,17364],

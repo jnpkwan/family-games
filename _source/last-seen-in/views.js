@@ -44,7 +44,7 @@ export function witnesses(v) {
     <div class="folks">${v.spots.map(([place, asked], i) => { const c = castOf(place); return btn('ask', `<span class="body">${witness(c)}</span><span class="tag"><b>${esc(c.name)}</b>${esc(place)}<em>${asked ? 'Asked' : plural(v.ask, 'hour')}</em></span>`, `who ${c.mood} ${i === now ? 'speaker' : now < 0 ? '' : 'aside'} ${asked ? 'done' : ''}`, `data-i="${i}" style="--i:${i};--say:${i === now ? sp.ms : 0}ms" aria-label="Question ${esc(c.name)}, ${esc(place)}"`); }).join('')}</div>`;
 }
 
-/** The street and the notebook. v adds {at, trace, title, crew, buttons, extra, twist, next, about, atEnd}. trace: what the thief left here, '' or 'shadow' or 'cold'. */
+/** The street and the notebook. v adds {at, fact, trace, title, crew, buttons, extra, twist, next, about, atEnd}. trace: what the thief left here, '' or 'shadow' or 'cold'. */
 export function cityView(v) {
   const p = byId[v.at], fresh = t => (v.said?.lines.includes(t) ? 'class="new"' : ''), ul = a => `<ul>${a.map(t => `<li ${fresh(t)}>${esc(t)}</li>`).join('')}</ul>`;
   return `${barView(v)}<main class="city">
@@ -58,7 +58,7 @@ export function cityView(v) {
         ${v.extra || ''}
         <div class="notes">${v.twist ? `<p class="twist"><b>${v.twist}</b></p>` : ''}<h3>Where next</h3>${v.next.length ? ul(v.next) : `<p>${v.atEnd ? 'Nowhere. They are at the airport, waiting for a flight out.' : 'No clues yet.'}</p>`}
           <h3>About the thief</h3>${v.about.length ? ul(v.about) : '<p>Nothing yet.</p>'}
-          ${p.know ? `<h3>Good to know</h3><p class="know">${esc(p.know)}</p>` : ''}</div>
+          <h3>Good to know</h3><p class="know">${esc(v.fact || p.know[0])}</p></div>
       </section></main>`;
 }
 

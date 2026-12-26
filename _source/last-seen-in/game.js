@@ -11,6 +11,7 @@ import { EVENTS, makeEvent, rehome, playEvent, pieceOf, eventCard, fuse, burn } 
 import { GATE, HOLD, seatThem, shareOut, lendEyes, reseat, viewOf, lookOf, loungeCard, dress, peeks } from './lounge.js';
 import { look, pattern } from './worlds.js';
 import { canPair, newCode, put, del, wipe, sweep, listen, stayAwake, MOST } from './net.js';
+import { heard, remember, newest } from './heard.js';
 import { VERSION, pinned, keepFresh } from './fresh.js';
 import { MYSELF, mySelfie, playerIn, pal, crew, wall, teamList, gallery, bring, takeSelfie } from './faces.js';
 import { gadgetCards, rolePicker } from './gadgets.js';
@@ -35,11 +36,12 @@ const REGION = {
 const regionName = p => REGION[p.region] || p.region.replace(/^(Southeast|Northern|Southern|Eastern|Western|Central) (?=Europe|Africa|Asia)/, (_, d) =>
   ({ Southeast: 'southeast ', Northern: 'the north of ', Southern: 'the south of ', Eastern: 'the east of ', Western: 'the west of ', Central: 'the middle of ' })[d]);
 
-/** Clues for a place: its own entry in places.js, or what it is known for (facts.js) together with its money, language, flag and neighbours (world.js). */
+/** Clues for a place: what it is known for (facts.js), its own entry in places.js if it has one, and otherwise its money, language, flag and neighbours (world.js). */
 function cluesFor(p) {
-  if (p.written) return { easy: p.easy, medium: p.medium, hard: p.hard, family: p.family || [] };
-  const [sight, food, nature, person, odd] = p.facts, names = shuffle(p.near.map(i => byId[i]).filter(Boolean)).slice(0, 2).map(n => n.country);
-  const c = { easy: [sight, food, nature], medium: [nature, person], hard: [person, odd], family: [] };
+  const c = Object.fromEntries(['easy', 'medium', 'hard'].map(l => [l, [...(p.facts[l] || []), ...(p.written ? p[l] : [])]]));
+  c.family = p.family || [];
+  if (p.written) return c;
+  const names = shuffle(p.near.map(i => byId[i]).filter(Boolean)).slice(0, 2).map(n => n.country);
   if (p.money) c.medium.push(`They were off to ${regionName(p)}, and changed all their money into ${p.money}.`);
   if (p.lang) c.medium.push(`They were learning how to say hello in ${p.lang}.`);
   else c.medium.push(`The flag on their luggage tag looked like this: ${flag(p.id)}`);
@@ -47,6 +49,9 @@ function cluesFor(p) {
   if (names.length === 1) c.hard.push(`They said the only country next door is ${names[0]}.`);
   return c;
 }
+/** Where to look next when every clue of one kind has been heard before. */
+const ALSO = { easy: ['medium'], medium: ['easy', 'hard'], hard: ['medium', 'easy'], family: [] };
+const clueOf = (c, kind, used) => newest(...[kind, ...ALSO[kind]].map(l => c[l].filter(t => !used.includes(t)))) || pick([...c.easy, ...c.medium, ...c.hard].filter(t => !used.includes(t)));
 
 /* ---------- helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -101,9 +106,11 @@ function newCase() {
   const lv = LEVELS[G.level], on = pool();
   const known = on.filter(famous), rest = on.filter(p => !famous(p));
   const from = G.level === 'easy' && known.length >= 9 ? known : G.level === 'medium' ? shuffle([...known, ...shuffle(rest).slice(0, Math.ceil(known.length / 2) || 9)]) : on;
-  const start = pick(from.filter(p => p.written)) || pick(from.filter(famous)) || pick(from);
+  // Countries this device has not been to come first, then the ones from longest ago.
+  const newFirst = a => shuffle(a).sort((x, y) => heard('@' + x.id) - heard('@' + y.id));
+  const start = newFirst(from.filter(p => p.written))[0] || newFirst(from.filter(famous))[0] || pick(from);
   const tw = draftTwist(), stops = STOPS + pick(tw === 'back' ? [0, 1] : [-1, 0, 0, 1]);      // four to six cities
-  const route = [start.id, ...shuffle((from.length > stops ? from : on).filter(p => p !== start)).slice(0, stops - 1).map(p => p.id)];
+  const route = [start.id, ...newFirst((from.length > stops ? from : on).filter(p => p !== start)).slice(0, stops - 1).map(p => p.id)];
   // Doubling back: somewhere after the second stop, they return to a city from before the last one.
   if (tw === 'back') { const i = 2 + Math.floor(Math.random() * (stops - 3)); route[i] = route[Math.floor(Math.random() * (i - 1))]; }
   let best = 0;
@@ -138,14 +145,13 @@ function land() {
   } else if (on) {
     const c = cluesFor(next), used = [], mix = LEVELS[G.level].mix;
     spots.forEach((s, i) => {
-      const own = i === 1 && c.family.length ? c.family : c[mix[i]];
-      s.clue = pick(own.filter(t => !used.includes(t))) || pick([...c.easy, ...c.medium, ...c.hard].filter(t => !used.includes(t)));
+      s.clue = clueOf(c, i === 1 && c.family.length ? 'family' : mix[i], used);
       used.push(s.clue);
     });
     const t = k.traits[k.idx], tell = shuffle(spots);
     if (t != null) crooks().forEach((b, i) => { tell[i].say = pick(sayings(b, t)); });
     // The liar talks just as plainly as the others, and says nothing that could also be true.
-    if (liar) { const f = cluesFor(liar), told = [...c.easy, ...c.medium, ...c.hard], s = tell[2], lie = pick([...f.easy, ...f.medium].filter(x => !told.includes(x))); if (lie) { s.clue = lie; s.lie = true; } }
+    if (liar) { const f = cluesFor(liar), told = [...c.easy, ...c.medium, ...c.hard], s = tell[2], lie = newest([...f.easy, ...f.medium].filter(x => !told.includes(x))); if (lie) { s.clue = lie; s.lie = true; } }
     k.spots = shuffle(spots);
   }
   if (!on || last) k.spots = spots;
@@ -160,6 +166,7 @@ function land() {
   k.board = shuffle([...new Set([...must, ...[...near, ...far, ...cand].map(p => p.id)])].slice(0, Math.max(4, must.length)));
   k.crossed = []; k.stops = (k.stops ?? -1) + 1;
   k.gad = { nav: '', inf: '', quiz: null };
+  k.fact = newest(here().know); remember(k.fact, '@' + k.at);
   talk = null;
 }
 
@@ -178,6 +185,7 @@ function ask(i) {
     if (say) k.notes.push({ at: k.at, text: say, kind: 'bird' });
   } else if (on) {
     talk = { spot: s, lines: [s.clue, s.say].filter(Boolean) };
+    remember(s.clue);
     k.legs[k.idx + 1].push(s.lie ? `${s.clue} (a lie)` : s.clue);
     k.notes.push({ at: k.at, text: s.clue, kind: 'place', leg: k.idx });
     if (s.say) k.notes.push({ at: k.at, text: s.say, kind: 'bird' });
@@ -399,7 +407,7 @@ const SCREENS = {
 
   city: () => {
     const k = G.k, name = caller(), last = atEnd();
-    return cityView({ at: k.at, stop: [k.idx + 1, k.route.length], left: k.left, total: k.total, risk: danger(), ask: ASK, atEnd: last,
+    return cityView({ at: k.at, fact: k.fact, stop: [k.idx + 1, k.route.length], left: k.left, total: k.total, risk: danger(), ask: ASK, atEnd: last,
       tools: `${team().length || G.room ? btn('team', 'Team', 'quiet') : ''}${btn('sound', soundLabel(), 'quiet')}${btn('quit', 'Leave case', 'quiet')}`,
       trace: trace(), spots: k.spots.map(s => [s.name, s.asked]), said: talk && { place: talk.spot.name, open: talk.open, lines: talk.lines, bye: talk.bye },
       hint: last ? 'They are at the airport, in disguise. Check your clues, then go to the gate.' : !G.me && team().length ? `${esc(nameOf(G.lead))}, pick somebody to question.` : 'Tap someone to question them.',
@@ -621,7 +629,8 @@ function gadget(id, what, d) {
     else if (atEnd()) g.inf = tipAboutBird();
     else {
       const c = cluesFor(byId[k.route[k.idx + 1]]), told = k.spots.map(s => s.clue);
-      g.inf = pick(c.easy.filter(t => !told.includes(t))) || pick([...c.medium, ...c.hard].filter(t => !told.includes(t))) || tipAboutBird();
+      g.inf = clueOf(c, 'easy', told) || tipAboutBird();
+      remember(g.inf);
     }
     note(`${nameOf(id)} is listening to a pigeon.`); sfx.coo();
   }
@@ -707,7 +716,7 @@ function forPhones() {
     gates: k.board.map(id => [id, byId[id].city, byId[id].city === byId[id].country ? '' : byId[id].country, hoursTo(p, byId[id]), k.crossed.includes(id), RISK[risky(hoursTo(p, byId[id]))]]),
     next: k.notes.filter(n => n.kind === 'place' && n.leg === k.idx).map(n => n.text), about: k.notes.filter(n => n.kind === 'bird').map(n => n.text) });
   // Without a big screen, the phones show it all themselves.
-  if (G.me) Object.assign(s, { at: k.at, total: k.total, flown: k.flown, trace: trace(), show }, view === 'flight' && hop ? { hop } : null, view === 'end' ? { end: ending() } : null);
+  if (G.me) Object.assign(s, { at: k.at, fact: k.fact, total: k.total, flown: k.flown, trace: trace(), show }, view === 'flight' && hop ? { hop } : null, view === 'end' ? { end: ending() } : null);
   if (clock && (k.ev || k.cornered)) s.clock = { n: clock.n, t: clock.t, wait: k.ev ? INTRO : CALL, cut: (k.ev || k.lounge).cut || 0 };
   if (k.ev) s.ev = { n: k.ev.n, type: k.ev.type, who: Object.fromEntries(t.filter(id => id !== 'me').map(id => [id, pieceOf(k.ev, id)])) };
   if (k.cornered) Object.assign(s, { votes: flags(), lounge: { n: k.lounge.seats.length, out: empties(k.lounge), pair: !!k.mate, who: Object.fromEntries(t.filter(id => id !== 'me').map(id => [id, viewOf(k.lounge, id)])) } });
