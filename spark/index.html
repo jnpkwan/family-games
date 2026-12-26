@@ -40,6 +40,8 @@ header{display:flex;justify-content:space-between;font-weight:600;font-size:18px
 #how .code{align-self:center;min-height:0;padding:8px 12px;border:0;border-radius:12px;background:none;font-family:inherit;font-size:17px;font-weight:400;letter-spacing:inherit;line-height:1.35;color:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}#how :focus-visible{outline:3px solid #7DB2FF;outline-offset:3px}
 .view{position:absolute;inset:0;z-index:-1;overflow:hidden}.moon{position:absolute;left:32%;top:calc(100% - var(--k)*285);width:0;height:0}
 .hello h1,.hello .lede,.pick>*{animation:up .8s calc(var(--n,0)*70ms) var(--spring) backwards}.pick>:nth-child(2){--n:1}.pick>:nth-child(3){--n:2}.pick>:nth-child(4){--n:3}.pick>:nth-child(5){--n:4}
+/* Chosen: that one stays lit while the room opens behind it. */
+.pick.chosen{pointer-events:none}#how .chosen .way{transition:opacity .3s,background .2s}#how .chosen .way:not(.on),.chosen .code{opacity:.4}#how .chosen .on{background:var(--tap)}
 /* phones and tablets held upright: the scene in the middle, the sheet along the bottom */
 @media (max-aspect-ratio:1/1){#how{--k:min(.2vw,.09vh);grid-template:minmax(0,1fr) auto/minmax(0,1fr)}.hello{padding-top:calc(clamp(66px,8vh,110px) + env(safe-area-inset-top))}.pick{grid-area:2/1;margin-top:0}.moon{left:50%;top:calc(var(--sheet,60%) - var(--k)*270)}}
 @media (max-aspect-ratio:1/1) and (max-width:600px){#how{--k:min(.18vw,.095vh)}.moon{top:calc(var(--sheet,60%) - var(--k)*200)}.hello{padding-left:20px;padding-right:20px;padding-top:calc(62px + env(safe-area-inset-top))}#how .up{left:16px}#how .hello h1{font-size:clamp(56px,18vw,84px)}.hello .lede{display:none}.play{margin:10px 0 0;font-size:26px}.pick{margin:0 10px calc(10px + env(safe-area-inset-bottom));padding:20px 16px;gap:10px;border-radius:32px}.pick h2{font-size:25px}#how .way{padding:13px 18px;border-radius:20px;gap:2px;font-size:16px}#how .way b{font-size:19px}#how .code{padding:6px 12px;font-size:16px}}
@@ -50,55 +52,8 @@ header{display:flex;justify-content:space-between;font-weight:600;font-size:18px
 @media (max-height:500px) and (min-aspect-ratio:1/1){#how{--k:min(.09vw,.17vh);grid-template-columns:1fr 1.15fr;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}.hello{padding:62px 10px 0 22px}#how .hello h1{font-size:min(9vw,19vh)}.hello .lede{display:none}.play{font-size:21px;margin:8px 0}.pick{margin:10px;padding:12px 18px;gap:8px;border-radius:26px}.pick h2{font-size:23px}#how .way{padding:9px 16px;border-radius:17px;gap:0;font-size:15px}#how .way b{font-size:18px}#how .code{padding:4px 12px;font-size:16px}.moon{left:23.5%;top:calc(100% - var(--k)*250)}}
 @media (prefers-reduced-motion:reduce){#how *{animation:none!important;transition:none!important}}
 </style></head><body><canvas id="c"></canvas>
-<div id="g"><nav><a href="../">‹ Games</a><button id="re" type="button" hidden>Restart</button></nav><header><span id="r"></span><span id="n"></span></header><div class="q" id="box"><p id="p"></p><h1 id="q"></h1><p id="s"></p><div id="l"></div></div><div id="b"></div></div>
-<div id="how" data-game="tempo"><div class="view" aria-hidden="true"><div class="moon"></div></div><section class="hello"><h1>Tempo</h1><p class="play" aria-hidden="true"></p><p class="lede">Five rounds, with new times every game. The clock disappears after two seconds, so count in your head and stop it dead on time.</p></section><a class="up" href="../">‹ Games</a><section class="pick"></section></div>
-<!-- in-app browsers: put in by _source/build-home.mjs --><script>{// A link opened from Viber, Messenger, Instagram and the like lands in a small browser inside that app, where sound, saved games and the
-// camera can fail. This hands the page to the phone's real browser: by itself once, then with a big button. No app has to allow it,
-// so there are always written steps, a link to copy, and a way to carry on right here. Used by the landing page and by Passage.
-const KEY = 'family-games-outside';
-function whereAmI(ua, touch = 0, standalone = false) {
-  const android = /Android/.test(ua), ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touch > 1);
-  const meta = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Barcelona/.test(ua), named = meta || /Viber|Line\/|MicroMessenger|Telegram|TikTok|musical_ly|BytedanceWebview|Snapchat/i.test(ua);
-  // Real browsers on an iPhone always name themselves; a page inside an app doesn't. Android marks those pages with "wv".
-  const bare = (android && /;\s*wv\)/.test(ua)) || (ios && !standalone && !/Version\/|CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|OPX\/|GSA\/|DuckDuckGo|Ddg\/|Brave|YaBrowser|SamsungBrowser/.test(ua));
-  return { android, ios, meta, inApp: (android || ios) && (named || bare) };
-}
-/** The same address, room code included, written so that the phone opens it in its own browser. */
-function outsideURL(href, android) {
-  const u = new URL(href); u.hash = '';
-  const bare = u.href.replace(/^https?:\/\//, ''), how = u.protocol.slice(0, -1);
-  return android ? `intent://${bare}#Intent;scheme=${how};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end` : `x-safari-${how}://${bare}`;
-}
-async function copyText(text) {
-  try { await navigator.clipboard.writeText(text); return true; } catch { /* the old way below */ }
-  const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(t); t.select(); t.setSelectionRange(0, text.length);
-  let ok = false; try { ok = document.execCommand('copy'); } catch { /* no */ } t.remove(); return ok;
-}
-function goOutside() {
-  const w = whereAmI(navigator.userAgent, navigator.maxTouchPoints, !!navigator.standalone); if (!w.inApp) return;
-  const mem = v => { try { if (v) sessionStorage.setItem(KEY, v); return sessionStorage.getItem(KEY) || ''; } catch { return ''; } };
-  if (mem() === 'stay') return;
-  const to = outsideURL(location.href, w.android), name = w.android ? 'your browser' : 'Safari', link = location.href.split('#')[0];
-  const box = document.createElement('div'); box.className = 'outside';
-  box.innerHTML = `<div><h1>Open this in ${name}</h1><p>The game works best there.</p><a>Open in ${name}</a><p>Nothing happened? Tap ••• or the share button on this screen, then “Open in browser”. Or copy the link and paste it in ${name}.</p><button type="button" data-o="copy">Copy link</button><button type="button" data-o="stay" class="stay">Stay here</button></div>`;
-  box.querySelector('a').href = to;
-  const css = document.createElement('style');
-  css.textContent = `.outside{position:fixed;inset:0;z-index:99;overflow-y:auto;display:flex;background:linear-gradient(#0F62B4,#2D8FDD);color:#fff;font-size:18px;line-height:1.35;text-align:center;padding:24px 20px}
-.outside>div{margin:auto;width:100%;max-width:420px}.outside h1{font-size:38px;line-height:1.05;letter-spacing:-.045em;font-weight:700;margin:0 0 12px;color:#fff}.outside p{margin:0 0 22px;color:#fff;max-width:none}
-.outside a,.outside button{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;padding:10px 20px;border:0;border-radius:29px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
-.outside a{background:#fff;color:#1D1D1F;font-size:21px;margin-bottom:26px}.outside button{background:rgba(255,255,255,.2);color:#fff;overflow-wrap:anywhere}.outside .stay{background:none;font-weight:500;text-decoration:underline;margin-top:6px}`;
-  document.head.append(css); document.body.append(box);
-  box.addEventListener('click', async e => {
-    e.stopPropagation();
-    const b = e.target.closest('[data-o]'); if (!b) return;
-    if (b.dataset.o === 'stay') { mem('stay'); box.remove(); return; }
-    b.textContent = (await copyText(link)) ? 'Copied!' : link;
-  });
-  // Facebook's apps on an iPhone refuse this, so there it waits for a tap instead of showing an error.
-  if (!mem() && !(w.ios && w.meta)) { mem('tried'); setTimeout(() => { location.href = to; }, 400); }
-}
-
-goOutside();}</script>
+<div id="g"><nav><a target="_top" href="../">‹ Games</a><button id="re" type="button" hidden>Restart</button></nav><header><span id="r"></span><span id="n"></span></header><div class="q" id="box"><p id="p"></p><h1 id="q"></h1><p id="s"></p><div id="l"></div></div><div id="b"></div></div>
+<div id="how" data-game="tempo"><div class="view" aria-hidden="true"><div class="moon"></div></div><section class="hello"><h1>Tempo</h1><p class="play" aria-hidden="true"></p><p class="lede">Five rounds, with new times every game. The clock disappears after two seconds, so count in your head and stop it dead on time.</p></section><a class="up" target="_top" href="../">‹ Games</a><section class="pick"></section></div>
 <script>
 // The scene on the opening screen: the clock runs, hides, and the alarm clock jumps on the button at about five seconds.
 var scene=(function(){
@@ -131,14 +86,16 @@ var scene=(function(){
 // With others it's the shared room of Carat and Chorus (gameshow/): one code, one selfie, and points on the same leaderboard.
 // The game brings begin(), forget(), which clears the saved score, and bestWords(), which is '' when there is none. scene is its moving picture.
 const how = document.getElementById('how'), sheet = how.querySelector('.pick'), demo = /[?&]demo\b/.test(location.search);
-const WAY = 'party-way', WITH = { own: 'phones', phones: 'big' }; // kept for as long as this tab is open, under the same names in every game (_source/gameshow/seat.js)
-const carried = v => { try { if (v) sessionStorage.setItem(WAY, v); return sessionStorage.getItem(WAY) || ''; } catch { return v || ''; } };
-const together = w => { carried(w); location.replace(`../gameshow/host.html?game=${how.dataset.game}&seat=${WITH[w]}${demo ? '&demo' : ''}`); };
+const WITH = { own: 'phones', phones: 'big' }; // what seat.js calls them (_source/gameshow/)
+// This page lies over the big screen's (gameshow/host.html), which takes over in place. Opened by itself, it goes there first.
+const inside = parent !== self;
+if (!inside) location.replace(`../gameshow/host.html?game=${how.dataset.game}${demo ? '&demo' : ''}`);
+const together = (w, b) => { sheet.classList.add('chosen'); b.classList.add('on'); parent.CHOICE = WITH[w]; if (parent.CHOSEN) parent.CHOSEN(WITH[w]); };
 const way = (id, b, s) => `<button type="button" class="way" data-do="${id}"><b>${b}</b><span>${s}</span></button>`;
 function choices() {
   const b = bestWords();
   sheet.innerHTML = `<h2>How do you want to play?</h2>${way('play', 'Just this device', 'Play alone and beat your best score.')}${way('own', 'Each on our own phone', 'You lead from this one. The others scan your code.')}${way('phones', 'Big screen and phones', 'This is the projector. Everybody joins by phone.')}`
-    + (b ? `<button type="button" class="code" data-do="forget">Clear ${b}</button>` : `<a class="code" href="../gameshow/${demo ? '?demo' : ''}">I have a code to join</a>`);
+    + (b ? `<button type="button" class="code" data-do="forget">Clear ${b}</button>` : `<a class="code" target="_top" href="../gameshow/${demo ? '?demo' : ''}">I have a code to join</a>`);
 }
 // The scene stands on the sheet.
 const stand = () => { if (!how.hidden) how.style.setProperty('--sheet', sheet.offsetTop + 'px'); };
@@ -146,10 +103,8 @@ addEventListener('resize', stand);
 function openHow() { how.hidden = false; choices(); stand(); scene.start(); }
 sheet.addEventListener('click', e => {
   const b = e.target.closest('[data-do]'), d = b && b.dataset.do; if (!b) return;
-  if (d === 'play') { how.hidden = true; scene.stop(); begin(); } else if (d === 'forget') { forget(); choices(); stand(); } else together(d);
+  if (d === 'play') { how.hidden = true; scene.stop(); begin(); } else if (d === 'forget') { forget(); choices(); stand(); } else together(d, b);
 });
-// Friends who joined in the last game come along to this one, so nobody has to choose again.
-if (WITH[carried()] && !document.querySelector('.outside')) together(carried());
 </script>
 <script>
 var $=function(i){return document.getElementById(i)},G=[],X=[],odd=0,kind='',first=0,K='deadon',off=[],st='intro',t0=0,lock=0,A=null,best=null,hid=0;

@@ -6,7 +6,7 @@ import { makeArena, makeFx, countUp, slam, calm } from './motion.js';
 import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
-import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, crew, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, PAGE, ART } from './common.js';
+import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, crew, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART } from './common.js';
 import { makeDraw, remember, withBank } from './draw.js';
 import { av, tag, watchFaces, dropFace, initial } from './faces.js';
 import { makeQuick } from './quick.js';
@@ -14,9 +14,8 @@ import { seat, way, chooseSeat, askAgain, sit, turnSeat, flip } from './seat.js'
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
 // Each game has its own card on the home page, and its own address: ?game=wheel or ?game=feud. Without one there's nothing to open, so go and pick.
-const HOME = `../${rehearsal ? '?demo' : ''}`, asked = new URLSearchParams(location.search).get('game'), GAME = asked === 'feud' || isQuick(asked) ? asked : 'wheel', QK = isQuick(GAME), unasked = QK && !watching && !['own', 'phones'].includes(way()), lost = !['wheel', 'feud'].includes(asked) && (!QK || unasked);
-// Tempo and Shade ask how you want to play on their own page, where playing alone happens too.
-if (lost) location.replace(unasked ? `${PAGE[GAME]}${rehearsal ? '?demo' : ''}` : HOME);
+const HOME = `../${rehearsal ? '?demo' : ''}`, asked = new URLSearchParams(location.search).get('game'), GAME = asked === 'feud' || isQuick(asked) ? asked : 'wheel', QK = isQuick(GAME), lost = !['wheel', 'feud'].includes(asked) && !QK;
+if (lost) location.replace(HOME);
 document.title = `${NAMES[GAME]} · Big Screen`; document.body.dataset.theme = GAME; $('gate').querySelector('h1').textContent = NAMES[GAME];
 // The party that's switched on decides the rounds. It can be edited while this screen is open.
 let decks = {}, active = '', picked = '', usual = '', deck = readDeck(null), pool = deck, steps = buildSteps(deck, GAME), GAMES = [];
@@ -615,4 +614,4 @@ if (watching && !lost) {
   ['click', 'keydown', 'change', 'input'].forEach((n) => addEventListener(n, (e) => { e.stopImmediatePropagation(); e.preventDefault(); }, true)); // only the host runs the game
   document.body.classList.add('seated', 'watch'); useRoom(watching); seat.on = true; user = true; $('gate').hidden = true;
   window.BOARD = { ready: () => ready() && !!st && !!built }; listen(); got('auth');
-} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; $('flip').hidden = !seat.on; if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(rehearsal ? './?demo&seat' : `./?c=${roomCode()}&seat`); clearTimeout(tooLong); $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
+} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN, own: QK }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; $('flip').hidden = !seat.on; if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(rehearsal ? './?demo&seat' : `./?c=${roomCode()}&seat`); clearTimeout(tooLong); $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });

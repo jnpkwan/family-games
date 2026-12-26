@@ -15,10 +15,8 @@ const html = read('page.html').replace('FAVICON', () => icon).replace('STYLE', (
 fs.writeFileSync(new URL('../index.html', import.meta.url), html);
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);
 
-// Tempo and Shade are written by hand. What they share is put in here, so it exists once: the way out of Viber's and Messenger's own browsers,
-// and the look and the choices of the opening screen (small/).
+// Tempo and Shade are written by hand. What they share is put in here, so it exists once: the look and the choices of the opening screen (small/).
 const small = f => read('../small/' + f), PARTS = [
-  [/(<!-- in-app browsers: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>{${read('../outside.js').replace(/^export /gm, '')}\ngoOutside();}</script>`],
   [/(<!-- opening screen: [^>]*-->)<style>[\s\S]*?<\/style>/, `<style>\n${small('opening.css')}</style>`],
   [/(<!-- opening choices: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${small('opening.js')}</script>`]];
 for (const g of ['spark', 'shade']) {

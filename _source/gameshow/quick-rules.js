@@ -1,7 +1,6 @@
 // Tempo and Shade in the shared room: what the big screen and the phones both need to know. The rounds, the scoring, and what a tile looks like.
 // Playing alone is a page of its own (spark/ and shade/), with the same rounds and no room.
 export const QUICK = ['tempo', 'shade'], KEY = { tempo: 't', shade: 'h' };
-export const PAGE = { tempo: '../spark/', shade: '../shade/' }; // where each one asks how you want to play
 export const isQuick = (g) => QUICK.includes(g);
 const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 

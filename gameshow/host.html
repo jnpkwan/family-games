@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game shows · Big Screen</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=6fa75c916e">
-<link rel="stylesheet" href="quick.css?v=6fa75c916e">
+<link rel="stylesheet" href="theme.css?v=31548734db">
+<link rel="stylesheet" href="quick.css?v=31548734db">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    The dock at the bottom is for the host. It fades away when the mouse rests, and comes back when it moves. */
@@ -68,6 +68,7 @@ h1{font-size:calc(var(--u)*6.2)}
 @media (max-height:500px) and (min-aspect-ratio:1/1){.bars.lots{gap:calc(var(--u)*7/var(--rows)) calc(var(--u)*4);margin-top:calc(var(--u)*.8)}.lots .bar{font-size:min(calc(var(--u)*1.9),calc(var(--u)*13/var(--rows)))}.bars.lots~.row{margin-top:calc(var(--u)*1.2)}}
 /*---------- playing on the phone that hosts (seat.js) ----------*/
 /* How do you want to play? Laid out like Passage's: the name and a small moving scene, with the choices on a sheet over it. --k is the scene's own unit. */
+#lent{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:31;background:var(--card);transition:opacity .5s}#lent.gone{opacity:0;pointer-events:none}
 #how{--k:min(.1vw,.15vh);position:fixed;inset:0;z-index:31;overflow:hidden auto;background:var(--card);color:#fff;font-size:18px;line-height:1.35;display:grid;grid-template-columns:1.5fr 1fr;isolation:isolate}
 #how .up{position:absolute;align-self:start;justify-self:start;z-index:2;min-height:0;left:clamp(20px,3.6vw,64px);top:calc(clamp(14px,2vw,30px) + env(safe-area-inset-top));padding:10px 17px;border-radius:22px;background:rgba(255,255,255,.18);font-size:16px;font-weight:500;color:#fff;text-decoration:none}
 .hello{grid-area:1/1;padding:clamp(76px,6.6vw,116px) clamp(24px,4vw,72px) 0;min-width:0}.hello h1{font-size:clamp(68px,10vw,176px);letter-spacing:-.05em;line-height:.95;margin:0}.hello .lede{font-size:clamp(18px,1.5vw,25px);max-width:29em;margin:0;color:rgba(255,255,255,.92);text-wrap:pretty}
@@ -155,6 +156,12 @@ h1{font-size:calc(var(--u)*6.2)}
 </style>
 </head>
 <body data-theme="home" data-type="lobby">
+<script>
+// Before the big script is in: the game's own color, and for Tempo and Shade their own page with "How do you want to play?" (seat.js takes it from there).
+{ const q = new URLSearchParams(location.search), g = q.get('game'), own = { tempo: '../spark/', shade: '../shade/' }[g]; let way = ''; try { way = sessionStorage.getItem('party-way'); } catch { /* asked */ }
+  if (g) document.body.dataset.theme = g;
+  if (own && !q.has('watch') && !/^(phones|big)$/.test(q.get('seat') || '') && !(!q.get('seat') && /^(own|phones)$/.test(way || ''))) { const f = document.createElement('iframe'); f.id = 'lent'; f.title = 'How do you want to play?'; f.src = own + (q.has('demo') ? '?demo' : ''); f.onload = () => f.focus(); document.body.append(f); } }
+</script>
 <canvas id="fx"></canvas>
 <div id="timerWrap" hidden><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44"/><circle id="ring" cx="50" cy="50" r="44" pathLength="100"/></svg><span id="timer"></span></div>
 <div id="deco" aria-hidden="true"></div>
@@ -183,9 +190,9 @@ h1{font-size:calc(var(--u)*6.2)}
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" class="wait"><div><h1>Game Night</h1><p id="gateMsg">Check the internet, then try again.</p><button id="retry" type="button">Try again</button></div></div>
-<script src="content.js?v=6fa75c916e"></script>
-<script src="decks.js?v=6fa75c916e"></script>
-<script src="config.js?v=6fa75c916e"></script>
-<script src="js/host.js?v=6fa75c916e"></script>
+<script src="content.js?v=31548734db"></script>
+<script src="decks.js?v=31548734db"></script>
+<script src="config.js?v=31548734db"></script>
+<script src="js/host.js?v=31548734db"></script>
 </body>
 </html>

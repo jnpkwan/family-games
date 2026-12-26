@@ -12,8 +12,10 @@ if (asked) way(Object.keys(HOW).find((k) => HOW[k] === asked));
 export const seat = { on: /^phones?$/.test(asked || ''), crowd: asked === 'phones' }; // crowd = friends are joining, so show them the code first
 
 // Runs begin() once we know how this screen is used. joinURL is the page that asks for a code.
-export function chooseSeat({ game, home, joinURL }, begin) {
-  if (asked) return begin();
+// own = this game has a page of its own, as Tempo and Shade do. It asks, and playing alone happens there too.
+export function chooseSeat({ game, home, joinURL, own }, begin) {
+  if (own && !['phones', 'big'].includes(asked)) return lend(begin);
+  if ($('lent')) $('lent').remove(); if (asked) return begin();
   const box = document.createElement('div'); box.id = 'how';
   box.innerHTML = `${opening(game)}<a class="up" href="${home}">‹ Games</a><section class="pick"><h2>How do you want to play?</h2>
     <button type="button" class="way" data-how="phone"><b>Just this device</b><span>Play alone. Friends can still join later.</span></button>
@@ -22,9 +24,19 @@ export function chooseSeat({ game, home, joinURL }, begin) {
     <a class="code" href="${joinURL}">I have a code to join</a></section>`;
   document.body.append(box); play(box, game);
   box.onclick = (e) => {
-    const b = e.target.closest('[data-how]'); if (!b) return; const how = b.dataset.how, u = new URL(location.href);
-    u.searchParams.set('seat', how); history.replaceState(null, '', u); way(Object.keys(HOW).find((k) => HOW[k] === how)); seat.on = how !== 'big'; seat.crowd = how === 'phones'; box.remove(); begin();
+    const b = e.target.closest('[data-how]'); if (!b) return; settle(b.dataset.how); box.remove(); begin();
   };
+}
+function settle(how) { const u = new URL(location.href); u.searchParams.set('seat', how); history.replaceState(null, '', u); way(Object.keys(HOW).find((k) => HOW[k] === how)); seat.on = how !== 'big'; seat.crowd = how === 'phones'; }
+// The game's own page lies over this one (host.html puts it there), so choosing never loads another page. It stays up until the next screen is drawn, then fades away.
+function lend(begin) {
+  seat.on = seat.crowd = false; const f = $('lent');
+  window.CHOSEN = (how) => {
+    delete window.CHOSEN; settle(how); f.inert = true; begin(); const since = Date.now();
+    const drawn = () => { if (!$('gate').classList.contains('wait') && !$('gate').hidden) return true; if (how === 'big') return !!document.querySelector('#qr svg, #qr canvas, #qr img'); try { return !!frame.contentDocument.querySelector('#app main'); } catch { return false; } };
+    const t = setInterval(() => { if (!drawn() && Date.now() - since < 8000) return; clearInterval(t); f.classList.add('gone'); setTimeout(() => f.remove(), 600); }, 60);
+  };
+  if (window.CHOICE) window.CHOSEN(window.CHOICE); // tapped before this script was in
 }
 
 let frame = null, auto = '', hand = '';
