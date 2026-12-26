@@ -12,7 +12,7 @@ import { av, tag, watchFaces, dropFace, initial } from './faces.js';
 import { makeQuick } from './quick.js';
 import { makeDoodle } from './doodle.js';
 import { makeBingo } from './bingo.js';
-import { ball } from './bingo-rules.js';
+import { flower, drift, PETALS } from './quint-flowers.js';
 import { makeRuse } from './ruse.js';
 import { seat, way, chooseSeat, askAgain, sit, turnSeat, flip } from './seat.js';
 
@@ -43,7 +43,7 @@ const dealt = () => ((meta.draw || {})[GAME] || {}).d === active && mine().round
 const TAB = Math.random().toString(36).slice(2, 9); // only one open projector screen referees: the last one opened or clicked
 let st = null, players = {}, points = {}, ans = {}, meta = {}, here = {}, user = null, bots = false;
 const arrived = new Set(), ready = () => arrived.size >= 9;
-const fx = makeFx($('fx')), arena = makeArena((x, y) => { fx.burst(x, y); sfx.play('pop'); });
+const fx = makeFx($('fx'), GAME === 'bingo' && PETALS), arena = makeArena((x, y) => { fx.burst(x, y); sfx.play('pop'); });
 let waits = []; const later = (ms, f) => waits.push(setTimeout(f, ms));
 let raf = 0; const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
 
@@ -388,7 +388,7 @@ function finale(el) {
 function drawParties() { const p = $('party'); if (document.activeElement !== p) p.innerHTML = Object.entries(decks).map(([id, d]) => `<option value="${esc(id)}"${id === active ? ' selected' : ''}>${esc(d.name)}</option>`).join(''); }
 
 // Gems drift by at their own pace, nearer ones bigger and softer, with a glint here and there. Bubbles pop up around the edges, like a room full of answers.
-$('deco').innerHTML = GAME === 'bingo' ? [[-4, 70, 9], [94, 8, 12], [46, -5, 7], [96, 80, 8], [30, 88, 6]].map(([x, y, s], i) => `<i class="bob5" style="--x:${x}%;--y:${y}%;--s:${s};--t:${7 + i % 3 * 2}s;--d:${-i * 1.7}s">${ball([7, 22, 38, 51, 68][i])}</i>`).join('')
+$('deco').innerHTML = GAME === 'bingo' ? [[-5, 66, 17, 0], [92, 76, 18, 1], [95, 5, 12, 2, 1], [44, -13, 13, 3, 1], [58, 92, 15, 4]].map(([x, y, s, k, far], i) => `<i class="bob5${far ? ' far' : ''}" style="--x:${x}%;--y:${y}%;--s:${s};--t:${6 + i % 3 * 2}s;--d:${-i * 1.7}s">${flower(k)}</i>`).join('') + drift(8, true)
   : GAME === 'tempo' ? [[-6, 58, 24], [78, -14, 30], [88, 66, 14], [30, 84, 12], [18, -8, 11]].map(([x, y, s], i) => `<i class="ring" style="--x:${x}%;--y:${y}%;--s:${s};--t:${20 + i * 14}s"></i>`).join('')
   : GAME === 'shade' ? Array.from({ length: 12 }, (_, i) => `<i class="sq${i === 7 ? ' o' : ''}" style="--x:${[-3, 6, 15, -3, 6, 88, 97, 79, 88, 97, 88, 97][i]}%;--y:${[72, 72, 88, 88, 88, -4, -4, -4, 12, 12, 28, 28][i]}%;--s:8"></i>`).join('')
   : GAME === 'doodle' ? [[31, 74, 12, 0], [86, 4, 13, 1], [48, 84, 10, 2], [70, 74, 12, 3], [26, -3, 10, 4], [93, 54, 11, 5], [58, 5, 8, 0]].map(([x, y, s, n], i) => `<i class="dood" style="--x:${x}%;--y:${y}%;--s:${s};--t:${9 + i % 3 * 3}s;--d:${-i * 2.3}s"><svg viewBox="0 0 100 100">${DOODLES[n].d.map((d) => `<path d="${d}" pathLength="1"/>`).join('')}</svg></i>`).join('')

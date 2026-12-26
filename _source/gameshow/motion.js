@@ -102,7 +102,7 @@ export function countUp(els, wait = 0, D = 1500) {
 }
 
 /* ---------- bursts and confetti, on the canvas in front ---------- */
-const COLS = ['#FFFFFF', '#FFD15C', '#FF8A7A', '#8FB8FF', '#C9A2FF', '#7FE3C0'];
+const PAPER = ['#FFFFFF', '#FFD15C', '#FF8A7A', '#8FB8FF', '#C9A2FF', '#7FE3C0'];
 // A snowflake, drawn once and stamped wherever it's needed.
 function flake() {
   const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
@@ -118,10 +118,10 @@ function stampOf(e) {
   const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d'); x.font = '72px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(e, 48, 52);
   return (stamps[e] = c);
 }
-export function makeFx(c) {
+export function makeFx(c, petals) { // petals = colours, for a burst of those instead of paper
   const x = c.getContext('2d'); let P = [], raf = 0, last = 0, rain = 0;
   const size = () => { c.width = innerWidth; c.height = innerHeight; }; size(); addEventListener('resize', size);
-  const add = (o) => { if (P.length < 460) P.push(Object.assign({ w: rnd(6, 12), h: rnd(8, 16), r: rnd(0, TAU), vr: rnd(-7, 7), p: rnd(0, TAU), c: COLS[Math.floor(rnd(0, COLS.length))] }, o)); };
+  const add = (o) => { if (P.length < 460) P.push(Object.assign({ w: rnd(6, 12), h: rnd(8, 16), r: rnd(0, TAU), vr: rnd(-7, 7), p: rnd(0, TAU), c: (petals || PAPER)[Math.floor(rnd(0, (petals || PAPER).length))] }, o)); };
   function go() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
   function burst(px, py, n = 14, power = 1) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(120, 420) * power; add({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120 * power, g: 620, life: rnd(.6, 1.2) * Math.max(1, power) }); } go(); }
   function loop(t) {
@@ -129,7 +129,7 @@ export function makeFx(c) {
     x.clearRect(0, 0, c.width, c.height);
     if (rain && P.length < 240) for (let i = 0; i < 4; i++) add({ x: rnd(0, c.width), y: -20, vx: rnd(-30, 30), vy: rnd(130, 300), g: 0, life: 12 });
     P = P.filter((q) => (q.life -= dt) > 0 && q.y < c.height + 30);
-    P.forEach((q) => { q.vy += q.g * dt; q.x += (q.vx + Math.sin(q.p) * 30) * dt; q.y += q.vy * dt; q.r += q.vr * dt; q.p += dt * 3; x.save(); x.globalAlpha = Math.min(1, q.life * 3); x.translate(q.x, q.y); x.rotate(q.r); if (q.im) x.drawImage(q.im, -q.w / 2, -q.w / 2, q.w, q.w); else if (q.dot) { x.fillStyle = '#FFFBF3'; x.beginPath(); x.arc(0, 0, q.w, 0, TAU); x.fill(); } else { x.scale(1, Math.cos(q.p * 1.6)); x.fillStyle = q.c; x.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); } x.restore(); });
+    P.forEach((q) => { q.vy += q.g * dt; q.x += (q.vx + Math.sin(q.p) * 30) * dt; q.y += q.vy * dt; q.r += q.vr * dt; q.p += dt * 3; x.save(); x.globalAlpha = Math.min(1, q.life * 3); x.translate(q.x, q.y); x.rotate(q.r); if (q.im) x.drawImage(q.im, -q.w / 2, -q.w / 2, q.w, q.w); else if (q.dot) { x.fillStyle = '#FFFBF3'; x.beginPath(); x.arc(0, 0, q.w, 0, TAU); x.fill(); } else { x.scale(1, Math.cos(q.p * (petals ? .7 : 1.6))); x.fillStyle = q.c; if (petals) { const w = q.w * 1.3, h = q.h * .9; x.beginPath(); x.moveTo(-w, 0); x.quadraticCurveTo(0, -h * 1.3, w, 0); x.quadraticCurveTo(0, h * 1.3, -w, 0); x.fill(); } else x.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); } x.restore(); });
     if (P.length || rain) raf = requestAnimationFrame(loop);
   }
   // Snowflakes flying out of a point.

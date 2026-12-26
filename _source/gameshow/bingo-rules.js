@@ -1,8 +1,9 @@
 // Quint in the shared room: bingo with a card on every phone. What the big screen and the phones both need to know: the cards, the shapes, and who has one.
 // In the code it's called bingo. The five columns carry the letters of its name, so a new name needs five letters.
 /* global GAME_NAMES */
+import { flower, bouquet } from './quint-flowers.js';
 const NAME = (typeof GAME_NAMES === 'undefined' ? {} : GAME_NAMES).bingo || 'Quint';
-export const COLS5 = [...(NAME.length === 5 ? NAME : 'Bingo').toUpperCase()], HUES = ['#2E7BF6', '#E8412F', '#0FA67A', '#8B4DF2', '#27304A'];
+export const COLS5 = [...(NAME.length === 5 ? NAME : 'Bingo').toUpperCase()], HUES = ['#0F8C9A', '#F2503C', '#E89A00', '#6C4BEA', '#E33A86'];
 const R = (n) => Array.from({ length: n }, (_, i) => i);
 const mix = (L, rnd = Math.random) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const colOf = (n) => Math.floor((n - 1) / 15), FREE = 12;
@@ -49,10 +50,12 @@ export const prizes = (st, B) => Math.max(1, Math.min(B.prizes.length, (st.cards
 export const prizeFor = (st, B, i) => (B.prizes[i] || 0) * (st.tw === 'double' ? 2 : 1), firstFor = (st, B) => ((st.cards || []).length > 1 ? B.first * (st.tw === 'double' ? 2 : 1) : 0);
 
 /* ---------- the pictures ---------- */
-export const ball = (n, cls = '') => `<i class="ball ${cls}" style="--c:${HUES[colOf(n)]}"><b><small>${COLS5[colOf(n)]}</small>${n}</b></i>`;
+export const bloom = (n, cls = '', letter = false) => flower(colOf(n), letter ? `<small>${COLS5[colOf(n)]}</small>${n}` : n, cls, `--r:${n * 47 % 360}deg`);
 export const shapeSVG = (k) => { const on = new Set(SHAPES[k].ways[0]); return `<svg class="shp" data-k="${k}" viewBox="0 0 58 58" aria-hidden="true">${R(25).map((i) => `<rect x="${(i % 5) * 12}" y="${Math.floor(i / 5) * 12}" width="10" height="10" rx="3" class="${on.has(i) ? 'on' : ''}"/>`).join('')}</svg>`; };
 // A shape with more than one way in shows them one after another.
 let turn = 0, turning = 0;
 export const turnShapes = () => { if (turning) return; turning = setInterval(() => { turn++; document.querySelectorAll('.shp').forEach((e) => { const W = SHAPES[e.dataset.k].ways; if (W.length > 1) [...e.children].forEach((q, i) => q.classList.toggle('on', W[turn % W.length].includes(i))); }); }, 1100); };
-// Five balls that spell the name.
-export const FIVE = `<span class="five">${COLS5.map((l, i) => `<i class="ball ltr5" style="--c:${HUES[i]};--i:${i}"><b>${l}</b></i>`).join('')}</span>`;
+// Five flowers that spell the name.
+export const FIVE = `<span class="five">${COLS5.map((l, i) => flower(i, l, '', `--i:${i}`)).join('')}</span>`;
+// The flowers of a winning card as a bouquet. way = the squares that made it.
+export const bunch = (card, way) => bouquet(way.filter((i) => i !== FREE).sort((a, b) => a % 5 - b % 5).map((i) => [i % 5, card[i]]), way.includes(FREE));
