@@ -134,7 +134,7 @@ export function fitIn(modal) {
   const shrink = (els, tooTall, least = .68) => { for (const e of els) e.style.zoom = ''; for (let z = .96; z >= least && tooTall(); z -= .04) for (const e of els) e.style.zoom = z; };
   const over = e => e.scrollHeight > e.clientHeight + 1, desk = $('.desk'), sheet = $('#sheet');
   // An emergency always fits, whatever the screen. The rest may scroll on a small one.
-  if (sheet && modal && (WIDE.matches && !SIDE.matches || modal === 'event' || modal === 'lounge') && !['places', 'help', 'passport'].includes(modal)) shrink([sheet.firstElementChild], () => over(sheet));
+  if (sheet && modal && (WIDE.matches && !SIDE.matches || modal === 'event' || modal === 'lounge') && modal !== 'places') shrink([sheet.firstElementChild], () => over(sheet));
   for (const c of document.querySelectorAll('.lineup .chip[aria-pressed=true]')) c.parentElement.scrollLeft = c.offsetLeft - c.parentElement.offsetLeft + c.offsetWidth + 70 - c.parentElement.clientWidth;
   if (!WIDE.matches) return;
   if (desk) shrink([...desk.children], () => over(desk), SIDE.matches ? .88 : .68);

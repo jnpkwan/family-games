@@ -2,7 +2,7 @@ import { goOutside } from '../outside.js';
 import { PLACES } from './places.js';
 import { WORLD } from './world.js';
 import { byId, ALL, famous, flag, where, plural, hoursTo } from './atlas.js';
-import { calm, btn, flap, cityView, briefView, flightView, endView, boardView, RISK, stampOf, splash, fitIn, resetHours, countHours, animatePlane, twice } from './views.js';
+import { calm, btn, flap, cityView, briefView, flightView, endView, boardView, RISK, splash, fitIn, resetHours, countHours, animatePlane, twice } from './views.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
 import { CAST, castOf, witness, speech } from './cast.js';
@@ -401,7 +401,7 @@ const SCREENS = {
         <div class="row">${btn('start', 'Start', 'go')}${btn('nophones', 'Back')}</div>` : `<h2>What is your name?</h2><form class="named" id="mine"><label>You lead to begin with. You can hand it over later.<input id="myname" maxlength="16" autocomplete="given-name" value="${esc(G.myName)}"></label><div class="row"><button class="go">Next</button>${btn('back', 'Back')}</div></form>`),
       phones: () => teamPanel(false),
     }[way]()}
-      <div class="row extras">${btn('help', 'How to play', 'quiet')}${btn('places', `Countries (${pool().length})`, 'quiet')}${G.stamps.length ? btn('passport', `Passport (${G.stamps.length})`, 'quiet') : ''}</div>
+      <div class="row extras">${btn('places', `Countries (${pool().length})`, 'quiet')}</div>
     </section></main>`,
   brief: () => briefView({ at: G.k.route[0], loot: G.k.loot, left: G.k.left, twist: twist() && [twist().name, twist().tell], foot: btn('go', 'Start asking around', 'go') }),
 
@@ -442,18 +442,10 @@ const MODALS = {
     return `<div class="places"><h2>Where can they run?</h2><p>${plural(pool().length, 'country').replace('countrys', 'countries')} on. Tap to take one out or put it back. Bold ones have their own written clues, the rest use basic ones for now.</p>
       ${Object.entries(groups).sort().map(([g, ps]) => `<section><h3>${g}</h3><div class="row">${btn('all', 'All on', 'quiet', `data-g="${g}"`)}${btn('none', 'All off', 'quiet', `data-g="${g}"`)}</div><div class="chips">${ps.map(p => btn('toggle', `${flag(p.id)} ${esc(p.country)}`, `chip ${p.written ? 'own' : ''}`, `data-id="${p.id}" aria-pressed="${!G.off.includes(p.id)}"`)).join('')}</div></section>`).join('')}</div>`;
   },
-  passport: () => `<div class="passport"><h2>Your passport</h2><p>${G.stamps.length} of ${ALL.length} countries. ${G.solved ? `${plural(G.solved, 'thief').replace('thiefs', 'thieves')} caught.` : 'Nobody caught yet.'}</p><div class="visas">${G.stamps.filter(id => byId[id]).map(id => stampOf(byId[id])).join('')}</div></div>`,
   team: () => `<div class="team">${teamPanel(true)}</div>`,
   going: () => `<div class="going"><h2>Who takes over?</h2><p>The game moves to their phone, just as it is. Everybody keeps playing, and you can go.</p>
     ${team().filter(id => id !== 'me').map(id => btn('handto', `${pal(playerOf(id), nameOf(id))}<b>${esc(nameOf(id))}</b><span>${id === G.lead ? 'Leads already' : gadgetsOf(id).length && view !== 'title' ? gadgetsOf(id).map(g => GADGETS[g]).join(', ') : 'Detective'}</span>`, 'way-card', `data-id="${id}"`)).join('')}
     <div class="row">${btn('close', 'Stay')}${btn('endall', 'End the game for everyone', 'quiet')}</div></div>`,
-  help: () => `<div class="help"><h2>How to play</h2><ol>
-    <li><b>Ask around.</b> Each city has three witnesses. They tell you where the thief went next. Each one costs ${ASK} hours.</li>
-    <li><b>Fly.</b> Pick the city that fits the clues. Long flights cost more hours. If nobody there has seen the thief, you took a wrong turn, so fly back.</li>
-    <li><b>Work out who it is.</b> Witnesses also notice what the thief wears, carries, eats and does. Three details are enough to name one bird.</li>
-    <li><b>Catch them.</b> In the last city, write the warrant and go to the gate. Everybody is in disguise, so watch for the details that slip out, and grab the right seat before the gate closes. A right warrant buys ${HOLD} more seconds.</li>
-    <li><b>Watch out.</b> The thief strikes back along the way. Beat the emergency together to win ${PRIZE} hours, or lose ${PRICE}.</li></ol>
-    <p><b>Just this device:</b> play alone, or gather round one screen. <b>Each on our own phone:</b> you start and lead, and the others scan your code. <b>Big screen and phones:</b> the projector shows the game, everybody scans, and the first to join leads. With phones, everyone gets gadgets with secret clues.</p><p>Keys 1, 2 and 3 pick a witness, F flies, L opens the line-up, M mutes.</p></div>`,
 };
 const continent = p => /Asia/.test(p.region) ? 'Asia' : /Europe/.test(p.region) ? 'Europe' : /Africa/.test(p.region) ? 'Africa' : /America|Caribbean/.test(p.region) ? 'Americas' : 'Oceania';
 
@@ -791,8 +783,8 @@ const ACT = {
   ev(d) { const id = G.me ? 'me' : 'all', ev = G.k.ev; if (ev) hit(id, ev.type === 'jam' ? (ev.taps[id] || 0) + 1 : +d.x); },
   sound() { setMuted(!isMuted()); draw(); },
   ask(d) { const s = G.k.spots[d.i]; if (s.asked) { if (s.lines) { talk = { spot: s, lines: s.lines, open: pick(castOf(s.name).again), bye: '' }; lastSaid = ''; draw(); } } else ask(+d.i); },
-  board() { if (strikeTimer) return strike(); sure = ''; modal = 'board'; draw(); }, passport() { modal = 'passport'; draw(); }, lineup() { modal = 'lineup'; draw(); },
-  places() { readSetup(); modal = 'places'; draw(); }, help() { readSetup(); modal = 'help'; draw(); },
+  board() { if (strikeTimer) return strike(); sure = ''; modal = 'board'; draw(); }, lineup() { modal = 'lineup'; draw(); },
+  places() { readSetup(); modal = 'places'; draw(); },
   close() { modal = null; draw(); }, team() { modal = 'team'; draw(); },
   phones() { readSetup(); if (!canPair) return note('Phones are not set up here yet. Play on this device for now.'); carried(way = 'phones'); G.room ||= newCode(); save(); openRoom(); draw(); },
   one() { carried(way = 'one'); draw(); },
