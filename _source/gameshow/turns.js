@@ -12,4 +12,4 @@ export function front(st, type, p, crowd) {
 export const spell = (st, want) => `${want}|${st.key}|${st.phase === 'done'}`;
 // What the button that switches by hand says. In Carat anyone can solve at any moment, so there it says so.
 // In Ruse the phone holds the secret card.
-export const other = (type, now, p) => (now === 'phone' ? (type === 'lobby' ? 'Invite' : 'Board') : p.solve && p.solve(true) ? 'Solve' : (p.label && p.label()) || (type === 'bingo' ? 'My card' : 'Phone'));
+export const other = (type, now, p) => (now === 'phone' ? (type === 'lobby' ? 'Invite' : type === 'bingo' ? 'Numbers' : 'Board') : p.solve && p.solve(true) ? 'Solve' : (p.label && p.label()) || (type === 'bingo' ? 'My card' : 'Phone'));
