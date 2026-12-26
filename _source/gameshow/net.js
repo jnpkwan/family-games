@@ -17,8 +17,8 @@ export const rehearsal = /[?&]demo\b/.test(location.search);
 const cfg = window.FIREBASE_CONFIG || {};
 export const live = !rehearsal && !!(cfg.apiKey && !/PASTE/.test(cfg.apiKey) && cfg.databaseURL && !/PASTE/.test(cfg.databaseURL));
 
-// The big screen signs itself in without asking (room.js). It does that apart from the edit page, so the owner's own sign-in stays put.
-const big = !!document.getElementById('stage');
+// The big screen, Passage's included (party.js), signs itself in without asking (room.js). It does that apart from the edit page, so the owner's own sign-in stays put.
+const big = !!document.getElementById('stage') || !!window.PARTY_SCREEN;
 function firebaseNet() {
   const app = big ? initializeApp(cfg, 'screen') : initializeApp(cfg);
   const db = getDatabase(app);

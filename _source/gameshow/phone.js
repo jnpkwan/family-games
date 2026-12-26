@@ -69,6 +69,7 @@ function view(s) {
     if (drum()) return { key: 'drum', html: big('<span class="shake">🥁</span>', 'And the winner is…') };
     return { key: `final${r && r.place}${r && r.score}`, html: r && r.score && r.place <= 3 ? big(['🏆', '🥈', '🥉'][r.place - 1], ['You win the night!', 'Second place!', 'Third place!'][r.place - 1], `${fmt(r.score)} points`) : big('🎉', 'What a night!', r && r.score ? `You finished #${r.place} with ${fmt(r.score)} points` : 'Thanks for playing') };
   }
+  if (s.type === 'trail') return { key: 'trail', html: big('🧳', NAMES.trail, 'Taking you there…') };
   if (s.type === 'board') return { key: `board${r && r.place}${r && r.score}`, html: big('📊', r && r.score ? `You’re #${r.place}` : 'Leaderboard', score) };
   return { key: `menu${score}`, html: big('🎲', 'Next game coming up', score) };
 }
@@ -169,7 +170,7 @@ const holder = (name) => Object.keys(players).find((p) => p !== me && players[p]
 function join() {
   if (joinName) {
     const face = shot;
-    return { key: `face|${joinName}|${face.length}|${camNote}|${noCam}`, html: `<div class="join"><h1>Hi ${esc(joinName)}!</h1>${face ? `<img class="shot" src="${esc(face)}" alt="Your selfie"><button type="button" class="go" data-in>Join the game</button><button type="button" class="ghost" data-cam>Take a new one</button>` : `<p>Your face goes up on the big screen. Smile!</p><button type="button" class="go" data-cam>Take a selfie</button>`}${camNote ? `<p>${esc(camNote)}</p>` : ''}${noCam && !face ? '<button type="button" class="ghost" data-album>Pick a photo instead</button><button type="button" class="ghost" data-in>Join without a photo</button>' : ''}<button type="button" class="ghost" data-back>Change my name</button></div>` };
+    return { key: `face|${joinName}|${face.length}|${camNote}|${noCam}|${away()}`, html: `<div class="join"><h1>Hi ${esc(joinName)}!</h1>${face ? `<img class="shot" src="${esc(face)}" alt="Your selfie"><button type="button" class="go" data-in>Join the game</button><button type="button" class="ghost" data-cam>Take a new one</button>` : `<p>Your face goes up on the big screen. Smile!</p><button type="button" class="go" data-cam>Take a selfie</button>`}${camNote ? `<p>${esc(camNote)}</p>` : ''}${noCam && !face ? '<button type="button" class="ghost" data-album>Pick a photo instead</button>' : ''}${(noCam || away()) && !face ? '<button type="button" class="ghost" data-in>Join without a photo</button>' : ''}<button type="button" class="ghost" data-back>Change my name</button></div>` };
   }
   return {
     key: `name|${(info || {}).title || ''}`, html: `<form class="join" id="nameForm"><p class="hint">${esc((info || {}).title || 'Game Night')}</p><h1>What’s your name?</h1><input id="nameIn" maxlength="24" placeholder="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(store.get('gameshow-name') || store.get('gamenight-name'))}"><button class="go" id="nameGo">Next</button><p id="nameMsg"></p></form>`,
@@ -185,6 +186,18 @@ function join() {
     }
   };
 }
+
+/* ---------- over to Passage and back ---------- */
+// Passage has its own page for phones. When the big screen moves there, so does everyone who has joined, name in hand. That page brings them back here.
+const away = () => !!st && st.key === 'trail' && /^[A-Z]{4}$/.test(st.room || '');
+let gone = false;
+function hop() {
+  if (gone || !away() || lobbyless || !myself || !myself.name || document.querySelector('.outside')) return;
+  gone = true;
+  try { sessionStorage.setItem('party-name', myself.name); if (sessionStorage.getItem('gameshow-outside') === 'stay') sessionStorage.setItem('family-games-outside', 'stay'); } catch { /* they type their name again */ }
+  const u = new URL('../last-seen-in/phone.html', location.href); u.search = `?r=${st.room}&c=${code}`; location.replace(u.href);
+}
+setInterval(hop, 700); addEventListener('pageshow', (e) => { if (e.persisted) gone = false; });
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 goOutside('Game Night'); keepAwake(); watchConnection(net); noZoom(); stayFresh(() => !!st && ['wheel', 'feud'].includes(cur().type) && st.phase !== 'done');

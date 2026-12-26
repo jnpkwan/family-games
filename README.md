@@ -21,6 +21,14 @@ One Firebase project links phones to games. Without it, Passage still plays on o
 
 `rooms` belongs to Passage, and `g` to the game shows: `g/show` holds the saved parties, `g/rooms/<CODE>` one group's game.
 
+### One code for all three
+
+On a big screen, Passage uses the same `g/rooms` room as Carat and Chorus, as long as all three are opened on the same device. People scan once, and their phones follow the big screen from game to game.
+
+- `_source/gameshow/party.js` is what Passage's big screen loads to get at that room. It writes the state `trail`, with the code of Passage's own room in `rooms`, and the phones move to `last-seen-in/phone.html?r=<Passage's room>&c=<the shared code>`. When the state changes to anything else, they go back to `gameshow/?c=<the shared code>`.
+- If the shared room can't be reached within eight seconds, Passage shows a code of its own, as it does for "Each on our own phone".
+- Scores belong to Carat and Chorus. Passage is won or lost as a team.
+
 ## Carat and Chorus
 
 Big screen: `gameshow/host.html?game=wheel` (Carat) or `?game=feud` (Chorus); the home page has a card for each. Players and scores carry over between the two. Phones: `gameshow/`. Editing: `gameshow/edit.html`.

@@ -14,6 +14,7 @@ The code is in `_source/last-seen-in/`. `last-seen-in/index.html` and `last-seen
 Optional. **Each on our own phone**: the device you start on is the lead detective's, and the others scan its code. **Big screen and phones**: the projector shows a QR code for `phone.html`, and the first to join leads, running the whole game from their phone. Everyone gets gadgets (Navigator, Informant, Profiler, Timekeeper) that move on at every city; up to four people split them, more than four share.
 
 - `net.js`: each game uses its own room at `rooms/CODE` in the Firebase database named in `config.js`. No sign-in.
+- On a big screen the code people scan is the one shared with Carat and Chorus (`_source/gameshow/party.js`, and "One code for every game" in `game.js`). Add `?db=` to test without it.
 - `phone.js`, `phone.css`: the phone. The phone half of the rules is under "phones" in `game.js`.
 - `qr.js`: QR Code Generator by Kazuhiko Arase (MIT).
 - Phones only work from a website, not from a saved file.

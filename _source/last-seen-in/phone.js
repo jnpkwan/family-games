@@ -4,7 +4,7 @@ import { PLANET } from './planet.js';
 import { castOf, witness, speech } from './cast.js';
 import { eventCard, fuse, burn } from './chaos.js';
 import { gadgetCards, suspectCard, rolePicker } from './gadgets.js';
-import { cleanCode, put, del, sweep, listen, stayAwake } from './net.js';
+import { cleanCode, put, del, sweep, listen, followParty, stayAwake } from './net.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -18,6 +18,10 @@ try { me = { ...me, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch 
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { /* same */ } };
 const linked = cleanCode(new URLSearchParams(location.search).get('r'));
 if (linked && linked !== me.code) { me.code = linked; me.in = false; }
+// ?c= is the code that Passage shares with Carat and Chorus. Somebody who comes from there is on the team straight away.
+const party = cleanCode(new URLSearchParams(location.search).get('c'));
+let hopped = '';
+if (party) try { hopped = (sessionStorage.getItem('party-name') || '').trim().slice(0, 16); sessionStorage.removeItem('party-name'); } catch { /* they type their name */ }
 
 let toldLast = '', s = null, ok = false, wasIn = false, choice = '', level = '', stop = null, joinedAt = 0, last = '', shown = '', pctWas = 100;
 
@@ -198,5 +202,16 @@ document.addEventListener('submit', async e => {
 });
 goOutside();
 sweep();
+if (linked && hopped) { me.name = hopped; me.in = true; tell('hello', {}, true); }
 if (me.in) { connect(); stayAwake(); }
+if (party) {
+  let left = false;
+  followParty(party, v => {
+    let now = null; try { now = JSON.parse(v); } catch { /* not ours */ }
+    if (left || (now?.key === 'trail' && now.room === linked)) return;
+    left = true; ping('away'); wasIn = false;          // the big screen moved on, so this phone does too
+    const u = new URL('../gameshow/', location.href); u.search = `?c=${party}`; location.replace(u.href);
+  });
+  setInterval(() => { if (!left && me.in && s && !wasIn && !document.hidden) tell('hello', {}, true); }, 4000);   // the first hello got lost
+}
 draw();

@@ -38,7 +38,10 @@ export async function sweep() {
 }
 
 /** Keep a live copy of one spot in the room. cb(value) runs on every change; state(ok) says if we are connected. */
-export function listen(code, path, cb, state = () => {}) {
+export const listen = (code, path, cb, state) => stream(url(code, path), cb, state, () => beat(code));
+/** What the big screen is showing, when it shares one code with Carat and Chorus (gameshow/party.js). Their rooms are kept alive by the big screen. */
+export const followParty = (code, cb) => stream(`${DB}/g/rooms/${code}/state.json`, cb);
+function stream(address, cb, state = () => {}, sign = () => {}) {
   let es, tree = null, seen = Date.now(), over = false, beaten = 0;
   const apply = (p, v, merge) => {
     const ks = p.split('/').filter(Boolean);
@@ -52,14 +55,14 @@ export function listen(code, path, cb, state = () => {}) {
   const open = () => {
     if (over) return;
     es?.close(); seen = Date.now();
-    es = new EventSource(url(code, path));
+    es = new EventSource(address);
     const got = merge => e => { seen = Date.now(); const d = JSON.parse(e.data); apply(d.path, d.data, merge); state(true); cb(tree); };
     es.addEventListener('put', got(false)); es.addEventListener('patch', got(true));
     es.addEventListener('keep-alive', () => { seen = Date.now(); state(true); });
     es.onerror = () => state(false);
   };
   // Phones drop the line when they lock. Check on it, and pick it up again.
-  const alive = () => { if (!document.hidden && Date.now() - beaten > BEAT) { beaten = Date.now(); beat(code); } };
+  const alive = () => { if (!document.hidden && Date.now() - beaten > BEAT) { beaten = Date.now(); sign(); } };
   const check = () => { alive(); if (!document.hidden && (es.readyState === 2 || Date.now() - seen > 45000)) open(); };
   const t = setInterval(check, 4000);
   document.addEventListener('visibilitychange', check); addEventListener('online', open);

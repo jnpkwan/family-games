@@ -518,11 +518,30 @@ function passOn(id) {
   rehome(ev, id, pick(rest)); if (modal === 'event') drawEvent();
   save(); share();
 }
+/* One code for every game: on a big screen, Passage shares its room with Carat and Chorus, and the phones follow. If that room cannot be
+   reached, or takes too long, Passage uses its own code as before. With no big screen there is nothing to follow, so that stays as it was. */
+let party = '', partyWait = false, partyAsked = false;
+const shared = () => !!party && !G.me;
+async function joinParty() {
+  if (G.me) return;
+  if (party) return callParty();
+  if (partyAsked || new URLSearchParams(location.search).has('db')) return;
+  partyAsked = partyWait = true; window.PARTY_SCREEN = true;
+  const file = f => new Promise((yes, no) => { const s = document.createElement('script'); s.src = new URL(`../gameshow/${f}?x=${Date.now()}`, location.href).href; s.onload = yes; s.onerror = () => no(new Error(`${f} did not load`)); document.head.append(s); });
+  try {
+    const code = await Promise.race([(async () => { await file('config.js'); await file('js/party.js'); return window.PARTY.open(() => { party = ''; draw(); }); })(), new Promise((_, no) => { setTimeout(() => no(new Error('It took too long')), 8000); })]);
+    party = code;
+    if (G.room && !G.me) await callParty();
+  } catch (e) { party = ''; console.warn('Passage uses its own code this time', e); }
+  partyWait = false; draw();
+}
+const callParty = () => window.PARTY.call(G.room).catch(e => console.warn('The phones were not called over', e));
+const partyDone = () => (party ? Promise.race([window.PARTY.done().catch(() => {}), new Promise(yes => { setTimeout(yes, 1500); })]) : Promise.resolve());
 let unlisten = null, met = false, sent = '', lastPush = 0, pushTimer = 0;
 
 function openRoom() {
   if (unlisten) return;
-  stayAwake();
+  stayAwake(); joinParty();
   // Every phone that has run this room gets a number, one higher than the phone before it. The highest number runs the game.
   G.ep ||= 1; G.hid ||= Math.random().toString(36).slice(2, 10); save();
   if (G.was) { del(G.room, G.was).catch(() => {}); }
@@ -590,13 +609,14 @@ setInterval(() => { if (G.me && unlisten) share(); }, 5000);      // the other p
 
 function closeRoom() {
   unlisten?.(); unlisten = null;
-  // The rules only allow clearing a room one entry at a time.
-  if (G.room) wipe(G.room, ['h', ...G.order]).catch(e => console.warn('The room will be cleared later', e));
+  // The rules only allow clearing a room one entry at a time. Phones that go back to the shared room say goodbye first, or they would leave a trace.
+  const room = G.room, all = ['h', ...G.order], clear = () => wipe(room, all).catch(e => console.warn('The room will be cleared later', e));
+  if (room) shared() ? partyDone().then(() => setTimeout(clear, 2000)) : clear();
   forget();
 }
 function kick(id) { del(G.room, id).catch(() => note('Could not remove them. Check the Wi-Fi.')); }
 
-const joinUrl = () => { const u = new URL('phone.html', location.href); if (new URLSearchParams(location.search).get('db')) u.search = location.search; u.searchParams.set('r', G.room); u.hash = ''; return u.href; };
+const joinUrl = () => { if (shared()) return new URL(`../gameshow/?c=${party}`, location.href).href; const u = new URL('phone.html', location.href); if (new URLSearchParams(location.search).get('db')) u.search = location.search; u.searchParams.set('r', G.room); u.hash = ''; return u.href; };
 function qr(text) {
   const q = qrcode(0, 'M'); q.addData(text); q.make();
   const n = q.getModuleCount(); let d = '';
@@ -618,8 +638,8 @@ const rolesCard = () => (team().length > 1 ? `<details class="card" ${rolesOpen 
 let rolesOpen = null;
 function teamPanel(full) {
   const t = team();
-  return `<h2>${full ? 'The detectives' : 'Scan to join'}</h2><div class="join">${qr(joinUrl())}<ol><li>Point your phone camera at the code.</li><li>Type your name.</li><li>${full ? 'You are in.' : 'The first to join leads, until you pick someone else.'}</li></ol></div>
-    <p class="hand">No camera? Open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\?.*/, ''))} and type <b>${G.room}</b></p>
+  return `<h2>${full ? 'The detectives' : 'Scan to join'}</h2><div class="join">${partyWait ? '<div class="qr wait" role="status" aria-label="Getting the code"></div>' : qr(joinUrl())}<ol><li>Point your phone camera at the code.</li><li>Type your name${shared() ? ' and take a selfie' : ''}.</li><li>${full ? 'You are in.' : 'The first to join leads, until you pick someone else.'}</li></ol></div>
+    <p class="hand">${partyWait ? 'Getting the code…' : `No camera? Open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\/?\?.*/, ''))} and type <b>${shared() ? party : G.room}</b>`}</p>
     <ul class="folk">${t.map(id => `<li><b>${esc(nameOf(id))}</b>${id === G.lead ? '<span>leads</span>' : ''}${full && id !== 'me' ? btn('kick', 'Remove', 'quiet', `data-id="${id}"`) : ''}</li>`).join('') || '<li>Waiting for the first player…</li>'}</ul>
     ${full ? rolesCard() : t.length ? `<p class="ready"><b>${esc(nameOf(G.lead))}</b>, pick who does what on your phone, then start the game when everyone is in.</p>` : ''}
     <div class="row">${G.me && t.length > 1 ? btn('going', 'I have to leave') : btn('nophones', full ? 'Carry on without phones' : 'Back')}</div>`;
@@ -874,6 +894,14 @@ document.addEventListener('click', e => {
   const again = (modal ? $('#modal') : $('#app')).querySelector(key);
   if (again && again.focus) again.focus({ preventScroll: true });
 });
+// Off to another game: the phones wait in between, and the case can be picked up later.
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.games');
+  if (!a || !shared() || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  e.preventDefault(); G.left = true; save(); partyDone().then(() => { location.href = a.href; });
+});
+// This screen is in use again after another tab had the phones: call them back.
+document.addEventListener('pointerdown', e => { if (shared() && G.room && !e.target.closest('a.games')) callParty(); });
 document.addEventListener('pointerdown', e => { const el = e.target.closest('[data-act=ev]'); if (el && !el.disabled) { music.wake(); ACT.ev(el.dataset); } });
 document.addEventListener('submit', e => {
   e.preventDefault();

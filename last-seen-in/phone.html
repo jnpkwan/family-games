@@ -119,7 +119,7 @@ dialog.help{width:min(720px,calc(100vw - 24px))}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.places .chip.own{font-weight:700}
 .places .chip{background:var(--card);color:var(--ink)}.places .chip[aria-pressed=false]{background:none;box-shadow:inset 0 0 0 1px var(--line);color:#6E6E73;text-decoration:line-through}
 /* joining */
-.join{display:flex;gap:22px;align-items:center}.qr{width:clamp(170px,15vw,300px);flex:none;border-radius:24px}
+.join{display:flex;gap:22px;align-items:center}.qr{width:clamp(170px,15vw,300px);flex:none;border-radius:24px}.qr.wait{aspect-ratio:1;background:rgba(255,255,255,.2)}
 .join ol{padding-left:1.3em;display:grid;gap:12px;font-size:1.1em;font-weight:500;line-height:1.3}.hand{color:var(--soft);overflow-wrap:anywhere}.hand b{color:var(--ink);letter-spacing:.08em;font-size:1.25em}.ready{font-size:1.15em}
 .joined{display:grid;gap:16px}.folk{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .folk li{background:var(--card);border-radius:22px;padding:9px 18px;display:flex;gap:10px;align-items:center}.folk li span{color:var(--soft)}
@@ -843,7 +843,7 @@ const {DATABASE}=(()=>{// The game's own Firebase Realtime Database, used only t
 const DATABASE = 'https://kwan-family-games-default-rtdb.asia-southeast1.firebasedatabase.app';
 
 return {DATABASE}})();
-const {canPair,cleanCode,newCode,put,del,wipe,sweep,listen,stayAwake}=(()=>{
+const {canPair,cleanCode,newCode,put,del,wipe,sweep,listen,followParty,stayAwake}=(()=>{
 // Phones and projector talk through a small Firebase database (see config.js), using plain web requests and no sign-in.
 // Each game has a four-letter room at rooms/CODE. database.rules.json lets anyone with the code use that room and nothing else.
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -883,7 +883,10 @@ async function sweep() {
 }
 
 /** Keep a live copy of one spot in the room. cb(value) runs on every change; state(ok) says if we are connected. */
-function listen(code, path, cb, state = () => {}) {
+const listen = (code, path, cb, state) => stream(url(code, path), cb, state, () => beat(code));
+/** What the big screen is showing, when it shares one code with Carat and Chorus (gameshow/party.js). Their rooms are kept alive by the big screen. */
+const followParty = (code, cb) => stream(`${DB}/g/rooms/${code}/state.json`, cb);
+function stream(address, cb, state = () => {}, sign = () => {}) {
   let es, tree = null, seen = Date.now(), over = false, beaten = 0;
   const apply = (p, v, merge) => {
     const ks = p.split('/').filter(Boolean);
@@ -897,14 +900,14 @@ function listen(code, path, cb, state = () => {}) {
   const open = () => {
     if (over) return;
     es?.close(); seen = Date.now();
-    es = new EventSource(url(code, path));
+    es = new EventSource(address);
     const got = merge => e => { seen = Date.now(); const d = JSON.parse(e.data); apply(d.path, d.data, merge); state(true); cb(tree); };
     es.addEventListener('put', got(false)); es.addEventListener('patch', got(true));
     es.addEventListener('keep-alive', () => { seen = Date.now(); state(true); });
     es.onerror = () => state(false);
   };
   // Phones drop the line when they lock. Check on it, and pick it up again.
-  const alive = () => { if (!document.hidden && Date.now() - beaten > BEAT) { beaten = Date.now(); beat(code); } };
+  const alive = () => { if (!document.hidden && Date.now() - beaten > BEAT) { beaten = Date.now(); sign(); } };
   const check = () => { alive(); if (!document.hidden && (es.readyState === 2 || Date.now() - seen > 45000)) open(); };
   const t = setInterval(check, 4000);
   document.addEventListener('visibilitychange', check); addEventListener('online', open);
@@ -918,7 +921,7 @@ function stayAwake() {
   on(); document.addEventListener('visibilitychange', on);
 }
 
-return {canPair,cleanCode,newCode,put,del,wipe,sweep,listen,stayAwake}})();
+return {canPair,cleanCode,newCode,put,del,wipe,sweep,listen,followParty,stayAwake}})();
 (()=>{
 
 
@@ -939,6 +942,10 @@ try { me = { ...me, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch 
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { /* same */ } };
 const linked = cleanCode(new URLSearchParams(location.search).get('r'));
 if (linked && linked !== me.code) { me.code = linked; me.in = false; }
+// ?c= is the code that Passage shares with Carat and Chorus. Somebody who comes from there is on the team straight away.
+const party = cleanCode(new URLSearchParams(location.search).get('c'));
+let hopped = '';
+if (party) try { hopped = (sessionStorage.getItem('party-name') || '').trim().slice(0, 16); sessionStorage.removeItem('party-name'); } catch { /* they type their name */ }
 
 let toldLast = '', s = null, ok = false, wasIn = false, choice = '', level = '', stop = null, joinedAt = 0, last = '', shown = '', pctWas = 100;
 
@@ -1119,7 +1126,18 @@ document.addEventListener('submit', async e => {
 });
 goOutside();
 sweep();
+if (linked && hopped) { me.name = hopped; me.in = true; tell('hello', {}, true); }
 if (me.in) { connect(); stayAwake(); }
+if (party) {
+  let left = false;
+  followParty(party, v => {
+    let now = null; try { now = JSON.parse(v); } catch { /* not ours */ }
+    if (left || (now?.key === 'trail' && now.room === linked)) return;
+    left = true; ping('away'); wasIn = false;          // the big screen moved on, so this phone does too
+    const u = new URL('../gameshow/', location.href); u.search = `?c=${party}`; location.replace(u.href);
+  });
+  setInterval(() => { if (!left && me.in && s && !wasIn && !document.hidden) tell('hello', {}, true); }, 4000);   // the first hello got lost
+}
 draw();
 })();</script>
 </body>

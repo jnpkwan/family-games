@@ -110,7 +110,7 @@ dialog.help{width:min(720px,calc(100vw - 24px))}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.places .chip.own{font-weight:700}
 .places .chip{background:var(--card);color:var(--ink)}.places .chip[aria-pressed=false]{background:none;box-shadow:inset 0 0 0 1px var(--line);color:#6E6E73;text-decoration:line-through}
 /* joining */
-.join{display:flex;gap:22px;align-items:center}.qr{width:clamp(170px,15vw,300px);flex:none;border-radius:24px}
+.join{display:flex;gap:22px;align-items:center}.qr{width:clamp(170px,15vw,300px);flex:none;border-radius:24px}.qr.wait{aspect-ratio:1;background:rgba(255,255,255,.2)}
 .join ol{padding-left:1.3em;display:grid;gap:12px;font-size:1.1em;font-weight:500;line-height:1.3}.hand{color:var(--soft);overflow-wrap:anywhere}.hand b{color:var(--ink);letter-spacing:.08em;font-size:1.25em}.ready{font-size:1.15em}
 .joined{display:grid;gap:16px}.folk{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .folk li{background:var(--card);border-radius:22px;padding:9px 18px;display:flex;gap:10px;align-items:center}.folk li span{color:var(--soft)}

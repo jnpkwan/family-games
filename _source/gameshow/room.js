@@ -13,9 +13,9 @@ const close = (c) => net.raw({ [`g/rooms/${c}`]: null, [`g/when/${c}`]: null });
 async function sweep() { try { for (const c of await net.quiet(Math.floor((net.now() - 60e3) / HOUR) * HOUR - QUIET)) await close(c).catch(() => {}); } catch (e) { console.warn(e); } }
 // While the big screen is open, the room stays. If it was swept away (a laptop asleep for hours), start again with a new one.
 let closing = false;
-export function stayOpen() {
+export function stayOpen(lost = () => location.reload()) {
   if (!net.live) return; const c = roomCode();
-  net.on('host', (v) => { if (!v && !closing) location.reload(); });
+  net.on('host', (v) => { if (!v && !closing) lost(); });
   sweep(); setInterval(() => { touch(c).catch(() => {}); sweep(); }, 600e3);
 }
 // The party's over: everything in the room goes, right now.
