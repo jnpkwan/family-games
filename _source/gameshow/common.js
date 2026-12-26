@@ -64,20 +64,24 @@ export function lev(a, b) {
   for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; }
   return p[b.length];
 }
+const VAGUE = new Set('getting something someone somebody thing stuff people'.split(' ')); // too little to go on, when it's the whole answer
 const SMALL = new Set('a an the to of in on at for and or my your our their his her some is are it its i we you they be ang ng sa mga na ay si ni yung ung'.split(' '));
 export function norm(t) {
   const w = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
   const k = w.filter((x) => !SMALL.has(x)), one = (x) => (x.length > 3 && /[^s]s$/.test(x) ? x.slice(0, -1) : x);
   return (k.length ? k : w).map(one).join(' ').slice(0, 60);
 }
-const near = (a, b) => a === b || (Math.min(a.length, b.length) >= 5 && lev(a, b) <= (Math.min(a.length, b.length) >= 9 ? 2 : 1));
+// The same word in another form: sleeping and sleep, candies and candy, dressed and dressing.
+const forms = (w) => { const L = [w.replace(/ies?$/, 'y')], m = /^(.*[aeiouy].*)(?:ing|ed)$/.exec(w); if (m && m[1].length >= 3) L.push(m[1], `${m[1]}e`, m[1].replace(/([bdgmnprt])\1$/, '$1')); return L.concat(w); };
+const sameWord = (a, b) => a.length > 2 && b.length > 2 && !/ /.test(a + b) && forms(a).some((x) => forms(b).includes(x));
+const near = (a, b) => a === b || sameWord(a, b) || (Math.min(a.length, b.length) >= 5 && lev(a, b) <= (Math.min(a.length, b.length) >= 9 ? 2 : 1));
 // The slot a typed answer belongs to, or -1. An exact match beats a close one, and a close one beats a shared word.
 export function match(text, slots) {
   const g = norm(text); if (!g) return -1;
   const gw = g.split(' '); let best = -1, top = 0;
   slots.forEach((s, i) => (s.also || []).concat(s.text).map(norm).filter(Boolean).forEach((a) => {
     const aw = a.split(' '), has = (small, big) => small.every((x) => big.some((y) => near(x, y)));
-    const v = a === g ? 4 : near(a, g) ? 3 : has(aw, gw) ? 2 : has(gw, aw) && gw.some((x) => x.length >= 4) ? 1 : 0;
+    const v = a === g ? 4 : near(a, g) ? 3 : has(aw, gw) ? 2 : has(gw, aw) && gw.some((x) => x.length >= 4 && !VAGUE.has(x)) ? 1 : 0;
     if (v > top) { top = v; best = i; }
   }));
   return best;
