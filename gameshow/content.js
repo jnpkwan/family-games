@@ -121,7 +121,7 @@ window.SHOW = {
       closed: ['No goodbyes', 'Whoever leaves doesn’t show their card.']
     }
   },
-  // Differ: two pictures, eight differences, everybody at once on their own phone.
+  // Echo (differ in the code): two pictures, eight differences, everybody at once on their own phone.
   differ: {
     line: 'Two pictures, eight differences. First to tap them all wins.',
     solo: 'Two pictures, eight differences. How fast can you find them all?',

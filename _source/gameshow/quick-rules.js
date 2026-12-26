@@ -1,4 +1,4 @@
-// The games everybody plays at the same time in the shared room: Tempo, Shade, Easel (doodle in the code), Quint (bingo), Ruse, Differ and Seek. Their rounds, and the scoring and tiles of Tempo and Shade.
+// The games everybody plays at the same time in the shared room: Tempo, Shade, Easel (doodle in the code), Quint (bingo), Ruse, Echo (differ) and Seek. Their rounds, and the scoring and tiles of Tempo and Shade.
 // Easel's own rules are in doodle-rules.js, Quint's in bingo-rules.js, Ruse's in ruse-rules.js, Differ's in differ-rules.js, Seek's in seek-rules.js.
 // Playing alone is a page of its own (spark/ and shade/), with the same rounds and no room.
 import { PENCIL, MASK } from './art.js';
