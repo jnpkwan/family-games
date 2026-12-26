@@ -5,7 +5,7 @@ export function front(st, type, p, crowd) {
   if (p.typing()) return 'phone';
   if (['intro', 'teams', 'board', 'final'].includes(type) || ['twist', 'done'].includes(st.phase)) return 'board';
   if (type === 'lobby') return crowd ? 'board' : 'phone';
-  return ['wheel', 'feud'].includes(type) && !p.up() ? 'board' : 'phone';
+  return ['wheel', 'feud', 'tempo', 'shade'].includes(type) && !p.up() ? 'board' : 'phone';
 }
 // Switching by hand lasts until the game moves on: another screen, the end of the round, or somebody else's turn to be in front.
 export const spell = (st, want) => `${want}|${st.key}|${st.phase === 'done'}`;

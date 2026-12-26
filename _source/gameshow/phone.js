@@ -1,8 +1,9 @@
 // Phone screen. Type a name, take a selfie, then the phone follows the projector.
 import { net, isCode, useRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
-import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection } from './common.js';
+import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, ART } from './common.js';
 import { goOutside } from './outside.js';
+import { makePlay } from './quick-phone.js';
 import { front, other, spell } from './turns.js';
 import { breakdown } from './scores.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
@@ -17,7 +18,7 @@ const me = forced ? 'p' + forced : store.get('gameshow-me') || (() => { const id
 let st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, log = {}, mine = null, mineOff = null, mineKey = '';
 let joinName = null, shot = '', camNote = '', noCam = false, pick = '', draft = '', built = '';
 // The step on screen, worked out from the projector's key. Phones never learn the puzzles or the answers.
-const cur = () => { const k = (st && st.key) || 'lobby', g = /^(w-|b-wheel|i-wheel)/.test(k) ? 'wheel' : /^(f-|b-feud|i-feud|teams)/.test(k) ? 'feud'  : k === 'lobby' ? (st && st.game) || '' : ''; return { key: k, game: g, type: k.startsWith('w-') ? 'wheel' : k.startsWith('f-') ? 'feud' : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
+const cur = () => { const k = (st && st.key) || 'lobby', g = /^(w-|b-wheel|i-wheel)/.test(k) ? 'wheel' : /^(f-|b-feud|i-feud|teams)/.test(k) ? 'feud' : /^(t-|.-tempo)/.test(k) ? 'tempo' : /^(h-|.-shade)/.test(k) ? 'shade' : k === 'lobby' ? (st && st.game) || '' : ''; return { key: k, game: g, type: k.startsWith('w-') ? 'wheel' : k.startsWith('f-') ? 'feud' : k.startsWith('t-') ? 'tempo' : k.startsWith('h-') ? 'shade' : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
 const TEAM = (t) => esc((((info || {}).teams || [])[t] || {}).name || TEAMS0[t]);
 const alone = () => !!(st && typeof st.alone === 'boolean' ? st.alone : info && info.alone); // the host plays along on their own device: nobody has a big screen. Passage says so in the state (party.js)
 // The last selfie stays on this phone, so a new room doesn't ask for another one. Somebody who comes over from Passage was in the game already, so they walk right in.
@@ -27,11 +28,12 @@ const nameOf = (pid) => esc((players[pid] || {}).name || 'Someone');
 const drum = () => (st && st.key === 'final' && !st.cut ? Math.max(0, Math.min(FINALE, st.t0 + FINALE - net.now())) : 0);
 
 function follow() {
-  const s = cur(), k = s.type === 'wheel' || s.type === 'feud' ? `${st.run}|${s.key}|${st.at}` : '';
+  const s = cur(), k = s.type === 'wheel' || s.type === 'feud' || isQuick(s.type) ? `${st.run}|${s.key}|${st.at}` : '';
   if (k === mineKey) return; mineKey = k; if (mineOff) mineOff(); mineOff = null; mine = null; pick = ''; draft = '';
   if (k) mineOff = net.on(`ans/${s.key}/${me}`, (v) => { mine = v; render(); });
 }
 const send = (v) => { mine = Object.assign({}, mine, v); net.update(`ans/${cur().key}/${me}`, v); render(); };
+const quick = makePlay({ G, me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v) }); // Tempo and Shade
 
 /* ---------- screens ---------- */
 const big = (em, h, p = '') => `<div class="wait"><div class="em">${em}</div><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
@@ -52,10 +54,10 @@ function head() {
   const h = `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button><span id="clock" hidden></span><button type="button" class="score" data-score aria-label="Your points, round by round">${r && r.score ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>`;
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
-// The seconds left, for whoever has to do something. The big screen runs the real clock; this one reads the same start and limit.
-const mustAct = () => { const s = cur(), t = teams[me]; return !!st && !!st.limit && (s.type === 'wheel' ? st.turn === me && ['spin', 'letter'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (st.phase === 'play' && st.turn === me) || (st.phase === 'steal' && t === 1 - st.team)) && !(mine && mine.tk === st.tk)); };
+// The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
+const mustAct = () => { const s = cur(), t = teams[me]; return !!st && !!st.limit && (isQuick(s.type) ? quick.up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (st.phase === 'play' && st.turn === me) || (st.phase === 'steal' && t === 1 - st.team)) && !(mine && mine.tk === st.tk)); };
 function clock() {
-  const e = $('clock'); if (!e) return; const on = mustAct(), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
+  const e = $('clock'); if (!e) return; const on = mustAct() && !isQuick(cur().type), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
   e.hidden = !on; if (e.textContent !== String(n)) e.textContent = n; e.classList.toggle('hurry', on && n <= 5);
 }
 setInterval(clock, 250);
@@ -72,11 +74,11 @@ const flipBtn = document.createElement('button'); flipBtn.type = 'button'; flipB
 const scoreBtn = document.createElement('button'); scoreBtn.type = 'button'; scoreBtn.id = 'mypts'; scoreBtn.hidden = true; scoreBtn.dataset.score = ''; scoreBtn.setAttribute('aria-label', 'Your points, round by round');
 const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.hidden = true; document.body.append(sheet);
 function drawBoard() {
-  const s = cur(), on = !seat && !lobbyless && !!(myself && myself.name) && alone() && !!st.game && ['lobby', 'intro', 'teams', 'wheel', 'feud', 'board', 'final'].includes(s.type);
+  const s = cur(), on = !seat && !lobbyless && !!(myself && myself.name) && alone() && !!st.game && ['lobby', 'intro', 'teams', 'wheel', 'feud', 'tempo', 'shade', 'board', 'final'].includes(s.type);
   if (on && boardAt !== `${code}${st.game}`) {
     if (board) board.remove(); boardAt = `${code}${st.game}`; auto = hand = '';
     board = document.createElement('iframe'); board.id = 'board'; board.title = 'The game'; board.inert = true; board.tabIndex = -1;
-    board.src = `./host.html?${net.live ? '' : 'demo&'}game=${st.game === 'feud' ? 'feud' : 'wheel'}&watch=${code || 'DEMO'}&v=${VERSION}`; document.body.append(board, flipBtn, scoreBtn);
+    board.src = `./host.html?${net.live ? '' : 'demo&'}game=${st.game}&watch=${code || 'DEMO'}&v=${VERSION}`; document.body.append(board, flipBtn, scoreBtn);
   } else if (board && !alone()) { board.remove(); board = null; boardAt = ''; }
   const B = board && board.contentWindow && board.contentWindow.BOARD, up = on && !!B && B.ready(), want = up ? front(st, s.type, window.PLAYER, true) : 'phone'; // until it has loaded, this page does it all
   const sp = st ? spell(st, want) : ''; if (sp !== auto) { auto = sp; hand = ''; }
@@ -94,7 +96,7 @@ setInterval(drawBoard, 200);
 let wasUp = false;
 function drawSheet() {
   if (sheet.hidden) return; const up = mustAct(), start = up && !wasUp; wasUp = up; if (!myself || !myself.name || start) { sheet.hidden = true; return; }
-  const r = ranking(players, points).find((q) => q.pid === me), going = st && ['wheel', 'feud'].includes(cur().type) && st.phase !== 'done' ? st.key : '', L = breakdown(me, points, log, info, going);
+  const r = ranking(players, points).find((q) => q.pid === me), going = st && ['wheel', 'feud', 'tempo', 'shade'].includes(cur().type) && st.phase !== 'done' ? st.key : '', L = breakdown(me, points, log, info, going);
   const h = `<div role="dialog" aria-modal="true" aria-label="Your points"><h2>${av(myself)} <span>${esc(myself.name)}</span><b>${fmt(r ? r.score : 0)}</b></h2>${r && r.score && !drum() ? `<p class="hint">#${r.place} of ${ranking(players, points).length}</p>` : ''}<div class="book">${L.map((g) => `<section><h3>${esc(NAMES[g.game])}<b>${fmt(g.total)}</b></h3>${g.rounds.map((x) => `<div class="${x.pts ? '' : 'none'}"><span>${x.one} ${x.n}${x.live ? ', still going' : ''}</span><b>${fmt(x.pts)}</b>${x.title ? `<p>${esc(x.title)}</p>` : ''}${x.live ? '' : x.parts.map(([t, n]) => `<small>${t}<i>${n > 0 ? '+' : ''}${fmt(n)}</i></small>`).join('')}</div>`).join('')}</section>`).join('') || '<p class="hint">No points yet. They show up here after your first round.</p>'}</div><button type="button" class="go" data-shut>Close</button></div>`;
   if (sheet._h !== h) { const y = (sheet.querySelector('.book') || {}).scrollTop || 0; sheet._h = h; sheet.innerHTML = h; sheet.querySelector('.book').scrollTop = y; }
 }
@@ -112,9 +114,10 @@ document.addEventListener('click', (e) => {
 function view(s) {
   if (s.type === 'wheel') return wheel();
   if (s.type === 'feud') return feud();
+  if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : quick.view(s.type, `${st.run}|${st.key}|${st.at}`);
   const r = ranking(players, points).find((q) => q.pid === me), t = teams[me], score = r && r.score ? `${fmt(r.score)} points so far` : '';
   if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : 'Watch the big screen. We start soon.') + '<button type="button" class="ghost" data-cam>Change my selfie</button>' };
-  if (s.type === 'intro') return { key: s.key, html: big(s.game === 'wheel' ? DIAMOND : '📣', NAMES[s.game], esc(G[s.game].line)) };
+  if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (s.game === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc(G[s.game].line)) };
   if (s.type === 'teams') return { key: `teams${t}`, html: t === undefined ? big('⏳', 'Picking teams…') : `<div class="myteam t${t}">${big(crew(t), TEAM(t), 'Find your teammates and sit together')}</div>` };
   if (s.type === 'final') {
     if (drum()) return { key: 'drum', html: big('<span class="shake">🥁</span>', 'And the winner is…') };
@@ -278,7 +281,7 @@ function hop() {
 setInterval(hop, 700); addEventListener('pageshow', (e) => { if (e.persisted) gone = false; });
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
-keepAwake(); noZoom(); if (!seat) { goOutside('Game Night'); watchConnection(net); stayFresh(() => !!st && ['wheel', 'feud'].includes(cur().type) && st.phase !== 'done'); }
+keepAwake(); noZoom(); if (!seat) { goOutside('Game Night'); watchConnection(net); stayFresh(() => !!st && ['wheel', 'feud', 'tempo', 'shade'].includes(cur().type) && st.phase !== 'done'); }
 const beat = () => { if (myself && myself.name && !document.hidden) net.set(`here/${me}`, { d: '', t: net.now() }); };
 const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
 if (!net.live) useRoom('DEMO'); else if (isCode(code)) useRoom(code); else lobbyless = 'ask';

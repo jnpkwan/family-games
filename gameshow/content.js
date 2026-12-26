@@ -38,5 +38,29 @@ window.SHOW = {
       one: ['One chance', 'One miss, and the other team can steal.'],
       rush: ['Ten seconds', 'Everyone gets ten seconds to answer. Go!']
     }
+  },
+  // Tempo and Shade: everybody at once, each on their own phone. A good round pays about what a good round of Carat does.
+  tempo: {
+    line: 'Stop the clock right on time. It hides after two seconds, so count in your head.',
+    rounds: 5,
+    best: 500,          // for stopping dead on. It drops the further off you are
+    gone: 2.5,          // seconds off that pay nothing
+    first: 100,         // extra for whoever was closest
+    leadSeconds: 5,     // to read the time, with three, two, one at the end
+    lateSeconds: 6,     // how long after the time somebody can still stop
+    twists: {
+      twice: ['Stop twice', 'Tap at the first time, keep counting, then tap at the second.'],
+      blind: ['No peeking', 'The clock is hidden from the start.'],
+      down: ['Countdown', 'The clock runs down. Stop it at zero.']
+    }
+  },
+  shade: {
+    line: 'One tile is odd: its shade, its shape, or it moves. Find as many as you can.',
+    rounds: 3,
+    seconds: 30,
+    each: 40,           // for every odd tile
+    first: 100,         // extra for whoever found the most
+    wrong: 3,           // seconds a wrong tap costs
+    leadSeconds: 4
   }
 };

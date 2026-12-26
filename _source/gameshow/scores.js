@@ -4,7 +4,9 @@
 // Another game joins by adding itself here, with what its round keys start with.
 export const BOOK = {
   wheel: { pre: 'w-', one: 'Puzzle', bonus: 'Solving it', rest: 'Letters' },
-  feud: { pre: 'f-', one: 'Round', bonus: 'Winning the round', rest: 'Answers you found' }
+  feud: { pre: 'f-', one: 'Round', bonus: 'Winning the round', rest: 'Answers you found' },
+  tempo: { pre: 't-', one: 'Round', bonus: 'The closest', rest: 'How close you were' },
+  shade: { pre: 'h-', one: 'Round', bonus: 'The most tiles', rest: 'Tiles you found' }
 };
 export const gameOf = (key) => Object.keys(BOOK).find((g) => String(key).startsWith(BOOK[g].pre)) || '';
 // order = { game: [round keys, as played] }. now = the round that's still going, if there is one.
