@@ -24,7 +24,7 @@ main:has(>:nth-child(8)){grid-template-rows:repeat(4,minmax(100px,1fr)) minmax(1
 .easel{background:linear-gradient(#A30F52,#D42672 55%,#F57FA8);--glow:rgba(200,30,105,.5)}
 .quint{background:linear-gradient(#0A5F78,#1497A6 52%,#8FDCD2);--glow:rgba(12,110,130,.5)}
 .ruse{background:linear-gradient(#120E2B,#3A2257 55%,#B8694F);--glow:rgba(70,35,80,.5)}
-.differ{background:linear-gradient(#8A4300,#C46A00 52%,#F2AE3D);--glow:rgba(170,90,0,.5)}
+.differ{background:linear-gradient(#A56C00,#D69A00 60%,#FFD23C);--glow:rgba(170,126,0,.5)}
 .seek{background:linear-gradient(#3B6B10,#6FA51A 55%,#BFDC4C);--glow:rgba(70,115,20,.5)}
 .shade{background:linear-gradient(#0E141B,#1B2632 60%,#34475A);--glow:rgba(20,30,42,.5)}
 .words{position:relative;z-index:3;padding:clamp(24px,8cqw,48px) clamp(24px,8cqw,48px) 0}
