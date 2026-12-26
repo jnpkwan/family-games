@@ -507,6 +507,7 @@ button.grab{background:#C4161C}button.grab:hover{background:#A81016}button.grab[
 .phone .top .speaker{align-self:center;flex:none;width:44px;height:44px;min-height:0;padding:10px;margin:-8px -8px -8px 0;border-radius:50%;background:rgba(120,120,128,.16);color:inherit}.phone .top .speaker svg{display:block;width:24px;height:24px}.phone[style*="--tint"] .top .speaker{background:rgba(255,255,255,.2);color:#fff}.phone .top p:has(.speaker) span{margin-left:auto}
 .squadcard .who-does summary{justify-content:space-between;list-style:none}.squadcard .who-does summary::-webkit-details-marker{display:none}.squadcard .who-does summary::after{content:'';width:9px;height:9px;margin-right:6px;border:solid var(--soft);border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg);transition:transform .25s}.squadcard .who-does[open] summary::after{transform:translateY(2px) rotate(225deg)}.squadcard .who-does{border-top:1px solid var(--line);padding-top:8px}.squadcard .who-does:not([open])+.acts{margin-top:-8px}
 .phone .top p span{white-space:nowrap}@media(max-width:400px){.phone .top p:has(.speaker) b{font-size:23px}}@media(max-width:359px){.phone .top p b{font-size:22px}.phone .top p:has(.speaker) b{font-size:20px}}
+@media(max-width:400px){.phone .top p b.long{font-size:23px}.phone .top p:has(.speaker) b.long{font-size:20px;letter-spacing:-.04em}.phone .top p:has(.speaker){gap:8px}}@media(max-width:359px){.phone .top p b.long{font-size:20px}.phone .top p:has(.speaker) b.long{font-size:17px}.phone .top p:has(.speaker) span{font-size:15px}}
 </style>
 </head>
 <body class="phone">
@@ -2191,7 +2192,7 @@ function draw() {
     } else if (s.view === 'brief') body += `<section class="card"><h2>Someone has stolen ${esc(s.loot)}.</h2>${s.twist ? `<p class="twist"><b>${s.twist[0]}</b>${s.twist[1]}</p>` : ''}${L ? btn('go', 'Start asking around', 'go wide') : `<p>Your gadget turns on as soon as you hit the streets.</p>`}</section>`;
     else if (s.view === 'flight') { top = `<b>In the air</b><span>${plural(s.left, 'hour')} left</span>`; body += wait(`Next stop, ${esc(s.city)}.`); }
     else {
-      top = `<b>${esc(s.city)} ${s.flag}</b><span>${plural(s.left, 'hour')} left</span>`; under = `<p><span>Stop ${s.stop[0]} of ${s.stop[1]}</span><span>${esc(s.look[2])}</span></p>`;
+      top = `<b ${s.city.length > 8 ? 'class="long"' : ''}>${esc(s.city)} ${s.flag}</b><span>${plural(s.left, 'hour')} left</span>`; under = `<p><span>Stop ${s.stop[0]} of ${s.stop[1]}</span><span>${esc(s.look[2])}</span></p>`;
       if (tab === 'suspects' || s.lounge) read = s.about.length;
       // Beside a big screen the witness talks up there. Without one, they talk on every phone.
       if (s.lounge) body += `<section class="card">${lounge()}</section>`;
