@@ -37,7 +37,7 @@ export function makeQuick(H) {
   function build(el, s) {
     const st = H.st(); sec = null; was = {}; cancelAnimationFrame(raf);
     el.innerHTML = `<div class="qk ${s.type}"><p class="eyebrow"><b>${H.NAMES[s.type]}</b> Round ${s.n} of ${s.of}${H.badge()}</p><div class="qmid" id="qmid"></div></div>`;
-    const loop = () => { if (!$('qmid')) return; raf = requestAnimationFrame(loop); if (['clock', 'race'].includes(H.st().phase)) digits(); }; loop();
+    const loop = () => { if (!$('qmid')) return; raf = requestAnimationFrame(loop); if (['clock', 'race'].includes((H.st() || {}).phase)) digits(); }; loop();
     was.at = st.at;
   }
   const askLine = (st) => (st.tw === 'twice' ? 'Stop twice, at' : st.tw === 'down' ? 'Stop at zero, from' : 'Stop at'), target = (st) => (st.tw === 'twice' ? `${halfOf(st.r.s)}.00 + ${st.r.s}.00` : `${st.r.s}.00`);
