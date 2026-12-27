@@ -39,9 +39,9 @@ export function makePad(P) {
     const st = P.st(), t = team(), here = `${base}|pad${st.tk}`; if (P.alone()) { if (st.phase === 'fight' ? t !== undefined : arena && arena.at === `${st.at}` && $('tfield')) return { key: here, bind, live, html: field(st, t || 0) }; } else if (st.phase !== 'done' && t !== undefined) return { key: `${here}${t}`, bind, live, html: buttons(t) };
     if (st.phase === 'done') return done(base); return { key: `${base}|wait`, html: big(P.art, 'You’re in the next battle', P.alone() ? '' : 'Watch the big screen') };
   }
-  // Pick a weapon: while everybody waits for the start, and while I'm out.
+  // Pick a weapon along the top: while everybody waits for the start, and while I'm out.
   function choose(k) { if (k === pick || !T.kits[k]) return; pick = k; try { localStorage.setItem('tide-kit', k); } catch { /* private window */ } buzz(20); P.tone([523 + k * 88]); send(); live(); }
-  const shelf = () => `<div role="group" aria-label="Your weapon">${T.kits.map((k, i) => `<button type="button" data-kit="${i}" aria-pressed="${i === pick}">${KITS[i]}<b>${k.name}</b></button>`).join('')}</div><p>${T.kits[pick].note}</p>`;
+  const shelf = () => `<div class="pshelf"><div role="group" aria-label="Your weapon">${T.kits.map((k, i) => `<button type="button" data-kit="${i}" aria-pressed="${i === pick}">${KITS[i]}<b>${k.name}</b></button>`).join('')}</div><p>${T.kits[pick].note}</p></div>`;
   const RUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>', SLIDE = '<svg viewBox="0 0 64 28" aria-hidden="true"><path d="M20 5L10 14l10 9M44 5l10 9-10 9M12 14h40"/></svg>', SURF = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 25C6 12 13 5 21 5c6 0 9 4 9 8 0 3-2 5-4.5 5-2 0-3.5-1.3-3.5-3-3 1-4 5 0 10z"/></svg>';
   const thumbs = () => `<div class="pzone" id="pzone"><div class="pstick" id="pstick"><i>${RUN}</i></div><span class="pslide" id="pslide"${slid ? ' hidden' : ''}>${SLIDE}Slide to run</span></div><div class="pbtn"><button type="button" class="pwave" id="pwave" aria-label="Wave"><i></i><b>${SURF}Wave</b></button><button type="button" class="pfire" id="pfire" aria-label="Splat"><i></i><b><span id="pnow">${KITS[pick]}</span>Splat</b></button></div><div class="pkit" id="pkit"></div>`;
   const buttons = (t) => `<div class="pad only t${t}" id="pad"><div class="pside" id="pside"></div>${thumbs()}<div class="pout" id="pout"></div></div>`;
@@ -107,12 +107,14 @@ export function makePad(P) {
       M.step(dt, pad, on, link ? link.rtt : 0); E = M.sim.take();
     } else if (b) E = b.take();
     E.forEach(happened); const p = A.sim.get(P.me); if (p) mine({ ink: p.ink, wave: p.wave, dead: p.dead > 0 ? Math.max(1, Math.ceil(p.dead)) : 0, by: M ? A.by : p.by, hits: M ? A.hits : p.hits, kills: M ? A.kills : p.kills, big: p.big > 0 ? 1 : 0, kit: p.kit });
-    const near = fight && g > -2.4; A.view.wide(!near); $('pad').classList.toggle('far', fight && !near); const hud = document.querySelector('.ahud'), low = near ? 0 : dock(); A.view.size(box.clientWidth, box.clientHeight, [hud.offsetTop + hud.offsetHeight, near ? 0 : 6, near ? (innerHeight > innerWidth ? innerHeight * .24 : 0) : low, near ? 0 : 6]);
+    const near = fight && g > -2.4; A.view.wide(!near); $('pad').classList.toggle('far', fight && !near); const hud = document.querySelector('.ahud'), low = near ? 0 : dock(); A.view.size(box.clientWidth, box.clientHeight, [near ? hud.offsetTop + hud.offsetHeight : roof(hud.offsetTop + hud.offsetHeight), near ? 0 : 6, near ? (innerHeight > innerWidth ? innerHeight * .24 : 0) : low, near ? 0 : 6]);
     // The stick keeps pointing the same way on the screen when the phone is turned.
     if (pad.m && $('pstick').classList.contains('on')) pad.a = stick + A.view.turn(); A.view.frame(Math.min(dt, .05), fight && g < 0);
     if (fight) clock(g); if (ms - A.map > 120) { A.map = ms; map(); } if (!fight && !A.res) { A.res = true; result(st); }
   }
-  const dock = () => (innerHeight > innerWidth && $('pkit').classList.contains('on') ? $('pkit').offsetParent.clientHeight - $('pkit').offsetTop + 6 : P.seat ? 84 : 20); // the shelf doesn't cover the place you start from
+  // Before the start the whole floor fits between the weapons and Splat. After the end only the buttons of the leader's page are in the way.
+  const shelfUp = () => $('pkit').classList.contains('on'), tall = () => innerHeight > innerWidth;
+  const roof = (h) => (shelfUp() ? $('pkit').offsetTop + $('pkit').offsetHeight + 4 : h), dock = () => (shelfUp() && tall() ? $('pad').clientHeight - $('pfire').getBoundingClientRect().top + $('pad').getBoundingClientRect().top + 6 : P.seat ? 84 : 20);
   function leave() { document.documentElement.classList.remove('tiding'); if (!arena) return; if (arena.view) arena.view.stop(); if (arena.off) arena.off(); arena = null; if (P.seat) { try { window.parent.TIDE.band(0); } catch { /* closing */ } } }
   function happened(e) {
     const A = arena, my = e.id === P.me, by = e.by === P.me, now = performance.now(); A.view.react(e);
