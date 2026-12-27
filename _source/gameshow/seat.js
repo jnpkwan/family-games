@@ -86,5 +86,13 @@ export const flip = () => {
   hand = document.body.classList.contains('see') ? 'phone' : 'board'; if (hand === 'board') return;
   document.body.classList.remove('see'); frame.inert = false; const p = page(); if (p) p.solve(); // right away: iPhones only open the keyboard during the tap itself
 };
+// This device stops playing along and becomes the big screen. The room, everyone else in it and the scores stay.
+export function toBig() { settle('big'); onward(getComputedStyle($('deco')).getPropertyValue('--card'), () => location.reload()); }
+// Whoever played on this device leaves the room once it's the big screen, however it became that. Only the player who sat here (SAT holds the room):
+// somebody may be trying out a phone in another tab of the same browser. A device that never kept the note clears its player once.
+const SAT = 'gameshow-sat';
+export function standUp(room, leave) {
+  try { const sat = localStorage.getItem(SAT), me = localStorage.getItem('gameshow-me'); localStorage.setItem(SAT, seat.on ? room : ''); if (!seat.on && me && (sat === null || sat === room)) leave(me); } catch { /* private mode: they can still be taken out in the lobby */ }
+}
 // Pick again. The room and everyone in it stay.
 export function askAgain() { way(''); const u = new URL(location.href); u.searchParams.delete('seat'); u.searchParams.delete('level'); onward(getComputedStyle($('deco')).getPropertyValue('--card'), () => location.replace(u)); }

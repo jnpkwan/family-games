@@ -168,6 +168,18 @@ document.addEventListener('click', (e) => {
   if (e.target.closest('[data-score]')) { if (document.activeElement) document.activeElement.blur(); sheet.hidden = false; wasUp = mustAct(); drawSheet(); } else if (e.target.closest('[data-hush]')) { sfx.set(sfx.vol || .7, !sfx.muted); drawSheet(); } else if (e.target === sheet || e.target.closest('[data-shut]')) sheet.hidden = true;
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet.hidden = true; });
+// This device can stop playing and be the big screen instead. On the device that hosts, the room and everybody in it stay (seat.js).
+// Anybody else's opens a game of its own, so that's only offered on a tablet or a computer, and it takes a second tap.
+const bigScreen = () => (seat || Math.min(screen.width, screen.height) >= 700 ? '<button type="button" class="ghost" data-big>Make this the big screen</button>' : '');
+let bigSure = 0;
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest && e.target.closest('[data-big]'); if (!b) return;
+  if (seat) return window.parent.TO_BIG();
+  if (Date.now() - bigSure > 4000) { bigSure = Date.now(); b.textContent = 'Tap again. Friends scan a new code'; setTimeout(() => { b.textContent = 'Make this the big screen'; }, 4000); return; }
+  if (gone) return; gone = true; if (myself) { dropFace(net, me); await Promise.race([net.remove(`players/${me}`), new Promise((yes) => { setTimeout(yes, 1500); })]).catch(() => {}); }
+  try { sessionStorage.setItem('party-way', 'phones'); } catch { /* it asks */ }
+  const g = st && PLAYED.includes(st.game) ? st.game : '', demo = net.live ? '' : 'demo&'; onward(getComputedStyle(document.body).getPropertyValue('--bg'), () => location.replace(g ? `./host.html?${demo}game=${g}&seat=big` : `../${demo ? '?demo' : ''}`));
+});
 let leaving = 0;
 document.addEventListener('click', (e) => {
   if (!e.target.closest || !e.target.closest('#mename')) return;
@@ -180,7 +192,7 @@ function view(s) {
   if (s.type === 'feud') return feud();
   if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse', 'differ', 'seek', 'tide', 'simmer'].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);
   const r = ranking(players, points).find((q) => q.pid === me), t = teams[me], score = r && r.score ? `${fmt(r.score)} points so far` : '';
-  if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : 'Watch the big screen. We start soon.') + '<button type="button" class="ghost" data-cam>Change my selfie</button>' };
+  if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : 'Watch the big screen. We start soon.') + '<button type="button" class="ghost" data-cam>Change my selfie</button>' + bigScreen() };
   if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (s.game === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc(G[s.game].line)) };
   if (s.type === 'teams') return { key: `teams${t}`, html: t === undefined ? big('⏳', 'Picking teams…') : `<div class="myteam t${t}">${big(crew(t), TEAM(t), 'Find your teammates and sit together')}</div>` };
   if (s.type === 'final') {
@@ -317,7 +329,7 @@ function join() {
     return { key: `face|${joinName}|${face.length}|${camNote}|${noCam}|${away()}`, html: `<div class="join"><h1>Hi ${esc(joinName)}!</h1>${face ? `<img class="shot" src="${esc(face)}" alt="Your selfie"><button type="button" class="go" data-in>Join the game</button><button type="button" class="ghost" data-cam>Take a new one</button>` : `<p>${alone() ? 'Your face goes next to your name. Smile!' : 'Your face goes up on the big screen. Smile!'}</p><button type="button" class="go" data-cam>Take a selfie</button>`}${camNote ? `<p>${esc(camNote)}</p>` : ''}${noCam && !face ? '<button type="button" class="ghost" data-album>Pick a photo instead</button>' : ''}${(noCam || away()) && !face ? '<button type="button" class="ghost" data-in>Join without a photo</button>' : ''}<button type="button" class="ghost" data-back>Change my name</button></div>` };
   }
   return {
-    key: `name|${(info || {}).title || ''}|${no}`, html: `<form class="join" id="nameForm"><p class="hint">${esc((info || {}).title || 'Game Night')}</p><h1>${no ? 'This game is full' : 'What’s your name?'}</h1>${no ? `<p>It has ${G.most} players. A spot opens when somebody leaves.<br>Already in? Type your name to come back.</p>` : ''}<input id="nameIn" maxlength="24" placeholder="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(store.get('gameshow-name') || store.get('gamenight-name'))}"><button class="go" id="nameGo">Next</button><p id="nameMsg"></p></form>`,
+    key: `name|${(info || {}).title || ''}|${no}`, html: `<form class="join" id="nameForm"><p class="hint">${esc((info || {}).title || 'Game Night')}</p><h1>${no ? 'This game is full' : 'What’s your name?'}</h1>${no ? `<p>It has ${G.most} players. A spot opens when somebody leaves.<br>Already in? Type your name to come back.</p>` : ''}<input id="nameIn" maxlength="24" placeholder="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(store.get('gameshow-name') || store.get('gamenight-name'))}"><button class="go" id="nameGo">Next</button><p id="nameMsg"></p>${bigScreen()}</form>`,
     bind: () => {
       let armed = ''; $('nameIn').oninput = () => { sfx.play('key'); armed = ''; $('nameGo').textContent = 'Next'; $('nameMsg').textContent = ''; };
       $('nameForm').onsubmit = (e) => {

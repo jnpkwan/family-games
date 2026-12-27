@@ -105,11 +105,13 @@ document.addEventListener('visibilitychange', () => ping(document.hidden ? 'away
 const lead = () => s.lead === me.id, leadName = () => s.folk.find(f => f[0] === s.lead)?.[1] || 'The lead';
 const list = (items, none) => (items.length ? `<ul class="clues">${items.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : `<p>${none}</p>`);
 
+// A tablet or a computer can be the big screen instead, with a game of its own. The lead's device has its own button, which keeps the room (game.js).
+const bigScreen = () => (Math.min(screen.width, screen.height) >= 700 ? btn('bigscreen', 'Make this the big screen', 'quiet') : '');
 function joinScreen() {
   return `<main class="door"><h2>Join the detectives</h2><form class="join-form" id="join">
     <label><b>Your name</b><input id="name" maxlength="16" autocomplete="given-name" value="${esc(me.name)}"></label>
     <label><b>Four-letter code</b><input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" value="${esc(me.code)}"></label>
-    <button class="go">Join</button></form><div class="world" aria-hidden="true"><div class="spin">${PLANET}${BIRDS.map((b, i) => `<div class="on" style="--i:${i}">${bird(b)}</div>`).join('')}</div></div></main>`;
+    <button class="go">Join</button>${bigScreen()}</form><div class="world" aria-hidden="true"><div class="spin">${PLANET}${BIRDS.map((b, i) => `<div class="on" style="--i:${i}">${bird(b)}</div>`).join('')}</div></div></main>`;
 }
 
 /** Whoever is talking on the lead's screen talks here too. */
@@ -180,7 +182,7 @@ function teamCard() {
   const L = lead(), many = s.folk.length;
   return `<section class="card squadcard"><h3>The team <small>${many > 1 ? `${many} detectives` : 'Just you so far'}</small></h3>${teamList(s.folk, s.lead, s.jobs)}
     ${L && many > 1 ? `<details class="who-does" ${rolesOpen ?? s.view === 'title' ? 'open' : ''}><summary>Who does what?</summary>${rolePicker(s.folk, s.lead, s.roles)}</details>` : ''}
-    <div class="row acts">${!L ? btn('takelead', 'Take the lead') : s.view === 'title' ? '' : btn('home', 'Leave this case')}${btn('leave', 'Leave the team', 'quiet')}${btn('hush', isMuted() ? 'Turn sound on' : 'Turn sound off', 'quiet')}</div></section>`;
+    <div class="row acts">${!L ? btn('takelead', 'Take the lead') : s.view === 'title' ? '' : btn('home', 'Leave this case')}${btn('leave', 'Leave the team', 'quiet')}${s.view === 'title' ? bigScreen() : ''}${btn('hush', isMuted() ? 'Turn sound on' : 'Turn sound off', 'quiet')}</div></section>`;
 }
 /** The big screen makes the sound, and the lead can turn it off from here. */
 const SPEAKER = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5l5 4.2V5.3l-5 4.2z" fill="currentColor"/><path d="${on ? 'M15.6 9a4.2 4.2 0 0 1 0 6M18 6.4a7.9 7.9 0 0 1 0 11.2' : 'M16 9.5l5 5M21 9.5l-5 5'}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
@@ -305,7 +307,7 @@ $('#modal').addEventListener('cancel', e => { e.preventDefault(); if ($('#modal 
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && $('#modal .x')) LOCAL.shut(); });
 /** What takes a second tap, and what that tap does. */
 const CAREFUL = {
-  home: () => 'leave this case', takelead: () => `take the lead from ${leadName()}`, carry: () => 'run the game from this phone', leave: () => 'leave the team',
+  home: () => 'leave this case', takelead: () => `take the lead from ${leadName()}`, carry: () => 'run the game from this phone', leave: () => 'leave the team', bigscreen: () => 'leave this game and start one with a new code',
   start: () => (lead() && s.view === 'title' && s.open ? 'drop the open case and start a new one' : ''),
   role: d => (d.t === 'lead' && d.id !== s.lead ? `make ${s.folk.find(f => f[0] === d.id)?.[1]} the lead detective` : ''),
 };
@@ -347,6 +349,11 @@ const LOCAL = {
   answer(d) { tell('time', { a: +d.a }); },
   carry() { take(); },
   leave() { del(me.code, me.id).catch(() => {}); leave(); },
+  async bigscreen() {
+    left = true; if (me.in) { await Promise.race([del(me.code, me.id).catch(() => {}), new Promise(yes => { setTimeout(yes, 1500); })]); leave(); }
+    try { sessionStorage.setItem('party-way', 'phones'); } catch { /* it asks */ }
+    location.replace('./');
+  },
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
