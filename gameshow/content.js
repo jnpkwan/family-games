@@ -211,20 +211,29 @@ window.SHOW = {
   tide: {
     line: 'Two teams, one floor. Paint it your color, and splat anyone who’s in your way.',
     rounds: 5, wins: 3, // first to three rounds takes it
-    leadSeconds: 5,     // to find yourself before it starts
+    leadSeconds: 7,     // to pick a weapon and find yourself before it starts. The first round has three more
     seconds: 90,
     hideSeconds: 15,    // the score is hidden for the last stretch
     fewest: 3,          // players a side. The computer fills the empty places
     botSpeed: .92, botBrave: .75,        // how fast the computer's players run, and how often they go for somebody
     levels: {           // the names and lines on the How hard? screen, and how good the computer's players are
-      easy: { name: 'Easy', note: 'The computer takes it slow', speed: .66, brave: .3, slow: 1.7 },
-      medium: { name: 'Medium', note: 'The computer puts up a fight' },
-      hard: { name: 'Hard', note: 'The computer is out to get you', speed: 1, brave: .97, slow: .6 }
+      easy: { name: 'Low tide', note: 'A slow computer that rarely shoots', speed: .66, brave: .3, slow: 1.7 },
+      medium: { name: 'High tide', note: 'The computer keeps up with you' },
+      hard: { name: 'Riptide', note: 'A fast computer that hunts you', speed: 1, brave: .97, slow: .6 }
     },
     speed: 21, fast: 1.3, slow: .5,      // on bare floor. Faster on your own color, slower on theirs
-    shotEvery: .13, shotSpeed: 72, range: 24, shotInk: 4.5, shotHurt: 34, aimHelp: .42, // three hits splat somebody
+    shotEvery: .14, shotSpeed: 72, range: 24, shotInk: 4.5, shotHurt: 34, aimHelp: .42, // three hits splat somebody
     refill: 11, refillHome: 34,          // ink per second, and on your own color
     splatSize: 7, backSeconds: 4,
+    // The weapons. Whatever one of these doesn't say is as above, so the brush is the plain one.
+    // trail = how wide you paint as you run, run = how fast, fan = drops per shot, spread = how far they fan out, boom = how wide it lands,
+    // near = what it does to somebody right beside, line = how often a shot drips on its way, load = how fast the wave fills up.
+    kits: [
+      { name: 'Brush', note: 'Good at everything' },
+      { name: 'Roller', note: 'Paints wide, only reaches close up', trail: 1.95, run: .97, shotEvery: .55, range: 13, shotSpeed: 58, shotInk: 10, shotHurt: 34, fan: 5, spread: 1.1, load: .75 },
+      { name: 'Bucket', note: 'One big slosh, then a pause', run: .97, shotEvery: .64, range: 22, shotSpeed: 52, shotInk: 13, shotHurt: 70, boom: 5, near: 40, aimHelp: .5 },
+      { name: 'Jet', note: 'Hits from far away in a straight line', run: .97, shotEvery: .5, range: 46, shotSpeed: 125, shotInk: 12, shotHurt: 55, line: 1.5, loose: .02, aimHelp: .24 }
+    ],
     waveCharge: .11, waveSpeed: 62, waveFar: 58, waveWide: 9,
     dropAt: [62, 30], bigSeconds: 8,     // when a giant brush lands, by seconds left, and how long it lasts
     mostClosedIn: .12,  // the biggest patch that can be closed in, as a part of the floor
@@ -233,7 +242,7 @@ window.SHOW = {
       giant: ['Giant brushes', 'Everybody paints twice as wide.'],
       ice: ['On ice', 'The floor is frozen. Stopping is the hard part.'],
       dark: ['Lights out', 'You only see what’s near a player.'],
-      surge: ['High tide', 'Waves fill up three times as fast.'],
+      surge: ['Big surf', 'Waves fill up three times as fast.'],
       glass: ['One hit', 'A single hit splats you.']
     }
   }

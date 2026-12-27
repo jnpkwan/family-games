@@ -41,21 +41,21 @@ export function makeMirror({ who, crew, map, tw, T, me, at }) {
   // Paint that this phone puts down itself is there at once. If the leader doesn't agree, it goes again.
   function dab(k, x, y, r) { base.paint(k, x, y, r); const x0 = clamp(Math.floor((x - r - 1) / CELL), 0, CW - 1), x1 = clamp(Math.ceil((x + r + 1) / CELL), 0, CW - 1), y0 = clamp(Math.floor((y - r - 1) / CELL), 0, CH - 1), y1 = clamp(Math.ceil((y + r + 1) / CELL), 0, CH - 1); for (let b = y0; b <= y1; b++) for (let a = x0; a <= x1; a++) hold[b * CW + a] = 9; }
   function agree() { for (let i = 0, j = 0; i < N; i++, j += 4) { if (solid[i]) continue; if (tex[j + 2]) tex[j + 2] = tex[j + 2] > 7 ? tex[j + 2] - 7 : 0; if (hold[i]) { hold[i]--; continue; } const c = real[i], is = tex[j] > 127 ? 1 : tex[j + 1] > 127 ? 2 : 0; if (c === is) continue; tex[j] = c === 1 ? 255 : 0; tex[j + 1] = c === 2 ? 255 : 0; if (c) tex[j + 2] = 255; } }
-  const fire = (p, a) => { const c = Math.cos(a), s = Math.sin(a); p.cool = T.shotEvery; p.shot = now; shots.push({ x: p.x + c * p.r * 1.3, y: p.y + s * p.r * 1.3, vx: c * T.shotSpeed, vy: s * T.shotSpeed, far: T.range * (.88 + Math.random() * .24), team: p.team, by: p }); if (p.id === me) events.push({ k: 'shot', id: p.id, team: p.team }); };
+  const fire = (p, a) => { shots.push(...base.launch(p, a)); p.shot = now; if (p.id === me) events.push({ k: 'shot', id: p.id, team: p.team }); };
   function other(p, dt, t) {
     const L = B[p.id]; if (!L || !L.length) return; let i = L.length - 1; while (i > 0 && L[i].t > t) i--; const a = L[i], b = L[i + 1] || a; let x, y;
     if (b === a) { const c = L[i - 1], k = clamp(t - a.t, 0, .14); if (c && a.t > c.t && !a.dead && Math.hypot(a.x - c.x, a.y - c.y) < 9) { p.vx = (a.x - c.x) / (a.t - c.t); p.vy = (a.y - c.y) / (a.t - c.t); } else p.vx = p.vy = 0; x = a.x + p.vx * k; y = a.y + p.vy * k; p.dir += turnTo(p.dir, a.dir) * Math.min(1, dt * 16); }
     else { const k = clamp((t - a.t) / (b.t - a.t), 0, 1), jump = Math.hypot(b.x - a.x, b.y - a.y) > 14 || a.dead; x = jump ? b.x : lerp(a.x, b.x, k); y = jump ? b.y : lerp(a.y, b.y, k); p.vx = jump ? 0 : (b.x - a.x) / (b.t - a.t); p.vy = jump ? 0 : (b.y - a.y) / (b.t - a.t); p.dir = a.dir + turnTo(a.dir, b.dir) * k; }
-    p.x = x; p.y = y; const s = b.dead || a.dead ? b : a; p.dead = s.dead; p.hp = s.hp; p.safe = s.safe; p.big = s.big ? 9 : 0; p.wave = s.wave; p.away = s.away; p.cool -= dt; if (s.aim !== null && !p.dead && p.cool <= 0) fire(p, s.aim + (Math.random() - .5) * .1);
+    p.x = x; p.y = y; const s = b.dead || a.dead ? b : a; p.dead = s.dead; p.hp = s.hp; p.safe = s.safe; p.big = s.big ? 9 : 0; p.wave = s.wave; p.away = s.away; p.kit = s.kit; p.cool -= dt; if (s.aim !== null && !p.dead && p.cool <= 0) fire(p, s.aim);
   }
   function self(p, dt, pad, on) {
-    const L = B[me], s = L && L[L.length - 1]; if (s) { p.hp = s.hp; p.safe = s.safe; p.big = s.big ? 9 : 0; p.away = false; } if (p.dead > 0) { p.dead = Math.max(.01, p.dead - dt * .5); return; } p.in = pad; p.cool -= dt; if (!on) return;
-    const firing = pad.fire && p.ink >= T.shotInk; base.run(p, dt, base.under(p.x, p.y), firing); if (firing && p.cool <= 0) fire(p, base.aim(p)); if (Math.hypot(p.vx, p.vy) > 2) dab(p.team, p.x, p.y, p.r * (p.big > 0 || tw === 'giant' ? 2.3 : 1.15)); past.push({ t: now, x: p.x, y: p.y }); if (past.length > 90) past.shift();
+    const L = B[me], s = L && L[L.length - 1]; if (s) { p.hp = s.hp; p.safe = s.safe; p.big = s.big ? 9 : 0; p.kit = s.kit; p.away = false; } if (p.dead > 0) { p.dead = Math.max(.01, p.dead - dt * .5); return; } p.in = pad; p.cool -= dt; if (!on) return;
+    const firing = pad.fire && p.ink >= base.kit(p).shotInk; base.run(p, dt, base.under(p.x, p.y), firing); if (firing && p.cool <= 0) fire(p, base.aim(p)); if (Math.hypot(p.vx, p.vy) > 2) dab(p.team, p.x, p.y, p.r * base.wide(p)); past.push({ t: now, x: p.x, y: p.y }); if (past.length > 90) past.shift();
   }
   // on = the round is going. rtt = there and back, in milliseconds.
   function step(dt, pad, on, rtt) {
     now += dt; lag = clamp((rtt || 240) / 1000 + .035, .04, .5); const t = now + (off || 0) - clamp(gap * 1.6 + .03, .09, .7); P.forEach((p) => (p.id === me ? self(p, dt, pad, on) : other(p, dt, t)));
-    for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i], d = T.shotSpeed * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.far -= d; if (s.far <= 0 || base.inWall(s.x, s.y, .4) || P.some((q) => q.team !== s.team && !(q.dead > 0) && Math.hypot(q.x - s.x, q.y - s.y) < q.r + .8)) { events.push({ k: 'plop', team: s.team, x: s.x, y: s.y }); shots.splice(i, 1); } }
+    for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i], d = s.v * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.far -= d; if (s.far <= 0 || base.inWall(s.x, s.y, .4) || P.some((q) => q.team !== s.team && !(q.dead > 0) && Math.hypot(q.x - s.x, q.y - s.y) < q.r + .8)) { events.push({ k: 'plop', team: s.team, x: s.x, y: s.y, big: s.boom }); shots.splice(i, 1); } }
     for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i], d = T.waveSpeed * dt; w.gone += d; w.x += Math.cos(w.a) * d; w.y += Math.sin(w.a) * d; if (w.gone > T.waveFar) waves.splice(i, 1); }
     dry += dt; if (dry > .05) { dry = Math.min(.05, dry - .05); agree(); }
   }

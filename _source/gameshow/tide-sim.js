@@ -4,11 +4,11 @@ import { W, H, CELL, BASE, BASE_R, wallsOf } from './tide-rules.js';
 export const CW = W / CELL, CH = H / CELL, N = CW * CH;
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), turnTo = (a, b) => ((b - a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI;
 
-// people = [{ id, team, bot }]. T = the settings in content.js. tw = this round's surprise. skill = how good the computer's players are.
+// people = [{ id, team, bot, kit }]. kit = which weapon (T.kits in content.js), by number. T = the settings in content.js. tw = this round's surprise. skill = how good the computer's players are.
 export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { speed: .92, brave: .75 } }) {
   const walls = wallsOf(map), tex = new Uint8Array(N * 4), solid = new Uint8Array(N), home = new Int8Array(N).fill(-1); // tex: how much of either color, how fresh, and walls
   const count = [0, 0], P = [], shots = [], waves = [], drops = []; let events = [], t = 0, open = 0, scan = 0, nextDrop = 0;
-  const R = people.length <= 8 ? 3.2 : people.length <= 14 ? 2.8 : 2.45, giant = tw === 'giant';
+  const R = people.length <= 8 ? 3.2 : people.length <= 14 ? 2.8 : 2.45, giant = tw === 'giant', KITS = T.kits.map((k) => Object.assign({ trail: 1.15, run: 1, shotEvery: T.shotEvery, shotSpeed: T.shotSpeed, range: T.range, shotInk: T.shotInk, shotHurt: T.shotHurt, aimHelp: T.aimHelp, fan: 1, spread: 0, loose: .1, boom: 0, near: 0, line: 0, load: 1 }, k)), kit = (p) => KITS[p.kit] || KITS[0];
   const inWall = (x, y, r) => walls.some(([a, b, w, h]) => { const dx = x - clamp(x, a, a + w), dy = y - clamp(y, b, b + h); return dx * dx + dy * dy < r * r; });
   for (let y = 0, i = 0; y < CH; y++) for (let x = 0; x < CW; x++, i++) {
     const px = (x + .5) * CELL, py = (y + .5) * CELL; if (walls.some(([a, b, w, h]) => px > a && px < a + w && py > b && py < b + h)) { solid[i] = 1; tex[i * 4 + 3] = 255; continue; } open++;
@@ -30,12 +30,12 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { 
   }
   function splash(k, x, y, r, n = 6) { let won = paint(k, x, y, r); for (let i = 0; i < n; i++) { const a = rnd() * TAU, d = r * (.75 + rnd() * .75); won += paint(k, x + Math.cos(a) * d, y + Math.sin(a) * d, r * (.16 + rnd() * .24)); } return won; }
   // Painting pays into the wave.
-  function credit(p, won) { if (!p || !won) return; p.area += won; const full = p.wave >= 100; p.wave = Math.min(100, p.wave + won * CELL * CELL * T.waveCharge * (tw === 'surge' ? 3 : 1)); if (!full && p.wave >= 100) events.push({ k: 'ready', id: p.id }); }
+  function credit(p, won) { if (!p || !won) return; p.area += won; const full = p.wave >= 100; p.wave = Math.min(100, p.wave + won * CELL * CELL * T.waveCharge * kit(p).load * (tw === 'surge' ? 3 : 1)); if (!full && p.wave >= 100) events.push({ k: 'ready', id: p.id }); }
 
   /* ---------- the players ---------- */
   // Everybody has their own place at home, in two columns, so they can find themselves.
-  function start(p) { const L = P.filter((q) => q.team === p.team), n = Math.max(0, L.indexOf(p)), many = Math.max(L.length, 1), rows = Math.ceil(many / 2), gap = Math.min(13, (H - 14) / rows), one = many < 4, col = one ? 0 : n % 2, row = one ? n - (many - 1) / 2 : (n >> 1) - (rows - 1) / 2 + (col ? .5 : 0) - .25; p.x = p.team ? W - (one ? 10 : 6 + col * 9.5) : one ? 10 : 6 + col * 9.5; p.y = clamp(H / 2 + row * gap, R, H - R); p.vx = p.vy = 0; p.dir = p.team ? Math.PI : 0; p.hp = 100; p.ink = 100; p.dead = 0; p.safe = 1.6; p.big = 0; }
-  function add({ id, team, bot }) { const p = { id, team, bot: !!bot, r: R, wave: 0, area: 0, kills: 0, deaths: 0, hits: 0, cool: 0, rest: 9, in: { a: 0, m: 0, fire: false }, want: false, ai: { t: 0 } }; P.push(p); start(p); return p; }
+  function start(p) { const L = P.filter((q) => q.team === p.team), n = Math.max(0, L.indexOf(p)), many = Math.max(L.length, 1), rows = Math.ceil(many / 2), gap = Math.min(13, (H - 14) / rows), one = many < 4, col = one ? 0 : n % 2, row = one ? n - (many - 1) / 2 : (n >> 1) - (rows - 1) / 2 + (col ? .5 : 0) - .25; p.x = p.team ? W - (one ? 10 : 6 + col * 9.5) : one ? 10 : 6 + col * 9.5; p.y = clamp(H / 2 + row * gap, R, H - R); p.vx = p.vy = 0; p.dir = p.team ? Math.PI : 0; p.hp = 100; p.ink = 100; p.dead = 0; p.safe = 1.6; p.big = 0; p.kit = p.pick; }
+  function add({ id, team, bot, kit: k = bot ? Math.floor(rnd() * KITS.length) : 0 }) { const p = { id, team, bot: !!bot, kit: k, pick: k, r: R, wave: 0, area: 0, kills: 0, deaths: 0, hits: 0, cool: 0, rest: 9, in: { a: 0, m: 0, fire: false }, want: false, ai: { t: 0 } }; P.push(p); start(p); return p; }
   function remove(id) { const i = P.findIndex((p) => p.id === id); if (i >= 0) P.splice(i, 1); }
   people.forEach(add); P.forEach(start);
   const get = (id) => P.find((p) => p.id === id);
@@ -48,15 +48,15 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { 
   function clear(x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 1.5); for (let i = 1; i < n; i++) if (inWall(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, .5)) return false; return true; }
   // A thumb isn't precise, so a shot bends toward somebody who's nearly in line.
   function aim(p) {
-    let best = p.dir, off = T.aimHelp; P.forEach((q) => {
-      if (q.team === p.team || q.dead > 0) return; const d = Math.hypot(q.x - p.x, q.y - p.y); if (d > T.range * 1.1) return;
-      const lead = d / T.shotSpeed, a = Math.atan2(q.y + q.vy * lead - p.y, q.x + q.vx * lead - p.x), o = Math.abs(turnTo(p.dir, a)); if (o < off && clear(p.x, p.y, q.x, q.y)) { off = o; best = a; }
+    const K = kit(p); let best = p.dir, off = K.aimHelp; P.forEach((q) => {
+      if (q.team === p.team || q.dead > 0) return; const d = Math.hypot(q.x - p.x, q.y - p.y); if (d > K.range * 1.1) return;
+      const lead = d / K.shotSpeed, a = Math.atan2(q.y + q.vy * lead - p.y, q.x + q.vx * lead - p.x), o = Math.abs(turnTo(p.dir, a)); if (o < off && clear(p.x, p.y, q.x, q.y)) { off = o; best = a; }
     }); return best;
   }
   // Only the running, the walls and the edge. A phone does this for its own player right away, without waiting for the referee (tide-mirror.js).
   function run(p, dt, on, firing) {
     const c = p.in, mine = on === p.team, theirs = on === 1 - p.team;
-    const v = T.speed * c.m * (mine ? T.fast : theirs && !p.big ? T.slow : 1) * (firing ? .8 : 1), grip = Math.min(1, dt * (tw === 'ice' ? 1.3 : 13));
+    const v = T.speed * kit(p).run * c.m * (mine ? T.fast : theirs && !p.big ? T.slow : 1) * (firing ? .8 : 1), grip = Math.min(1, dt * (tw === 'ice' ? 1.3 : 13));
     p.vx += (Math.cos(c.a) * v - p.vx) * grip; p.vy += (Math.sin(c.a) * v - p.vy) * grip;
     if (c.m > .12) p.dir += turnTo(p.dir, c.a) * Math.min(1, dt * 18);
     p.x += p.vx * dt; p.y += p.vy * dt;
@@ -67,19 +67,23 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { 
     });
     p.x = clamp(p.x, p.r, W - p.r); p.y = clamp(p.y, p.r, H - p.r);
   }
+  // What one shot throws. A phone uses it too, for the shots it only shows.
+  function launch(p, a) {
+    const K = kit(p), L = []; p.cool = K.shotEvery;
+    for (let i = 0; i < K.fan; i++) { const b = a + (K.fan > 1 ? (i / (K.fan - 1) - .5) * K.spread : 0) + (rnd() - .5) * K.loose, c = Math.cos(b), s = Math.sin(b), far = K.range * (K.line ? 1 : .88 + rnd() * .24); L.push({ x: p.x + c * p.r * 1.3, y: p.y + s * p.r * 1.3, vx: c * K.shotSpeed, vy: s * K.shotSpeed, v: K.shotSpeed, far, all: far, drip: 1 + rnd() * 3, line: K.line, hurt: K.shotHurt, boom: K.boom, near: K.near, kit: p.kit, team: p.team, by: p }); }
+    return L;
+  }
   function move(p, dt) {
     p.safe = Math.max(0, p.safe - dt); p.big = Math.max(0, p.big - dt); p.cool -= dt; p.rest += dt; p.aim = null;
-    const c = p.in, on = under(p.x, p.y), mine = on === p.team, theirs = on === 1 - p.team, firing = c.fire && p.ink >= T.shotInk; run(p, dt, on, firing);
+    const c = p.in, on = under(p.x, p.y), mine = on === p.team, theirs = on === 1 - p.team, K = kit(p), firing = c.fire && p.ink >= K.shotInk; run(p, dt, on, firing);
     // What's under the brush.
-    if (Math.hypot(p.vx, p.vy) > 2) credit(p, paint(p.team, p.x, p.y, p.r * (p.big > 0 || giant ? 2.3 : 1.15)));
+    if (Math.hypot(p.vx, p.vy) > 2) credit(p, paint(p.team, p.x, p.y, p.r * wide(p)));
     p.ink = Math.min(100, p.ink + dt * (firing ? 0 : mine ? T.refillHome : T.refill)); if (p.rest > 1.6 && !theirs) p.hp = Math.min(100, p.hp + dt * 45);
     if (firing) p.aim = aim(p);
-    if (firing && p.cool <= 0) {
-      const a = p.aim + (rnd() - .5) * .1, x = p.x + Math.cos(a) * p.r * 1.3, y = p.y + Math.sin(a) * p.r * 1.3; p.cool = T.shotEvery; p.ink -= T.shotInk; p.shot = t;
-      shots.push({ x, y, vx: Math.cos(a) * T.shotSpeed, vy: Math.sin(a) * T.shotSpeed, far: T.range * (.88 + rnd() * .24), drip: 1 + rnd() * 3, team: p.team, by: p }); events.push({ k: 'shot', id: p.id, team: p.team });
-    }
+    if (firing && p.cool <= 0) { p.ink -= K.shotInk; p.shot = t; shots.push(...launch(p, p.aim)); events.push({ k: 'shot', id: p.id, team: p.team }); }
     if (p.want) { p.want = false; if (p.wave >= 100) { p.wave = 0; const a = aim(p); waves.push({ x: p.x, y: p.y, a, gone: 0, team: p.team, by: p, hit: new Set() }); p.safe = Math.max(p.safe, .5); events.push({ k: 'wave', id: p.id, team: p.team, x: p.x, y: p.y, a }); } }
   }
+  const wide = (p) => (p.big > 0 ? 2.3 : Math.min(2.6, kit(p).trail * (giant ? 2 : 1)));
   function shove() {
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
       const p = P[i], q = P[j]; if (p.dead > 0 || q.dead > 0) continue; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy) || .01, o = p.r + q.r - d; if (o <= 0) continue;
@@ -90,11 +94,11 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { 
   }
   function fly(dt) {
     for (let i = shots.length - 1; i >= 0; i--) {
-      const s = shots[i], d = T.shotSpeed * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.far -= d; s.drip -= d; let end = s.far <= 0;
-      if (s.drip <= 0) { s.drip = 2.6 + rnd() * 2; credit(s.by, paint(s.team, s.x, s.y, .9 + rnd() * .5)); }
+      const s = shots[i], d = s.v * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.far -= d; s.drip -= d; let end = s.far <= 0;
+      if (s.drip <= 0) { s.drip = s.line || 2.6 + rnd() * 2; credit(s.by, paint(s.team, s.x, s.y, s.line ? 1.15 : .9 + rnd() * .5)); }
       if (s.x < 0 || s.y < 0 || s.x > W || s.y > H || inWall(s.x, s.y, .4)) end = true;
-      const q = P.find((x) => x.team !== s.team && !(x.dead > 0) && Math.hypot(x.x - s.x, x.y - s.y) < x.r + .8); if (q) { end = true; hurt(q, T.shotHurt, s.by); }
-      if (end) { credit(s.by, splash(s.team, s.x, s.y, 1.9, 3)); shots.splice(i, 1); }
+      const q = P.find((x) => x.team !== s.team && !(x.dead > 0) && Math.hypot(x.x - s.x, x.y - s.y) < x.r + .8); if (q) { end = true; hurt(q, s.hurt, s.by); }
+      if (end) { if (s.boom) events.push({ k: 'plop', team: s.team, x: s.x, y: s.y, big: s.boom }); if (s.near) P.forEach((o) => { if (o !== q && o.team !== s.team && Math.hypot(o.x - s.x, o.y - s.y) < s.boom + o.r) hurt(o, s.near, s.by); }); credit(s.by, splash(s.team, s.x, s.y, s.boom || 1.9, s.boom ? 8 : 3)); shots.splice(i, 1); }
     }
     for (let i = waves.length - 1; i >= 0; i--) {
       const w = waves[i], d = T.waveSpeed * dt, c = Math.cos(w.a), s = Math.sin(w.a); w.gone += d; w.x += c * d; w.y += s * d;
@@ -145,8 +149,8 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { 
       if (crate && Math.hypot(crate.x - p.x, crate.y - p.y) < 60 && rnd() < .5) { m.x = crate.x; m.y = crate.y; }
       if (m.px !== undefined && Math.hypot(p.x - m.px, p.y - m.py) < 1.2) { m.x = clamp(p.x + (rnd() - .5) * 50, 4, W - 4); m.y = clamp(p.y + (rnd() - .5) * 50, 4, H - 4); } m.px = p.x; m.py = p.y;
     }
-    if (m.x === undefined) return; let a = Math.atan2(m.y - p.y, m.x - p.x); c.fire = false;
-    if (foe && foe[0] < T.range * .95 && m.brave && p.ink > 12 && clear(p.x, p.y, foe[1].x, foe[1].y)) { a = Math.atan2(foe[1].y - p.y, foe[1].x - p.x) + (foe[0] < 9 ? 1.1 : .3) * (m.side = m.side || (rnd() < .5 ? 1 : -1)); c.fire = Math.abs(turnTo(p.dir, Math.atan2(foe[1].y - p.y, foe[1].x - p.x))) < .6; if (rnd() < dt) m.side = -m.side; } else if (p.ink > 70 && skill.brave > .5 && under(p.x + Math.cos(p.dir) * 12, p.y + Math.sin(p.dir) * 12) !== p.team && rnd() < .7) c.fire = true;
+    if (m.x === undefined) return; let a = Math.atan2(m.y - p.y, m.x - p.x); c.fire = false; const reach = Math.max(kit(p).range, 18) * .95;
+    if (foe && foe[0] < reach && m.brave && p.ink > kit(p).shotInk && clear(p.x, p.y, foe[1].x, foe[1].y)) { a = Math.atan2(foe[1].y - p.y, foe[1].x - p.x) + (foe[0] < 9 ? 1.1 : .3) * (m.side = m.side || (rnd() < .5 ? 1 : -1)); c.fire = Math.abs(turnTo(p.dir, Math.atan2(foe[1].y - p.y, foe[1].x - p.x))) < .6; if (rnd() < dt) m.side = -m.side; } else if (p.ink > 70 && skill.brave > .5 && under(p.x + Math.cos(p.dir) * 12, p.y + Math.sin(p.dir) * 12) !== p.team && rnd() < .7) c.fire = true;
     for (const o of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4]) { const x = p.x + Math.cos(a + o) * 6, y = p.y + Math.sin(a + o) * 6; if (!inWall(x, y, R * .9) && x > 1 && y > 1 && x < W - 1 && y < H - 1) { a += o; break; } }
     c.a += turnTo(c.a, a) * Math.min(1, dt * 8); c.m = skill.speed; if (p.wave >= 100 && foe && (foe[0] < 30 || rnd() < dt * .3)) { if (Math.abs(turnTo(p.dir, Math.atan2(foe[1].y - p.y, foe[1].x - p.x))) < .5) p.want = true; }
   }
@@ -160,5 +164,5 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { 
     if (((t * 60) | 0) % 4 === 0) for (let i = 2; i < tex.length; i += 4) if (tex[i]) tex[i] = tex[i] > 9 ? tex[i] - 9 : 0; // paint dries
   }
   const share = () => [count[0] / open, count[1] / open];
-  return { tex, solid, walls, run, aim, under, inWall, owner, P, shots, waves, drops, R, get, add, remove, step, share, map, tw, take: () => { const e = events; events = []; return e; }, paint, get t() { return t; }, open, count };
+  return { tex, solid, walls, run, aim, launch, kit, wide, under, inWall, owner, P, shots, waves, drops, R, get, add, remove, step, share, map, tw, take: () => { const e = events; events = []; return e; }, paint, get t() { return t; }, open, count };
 }

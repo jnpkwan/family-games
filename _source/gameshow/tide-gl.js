@@ -64,7 +64,7 @@ c+=sky(reflect(-V,n))*.05*pow(1.-max(dot(n,V),0.),3.);o=vec4(c,1.);}`;
 
 // Drops, shots, splashes, buoys: one round shape, pulled into a tip at the front as far as asked.
 const BLOB_V = HEAD + `in vec3 p;in vec3 at,size;in vec2 turn;in vec4 color;out vec3 w,n;out vec4 c;out float low;
-void main(){vec3 q=p,m=p;float t=turn.y;if(q.x>0.){float s=1.-t*.88*q.x*q.x;q.yz*=s;q.x*=1.+t*.62;m=normalize(vec3(p.x*(1.-t*.55)+t*.35*(1.-p.x),p.yz));}m=normalize(m/size);q*=size;float a=cos(turn.x),b=sin(turn.x);
+void main(){vec3 q=p,m=p;float t=turn.y;if(t<0.){float r=length(p.yz);m=vec3(sign(p.x)*pow(abs(p.x),7.),p.yz*pow(r,6.));}else if(q.x>0.){float s=1.-t*.88*q.x*q.x;q.yz*=s;q.x*=1.+t*.62;m=normalize(vec3(p.x*(1.-t*.55)+t*.35*(1.-p.x),p.yz));}m=normalize(m/size);q*=size;float a=cos(turn.x),b=sin(turn.x);
 w=at+vec3(q.x*a-q.y*b,q.x*b+q.y*a,q.z);n=vec3(m.x*a-m.y*b,m.x*b+m.y*a,m.z);c=color;low=p.z;gl_Position=M*vec4(w,1.);}`;
 const BLOB_F = HEAD + `in vec3 w,n;in vec4 c;in float low;out vec4 o;
 void main(){vec3 m=normalize(n),V=normalize(eye-w);float d=dot(m,L);vec3 k=c.rgb*(.58+.5*smoothstep(-.35,.8,d));k*=.80+.20*smoothstep(-.9,.1,low);k+=sky(reflect(-V,m))*(.04+.55*pow(1.-max(dot(m,V),0.),3.))*c.a;k+=smoothstep(.962,.982,dot(normalize(L+V),m))*.75*c.a;o=vec4(k,1.);}`;
@@ -100,8 +100,10 @@ function block(out, x, y, w, h, r, z0, z1, bevel, kind) {
   const put = (p) => out.push(...p, kind), n = L.length; for (let k = 0; k + 1 < ring.length; k++) for (let i = 0; i < n; i++) { const a = ring[k][i], b = ring[k][(i + 1) % n], c = ring[k + 1][i], d = ring[k + 1][(i + 1) % n]; [a, b, c, b, d, c].forEach(put); }
   const top = ring[ring.length - 1], mid = [x + w / 2, y + h / 2, z1, 0, 0, 1]; for (let i = 0; i < n; i++) [mid, top[i], top[(i + 1) % n]].forEach(put);
 }
-function ball(a, b) {
-  const P = [], I = []; for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) { const t = j / b * Math.PI, f = i / a * TAU; P.push(Math.cos(t), Math.sin(t) * Math.cos(f), Math.sin(t) * Math.sin(f)); }
+// A ball, or with full = 4 a rod with rounded edges (the shader works out how its surface leans: turn.y < 0).
+function ball(a, b, full = 1) {
+  const k = (v) => Math.sign(v) * Math.abs(v) ** (1 / full);
+  const P = [], I = []; for (let j = 0; j <= b; j++) for (let i = 0; i <= a; i++) { const t = j / b * Math.PI, f = i / a * TAU; P.push(k(Math.cos(t)), k(Math.sin(t)) * Math.cos(f), k(Math.sin(t)) * Math.sin(f)); }
   for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) { const k = j * (a + 1) + i; I.push(k, k + 1, k + a + 1, k + 1, k + a + 2, k + a + 1); } return [new Float32Array(P), new Uint16Array(I)];
 }
 // Soft noise that repeats: red and green push the paint's edge around, blue and alpha are how a calm surface leans.
@@ -129,11 +131,11 @@ export function makeGL(canvas, { tex, walls, colors, ice }) {
   const tT = image(CW, CH, tex, gl.CLAMP_TO_EDGE), tN = image(256, 256, noise(), gl.REPEAT), tP = image(PW, PH, null, gl.CLAMP_TO_EDGE), fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tP, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   const AT = 1024, CELL = 192, tF = image(AT, AT, null, gl.CLAMP_TO_EDGE);
   const V = []; walls.forEach(([x, y, w, h]) => block(V, x, y, w, h, 1.5, 0, 3.4, .55, 0)); [[-EDGE, -EDGE, W + EDGE * 2, EDGE], [-EDGE, H, W + EDGE * 2, EDGE], [-EDGE, -EDGE, EDGE, H + EDGE * 2], [W, -EDGE, EDGE, H + EDGE * 2]].forEach(([x, y, w, h]) => block(V, x, y, w, h, 1.4, -DEEP, 1.3, .5, 1)); block(V, -EDGE - .5, -EDGE - .5, W + EDGE * 2 + 1, H + EDGE * 2 + 1, 2, -DEEP - 1, -.6, .4, 2);
-  const solids = V.length / 7, [bp, bi] = ball(18, 14), [cp, ci] = ball(8, 6), grid = []; for (let j = 0; j < 18; j++) for (let i = 0; i < 28; i++) { const a = i / 14 - 1, b = a + 1 / 14, c = j / 18, d = c + 1 / 18; grid.push(a, c, b, c, a, d, b, c, b, d, a, d); }
+  const solids = V.length / 7, [bp, bi] = ball(18, 14), [cp, ci] = ball(8, 6), [rp, ri] = ball(14, 12, 4), grid = []; for (let j = 0; j < 18; j++) for (let i = 0; i < 28; i++) { const a = i / 14 - 1, b = a + 1 / 14, c = j / 18, d = c + 1 / 18; grid.push(a, c, b, c, a, d, b, c, b, d, a, d); }
   const S = { mix: make(MIX_V, MIX_F, ['p']), floor: make(FLOOR_V, FLOOR_F, ['p']), sea: make(SEA_V, SEA_F, ['p']), solid: make(SOLID_V, SOLID_F, ['p', 'n', 'kind']), blob: make(BLOB_V, BLOB_F, ['p', 'at', 'size', 'turn', 'color']), mark: make(MARK_V, MARK_F, ['p', 'spot', 'color', 'kind']), face: make(FACE_V, FACE_F, ['p', 'spot', 'cell', 'fill']), wave: make(WAVE_V, WAVE_F, ['p', 'spot', 'tint']) };
-  const big = many(140, [3, 3, 2, 4]), small = many(700, [3, 3, 2, 4]), marks = many(200, [4, 4, 1]), faces = many(40, [4, 4, 4]), waves = many(12, [4, 3]);
+  const big = many(140, [3, 3, 2, 4]), small = many(700, [3, 3, 2, 4]), marks = many(200, [4, 4, 1]), faces = many(40, [4, 4, 4]), waves = many(12, [4, 3]), rods = many(160, [3, 3, 2, 4]);
   const vQuad = layout([{ b: quad, sizes: [2] }]), vFloor = layout([{ b: buffer(new Float32Array([0, 0, W, 0, 0, H, W, H])), sizes: [2] }]), vSolid = layout([{ b: buffer(new Float32Array(V)), sizes: [3, 3, 1] }]), vMark = layout([{ b: quad, sizes: [2] }, Object.assign({ each: true }, marks)]), vFace = layout([{ b: quad, sizes: [2] }, Object.assign({ each: true }, faces)]), vWave = layout([{ b: buffer(new Float32Array(grid)), sizes: [2] }, Object.assign({ each: true }, waves)]);
-  const round = (p, i, m) => { const v = layout([{ b: buffer(p), sizes: [3] }, Object.assign({ each: true }, m)]); gl.bindVertexArray(v); buffer(i, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); return { v, n: i.length }; }, vBig = round(bp, bi, big), vSmall = round(cp, ci, small);
+  const round = (p, i, m) => { const v = layout([{ b: buffer(p), sizes: [3] }, Object.assign({ each: true }, m)]); gl.bindVertexArray(v); buffer(i, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); return { v, n: i.length }; }, vBig = round(bp, bi, big), vSmall = round(cp, ci, small), vRod = round(rp, ri, rods);
   const flat = new Float32Array(56); walls.slice(0, 14).forEach((w, i) => flat.set(w, i * 4));
   // Faces are painted next to each other in one picture: slot(i) is a canvas to draw on, seen(i) sends it.
   const pen = document.createElement('canvas'); pen.width = pen.height = CELL; const x = pen.getContext('2d', { willReadFrequently: true }), across = Math.floor(AT / CELL);
@@ -146,10 +148,10 @@ export function makeGL(canvas, { tex, walls, colors, ice }) {
     gl.viewport(0, 0, canvas.width, canvas.height); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
     use(S.sea, cam, t); gl.bindVertexArray(vQuad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); use(S.solid, cam, t); gl.bindVertexArray(vSolid); gl.drawArrays(gl.TRIANGLES, 0, solids); use(S.floor, cam, t); gl.bindVertexArray(vFloor); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); copies(S.mark, vMark, marks, cam, t, (n) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)); gl.depthMask(true); gl.disable(gl.BLEND);
-    copies(S.blob, vBig.v, big, cam, t, (n) => gl.drawElementsInstanced(gl.TRIANGLES, vBig.n, gl.UNSIGNED_SHORT, 0, n)); copies(S.blob, vSmall.v, small, cam, t, (n) => gl.drawElementsInstanced(gl.TRIANGLES, vSmall.n, gl.UNSIGNED_SHORT, 0, n)); copies(S.wave, vWave, waves, cam, t, (n) => gl.drawArraysInstanced(gl.TRIANGLES, 0, grid.length / 2, n));
-    gl.enable(gl.BLEND); copies(S.face, vFace, faces, cam, t, (n) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)); gl.bindVertexArray(null); [big, small, marks, faces, waves].forEach((m) => { m.n = 0; });
+    copies(S.blob, vBig.v, big, cam, t, (n) => gl.drawElementsInstanced(gl.TRIANGLES, vBig.n, gl.UNSIGNED_SHORT, 0, n)); copies(S.blob, vSmall.v, small, cam, t, (n) => gl.drawElementsInstanced(gl.TRIANGLES, vSmall.n, gl.UNSIGNED_SHORT, 0, n)); copies(S.blob, vRod.v, rods, cam, t, (n) => gl.drawElementsInstanced(gl.TRIANGLES, vRod.n, gl.UNSIGNED_SHORT, 0, n)); copies(S.wave, vWave, waves, cam, t, (n) => gl.drawArraysInstanced(gl.TRIANGLES, 0, grid.length / 2, n));
+    gl.enable(gl.BLEND); copies(S.face, vFace, faces, cam, t, (n) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)); gl.bindVertexArray(null); [big, small, marks, faces, waves, rods].forEach((m) => { m.n = 0; });
   }
   // Browsers only allow so many of these at a time, so a finished round gives its own back.
   const stop = () => { const e = gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); };
-  return { draw, stop, big, small, marks, faces, waves, slot, seen, cell, room: across * across };
+  return { draw, stop, rods, big, small, marks, faces, waves, slot, seen, cell, room: across * across };
 }

@@ -3,7 +3,7 @@
 import { W, H, TEAMS, BASE, BASE_R } from './tide-rules.js';
 import { CW, CH } from './tide-sim.js';
 import { makeGL } from './tide-gl.js';
-const TAU = Math.PI * 2, rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), WHITE = [1, 1, 1], GOLD = [1, .80, .30], NIGHT = [.03, .06, .22];
+const TAU = Math.PI * 2, rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), WHITE = [1, 1, 1], GOLD = [1, .80, .30], NIGHT = [.03, .06, .22], STEEL = [.74, .80, .92];
 const FONT = '-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,"Segoe UI",Arial,sans-serif';
 
 // look(id) = { name, face (an image, or null), av (a letter) }.
@@ -46,12 +46,12 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
 
   /* ---------- what just happened (sim.take()) ---------- */
   const spray = (k, a, b, n, power, z = 1.5, size_ = 1) => { if (calm) n = Math.ceil(n / 4); for (let i = 0; i < n && bits.length < 560; i++) { const d = Math.random() * TAU, v = (.25 + Math.random()) * power; bits.push({ x: a, y: b, z, vx: Math.cos(d) * v, vy: Math.sin(d) * v, vz: 8 + Math.random() * power * .9, r: (.28 + Math.random() ** 2 * .95) * size_, k }); } };
-  const pop = (t, a, b, k, big) => { pops.push({ t, x: a, y: b, k, big, age: 0 }); if (pops.length > 7) pops.shift(); }, ring = (a, b, r, c, o = .95) => rings.push({ x: a, y: b, r, c, o, age: 0 });
+  const pop = (t, a, b, k, big) => { pops.push({ t, x: a, y: b, k, big, age: 0, up: pops.filter((q) => q.age < .9 && Math.hypot(q.x - a, q.y - b) < 26).length }); if (pops.length > 7) pops.shift(); }, ring = (a, b, r, c, o = .95) => rings.push({ x: a, y: b, r, c, o, age: 0 });
   function react(e) {
     const mine = me && (e.id === me || e.by === me), T = C[e.team] || WHITE;
     if (e.k === 'splat') { spray(e.team, e.x, e.y, 54, 26, 2, 1.25); ring(e.x, e.y, 12, WHITE); ring(e.x, e.y, 8, T); pop(e.by ? (e.by === me ? 'Got them!' : 'Splat!') : 'Gone!', e.x, e.y, e.team, mine || !me); if (mine || !me) shake = Math.max(shake, e.id === me ? 1 : .5); }
     if (e.k === 'hit') { spray(e.team, e.x, e.y, 9, 15, 3, .8); squash[e.id] = 1; if (e.id === me) shake = Math.max(shake, .35); }
-    if (e.k === 'plop') spray(e.team, e.x, e.y, 3, 9, .4, .7);
+    if (e.k === 'plop') { if (e.big) { spray(e.team, e.x, e.y, 20, 17, .6, 1.1); ring(e.x, e.y, e.big + 2, C[e.team], .7); } else spray(e.team, e.x, e.y, 3, 9, .4, .7); }
     if (e.k === 'wave') { if (mine || !me) shake = 1; ring(e.x, e.y, 13, WHITE); spray(e.team, e.x, e.y, 24, 22); }
     if (e.k === 'flip') { pop(`Closed in! +${Math.max(1, Math.round(e.n * 100))}%`, e.x, e.y, e.team, true); ring(e.x, e.y, 24, WHITE); ring(e.x, e.y, 17, WHITE, .6); spray(e.team, e.x, e.y, 40, 30, .5, 1.1); }
     if (e.k === 'big') { const p = sim.get(e.id); if (p) { pop('Giant brush!', p.x, p.y, e.team, true); ring(p.x, p.y, 18, GOLD); spray(e.team, p.x, p.y, 30, 26); } }
@@ -68,6 +68,14 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
   }
 
   /* ---------- everything on the floor ---------- */
+  // What somebody's holding. f = how far in front, s = how far to the right, both in player sizes. Rods lie along the way they're turned.
+  function weapon(p, r, z, kick) {
+    const c = Math.cos(p.dir), s = Math.sin(p.dir), k = p.big > 0 ? 0 : p.kit, at = (f, q) => [p.x + (c * f - s * q) * r, p.y + (s * f + c * q) * r], T = C[p.team], back = kick ? -.22 : 0, rod = (f, q, h, len, thick, col, turn = 0) => gl.rods.put(...at(f + back, q), z + h * r, len * r, thick * r, thick * r, p.dir + turn, -1, ...col, .6), blob = (f, q, h, a, b, d, col, drop = 0) => gl.big.put(...at(f + back, q), z + h * r, a * r, b * r, d * r, p.dir, drop, ...col, 1);
+    if (k === 1) { rod(1.15, .55, .1, .5, .1, WHITE); rod(1.62, 0, 0, .1, 1.42 * .3, WHITE, Math.PI / 2); rod(1.62, 0, 0, 1.5, .24, WHITE, Math.PI / 2); rod(1.62, 0, 0, 1.3, .4, T, Math.PI / 2); }
+    else if (k === 2) { rod(.75, .95, .25, .5, .56, STEEL); rod(1.2, .95, .25, .1, .64, WHITE); blob(1.27, .95, .25, .16, .5, .5, T); }
+    else if (k === 3) { rod(.95, .95, .2, 1.35, .17, WHITE); rod(2.15, .95, .2, .2, .25, GOLD); blob(.2, .95, .5, .42, .36, .36, T); }
+    else { rod(.55, .95, .15, .7, .13, WHITE); rod(1.25, .95, .15, .2, .32, GOLD); blob(1.62, .95, .15, .45, .34, .3, T, .8); }
+  }
   function player(p, t, dt, ready) {
     drawn[p.id] = Math.min(1, (drawn[p.id] === undefined ? 1 : drawn[p.id]) + dt * 4); const g = drawn[p.id], grow = calm ? 1 : g < 1 ? 1 + Math.sin(g * Math.PI) * .35 - (1 - g) * .9 : 1, big = p.big > 0 ? 1.75 : 1; p.k_ = (p.k_ || big) + (big - (p.k_ || big)) * Math.min(1, dt * 12); const r = p.r * p.k_ * grow, sq = (squash[p.id] = Math.max(0, (squash[p.id] || 0) - dt * 5)), T = D[p.team], kick = sim.t - (p.shot || -9) < .07 ? .16 : 0, m = clamp(Math.hypot(p.vx || 0, p.vy || 0) / 24, 0, 1.2);
     // A little bounce while it runs, and it stretches with the speed.
@@ -75,6 +83,7 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
     gl.marks.put(p.x + .5, p.y + .7, r * 1.55, 0, ...NIGHT, .42, 0); if (p.id === me) { gl.marks.put(p.x, p.y, r * 1.78 + (ready ? Math.sin(t * 6) * .4 : 0), .11, 1, 1, 1, .95, 1); }
     if (p.wave >= 100) gl.marks.put(p.x, p.y, r * (2.0 + .1 * Math.sin(t * 8)), .16, ...GOLD, .95, 2); else if (p.safe > 0 && !ready) gl.marks.put(p.x, p.y, r * 1.9, .13, 1, 1, 1, .85, 2);
     gl.big.put(p.x, p.y, r * .52 + hop, r * 1.12 * run * (1 + wob), r * 1.12 / Math.sqrt(run) * (1 + wob), r * .66 * (1 - wob), p.dir, .92, ...c, 1);
+    weapon(p, r, r * .62 + hop, kick > 0);
     gl.faces.put(p.x, p.y, r * 1.32 + hop * 1.5, r * .93 * (1 + wob * .6), ...gl.cell(portrait(p)), ...C[1 - p.team], p.hp < 100 ? 1 - p.hp / 100 : 0);
   }
   function scene(t, dt, ready, alive) {
@@ -84,7 +93,10 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
     rings = rings.filter((r) => (r.age += dt * 1.9) < 1); rings.forEach((r) => gl.marks.put(r.x, r.y, r.r * (.2 + .8 * (1 - (1 - r.age) ** 3)), .20 * (1 - r.age) + .015, ...r.c, r.o * (1 - r.age), 1));
     sim.drops.forEach((d) => { const w = Math.max(0, d.wait), z = w * w * 7, s = 2.7 * (1 + .06 * Math.sin(t * 6)), i = brushSlot(); gl.marks.put(d.x, d.y, 4.6 + w, .14, ...GOLD, .95, 2); gl.marks.put(d.x, d.y, 3.4 / (1 + w * .4), 0, ...NIGHT, .45, 0); gl.big.put(d.x, d.y, z + 2.2, s, s, s * .9, 0, 0, ...GOLD, 1); gl.faces.put(d.x, d.y, z + 5.2 + Math.sin(t * 4) * .4, 3.1, ...gl.cell(i), 0, 0, 0, 0); });
     sim.waves.forEach((w) => { gl.waves.put(w.x, w.y, w.a, clamp(w.gone / 7, .25, 1), ...C[w.team]); if (!calm) { const o = (Math.random() - .5) * 20; spray(w.team, w.x - Math.sin(w.a) * o, w.y + Math.cos(w.a) * o, 2, 13, 3.6, .8); } });
-    sim.shots.forEach((s) => { const a = Math.atan2(s.vy, s.vx), c = C[s.team], u = Math.cos(a), v = Math.sin(a); gl.marks.put(s.x + .5, s.y + .7, 1.3, 0, ...NIGHT, .3, 0); gl.big.put(s.x, s.y, 2.1, 1.35, .82, .82, a, .3, ...c, 1); gl.small.put(s.x - u * 2.1, s.y - v * 2.1, 1.95, .7, .52, .52, a, 0, ...c, 1); gl.small.put(s.x - u * 3.5, s.y - v * 3.5, 1.8, .42, .34, .34, a, 0, ...c, 1); });
+    sim.shots.forEach((s) => { const a = Math.atan2(s.vy, s.vx), c = C[s.team], u = Math.cos(a), v = Math.sin(a);
+      if (s.boom) { const g = clamp(s.far / s.all, 0, 1), z = 1.2 + Math.sin(g * Math.PI) * 5; gl.marks.put(s.x, s.y, 2.6, 0, ...NIGHT, .35, 0); gl.big.put(s.x, s.y, z, 2.5, 2.1, 1.8, a, .25, ...c, 1); [[-2.6, .9, .9], [-3.2, -.8, .7], [-4.2, .2, .5]].forEach(([f, q, r]) => gl.small.put(s.x + u * f - v * q, s.y + v * f + u * q, z - .3, r * 1.3, r, r, a, 0, ...c, 1)); return; }
+      if (s.line) { gl.big.put(s.x - u * 2, s.y - v * 2, 2.1, 3.6, .55, .55, a, .3, ...c, 1); return; }
+       gl.marks.put(s.x + .5, s.y + .7, 1.3, 0, ...NIGHT, .3, 0); gl.big.put(s.x, s.y, 2.1, 1.35, .82, .82, a, .3, ...c, 1); gl.small.put(s.x - u * 2.1, s.y - v * 2.1, 1.95, .7, .52, .52, a, 0, ...c, 1); gl.small.put(s.x - u * 3.5, s.y - v * 3.5, 1.8, .42, .34, .34, a, 0, ...c, 1); });
     alive.forEach((p) => player(p, t, dt, ready));
     bits = bits.filter((q) => { q.vz -= 78 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; const e = 1 - 1.2 * dt; q.vx *= e; q.vy *= e; return q.z > -.2; }); bits.forEach((q) => { const v = clamp(Math.hypot(q.vx, q.vy) / 26, 0, .9); gl.small.put(q.x, q.y, Math.max(.1, q.z), q.r * (1 + v), q.r, q.r, Math.atan2(q.vy, q.vx), 0, ...C[q.k], 1); });
   }
@@ -98,7 +110,7 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
     const least = 11 * dpr, u = Math.min(top.width, top.height * 1.7) / 100; if (sim.tw === 'dark' && !ready && !whole_()) dark(V, alive);
     alive.forEach((p) => { if (p.id.startsWith('cpu-') || (p.id === me && !ready)) return; const [a, b, k] = spot(V, p.x, p.y, p.r * (p.k_ || 1) * 2.5); if (a < -60 || b < -60 || a > top.width + 60 || b > top.height + 60) return; const s = Math.max(least, me ? 12.5 * dpr : u * 1.25, 0) * (ready ? 1.35 : 1), n = look(p.id).name, h = x.measureText(n).width / 2 + 4; label(n, clamp(a, h, top.width - h), Math.max(box[0] * dpr + s, b - s * .3), s, '#fff', TEAMS[p.team].dark); if (p.away) label('zzz', a + k * 3, b + s, s, '#fff', '#141A3C'); });
     sim.drops.forEach((d) => { if (d.wait > 0) { const [a, b, k] = spot(V, d.x, d.y, 0); label(String(Math.ceil(d.wait)), a, b, k * 4, '#fff', '#141A3C'); } });
-    pops = pops.filter((q) => (q.age += dt) < 1.15); pops.forEach((q) => { const g = Math.min(1, q.age * 8), s = (me ? 21 * dpr : u * 2.7) * (q.big ? 1 : .66) * (g + Math.sin(g * Math.PI) * .4), [a, b] = spot(V, q.x, q.y, 6 + q.age * 5); if (a < -80 || a > top.width + 80) return; x.font = `700 ${s}px ${FONT}`; const h = x.measureText(q.t).width / 2 + 8; x.globalAlpha = Math.min(1, (1.15 - q.age) * 4); label(q.t, clamp(a, h, Math.max(h, top.width - h)), clamp(b, box[0] * dpr + s * 2, top.height), Math.max(1, s), '#fff', TEAMS[q.k].dark); x.globalAlpha = 1; });
+    pops = pops.filter((q) => (q.age += dt) < 1.15); pops.forEach((q) => { const g = Math.min(1, q.age * 8), s = (me ? 21 * dpr : u * 2.7) * (q.big ? 1 : .66) * (g + Math.sin(g * Math.PI) * .4), [a, b] = spot(V, q.x, q.y, 6 + q.age * 5); if (a < -80 || a > top.width + 80) return; x.font = `700 ${s}px ${FONT}`; const h = x.measureText(q.t).width / 2 + 8; x.globalAlpha = Math.min(1, (1.15 - q.age) * 4); label(q.t, clamp(a, h, Math.max(h, top.width - h)), clamp(b - q.up * (me ? 25 * dpr : u * 3.1), box[0] * dpr + s * 2, top.height), Math.max(1, s), '#fff', TEAMS[q.k].dark); x.globalAlpha = 1; });
   }
   const whole_ = () => whole && !!me;
   // Lights out: a black sheet with a hole around everybody. On your own phone, only around your own team.
@@ -123,13 +135,14 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
 // Without WebGL 2: flat paint, the same places.
 function plain(c, sim) {
   const x = c.getContext('2d'), s = document.createElement('canvas'); s.width = CW; s.height = CH; const y = s.getContext('2d'), im = y.createImageData(CW, CH), C = TEAMS.map((t) => rgb(t.c).map((n) => n * 255)), F = {}; let pen = null;
-  const many = () => ({ L: [], put(...v) { this.L.push(v); } }), S = { big: many(), small: many(), marks: many(), faces: many(), waves: many() }, css = (r, g, b, a = 1) => `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${a})`;
+  const many = () => ({ L: [], put(...v) { this.L.push(v); } }), S = { big: many(), small: many(), rods: many(), marks: many(), faces: many(), waves: many() }, css = (r, g, b, a = 1) => `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${a})`;
   function draw(V, t, spot, top) {
     for (let i = 0; i < sim.tex.length; i += 4) { const k = sim.solid[i >> 2] ? [57, 66, 126] : sim.tex[i] > 127 ? C[0] : sim.tex[i + 1] > 127 ? C[1] : [241, 236, 226]; im.data[i] = k[0]; im.data[i + 1] = k[1]; im.data[i + 2] = k[2]; im.data[i + 3] = 255; } y.putImageData(im, 0, 0); const q = c.width / top.width, at = (a, b, z = 0) => spot(V, a, b, z).map((n) => n * q); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0C6FA8'; x.fillRect(0, 0, c.width, c.height);
     // In strips, because the floor gets narrower toward the back.
     for (let i = 0; i < CW; i += 8) for (let j = 0; j < CH; j += 8) { const o = at(i / 2, j / 2), a = at(i / 2 + 4, j / 2), b = at(i / 2, j / 2 + 4); x.setTransform((a[0] - o[0]) / 8, (a[1] - o[1]) / 8, (b[0] - o[0]) / 8, (b[1] - o[1]) / 8, o[0], o[1]); x.drawImage(s, i, j, 8, 8, 0, 0, 8.4, 8.4); } x.setTransform(1, 0, 0, 1, 0, 0);
     const dot = (a, b, z, r, f) => { const p = at(a, b, z); x.fillStyle = f; x.beginPath(); x.arc(p[0], p[1], Math.max(.5, r * p[2]), 0, TAU); x.fill(); };
     S.big.L.forEach((v) => dot(v[0], v[1], v[2], v[4], css(v[8], v[9], v[10]))); S.small.L.forEach((v) => dot(v[0], v[1], v[2], v[4], css(v[8], v[9], v[10]))); S.waves.L.forEach((v) => { for (let o = -9; o <= 9; o += 3) dot(v[0] - Math.sin(v[2]) * o, v[1] + Math.cos(v[2]) * o, 1, 2.6, css(v[4], v[5], v[6])); });
+    S.rods.L.forEach((v) => { const c = Math.cos(v[6]) * v[3], q = Math.sin(v[6]) * v[3], a = at(v[0] - c, v[1] - q, v[2]), b = at(v[0] + c, v[1] + q, v[2]); x.strokeStyle = css(v[8], v[9], v[10]); x.lineWidth = Math.max(1, v[4] * 2 * a[2]); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); });
     S.faces.L.forEach((v) => { dot(v[0], v[1], v[2], v[3], '#fff'); const p = at(v[0], v[1], v[2]), r = v[3] * p[2] * .85; if (F[v[4]]) { x.save(); x.beginPath(); x.arc(p[0], p[1], r, 0, TAU); x.clip(); x.drawImage(F[v[4]], p[0] - r, p[1] - r, r * 2, r * 2); if (v[11]) { x.fillStyle = css(v[8], v[9], v[10], .85); x.fillRect(p[0] - r, p[1] + r - r * 2 * v[11], r * 2, r * 2); } x.restore(); } }); Object.values(S).forEach((m) => { m.L.length = 0; });
   }
   return Object.assign(S, { draw, stop() {}, room: 25, cell: (i) => [i, 0, 0, 0], slot: () => { pen = document.createElement('canvas'); pen.width = pen.height = 192; return [pen.getContext('2d'), 192]; }, seen: (i) => { F[i] = pen; } });

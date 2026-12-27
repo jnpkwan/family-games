@@ -1,7 +1,7 @@
 // Tide on a phone. Two ways, with the same thumbs: a stick on the left, Splat and Wave on the right.
 // With a big screen, the phone is only the controls, one big patch of your team's color. With no big screen it's the whole battle, seen from right behind you.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
-import { TEAMS, MAPS, packPad, readMe } from './tide-rules.js';
+import { TEAMS, MAPS, KITS, packPad, readMe } from './tide-rules.js';
 import { callScreen } from './tide-link.js';
 import { makeMirror } from './tide-mirror.js';
 import { makeView } from './tide-view.js';
@@ -9,11 +9,13 @@ import { makeView } from './tide-view.js';
 export function makePad(P) {
   const { G, fmt, big } = P, T = G.tide, $ = (id) => document.getElementById(id), pad = { a: 0, m: 0, fire: false, waves: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let link = null, ref = '', me = {}, was = {}, sent = 0, wait = 0, stick = 0;
-  const buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); }, team = () => ((P.st() || {}).teams || {})[P.me], since = () => { const st = P.st(); return (P.now() - st.t0) / 1000 - (st.lead || T.leadSeconds); };
+  // The weapon I want next. It stays the same until I pick another.
+  let pick = 0; try { pick = Math.min(T.kits.length - 1, Math.max(0, +localStorage.getItem('tide-kit') || 0)); } catch { /* private window */ }
+  const holding = () => (me.kit === undefined ? pick : me.kit), buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); }, team = () => ((P.st() || {}).teams || {})[P.me], since = () => { const st = P.st(); return (P.now() - st.t0) / 1000 - (st.lead || T.leadSeconds); };
   const up = () => { const st = P.st(); return !!st && st.phase === 'fight'; };
   // The leader's phone has the battle on the page behind this one, so nothing has to travel.
   const boss = () => { try { return P.seat && window.parent.TIDE && window.parent.TIDE.sim ? window.parent.TIDE : null; } catch { return null; } };
-  const send = () => { sent = performance.now(); const text = `${packPad(pad)},${link ? Math.round(link.rtt) : 0}`, b = boss(); if (b) b.pad(P.me, text); else if (link) link.send(text); };
+  const send = () => { sent = performance.now(); const text = `${packPad(pad)},${link ? Math.round(link.rtt) : 0},${pick}`, b = boss(); if (b) b.pad(P.me, text); else if (link) link.send(text); };
   // The line to the big screen (or the leader's phone) opens as soon as this game does, so it's there when the battle starts. A reloaded one needs a new line.
   setInterval(() => {
     const st = P.st(), on = !!st && st.game === 'tide' && P.joined() && !P.seat; if (on && !link) { link = callScreen(P.net, P.me, hear); ref = st.ref; } else if (!on && link) { link.close(); link = null; } else if (on && st.ref !== ref) { ref = st.ref; link.call(); }
@@ -34,11 +36,14 @@ export function makePad(P) {
     live();
   }
   function view(base) {
-    const st = P.st(), t = team(), here = `${base}|pad${st.tk}`; if (P.alone()) { if (st.phase === 'fight' ? t !== undefined : arena && arena.at === `${st.at}` && $('arena')) return { key: here, bind, live, html: field(st, t || 0) }; } else if (st.phase !== 'done' && t !== undefined) return { key: `${here}${t}`, bind, live, html: buttons(t) };
+    const st = P.st(), t = team(), here = `${base}|pad${st.tk}`; if (P.alone()) { if (st.phase === 'fight' ? t !== undefined : arena && arena.at === `${st.at}` && $('tfield')) return { key: here, bind, live, html: field(st, t || 0) }; } else if (st.phase !== 'done' && t !== undefined) return { key: `${here}${t}`, bind, live, html: buttons(t) };
     if (st.phase === 'done') return done(base); return { key: `${base}|wait`, html: big(P.art, 'You’re in the next battle', P.alone() ? '' : 'Watch the big screen') };
   }
-  const RUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.4 4H8.6zM12 22l3.4-4H8.6zM2 12l4-3.4v6.8zM22 12l-4-3.4v6.8z"/></svg>', DROP = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2C11 10 5.5 14.5 5.5 20a10.5 10.5 0 0 0 21 0C26.5 14.5 21 10 16 2z"/></svg>', SURF = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 25C6 12 13 5 21 5c6 0 9 4 9 8 0 3-2 5-4.5 5-2 0-3.5-1.3-3.5-3-3 1-4 5 0 10z"/></svg>';
-  const thumbs = () => `<div class="pzone" id="pzone"><div class="pstick" id="pstick"><i>${RUN}</i></div></div><div class="pbtn"><button type="button" class="pwave" id="pwave" aria-label="Wave"><i></i><b>${SURF}Wave</b></button><button type="button" class="pfire" id="pfire" aria-label="Splat"><i></i><b>${DROP}Splat</b></button></div>`;
+  // Pick a weapon: while everybody waits for the start, and while I'm out.
+  function choose(k) { if (k === pick || !T.kits[k]) return; pick = k; try { localStorage.setItem('tide-kit', k); } catch { /* private window */ } buzz(20); P.tone([523 + k * 88]); send(); live(); }
+  const shelf = () => `<div role="group" aria-label="Your weapon">${T.kits.map((k, i) => `<button type="button" data-kit="${i}" aria-pressed="${i === pick}">${KITS[i]}<b>${k.name}</b></button>`).join('')}</div><p>${T.kits[pick].note}</p>`;
+  const RUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.4 4H8.6zM12 22l3.4-4H8.6zM2 12l4-3.4v6.8zM22 12l-4-3.4v6.8z"/></svg>', SURF = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 25C6 12 13 5 21 5c6 0 9 4 9 8 0 3-2 5-4.5 5-2 0-3.5-1.3-3.5-3-3 1-4 5 0 10z"/></svg>';
+  const thumbs = () => `<div class="pzone" id="pzone"><div class="pstick" id="pstick"><i>${RUN}</i></div></div><div class="pbtn"><button type="button" class="pwave" id="pwave" aria-label="Wave"><i></i><b>${SURF}Wave</b></button><button type="button" class="pfire" id="pfire" aria-label="Splat"><i></i><b><span id="pnow">${KITS[pick]}</span>Splat</b></button></div><div class="pkit" id="pkit"></div>`;
   const buttons = (t) => `<div class="pad only t${t}" id="pad"><div class="pside" id="pside"></div>${thumbs()}<div class="pout" id="pout"></div></div>`;
   // The result on a phone that only had the controls. It waits until the big screen has told it.
   function done(base) {
@@ -63,15 +68,16 @@ export function makePad(P) {
     };
     Z.onpointerup = Z.onpointercancel = (e) => { if (e.pointerId !== id) return; id = null; pad.m = 0; S.classList.remove('on'); K.style.transform = ''; S.style.transform = ''; send(); };
     const F = $('pfire'), V = $('pwave'); F.onpointerdown = (e) => { grab(e, F); shoot(true); }; F.onpointerup = F.onpointercancel = () => shoot(false); V.onpointerdown = surf;
-    const box = $('pad'), tick = setInterval(() => { if (box.isConnected) live(); else clearInterval(tick); }, 200); if ($('arena')) enter();
+    $('pkit').onpointerdown = (e) => { const b = e.target.closest('[data-kit]'); if (b) choose(+b.dataset.kit); };
+    const box = $('pad'), tick = setInterval(() => { if (box.isConnected) live(); else clearInterval(tick); }, 200); if ($('tfield')) enter();
   }
   // Up on the phone is up in the picture, whichever way the floor lies.
   const steer = (a) => { stick = a; pad.a = a + (arena && arena.view ? arena.view.turn() : 0); };
   const shoot = (on) => { pad.fire = on; const F = $('pfire'); if (F) F.classList.toggle('on', on); send(); };
   const surf = () => { const V = $('pwave'); if (!V || me.wave < 100 || me.dead || since() < 0) return; pad.waves++; buzz(60); V.classList.add('on'); setTimeout(() => V.classList.remove('on'), 250); send(); };
   // A keyboard, for whoever plays on a computer.
-  const down = new Set(), KEYS = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'fire', ShiftLeft: 'wave', ShiftRight: 'wave', KeyE: 'wave' };
-  const key = (on) => (e) => { const k = KEYS[e.code]; if (!k || !$('pad') || !up() || e.metaKey || e.ctrlKey || (e.target && /INPUT|SELECT/.test(e.target.tagName))) return; e.preventDefault(); if (e.repeat) return; document.documentElement.classList.add('keys'); if (k === 'fire') return shoot(on); if (k === 'wave') { if (on) surf(); return; } if (on) down.add(k); else down.delete(k); const x = down.has('r') - down.has('l'), y = down.has('d') - down.has('u'); pad.m = x || y ? 1 : 0; if (pad.m) steer(Math.atan2(y, x)); send(); };
+  const down = new Set(), KEYS = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'fire', ShiftLeft: 'wave', ShiftRight: 'wave', KeyE: 'wave', Digit1: 1, Digit2: 2, Digit3: 3, Digit4: 4 };
+  const key = (on) => (e) => { const k = KEYS[e.code]; if (!k || !$('pad') || !up() || e.metaKey || e.ctrlKey || (e.target && /INPUT|SELECT/.test(e.target.tagName))) return; e.preventDefault(); if (e.repeat) return; document.documentElement.classList.add('keys'); if (k > 0) { if (on) choose(k - 1); return; } if (k === 'fire') return shoot(on); if (k === 'wave') { if (on) surf(); return; } if (on) down.add(k); else down.delete(k); const x = down.has('r') - down.has('l'), y = down.has('d') - down.has('u'); pad.m = x || y ? 1 : 0; if (pad.m) steer(Math.atan2(y, x)); send(); };
   [window, P.seat ? window.parent : null].filter(Boolean).forEach((w) => { w.addEventListener('keydown', key(true)); w.addEventListener('keyup', key(false)); w.addEventListener('blur', () => { if (down.size) { down.clear(); pad.m = 0; } }); });
 
   /* ---------- the battle, on this phone ---------- */
@@ -79,7 +85,7 @@ export function makePad(P) {
   function face(pid) { const url = P.faceURL(pid), f = faces[pid] = faces[pid] || {}; if (f.url !== url) { f.url = url; f.im = null; if (url) { f.im = new Image(); f.im.src = url; } } const name = pid.startsWith('cpu-') ? 'Computer' : P.plain(pid); return { name, face: f.im, av: (name[0] || '?').toUpperCase() }; }
   const pips = (k, won) => Array.from({ length: T.wins }, (_, i) => `<i class="${i < won[k] ? 'on' : ''}"></i>`).join('');
   // My own team is always on the left, and my own side of the floor at the bottom.
-  const field = (st, t) => `<div class="pad arena t${t}" id="pad"><div id="arena"><canvas id="aa"></canvas><canvas id="ab"></canvas></div>
+  const field = (st, t) => `<div class="pad tarena t${t}" id="pad"><div id="tfield"><canvas id="aa"></canvas><canvas id="ab"></canvas></div>
     <div class="ahud"><div class="tdr m${t}" id="abar"><i></i><i></i><b id="an0"></b><b id="an1"></b><strong id="aclock"></strong></div><div class="aset"><span class="pips" id="ap0">${pips(t, won())}</span><span id="atw">${P.badge()}</span><span class="pips" id="ap1">${pips(1 - t, won())}</span></div></div>
     <canvas id="amap" width="80" height="160" aria-hidden="true"></canvas>${thumbs()}<div class="ahint" id="ahint"></div><div class="pout" id="pout"></div><div class="tds" id="tds"></div><div class="tdo" id="tdo"></div></div>`;
   const won = () => { const st = P.st(); return st.won || P.won() || [0, 0]; };
@@ -89,7 +95,7 @@ export function makePad(P) {
   }
   function show(sim) { arena.sim = sim; arena.view = makeView({ floor: $('aa'), top: $('ab'), sim, look: face, calm, me: P.me }); }
   function loop(ms) {
-    const A = arena, box = $('arena'), st = P.st(); if (!A || !box || !st || A.at !== `${st.at}`) { leave(); return; } requestAnimationFrame(loop); const dt = A.last ? Math.min(.1, (ms - A.last) / 1000) : 0; A.last = ms; const g = since(), fight = st.phase === 'fight', b = boss();
+    const A = arena, box = $('tfield'), st = P.st(); if (!A || !box || !st || A.at !== `${st.at}`) { leave(); return; } requestAnimationFrame(loop); const dt = A.last ? Math.min(.1, (ms - A.last) / 1000) : 0; A.last = ms; const g = since(), fight = st.phase === 'fight', b = boss();
     if (!A.view) { if (!b || b.at !== A.at) return; show(b.sim); } if (b && b.at === A.at && b.sim !== A.sim) { A.view.stop(); $('aa').replaceWith(Object.assign(document.createElement('canvas'), { id: 'aa' })); show(b.sim); }
     if (!P.seat) document.documentElement.classList.toggle('tiding', true);
     const M = A.mirror, on = fight && g > 0 && g < T.seconds; let E = [];
@@ -98,13 +104,13 @@ export function makePad(P) {
       if (straight) { if (A.off) { A.off(); A.off = null; } if (link.lines !== A.line) { A.line = link.lines; M.again(); } if (!M.full && ms - A.asked > 450) { A.asked = ms; link.ask(`?${M.stamp}`); } } else if (!A.off && ms - (A.since || (A.since = ms)) > 2500) A.off = P.net.on('ans/rtc-all', (v) => { if (!(link && link.up())) M.pieces(v); });
       M.step(dt, pad, on, link ? link.rtt : 0); E = M.sim.take();
     } else if (b) E = b.take();
-    E.forEach(happened); const p = A.sim.get(P.me); if (p) mine({ ink: p.ink, wave: p.wave, dead: p.dead > 0 ? Math.max(1, Math.ceil(p.dead)) : 0, by: M ? A.by : p.by, hits: M ? A.hits : p.hits, kills: M ? A.kills : p.kills, big: p.big > 0 ? 1 : 0 });
+    E.forEach(happened); const p = A.sim.get(P.me); if (p) mine({ ink: p.ink, wave: p.wave, dead: p.dead > 0 ? Math.max(1, Math.ceil(p.dead)) : 0, by: M ? A.by : p.by, hits: M ? A.hits : p.hits, kills: M ? A.kills : p.kills, big: p.big > 0 ? 1 : 0, kit: p.kit });
     const near = fight && g > -2.4; A.view.wide(!near); $('pad').classList.toggle('far', fight && !near); const hud = document.querySelector('.ahud'), low = near ? 0 : dock(); A.view.size(box.clientWidth, box.clientHeight, [hud.offsetTop + hud.offsetHeight, near ? 0 : 6, near ? (innerHeight > innerWidth ? innerHeight * .24 : 0) : low, near ? 0 : 6]);
     // The stick keeps pointing the same way on the screen when the phone is turned.
     if (pad.m && $('pstick').classList.contains('on')) pad.a = stick + A.view.turn(); A.view.frame(Math.min(dt, .05), fight && g < 0);
     if (fight) clock(g); if (ms - A.map > 120) { A.map = ms; map(); } if (!fight && !A.res) { A.res = true; result(st); }
   }
-  const dock = () => (P.seat ? 84 : 20);
+  const dock = () => (innerHeight > innerWidth && $('pkit').classList.contains('on') ? $('pkit').offsetParent.clientHeight - $('pkit').offsetTop + 6 : P.seat ? 84 : 20); // the shelf doesn't cover the place you start from
   function leave() { document.documentElement.classList.remove('tiding'); if (!arena) return; if (arena.view) arena.view.stop(); if (arena.off) arena.off(); arena = null; if (P.seat) { try { window.parent.TIDE.band(0); } catch { /* closing */ } } }
   function happened(e) {
     const A = arena, my = e.id === P.me, by = e.by === P.me, now = performance.now(); A.view.react(e);
@@ -145,7 +151,9 @@ export function makePad(P) {
   const set = (id, h) => { const e = $(id); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
   function live() {
     const st = P.st(), e = $('pad'); if (!e || !st || !up()) return; const g = since(), t = team(), n = Math.ceil(-g), who = me.by && !me.by.startsWith('cpu-') ? P.nameOf(me.by) : 'the computer', it = MAPS[st.r.m].name; if (t === undefined) return;
-    e.classList.toggle('dead', me.dead > 0); e.classList.toggle('big', !!me.big); $('pfire').style.setProperty('--ink', `${me.ink === undefined ? 100 : me.ink}%`); $('pfire').classList.toggle('dry', me.ink < 6); $('pwave').style.setProperty('--ink', `${me.wave || 0}%`); $('pwave').classList.toggle('full', me.wave >= 100);
+    e.classList.toggle('dead', me.dead > 0); e.classList.toggle('big', !!me.big); $('pfire').style.setProperty('--ink', `${me.ink === undefined ? 100 : me.ink}%`); $('pfire').classList.toggle('dry', me.ink < (T.kits[holding()].shotInk || T.shotInk));
+    // The shelf is up until just before the start, and while I'm out.
+    const early = g < (arena ? -2.4 : -1.2), K = $('pkit'); set('pnow', KITS[early ? pick : holding()]); set('pkit', shelf()); K.classList.toggle('on', early || (g > 0 && me.dead > 0)); K.classList.toggle('mid', !early); if (!arena) e.classList.toggle('far', early); $('pwave').style.setProperty('--ink', `${me.wave || 0}%`); $('pwave').classList.toggle('full', me.wave >= 100);
     if (arena) { const first = +String(st.key).split('-')[1] === 1; return set('pout', g < -3 ? `<div class="aside"><p>Round ${esc(String(st.key).split('-')[1])}, ${it}</p><h1>You’re ${TEAMS[t].name}</h1><p>${first ? (document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Arrow keys to run and paint. Space to splat, Shift for a wave.' : 'Run to paint. Hold Splat to shoot. Let the wave go when it glows.') : P.badge() || 'Most color wins'}</p></div>` : g > 0 && me.dead ? `<h1>Splatted${me.by ? ` by ${who}` : ''}!</h1><h2>${me.dead}</h2>` : ''); }
     set('pside', `<b>${TEAMS[t].name}</b>${me.big ? 'You have the giant brush!' : P.badge() || it}`);
     set('pout', g < 0 ? `<h1>You’re ${TEAMS[t].name}</h1><p>You start on the ${t ? 'right' : 'left'}. Find your face!</p><h2>${n}</h2>` : me.dead ? `<h1>Splatted${me.by ? ` by ${who}` : ''}!</h1><h2>${me.dead}</h2>` : '');
