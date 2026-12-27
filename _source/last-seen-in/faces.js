@@ -15,6 +15,8 @@ const inside = (id, name) => (urls[id] ? `<img src="${urls[id]}" alt="">` : esc(
 /** A round face: the selfie, or the first letter. */
 export const pal = (id, name) => `<span class="pal" data-f="${good(id)}" data-n="${esc(name)}" style="--t:${TINTS[[...String(name)].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length]}" aria-hidden="true">${inside(good(id), name)}</span>`;
 /** The whole team in one row, the lead in front. folk is [[id, name, player]]. */
+/** Who voted for this. */
+export const voters = folk => `<span class="votes" role="img" aria-label="Votes: ${esc(folk.map(f => f[1]).join(', '))}">${folk.slice(0, 8).map(f => pal(f[2], f[1])).join('')}${folk.length > 8 ? `<i>+${folk.length - 8}</i>` : ''}</span>`;
 export const crew = (folk, lead) => (folk.length > 1 ? `<div class="crew" role="img" aria-label="On the case: ${esc(folk.map(f => f[1]).join(', '))}">${[...folk].sort((a, b) => (b[0] === lead) - (a[0] === lead)).map(f => pal(f[2], f[1])).join('')}</div>` : '');
 /** The lobby: big faces with the names under them. */
 export const wall = (folk, lead, none = '') => `<ul class="wall ${folk.length > 12 ? 'full' : folk.length > 6 ? 'many' : ''}">${folk.map(([id, n, p]) => `<li>${pal(p, n)}<b>${esc(n)}</b>${id === lead ? '<span>leads</span>' : ''}</li>`).join('') || `<li class="none">${none}</li>`}</ul>`;

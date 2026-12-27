@@ -13,7 +13,7 @@ The code is in `_source/last-seen-in/`. `last-seen-in/index.html` and `last-seen
 
 ## Phones
 
-Optional. **Each on our own phone**: the device you start on is the lead detective's, and the others scan its code. **Big screen and phones**: the projector shows a QR code for `phone.html`, and the first to join leads, running the whole game from their phone. Everyone gets gadgets (Navigator, Informant, Profiler, Timekeeper) that move on at every city; up to four people split them, more than four share.
+Optional. **Each on our own phone**: the device you start on is the lead detective's, and the others scan its code. **Big screen and phones**: the projector shows a QR code for `phone.html`, and the first to join leads, running the game from their phone. Everyone gets gadgets (Navigator, Informant, Profiler, Timekeeper) that move on at every city; up to four people split them, more than four share.
 
 - `net.js`: each game uses its own room at `rooms/CODE` in the Firebase database named in `config.js`. No sign-in.
 - On a big screen the code people scan is the one shared with Carat and Chorus (`_source/gameshow/party.js`, and "One code for every game" in `game.js`). Add `?db=` to test without it.
@@ -21,6 +21,7 @@ Optional. **Each on our own phone**: the device you start on is the lead detecti
 - With no big screen, every phone shows what the lead's shows: streets, flights, big moments and the ending. `views.js` draws those screens for both pages, and `atlas.js` holds the places, distances and routes. Beside a big screen the phones stay simple. The music plays on the lead's phone only. Every phone plays its own taps, and with no big screen also what happens to everybody (`near` in `phone.js`).
 - `fresh.js`: a browser can keep an old copy of a page after a release. Each page knows its version, asks `last-seen-in/version.json` (written by the build) which one is current, and swaps itself at a quiet moment. A case under way is not interrupted, and a phone only swaps in the middle of one when the game itself runs another version.
 - `faces.js`: the selfies. They come from the room shared with Carat and Chorus, so nobody takes a second one. Without a photo it is the first letter of the name.
+- The team decides together (`votes.js`): everybody may question witnesses, look at the departures and vote for the next flight, the warrant and the arrest. More than half decides at once; otherwise the most votes win when everybody has voted or 20 seconds after the lead asked, and the lead's vote breaks a tie. The lead can only take the step the team picked, and `game.js` checks that. The warrant is written by itself once half the team has voted. Alone, nothing changes.
 - The team card is `teamList` in `faces.js`: the lead up front, then everybody else with their gadget. The sound button sits at the top of the lead's phone, because it turns the big screen's sound on and off.
 - At most 20 people in one game, the lead included (`MOST` in `net.js`). The next one waits, and goes in when somebody leaves.
 - With others in the game, whatever closes, restarts or hands it over needs a second tap (`CAREFUL` in `game.js` and `phone.js`).

@@ -3,17 +3,18 @@ import { fadeFrom, homeward } from '../gameshow/soft.js';
 import { PLACES } from './places.js';
 import { WORLD } from './world.js';
 import { byId, ALL, famous, flag, where, plural, hoursTo } from './atlas.js';
-import { calm, btn, flap, cityView, briefView, flightView, endView, boardView, RISK, splash, fitIn, resetHours, countHours, animatePlane, twice } from './views.js';
+import { calm, btn, flap, cityView, briefView, flightView, endView, boardView, RISK, flyLabel, splash, fitIn, resetHours, countHours, animatePlane, twice } from './views.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
 import { CAST, castOf, witness, speech } from './cast.js';
 import { EVENTS, makeEvent, rehome, playEvent, pieceOf, eventCard, fuse, burn } from './chaos.js';
 import { GATE, lineUp, lineOf, loungeCard, dress } from './lounge.js';
 import { look, pattern } from './worlds.js';
+import { WAIT, tally, inWords } from './votes.js';
 import { canPair, newCode, put, del, wipe, sweep, listen, stayAwake, MOST } from './net.js';
 import { heard, remember, newest } from './heard.js';
 import { VERSION, pinned, keepFresh } from './fresh.js';
-import { MYSELF, mySelfie, playerIn, pal, crew, wall, teamList, gallery, bring, takeSelfie } from './faces.js';
+import { MYSELF, mySelfie, playerIn, pal, voters, crew, wall, teamList, gallery, bring, takeSelfie } from './faces.js';
 import { gadgetCards, rolePicker } from './gadgets.js';
 import { qrcode } from './qr.js';
 import { sfx, music, setMood, setMuted, isMuted } from './sound.js';
@@ -71,6 +72,7 @@ if (G.k) G.k.ev = null;              // an emergency does not survive closing th
 const carryOn = !!(G.room && G.k && !G.k.result && !G.left && !G.back && Date.now() - G.t < 3600e3);
 const save = () => { G.t = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(G)); } catch { /* same */ } };
 
+let aside = false;      // the sheet on top is only for me: somebody else leads, so the other phones do not follow
 let view = 'title', modal = null, talk = null, picks = {}, busy = false;
 /* The choice goes along to Carat and Chorus and back, for as long as this tab is open (gameshow/seat.js keeps the same note). */
 const carried = v => { try { if (v === undefined) return sessionStorage.getItem('party-way') || ''; if (v) sessionStorage.setItem('party-way', v); else sessionStorage.removeItem('party-way'); } catch { /* asked again next time */ } return v || ''; };
@@ -164,7 +166,7 @@ function land() {
   const near = next ? cand.filter(p => p.region === next.region).slice(0, lv.near) : [];
   const far = cand.filter(p => !near.includes(p) && (!next || p.region !== next.region));
   k.board = shuffle([...new Set([...must, ...[...near, ...far, ...cand].map(p => p.id)])].slice(0, Math.max(4, must.length)));
-  k.crossed = []; k.stops = (k.stops ?? -1) + 1;
+  k.crossed = []; k.ways = {}; k.called = 0; k.stops = (k.stops ?? -1) + 1;
   k.gad = { nav: '', inf: '', quiz: null };
   k.fact = newest(here().know); remember(k.fact, '@' + k.at);
   talk = null;
@@ -172,10 +174,11 @@ function land() {
 
 function spend(h) { G.k.left = Math.max(0, G.k.left - h); G.turn++; return G.k.left > 0; }
 
-function ask(i) {
+let talkEnds = 0;      // the others in the team may ask too, but not while a witness is still talking
+function ask(i, id) {
   const k = G.k, s = k.spots[i];
-  if (s.asked || busy) return;
-  s.asked = true;
+  if (s.asked || busy || (voting() && id !== G.lead && Date.now() < talkEnds)) return;
+  s.asked = true; s.by = voting() ? nameOf(id) : '';
   const who = castOf(s.name);
   const alive = spend(ASK), on = k.at === k.route[k.idx], last = k.idx === k.route.length - 1;
   if (!alive) return end('late');
@@ -193,14 +196,23 @@ function ask(i) {
     talk = { spot: s, lines: [pick(who.lost)] };
   }
   Object.assign(talk, { open: `${look(here()).hi} ${pick(who.hi)}`, bye: pick(who.bye) });
-  s.lines = talk.lines;
+  s.lines = talk.lines; talkEnds = Date.now() + Math.min(6000, speech(talk, who).ms);
   save(); draw(); heed();
   const hits = (k.struck ||= []).filter(i => i === k.idx).length;
   if (on && !last && (k.idx || twisted('traps')) && hits < (twisted('traps') && k.idx ? 2 : 1)) strikeSoon(speech(talk, who).ms + 1200);
 }
 
+/** Question somebody, or hear them again. */
+function question(i, id) {
+  const s = G.k.spots[i];
+  if (!s.asked) return ask(i, id);
+  if (!s.lines) return;
+  talk = { spot: s, lines: s.lines, open: pick(castOf(s.name).again), bye: '' }; lastSaid = ''; draw();
+}
+
 let hop = null;      // the flight on show: [from, to, hours]
 function fly(id) {
+  if (voting() && ways().pick !== id) return;      // nobody flies off on their own
   if (busy || !G.k.board.includes(id) || G.k.crossed.includes(id)) return;
   const k = G.k, a = here(), b = byId[id], h = hoursTo(a, b);
   busy = true; modal = null; talk = null;
@@ -275,7 +287,7 @@ function lastCall() {
   clearTimeout(strikeTimer); strikeTimer = 0; sel = '';
   // The same suspects are still there on a second try. (A case saved before there was a line-up gets one now.)
   Object.assign(k, { cornered: true, votes: {}, lounge: k.lounge?.still ? { ...k.lounge, cut: 0 } : lineUp(LEVEL(), crooks().map(b => b.id), k.warrant, k.lounge?.gone?.filter(id => !crooks().some(b => b.id === id))) });
-  callFrom = Date.now() + CALL;
+  callFrom = Date.now() + CALL; if (voting()) call(callFrom);
   clock = { n: Date.now(), ends: callFrom + t, t, done: () => {
     clock = null;
     if (!spend(SLIP)) return end('late');
@@ -289,9 +301,9 @@ function lastCall() {
 /** Arrest somebody. An innocent bird costs hours and is sent on its way; everybody else stays where they are. */
 function grab(seat) {
   const k = G.k, l = k?.lounge, who = k?.cornered && l.seats[seat];
-  if (!who || who.out || Date.now() < callFrom || Date.now() < calmUntil) return;
+  if (!who || who.out || Date.now() < callFrom || Date.now() < calmUntil || (voting() && pointed().pick !== String(seat))) return;
   const right = crooks().some(b => b.id === who.id);
-  sel = ''; k.votes = {}; if (k.warrant === who.id && !right) k.warrant = null;
+  sel = ''; k.votes = {}; if (k.warrant === who.id && !right) k.warrant = null; if (voting()) call(Date.now() + OOPS);
   who.out = right ? 'caught' : 'cleared';
   if (right && crooks().every(b => l.seats.some(s => s.id === b.id && s.out))) { end('caught'); return tell('got', { id: who.id, seat }); }
   right ? sfx.win() : sfx.lose();
@@ -299,6 +311,30 @@ function grab(seat) {
   l.cut -= OOPS; clock.ends += OOPS; calmUntil = Date.now() + 900; save(); draw();
   right ? tell('one', { id: who.id, seat }) : tell('wrong', { id: who.id, h: PRICE });
 }
+/* ---------- the team votes ---------- */
+const voting = () => team().length > (G.me ? 1 : 0);
+const count = votes => tally(votes || {}, team().filter(id => id === 'me' || awake(id) || votes?.[id] != null), G.lead, !!G.k.called && Date.now() >= G.k.called + WAIT);
+const ways = () => count(G.k.ways), pointed = () => count(G.k.votes);
+/** Everybody has been asked, so nobody waits longer than WAIT for the last ones. */
+function call(at = Date.now()) { const k = G.k; k.called = at; setTimeout(() => { if (G.k === k && k.called === at && !k.result) draw(); }, at + WAIT + 50 - Date.now()); }
+const free = id => view === 'city' && !busy && !G.k.cornered && !G.k.ev && team().includes(id);
+/** Where to next. */
+function voteWay(id, to) {
+  const k = G.k; if (!k || !free(id) || !k.board.includes(to) || k.crossed.includes(to)) return;
+  const v = { ...k.ways }; if (v[id] === to) delete v[id]; else v[id] = to;
+  k.ways = v; sfx.stamp(); save(); draw();
+}
+/** Who did it. A warrant can always change, so half the team is enough to write one. */
+function voteWho(id, who) {
+  const k = G.k; if (!k || !free(id) || !BIRDS.some(b => b.id === who)) return;
+  const v = { ...k.wants }; if (v[id] === who) delete v[id]; else v[id] = who;
+  k.wants = v; sfx.stamp();
+  const up = count(v).by, n = Object.values(up).flat().length, t = tally(v, team().filter(x => v[x] != null), G.lead, true);
+  if (n * 2 >= hands().length && t.pick && t.pick !== k.warrant) { k.warrant = t.pick; note(`The team put ${BIRDS.find(b => b.id === t.pick).name} on the warrant.`); }
+  save(); draw();
+}
+const faces = by => Object.fromEntries(Object.entries(by).map(([c, ids]) => [c, voters(ids.map(id => [id, nameOf(id), playerOf(id)]))]));
+const verdict = (t, v) => inWords(t, { lead: !!G.me && !pointer(), boss: nameOf(G.lead), name: id => (id === 'me' ? 'you' : nameOf(id)), timed: !!G.k.called, ...v });
 function vote(id, seat) {
   const k = G.k; if (!k?.cornered || !k.lounge.seats[seat] || k.lounge.seats[seat].out || !team().includes(id)) return;
   const v = { ...k.votes }; if (v[id] === +seat) delete v[id]; else v[id] = +seat;
@@ -307,7 +343,9 @@ function vote(id, seat) {
 /** Who points at which suspect: {place in the line: [names]}. */
 const flags = () => { const f = {}; for (const [id, seat] of Object.entries(G.k.votes || {})) if (team().includes(id)) (f[seat] ||= []).push(nameOf(id)); return f; };
 const pointer = () => !!G.me && G.lead !== 'me';      // I play on this device, and somebody else leads
-const loungeView = () => { const k = G.k; return loungeCard({ line: lineOf(k.lounge), pair: !!k.mate, act: pointer() ? 'vote' : 'seat', warrant: k.warrant, about: birdNotes(), boss: pointer() ? nameOf(G.lead) : '', fuse }); };
+const loungeView = () => { const k = G.k; return loungeCard({ line: lineOf(k.lounge), pair: !!k.mate, team: voting(), lead: !voting() || (!!G.me && !pointer()), warrant: k.warrant, about: birdNotes(), fuse }); };
+const suspect = seat => BIRDS.find(b => b.id === G.k.lounge.seats[seat].id).name;
+const loungeVote = () => { const t = pointed(); return { pick: t.pick, say: verdict(t, { none: 'Everybody votes. Most votes wins.', place: suspect, then: 'makes the arrest' }) }; };
 
 let lastSecond = 0;
 function tickTock() {
@@ -323,6 +361,7 @@ setInterval(tickTock, 100);
 const risky = h => (h >= G.k.left ? 2 : G.k.left - h < 9 ? 1 : 0);
 let sure = '';
 function tryFly(id) {
+  if (voting()) return fly(id);
   if (risky(hoursTo(here(), byId[id])) < 2 || sure === id) { sure = ''; return fly(id); }
   sure = id; sfx.alarm(); draw();
 }
@@ -403,10 +442,10 @@ const SCREENS = {
     const k = G.k, name = caller(), last = atEnd();
     return cityView({ at: k.at, fact: k.fact, stop: [k.idx + 1, k.route.length], left: k.left, total: k.total, risk: danger(), ask: ASK, atEnd: last,
       tools: `${team().length || G.room ? btn('team', 'Team', 'quiet') : ''}${btn('sound', soundLabel(), 'quiet')}${btn('quit', 'Leave case', 'quiet')}`,
-      trace: trace(), spots: k.spots.map(s => [s.name, s.asked]), said: talk && { place: talk.spot.name, open: talk.open, lines: talk.lines, bye: talk.bye },
-      hint: last ? 'They are at the airport. Check your clues, then go to the gate.' : !G.me && team().length ? `${esc(nameOf(G.lead))}, pick somebody to question.` : 'Tap someone to question them.',
+      trace: trace(), spots: k.spots.map(s => [s.name, s.asked, s.by]), said: talk && { place: talk.spot.name, open: talk.open, lines: talk.lines, bye: talk.bye },
+      hint: last ? 'They are at the airport. Check your clues, then go to the gate.' : !G.me && team().length ? 'Anybody can question them. Tap one on your phone.' : 'Tap someone to question them.',
       title: name ? `${esc(name)} leads` : last ? 'The end of the trail' : 'Your notebook', crew: crew(roll(), G.lead),
-      buttons: (last ? btn('gate', 'Go to the gate', 'go') : btn('board', 'Fly somewhere', 'go')) + btn('lineup', k.warrant ? `Warrant: ${esc(BIRDS.find(b => b.id === k.warrant).name)}` : 'Line-up'),
+      buttons: (last ? (pointer() ? '' : btn('gate', 'Go to the gate', 'go')) : btn('board', pointer() ? 'Departures' : flyLabel(voting() ? Object.values(ways().by).flat().length : 0), 'go')) + btn('lineup', k.warrant ? `Warrant: ${esc(BIRDS.find(b => b.id === k.warrant).name)}` : 'Line-up'),
       extra: G.me && !k.cornered && team().length ? gadgetCards(holding('me')) : '', twist: twist()?.short, next: placeNotes(), about: birdNotes() });
   },
 
@@ -420,15 +459,20 @@ const ending = () => { const k = G.k; return { result: k.result, birds: crooks()
 
 const MODALS = {
   event: eventView, lounge: loungeView,
-  board: () => { const k = G.k; return boardView({ at: k.at, board: k.board, crossed: k.crossed, flown: k.flown, next: placeNotes(), sure, risk: risky }); },
+  board: () => {
+    const k = G.k, v = { at: k.at, board: k.board, crossed: k.crossed, flown: k.flown, next: placeNotes(), sure, risk: risky };
+    if (!voting()) return boardView(v);
+    const t = ways();
+    return boardView({ ...v, title: 'Where to?', votes: faces(t.by), mine: k.ways?.me, say: verdict(t, { none: 'Everybody votes. Most votes wins.', place: id => byId[id].city, then: 'takes everybody there' }), go: G.me && !pointer() && t.pick ? byId[t.pick] : null });
+  },
   lineup: () => {
-    const k = G.k, about = k.notes.filter(n => n.kind === 'bird');
+    const k = G.k, about = k.notes.filter(n => n.kind === 'bird'), all = voting(), seen = all ? faces(count(k.wants).by) : {}, on = b => k.warrant === b.id, mine = b => k.wants?.me === b.id;
     const fits = b => TRAITS.every((t, i) => picks[i] == null || b.t[i] === picks[i]);
     return `<div class="lineup ${team().length && !G.me ? 'remote' : ''}"><h2>The Flyaways</h2>
-      <p>Tap what the witnesses noticed, then put a name on the warrant. It comes with you to the gate.</p>
+      <p>Tap what the witnesses noticed, then ${all ? 'vote. The name with the most votes goes on the warrant, and comes' : 'put a name on the warrant. It comes'} with you to the gate.</p>
       ${about.length ? `<ul class="recap">${about.map(n => `<li>${esc(n.text)}</li>`).join('')}</ul>` : ''}
       <div class="traits">${TRAITS.map((t, i) => `<div role="group" aria-label="${esc(t.label)}"><b>${esc(t.label)}</b>${t.values.map((v, j) => btn('trait', v, 'chip', `data-t="${i}" data-v="${j}" aria-pressed="${picks[i] === j}"`)).join('')}</div>`).join('')}</div>
-      <div class="cards">${BIRDS.map(b => `<article class="${fits(b) ? '' : 'out'}" style="--bg:${b.bg}"><div class="mug">${bird(b)}</div><h3>${esc(b.name)}</h3><p>${b.kind}. Wears ${TRAITS[0].values[b.t[0]]}, carries ${TRAITS[1].values[b.t[1]]}. Always eating ${TRAITS[2].values[b.t[2]]}, can't stop ${TRAITS[3].values[b.t[3]]}.</p>${btn('arrest', k.warrant === b.id ? 'On the warrant' : 'Write warrant', k.warrant === b.id ? 'go' : '', `data-id="${b.id}" aria-label="Write warrant for ${esc(b.name)}"`)}</article>`).join('')}</div></div>`;
+      <div class="cards">${BIRDS.map(b => `<article class="${fits(b) ? '' : 'out'}" style="--bg:${b.bg}"><div class="mug">${bird(b)}${seen[b.id] || ''}</div><h3>${esc(b.name)}</h3><p>${all && on(b) ? '<b>On the warrant.</b> ' : ''}${b.kind}. Wears ${TRAITS[0].values[b.t[0]]}, carries ${TRAITS[1].values[b.t[1]]}. Always eating ${TRAITS[2].values[b.t[2]]}, can't stop ${TRAITS[3].values[b.t[3]]}.</p>${all ? btn('want', mine(b) ? 'Your vote' : 'Vote', mine(b) ? 'go' : '', `data-id="${b.id}" aria-pressed="${mine(b)}" aria-label="Vote for ${esc(b.name)}"`) : btn('arrest', on(b) ? 'On the warrant' : 'Write warrant', on(b) ? 'go' : '', `data-id="${b.id}" aria-label="Write warrant for ${esc(b.name)}"`)}</article>`).join('')}</div></div>`;
   },
   places: () => {
     const groups = {};
@@ -548,7 +592,7 @@ async function yieldTo(now) {
 /** On our own phones, whoever opens the game leads, and plays along. Carat and Chorus know them by the same name. */
 function leadAs(name) { G.me = G.myName = name; G.lead = 'me'; G.room ||= newCode(); try { localStorage.setItem('gameshow-name', name); sessionStorage.setItem('party-back', name); } catch { /* they type it again */ } save(); openRoom(); }
 /** What the next phone needs to carry on. An emergency does not travel. */
-const keepsake = () => ({ level: G.level, off: G.off, roles: G.roles, view: view === 'flight' ? 'city' : view, k: G.k && { ...G.k, ev: null, votes: {} } });
+const keepsake = () => ({ level: G.level, off: G.off, roles: G.roles, view: view === 'flight' ? 'city' : view, k: G.k && { ...G.k, ev: null, votes: {}, ways: {}, wants: {} } });
 function forget() { G.me = ''; G.room = ''; G.order = []; G.lead = ''; G.last = {}; G.ep = 0; G.hid = ''; G.was = ''; folk = {}; sent = ''; document.body.classList.remove('offline'); save(); }
 setInterval(() => { if (G.me && unlisten) share(); }, 5000);      // the other phones notice when this one goes quiet
 
@@ -609,7 +653,7 @@ function gadget(id, what, d) {
   if (what === 'nav' && !g.nav && !atEnd()) {
     const good = [k.route[k.idx], k.route[k.idx + 1]], bad = pick(k.board.filter(x => !good.includes(x)));
     if (!bad) return;
-    k.crossed.push(bad); g.nav = `You crossed out ${where(byId[bad])}. The thief is not there.`;
+    k.crossed.push(bad); k.ways = Object.fromEntries(Object.entries(k.ways || {}).filter(v => v[1] !== bad)); g.nav = `You crossed out ${where(byId[bad])}. The thief is not there.`;
     note(`${nameOf(id)} crossed ${byId[bad].city} off the board.`); sfx.stamp();
   }
   if (what === 'inf' && !g.inf) {
@@ -640,13 +684,16 @@ function tipAboutBird() {
   return pick(left.length ? pick(left) : pick(TRAITS.map((x, i) => x.say[t.t[i]])));
 }
 
-/** A tap that came in from a phone. Only the lead runs the game; everyone may use their own gadgets. */
+/** A tap that came in from a phone. Everyone questions witnesses, votes and uses their own gadgets; the lead does the rest. */
 function obey(id, { act, d = {} }) {
   if (act === 'away') { lastHere[id] = 0; return passOn(id); }
   if (act === 'here' || id in lastHere) lastHere[id] = Date.now();
   if (act === 'here') return;
   if (act === 'ev') return d.n === G.k?.ev?.n && hit(id, +d.x);
   if (act === 'vote') return vote(id, d.id);
+  if (act === 'way') return voteWay(id, d.id);
+  if (act === 'want') return voteWho(id, d.id);
+  if (act === 'ask') return G.k?.spots?.[d.i] && free(id) && question(+d.i, id);
   if (GADGETS[act]) return G.k && gadget(id, act, d);
   if (act === 'takelead') return setRole('lead', id);
   if (id !== G.lead || busy) return;
@@ -663,10 +710,8 @@ function obey(id, { act, d = {} }) {
   if (act === 'trait' && modal === 'lineup' && TRAITS[d.t]?.values[d.v]) return ACT.trait(d);
   if (act === 'grab') return grab(+d.id);
   if (act === 'gate' && inCity && atEnd()) return lastCall();
-  if (act === 'arrest' && modal === 'lineup' && BIRDS.some(b => b.id === d.id)) return arrest(d.id);
   if (!inCity) return;
-  if (act === 'ask' && G.k.spots[d.i]) { modal = null; return ACT.ask(d); }
-  if (act === 'board' || act === 'lineup' || act === 'close') return ACT[act]();
+  if (act === 'board' || act === 'lineup' || act === 'close') { aside = false; return ACT[act]({}, true); }
   if (act === 'fly' && G.k.board.includes(d.id)) return fly(d.id);
 }
 
@@ -695,20 +740,21 @@ function snapshot() {
   return s;
 }
 function forPhones() {
-  const k = G.k, t = team(), s = { view, modal, lead: G.lead, own: !!G.me, roles: G.roles, level: G.level, muted: isMuted(), folk: roll(), jobs: k && view !== 'title' ? jobs() : undefined, full: full || undefined, open: !!(k && !k.result), who: {} };
+  const k = G.k, t = team(), s = { view, modal: aside && ['board', 'lineup'].includes(modal) ? null : modal, lead: G.lead, own: !!G.me, roles: G.roles, level: G.level, muted: isMuted(), folk: roll(), jobs: k && view !== 'title' ? jobs() : undefined, full: full || undefined, open: !!(k && !k.result), who: {} };
   if (!k || view === 'title') return s;
   const p = here();
   const th = look(p);
   Object.assign(s, { look: [th.a, th.b, th.hi], risk: danger(), stop: [k.idx + 1, k.route.length], alert, said: talk && view === 'city' ? { place: talk.spot.name, open: talk.open, lines: talk.lines, bye: talk.bye } : null, city: p.city, country: p.city === p.country ? '' : p.country, flag: flag(p.id), left: k.left, pct: Math.round(k.left / k.total * 100), cornered: !!k.cornered, atEnd: atEnd(), loot: k.loot, twist: twist() && [twist().name, twist().tell, twist().short], names: k.result ? both(crooks()) : '',
-    spots: k.spots.map(x => [x.name, x.asked]), warrant: k.warrant, picks, result: k.result, thief: k.result ? k.thief : '',
+    spots: k.spots.map(x => [x.name, x.asked, x.by]), warrant: k.warrant, picks, result: k.result, thief: k.result ? k.thief : '',
     gates: k.board.map(id => [id, byId[id].city, byId[id].city === byId[id].country ? '' : byId[id].country, hoursTo(p, byId[id]), k.crossed.includes(id), RISK[risky(hoursTo(p, byId[id]))]]),
     next: k.notes.filter(n => n.kind === 'place' && n.leg === k.idx).map(n => n.text), about: k.notes.filter(n => n.kind === 'bird').map(n => n.text) });
   // Without a big screen, the phones show it all themselves.
   if (G.me) Object.assign(s, { at: k.at, fact: k.fact, total: k.total, flown: k.flown, trace: trace(), show }, view === 'flight' && hop ? { hop } : null, view === 'end' ? { end: ending() } : null);
   if (clock && (k.ev || k.cornered)) s.clock = { n: clock.n, t: clock.t, wait: k.ev ? INTRO : CALL, cut: (k.ev || k.lounge).cut || 0 };
+  s.called = !!k.called; s.ways = ways(); s.wants = count(k.wants).by;
   if (k.ev) s.ev = { n: k.ev.n, type: k.ev.type, who: Object.fromEntries(t.filter(id => id !== 'me').map(id => [id, pieceOf(k.ev, id)])) };
   // who and n are only for a phone still on the page from before the line-up: without them it would stop
-  if (k.cornered) Object.assign(s, { votes: flags(), lounge: { line: lineOf(k.lounge), pair: !!k.mate, who: {}, n: 0 } });
+  if (k.cornered) Object.assign(s, { votes: flags(), poll: pointed(), lounge: { line: lineOf(k.lounge), pair: !!k.mate, who: {}, n: 0 } });
   if (view === 'city' && !k.ev) for (const id of t) if (id !== 'me') s.who[id] = holding(id);
   return s;
 }
@@ -757,14 +803,14 @@ function draw(data) {
     // The lounge stays as it is while people point, so nothing flickers.
     if (modal !== 'lounge' || inside !== loungeWas || !dlg.querySelector('.lastcall')) dlg.innerHTML = `<div id="sheet">${inside}</div>${locked() ? '' : btn('close', 'Close', 'x')}`;
     loungeWas = modal === 'lounge' ? inside : '';
-    if (modal === 'lounge') { dress(dlg, sel, flags(), nameOf('me')); }
+    if (modal === 'lounge') { dress(dlg, sel, flags(), nameOf('me'), voting() && loungeVote()); }
     if (!dlg.open) dlg.showModal();
     $('#sheet').scrollTop = y;
   } else if (dlg.open) dlg.close();
   fit(); if (G.k) countHours(G.k.left); tickTock();
 }
 
-const LEADS = new Set(['ask', 'board', 'fly', 'arrest', 'go', 'start', 'resume', 'gate', 'grab', 'seat']);   // only the lead detective may do these
+const LEADS = new Set(['fly', 'go', 'start', 'resume', 'gate', 'grab']);   // only the lead detective may do these
 const MIN_PLACES = 8;
 const ACT = {
   start() { readSetup(); if (pool().length < MIN_PLACES) return note(`Turn on at least ${MIN_PLACES} countries first.`); newCase(); save(); draw(); },
@@ -774,10 +820,12 @@ const ACT = {
   quit() { G.left = true; clock = null; clearTimeout(strikeTimer); strikeTimer = 0; if (G.k) G.k.ev = null; view = 'title'; modal = null; save(); draw(); },
   ev(d) { const id = G.me ? 'me' : 'all', ev = G.k.ev; if (ev) hit(id, ev.type === 'jam' ? (ev.taps[id] || 0) + 1 : +d.x); },
   sound() { setMuted(!isMuted()); draw(); },
-  ask(d) { const s = G.k.spots[d.i]; if (s.asked) { if (s.lines) { talk = { spot: s, lines: s.lines, open: pick(castOf(s.name).again), bye: '' }; lastSaid = ''; draw(); } } else ask(+d.i); },
-  board() { if (strikeTimer) return strike(); sure = ''; modal = 'board'; draw(); }, lineup() { modal = 'lineup'; draw(); },
+  ask(d) { if (pointer() && Date.now() < talkEnds) return note('One at a time. Hear this one out first.'); question(+d.i, G.me ? 'me' : G.lead); },
+  // Opened by whoever leads, the departures and the line-up are for everybody. When somebody else leads, I only open them for myself.
+  board(d, lead = !pointer()) { if (!lead) aside = true; else if (strikeTimer) return strike(); else if (voting()) call(); sure = ''; modal = 'board'; draw(); },
+  lineup(d, lead = !pointer()) { if (!lead) aside = true; modal = 'lineup'; draw(); },
   places() { readSetup(); modal = 'places'; draw(); },
-  close() { modal = null; draw(); }, team() { modal = 'team'; draw(); },
+  close() { if (modal === 'board' && !aside && G.k) G.k.called = 0; aside = false; modal = null; draw(); }, team() { modal = 'team'; draw(); },
   phones() { readSetup(); if (!canPair) return note('Phones are not set up here yet. Play on this device for now.'); carried(way = 'phones'); G.room ||= newCode(); save(); openRoom(); draw(); },
   one() { carried(way = 'one'); draw(); },
   // The lead stops playing on this device and it becomes the big screen. The room, the others and the case stay (toBig in gameshow/seat.js does the same).
@@ -797,7 +845,8 @@ const ACT = {
   role(d) { setRole(d.t, d.id); },
   kick(d) { kick(d.id); },
   selfie() { takeSelfie(problem => { if (problem) return note(problem); draw(); bring(party, true).catch(() => note('Your selfie is on this phone, but did not reach the others.')); }); },
-  gate() { if (atEnd() && !G.k.cornered) lastCall(); }, seat(d) { sel = sel === d.id ? '' : d.id; draw(); }, grab(d) { grab(+d.id); }, vote(d) { vote('me', d.id); },
+  gate() { if (atEnd() && !G.k.cornered) lastCall(); }, seat(d) { sel = sel === d.id ? '' : d.id; draw(); }, grab(d) { grab(+d.id); }, vote(d) { if (!G.me) return note('Vote on your phones.'); vote('me', d.id); },
+  way(d) { if (!G.me) return note('Vote on your phones.'); voteWay('me', d.id); }, want(d) { if (!G.me) return note('Vote on your phones.'); voteWho('me', d.id); },
   fly(d) { tryFly(d.id); }, arrest(d) { arrest(d.id); },
   trait(d) { picks[d.t] = picks[d.t] === +d.v ? null : +d.v; draw(); },
   toggle(d) { G.off = G.off.includes(d.id) ? G.off.filter(x => x !== d.id) : [...G.off, d.id]; save(); draw(); },
@@ -807,6 +856,7 @@ const ACT = {
 /** What takes a second tap once others are in the game, and what that tap does. */
 const others = () => team().some(id => id !== 'me');
 const CAREFUL = {
+  ask: d => (!G.k.spots[d.i].asked && G.k.left <= ASK ? 'spend your last hours' : ''), fly: d => (voting() && risky(hoursTo(here(), byId[d.id])) > 1 ? 'risk running out of time' : ''),
   quit: () => 'leave this case', endall: () => 'end the game for everyone', kick: d => `take ${nameOf(d.id)} off the team`, handto: d => `give ${nameOf(d.id)} the game`,
   nophones: () => (G.me ? '' : 'close the game for all the phones'), start: () => (view === 'title' && G.k && !G.k.result ? 'drop the open case and start a new one' : ''),
   role: d => (d.t === 'lead' && d.id !== G.lead ? `make ${nameOf(d.id)} the lead detective` : ''),
@@ -819,7 +869,7 @@ document.addEventListener('click', e => {
   music.wake();
   if (el?.dataset.act === 'sound' && silent && !isMuted()) return;      // the tap itself brought the sound back
   if (!el || busy || Date.now() < calmUntil || (el.dataset.act === 'ev' && e.detail)) return;      // emergencies answer to the finger going down, see below
-  if (G.me && G.lead !== 'me' && LEADS.has(el.dataset.act) && !(el.dataset.act === 'ask' && G.k.spots[el.dataset.i].asked)) return note(`${nameOf(G.lead)} is leading. You can take over under ${view === 'title' ? 'Who does what' : 'Team'}.`);
+  if (G.me && G.lead !== 'me' && LEADS.has(el.dataset.act)) return note(`${nameOf(G.lead)} is leading. You can take over under ${view === 'title' ? 'Who does what' : 'Team'}.`);
   const what = others() && CAREFUL[el.dataset.act]?.(el.dataset);
   if (what && !twice(el, what, note)) return sfx.touch();
   const key = `[data-act="${el.dataset.act}"]` + ['id', 'i', 't', 'v', 'g'].filter(a => el.dataset[a] != null).map(a => `[data-${a}="${el.dataset[a]}"]`).join('');
@@ -852,7 +902,7 @@ document.addEventListener('keydown', e => {
   if (key === 'm') return ACT.sound();
   if (view !== 'city') return;
   if (G.me && G.lead !== 'me') return;
-  if (modal === 'board' && G.k.board[+key - 1]) return tryFly(G.k.board[+key - 1]);
+  if (modal === 'board' && G.k.board[+key - 1]) return voting() ? ACT.way({ id: G.k.board[+key - 1] }) : tryFly(G.k.board[+key - 1]);
   if (modal) return;
   if (G.k.spots[+key - 1]) ACT.ask({ i: +key - 1 });
   if (key === 'f') atEnd() ? ACT.gate() : ACT.board();

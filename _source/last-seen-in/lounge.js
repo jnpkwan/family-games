@@ -41,22 +41,22 @@ const WORDS = [['Bow tie', 'Goggles', 'Scarf', 'Straw hat'], ['Trunk', 'Backpack
 const COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
 /**
  * The whole scene, the same on every screen.
- * line: lineOf(). act: what tapping a suspect does ('seat' picks one, 'vote' points at one). warrant: the id on the warrant. about: what the witnesses said.
- * boss: who makes the arrest, when it is not you. pair: there are two thieves.
+ * line: lineOf(). team: tapping a suspect is a vote, otherwise it picks one. lead: this player makes the arrest. warrant: the id on the warrant.
+ * about: what the witnesses said. pair: there are two thieves.
  */
-export function loungeCard({ line, pair, act, warrant, about, boss, fuse }) {
+export function loungeCard({ line, pair, team, lead, warrant, about, fuse }) {
   const left = line.filter(x => !x[1]).length, one = line.some(x => x[1] === 'caught');
   const who = pair && !one ? `Two of these ${COUNT[left]} are the thieves.` : left === 1 ? 'Only one is left.' : `One of these ${COUNT[left]} is ${pair ? 'the other thief' : 'the thief'}.`;
   return `<div class="lastcall">${fuse}
-    <div class="brief-me"><h2>Last call!</h2><p>${who} ${boss ? `Tap who you think it is. ${esc(boss)} makes the arrest.` : 'Who fits your clues?'}</p>
+    <div class="brief-me"><h2>Last call!</h2><p>${who} Who fits your clues?</p>
     ${about.length ? `<ul class="recap clues">${about.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p>No clues about the thief. This will take a lucky guess.</p>'}</div>
     <div class="hall" style="--n:${line.length};--half:${Math.ceil(line.length / 2)}">${GATEWAY}${line.map(([id, out], i) => {
     const b = BIRDS.find(x => x.id === id);
-    return `<button type="button" class="guest ${out}" data-act="${act}" data-id="${i}" data-name="${esc(b.name)}" style="--i:${i}" ${out ? 'disabled' : ''}><i class="beam"></i><span class="art"><i class="ring"></i>${bird(b)}</span><em></em>
+    return `<button type="button" class="guest ${out}" data-act="${team ? 'vote' : 'seat'}" data-id="${i}" data-name="${esc(b.name)}" style="--i:${i}" ${out ? 'disabled' : ''}><i class="beam"></i><span class="art"><i class="ring"></i>${bird(b)}</span><em></em>
       <b class="name">${esc(b.name)}</b>
       <span class="facts">${TRAITS.map((t, k) => `<span>${badge(k, b.t[k])}${WORDS[k][b.t[k]]}</span>`).join('')}</span>${out ? `<span class="mark">${out === 'caught' ? 'Caught' : 'Innocent'}</span>` : warrant === id ? '<span class="mark on">On your warrant</span>' : ''}</button>`;
   }).join('')}</div>
-    ${act === 'seat' ? '<button type="button" class="go wide grab" data-act="grab" hidden></button>' : ''}</div>`;
+    <div class="deed">${team ? '<p class="tally" role="status"></p>' : ''}${lead ? '<button type="button" class="go wide grab" data-act="grab" hidden></button>' : ''}</div></div>`;
 }
 /** The window onto the runway at dusk. */
 const GATEWAY = `<div class="gateway" aria-hidden="true"><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="gw-dusk" x2="0" y2="1"><stop stop-color="#0D1440"/><stop offset=".45" stop-color="#3B2F73"/><stop offset=".75" stop-color="#B4527A"/><stop offset="1" stop-color="#FFA868"/></linearGradient><radialGradient id="gw-sun"><stop stop-color="#FFE2A8"/><stop offset=".3" stop-color="#FFB870" stop-opacity=".7"/><stop offset="1" stop-color="#FF9A62" stop-opacity="0"/></radialGradient></defs>
@@ -64,15 +64,17 @@ const GATEWAY = `<div class="gateway" aria-hidden="true"><svg viewBox="0 0 1200 
   <path d="M0 372q90-34 190-18t210-14 230 16 250-20 320 24v60H0z" fill="#4A2A5E" opacity=".75"/><path d="M968 384l6-130h-14l-6-34h60l-6 34h-14l6 130z" fill="#2A1C48"/><path d="M958 226h52l-3 20h-46z" fill="#FFD98A"/><circle class="beacon" cx="984" cy="210" r="6" fill="#FF4B4B"/>
   <path d="M0 384h1200v36H0z" fill="#241A42"/><g fill="#FFD25E">${Array.from({ length: 20 }, (_, i) => `<circle class="lamp" style="--n:${i}" cx="${30 + i * 60}" cy="398" r="3.500"/>`).join('')}</g></svg>
   <svg class="takeoff" viewBox="0 0 160 60"><path d="M8 36q-4-6 4-8l96-6q26 0 42 14-10 8-36 8H34q-18 0-26-8z" fill="#EDEBFA"/><path d="M10 30L2 6h12l20 22zM70 34l-30 22h14l44-22z" fill="#E0191F"/><path d="M46 31h70" stroke="#3B2F73" stroke-width="4" stroke-dasharray="4 5"/></svg><i class="panes"></i></div>`;
-/** Show who is picked and who points where, without redrawing anybody. flags is {place in the line: [names]}. */
-export function dress(root, picked, flags, me) {
+/** Show who is picked and who points where, without redrawing anybody. flags is {place in the line: [names]}. poll, when a team votes: {pick: the place they chose, say: how it stands}. */
+export function dress(root, picked, flags, me, poll) {
   let name = '';
   for (const b of root.querySelectorAll('.lastcall .guest')) {
-    const names = flags[b.dataset.id] || [], text = names.join(', '), em = b.querySelector('em'), on = !b.disabled && (b.dataset.act === 'vote' ? names.includes(me) : String(picked) === b.dataset.id);
+    const names = flags[b.dataset.id] || [], text = names.length > 3 ? `${names.length} votes` : names.join(', '), em = b.querySelector('em'), on = !b.disabled && (b.dataset.act === 'vote' ? names.includes(me) : String(picked) === b.dataset.id);
     if (em.textContent !== text) em.textContent = text;
     b.setAttribute('aria-pressed', on); if (on) name = b.dataset.name;
   }
   root.querySelector('.hall')?.classList.toggle('chosen', !!name);
+  const p = root.querySelector('.tally'); if (p && poll && p.textContent !== poll.say) p.textContent = poll.say;
   const g = root.querySelector('.grab'); if (!g) return;
+  if (poll) { picked = poll.pick; name = root.querySelector(`.lastcall .guest[data-id="${picked}"]:enabled`)?.dataset.name || ''; }
   g.hidden = !name; g.dataset.id = picked; g.textContent = name ? `Arrest ${name}` : 'Arrest';
 }

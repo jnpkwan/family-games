@@ -36,11 +36,11 @@ export const barView = v => `<header class="bar"><div class="legs" role="img" ar
     <div class="clock r${v.risk}" role="status"><b id="hrs">${plural(v.left, 'hour')} left</b><span class="track"><span style="--from:${Math.round((hoursShown ?? v.left) / v.total * 100)}%;width:${Math.round(v.left / v.total * 100)}%"></span></span></div>
     <div class="tools">${v.tools}</div></header>`;
 
-/** The three witnesses, in person. Tap one and they step up and talk. v: {spots: [[place, asked]], said: {place, open, lines, bye}, hint, ask} */
+/** The three witnesses, in person. Tap one and they step up and talk. v: {spots: [[place, asked, by whom]], said: {place, open, lines, bye}, hint, ask} */
 export function witnesses(v) {
   const now = v.said ? v.spots.findIndex(s => s[0] === v.said.place) : -1, c0 = v.said && castOf(v.said.place), sp = v.said && speech(v.said, c0);
   return `<blockquote class="${v.said ? 'says' : 'quiet'}" style="--at:${now < 0 ? 1 : now};--pace:${v.said ? c0.voice[3] : 60}ms" aria-live="polite">${v.said ? sp.html : `<p class="clue">${v.hint}</p>`}</blockquote>
-    <div class="folks">${v.spots.map(([place, asked], i) => { const c = castOf(place); return btn('ask', `<span class="body">${witness(c)}</span><span class="tag"><b>${esc(c.name)}</b>${esc(place)}<em>${asked ? 'Asked' : plural(v.ask, 'hour')}</em></span>`, `who ${c.mood} ${i === now ? 'speaker' : now < 0 ? '' : 'aside'} ${asked ? 'done' : ''}`, `data-i="${i}" style="--i:${i};--say:${i === now ? sp.ms : 0}ms" aria-label="Question ${esc(c.name)}, ${esc(place)}"`); }).join('')}</div>`;
+    <div class="folks">${v.spots.map(([place, asked, by], i) => { const c = castOf(place); return btn('ask', `<span class="body">${witness(c)}</span><span class="tag"><b>${esc(c.name)}</b>${esc(place)}<em>${asked ? (by ? `${esc(by)} asked` : 'Asked') : plural(v.ask, 'hour')}</em></span>`, `who ${c.mood} ${i === now ? 'speaker' : now < 0 ? '' : 'aside'} ${asked ? 'done' : ''}`, `data-i="${i}" style="--i:${i};--say:${i === now ? sp.ms : 0}ms" aria-label="Question ${esc(c.name)}, ${esc(place)}"`); }).join('')}</div>`;
 }
 
 /** The street and the notebook. v adds {at, fact, trace, title, crew, buttons, extra, twist, next, about, atEnd}. trace: what the thief left here, '' or 'shadow' or 'cold'. */
@@ -90,14 +90,15 @@ export function endView(v) {
         <div class="row">${v.foot}</div></section></main>`;
 }
 
-/** v: {at, board, crossed, flown, next, sure, title, risk(hours)} */
+export const flyLabel = n => (n ? `Fly somewhere <small>${plural(n, 'vote')}</small>` : 'Fly somewhere');
+/** v: {at, board, crossed, flown, next, sure, title, risk(hours)}. When a team votes also {votes: {place: faces}, mine: my vote, say: how it stands, go: the place the lead can fly to} */
 export const RISK = ['', 'Cuts it close', 'You would run out of time'];
 export function boardView(v) {
-  const from = byId[v.at], list = spread(v.board.map(id => byId[id])), lines = trail(v.flown) + list.map(d => `<path class="maybe" data-id="${d.p.id}" d="${pathOf(arc(from, d.p, 60))}"/>`).join(''), [hx, hy] = project(from.lat, from.lon);
-  const marks = list.map((d, i) => { const [x, y] = d.xy, [a, b] = project(d.p.lat, d.p.lon); return `<path class="pin" d="M${a} ${b}L${x} ${y}"/><g class="dot num" data-act="fly" data-id="${d.p.id}"><circle cx="${x}" cy="${y}" r="16"/><text x="${x}" y="${y + 6}">${i + 1}</text></g>`; }).join('');
-  const gate = (p, i) => { const h = hoursTo(from, p), out = v.crossed.includes(p.id), sure = v.sure === p.id, w = out ? 0 : v.risk(h); return btn('fly', `<i>${out ? '×' : i + 1}</i><b>${esc(p.city)}</b><span>${p.city === p.country ? '' : esc(p.country)}</span><em>${plural(h, 'hour')}</em>${w ? `<u class="w${w}">${sure ? 'Tap again to risk it' : RISK[w]}</u>` : ''}`, out ? 'gate crossed' : sure ? 'gate sure' : 'gate', `data-id="${p.id}" ${out ? 'disabled' : ''}`); };
+  const from = byId[v.at], list = spread(v.board.map(id => byId[id])), act = v.votes ? 'way' : 'fly', lines = trail(v.flown) + list.map(d => `<path class="maybe" data-id="${d.p.id}" d="${pathOf(arc(from, d.p, 60))}"/>`).join(''), [hx, hy] = project(from.lat, from.lon);
+  const marks = list.map((d, i) => { const [x, y] = d.xy, [a, b] = project(d.p.lat, d.p.lon); return `<path class="pin" d="M${a} ${b}L${x} ${y}"/><g class="dot num" data-act="${act}" data-id="${d.p.id}"><circle cx="${x}" cy="${y}" r="16"/><text x="${x}" y="${y + 6}">${i + 1}</text></g>`; }).join('');
+  const gate = (p, i) => { const h = hoursTo(from, p), out = v.crossed.includes(p.id), sure = v.sure === p.id, w = out ? 0 : v.risk(h); return btn(act, `<i>${out ? '×' : i + 1}</i><b>${esc(p.city)}</b><span>${p.city === p.country ? '' : esc(p.country)}</span><em>${plural(h, 'hour')}</em>${w ? `<u class="w${w}">${sure ? 'Tap again to risk it' : RISK[w]}</u>` : ''}${v.votes?.[p.id] || ''}`, out ? 'gate crossed' : sure ? 'gate sure' : 'gate', `data-id="${p.id}" ${out ? 'disabled' : ''} ${v.votes ? `aria-pressed="${v.mine === p.id}"` : ''}`); };
   return `<div class="board"><h2>${v.title || 'Departures'}</h2>${map({ lines, extra: `<circle class="home" cx="${hx}" cy="${hy}" r="8"/>${marks}` })}
-      <div class="gates">${list.map((d, i) => gate(d.p, i)).join('')}</div>
+      <div class="gates">${list.map((d, i) => gate(d.p, i)).join('')}${v.votes ? `<div class="tally" role="status"><p>${esc(v.say)}</p>${v.go ? btn('fly', `Fly to ${esc(v.go.city)}`, 'go wide', `data-id="${v.go.id}"`) : ''}</div>` : ''}</div>
       ${v.next.length ? `<ul class="recap">${v.next.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>`;
 }
 
