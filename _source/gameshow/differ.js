@@ -1,6 +1,6 @@
 // Echo, which the code calls differ on the big screen: both pictures, how far everybody is, and the referee. The tapping happens on the phones (differ-phone.js).
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games everybody plays at once.
-import { EIGHT, better, pairOf, seen, there } from './differ-rules.js';
+import { EIGHT, better, pairOf, rulesOf, seen, there } from './differ-rules.js';
 import { makeRows } from './quick.js';
 import { QUICK, isQuick } from './quick-rules.js';
 import { flicker, frame, play } from './differ-look.js';
@@ -13,8 +13,8 @@ export function makeDiffer(H) {
 
   /* ---------- the referee ---------- */
   function start(s, base) {
-    if (D.twists[s.r.tw]) base.tw = s.r.tw; allIn = 0;
-    H.put(H.announce(Object.assign(base, { phase: 'look', r: s.r, tk: H.tk(), limit: LEAD + (s.r.tw === 'rush' ? D.rushSeconds : D.seconds) * 1000 })), true);
+    if (D.twists[s.r.tw]) base.tw = s.r.tw; allIn = 0; const L = rulesOf(D, base.lv), r = base.lv ? Object.assign({}, s.r, { lv: base.lv }) : s.r;
+    H.put(H.announce(Object.assign(base, { phase: 'look', r, tk: H.tk(), limit: LEAD + (s.r.tw === 'rush' ? L.rushSeconds : L.seconds) * 1000 })), true);
   }
   function finish() {
     const st = H.st(), L = H.joined().map(of), good = L.filter((r) => mine(r.pid)).sort(better), pts = {}, top = good[0];

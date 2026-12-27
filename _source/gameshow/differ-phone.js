@@ -1,6 +1,6 @@
 // Differ on a phone: the two pictures, and the finger. Everything is judged here, so a slow connection never costs anybody a find.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
-import { EIGHT, W, H, changed, hit, pairOf, seen, there, untwist } from './differ-rules.js';
+import { EIGHT, W, H, changed, hit, pairOf, rulesOf, seen, there, untwist } from './differ-rules.js';
 import { flicker, frame, play, ring } from './differ-look.js';
 
 export function makeLook(P) {
@@ -14,7 +14,7 @@ export function makeLook(P) {
   const up = () => { const st = P.st(), v = sent(); return !!st && st.phase === 'look' && !(v && seen(v.text).end); };
   const nth = (n) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
   let kept = null; // the round's pictures, so they're only drawn once
-  const pair = () => { const st = P.st(), k = `${st.r.s}.${st.r.seed}`; if (!kept || kept.k !== k) kept = Object.assign({ k }, pairOf(st.r)); return kept; };
+  const pair = () => { const st = P.st(), k = `${st.r.s}.${st.r.seed}.${st.r.lv}`; if (!kept || kept.k !== k) kept = Object.assign({ k }, pairOf(st.r)); return kept; };
 
   // A reload can swallow the last find on its way out. Two seconds later this phone tells the room again, if it has to.
   let told = ''; const again = () => { const k = kept0(); if (!k || told === k.tk || P.st().phase !== 'look') return; told = k.tk; setTimeout(() => { const v = P.mine(), k = kept0(); if (k && P.st().phase === 'look' && (!v || v.tk !== k.tk || seen(v.text).n < seen(k.text).n || (seen(k.text).end && !seen(v.text).end))) P.send({ tk: k.tk, t: k.t, text: k.text }); }, 2000); };
@@ -36,7 +36,7 @@ export function makeLook(P) {
   }
 
   function bind(had, tk) {
-    const pics = pair(), { spots } = pics, tw = P.st().tw, box = $('dfl'), found = [...had.found], dots = [...$('dfd').children], sides = [...box.querySelectorAll('.pic')];
+    const pics = pair(), { spots } = pics, tw = P.st().tw, lv = rulesOf(D, P.st().lv), box = $('dfl'), found = [...had.found], dots = [...$('dfd').children], sides = [...box.querySelectorAll('.pic')];
     let { w, at } = had, over = false, hold = -99, last = since(), helped = 0, note = '';
     const mark = (i, now) => sides.forEach((e) => e.querySelector('.rgs').insertAdjacentHTML('beforeend', ring(spots[i], now ? 'new' : 'was'))), count = () => dots.forEach((e, i) => e.classList.toggle('on', i < found.length));
     found.forEach((i) => mark(i)); count(); if (P.st().r && had.n) last = Math.max(0, since());
@@ -49,7 +49,7 @@ export function makeLook(P) {
       const s = String(Math.max(0, Math.ceil(l + Math.min(0, t)))); if ($('dfc').textContent !== s) { $('dfc').textContent = s; $('dfc').classList.toggle('late', t >= 0 && l <= 10); }
       play($('dfb'), pics, D, tw, t); if (tw === 'shift') { const c = changed(D, tw, t); dots.forEach((e, i) => e.classList.toggle('yet', i >= c)); }
       box.classList.toggle('dfno', hold > t); const m = t < hold ? 'Not there. Look again' : P.st().who && P.st().who !== P.me ? 'Somebody has all eight. Last look!' : note; if ($('dfm').textContent !== m) $('dfm').textContent = m;
-      if (t >= 0 && t - last > D.helpSeconds) { last = t; help(); }
+      if (t >= 0 && lv.helpSeconds && t - last > lv.helpSeconds) { last = t; help(); }
       if (l <= 0) { over = true; buzz(120); P.tone([523, 392]); tell(true); }
     };
     note = tw === 'mirror' ? 'The second one is mirrored' : tw === 'upside' ? 'The second one is upside down' : tw === 'blink' ? 'What changes when it blinks?' : tw === 'shift' ? 'They start the same. Catch every change' : 'Tap what’s different, in either one'; loop();
@@ -58,7 +58,7 @@ export function makeLook(P) {
       const r = pic.getBoundingClientRect(), k = +pic.dataset.side, [x, y] = untwist(k ? tw : '', (e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H), real = there(D, pics, tw, t), j = hit(real.map((i) => spots[i]), x, y, Math.max(16, 14 * W / r.width)), i = j < 0 ? -1 : real[j];
       if (i >= 0 && found.includes(i)) return; // it has a ring already
       if (i < 0) {
-        w++; hold = t + D.waitSeconds; buzz([50, 30, 50]); P.tone([196]); const no = document.createElement('i'); no.className = 'nox'; no.style.cssText = `left:${(e.clientX - r.left) / r.width * 100}%;top:${(e.clientY - r.top) / r.height * 100}%`; pic.append(no); setTimeout(() => no.remove(), D.waitSeconds * 1000);
+        w++; hold = t + lv.waitSeconds; buzz([50, 30, 50]); P.tone([196]); const no = document.createElement('i'); no.className = 'nox'; no.style.cssText = `left:${(e.clientX - r.left) / r.width * 100}%;top:${(e.clientY - r.top) / r.height * 100}%`; pic.append(no); setTimeout(() => no.remove(), lv.waitSeconds * 1000);
         if (!calm) pic.animate([0, -9, 8, -4, 0].map((a) => ({ transform: `translateX(${a}px)` })), 320); return;
       }
       found.push(i); at = last = t; mark(i, true); count(); buzz(found.length === EIGHT ? [40, 40, 40, 40, 160] : 18); const f = 523 * Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][found.length - 1] / 12); P.tone(found.length === EIGHT ? [523, 659, 784, 1047] : [f, f * 1.5]);

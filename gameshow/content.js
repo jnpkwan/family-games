@@ -141,6 +141,12 @@ window.SHOW = {
     first: 200,         // extra for whoever found the most, and soonest
     blinkSeconds: 2.2,  // Blink: how long each picture stays
     shiftFirst: 3, shiftEvery: 5, // Shapeshifter: when the first thing changes, and how long until the next
+    // Easy, medium and hard. What a level doesn't mention is as above. How well the changes hide is in differ-rules.js.
+    levels: {
+      easy: { name: 'Easy', note: 'Bigger changes, plenty of time', seconds: 210, rushSeconds: 105, helpSeconds: 25, waitSeconds: 1 },
+      medium: { name: 'Medium', note: 'Some stand out, some hide' },
+      hard: { name: 'Hard', note: 'Tiny changes, less time, no hints', seconds: 120, rushSeconds: 60, helpSeconds: 0, waitSeconds: 3 }
+    },
     // One round in every game, never the first, has one of these.
     twists: {
       mirror: ['Mirror, mirror', 'The second picture is the wrong way round.'],
