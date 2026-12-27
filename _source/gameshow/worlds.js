@@ -23,9 +23,12 @@ const CARAT = {
   far: layer('', far + p(`M${L} 392Q-500 330 200 352T${R} 356H3000V640H${L}Z`, '#5A1E9A')),
   near: layer('', p(`M${L} 402Q-400 362 180 374T${R} 384H3000V700H${L}Z`, '#35105F') + p(`M${L} 402Q-400 362 180 374T${R} 384V392Q700 376 180 382T${L} 410Z`, '#7B33C4')
     + line(`M${L} 408Q-400 372 180 382T${R} 392`, '#F0B450', 5) + patch(-262, 398, 1.05, PINK, VIOLET) + patch(-720, 404, .6, TEAL, VIOLET) + patch(516, 404, 1.25, TEAL, VIOLET) + patch(742, 404, 1.5, PINK, VIOLET)),
-  cart: layer('cart', at(44, 224, 1.62, PEOPLE[0][1])
-    + line('M4 288Q-54 250-44 184', '#8E1238', 27) + c(-43, 166, 16, '#E2B08A') + at(-44, 130, 2.9, WEDGES[11].g, -8)
-    + `<g transform="translate(40 286)">${heap}</g>` + p('M-74 290H154L134 372H-54Z', '#D9772B') + p('M96 290H154L134 372H84Z', '#B2571A') + p('M-84 282H164V300H-84Z', '#FFC95C') + p('M96 282H164V300H96Z', '#E9A23A')
+  // Lola: her body reaches down into the cart, one bent arm lifts the diamond, the other holds on to the rim.
+  cart: layer('cart', p('M-14 270H102V330H-14Z', '#8E1238') + at(44, 202, 1.62, PEOPLE[0][1])
+    + line('M11 253Q-10 253-41 239L-46 192', '#8E1238', 23) + line('M-46.500 186L-46 193', '#FFD98A', 25, 'style="stroke-linecap:butt"')
+    + at(-47, 131, 2.7, WEDGES[11].g, -8) + p('M-58.500 186V172Q-65 160-61 152Q-56 149-52 157H-41Q-37 149-32 151.500Q-28 160-34.500 172V186Z', '#E2B08A')
+    + line('M90 254Q116 262 122 280', '#8E1238', 23)
+    + `<g transform="translate(40 286)">${heap}</g>` + p('M-74 290H154L134 372H-54Z', '#D9772B') + p('M96 290H154L134 372H84Z', '#B2571A') + p('M-84 282H164V300H-84Z', '#FFC95C') + p('M96 282H164V300H96Z', '#E9A23A') + p('M111 284Q111 277 118 277H129Q136 277 136 284V291Q136 296 132.500 296T129 292Q128 297 124.500 297T120.500 292Q119 296 115.500 296T111 291Z', '#E2B08A')
     + [-24, 40, 104].map((x) => c(x, 332, 5, '#FFC95C')).join('') + [-22, 102].map((x) => `${c(x, 372, 23, '#1D0838')}${c(x, 372, 13, '#FFC95C')}${c(x, 372, 5, '#1D0838')}`).join('')),
   stars: [[-104, 92, 1], [60, 40, .7], [-96, 170, .7], [420, 46, 1]].map(([x, y, s], i) => `<i class="spark" style="--x:${x};--y:${y};--s:${s};--d:${-i * .9}s"></i>`).join('')
 };
