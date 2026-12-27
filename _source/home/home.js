@@ -3,7 +3,7 @@ const $ = (s, el = document) => el.querySelector(s), all = (s, el = document) =>
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, mouse = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const SPRING = 'cubic-bezier(.3,1.5,.5,1)', OUT = 'cubic-bezier(.22,1,.36,1)';
 const wait = ms => new Promise(r => setTimeout(r, ms));
-const cards = all('.card'), [trail, carat, chorus, easel, quint, ruse] = cards;
+const cards = all('.card'), [trail, carat, chorus, easel, quint, ruse] = ['trail', 'carat', 'chorus', 'easel', 'quint', 'ruse'].map(c => $('.card.' + c));
 
 // A rehearsal stays a rehearsal.
 if (new URLSearchParams(location.search).has('demo')) document.querySelectorAll('a[href*="game="]').forEach(c => { c.href += '&demo'; });
@@ -147,7 +147,9 @@ async function spy() {
 over(finds[spied = 0]); lens(finds[0]);
 
 /* ---------- which card has the room's attention ---------- */
-const TRICK = [startle, flick, answer, doodle, pop, slip, stopClock, find, change, spy], ROOM = ['#E6F1FB', '#F2EAFA', '#FCEBE4', '#FCE8F0', '#E2F4F4', '#EFEAF6', '#E4F5EE', '#E9EDF1', '#FBF0DC', '#EFF5DF'];
+// By name, so the cards can stand in any order: what each one does when somebody looks, and the color it gives the room. Tide and Simmer never stop moving, so they have no trick.
+const LOOKED = { deadon: [stopClock, '#E4F5EE'], shade: [find, '#E9EDF1'], differ: [change, '#FBF0DC'], seek: [spy, '#EFF5DF'], trail: [startle, '#E6F1FB'], carat: [flick, '#F2EAFA'], chorus: [answer, '#FCEBE4'], easel: [doodle, '#FCE8F0'], quint: [pop, '#E2F4F4'], ruse: [slip, '#EFEAF6'], tide: [null, '#E6EAFB'], simmer: [null, '#F8EDE4'] };
+const [TRICK, ROOM] = [0, 1].map(n => cards.map(c => LOOKED[Object.keys(LOOKED).find(k => c.classList.contains(k))][n]));
 let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0);
 function focus(i) {
   if (i === active) return; active = i;
@@ -155,7 +157,7 @@ function focus(i) {
   document.body.style.backgroundColor = i < 0 ? '' : ROOM[i];
   clearTimeout(trickTimer);
   // Only for somebody who stays, and not again and again when the mouse slips in and out.
-  if (i >= 0 && !calm) trickTimer = setTimeout(() => { if (Date.now() - lastTrick[i] < 1600) return; lastTrick[i] = Date.now(); TRICK[i](); }, mouse ? 90 : 0);
+  if (i >= 0 && !calm) trickTimer = setTimeout(() => { if (Date.now() - lastTrick[i] < 1600) return; lastTrick[i] = Date.now(); TRICK[i]?.(); }, mouse ? 90 : 0);
 }
 if (mouse) {
   // Where the cards lie flat. A tilted card moves its own edge, so asking the card itself makes it flicker under the mouse.
@@ -183,7 +185,7 @@ else {
   requestAnimationFrame(frame);
   // Nobody touching anything? The cards take turns showing off.
   let n = 0; setTimeout(flick, 900);
-  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (n % 4 === 1) slip(); if (n % 4 === 3) change(); if (n % 3 === 0) spy(); if (++n % 4 === 0) n % 8 ? active === 0 || swap() : flick(); }, 2100);
+  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (n % 4 === 1) slip(); if (n % 4 === 3) change(); if (n % 3 === 0) spy(); if (++n % 4 === 0) n % 8 ? cards[active] === trail || swap() : flick(); }, 2100);
 }
 
 /* ---------- picking one ---------- */
