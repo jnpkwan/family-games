@@ -3,8 +3,10 @@
 // To give another game this page, add it here with its two names and pictures, and let its referee take the teams from H.teams() (see sides in simmer.js).
 import { TEAMS as KITCHENS } from './simmer-rules.js';
 import { cook } from './simmer-art.js';
+import { TEAMS as PAINTS, squad } from './tide-rules.js';
 const cooks = (t) => `<svg class="crew" viewBox="-104 -118 208 134" aria-hidden="true"><g transform="translate(-56 6) scale(.86)">${cook(t * 3 + 1, t)}</g><g transform="translate(56 6) scale(.86)">${cook(t * 3 + 2, t)}</g><g transform="translate(0 22)">${cook(t * 3, t)}</g></svg>`;
 // team(t) = its name and picture. hint = what the page says under the two teams.
 export const SIDES = {
-  simmer: { team: (t) => ({ name: KITCHENS[t].name, crew: cooks(t) }), hint: 'Cook together or against each other. The computer fills the empty places.' }
+  simmer: { team: (t) => ({ name: KITCHENS[t].name, crew: cooks(t) }), hint: 'Cook together or against each other. The computer fills the empty places.' },
+  tide: { team: (t) => ({ name: PAINTS[t].name, crew: squad(t) }), hint: 'Paint together or against each other. The computer fills the empty places.' }
 };

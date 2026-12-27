@@ -57,4 +57,6 @@ export const KITS = [
   icon('<path d="M7 17h34l-3.5 25a3.5 3.5 0 0 1-3.5 3H14a3.5 3.5 0 0 1-3.5-3zM24 2C13 2 7 7 6 14h4.5C12 9 16.5 6 24 6s12 3 13.5 8H42C41 7 35 2 24 2z"/>'),
   icon('<path d="M4 18h22v-4a2 2 0 0 1 2-2h5v24h-5a2 2 0 0 1-2-2v-4H15l-3 11a2 2 0 0 1-2 1.5H5.5A2 2 0 0 1 3.5 40L6 30H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM36 20h10v3H36zM36 25.5h10v3H36zM10 7h12a2 2 0 0 1 2 2v6H8V9a2 2 0 0 1 2-2z"/>')
 ];
+// Three from one team, for the page where everybody picks a side.
+export const squad = (t) => `<svg class="crew" viewBox="-140 -74 280 142" aria-hidden="true">${drop(-78, 10, .84, TEAMS[t].dark, t ? 188 : -8, t ? -1 : 1)}${drop(80, 10, .84, TEAMS[t].dark, t ? 172 : 8, t ? -1 : 1)}${drop(0, -8, 1.12, TEAMS[t].dark, t ? 180 : 0, t ? -1 : 1)}</svg>`;
 export const CLASH = `<svg class="clash" viewBox="-150 -110 300 220" aria-hidden="true"><path d="M-140-20C-150-90-80-108-40-92-10-120 40-100 34-60 60-40 40-14 12-10 34 22 10 60-22 58-40 100-110 96-116 56-150 50-152 8-140-20z" fill="${TEAMS[0].c}"/><path d="M140 14C152 84 84 108 44 90 8 114-34 92-22 56-46 30-24 2 0 4-16-30 14-62 44-54 62-92 124-84 122-44 148-36 150-10 140 14z" fill="${TEAMS[1].c}"/><circle cx="-6" cy="-84" r="9" fill="${TEAMS[1].c}"/><circle cx="8" cy="84" r="8" fill="${TEAMS[0].c}"/>${drop(-66, -16, .92, TEAMS[0].dark, 8, 1)}${drop(70, 18, .92, TEAMS[1].dark, 188, -1)}</svg>`;

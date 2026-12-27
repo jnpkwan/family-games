@@ -43,6 +43,8 @@ body[data-type=tide]{overflow:hidden;position:fixed;inset:0}body[data-type=tide]
 .pfire svg{width:2.1em}.only :is(.pzone,.pbtn){transition:opacity .3s}
 /* Only the controls: the big screen has the battle. A splash of the darker color, so it isn't a flat sheet. */
 .pad.only{background-image:radial-gradient(120% 60% at 50% 0,var(--hi),transparent 70%)}
+/* Changing sides between two rounds. */
+[data-theme=tide]{--t0:#FF5340;--t1:#2F5BFF;--p0:#FF8A78;--p1:#6E90FF}[data-theme=tide] .pickteam[aria-pressed=true]{color:#fff}[data-theme=tide] .tcard.tcard h2{color:#fff}.tdside{display:inline-block;margin-top:18px;padding:13px 24px;border-radius:26px;background:#fff;color:#0C1238;font-size:17px;font-weight:700;letter-spacing:-.02em;pointer-events:auto}
 /* The whole battle on this phone. */
 body:has(.tarena) header{display:none}.tarena.tarena{background:#0C6FA8;--low:28px;--u:4px}.tarena.tarena{--kit:calc(88px + env(safe-area-inset-top))}.seat .tarena{--low:80px}#tfield,#tfield canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ahud{position:absolute;left:14px;right:14px;top:calc(12px + env(safe-area-inset-top));pointer-events:none}.tarena .tdr{height:36px;font-size:18px;box-shadow:0 0 0 3px #fff,0 8px 20px rgba(4,30,80,.35)}.tarena .tdr b{line-height:36px}.tdr.m1 i{background:linear-gradient(#5C82FF,var(--c1) 45%,#1F48EA)}.tdr.m1 i+i{background:linear-gradient(#FF7D6B,var(--c0) 45%,#EE3E2B)}

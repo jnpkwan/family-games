@@ -14,17 +14,11 @@ export function makeTide(H) {
   const lead = (st) => (st.lead || T.leadSeconds) * 1000, gone = () => { const st = H.st(); return (H.now() - st.t0 - lead(st)) / 1000; };
 
   /* ---------- the teams ---------- */
-  // They stay together for the whole game. Whoever comes in later goes to the smaller side.
+  // Everybody picks a side before the first round, and can change between rounds (sides.js). Whoever comes in later goes to the smaller side.
   const book = () => H.meta().tide || {}, wins = () => book().won || [0, 0];
-  function sides(fresh) {
-    const b = fresh ? {} : book(), t = Object.assign({}, b.t), L = H.joined(), n = [0, 1].map((k) => L.filter((p) => t[p] === k).length), add = L.filter((p) => t[p] !== 0 && t[p] !== 1); if (fresh) add.sort(() => Math.random() - .5);
-    add.forEach((p) => { const k = n[0] < n[1] || (n[0] === n[1] && Math.random() < .5) ? 0 : 1; t[p] = k; n[k]++; });
-    // Somebody left and it's lopsided: the last one in crosses over.
-    while (Math.abs(n[0] - n[1]) > 1) { const k = n[0] > n[1] ? 0 : 1, p = L.filter((q) => t[q] === k).pop(); t[p] = 1 - k; n[k]--; n[1 - k]++; }
-    if (fresh || add.length || JSON.stringify(t) !== JSON.stringify(b.t)) H.setMeta('tide', { t, won: b.won || [0, 0] }); return t;
-  }
+  function sides(fresh) { if (fresh) H.setMeta('tide', { won: [0, 0] }); return H.teams(); }
   const bot = (p) => p.startsWith('bot-');
-  // The computer fills up both sides, so two people can have a battle too.
+  // The computer fills up both sides, so two people can have a battle too, with each other or against each other.
   function lineup(t) {
     const L = H.joined().filter((p) => t[p] === 0 || t[p] === 1).map((id) => ({ id, team: t[id], bot: bot(id) })), n = [0, 1].map((k) => L.filter((p) => p.team === k).length), want = Math.max(T.fewest, ...n);
     [0, 1].forEach((k) => { for (let i = n[k]; i < want; i++) L.push({ id: `cpu-${k}${i}`, team: k, bot: true }); }); return L.map((p) => [p.id, p.team]);
@@ -33,10 +27,10 @@ export function makeTide(H) {
   /* ---------- the referee ---------- */
   function start(s, base) { wasHere(s.r.m); if (s.r.tw) base.tw = s.r.tw; const seconds = s.n === 1 ? T.leadSeconds + 3 : T.leadSeconds; const teams = sides(s.n === 1); H.put(H.announce(Object.assign(base, { phase: 'fight', r: s.r, tk: H.tk(), lead: seconds, teams, who: lineup(teams), crew: 0, limit: (seconds + T.seconds) * 1000 })), true); }
   function ref(now) {
-    const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; } if (st.phase !== 'fight') return;
+    const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; } if (st.phase === 'done') H.moveTeams(); if (st.phase !== 'fight') return;
     if (over || (sim && sim.done())) return finish(); // the ring was held for long enough
     if (!sim) return; const L = H.joined(), was_ = sim.P.length && ids(); // somebody came in or left
-    if (L.some((p) => st.teams[p] === undefined)) { const t = sides(); return void H.put({ teams: t }); }
+    if (L.some((p) => st.teams[p] === undefined)) { const t = sides(); return void H.put({ teams: Object.assign({}, t, st.teams) }); } // nobody changes sides in the middle of a round
     L.forEach((p) => { if (!sim.get(p)) { const k = st.teams[p], c = sim.P.find((q) => q.team === k && q.id.startsWith('cpu-')); if (c) sim.remove(c.id); sim.add({ id: p, team: k, bot: bot(p) }); } });
     sim.P.filter((p) => !p.id.startsWith('cpu-') && !L.includes(p.id)).forEach((p) => { sim.remove(p.id); sim.add({ id: `cpu-${p.team}x${H.tk()}`, team: p.team, bot: true }); });
     if (ids() !== was_) { const who = sim.P.map((p) => [p.id, p.team]), crew = (st.crew || 0) + 1; H.put({ who, crew }); if (cast) cast.crew(who, crew); }

@@ -49,8 +49,11 @@ export function makePad(P) {
   function done(base) {
     const st = P.st(), left = P.alone() ? 0 : st.t0 + 3400 - P.now(); clearTimeout(wait); if (left > 0) { wait = setTimeout(P.redraw, left + 30); return { key: `${base}|time`, html: big(P.art, 'Time!', 'Look up. Who has more?') }; }
     const r = Object.values(st.res || {}).find((x) => x.pid === P.me); if (!r) return { key: `${base}|done`, html: big(P.art, 'Next battle!') };
-    return { key: `${base}|done`, html: `<div class="myteam tide t${r.team}">${big(P.art, headline(st, r.team), `${r.p ? `+${fmt(r.p)} points. ` : ''}${tally(r)}`)}</div>` };
+    return { still: 'done', key: `${base}|done${P.side()}`, html: `<div class="myteam tide t${r.team}">${big(P.art, headline(st, r.team), `${r.p ? `+${fmt(r.p)} points. ` : ''}${tally(r)}`)}${swap(st)}</div>` };
   }
+  // Between two rounds everybody can go to the other side (phone.js sends it). Not when I'm the only one here.
+  const last = (st) => +String(st.key).split('-')[1] >= T.rounds;
+  const swap = (st) => { const t = P.side(), n = (st.teams || {})[P.me]; if (over(st) || last(st) || t === undefined || Object.keys(st.teams || {}).length < 2) return ''; return `<button type="button" class="tdside" data-team="${1 - t}">${t === n ? `Switch to ${TEAMS[1 - t].name}` : `You’re ${TEAMS[t].name} next round. Undo`}</button>`; };
   const over = (st) => Math.max(...st.won) >= T.wins, headline = (st, t) => (st.win < 0 ? 'Dead even!' : st.win === t ? (over(st) ? `${TEAMS[t].name} wins the battle!` : `${TEAMS[t].name} takes it!`) : over(st) ? 'They won this time' : 'They got this one');
   const tally = (r) => `${r.k ? `You splatted ${r.k}` : 'No splats'}${r.d ? ` and got splatted ${r.d === 1 ? 'once' : r.d === 2 ? 'twice' : `${r.d} times`}.` : '.'}`;
 
@@ -59,7 +62,7 @@ export function makePad(P) {
   function bind() {
     pad.m = 0; pad.fire = false; was = {}; me = {}; const Z = $('pzone'), S = $('pstick'), K = S.firstChild; let id = null, x0 = 0, y0 = 0;
     // iPhones would zoom, scroll, or swipe back to the last page.
-    $('pad').addEventListener('touchstart', (e) => { if (!e.target.closest('a,[data-ok]')) e.preventDefault(); }, { passive: false }); $('pad').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false }); $('pad').oncontextmenu = (e) => e.preventDefault();
+    $('pad').addEventListener('touchstart', (e) => { if (!e.target.closest('a,[data-ok],[data-team]')) e.preventDefault(); }, { passive: false }); $('pad').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false }); $('pad').oncontextmenu = (e) => e.preventDefault();
     // The left side is a trackpad. It doesn't matter where the thumb lands, only which way it slides: the player runs that way until the thumb slides another way, and stops when it lifts.
     // The point it slides away from follows close behind, so turning around takes a flick, not a trip back across a circle.
     const grab = (e, x) => { try { x.setPointerCapture(e.pointerId); } catch { /* fine */ } }, put = (e) => { const r = Z.getBoundingClientRect(); S.style.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px)`; };
@@ -151,13 +154,13 @@ export function makePad(P) {
     later(1300, () => { if (b && !old) b.roll(1500); const t0 = performance.now(), go = () => { if (!$('abar')) return; const k = old || calm ? 1 : Math.min(1, (performance.now() - t0) / 1500), q = 1 - (1 - k) ** 2; bar(a[t] * q, a[1 - t] * q); if (k < 1) requestAnimationFrame(go); }; go(); });
     later(3000, () => {
       if (!$('tdo')) return; $('ap0').innerHTML = pips(t, st.won); $('ap1').innerHTML = pips(1 - t, st.won); const best = (k) => { const q = Math.max(0, ...L.map((x) => x[k])); return q ? L.filter((x) => x[k] === q)[0] : null; }, row = (h, k, unit) => { const x = best(k); return x ? `<p><small>${h}</small><span>${P.who(x.pid)}</span><b>${x[k]}${unit}</b></p>` : ''; };
-      $('tdo').innerHTML = `<div class="tdw ${st.win < 0 ? '' : `t${st.win}`}"><h1>${headline(st, t)}</h1><p>${ringy() ? 'Held the ring ' : ''}${amount(a[t])} to ${amount(a[1 - t])}. ${over(st) ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p>${r ? `<p class="yours"><b>+${fmt(r.p)}</b>${tally(r)}</p>` : ''}${L.length > 1 ? `<div class="tda">${row('Most paint', 'a', '%')}${row('Most splats', 'k', '')}</div>` : ''}</div>`; if (!old) { buzz(st.win === t ? [40, 60, 40, 60, 120] : 60); play(st.win === t || P.seat ? (over(st) ? 'fanfare' : 'toot') : 'time'); }
+      $('tdo').innerHTML = `<div class="tdw ${st.win < 0 ? '' : `t${st.win}`}"><h1>${headline(st, t)}</h1><p>${ringy() ? 'Held the ring ' : ''}${amount(a[t])} to ${amount(a[1 - t])}. ${over(st) ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p>${r ? `<p class="yours"><b>+${fmt(r.p)}</b>${tally(r)}</p>` : ''}${L.length > 1 ? `<div class="tda">${row('Most paint', 'a', '%')}${row('Most splats', 'k', '')}</div>` : ''}<div id="tdswap"></div></div>`; live(); if (!old) { buzz(st.win === t ? [40, 60, 40, 60, 120] : 60); play(st.win === t || P.seat ? (over(st) ? 'fanfare' : 'toot') : 'time'); }
     });
   }
 
   const set = (id, h) => { const e = $(id); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
   function live() {
-    const st = P.st(), e = $('pad'); if (!e || !st || !up()) return; const g = since(), t = team(), n = Math.ceil(-g), who = me.by && !me.by.startsWith('cpu-') ? P.nameOf(me.by) : 'the computer', it = mapOf(st.r.m).name, goal = GOALS[st.r.g || 'cover']; if (t === undefined) return;
+    const st = P.st(), e = $('pad'); if (st && st.phase === 'done' && $('tdswap')) set('tdswap', swap(st)); if (!e || !st || !up()) return; const g = since(), t = team(), n = Math.ceil(-g), who = me.by && !me.by.startsWith('cpu-') ? P.nameOf(me.by) : 'the computer', it = mapOf(st.r.m).name, goal = GOALS[st.r.g || 'cover']; if (t === undefined) return;
     e.classList.toggle('dead', me.dead > 0); e.classList.toggle('big', !!me.big); $('pfire').style.setProperty('--ink', `${me.ink === undefined ? 100 : me.ink}%`); $('pfire').classList.toggle('dry', me.ink < (T.kits[holding()].shotInk || T.shotInk));
     // The shelf is up until just before the start, and while I'm out.
     const early = g < (arena ? -2.4 : -1.2), K = $('pkit'); set('pnow', KITS[early ? pick : holding()]); set('pkit', shelf()); K.classList.toggle('on', early || (g > 0 && me.dead > 0)); K.classList.toggle('mid', !early); if (!arena) e.classList.toggle('far', early); $('pwave').style.setProperty('--ink', `${me.wave || 0}%`); $('pwave').classList.toggle('full', me.wave >= 100);
