@@ -12,6 +12,8 @@ function field(kit, goal) {
   return F;
 }
 const beside = (kit, s) => { const x = Math.round(kit.sx(s)), y = Math.round(kit.sy(s)); return [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]; };
+// A corner nobody can stand beside is no use to anybody.
+const reach = (kit, s) => beside(kit, s).some(([x, y]) => kit.free(x, y));
 const cell = (kit, p) => { const { w, h } = kit.M, x = Math.max(0, Math.min(w - 1, Math.round(p.x))), y = Math.max(0, Math.min(h - 1, Math.round(p.y))); if (kit.free(x, y)) return [x, y]; return [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, b]) => [x + a, y + b]).filter(([a, b]) => kit.free(a, b)).sort((a, b) => near(p, ...a) - near(p, ...b))[0] || [x, y]; };
 
 // What there is to do with empty hands, the most urgent first. Every job has a key, so no two cooks take the same one.
@@ -53,7 +55,7 @@ function jobs(kit, me) {
 }
 // What to do with what this cook is holding.
 function carry(kit, p) {
-  const { S } = kit, it = p.held, taken = (s) => 'cb'.includes(s.t) && kit.P.some((q) => q !== p && q.held && q.ai.job && q.ai.job.s === s), close = (L) => L.map((s) => [near(p, kit.sx(s), kit.sy(s)), s]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), can = (f) => close(S.filter((s) => !s.fire && f(s) && !taken(s) && kit.use(p, s))), empty = () => can((s) => s.t === 'c' && !s.item);
+  const { S } = kit, it = p.held, taken = (s) => 'cb'.includes(s.t) && kit.P.some((q) => q !== p && q.held && q.ai.job && q.ai.job.s === s), close = (L) => L.map((s) => [near(p, kit.sx(s), kit.sy(s)), s]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), can = (f) => close(S.filter((s) => !s.fire && reach(kit, s) && f(s) && !taken(s) && kit.use(p, s))), empty = () => can((s) => s.t === 'c' && !s.item);
   if (it.k === 'x') { const f = close(S.filter((s) => s.fire > 0))[0]; return f ? { s: f, spray: 1 } : { s: empty()[0] }; }
   if (it.k === 'f') {
     if (raw(it.c)) return { s: can((s) => s.t === 'b' && !s.item)[0] || empty()[0] || can((s) => s.t === 't')[0] };

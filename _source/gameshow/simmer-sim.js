@@ -22,6 +22,8 @@ export function layout(k, size, menu) {
   return { k, size, menu, K, w, h, S, floor, street: floor.filter((f) => f[2] === '=').map((f) => f[1]).filter((y, i, L) => L.indexOf(y) === i), belts: floor.filter((f) => '<>^v'.includes(f[2])), doors: Object.values(DOORS) };
 }
 
+// Nearly straight is straight: a thumb is never exact, and most of a kitchen is straight lines.
+export const straight = (a) => { const q = Math.PI / 2, near = Math.round(a / q) * q, off = a - near; return Math.abs(off) < .2 ? near : a; };
 // Walking, the same sum on the host and on the phone that's steering, so a phone can move its own cook at once and be right.
 // at = every station as [x, y] (where it is now). free(x, y) = is that tile open.
 export function shoveOut(p, r, at, free, w, h) {
@@ -36,9 +38,15 @@ export const BELT = { '>': [1, 0], '<': [-1, 0], v: [0, 1], '^': [0, -1] }, STIL
 export const beltAt = (M, x, y) => { const b = M.belts.find((f) => Math.abs(f[0] - x) <= .5 && Math.abs(f[1] - y) <= .5); return b ? BELT[b[2]] : STILL; };
 // A trapdoor: in at one, out at the other. It works again once you've stepped off.
 export function fall(p, M) { let on = false; for (const [a, b] of M.doors) for (const [f, g] of [[a, b], [b, a]]) { if (Math.hypot(p.x - f[0], p.y - f[1]) > .34) continue; if (p.via) { on = true; continue; } p.via = true; p.x = g[0]; p.y = g[1]; return true; } p.via = on; return false; }
+// Heading for a gap but a little beside it: slide over instead of catching on the corner.
+function gap(p, way, dt, free) {
+  const u = Math.round(Math.cos(way)), v = Math.round(Math.sin(way)); if (Math.abs(u) + Math.abs(v) !== 1 || Math.abs(Math.cos(way) * v) + Math.abs(Math.sin(way) * u) > .4) return;
+  const cx = Math.round(p.x), cy = Math.round(p.y), off = u ? p.y - cy : p.x - cx, s = Math.sign(off); if (Math.abs(off) < .2) return; const ax = Math.round(p.x + u * .85), ay = Math.round(p.y + v * .85), side = u ? [ax, cy + s] : [cx + s, ay], ahead = u ? [ax, cy] : [cx, ay];
+  if (free(...ahead) && !free(...side)) { const d = Math.min(Math.abs(off) - .19, dt * 3.4) * s; if (u) p.y -= d; else p.x -= d; }
+}
 export function walk(p, c, dt, { M, at, free, slick, sway, speed, dizzy }) {
-  const turn = dizzy ? Math.PI : 0, m = c.m > .12 ? c.m : 0, v = speed * m, grip = Math.min(1, dt * (slick ? 3.2 : 16)); p.vx += (Math.cos(c.a + turn) * v - p.vx) * grip; p.vy += (Math.sin(c.a + turn) * v - p.vy) * grip; if (m) p.dir += turnTo(p.dir, c.a + turn) * Math.min(1, dt * 20); const b = beltAt(M, p.x, p.y);
-  p.x += (p.vx + b[0] * 1.5 + sway) * dt; p.y += (p.vy + b[1] * 1.5) * dt; shoveOut(p, R, at, free, M.w, M.h); return M.doors.length ? fall(p, M) : false;
+  const way = straight(c.a) + (dizzy ? Math.PI : 0), m = c.m > .12 ? c.m : 0, v = speed * m, grip = Math.min(1, dt * (slick ? 4.5 : m ? 30 : 55)); p.vx += (Math.cos(way) * v - p.vx) * grip; p.vy += (Math.sin(way) * v - p.vy) * grip; if (m) p.dir += turnTo(p.dir, way) * Math.min(1, dt * 26); const b = beltAt(M, p.x, p.y);
+  p.x += (p.vx + b[0] * 1.5 + sway) * dt; p.y += (p.vy + b[1] * 1.5) * dt; if (m) gap(p, way, dt, free); shoveOut(p, R, at, free, M.w, M.h); return M.doors.length ? fall(p, M) : false;
 }
 
 // cooks = [{ id, bot }]. T = the settings in content.js, with this level's numbers in it. seed = the orders.
@@ -102,7 +110,7 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
   function look(p) {
     let best = null, top = 1e9; solid.forEach((s) => {
       const x = sx(s), y = sy(s), qx = clamp(p.x, x - .5, x + .5), qy = clamp(p.y, y - .5, y + .5), d = Math.hypot(p.x - qx, p.y - qy); if (d > R + .42) return;
-      const u = use(p, s); if (!u) return; const off = Math.abs(turnTo(p.dir, Math.atan2(y - p.y, x - p.x))); if (off > 1.75) return; const v = off + d * 1.2 + (u[0] === IDLE ? .75 : u[0] === V.Bin ? 1.1 : 0); if (v < top) { top = v; best = { s, u }; }
+      const u = use(p, s); if (!u) return; const off = Math.abs(turnTo(p.dir, Math.atan2(y - p.y, x - p.x))); if (off > 1.75) return; const v = off + d * 1.2 + (u[0] === IDLE ? .75 : u[0] === V.Bin ? 1.1 : 0) - (s === p.last ? .22 : 0); if (v < top) { top = v; best = { s, u }; }
     });
     return best;
   }
@@ -110,7 +118,7 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
   // What the button does now, for the button itself and for the glow around the station.
   function verb(p) {
     p.aim = null; if (p.down > 0) return (p.verb = 0); if (p.work) { p.aim = p.work; return (p.verb = p.work.t === 'k' ? V.Wash : p.work.t === 's' ? V.Scrape : V.Chop); }
-    if (p.held && p.held.k === 'x' && burning(p)) return (p.verb = V.Spray); const b = look(p); p.act = b; if (b) { p.aim = b.s; return (p.verb = b.u[0]); }
+    if (p.held && p.held.k === 'x' && burning(p)) return (p.verb = V.Spray); const b = look(p); p.act = b; p.last = b && b.s; if (b) { p.aim = b.s; return (p.verb = b.u[0]); }
     if (!p.held) { const f = near(p); return (p.verb = f ? V['Pick up'] : 0); } return (p.verb = p.held.k === 'f' ? V.Throw : 0);
   }
   const near = (p) => floor.filter((f) => Math.hypot(f.x - p.x, f.y - p.y) < .85).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
@@ -180,12 +188,12 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
     }
     p.spray = !!(p.held && p.held.k === 'x' && c.on && burning(p)); if (p.spray) spray(p, dt);
   }
-  const slick = () => M.k === 'deck' || !!(kit.trouble && kit.trouble.k === 'slick');
+  const slick = () => !!(kit.trouble && kit.trouble.k === 'slick');
   const dizzy = () => !!kit.trouble && kit.trouble.k === 'dizzy';
   const rate = (p) => (p.bot || p.away ? T.cook : 1);
   function tick(p, dt, kind, s) { p.beat = (p.beat || 0) + dt; if (p.beat > (kind === 'chop' ? .19 : .45)) { p.beat = 0; say(kind, sx(s), sy(s)); } }
-  // Cooks slip past each other. Nobody can block a doorway.
-  function shove(dt) { for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, o = .62 - d; if (o <= 0) continue; const k = o * dt * 5 / d; a.x -= dx * k; a.y -= dy * k; b.x += dx * k; b.y += dy * k; } }
+  // Cooks slip past each other. Nobody can block a doorway, and the computer's cooks never push a person.
+  function shove(dt) { for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, o = .62 - d; if (o <= 0) continue; const k = o * dt * 5 / d, auto = (p) => p.bot || p.away, i1 = !auto(a) && auto(b) ? 0 : 1, i2 = !auto(b) && auto(a) ? 0 : 1; a.x -= dx * k * i1; a.y -= dy * k * i1; b.x += dx * k * i2; b.y += dy * k * i2; } }
 
   /* ---------- kitchens that don't keep still ---------- */
   function room(dt) {

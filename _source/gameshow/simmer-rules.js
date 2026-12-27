@@ -7,12 +7,12 @@ export const TEAMS = [{ name: 'Mango', c: '#FFB21E', dark: '#B85C00', ink: '#4A2
 export const FOOD = {
   mango: { name: 'Green mango', chop: 1 }, tomato: { name: 'Tomato', chop: 1 }, redegg: { name: 'Salted egg' }, rice: { name: 'Rice' }, egg: { name: 'Egg' }, sausage: { name: 'Longganisa' }, beef: { name: 'Beef', chop: 1 },
   shrimp: { name: 'Shrimp', chop: 1 }, greens: { name: 'Kangkong', chop: 1 }, noodles: { name: 'Noodles' }, chicken: { name: 'Chicken', chop: 1 }, papaya: { name: 'Green papaya', chop: 1 }, corn: { name: 'Corn', chop: 1 }, cabbage: { name: 'Cabbage', chop: 1 },
-  pork: { name: 'Pork', chop: 1 }, wrapper: { name: 'Lumpia wrapper' }, togue: { name: 'Bean sprouts' }, lettuce: { name: 'Lettuce', chop: 1 }, carrot: { name: 'Carrot', chop: 1 }, ice: { name: 'Ice', chop: 1 }, ube: { name: 'Ube halaya' }, beans: { name: 'Sweet beans' }, saba: { name: 'Saba banana', chop: 1 }, bihon: { name: 'Bihon' }, dough: { name: 'Siopao dough' }
+  pork: { name: 'Pork', chop: 1 }, wrapper: { name: 'Lumpia wrapper' }, togue: { name: 'Bean sprouts' }, lettuce: { name: 'Lettuce', chop: 1 }, carrot: { name: 'Carrot', chop: 1 }, ice: { name: 'Ice', chop: 1 }, ube: { name: 'Ube halaya' }, beans: { name: 'Sweet beans' }, saba: { name: 'Saba banana', chop: 1 }, bihon: { name: 'Bihon' }, sotanghon: { name: 'Sotanghon' }, dough: { name: 'Siopao dough' }
 };
 export const whole = (code) => code.replace('.', ''), raw = (code) => !code.includes('.') && !!(FOOD[code] || {}).chop, ready = (id) => (FOOD[id].chop ? `${id}.` : id);
 // What comes off the stove. It has to go straight onto a plate.
 export const COOKED = {
-  '@tinola': { in: 'pot', of: ['chicken.', 'papaya.', 'papaya.'] }, '@bulalo': { in: 'pot', of: ['beef.', 'corn.', 'cabbage.'] }, '@flan': { in: 'pot', of: ['egg'] }, '@humba': { in: 'pot', of: ['pork.', 'saba.'] }, '@bihon': { in: 'pot', of: ['bihon'] },
+  '@tinola': { in: 'pot', of: ['chicken.', 'papaya.', 'papaya.'] }, '@bulalo': { in: 'pot', of: ['beef.', 'corn.', 'cabbage.'] }, '@flan': { in: 'pot', of: ['egg'] }, '@humba': { in: 'pot', of: ['pork.', 'saba.'] }, '@bihon': { in: 'pot', of: ['bihon'] }, '@sotanghon': { in: 'pot', of: ['sotanghon'] },
   '@asado': { in: 'pot', of: ['dough', 'pork.'] }, '@bola': { in: 'pot', of: ['dough', 'beef.', 'redegg'] }, '@manok': { in: 'pot', of: ['dough', 'chicken.'] },
   '@shrimpsour': { in: 'pot', of: ['shrimp.', 'tomato.', 'greens.'] }, '@beefsour': { in: 'pot', of: ['beef.', 'tomato.', 'greens.'] },
   '@rice': { in: 'pot', of: ['rice'] }, '@noodles': { in: 'pot', of: ['noodles'] },
@@ -30,7 +30,7 @@ export const MENUS = {
   sinigang: { name: 'Sinigang', dishes: [D('sinhipon', 'Sinigang na hipon', '@shrimpsour'), D('sinbaka', 'Sinigang na baka', '@beefsour')] },
   siopao: { name: 'Siopao', dishes: [D('asado', 'Siopao asado', '@asado'), D('bola', 'Siopao bola-bola', '@bola'), D('manok', 'Siopao manok', '@manok')] },
   halohalo: { name: 'Halo-halo', dishes: [D('mais', 'Mais con yelo', 'ice.', 'corn.'), D('halo', 'Halo-halo', 'ice.', 'ube', 'beans'), D('halospecial', 'Halo-halo special', 'ice.', 'ube', 'beans', '@flan')] },
-  pancit: { name: 'Pancit', dishes: [D('pancitveg', 'Pancit canton with greens', '@noodles', 'greens.'), D('pancithipon', 'Pancit canton with shrimp', '@noodles', '@shrimp'), D('bihon', 'Pancit bihon', '@bihon', '@shrimp', 'cabbage.')] }
+  pancit: { name: 'Pancit', dishes: [D('pancitveg', 'Pancit canton', '@noodles', 'cabbage.'), D('sotanghon', 'Sotanghon', '@sotanghon', '@shrimp'), D('bihon', 'Pancit bihon', '@bihon', '@shrimp', 'cabbage.')] }
 };
 export const DISH = Object.fromEntries(Object.values(MENUS).flatMap((m) => m.dishes).map((d) => [d.id, d]));
 export const needs = (d) => d.parts.flatMap((p) => (COOKED[p] ? COOKED[p].of : [p]));

@@ -202,7 +202,7 @@ window.SHOW = {
       hard: { name: 'Grease fire', note: 'Short tempers, food burns fast', cook: .85, ponder: .45, patience: 50, burnSeconds: 9 }
     },
     cook: .65, ponder: .8,               // how fast the computer's cooks work, and how long they think
-    speed: 4.3,                          // tiles a second
+    speed: 4.8,                          // tiles a second
     chopSeconds: 1.7, washSeconds: 1.8, potSeconds: 9, panSeconds: 6,
     burnSeconds: 11, spreadSeconds: 7,   // from done to on fire, and from one counter to the next
     patience: 62, orderEvery: 17, lost: 10, // lost = pesos off for an order nobody served

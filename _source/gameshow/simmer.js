@@ -1,4 +1,4 @@
-// Simmer on the device that leads: the referee, both kitchens, and who took the round. On a big screen the players' phones are only a stick and a button (simmer-phone.js).
+// Simmer on the device that leads: the referee, both kitchens, and who took the round. On a big screen the players' phones are only a trackpad and a button (simmer-phone.js).
 // Without one (H.seated) this page stays behind the leader's own player page. It runs both kitchens and tells every phone what its own kitchen looks like.
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games.
 import { QUICK, isQuick } from './quick-rules.js';
@@ -135,6 +135,6 @@ export function makeSimmer(H) {
       if (!old) { H.sfx(over ? 'fanfare' : 'toot'); H.boom('.smq h1', over ? 160 : 90, 2.2); }
     });
   }
-  const intro = () => `<div class="intro simmer"><div class="art">${STEAM}</div><div><h1>${esc(H.NAMES.simmer)}</h1><p class="lede">${esc(G.simmer.line)}</p><ul class="smi"><li><b>One thumb</b> walks, one button does the rest.</li><li><b>Read the order.</b> Chop it, cook it, plate it, send it out.</li><li><b>Four in a row</b> and the other kitchen gets trouble.</li><li><b>Watch the stove.</b> Food that waits too long catches fire.</li></ul></div></div>`;
+  const intro = () => `<div class="intro simmer"><div class="art">${STEAM}</div><div><h1>${esc(H.NAMES.simmer)}</h1><p class="lede">${esc(G.simmer.line)}</p><ul class="smi"><li><b>Swipe to walk,</b> like a trackpad. One button does the rest.</li><li><b>Read the order.</b> Chop it, cook it, plate it, send it out.</li><li><b>Four in a row</b> and the other kitchen gets trouble.</li><li><b>Watch the stove.</b> Food that waits too long catches fire.</li></ul></div></div>`;
   return { is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'cook' && now > st.t0 + st.limit - 10500 };
 }

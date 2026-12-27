@@ -1,6 +1,6 @@
 // A kitchen on its way to a phone, as a short text: everything in it, every time, so a lost one doesn't matter. The leader's device packs, the phone unpacks.
 import { FOOD, COOKED, DISH, TROUBLE } from './simmer-rules.js';
-const CODES = Object.keys(FOOD).flatMap((f) => (FOOD[f].chop ? [f, `${f}.`] : [f])).concat(Object.keys(COOKED)), CH = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOQRSTUVWYZ', DISHES = Object.keys(DISH), HARM = Object.keys(TROUBLE);
+const CODES = Object.keys(FOOD).flatMap((f) => (FOOD[f].chop ? [f, `${f}.`] : [f])).concat(Object.keys(COOKED)), CH = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOQRSTUVWYZ!*$', DISHES = Object.keys(DISH), HARM = Object.keys(TROUBLE);
 if (CODES.length > CH.length) throw new Error('Too many foods for one letter each');
 export const EVENTS = ['take', 'put', 'plate', 'plop', 'bin', 'smash', 'throw', 'catch', 'order', 'serve', 'send', 'lost', 'back', 'done', 'warn', 'fire', 'out', 'chop', 'cut', 'wash', 'clean', 'scrape', 'slide', 'wave', 'horn', 'bump', 'trouble', 'trap', 'steal', 'shoo'];
 const ch = (c) => CH[CODES.indexOf(c)] || '', un = (x) => CODES[CH.indexOf(x)], item = (c) => (!c ? '' : c === 'x' ? 'X' : c.startsWith('p:') ? `P${c.slice(2).split(',').filter(Boolean).map(ch).join('')}` : ch(c)), back = (t) => (!t ? '' : t === 'X' ? 'x' : t[0] === 'P' ? `p:${[...t.slice(1)].map(un).join()}` : un(t));

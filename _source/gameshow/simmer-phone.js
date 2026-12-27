@@ -1,4 +1,4 @@
-// Simmer on a phone. Two ways, with the same thumbs: a stick on the left, one button on the right that always says what it will do.
+// Simmer on a phone. Two ways, with the same thumbs: the whole screen is a trackpad that walks the cook, and one button on the right always says what it will do.
 // With a big screen the phone is only the controls. With no big screen your own kitchen is above them.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
 import { TEAMS, KITCHENS, MENUS, TROUBLE, VERBS, packPad } from './simmer-rules.js';
@@ -33,8 +33,7 @@ export function makeStove(P) {
     if (P.alone()) { if (st.phase === 'cook' ? t !== undefined : K && K.at === `${st.at}` && $('smk')) return { key: here, bind, live, html: kitchen(st, t || 0, on) }; } else if (st.phase !== 'done' && t !== undefined && on) return { key: `${here}${t}`, bind, live, html: controls(t) };
     if (st.phase === 'done') return done(base); return { key: `${base}|wait`, html: big(P.art, 'You cook in the next round', P.alone() ? '' : t === undefined ? 'Watch the big screen' : `Cheer for ${TEAMS[t].name} on the big screen`) };
   }
-  const RUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.4 4H8.6zM12 22l3.4-4H8.6zM2 12l4-3.4v6.8zM22 12l-4-3.4v6.8z"/></svg>';
-  const thumbs = () => `<div class="smzone" id="smzone"><div class="smstick" id="smstick"><i>${RUN}</i></div></div><button type="button" class="smbtn" id="smbtn"><b id="smverb">Take</b></button>`;
+  const thumbs = () => `<div class="smzone" id="smzone"><i class="smdot" id="smdot"></i><span class="smswipe" id="smswipe"${swiped ? ' hidden' : ''}><svg viewBox="0 0 64 28" aria-hidden="true"><path d="M20 5L10 14l10 9M44 5l10 9-10 9M12 14h40"/></svg>Swipe to walk</span></div><button type="button" class="smbtn" id="smbtn"><b id="smverb">Take</b></button>`;
   const controls = (t) => `<div class="stove only t${t}" id="stove"><div class="smme" id="smme"></div>${thumbs()}<div class="smout" id="smout"></div></div>`;
   function done(base) {
     const st = P.st(), left = P.alone() ? 0 : st.t0 + 1900 - P.now(); clearTimeout(wait); if (left > 0) { wait = setTimeout(P.redraw, left + 30); return { key: `${base}|time`, html: big(P.art, 'Time!', 'Look up. Who made more?') }; }
@@ -46,22 +45,31 @@ export function makeStove(P) {
 
   /* ---------- the thumbs ---------- */
   function bind() {
-    pad.m = 0; pad.on = false; was = {}; mine = { verb: 0, held: '' }; const Z = $('smzone'), S = $('smstick'), N = S && S.firstChild, B = $('smbtn'), box = $('stove'); let id = null, x0 = 0, y0 = 0; const far = () => Math.min(66, Z.clientWidth * .3);
+    pad.m = 0; pad.on = false; was = {}; owed = [0, 0]; mine = { verb: 0, held: '' }; const Z = $('smzone'), D = $('smdot'), B = $('smbtn'), box = $('stove'); let id = null, x0 = 0, y0 = 0;
     // iPhones would zoom, scroll, or swipe back to the last page.
     box.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false }); box.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false }); box.oncontextmenu = (e) => e.preventDefault();
-    if (Z) { const put = () => { S.style.transform = `translate(${x0}px,${y0}px)`; }, grab = (e, x) => { try { x.setPointerCapture(e.pointerId); } catch { /* fine */ } };
-    Z.onpointerdown = (e) => { if (id !== null) return; id = e.pointerId; grab(e, Z); const r = Z.getBoundingClientRect(); x0 = e.clientX - r.left; y0 = e.clientY - r.top; S.classList.add('on'); put(); N.style.transform = ''; };
-    // The stick starts wherever the thumb lands, and comes along when it goes too far.
-    Z.onpointermove = (e) => {
-      if (e.pointerId !== id) return; const r = Z.getBoundingClientRect(), m = far(); let dx = e.clientX - r.left - x0, dy = e.clientY - r.top - y0; const d = Math.hypot(dx, dy); if (d > m * 1.25) { const k = 1 - m * 1.25 / d; x0 += dx * k; y0 += dy * k; dx *= 1 - k; dy *= 1 - k; put(); }
-      const n = Math.min(1, m / (d || 1)); N.style.transform = `translate(${dx * n}px,${dy * n}px)`; if (d >= 7) pad.a = Math.atan2(dy, dx); pad.m = d < 7 ? 0 : Math.min(1, Math.max(.4, d / (m * .7))); if (performance.now() - sent > 15) send();
-    };
-    Z.onpointerup = Z.onpointercancel = (e) => { if (e.pointerId !== id) return; id = null; pad.m = 0; S.classList.remove('on'); N.style.transform = ''; S.style.transform = ''; send(); };
+    const grab = (e, x) => { try { x.setPointerCapture(e.pointerId); } catch { /* fine */ } };
+    if (Z) {
+    // The whole screen is a trackpad. The cook walks as far as the finger went, and stops. Lift and swipe again to go on, from anywhere.
+    const dot = (e) => { const r = Z.getBoundingClientRect(); D.style.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px)`; };
+    Z.onpointerdown = (e) => { if (id !== null) return; id = e.pointerId; grab(e, Z); x0 = e.clientX; y0 = e.clientY; dot(e); D.classList.add('on'); };
+    Z.onpointermove = (e) => { if (e.pointerId !== id) return; const dx = (e.clientX - x0) / TILE, dy = (e.clientY - y0) / TILE; x0 = e.clientX; y0 = e.clientY; dot(e); drag(dx, dy); };
+    Z.onpointerup = Z.onpointercancel = (e) => { if (e.pointerId !== id) return; id = null; D.classList.remove('on'); };
     B.onpointerdown = (e) => { grab(e, B); tap(true); }; B.onpointerup = B.onpointercancel = () => tap(false);
     }
     const tick = setInterval(() => { if (box.isConnected) live(); else clearInterval(tick); }, 200); if ($('smk')) enter(); button();
   }
-  function tap(on) { pad.on = on; const B = $('smbtn'); if (B) B.classList.toggle('on', on); if (on) { pad.n = (pad.n + 1) % 256; buzz(15); } send(); }
+  // What the finger asked for and the cook hasn't walked yet, in tiles. TILE = how many pixels of finger make one tile.
+  const TILE = 22, FAR = 3; let owed = [0, 0], swiped = false, moved = 0, walked = 0;
+  function drag(dx, dy) {
+    if (owed[0] * dx + owed[1] * dy < 0) owed = [0, 0]; owed[0] += dx; owed[1] += dy; const d = Math.hypot(...owed); if (d > FAR) owed = owed.map((v) => v * FAR / d); // turning back counts at once
+    moved += Math.hypot(dx, dy); if (!swiped && moved > 4) { swiped = true; const h = $('smswipe'); if (h) h.hidden = true; } if (!walked) { walked = performance.now(); requestAnimationFrame(stroll); }
+  }
+  function stroll(ms) {
+    if (!$('smbtn') || !up() || document.hidden) { owed = [0, 0]; walked = 0; pad.m = 0; return; } const dt = Math.min(.05, Math.max(0, (ms - walked) / 1000)), d = Math.hypot(...owed), was = pad.m, a0 = pad.a; walked = ms; if (down.size) { owed = [0, 0]; walked = 0; return; }
+    if (d < .07) { pad.m = 0; walked = 0; if (was) send(); return; } pad.a = Math.atan2(owed[1], owed[0]); pad.m = 1; const k = Math.max(0, 1 - T.speed * dt / d); owed = owed.map((v) => v * k); if (!was || Math.abs(pad.a - a0) > .1 || ms - sent > 30) send(); requestAnimationFrame(stroll);
+  }
+  function tap(on) { pad.on = on; const B = $('smbtn'); if (B) B.classList.toggle('on', on); if (on) { pad.n = (pad.n + 1) % 256; pad.m = 0; owed = [0, 0]; buzz(15); } send(); }
   // What the button says. It's quiet when there's nothing in reach.
   const BUSY = { Chop: 'Chopping', Wash: 'Washing', Scrape: 'Scraping' };
   function button() {
@@ -125,7 +133,7 @@ export function makeStove(P) {
 
   function live() {
     const st = P.st(), e = $('smout'); if (!e || !st || !up()) return; const g = since(), t = team(); if (t === undefined) return; const first = +String(st.key).split('-')[1] === 1, wide = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches, k = KITCHENS[st.r.k];
-    const how = !cooks() ? last(st) ? 'Cheer them on.' : 'You cook next round. Five to a kitchen.' : first ? (wide ? 'Arrow keys to walk, Space for everything else.' : 'Left thumb walks. The button does the rest, and says what.') : k.tip;
+    const how = !cooks() ? last(st) ? 'Cheer them on.' : 'You cook next round. Five to a kitchen.' : first ? (wide ? 'Arrow keys to walk, Space for everything else.' : 'Swipe anywhere to walk, like a trackpad. The button does the rest.') : k.tip;
     const h = P.alone() ? (g < -2.9 ? `<div class="smcard"><p>Round ${String(st.key).split('-')[1].replace(/\D/g, '')}: ${MENUS[st.r.m].name}, ${k.name}</p><h1>You’re ${TEAMS[t].name}</h1><p>${how}</p></div>` : '') : g < 0 ? `<h1>You’re ${TEAMS[t].name}</h1><p>Your kitchen is on the ${t ? 'right' : 'left'}. Look for your neckerchief!</p><h2>${Math.ceil(-g)}</h2>` : ''; if (e._h !== h) { e._h = h; e.innerHTML = h; }
   }
   return { up, view };
