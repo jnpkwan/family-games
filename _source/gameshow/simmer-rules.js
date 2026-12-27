@@ -5,28 +5,32 @@ export const TEAMS = [{ name: 'Mango', c: '#FFB21E', dark: '#B85C00', ink: '#4A2
 /* ---------- the food ---------- */
 // chop: it goes on a board first. A code with a dot is food that's ready to use: 'tomato' is whole, 'tomato.' is chopped. What needs no chopping is ready as it is.
 export const FOOD = {
-  lettuce: { name: 'Lettuce', chop: 1 }, tomato: { name: 'Tomato', chop: 1 }, cucumber: { name: 'Cucumber', chop: 1 }, mushroom: { name: 'Mushroom', chop: 1 }, onion: { name: 'Onion', chop: 1 },
-  bun: { name: 'Bun' }, beef: { name: 'Beef', chop: 1 }, rice: { name: 'Rice' }, egg: { name: 'Egg' }, sausage: { name: 'Longganisa' }, shrimp: { name: 'Shrimp', chop: 1 }, greens: { name: 'Kangkong', chop: 1 },
-  nori: { name: 'Nori' }, salmon: { name: 'Salmon', chop: 1 }, noodles: { name: 'Noodles' }
+  mango: { name: 'Green mango', chop: 1 }, tomato: { name: 'Tomato', chop: 1 }, redegg: { name: 'Salted egg' }, rice: { name: 'Rice' }, egg: { name: 'Egg' }, sausage: { name: 'Longganisa' }, beef: { name: 'Beef', chop: 1 },
+  shrimp: { name: 'Shrimp', chop: 1 }, greens: { name: 'Kangkong', chop: 1 }, noodles: { name: 'Noodles' }, chicken: { name: 'Chicken', chop: 1 }, papaya: { name: 'Green papaya', chop: 1 }, corn: { name: 'Corn', chop: 1 }, cabbage: { name: 'Cabbage', chop: 1 },
+  pork: { name: 'Pork', chop: 1 }, wrapper: { name: 'Lumpia wrapper' }, togue: { name: 'Bean sprouts' }, lettuce: { name: 'Lettuce', chop: 1 }, carrot: { name: 'Carrot', chop: 1 }, ice: { name: 'Ice', chop: 1 }, ube: { name: 'Ube halaya' }, beans: { name: 'Sweet beans' }, saba: { name: 'Saba banana', chop: 1 }, bihon: { name: 'Bihon' }, dough: { name: 'Siopao dough' }
 };
 export const whole = (code) => code.replace('.', ''), raw = (code) => !code.includes('.') && !!(FOOD[code] || {}).chop, ready = (id) => (FOOD[id].chop ? `${id}.` : id);
 // What comes off the stove. It has to go straight onto a plate.
 export const COOKED = {
-  '@tomato': { in: 'pot', of: ['tomato.', 'tomato.', 'tomato.'] }, '@mushroom': { in: 'pot', of: ['mushroom.', 'mushroom.', 'mushroom.'] }, '@onion': { in: 'pot', of: ['onion.', 'onion.', 'onion.'] },
+  '@tinola': { in: 'pot', of: ['chicken.', 'papaya.', 'papaya.'] }, '@bulalo': { in: 'pot', of: ['beef.', 'corn.', 'cabbage.'] }, '@flan': { in: 'pot', of: ['egg'] }, '@humba': { in: 'pot', of: ['pork.', 'saba.'] }, '@bihon': { in: 'pot', of: ['bihon'] },
+  '@asado': { in: 'pot', of: ['dough', 'pork.'] }, '@bola': { in: 'pot', of: ['dough', 'beef.', 'redegg'] }, '@manok': { in: 'pot', of: ['dough', 'chicken.'] },
   '@shrimpsour': { in: 'pot', of: ['shrimp.', 'tomato.', 'greens.'] }, '@beefsour': { in: 'pot', of: ['beef.', 'tomato.', 'greens.'] },
   '@rice': { in: 'pot', of: ['rice'] }, '@noodles': { in: 'pot', of: ['noodles'] },
-  '@patty': { in: 'pan', of: ['beef.'] }, '@egg': { in: 'pan', of: ['egg'] }, '@sausage': { in: 'pan', of: ['sausage'] }, '@shrimp': { in: 'pan', of: ['shrimp.'] }
+  '@tapa': { in: 'pan', of: ['beef.'] }, '@egg': { in: 'pan', of: ['egg'] }, '@sausage': { in: 'pan', of: ['sausage'] }, '@shrimp': { in: 'pan', of: ['shrimp.'] },
+  '@adobomanok': { in: 'pan', of: ['chicken.'] }, '@adobobaboy': { in: 'pan', of: ['pork.'] }, '@shanghai': { in: 'pan', of: ['wrapper', 'pork.'] }, '@lumpia': { in: 'pan', of: ['wrapper', 'togue'] }
 };
 // Every dish: what has to be on the plate, and how it's drawn (simmer-art.js).
 const D = (id, name, ...parts) => ({ id, name, parts });
 export const MENUS = {
-  salads: { name: 'Salads', easy: 1, dishes: [D('green', 'Green salad', 'lettuce.'), D('garden', 'Garden salad', 'lettuce.', 'tomato.'), D('house', 'House salad', 'lettuce.', 'tomato.', 'cucumber.')] },
-  soups: { name: 'Soups', dishes: [D('tomsoup', 'Tomato soup', '@tomato'), D('mushsoup', 'Mushroom soup', '@mushroom'), D('onisoup', 'Onion soup', '@onion')] },
-  burgers: { name: 'Burgers', dishes: [D('burger', 'Burger', 'bun', '@patty'), D('crisp', 'Crisp burger', 'bun', '@patty', 'lettuce.'), D('deluxe', 'Deluxe burger', 'bun', '@patty', 'lettuce.', 'tomato.')] },
-  silog: { name: 'Silog', dishes: [D('longsilog', 'Longsilog', '@rice', '@egg', '@sausage'), D('tapsilog', 'Tapsilog', '@rice', '@egg', '@patty'), D('eggrice', 'Egg and rice', '@rice', '@egg')] },
+  ensalada: { name: 'Ensalada', easy: 1, dishes: [D('mangga', 'Manggang hilaw', 'mango.'), D('ensmangga', 'Ensaladang mangga', 'mango.', 'tomato.'), D('ensitlog', 'Ensalada with salted egg', 'mango.', 'tomato.', 'redegg')] },
+  sabaw: { name: 'Sabaw', dishes: [D('tinola', 'Tinolang manok', '@tinola'), D('bulalo', 'Bulalo', '@bulalo')] },
+  ulam: { name: 'Adobo at humba', dishes: [D('adomanok', 'Adobong manok', '@rice', '@adobomanok'), D('adobaboy', 'Adobong baboy', '@rice', '@adobobaboy'), D('humba', 'Humba', '@rice', '@humba'), D('adoitlog', 'Adobo with egg', '@rice', '@adobobaboy', '@egg')] },
+  lumpia: { name: 'Lumpia', dishes: [D('shanghai', 'Lumpiang shanghai', '@shanghai'), D('toge', 'Lumpiang togue', '@lumpia'), D('sariwa', 'Lumpiang sariwa', 'wrapper', 'lettuce.', 'carrot.')] },
+  silog: { name: 'Silog', dishes: [D('longsilog', 'Longsilog', '@rice', '@egg', '@sausage'), D('tapsilog', 'Tapsilog', '@rice', '@egg', '@tapa'), D('eggrice', 'Egg and rice', '@rice', '@egg')] },
   sinigang: { name: 'Sinigang', dishes: [D('sinhipon', 'Sinigang na hipon', '@shrimpsour'), D('sinbaka', 'Sinigang na baka', '@beefsour')] },
-  maki: { name: 'Maki', dishes: [D('cucmaki', 'Cucumber maki', 'nori', '@rice', 'cucumber.'), D('salmaki', 'Salmon maki', 'nori', '@rice', 'salmon.')] },
-  pancit: { name: 'Pancit', dishes: [D('pancitveg', 'Pancit with greens', '@noodles', 'greens.'), D('pancithipon', 'Pancit with shrimp', '@noodles', '@shrimp'), D('pancitall', 'Pancit with everything', '@noodles', '@shrimp', 'greens.')] }
+  siopao: { name: 'Siopao', dishes: [D('asado', 'Siopao asado', '@asado'), D('bola', 'Siopao bola-bola', '@bola'), D('manok', 'Siopao manok', '@manok')] },
+  halohalo: { name: 'Halo-halo', dishes: [D('mais', 'Mais con yelo', 'ice.', 'corn.'), D('halo', 'Halo-halo', 'ice.', 'ube', 'beans'), D('halospecial', 'Halo-halo special', 'ice.', 'ube', 'beans', '@flan')] },
+  pancit: { name: 'Pancit', dishes: [D('pancitveg', 'Pancit canton with greens', '@noodles', 'greens.'), D('pancithipon', 'Pancit canton with shrimp', '@noodles', '@shrimp'), D('bihon', 'Pancit bihon', '@bihon', '@shrimp', 'cabbage.')] }
 };
 export const DISH = Object.fromEntries(Object.values(MENUS).flatMap((m) => m.dishes).map((d) => [d.id, d]));
 export const needs = (d) => d.parts.flatMap((p) => (COOKED[p] ? COOKED[p].of : [p]));
@@ -72,9 +76,9 @@ export const KITCHENS = {
 // Small or large, by how many cook in it. Never more than five a side, so the large one fits across a phone.
 export const sizeFor = (n) => (n <= 2 ? 0 : 1);
 const mix = (L, rnd = Math.random) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-// Five menus in five different kitchens. The first one is salads in a kitchen that stands still, so everybody learns to walk. seed = the orders, the same ones for both sides.
+// Five menus in five different kitchens. The first one is ensalada, with nothing to cook, in a kitchen that stands still, so everybody learns to walk. seed = the orders, the same ones for both sides.
 export function drawSimmer(G) {
-  const menus = ['salads', ...mix(Object.keys(MENUS).filter((m) => m !== 'salads'))], rooms = ['corner', ...mix(Object.keys(KITCHENS).filter((k) => k !== 'corner'))];
+  const menus = ['ensalada', ...mix(Object.keys(MENUS).filter((m) => m !== 'ensalada'))], rooms = ['corner', ...mix(Object.keys(KITCHENS).filter((k) => k !== 'corner'))];
   return { rounds: menus.slice(0, G.simmer.rounds).map((m, i) => ({ m, k: rooms[i % rooms.length], s: Math.floor(Math.random() * 1e6) })) };
 }
 export const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

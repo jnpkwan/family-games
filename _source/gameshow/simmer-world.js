@@ -13,7 +13,7 @@ export function simmerWorld() {
   const spoon = '<g transform="translate(52 -14) rotate(28)"><rect x="-3.5" y="-46" width="7" height="52" rx="3.5" fill="#B9783F"/><ellipse cy="-54" rx="13" ry="17" fill="#D79A5B"/><ellipse cy="-54" rx="8" ry="11" fill="#B9783F"/></g>', pan = '<g transform="translate(-52 -14) rotate(-24)"><rect x="-4" y="-30" width="8" height="36" rx="4" fill="#3A2A26"/><ellipse cy="-46" rx="25" ry="21" fill="#2B2F3B"/><ellipse cy="-47" rx="19" ry="15.5" fill="#454B5C"/></g>';
   return { top: '', far: `<div class="lay"><svg viewBox="-200 -400 400 420" width="100%" height="100%" style="overflow:visible">
     <g class="bob6">${at(-120, -214, 1.18, cook(3, 0, arm(1, 0, spoon)))}</g><g class="bob6 b">${at(122, -214, 1.18, cook(5, 1, arm(-1, 1, pan)))}</g>${half(0, -1)}${half(1, 1)}
-    ${at(-172, -156, .72, inner('p:bun,@patty,lettuce.,tomato.'))}${at(178, -156, .72, inner('p:@rice,@egg,@sausage'))}
+    ${at(-172, -156, .72, inner('p:ice.,ube,beans,@flan'))}${at(178, -156, .72, inner('p:@rice,@egg,@sausage'))}
     <ellipse cy="-134" rx="66" ry="13" fill="#2B2F3B"/><g class="lick">${at(-34, -134, .5, FLAME(0))}${at(34, -134, .5, FLAME(1))}${at(0, -132, .56, FLAME(0))}</g><g transform="translate(-78 -304) scale(.866)">${STEAM.replace('<svg ', '<svg width="180" height="190" ').replace('class="simmerpot"', 'class="simmerpot" overflow="visible"')}</g>
     ${fly('tomato', -58, -318, .52, 2.6, .4, -16)}${fly('shrimp', 62, -330, .56, 3.1, 1.2, 14)}${fly('egg', 4, -368, .5, 2.4, .8, 8)}</svg></div>` };
 }

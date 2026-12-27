@@ -203,7 +203,7 @@ window.SHOW = {
     chopSeconds: 1.7, washSeconds: 1.8, potSeconds: 9, panSeconds: 6,
     burnSeconds: 11, spreadSeconds: 7,   // from done to on fire, and from one counter to the next
     patience: 62, orderEvery: 17, lost: 10, // lost = pesos off for an order nobody served
-    dishes: true, plateBack: 5,          // plates come back dirty after this long (never in salads)
+    dishes: true, plateBack: 5,          // plates come back dirty after this long (never with ensalada)
     trouble: true, streak: 4, troubleSeconds: 9, // this many orders in a row send trouble to the other kitchen
     win: 300, each: 4, most: 400         // points: for everybody in the winning kitchen, for every bit of work, and the most that work can pay
   },

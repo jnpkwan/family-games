@@ -58,7 +58,7 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
   cooks.forEach(add);
   kit.add = add; kit.remove = remove; kit.get = (id) => P.find((p) => p.id === id);
   const sink = () => S.filter((s) => s.t === 'k').sort((a, b) => a.dirty - b.dirty)[0], rack = () => S.filter((s) => s.t === 'r').sort((a, b) => a.n - b.n)[0];
-  function dirty() { if (T.dishes && M.menu !== 'salads') sink().dirty++; else rack().n++; }
+  function dirty() { if (T.dishes && !MENUS[M.menu].easy) sink().dirty++; else rack().n++; }
   function drop(p) { const it = p.held; p.held = null; if (!it) return; if (it.k === 'f') floor.push({ c: it.c, x: p.x, y: p.y, vx: 0, vy: 0 }); else if (it.k === 'p') { dirty(); if (it.L.length) say('smash', p.x, p.y); } else { const s = S.filter((q) => q.t === 'c' && !q.item).sort((a, b) => Math.hypot(sx(a) - p.x, sy(a) - p.y) - Math.hypot(sx(b) - p.x, sy(b) - p.y))[0]; if (s) s.item = it; } }
 
   /* ---------- what can be done here ---------- */

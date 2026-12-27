@@ -107,6 +107,6 @@ export function play(box, game) {
   // The score goes back and forth.
   const push = () => { const a = [38, 52, 61, 47, 55][n++ % 5]; line.innerHTML = `<span>Coral ${a}%, Marine ${100 - a - 3}%</span>`; if (!calm) later(1900, push); };
   // Orders come in, one after the other.
-  const cookUp = () => { const [d, k, p] = [['Tapsilog', 'Mango', 48], ['Burger', 'Ube', 36], ['Sinigang', 'Mango', 52], ['Pancit', 'Ube', 41], ['Salmon maki', 'Mango', 45]][n++ % 5]; line.innerHTML = `<span>${d}! ₱${p} for ${k}</span>`; if (!calm) later(1900, cookUp); };
+  const cookUp = () => { const [d, k, p] = [['Tapsilog', 'Mango', 48], ['Halo-halo', 'Ube', 45], ['Sinigang', 'Mango', 52], ['Siopao', 'Ube', 41], ['Lumpia', 'Mango', 36]][n++ % 5]; line.innerHTML = `<span>${d}! ₱${p} for ${k}</span>`; if (!calm) later(1900, cookUp); };
   ({ tide: push, simmer: cookUp, differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek })[game]();
 }
