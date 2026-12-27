@@ -65,7 +65,7 @@ export const crew = (t) => `<svg class="crew" viewBox="-78 -50 156 100" aria-hid
 export const family = (t) => PEOPLE[t].map((art, n) => {
   const { skin, top, m } = LOOKS[t * 4 + n], arm = (k) => `<g class="arm" style="--k:${k}"><path d="M${29 * k} 46Q${50 * k} 22 ${41 * k}-20" fill="none" stroke="${top}" stroke-width="13" stroke-linecap="round"/><circle cx="${40 * k}" cy="-29" r="8" fill="${skin}"/></g>`;
   return `<svg class="kin k${n}" viewBox="-46 -46 92 112" aria-hidden="true">${arm(-1)}${arm(1)}<path d="M-37 50H37V90H-37Z" fill="${top}"/>${art.replace(MOUTH[m], `<g class="m0">${MOUTH[m]}</g><g class="m1">${MOUTH.sing}</g><g class="m2">${MOUTH.oops}</g>`)}</svg>`;
-}).join('') + '<i class="desk"></i>';
+}).join('') + '<i class="fdesk"></i>';
 // A wrong answer.
 export const CROSS = '<svg class="cross" viewBox="0 0 100 100" aria-hidden="true"><path d="M20 20L80 80M80 20L20 80" stroke="#fff" stroke-width="35" stroke-linecap="round"/><path d="M20 20L80 80M80 20L20 80" stroke="#E5231B" stroke-width="24" stroke-linecap="round"/></svg>';
 // Doodle: a pencil with a face (its tip is at 0 0), and small pictures it can draw. d = the lines, in order, on a 100 by 100 sheet. c = its color in doodle-rules.js.

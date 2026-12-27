@@ -397,7 +397,7 @@ function build(s) {
     el.innerHTML = `<div class="wof"><div class="left"><p class="eyebrow"><b>${NAMES.wheel}</b> Puzzle ${s.n} of ${s.of}${badge()}</p><h2 id="hint"></h2><div class="discs" id="discs"></div><p class="talk" id="talk"></p><div class="used" id="used"></div></div>
       <div class="right"><div class="wheelbox"><i class="pin"></i><div class="wheel" id="wheel">${wheelSVG()}</div></div><div class="up" id="up"></div></div></div>`;
   } else if (s.type === 'feud') {
-    el.innerHTML = `<div class="ff"><p class="eyebrow"><b>${NAMES.feud}</b> Round ${s.n} of ${s.of}${badge()}</p><h1 class="q">${esc(st.q)}</h1><div class="field"><div class="tm t0" id="tm0"><div class="info"></div><div class="fam">${family(0)}</div></div><div class="bb"><div class="slots" id="slots">${Array.from({ length: st.slots }, (_, i) => `<div class="slot" id="s${i}" style="--r:${i};--n:${st.slots}"><i>${i + 1}</i><b></b><em></em></div>`).join('')}</div><div class="mid" id="mid"></div></div><div class="tm t1" id="tm1"><div class="info"></div><div class="fam">${family(1)}</div></div></div><div class="foot"><p class="talk" id="talk"></p><div class="bank"><b id="bank">0</b></div></div></div>`;
+    el.innerHTML = `<div class="ff"><p class="eyebrow"><b>${NAMES.feud}</b> Round ${s.n} of ${s.of}${badge()}</p><h1 class="q">${esc(st.q)}</h1><div class="field"><div class="tm t0" id="tm0"><div class="finfo"></div><div class="fam">${family(0)}</div></div><div class="bb"><div class="slots" id="slots">${Array.from({ length: st.slots }, (_, i) => `<div class="slot" id="s${i}" style="--r:${i};--n:${st.slots}"><i>${i + 1}</i><b></b><em></em></div>`).join('')}</div><div class="fmid" id="mid"></div></div><div class="tm t1" id="tm1"><div class="finfo"></div><div class="fam">${family(1)}</div></div></div><div class="foot"><p class="talk" id="talk"></p><div class="bank"><b id="bank">0</b></div></div></div>`;
   } else if (s.type === 'board') { el.innerHTML = `<div class="board"><p class="eyebrow">${s.game ? `After ${NAMES[s.game]}` : 'So far'}</p><h1>Leaderboard</h1><div class="bars" id="bars"></div><div class="row"><button type="button" data-home>Pick another game</button><button type="button" data-go="final">Crown the winner</button></div></div>`; bars($('bars')); } else if (s.type === 'final') finale(el);
 }
 function bars(box) {
@@ -552,8 +552,8 @@ function middle(ph) {
   const e = $('mid'), hold = st.phase === 'hold', short = (t, n = 44) => esc([...t].length > n ? `${[...t].slice(0, n).join('').replace(/\s+\S*$/, '')}…` : t); let k = '', h = '';
   if (ph === 'face') {
     k = `duel${st.face.join()}`;
-    h = `<div class="duo">${[0, 1].map((t) => { const p = st.face[t]; return `<div class="du t${t}"><q></q><i>${p ? av(players[p]) : '…'}</i><div class="stand"><b>${p ? nameOf(p) : 'Nobody'}</b><small></small></div></div>`; }).join('<strong>VS</strong>')}</div>`;
-  } else if (hold) { const a = st.hold.a; k = `ask${st.tk}`; h = `<div class="ask"><i>${av(players[a.pid])}</i><b>“${short(a.text)}”</b></div>`; }
+    h = `<div class="duo">${[0, 1].map((t) => { const p = st.face[t]; return `<div class="du t${t}"><q></q><i>${p ? av(players[p]) : '…'}</i><div class="fstand"><b>${p ? nameOf(p) : 'Nobody'}</b><small></small></div></div>`; }).join('<strong>VS</strong>')}</div>`;
+  } else if (hold) { const a = st.hold.a; k = `ask${st.tk}`; h = `<div class="fask"><i>${av(players[a.pid])}</i><b>“${short(a.text)}”</b></div>`; }
   if (e._k !== k) { e._k = k; if (h) { e.innerHTML = h; e.classList.add('up'); } else e.classList.remove('up'); }
   if (ph === 'face') [0, 1].forEach((t) => {
     const d = e.querySelectorAll('.du')[t], p = st.face[t], a = hold ? st.hold.A[t] : null, set = a ? !!a.text : !!(p && typed(p)), says = a ? (a.text ? `“${short(a.text, 26)}”` : 'No answer') : '';
