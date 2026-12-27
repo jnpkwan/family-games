@@ -43,16 +43,16 @@ export function paint(g, L, t, B, land, x0, y0, x1, y1, not = -1, near = null) {
 }
 
 /* ---------- the view ---------- */
-// o = { now, calm, seen: is anybody looking, wide: shows the whole width and wanders (the big screen), lid and foot: how much of the top and the bottom something lies over, tap(list, x, y) }
+// o = { now, calm, seen: is anybody looking, wide: shows the whole width and wanders (the big screen), lid, foot and side: how much of the top, the bottom and the right something lies over, tap(list, x, y) }
 const MOST = 3.2; // how far in you can go, from the size it starts at
 export function makeView(cv, o) {
   const c = cv.getContext('2d', { alpha: false }), cam = { x: W / 2, y: 1100, z: 1 }; let w = 0, h = 0, dpr = 1, z0 = 1, sc = null, want = null, B = null, land = null, tw = '', raf = 0, dead = false, ask = 0, busy = false, gone = 0;
   let close = null, closing = false, still = 0, kept = 0; // close = the sharper pictures of what's zoomed in on. kept = how far this player had zoomed
   let light = null, held = null, up = 0, ran = [], runner = null; const WHAT = ['a', 'w', 'h', 'd', 'o', 'who', 'find', 'near'];
   let vx = 0, vy = 0, flight = null, spot = -1, spotAt = 0, puffs = [], last = 0, drawn = 0, wander = 0; const mine = new Set(), fingers = new Map();
-  const lid = () => (o.lid ? o.lid() : 0), foot = () => (o.foot ? o.foot() : 0), flipped = () => tw === 'flip', least = () => (w > h ? w / W : Math.max(w / W, Math.min(.36, h / H)));
+  const lid = () => (o.lid ? o.lid() : 0), foot = () => (o.foot ? o.foot() : 0), side = () => (o.side ? o.side() : 0), flipped = () => tw === 'flip', least = () => (w > h ? w / W : Math.max(w / W, Math.min(.36, h / H)));
   const mid = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
-  function clamp() { cam.z = Math.max(least(), Math.min(o.wide ? z0 * 2.1 : z0 * MOST, cam.z)); const hw = w / 2 / cam.z, hh = h / 2 / cam.z, [a, b] = flipped() ? [foot(), lid()] : [lid(), foot()]; cam.x = mid(cam.x, hw, W - hw); cam.y = mid(cam.y, hh - a / cam.z, H - hh + b / cam.z); }
+  function clamp() { cam.z = Math.max(least(), Math.min(o.wide ? z0 * 2.1 : z0 * MOST, cam.z)); const hw = w / 2 / cam.z, hh = h / 2 / cam.z, [a, b] = flipped() ? [foot(), lid()] : [lid(), foot()], e = side() / cam.z, [l, q] = flipped() ? [e, 0] : [0, e]; cam.x = mid(cam.x, hw - l, W - hw + q); cam.y = mid(cam.y, hh - a / cam.z, H - hh + b / cam.z); }
   function size() {
     if (!cv.offsetWidth) return; w = cv.offsetWidth; h = cv.offsetHeight; dpr = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     const was = z0; z0 = o.wide ? Math.max(w / W, Math.min(1, w / W * 1.5)) : Math.max(.8, Math.min(1.3, Math.sqrt(w * h / 38e4))); cam.z = cam.z / was * z0; clamp(); if (!dead) draw();
@@ -62,7 +62,9 @@ export function makeView(cv, o) {
   function world() { c.setTransform(dpr, 0, 0, dpr, 0, 0); if (flipped()) { c.translate(w, h); c.scale(-1, -1); } c.translate(w / 2, h / 2); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y); }
   function draw() {
     if (!w) return; const [top, low] = sc ? PLACES[sc.place].base : ['#A6D672', '#A6D672']; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = low; c.fillRect(0, 0, w, h); if (!sc) return; const t = now(), hw = w / 2 / cam.z, hh = h / 2 / cam.z; world(); c.fillStyle = top; c.fillRect(-900, -3000, W + 1800, 3020);
-    const D = close || B; paint(c, sc.L, t, D, land, cam.x - hw, cam.y - hh, cam.x + hw, cam.y + hh, spot, close); if (!B) return;
+    const D = close || B; paint(c, sc.L, t, D, land, cam.x - hw, cam.y - hh, cam.x + hw, cam.y + hh, spot, close);
+    // Beside the scene, where the bar stands when an iPhone is held sideways, the ground and the sky go on.
+    if (land && side()) land.forEach((q, i) => c.drawImage(q, i ? q.width - 2 : 0, 0, 2, q.height, i ? W - 1 : -399, 0, 400, H)); if (!B) return;
     if (runner) { const it = runner, k = Math.min(1, (performance.now() - it.at) / it.ms), hop = Math.abs(S(k * Math.PI * it.hops)); put(c, Object.assign({}, it, { x: it.x0 + (it.x1 - it.x0) * k, y: it.y0 + (it.y1 - it.y0) * k, m: '', slot: null }), t, D, 1.15, hop * 34); }
     // Lights out: only what's in the light can be seen. It flickers before it goes.
     if (tw === 'dark' && spot < 0 && !lit()) { const [x, y] = light || [w / 2, (h - foot() + lid()) / 2], r = beam(); c.setTransform(dpr, 0, 0, dpr, 0, 0); const m = c.createRadialGradient(x, y, r * .55, x, y, r); m.addColorStop(0, 'rgba(8,9,26,0)'); m.addColorStop(.7, 'rgba(8,9,26,.55)'); m.addColorStop(1, 'rgba(8,9,26,.985)'); c.fillStyle = m; c.fillRect(0, 0, w, h); world(); }
@@ -90,7 +92,7 @@ export function makeView(cv, o) {
     if (dead) return; if (!cv.isConnected) return stop(); raf = requestAnimationFrame(loop); const dt = Math.min(50, at - last || 16); last = at;
     if (document.hidden || (o.seen && !o.seen())) { if (B && !busy && (gone = gone || at) && at - gone > 2500) free(); return; } gone = 0; if (!B) load(); if (fingers.size || flight || Math.abs(vx) > .02 || Math.abs(vy) > .02) still = at; sharpen(at);
     // A finger held near the edge takes the light, and the view, further that way.
-    if (held && tw === 'dark' && !flight && spot < 0) { const z = 74, pull = (v, n) => (v < z ? (v - z) / z : v > n - z ? (v - n + z) / z : 0), f = foot(); cam.x += pull(held[0], w) * dt * .75 / cam.z; cam.y += pull(held[1], h - f) * dt * .75 / cam.z; clamp(); }
+    if (held && tw === 'dark' && !flight && spot < 0) { const z = 74, pull = (v, n) => (v < z ? (v - z) / z : v > n - z ? (v - n + z) / z : 0), f = foot(); cam.x += pull(held[0], w - side()) * dt * .75 / cam.z; cam.y += pull(held[1] - lid(), h - f - lid()) * dt * .75 / cam.z; clamp(); }
     if (tw === 'dark' && o.wide) light = [w * (.5 + .36 * S(at / 2900)), lid() + (h - lid()) * (.46 + .3 * S(at / 2100 + 1))];
     if (flight) { const k = Math.min(1, Math.max(0, performance.now() - flight.at) / flight.ms), e = k < .5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2; ['x', 'y', 'z'].forEach((q) => { cam[q] = flight.a[q] + (flight.b[q] - flight.a[q]) * e; }); clamp(); if (k >= 1) flight = null; }
     else if (o.wide && spot < 0) { if (!o.calm) { wander += dt / 1000; cam.z = z0; const over = lid() / cam.z, y0 = h / 2 / cam.z - over, y1 = H - h / 2 / cam.z, x0 = w / 2 / cam.z, x1 = W - x0; cam.y = y0 + (y1 - y0) * (.5 - .5 * Math.cos(wander * .13)); cam.x = x0 + (x1 - x0) * (.5 + .5 * S(wander * .083)); clamp(); } }
@@ -128,7 +130,7 @@ export function makeView(cv, o) {
     stop, move: (dx, dy) => { const s = flipped() ? -1 : 1; go(cam.x + s * dx / cam.z, cam.y + s * dy / cam.z, cam.z, 260); },
     // Puts up a scene. first = where the first clue is, so nobody starts on top of it. from = comes in from high up, so everybody sees what there is.
     show(scene, twist, first, from) { const name = scene.place, seed = scene.no; ask++; back(); tw = twist || ''; light = held = null; up = from && tw === 'dark' ? performance.now() + (o.calm ? 1500 : 3000) : 0; free(); kept = 0; sc = scene; want = { name, sc }; spot = -1; mine.clear(); if (!w) size(); if (!o.wide && w) { const f = sc.L[first] || { x: 0, y: 0 }, s = [[520, 800], [1400, 1150], [2300, 1150], [600, 1500], [2200, 1550], [1400, 1650]].map((a) => [Math.hypot(a[0] - f.x, a[1] - f.y), a]).filter((a) => a[0] > 900), [x, y] = s[seed % s.length][1]; go(x, y, z0, 0); if (from && !o.calm) { const b = Object.assign({}, cam); cam.z = least(); clamp(); flight = { a: Object.assign({}, cam), b, at: performance.now() + 1500, ms: 1700 }; } } load(); },
-    spot(i, ms = 750) { if (i === spot) return; spot = i; if (i < 0) { if (o.wide) wander = 0; else go(cam.x, cam.y, kept || z0, 500); return; } spotAt = performance.now(); const it = sc.L[i], z = o.wide ? Math.min(2, z0 * 1.7) : z0 * 1.35; go(it.x, it.y - it.h * it.s / 2 + (flipped() ? -1 : 1) * (foot() - lid()) / 2 / z, z, ms); },
+    spot(i, ms = 750) { if (i === spot) return; spot = i; if (i < 0) { if (o.wide) wander = 0; else go(cam.x, cam.y, kept || z0, 500); return; } spotAt = performance.now(); const it = sc.L[i], z = o.wide ? Math.min(2, z0 * 1.7) : z0 * 1.35; go(it.x + (flipped() ? -1 : 1) * side() / 2 / z, it.y - it.h * it.s / 2 + (flipped() ? -1 : 1) * (foot() - lid()) / 2 / z, z, ms); },
     // Runs from one hiding place to the other. then = it's there.
     run(i, j, then, now_) { const A = sc.L[i], C = sc.L[j], keep = (it) => WHAT.map((k) => it[k]), a = keep(A), far = Math.hypot(C.x - A.x, C.y - A.y); ran.push([A, a], [C, keep(C)]); const me = Object.assign({}, A); A.a = ''; A.find = undefined; const land_ = () => { WHAT.forEach((k, n) => { C[k] = a[n]; }); runner = null; if (then) then(); }; if (now_ || o.calm) return land_(); const ms = Math.max(850, far * 1.25), hops = Math.round(far / 85); runner = Object.assign(me, { x0: A.x, y0: A.y, x1: C.x, y1: C.y, at: performance.now(), ms, hops, f: C.x < A.x ? -1 : 1 }); const s0 = sc; for (let k = 0; k < hops; k++) puffs.push({ dust: 1, x: A.x + (C.x - A.x) * k / hops, y: A.y + (C.y - A.y) * k / hops, at: performance.now() + ms * k / hops }); setTimeout(() => { if (!dead && sc === s0 && runner) land_(); }, ms); },
     near: (i, X, Y) => { const it = sc.L[i], [x, y] = pose(it, now()); return Math.hypot(X - x, Y - (y - it.h * it.s / 2)) * Math.min(cam.z, z0) < 78; },
