@@ -5,6 +5,7 @@ import { opening, play } from './opening.js';
 import { fadeFrom, onward, homeward } from './soft.js';
 import { calm } from './motion.js';
 import { front, other, spell } from './turns.js';
+import { sfx } from './sound.js';
 const $ = (id) => document.getElementById(id);
 // Kept for as long as this tab is open, under the names Passage uses: 'one' device, 'own' phones, or 'phones' round a big screen.
 const WAY = 'party-way', HOW = { one: 'phone', own: 'phones', phones: 'big' };
@@ -55,9 +56,9 @@ const asking = (on) => { document.documentElement.classList.toggle('asking', on)
 function settle(how) { const u = new URL(location.href); u.searchParams.set('seat', how); history.replaceState(null, '', u); way(Object.keys(HOW).find((k) => HOW[k] === how)); seat.on = how !== 'big'; seat.crowd = how === 'phones'; }
 // The game's own page lies over this one (host.html puts it there), so choosing never loads another page. It stays up until the next screen is drawn, then fades away.
 function lend(begin, game) {
-  seat.on = seat.crowd = false; const f = $('lent'), hear = () => { const d = f.contentDocument; if (d && !d.heard) { d.heard = true; d.addEventListener('click', (e) => goingHome(e, game)); } }; hear(); f.addEventListener('load', hear);
+  seat.on = seat.crowd = false; const f = $('lent'), hear = () => { const d = f.contentDocument; if (d && !d.heard) { d.heard = true; sfx.listen(d); d.addEventListener('click', (e) => goingHome(e, game)); } }; hear(); f.addEventListener('load', hear);
   window.CHOSEN = (how) => {
-    delete window.CHOSEN; settle(how); f.inert = true; const y = scrollY; asking(false); f.contentWindow.scrollTo(0, y); begin(); drawn(() => away(f));
+    delete window.CHOSEN; sfx.play('touch'); settle(how); f.inert = true; const y = scrollY; asking(false); f.contentWindow.scrollTo(0, y); begin(); drawn(() => away(f));
   };
   if (window.CHOICE) window.CHOSEN(window.CHOICE); // tapped before this script was in
 }
@@ -71,7 +72,8 @@ const away = (e) => { e.classList.add('gone'); setTimeout(() => e.remove(), calm
 
 let frame = null, auto = '', hand = '';
 const page = () => (frame && frame.contentWindow && frame.contentWindow.PLAYER) || null;
-export function sit(url) { frame = document.createElement('iframe'); frame.id = 'seat'; frame.title = 'Your own screen'; frame.allow = 'camera; clipboard-write'; frame.src = url; document.body.append(frame); document.body.classList.add('seated'); }
+export function sit(url) { frame = document.createElement('iframe'); frame.id = 'seat'; frame.title = 'Your own screen'; frame.allow = 'camera; clipboard-write'; frame.src = url; document.body.append(frame); // it plays its sounds through this page, so a tap in there has to wake this one
+  frame.addEventListener('load', () => { try { sfx.listen(frame.contentDocument); } catch { /* it asks by itself */ } }); document.body.classList.add('seated'); }
 // Which of the two is in front. players and s (the step) come from the big screen.
 export function turnSeat(st, s, players) {
   if (!frame) return; const p = page(), want = p && players[p.me] ? front(st, s.type, p, seat.crowd) : 'phone';

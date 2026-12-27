@@ -146,7 +146,7 @@ function ready(){st='ready';first=0;var g=G[off.length];
 function go(){
  if(performance.now()<lock)return;
  try{A=A||new (window.AudioContext||window.webkitAudioContext)();A.resume()}catch(e){}
- if(st==='intro'||st==='end'){off=[];draw();ready();return}
+ if(st==='intro'||st==='end'){off=[];draw();ready();tone([523,784]);return}
  if(st==='ready'){st='run';hid=0;var a=G[off.length];put('run',is('twice')?'First stop at '+half()+'.00':is('down')?'Stop at zero':'Stop at '+a+'.00',is('down')?a+'.00':'0.00','','STOP');t0=performance.now();lock=t0+400;tone([660]);return}
  if(st==='run'){
   var g=G[off.length],t=Math.round((performance.now()-t0)/10)/100,two=is('twice'),down=is('down');
@@ -154,7 +154,7 @@ function go(){
   var d=Math.round(Math.abs(t-g)*100)/100;if(two)d=Math.round((d+Math.abs(first-half()))*50)/100;off.push(d);st='said';
   put(d<=.15?'gold':'',two?f(d)+' off on average':f(d)+(t<g?' too early':t>g?' too late':''),two?f(first)+' + '+f(t):down?(t>g?'−':'')+f(Math.abs(g-t)):f(t),d===0?'DEAD ON! Show everyone!':d<=.05?'Unreal. Brag about it.':d<=.15?'So close!':d<=.5?'Not bad at all':d<=1.2?'Hmm. Count slower? Faster?':'Were you even counting?',off.length<5?'Next':'My score');pop();
   $('q').classList.toggle('two',two);if(d<=.15){burst(d<=.05?240:100);tone([784,1175,1568])}else tone(d<=.5?[523,659]:[330,247]);if(navigator.vibrate)navigator.vibrate(d<=.15?[60,40,120]:40);hush(700);return}
- if(st==='said'){if(off.length<5){ready();return}
+ if(st==='said'){if(off.length<5){ready();tone([523]);return}
   st='end';var n=Math.round(sum()*100)/100,rec=best===null||n<best;if(rec){best=n;try{localStorage.setItem(K,n)}catch(e){}}
   put(rec?'gold':'','Total seconds off',f(n),(rec?'Your best so far. ':'Your best is '+f(best)+'. ')+'Compare! Lowest at the table wins.','Play again');pop();burst(rec?200:60);tone([523,659,784,1047]);hush(900)}
 }

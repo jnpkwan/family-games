@@ -39,7 +39,7 @@ export function makeSketch(P) {
           e.preventDefault(); const t = box.value.trim(); if (!t) return; box.value = word = ''; box.focus(); const k = judgeGuess(t, WORDS[P.st().w]);
           // Every guess has a later time than the one before, because that's how the big screen tells them apart.
           last = Math.max(P.now(), last + 1); P.send({ tk: st.tk, text: t, t: last }); tries.push([t, k]); show();
-          clearTimeout(clear); note.className = `dnote ${['no', 'near', 'yes'][k]}`; note.textContent = k === 2 ? 'Yes!' : k ? `“${t}” is so close!` : `Not “${t}”`; clear = setTimeout(() => { note.textContent = ''; }, 2600); buzz(k ? [30, 40, 30] : 25);
+          clearTimeout(clear); note.className = `dnote ${['no', 'near', 'yes'][k]}`; note.textContent = k === 2 ? 'Yes!' : k ? `“${t}” is so close!` : `Not “${t}”`; clear = setTimeout(() => { note.textContent = ''; }, 2600); buzz(k ? [30, 40, 30] : 25); P.tone(k === 2 ? [523, 659, 784, 1047] : k ? [523, 622] : [196]);
           if (!k) $('dform').animate([0, -8, 7, -4, 0].map((x) => ({ transform: `translateX(${x}px)` })), 300);
         };
         if (alone) { const paper = makePaper($('paper')); let first = true; watch($('paper'), (v) => { paper.all(inkText(v, st.tk), first); first = false; }); }

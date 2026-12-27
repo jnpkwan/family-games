@@ -824,9 +824,9 @@ document.addEventListener('click', e => {
   if (!el || busy || Date.now() < calmUntil || (el.dataset.act === 'ev' && e.detail)) return;      // emergencies answer to the finger going down, see below
   if (G.me && G.lead !== 'me' && LEADS.has(el.dataset.act) && !(el.dataset.act === 'ask' && G.k.spots[el.dataset.i].asked)) return note(`${nameOf(G.lead)} is leading. You can take over under ${view === 'title' ? 'Who does what' : 'Team'}.`);
   const what = others() && CAREFUL[el.dataset.act]?.(el.dataset);
-  if (what && !twice(el, what, note)) return;
+  if (what && !twice(el, what, note)) return sfx.touch();
   const key = `[data-act="${el.dataset.act}"]` + ['id', 'i', 't', 'v', 'g'].filter(a => el.dataset[a] != null).map(a => `[data-${a}="${el.dataset[a]}"]`).join('');
-  ACT[el.dataset.act](el.dataset);
+  ACT[el.dataset.act](el.dataset); sfx.touch();
   const again = (modal ? $('#modal') : $('#app')).querySelector(key);
   if (again && again.focus) again.focus({ preventScroll: true });
 });
@@ -842,11 +842,12 @@ document.addEventListener('pointerdown', e => { const el = e.target.closest('[da
 document.addEventListener('submit', e => {
   e.preventDefault();
   const name = $('#myname').value.trim();
-  if (!name) return note('Type your name first.');
-  leadAs(name); draw();
+  if (!name) { sfx.oops(); return note('Type your name first.'); }
+  sfx.step(); leadAs(name); draw();
 });
+document.addEventListener('input', e => { if (e.target.id === 'myname') sfx.key(); });
 document.addEventListener('click', e => { const d = e.target.closest('summary')?.parentElement; if (d?.matches('details.card')) { rolesOpen = !d.open; setTimeout(fit, 50); } });
-document.addEventListener('change', e => { if (e.target.closest('.setup')) readSetup(); });
+document.addEventListener('change', e => { if (e.target.closest('.setup')) { readSetup(); sfx.touch(); } });
 document.addEventListener('mouseover', e => { const id = e.target.closest('.gate, .num')?.dataset.id; if (modal === 'board') document.querySelectorAll('#modal [data-id]').forEach(n => n.classList.toggle('hot', !!id && n.dataset.id === id)); });
 document.addEventListener('keydown', e => {
   if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey || busy) return;

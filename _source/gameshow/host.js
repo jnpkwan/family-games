@@ -22,6 +22,7 @@ import { makeSimmer } from './simmer.js';
 import { seat, way, chooseSeat, askAgain, sit, turnSeat, flip, drawn } from './seat.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
+if (!watching) window.SOUND = sfx; // the host's own player page plays through this one (sound.js)
 // Each game has its own card on the home page, and its own address: ?game=wheel or ?game=feud. Without one there's nothing to open, so go and pick.
 const HOME = `../${rehearsal ? '?demo' : ''}`, asked = new URLSearchParams(location.search).get('game'), GAME = asked === 'feud' || isQuick(asked) ? asked : 'wheel', QK = isQuick(GAME), lost = !['wheel', 'feud'].includes(asked) && !QK;
 if (lost) location.replace(HOME);
@@ -432,7 +433,7 @@ function live(s) {
   if (s.type === 'seek' && phaseWas === 'show' && st.phase === 'look') fadeFrom($('skv'), { ms: 450 }); // the picture goes to another part of the scene
   phaseWas = st.phase;
   if (s.type === 'lobby') {
-    drawParties(); const L = joined(); if (guests && L.some((p) => !guests.has(p))) sfx.play('sparkle'); guests = new Set(L);
+    drawParties(); const L = joined(); if (guests && L.some((p) => !guests.has(p))) sfx.joins(L.length); else if (guests && L.length < guests.size) sfx.play('bye'); guests = new Set(L);
     $('joinCount').textContent = L.length ? `${L.length} in` : 'Waiting for the first player';
     arena.set($('arena'), L.map((pid) => ({ id: pid, cls: 'pill', html: out === pid ? `<b>Click again to remove ${nameOf(pid)}</b>` : `<i>${av(players[pid])}</i><b>${nameOf(pid)}</b>` })));
   }
@@ -606,6 +607,8 @@ document.addEventListener('change', (e) => { if (e.target.id === 'party') { net.
 // The dock steps aside when the mouse rests, so the room only sees the game. In the lobby it stays.
 let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', ...Q.all, 'final', 'intro', 'board'].includes(cur().type) && !document.querySelector('.choose')) document.body.classList.add('idle'); else wake(); }, 3500); };
 ['mousemove', 'pointerdown', 'keydown'].forEach((n) => document.addEventListener(n, wake)); wake();
+// Every button answers, unless what it does makes a sound already.
+document.addEventListener('click', (e) => { if (!watching && e.target.closest && e.target.closest('button,a,.opt')) sfx.touch(); });
 const sound = () => { $('snd').textContent = sfx.muted || !sfx.vol ? '🔇' : sfx.waiting ? '🔈 Click for sound' : '🔊'; $('vol').value = Math.round(sfx.vol * 100); };
 let asleep = true; $('snd').addEventListener('pointerdown', () => { asleep = $('snd').textContent.includes('Click'); }, true);
 $('snd').onclick = () => { if (asleep && !sfx.muted) { asleep = false; setTimeout(() => sfx.play('beep'), 150); } else sfx.set(sfx.vol || .7, !sfx.muted); $('snd').blur(); };

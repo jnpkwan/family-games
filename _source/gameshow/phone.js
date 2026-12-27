@@ -42,15 +42,40 @@ function follow() {
   if (k) mineOff = net.on(`ans/${s.key}/${me}`, (v) => { mine = v; render(); });
 }
 const send = (v) => { mine = Object.assign({}, mine, v); net.update(`ans/${cur().key}/${me}`, v); render(); };
-const quick = makePlay({ G, me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v) }); // Tempo and Shade
-const sketch = makeSketch({ me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, points: () => points, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), av: (p) => av(players[p]), on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }); // Doodle
-const card = makeCard({ G, NAMES, me, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), tone: (L) => quick.tone(L) }); // Petal
+const quick = makePlay({ G, me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), tones: (L) => sfx.tones(L), near: (n) => near(n) }); // Tempo and Shade
+const sketch = makeSketch({ me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, points: () => points, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), av: (p) => av(players[p]), on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v), tone: (L) => quick.tone(L) }); // Doodle
+const card = makeCard({ G, NAMES, me, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), tone: (L) => quick.tone(L), near: (n) => near(n) }); // Petal
 const party = makeParty({ G, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), tell: (v) => { mine = Object.assign({}, mine, v); net.update(`ans/${cur().key}/${me}`, v); }, alone: () => alone(), av: (p) => av(players[p]), store: { get: () => store.get(`gameshow-ruse-${me}`), set: (v) => store.set(`gameshow-ruse-${me}`, v), locked: () => store.get(`gameshow-ruse-in-${me}`), lock: (tk) => store.set(`gameshow-ruse-in-${me}`, tk) } }); // Ruse
 const look = makeLook({ G, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), tone: (L) => quick.tone(L) }); // Differ
-const hunt = makeHunt({ G, me, fmt, art: ART.seek, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), tone: (L) => quick.tone(L) }); // Seek
+const hunt = makeHunt({ G, me, fmt, art: ART.seek, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), tone: (L) => quick.tone(L), near: (n) => near(n) }); // Seek
 const pad = makePad({ G, me, fmt, art: ART.tide, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, now: () => net.now(), nameOf: (p) => nameOf(p), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, tone: (L) => quick.tone(L), redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Tide
 const stove = makeStove({ G, me, fmt, art: ART.simmer, big: (...a) => big(...a), st: () => st, now: () => net.now(), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Simmer
 const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look, seek: hunt, tide: pad, simmer: stove }[cur().type] || quick);
+
+/* ---------- sound ---------- */
+// This phone always answers its own player: their taps, joining, their turn. What happens to everybody comes from the big screen,
+// or from the phone that hosts. With neither (each on their own phone, and this isn't the host's), near() plays it here.
+const near = (n) => { if (alone() && !seat) sfx.play(n); };
+let ear = null; // what was going on the last time we listened. The first look is silent, so a reload doesn't replay anything
+function hear() {
+  const s = cur(), inn = !lobbyless && !!(myself && myself.name); if (!st || !inn) { ear = null; return; }
+  const M = st.msg || {}, act = s.type === 'feud' || s.type === 'wheel' ? mustAct() && !solo() : s.type === 'doodle' && st.phase === 'pick' && together().up();
+  const now = { key: `${st.run}|${s.key}|${st.at}`, phase: st.phase, act: act ? st.tk : '', msg: `${st.key}|${st.at}|${st.tk}|${st.phase}|${M.k}`, crown: s.type === 'final' && !drum(), oops: (st.oops || {}).id || '' }, was = ear; ear = now; if (!was) return;
+  if (now.key !== was.key) { if (s.type === 'intro' || s.type === 'teams') near('start'); else if (s.type === 'board') near('climb'); else if (['doodle', 'bingo', 'ruse'].includes(s.type) && st.phase !== 'twist') near('lead'); }
+  if (now.phase !== was.phase && st.phase === 'twist') near('start');
+  if (now.phase !== was.phase && now.key === was.key) { const x = { doodle: { draw: 'go' }, ruse: { cards: 'climb', night: 'night', dawn: 'start', talk: 'lead', vote: 'go' } }[s.type]; if (x && x[st.phase]) near(x[st.phase]); }
+  if (now.crown && !was.crown) { const r = ranking(players, points).find((q) => q.pid === me); near(r && r.score && r.place === 1 ? 'fanfare' : 'toot'); }
+  if (now.phase !== was.phase && st.phase === 'done' && !['tide', 'simmer'].includes(s.type)) setTimeout(() => near((points[s.key] || {})[me] > 0 ? 'good' : 'time'), 250); // the points come right behind it
+  else if (now.msg !== was.msg && M.k && s.type === 'wheel' && M.pid === me) near({ hit: 'ding', miss: 'time', slow: 'time', fake: 'nope', bonk: 'bonk' }[M.k]);
+  else if (now.msg !== was.msg && M.k && s.type === 'feud') near({ hit: 'ding', nope: 'nope', kept: 'nope', stole: 'toot', dup: 'time' }[M.k]);
+  if (now.oops && now.oops !== was.oops && st.oops.pid === me) near('nope');
+  if (now.act && now.act !== was.act && !seat) setTimeout(() => sfx.play('turn'), now.msg !== was.msg && M.k ? 450 : 0); // the host's own phone hears it from the page behind
+}
+// Every button answers, unless what it does makes a sound already. Not where buttons are held or hammered, and never at night in Ruse: nobody may hear who's picking.
+document.addEventListener('click', (e) => {
+  if (!e.target.closest || !e.target.closest('button,a') || e.target.closest('.qcard,.pad,.stove,[data-kit]') || hushed()) return; sfx.touch();
+});
+const hushed = () => !!st && cur().type === 'ruse' && st.phase === 'night';
 
 /* ---------- screens ---------- */
 const big = (em, h, p = '') => `<div class="wait"><div class="em">${em}</div><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
@@ -69,7 +94,7 @@ function render() {
   document.body.dataset.type = joined ? s.type : 'lobby';
   if (document.body.dataset.theme !== th) { const c = $('card'), h = document.documentElement; if (!built) { h.classList.add('first'); setTimeout(() => h.classList.remove('first'), 100); } if (th !== 'home') { if (c.dataset.theme && c.dataset.theme !== th) fadeFrom(c, { ms: 700 }); c.dataset.theme = th; } document.body.dataset.theme = th; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim(); }
   if (next) { still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; turn(joined, same, held, v.html); if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else if (!same) scrollTo(0, 0); }
-  if (joined) head(); if (v.live) v.live(); drawBoard(); drawSheet();
+  hear(); if (joined) head(); if (v.live) v.live(); drawBoard(); drawSheet();
   const w = drum(); if (w) { clearTimeout(drumT); drumT = setTimeout(render, w + 50); }
 }
 function head() {
@@ -82,7 +107,7 @@ function head() {
 const mustAct = () => { const s = cur(), t = teams[me]; return !!st && !!st.limit && (isQuick(s.type) ? together().up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (st.phase === 'play' && st.turn === me) || (st.phase === 'steal' && t === 1 - st.team)) && !(mine && mine.tk === st.tk)); };
 function clock() {
   const e = $('clock'); if (!e) return; const on = mustAct() && !['tempo', 'shade', 'bingo', 'differ', 'tide', 'simmer'].includes(cur().type) && (cur().type !== 'seek' || hunt.hunting()), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
-  e.hidden = !on; if (e.textContent !== String(n)) e.textContent = n; e.classList.toggle('hurry', on && n <= 5);
+  e.hidden = !on; if (e.textContent !== String(n)) { e.textContent = n; if (on && n > 0 && n <= 5) near('tick'); } e.classList.toggle('hurry', on && n <= 5);
 }
 setInterval(clock, 250);
 const canSolve = () => !!st && cur().type === 'wheel' && ['spin', 'turning', 'letter', 'said'].includes(st.phase) && !((((st.tries || {})[me] || {}).until || 0) > st.no);
@@ -136,17 +161,17 @@ let wasUp = false;
 function drawSheet() {
   if (sheet.hidden) return; const up = mustAct(), start = up && !wasUp; wasUp = up; if (!myself || !myself.name || start) { sheet.hidden = true; return; }
   const r = ranking(players, points).find((q) => q.pid === me), going = st && PLAYED.includes(cur().type) && st.phase !== 'done' ? st.key : '', L = breakdown(me, points, log, info, going);
-  const h = `<div role="dialog" aria-modal="true" aria-label="Your points"><h2>${av(myself)} <span>${esc(myself.name)}</span><b>${fmt(r ? r.score : 0)}</b></h2>${r && r.score && !drum() ? `<p class="hint">#${r.place} of ${ranking(players, points).length}</p>` : ''}<div class="book">${L.map((g) => `<section><h3>${esc(NAMES[g.game])}<b>${fmt(g.total)}</b></h3>${g.rounds.map((x) => `<div class="${x.pts ? '' : 'none'}"><span>${x.one} ${x.n}${x.live ? ', still going' : ''}</span><b>${fmt(x.pts)}</b>${x.title ? `<p>${esc(x.title)}</p>` : ''}${x.live ? '' : x.parts.map(([t, n]) => `<small>${t}<i>${n > 0 ? '+' : ''}${fmt(n)}</i></small>`).join('')}</div>`).join('')}</section>`).join('') || '<p class="hint">No points yet. They show up here after your first round.</p>'}</div><button type="button" class="go" data-shut>Close</button></div>`;
+  const h = `<div role="dialog" aria-modal="true" aria-label="Your points"><h2>${av(myself)} <span>${esc(myself.name)}</span><b>${fmt(r ? r.score : 0)}</b></h2>${r && r.score && !drum() ? `<p class="hint">#${r.place} of ${ranking(players, points).length}</p>` : ''}<div class="book">${L.map((g) => `<section><h3>${esc(NAMES[g.game])}<b>${fmt(g.total)}</b></h3>${g.rounds.map((x) => `<div class="${x.pts ? '' : 'none'}"><span>${x.one} ${x.n}${x.live ? ', still going' : ''}</span><b>${fmt(x.pts)}</b>${x.title ? `<p>${esc(x.title)}</p>` : ''}${x.live ? '' : x.parts.map(([t, n]) => `<small>${t}<i>${n > 0 ? '+' : ''}${fmt(n)}</i></small>`).join('')}</div>`).join('')}</section>`).join('') || '<p class="hint">No points yet. They show up here after your first round.</p>'}</div>${seat ? '' : `<button type="button" class="ghost" data-hush>${sfx.muted ? 'Turn sound on' : 'Turn sound off'}</button>`}<button type="button" class="go" data-shut>Close</button></div>`;
   if (sheet._h !== h) { const y = (sheet.querySelector('.book') || {}).scrollTop || 0; sheet._h = h; sheet.innerHTML = h; sheet.querySelector('.book').scrollTop = y; }
 }
 document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-score]')) { if (document.activeElement) document.activeElement.blur(); sheet.hidden = false; wasUp = mustAct(); drawSheet(); } else if (e.target === sheet || e.target.closest('[data-shut]')) sheet.hidden = true;
+  if (e.target.closest('[data-score]')) { if (document.activeElement) document.activeElement.blur(); sheet.hidden = false; wasUp = mustAct(); drawSheet(); } else if (e.target.closest('[data-hush]')) { sfx.set(sfx.vol || .7, !sfx.muted); drawSheet(); } else if (e.target === sheet || e.target.closest('[data-shut]')) sheet.hidden = true;
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet.hidden = true; });
 let leaving = 0;
 document.addEventListener('click', (e) => {
   if (!e.target.closest || !e.target.closest('#mename')) return;
-  if (leaving) { clearTimeout(leaving); leaving = 0; net.remove(`players/${me}`); dropFace(net, me); joinName = null; return; }
+  if (leaving) { clearTimeout(leaving); leaving = 0; sfx.play('bye'); net.remove(`players/${me}`); dropFace(net, me); joinName = null; return; }
   $('mename').textContent = 'Tap again to leave the game'; leaving = setTimeout(() => { leaving = 0; if ($('head')) $('head')._h = ''; render(); }, 2500);
 });
 
@@ -192,7 +217,7 @@ function wheel() {
     const p = $('play'); if (p) p.hidden = !(my && ['spin', 'letter'].includes(ph));
   };
   const know = lost ? '' : '<button type="button" class="ghost know" id="know">I know the whole answer</button>', bindKnow = () => { if ($('know')) $('know').onclick = () => { solving = true; render(); $('guess').focus(); }; };
-  const bindSolve = () => { $('play').onclick = () => { solving = false; render(); }; $('guess').value = draft; $('guess').oninput = (e) => { draft = e.target.value; }; $('solve').onsubmit = (e) => { e.preventDefault(); const t = draft.trim(); if (!t) return; draft = ''; $('guess').value = ''; $('guess').blur(); send({ solve: { id: uid(), text: t, t: net.now() } }); }; };
+  const bindSolve = () => { $('play').onclick = () => { solving = false; render(); }; $('guess').value = draft; $('guess').oninput = (e) => { draft = e.target.value; }; $('solve').onsubmit = (e) => { e.preventDefault(); const t = draft.trim(); if (!t) return; draft = ''; $('guess').value = ''; $('guess').blur(); sfx.play('send'); send({ solve: { id: uid(), text: t, t: net.now() } }); }; };
   if (my && ph === 'spin' && !solving) return { key: `${base}|spin${st.tk}${lost ? 'x' : ''}${mine && mine.spin === st.tk ? 1 : 0}`, html: `${top}<div class="flick" id="flick"><i class="pin"></i><div class="wheel" id="mini">${wheelSVG()}</div></div><button type="button" class="go" id="spin">${st.sp > 1 ? `Spin again! ${st.sp} of ${G.wheel.spinsPerTurn}` : 'Your turn. Spin!'}</button>${know}`, live, bind: () => { bindFlick(); bindKnow(); if (wheelTk !== st.tk) { wheelTk = st.tk; if (navigator.vibrate) navigator.vibrate([40, 60, 40]); } } };
   if (my && ph === 'turning' && !solving) return { key: `${base}|turn${st.tk}`, html: `${top}${big('<span class="shake">🤞</span>', 'Round it goes…')}`, live };
   if (my && ph === 'letter' && !solving) return {
@@ -206,7 +231,7 @@ function wheel() {
 function bindFlick() {
   const box = $('flick'), w = $('mini'); let from = null, turn = 0, speed = 0, last = 0, sent = !!(mine && mine.spin === st.tk);
   const ang = (e) => { const r = box.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
-  const go = () => { if (sent) return; const way = speed < 0 ? -1 : 1, far = way * Math.min(1800, Math.max(720, Math.abs(speed) * 900)); sent = true; $('spin').disabled = true; if (w.animate) w.animate([{ transform: `rotate(${turn}deg)` }, { transform: `rotate(${turn + far}deg)` }], { duration: 2500, easing: 'cubic-bezier(.13,.62,.12,1)' }); if (navigator.vibrate) navigator.vibrate(30); const tk = st.tk; setTimeout(() => { if (st.tk === tk) send({ spin: tk }); }, 250); };
+  const go = () => { if (sent) return; const way = speed < 0 ? -1 : 1, far = way * Math.min(1800, Math.max(720, Math.abs(speed) * 900)); sent = true; sfx.play('whoosh'); $('spin').disabled = true; if (w.animate) w.animate([{ transform: `rotate(${turn}deg)` }, { transform: `rotate(${turn + far}deg)` }], { duration: 2500, easing: 'cubic-bezier(.13,.62,.12,1)' }); if (navigator.vibrate) navigator.vibrate(30); const tk = st.tk; setTimeout(() => { if (st.tk === tk) send({ spin: tk }); }, 250); };
   if (sent) $('spin').disabled = true;
   box.onpointerdown = (e) => { e.preventDefault(); from = ang(e); try { box.setPointerCapture(e.pointerId); } catch { /* fine */ } };
   box.onpointermove = (e) => { if (from === null || sent) return; let d = ang(e) - from; if (d > 180) d -= 360; if (d < -180) d += 360; from = ang(e); turn += d; const now = performance.now(); speed = speed * .6 + (d / Math.max(4, now - last)) * .4; last = now; w.style.transform = `rotate(${turn}deg)`; };
@@ -234,7 +259,7 @@ function feud() {
     if (sent) return { key: `${base}|sent${st.tk}`, html: big('🤞', `“${esc(mine.text)}”`, ph === 'steal' ? 'Your team’s most common answer counts' : watch()) };
     return {
       key: `${base}|up${st.tk}`, html: `<p class="hint">${badge('feud')}${title}</p><h1 class="q">${esc(st.q)}</h1><form id="say"><input id="answer" maxlength="50" placeholder="Your answer" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="go">Send</button></form>${mini()}`,
-      bind: () => { if (navigator.vibrate) navigator.vibrate([40, 60, 40]); $('say').onsubmit = (e) => { e.preventDefault(); const x = $('answer').value.trim(); if (!x) return; $('answer').blur(); mine = { tk: st.tk, text: x, t: net.now() }; net.set(`ans/${st.key}/${me}`, mine); render(); }; }
+      bind: () => { if (navigator.vibrate) navigator.vibrate([40, 60, 40]); $('say').onsubmit = (e) => { e.preventDefault(); const x = $('answer').value.trim(); if (!x) return; $('answer').blur(); sfx.play('send'); mine = { tk: st.tk, text: x, t: net.now() }; net.set(`ans/${st.key}/${me}`, mine); render(); }; }
     };
   }
   const line = ph === 'face' ? `${(st.face || []).filter(Boolean).map(nameOf).join(' vs ')}` : ph === 'steal' ? `${TEAM(steal)} can steal` : ph === 'play' ? `${av(players[st.turn])} ${nameOf(st.turn)} is answering` : ph === 'said' && alone() ? told(m) : watch();
@@ -247,12 +272,12 @@ let lobbyless = '';
 const askCode = () => ({
   key: `code|${lobbyless}`, html: `<form class="join" id="codeForm"><p class="hint">Game Night</p><h1>${lobbyless === 'over' ? 'That game is over' : 'Join a game'}</h1><input id="codeIn" class="code" maxlength="4" placeholder="Code" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" aria-label="The four letters on the big screen"><button class="go" id="codeGo">Join</button><p id="codeMsg">Type the four letters on the big screen, or scan its QR code.</p></form>`,
   bind: () => {
-    const box = $('codeIn'); box.oninput = () => { box.value = box.value.toUpperCase().replace(/[^A-Z]/g, ''); };
+    const box = $('codeIn'); box.oninput = () => { sfx.play('key'); box.value = box.value.toUpperCase().replace(/[^A-Z]/g, ''); };
     $('codeForm').onsubmit = async (e) => {
-      e.preventDefault(); const c = box.value; if (!isCode(c)) { $('codeMsg').textContent = 'The code has four letters.'; return; }
+      e.preventDefault(); const c = box.value; if (!isCode(c)) { sfx.play('oops'); $('codeMsg').textContent = 'The code has four letters.'; return; }
       $('codeGo').disabled = true; useRoom(c); let there = null; try { there = await net.get('host'); } catch { $('codeMsg').textContent = 'No connection. Try again.'; $('codeGo').disabled = false; return; }
-      if (there) { const u = new URL(location.href); u.searchParams.set('c', c); location.replace(u); return; }
-      $('codeMsg').textContent = `There’s no game called ${c}. Check the big screen.`; $('codeGo').disabled = false; box.select();
+      if (there) { sfx.play('step'); const u = new URL(location.href); u.searchParams.set('c', c); setTimeout(() => location.replace(u), 320); return; }
+      sfx.play('oops');      $('codeMsg').textContent = `There’s no game called ${c}. Check the big screen.`; $('codeGo').disabled = false; box.select();
     };
   }
 });
@@ -261,7 +286,7 @@ const picker = (camera) => { const i = document.createElement('input'); i.type =
 const cam = picker(true), album = picker(false); let camT = 0;
 cam.onchange = album.onchange = async (e) => {
   const f = e.target.files && e.target.files[0]; if (!f) return; clearTimeout(camT); camNote = 'Getting your photo ready…'; render();
-  try { shot = await shrink(f); camNote = ''; } catch { shot = ''; noCam = true; camNote = 'That photo didn’t work. Try another.'; }
+  try { shot = await shrink(f); camNote = ''; sfx.play('snap'); } catch { sfx.play('oops'); shot = ''; noCam = true; camNote = 'That photo didn’t work. Try another.'; }
   cam.value = album.value = ''; if (shot && myself && myself.name) { saveFace(net, me, shot); keepFace(shot); shot = ''; } render();
 };
 const stuck = () => { if (!noCam) { noCam = true; render(); } };
@@ -271,7 +296,7 @@ document.addEventListener('click', (e) => {
   if (q('[data-cam]')) { cam.click(); clearTimeout(camT); camT = setTimeout(stuck, 5000); }
   if (q('[data-album]')) album.click();
   if (q('[data-back]')) { joinName = null; shot = ''; camNote = ''; render(); }
-  if (q('[data-in]')) { const d = shot || kept(); if (holder(joinName) || full()) { joinName = null; render(); return; } net.set(`players/${me}`, { name: joinName, team: 'solo', av: initial(joinName), at: net.now(), v: VERSION }); if (d) { saveFace(net, me, d); keepFace(d); } joinName = null; shot = ''; beat(); }
+  if (q('[data-in]')) { const d = shot || kept(); if (holder(joinName) || full()) { sfx.play('oops'); joinName = null; render(); return; } net.set(`players/${me}`, { name: joinName, team: 'solo', av: initial(joinName), at: net.now(), v: VERSION }); if (d) { saveFace(net, me, d); keepFace(d); } if (!seat || cur().type !== 'lobby') sfx.play('welcome'); joinName = null; shot = ''; beat(); }
 });
 // Names are unique. Someone who comes back on another phone picks up their old player and points.
 // So many can play (most, in content.js). Whoever is in already can always come back, and the one who hosts always gets in.
@@ -294,14 +319,14 @@ function join() {
   return {
     key: `name|${(info || {}).title || ''}|${no}`, html: `<form class="join" id="nameForm"><p class="hint">${esc((info || {}).title || 'Game Night')}</p><h1>${no ? 'This game is full' : 'What’s your name?'}</h1>${no ? `<p>It has ${G.most} players. A spot opens when somebody leaves.<br>Already in? Type your name to come back.</p>` : ''}<input id="nameIn" maxlength="24" placeholder="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(store.get('gameshow-name') || store.get('gamenight-name'))}"><button class="go" id="nameGo">Next</button><p id="nameMsg"></p></form>`,
     bind: () => {
-      let armed = ''; $('nameIn').oninput = () => { armed = ''; $('nameGo').textContent = 'Next'; $('nameMsg').textContent = ''; };
+      let armed = ''; $('nameIn').oninput = () => { sfx.play('key'); armed = ''; $('nameGo').textContent = 'Next'; $('nameMsg').textContent = ''; };
       $('nameForm').onsubmit = (e) => {
-        e.preventDefault(); const name = $('nameIn').value.trim().replace(/\s+/g, ' '); if (!name) { $('nameMsg').textContent = 'Type your name first.'; return; }
+        e.preventDefault(); const name = $('nameIn').value.trim().replace(/\s+/g, ' '); if (!name) { sfx.play('oops'); $('nameMsg').textContent = 'Type your name first.'; return; }
         const p = holder(name);
         if (p && armed === name && !forced && store.set('gameshow-me', p)) { location.reload(); return; }
-        if (p) { armed = name; $('nameGo').textContent = `Yes, I’m ${name}`; $('nameMsg').textContent = `${name} is already playing. If that’s you, tap the button to keep your points. If not, add an initial.`; return; }
-        if (full()) { $('nameMsg').textContent = `${name} isn’t in this game yet.`; return; }
-        store.set('gameshow-name', name); $('nameIn').blur(); joinName = name; render();
+        if (p) { sfx.play('oops'); armed = name; $('nameGo').textContent = `Yes, I’m ${name}`; $('nameMsg').textContent = `${name} is already playing. If that’s you, tap the button to keep your points. If not, add an initial.`; return; }
+        if (full()) { sfx.play('oops'); $('nameMsg').textContent = `${name} isn’t in this game yet.`; return; }
+        store.set('gameshow-name', name); $('nameIn').blur(); sfx.play('step'); joinName = name; render();
       };
     }
   };

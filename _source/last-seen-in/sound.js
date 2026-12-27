@@ -2,13 +2,14 @@
 let ctx, out, muted = false, timer, step = 0, next = 0;
 try { muted = localStorage.getItem('last-seen-in-muted') === '1'; } catch { /* no storage */ }
 
-function start() {
+/** quiet = no music, only the effects: that's a phone. */
+function start(quiet) {
   if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return; }      // an iPhone says 'interrupted' after a call or a lock
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   ctx = new AC(); out = ctx.createGain(); out.gain.value = muted ? 0 : .6; out.connect(ctx.destination);
   ctx.onstatechange = () => document.dispatchEvent(new Event('soundstate'));
-  next = ctx.currentTime + .1; timer = setInterval(tune, 60);
+  next = ctx.currentTime + .1; if (!quiet) timer = setInterval(tune, 60);
 }
 function tone(f, t, len, { type = 'triangle', vol = .2, to } = {}) {
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -58,8 +59,16 @@ function tune() {
     next += beat; step++;
   }
 }
-const play = f => (...a) => { if (ctx && !muted && ctx.state !== 'interrupted') f(ctx.currentTime + .01, ...a); };
+let heard = -1e9;
+const play = f => (...a) => { if (ctx && !muted && ctx.state !== 'interrupted') { heard = performance.now(); f(ctx.currentTime + .01, ...a); } };
+const touch = play(t => { tone(520, t, .07, { type: 'sine', vol: .13, to: 380 }); hiss(t, .02, .04, 2200); });
 export const sfx = {
+  /** A plain tap, unless that same tap already made a sound of its own. */
+  touch() { if (performance.now() - heard > 80) touch(); },
+  key: play(t => tone(880 + Math.random() * 260, t, .045, { vol: .08, to: 700 })),
+  step: play(t => { tone(523, t, .14, { vol: .18 }); tone(784, t + .09, .28, { vol: .18 }); }),
+  oops: play(t => { tone(294, t, .13, { vol: .18 }); tone(233, t + .12, .24, { vol: .18 }); }),
+  welcome: play(t => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * .075, .4, { vol: .17 }))),
   arrive: play(t => { hiss(t, .5, .035, 900, 3200); tone(587, t + .12, .5, { type: 'sine', vol: .06 }); tone(880, t + .2, .7, { type: 'sine', vol: .05 }); }),
   // A voice made of little chirps: v is [pitch, wobble, sound, milliseconds per word], n is how many words.
   babble: play((t, v, n) => { for (let i = 0; i < Math.min(n, 60); i++) { const f = v[0] * (1 + (Math.random() - .5) * .35 * v[1]); tone(f, t + i * v[3] / 1000, Math.min(.16, v[3] / 1000 * .85), { type: v[2], vol: v[2] === 'sine' ? .2 : v[2] === 'triangle' ? .15 : .05, to: f * (i % 3 ? 1.12 : .8) }); } }),

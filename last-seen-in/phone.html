@@ -4786,7 +4786,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
-const VERSION = 'db0d4530c9';
+const VERSION = 'b4a86315d3';
 const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
 if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
 /** The same page of the same release, whatever this browser has kept. */
@@ -4925,7 +4925,100 @@ const gadgetCards = mine => Object.entries(mine || {}).map(([k, v]) => `<section
 const suspectCard = open => `<details class="card suspects" ${open ? 'open' : ''}><summary>The ten suspects</summary>${BIRDS.map(b => `<div class="mate"><span class="face" style="--bg:${b.bg}">${bird(b)}</span><p><b>${esc(b.name)}</b>${TRAITS.map((t, i) => t.values[b.t[i]].replace(/^an? /, '')).join(', ')}</p></div>`).join('')}</details>`;
 
 return {rolePicker,gadgetCards,suspectCard}})();
+const {setMood,sfx,music,isMuted,setMuted}=(()=>{// Everything you hear is made here in code: a sneaky little walking tune, and the effects.
+let ctx, out, muted = false, timer, step = 0, next = 0;
+try { muted = localStorage.getItem('last-seen-in-muted') === '1'; } catch { /* no storage */ }
+
+/** quiet = no music, only the effects: that's a phone. */
+function start(quiet) {
+  if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return; }      // an iPhone says 'interrupted' after a call or a lock
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  ctx = new AC(); out = ctx.createGain(); out.gain.value = muted ? 0 : .6; out.connect(ctx.destination);
+  ctx.onstatechange = () => document.dispatchEvent(new Event('soundstate'));
+  next = ctx.currentTime + .1; if (!quiet) timer = setInterval(tune, 60);
+}
+function tone(f, t, len, { type = 'triangle', vol = .2, to } = {}) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(out); o.start(t); o.stop(t + len + .02);
+}
+function hiss(t, len, vol, f0, f1 = f0) {
+  const n = Math.ceil(ctx.sampleRate * len), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+  s.buffer = b; f.type = 'bandpass'; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + len * .3); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  s.connect(f).connect(g).connect(out); s.start(t);
+}
+const hz = n => 440 * 2 ** ((n - 69) / 12);
+// Each country has a scale, a pace and an instrument; the melody is made up from those on the spot, so no real tune is ever played.
+const SCALES = {
+  home: [[0, 2, 3, 5, 7, 8, 10], 50, 'square', 1], japan: [[0, 1, 5, 7, 8], 52, 'triangle', .8], penta: [[0, 2, 4, 7, 9], 50, 'triangle', .95], gong: [[0, 1, 3, 7, 8], 48, 'sine', .75],
+  raga: [[0, 1, 4, 5, 7, 8, 11], 50, 'sawtooth', 1.1], desert: [[0, 1, 4, 5, 7, 8, 10], 50, 'sawtooth', 1], flamenco: [[0, 1, 4, 5, 7, 8, 10], 52, 'triangle', 1.3], fiesta: [[0, 2, 4, 5, 7, 9, 11], 48, 'triangle', 1.25],
+  waltz: [[0, 2, 4, 5, 7, 9, 11], 48, 'sine', 1], taverna: [[0, 1, 4, 5, 7, 8, 10], 50, 'triangle', 1.15], march: [[0, 2, 4, 7, 9], 50, 'square', 1.05], jazz: [[0, 3, 5, 6, 7, 10], 48, 'square', .95],
+  andes: [[0, 3, 5, 7, 10], 50, 'sine', .95], surf: [[0, 2, 4, 7, 9], 50, 'triangle', .9], drums: [[0, 3, 5, 7, 10], 45, 'triangle', 1.3],
+};
+let mood = SCALES.home, moodKey = 'home', phrase = [], risk = 0;
+function compose(seed) {
+  let x = 7; for (const c of seed) x = (x * 31 + c.charCodeAt(0)) >>> 0;
+  const rnd = () => ((x = (x * 1664525 + 1013904223) >>> 0) / 4294967296), n = mood[0].length;
+  let at = n; phrase = Array.from({ length: 32 }, (_, i) => { if (rnd() < (i % 4 ? .52 : .12)) return null; at = Math.max(n - 2, Math.min(2 * n + 2, at + Math.floor(rnd() * 5) - 2)); return at; });
+}
+compose('home');
+/** Change the music to suit a place, and speed it up as time runs out (danger 0, 1 or 2). */
+function setMood(key, seed, danger = 0) {
+  risk = danger;
+  if (moodKey === key + seed) return;
+  moodKey = key + seed; mood = SCALES[key] || SCALES.home; step = 0; compose(seed);
+}
+const note = (i, up = 0) => { const s = mood[0]; return hz(mood[1] + 12 * up + s[((i % s.length) + s.length) % s.length] + 12 * Math.floor(i / s.length)); };
+function tune() {
+  if (!ctx || muted || document.hidden) { if (ctx) next = Math.max(next, ctx.currentTime + .1); return; }
+  while (next < ctx.currentTime + .2) {
+    const beat = .21 / mood[3] / [1, 1.12, 1.32][risk], three = mood === SCALES.waltz, i = step % 32, soft = { square: .016, sawtooth: .014, sine: .06, triangle: .05 }[mood[2]];
+    if (three ? step % 6 === 0 : step % 4 === 0) tone(note([0, 4, 3, 4][Math.floor(step / 8) % 4]) / 2, next, .3, { vol: .15 });
+    if (three ? step % 6 === 2 || step % 6 === 4 : step % 4 === 2) hiss(next, .05, .03, 6000);
+    if (mood === SCALES.drums || mood === SCALES.fiesta) if (step % 8 === 3 || step % 8 === 6) tone(170, next, .12, { type: 'sine', vol: .14, to: 90 });
+    if (phrase[i] != null && Math.floor(step / 32) % 4 !== 3) tone(note(phrase[i]), next, mood[2] === 'sine' ? .6 : .34, { type: mood[2], vol: soft });
+    if (risk === 2 && step % 8 < 2) tone(step % 8 ? 48 : 58, next, .16, { type: 'sine', vol: .5, to: 36 });      // heartbeat
+    next += beat; step++;
+  }
+}
+let heard = -1e9;
+const play = f => (...a) => { if (ctx && !muted && ctx.state !== 'interrupted') { heard = performance.now(); f(ctx.currentTime + .01, ...a); } };
+const touch = play(t => { tone(520, t, .07, { type: 'sine', vol: .13, to: 380 }); hiss(t, .02, .04, 2200); });
+const sfx = {
+  /** A plain tap, unless that same tap already made a sound of its own. */
+  touch() { if (performance.now() - heard > 80) touch(); },
+  key: play(t => tone(880 + Math.random() * 260, t, .045, { vol: .08, to: 700 })),
+  step: play(t => { tone(523, t, .14, { vol: .18 }); tone(784, t + .09, .28, { vol: .18 }); }),
+  oops: play(t => { tone(294, t, .13, { vol: .18 }); tone(233, t + .12, .24, { vol: .18 }); }),
+  welcome: play(t => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * .075, .4, { vol: .17 }))),
+  arrive: play(t => { hiss(t, .5, .035, 900, 3200); tone(587, t + .12, .5, { type: 'sine', vol: .06 }); tone(880, t + .2, .7, { type: 'sine', vol: .05 }); }),
+  // A voice made of little chirps: v is [pitch, wobble, sound, milliseconds per word], n is how many words.
+  babble: play((t, v, n) => { for (let i = 0; i < Math.min(n, 60); i++) { const f = v[0] * (1 + (Math.random() - .5) * .35 * v[1]); tone(f, t + i * v[3] / 1000, Math.min(.16, v[3] / 1000 * .85), { type: v[2], vol: v[2] === 'sine' ? .2 : v[2] === 'triangle' ? .15 : .05, to: f * (i % 3 ? 1.12 : .8) }); } }),
+  tick: play((t, hot) => tone(hot ? 1400 : 950, t, .05, { type: 'square', vol: hot ? .09 : .05 })),
+  bang: play(t => { tone(150, t, .09, { type: 'square', vol: .13, to: 70 }); hiss(t, .05, .16, 1200); }),
+  coo: play(t => { tone(330, t, .16, { type: 'sine', to: 420, vol: .16 }); tone(400, t + .18, .3, { type: 'sine', to: 300, vol: .16 }); }),
+  jet: play(t => hiss(t, 2.4, .22, 300, 1800)),
+  stamp: play(t => { tone(120, t, .16, { vol: .5, to: 50 }); hiss(t, .06, .2, 900); }),
+  alarm: play(t => [0, .22, .44].forEach(d => tone(740, t + d, .17, { type: 'square', vol: .06, to: 520 }))),
+  giggle: play(t => [0, .09, .18, .3].forEach((d, i) => tone(620 - i * 60, t + d, .1, { type: 'triangle', vol: .14, to: 860 - i * 70 }))),
+  thunk: play(t => { tone(90, t, .25, { type: 'sine', vol: .7, to: 40 }); hiss(t, .09, .3, 700); }),
+  chime: play(t => [76, 72, 67, 72].forEach((n, i) => tone(hz(n), t + i * .3, .9, { type: 'sine', vol: .2 }))),
+  sting: play(t => [50, 56, 62, 68].forEach((n, i) => tone(hz(n), t + i * .09, .7, { type: 'sawtooth', vol: .07 }))),
+  win: play(t => [62, 66, 69, 74, 69, 74, 78].forEach((n, i) => tone(hz(n), t + i * .11, .4, { vol: .2 }))),
+  lose: play(t => [57, 56, 55, 50].forEach((n, i) => tone(hz(n), t + i * .24, .4, { vol: .2 }))),
+};
+const music = { wake: start, asleep: () => !ctx || ctx.state !== 'running' };
+const isMuted = () => muted;
+function setMuted(v) { muted = v; if (out) out.gain.value = v ? 0 : .6; try { localStorage.setItem('last-seen-in-muted', v ? '1' : '0'); } catch { /* no storage */ } }
+
+return {setMood,sfx,music,isMuted,setMuted}})();
 (()=>{
+
 
 
 
@@ -4948,6 +5041,9 @@ const LEVELS = { easy: ['Window seat', 'Famous places, plain clues'], medium: ['
 const KEY = 'last-seen-in-phone';
 let me = { id: 'p' + Array.from({ length: 10 }, () => Math.floor(Math.random() * 36).toString(36)).join(''), name: '', code: '', in: false, n: 0 };
 try { me = { ...me, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* private window */ }
+// This phone always answers its own player. What happens to everybody comes from the big screen, or from here when there is none.
+const near = (name, ...a) => { if (s?.own && !document.hidden) sfx[name](...a); };
+['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(n => document.addEventListener(n, () => music.wake(true), true));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { /* same */ } };
 const linked = cleanCode(new URLSearchParams(location.search).get('r'));
 if (linked && linked !== me.code) { me.code = linked; me.in = false; }
@@ -4966,7 +5062,11 @@ function connect() {
     if (next) follow(s, next);
     learn(s, next);
     const now = next?.show, moment = now && now.n !== (s ? s.show?.n : now.n) && Date.now() - joinedAt > 1500 ? now : null, slipped = !!next?.ev && next.ev.n === s?.ev?.n && next.clock?.cut > s.clock?.cut;
+    if (next?.alert && next.alert.n !== heard && heard != null) setTimeout(near, 0, 'alarm');
     if (next?.alert && next.alert.n !== heard) { if (now) navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); else if (heard != null || Date.now() - joinedAt > 3000) { note(`${next.alert.title}. ${next.alert.text}`, next.alert.level); navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); } heard = next.alert.n; }
+    if (s && next?.ev && !s.ev) setTimeout(near, 0, 'alarm');
+    if (s && next?.lounge && !s.lounge) setTimeout(near, 0, 'chime');
+    if (s && s.view !== next?.view && next?.view === 'end') setTimeout(near, 0, next.result === 'caught' ? 'win' : 'lose');
     if (s?.ev && !next?.ev) calmUntil = Date.now() + 700;      // stray taps from the hammering
     s = next; heardVersion(s?.v); heardAt = Date.now(); quiet = false;
     if (s?.party && cleanCode(s.party) === s.party && s.party !== party && me.in) { const u = new URL(location.href); u.searchParams.set('r', me.code); u.searchParams.set('c', s.party); history.replaceState(null, '', u); followCode(s.party); }
@@ -4974,11 +5074,12 @@ function connect() {
     if (s?.move === me.id) return take();
     if (s?.clock && s.clock.n !== ticking.n) { ticking = { n: s.clock.n, from: Date.now() + s.clock.wait }; hammer = 0; navigator.vibrate?.([200, 80, 200]); }
     const mine = s?.folk.some(f => f[0] === me.id);
-    if (mine && !wasIn) { wasIn = true; ping('here'); }
+    if (mine && !wasIn) { wasIn = true; ping('here'); sfx.welcome(); }
     if (mine) wasIn = true;
     else if (wasIn) return leave(s ? 'You were taken off the team. You can join again.' : 'That game has ended.');
     draw();
     if (slipped) { const m = $('#modal'); m.classList.remove('oops'); void m.offsetWidth; m.classList.add('oops'); }
+    if (slipped) near('lose');
     if (moment && byId[s.at]) splash(moment.what, moment);
   }, now => { if (now !== ok) { ok = now; draw(); } });
   setTimeout(draw, 7000);
@@ -5098,7 +5199,7 @@ function teamCard() {
   const L = lead(), many = s.folk.length;
   return `<section class="card squadcard"><h3>The team <small>${many > 1 ? `${many} detectives` : 'Just you so far'}</small></h3>${teamList(s.folk, s.lead, s.jobs)}
     ${L && many > 1 ? `<details class="who-does" ${rolesOpen ?? s.view === 'title' ? 'open' : ''}><summary>Who does what?</summary>${rolePicker(s.folk, s.lead, s.roles)}</details>` : ''}
-    <div class="row acts">${!L ? btn('takelead', 'Take the lead') : s.view === 'title' ? '' : btn('home', 'Leave this case')}${btn('leave', 'Leave the team', 'quiet')}</div></section>`;
+    <div class="row acts">${!L ? btn('takelead', 'Take the lead') : s.view === 'title' ? '' : btn('home', 'Leave this case')}${btn('leave', 'Leave the team', 'quiet')}${btn('hush', isMuted() ? 'Turn sound on' : 'Turn sound off', 'quiet')}</div></section>`;
 }
 /** The big screen makes the sound, and the lead can turn it off from here. */
 const SPEAKER = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5l5 4.2V5.3l-5 4.2z" fill="currentColor"/><path d="${on ? 'M15.6 9a4.2 4.2 0 0 1 0 6M18 6.4a7.9 7.9 0 0 1 0 11.2' : 'M16 9.5l5 5M21 9.5l-5 5'}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
@@ -5194,13 +5295,13 @@ function drawStage() {
   document.body.dataset.risk = s.risk || 0; document.body.dataset.view = s.view;
   if (moved) {
     drawn = key; app.classList.remove('in', 'fresh'); app.innerHTML = html; scrollTo(0, 0); void app.offsetWidth; app.classList.add('in');
-    if (s.view === 'flight' && s.hop) animatePlane({ from: byId[s.hop[0]], to: byId[s.hop[1]] });
+    if (s.view === 'flight' && s.hop) { near('jet'); animatePlane({ from: byId[s.hop[0]], to: byId[s.hop[1]] }); } else if (s.view !== 'end') near('arrive');
   } else if (s.view === 'city') {      // the same street: swap the parts that changed, and let the rest keep moving
     const next = document.createElement('template'); next.innerHTML = html; if (s.said && s.city + s.said.place + s.said.open !== toldLast) fadeFrom(app.querySelector('.live'), { ms: 220 });
     for (const q of ['.bar', '.live', '.desk', '.tabs']) { const was = app.querySelector(q), now = next.content.querySelector(q); if (was.dataset.is !== now.outerHTML) { const is = now.outerHTML, y = was.scrollTop; now.dataset.is = is; was.replaceWith(now); now.scrollTop = y; } }
   } else if (s.view !== 'flight') { const next = document.createElement('template'); next.innerHTML = html; const was = app.querySelector('.sheet .row'), now = next.content.querySelector('.sheet .row'); if (was && now && was.innerHTML !== now.innerHTML) was.replaceWith(now); }
   const talk = s.said ? s.city + s.said.place + s.said.open : '';
-  if (talk && talk !== toldLast) { app.classList.remove('fresh', 'hush'); void app.offsetWidth; app.classList.add('fresh'); clearTimeout(drawStage.t); drawStage.t = setTimeout(() => app.classList.add('hush'), speech(s.said, castOf(s.said.place)).ms + 200); }
+  if (talk && talk !== toldLast) { near('babble', castOf(s.said.place).voice, speech(s.said, castOf(s.said.place)).words); app.classList.remove('fresh', 'hush'); void app.offsetWidth; app.classList.add('fresh'); clearTimeout(drawStage.t); drawStage.t = setTimeout(() => app.classList.add('hush'), speech(s.said, castOf(s.said.place)).ms + 200); }
   toldLast = talk;
   const top = sheet();
   if (top) {
@@ -5230,6 +5331,7 @@ const CAREFUL = {
 const LEADS = new Set(['ask', 'fly', 'gate', 'start', 'go', 'board']);
 
 const LOCAL = {
+  hush() { setMuted(!isMuted()); draw(); },
   pane() { pane = 'team'; draw(); },
   shut() { sure = ''; if (pane) pane = ''; else if (lead()) return tell('close', {}); else shut = true; draw(); },
   // Hammering counts here and is sent in bunches, so no tap is lost on slow Wi-Fi.
@@ -5237,7 +5339,7 @@ const LOCAL = {
     if (!s?.ev) return;
     const n = s.ev.n;
     if (s.ev.type !== 'jam') return tell('ev', { n, x: +d.x });
-    hammer++; navigator.vibrate?.(8);
+    hammer++; near('bang'); navigator.vibrate?.(8);
     hammerTimer ||= setTimeout(() => { hammerTimer = 0; if (s?.ev?.n === n) tell('ev', { n, x: hammer }); }, 300);
   },
   choose(d) { choice = choice === d.id ? '' : d.id; draw(); },
@@ -5271,16 +5373,18 @@ document.addEventListener('click', e => {
   const { act, ...d } = el.dataset;
   if (drawn && LEADS.has(act) && !lead()) return note(`${leadName()} is leading. You can take the lead under Team.`);
   const what = s?.folk.some(f => f[0] === me.id) && CAREFUL[act]?.(d);
-  if (what && !twice(el, what, note)) return;
-  LOCAL[act] ? LOCAL[act](d) : tell(act, d);
+  if (what && !twice(el, what, note)) return sfx.touch();
+  LOCAL[act] ? LOCAL[act](d) : tell(act, d); sfx.touch();
 });
 document.addEventListener('click', e => { const d = e.target.closest('summary')?.parentElement; if (d?.matches('.who-does')) rolesOpen = !d.open; });
 document.addEventListener('pointerdown', e => { const el = e.target.closest('[data-act=ev]'); if (el && !el.disabled) LOCAL.ev(el.dataset); });
+document.addEventListener('input', e => { if (['name', 'code'].includes(e.target.id)) sfx.key(); });
 document.addEventListener('submit', async e => {
   e.preventDefault();
   const name = $('#name').value.trim(), code = cleanCode($('#code').value);
-  if (!name) return note('Type your name first.');
-  if (code.length !== 4) return note('The code has four letters.');
+  if (!name) { sfx.oops(); return note('Type your name first.'); }
+  if (code.length !== 4) { sfx.oops(); return note('The code has four letters.'); }
+  sfx.step();
   me.name = name; me.code = code; me.in = true; save(); stayAwake(); last = '';
   await tell('hello', {}); connect(); draw();
 });

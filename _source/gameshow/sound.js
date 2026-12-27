@@ -1,6 +1,8 @@
-// Projector sound, made in code (no files, no songs). Browsers keep it off until the host clicks or presses a key.
+// Every sound in the game shows, made in code (no files, no songs). Browsers keep it off until somebody taps, clicks or presses a key.
 // Nothing here may ever stop the game: if sound isn't available, every call does nothing.
 const KEY = 'gameshow-sound';
+// The host's own player page lies over the big screen (seat.js). It plays through that page, so there's one volume and one mute button.
+const boss = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('seat') && window.parent.SOUND || null; } catch { return null; } })();
 let vol = .7, muted = false, ctx = null, out = null, hiss = null, onChange = () => {}, last = {};
 try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s.vol >= 0 && s.vol <= 1) vol = s.vol; } catch { /* private mode */ }
 // Muting lasts until this tab closes, so the next party doesn't start silent.
@@ -9,6 +11,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vol })); s
 const level = () => (muted ? 0 : vol * vol * 1.1);
 
 function unlock() {
+  if (boss) return boss.unlock();
   try {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -16,12 +19,16 @@ function unlock() {
       const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 8; lim.connect(ctx.destination);
       out = ctx.createGain(); out.gain.value = level(); out.connect(lim);
       hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      ctx.onstatechange = () => onChange();
+      ctx.onstatechange = () => { late(); onChange(); };
     }
-    if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
+    wakeUp();
   } catch { ctx = null; }
 }
-['pointerdown', 'click', 'keydown'].forEach((n) => document.addEventListener(n, unlock, true));
+const wakeUp = () => { if (ctx && ctx.state !== 'running') { const p = ctx.resume(); if (p && p.then) p.then(late, () => {}); } };
+// The first tap switches the sound on, and that takes a moment. What it should have played comes right after. The same goes for a phone that comes back from its camera.
+let owed = null; const late = () => { if (!owed || !ctx || ctx.state !== 'running') return; const [f, t] = owed; owed = null; if (performance.now() - t < 700) f(); };
+const listen = (doc) => ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((n) => doc.addEventListener(n, unlock, true));
+listen(document);
 
 const ok = () => ctx && ctx.state === 'running' && !muted && vol > 0;
 // One note: rises fast, fades out. to = where the pitch slides.
@@ -98,6 +105,19 @@ Object.assign(kinds, {
   crash: () => { puff(0, .3, .5, 'highpass', 3000); [2489, 3136, 1865].forEach((f, i) => note(f, i * .04, .2, .1, 'triangle')); },
   slide: () => { puff(0, 1.1, .3, 'lowpass', 420, 240, 1, .15); note(72, 0, 1, .3, 'sine', 58); }
 });
+// Joining, and everything small that happens on a phone.
+Object.assign(kinds, {
+  touch: () => { note(520, 0, .07, .13, 'sine', 380); puff(0, .02, .05, 'bandpass', 2200, 0, 1.5); },
+  key: () => { note(880 + Math.random() * 260, 0, .045, .1, 'triangle', 700); puff(0, .015, .06, 'highpass', 4000); },
+  step: () => { note(523, 0, .14, .2, 'triangle'); note(784, .09, .28, .2, 'triangle'); },
+  oops: () => { note(294, 0, .13, .2, 'triangle'); note(233, .12, .24, .2, 'triangle'); },
+  snap: () => { puff(0, .03, .4, 'highpass', 2600); note(1500, 0, .03, .12, 'square', 700, 3500); puff(.085, .05, .3, 'bandpass', 1700, 900, 1.2); [1047, 1568].forEach((f, i) => note(f, .2 + i * .08, .35, .13, 'triangle')); },
+  welcome: () => { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * .075, .4, .2, 'triangle')); puff(.3, .5, .1, 'highpass', 5500); jingle(.32, .1); },
+  bye: () => { [784, 659, 440].forEach((f, i) => note(f, i * .11, .26, .17, 'triangle')); },
+  turn: () => { [659, 880, 1319].forEach((f, i) => note(f, i * .1, .32, .24, 'triangle')); },
+  send: () => { note(520, 0, .2, .18, 'sine', 1250); puff(0, .16, .1, 'bandpass', 900, 3200, 1.4, .04); },
+  good: () => { [659, 784, 1047].forEach((f, i) => note(f, i * .08, .35, .2, 'triangle')); }
+});
 let rolling = null;
 // Drums and bass for Tide, written a moment ahead so they never stumble. fast = the last stretch.
 const RIFF = [41, 0, 41, 49, 0, 41, 55, 0, 41, 0, 41, 62, 0, 55, 49, 0]; let band = null;
@@ -113,10 +133,20 @@ function strum(n, at, fast) {
 }
 // The caller's voice, for Petal: the device's own, as loud as the rest. iPhones only let it talk once it has spoken during a tap.
 const talker = window.speechSynthesis; let woken = false;
-const wakeVoice = () => { if (woken || !talker || !document.getElementById('stage')) return; woken = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; talker.speak(u); } catch { /* no voice */ } };
+const wakeVoice = () => { if (woken || boss || !talker || !document.getElementById('stage')) return; woken = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; talker.speak(u); } catch { /* no voice */ } };
 document.addEventListener('click', wakeVoice, true);
-export const sfx = {
-  play(name) { try { if (!ok() || !kinds[name]) return; const t = ctx.currentTime; if (t - (last[name] || -1) < .045) return; last[name] = t; kinds[name](); } catch { /* never stop the game */ } },
+// Runs f if there's sound. If it's only just waking up, f waits for it.
+let heard = -1e9;
+const sound = (f) => { try { if (ok()) { heard = performance.now(); f(); } else if (ctx && !muted && vol > 0 && !document.hidden) { owed = [() => sound(f), performance.now()]; wakeUp(); } } catch { /* never stop the game */ } };
+const own = {
+  unlock, listen,
+  play(name) { if (kinds[name]) sound(() => { const t = ctx.currentTime; if (t - (last[name] || -1) < .045) return; last[name] = t; kinds[name](); }); },
+  // A few notes in a row, for a phone's own taps.
+  tones(L) { sound(() => L.forEach((q, i) => note(q, i * .06, .28, .22, 'triangle'))); },
+  // Somebody joined. Every new face sounds a step higher than the one before.
+  joins(n) { sound(() => { const k = Math.max(0, n - 1), f = 523 * 2 ** ([0, 2, 4, 7, 9][k % 5] / 12 + Math.min(1, k / 5 | 0)); [1, 1.25, 1.5, 2].forEach((x, i) => note(f * x, i * .07, .4, .19, 'triangle')); jingle(.26, .09); }); },
+  // A plain tap, unless that same tap already made a sound of its own.
+  touch() { if (performance.now() - heard > 80 && !owed) own.play('touch'); },
   say(text) { try { if (!talker || muted || !vol || document.hidden) return; if (talker.speaking || talker.pending) talker.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .92; u.pitch = 1.05; u.volume = Math.min(1, vol * 1.3); talker.speak(u); } catch { /* never stop the game */ } },
   // A drumroll that gets louder for this many milliseconds.
   roll(ms) {
@@ -139,3 +169,4 @@ export const sfx = {
   set(v, m) { vol = Math.max(0, Math.min(1, v)); muted = m; save(); try { if (out) out.gain.setTargetAtTime(level(), ctx.currentTime, .02); } catch { /* fine */ } if (m) this.stop(); onChange(); },
   onChange(f) { onChange = f; }
 };
+export const sfx = boss || own;

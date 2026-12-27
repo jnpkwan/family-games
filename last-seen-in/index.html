@@ -4693,7 +4693,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
-const VERSION = 'db0d4530c9';
+const VERSION = 'b4a86315d3';
 const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
 if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
 /** The same page of the same release, whatever this browser has kept. */
@@ -7074,13 +7074,14 @@ const {setMood,sfx,music,isMuted,setMuted}=(()=>{// Everything you hear is made 
 let ctx, out, muted = false, timer, step = 0, next = 0;
 try { muted = localStorage.getItem('last-seen-in-muted') === '1'; } catch { /* no storage */ }
 
-function start() {
+/** quiet = no music, only the effects: that's a phone. */
+function start(quiet) {
   if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return; }      // an iPhone says 'interrupted' after a call or a lock
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
   ctx = new AC(); out = ctx.createGain(); out.gain.value = muted ? 0 : .6; out.connect(ctx.destination);
   ctx.onstatechange = () => document.dispatchEvent(new Event('soundstate'));
-  next = ctx.currentTime + .1; timer = setInterval(tune, 60);
+  next = ctx.currentTime + .1; if (!quiet) timer = setInterval(tune, 60);
 }
 function tone(f, t, len, { type = 'triangle', vol = .2, to } = {}) {
   const o = ctx.createOscillator(), g = ctx.createGain();
@@ -7130,8 +7131,16 @@ function tune() {
     next += beat; step++;
   }
 }
-const play = f => (...a) => { if (ctx && !muted && ctx.state !== 'interrupted') f(ctx.currentTime + .01, ...a); };
+let heard = -1e9;
+const play = f => (...a) => { if (ctx && !muted && ctx.state !== 'interrupted') { heard = performance.now(); f(ctx.currentTime + .01, ...a); } };
+const touch = play(t => { tone(520, t, .07, { type: 'sine', vol: .13, to: 380 }); hiss(t, .02, .04, 2200); });
 const sfx = {
+  /** A plain tap, unless that same tap already made a sound of its own. */
+  touch() { if (performance.now() - heard > 80) touch(); },
+  key: play(t => tone(880 + Math.random() * 260, t, .045, { vol: .08, to: 700 })),
+  step: play(t => { tone(523, t, .14, { vol: .18 }); tone(784, t + .09, .28, { vol: .18 }); }),
+  oops: play(t => { tone(294, t, .13, { vol: .18 }); tone(233, t + .12, .24, { vol: .18 }); }),
+  welcome: play(t => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, t + i * .075, .4, { vol: .17 }))),
   arrive: play(t => { hiss(t, .5, .035, 900, 3200); tone(587, t + .12, .5, { type: 'sine', vol: .06 }); tone(880, t + .2, .7, { type: 'sine', vol: .05 }); }),
   // A voice made of little chirps: v is [pitch, wobble, sound, milliseconds per word], n is how many words.
   babble: play((t, v, n) => { for (let i = 0; i < Math.min(n, 60); i++) { const f = v[0] * (1 + (Math.random() - .5) * .35 * v[1]); tone(f, t + i * v[3] / 1000, Math.min(.16, v[3] / 1000 * .85), { type: v[2], vol: v[2] === 'sine' ? .2 : v[2] === 'triangle' ? .15 : .05, to: f * (i % 3 ? 1.12 : .8) }); } }),
@@ -7979,9 +7988,9 @@ document.addEventListener('click', e => {
   if (!el || busy || Date.now() < calmUntil || (el.dataset.act === 'ev' && e.detail)) return;      // emergencies answer to the finger going down, see below
   if (G.me && G.lead !== 'me' && LEADS.has(el.dataset.act) && !(el.dataset.act === 'ask' && G.k.spots[el.dataset.i].asked)) return note(`${nameOf(G.lead)} is leading. You can take over under ${view === 'title' ? 'Who does what' : 'Team'}.`);
   const what = others() && CAREFUL[el.dataset.act]?.(el.dataset);
-  if (what && !twice(el, what, note)) return;
+  if (what && !twice(el, what, note)) return sfx.touch();
   const key = `[data-act="${el.dataset.act}"]` + ['id', 'i', 't', 'v', 'g'].filter(a => el.dataset[a] != null).map(a => `[data-${a}="${el.dataset[a]}"]`).join('');
-  ACT[el.dataset.act](el.dataset);
+  ACT[el.dataset.act](el.dataset); sfx.touch();
   const again = (modal ? $('#modal') : $('#app')).querySelector(key);
   if (again && again.focus) again.focus({ preventScroll: true });
 });
@@ -7997,11 +8006,12 @@ document.addEventListener('pointerdown', e => { const el = e.target.closest('[da
 document.addEventListener('submit', e => {
   e.preventDefault();
   const name = $('#myname').value.trim();
-  if (!name) return note('Type your name first.');
-  leadAs(name); draw();
+  if (!name) { sfx.oops(); return note('Type your name first.'); }
+  sfx.step(); leadAs(name); draw();
 });
+document.addEventListener('input', e => { if (e.target.id === 'myname') sfx.key(); });
 document.addEventListener('click', e => { const d = e.target.closest('summary')?.parentElement; if (d?.matches('details.card')) { rolesOpen = !d.open; setTimeout(fit, 50); } });
-document.addEventListener('change', e => { if (e.target.closest('.setup')) readSetup(); });
+document.addEventListener('change', e => { if (e.target.closest('.setup')) { readSetup(); sfx.touch(); } });
 document.addEventListener('mouseover', e => { const id = e.target.closest('.gate, .num')?.dataset.id; if (modal === 'board') document.querySelectorAll('#modal [data-id]').forEach(n => n.classList.toggle('hot', !!id && n.dataset.id === id)); });
 document.addEventListener('keydown', e => {
   if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey || busy) return;

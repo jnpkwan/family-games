@@ -47,7 +47,7 @@ export function makeCard(P) {
       if (free) my.w = i; my.d = my.d.concat(i); save(); buzz(18); P.tone(free ? [784, 1175] : [392 + colOf(n) * 66]); live(card); open(b);
       if (!togo().need) { buzz([60, 50, 60, 50, 120]); P.tone([523, 659, 784, 1047]); }
     };
-    $('qcall').onclick = () => { const st = P.st(); if (!up() || togo().need) return; buzz([40, 40, 200]); P.send({ tk: st.tk, t: P.now(), text: callText(my.w) }); };
+    $('qcall').onclick = () => { const st = P.st(); if (!up() || togo().need) return; buzz([40, 40, 200]); P.tone([784, 988, 1175, 1568]); P.send({ tk: st.tk, t: P.now(), text: callText(my.w) }); };
   }
   function live(card) {
     const st = P.st(), L = lastDraw(st), box = $('qnow'); if (!box) return;
@@ -61,7 +61,7 @@ export function makeCard(P) {
         [...$('qlast').children].forEach((e, i) => e.animate([{ transform: `translateX(-${i ? 100 : 60}%) rotate(-90deg)`, opacity: i ? 1 : 0 }, { transform: 'none', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.22,1,.36,1)' }));
         L.forEach((n, i) => { const h = document.querySelector(`#qcard [data-k="${colOf(n)}"]`); h.animate([{ transform: 'none' }, { transform: 'translateY(-14%) scale(1.25)' }, { transform: 'none' }], { duration: 520, delay: 850 + i * 420, easing: 'ease-in-out' }); });
       } else if (!L.length && !calm) shower(st);
-      if (fresh) buzz(12);
+      if (fresh) { buzz(12); P.near('bloom'); }
     }
     box.style.setProperty('--wait', `${st.limit}ms`); const run = `${st.t0}|${st.limit}|${st.phase}`; if (box._r !== run) { box._r = run; box.classList.remove('run'); box.style.setProperty('--gone', `${Math.min(0, st.t0 - P.now())}ms`); if (st.phase === 'drum' && st.limit) { void box.offsetWidth; box.classList.add('run'); } }
     // A number that's been up for two draws lights up on the card, so nobody loses because they looked away. The ones that dropped at the start light up at once.

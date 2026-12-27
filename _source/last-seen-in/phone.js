@@ -9,6 +9,7 @@ import { look, pattern } from './worlds.js';
 import { byId, plural } from './atlas.js';
 import { btn, RISK, cityView, briefView, flightView, endView, boardView, splash, fitIn, resetHours, countHours, animatePlane, twice } from './views.js';
 import { gadgetCards, rolePicker } from './gadgets.js';
+import { sfx, music, setMuted, isMuted } from './sound.js';
 import { cleanCode, put, del, sweep, listen, followParty, stayAwake, MOST } from './net.js';
 import { remember } from './heard.js';
 import { VERSION, pinned, keepFresh, heardVersion } from './fresh.js';
@@ -21,6 +22,9 @@ const LEVELS = { easy: ['Window seat', 'Famous places, plain clues'], medium: ['
 const KEY = 'last-seen-in-phone';
 let me = { id: 'p' + Array.from({ length: 10 }, () => Math.floor(Math.random() * 36).toString(36)).join(''), name: '', code: '', in: false, n: 0 };
 try { me = { ...me, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* private window */ }
+// This phone always answers its own player. What happens to everybody comes from the big screen, or from here when there is none.
+const near = (name, ...a) => { if (s?.own && !document.hidden) sfx[name](...a); };
+['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(n => document.addEventListener(n, () => music.wake(true), true));
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(me)); } catch { /* same */ } };
 const linked = cleanCode(new URLSearchParams(location.search).get('r'));
 if (linked && linked !== me.code) { me.code = linked; me.in = false; }
@@ -39,7 +43,11 @@ function connect() {
     if (next) follow(s, next);
     learn(s, next);
     const now = next?.show, moment = now && now.n !== (s ? s.show?.n : now.n) && Date.now() - joinedAt > 1500 ? now : null, slipped = !!next?.ev && next.ev.n === s?.ev?.n && next.clock?.cut > s.clock?.cut;
+    if (next?.alert && next.alert.n !== heard && heard != null) setTimeout(near, 0, 'alarm');
     if (next?.alert && next.alert.n !== heard) { if (now) navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); else if (heard != null || Date.now() - joinedAt > 3000) { note(`${next.alert.title}. ${next.alert.text}`, next.alert.level); navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); } heard = next.alert.n; }
+    if (s && next?.ev && !s.ev) setTimeout(near, 0, 'alarm');
+    if (s && next?.lounge && !s.lounge) setTimeout(near, 0, 'chime');
+    if (s && s.view !== next?.view && next?.view === 'end') setTimeout(near, 0, next.result === 'caught' ? 'win' : 'lose');
     if (s?.ev && !next?.ev) calmUntil = Date.now() + 700;      // stray taps from the hammering
     s = next; heardVersion(s?.v); heardAt = Date.now(); quiet = false;
     if (s?.party && cleanCode(s.party) === s.party && s.party !== party && me.in) { const u = new URL(location.href); u.searchParams.set('r', me.code); u.searchParams.set('c', s.party); history.replaceState(null, '', u); followCode(s.party); }
@@ -47,11 +55,12 @@ function connect() {
     if (s?.move === me.id) return take();
     if (s?.clock && s.clock.n !== ticking.n) { ticking = { n: s.clock.n, from: Date.now() + s.clock.wait }; hammer = 0; navigator.vibrate?.([200, 80, 200]); }
     const mine = s?.folk.some(f => f[0] === me.id);
-    if (mine && !wasIn) { wasIn = true; ping('here'); }
+    if (mine && !wasIn) { wasIn = true; ping('here'); sfx.welcome(); }
     if (mine) wasIn = true;
     else if (wasIn) return leave(s ? 'You were taken off the team. You can join again.' : 'That game has ended.');
     draw();
     if (slipped) { const m = $('#modal'); m.classList.remove('oops'); void m.offsetWidth; m.classList.add('oops'); }
+    if (slipped) near('lose');
     if (moment && byId[s.at]) splash(moment.what, moment);
   }, now => { if (now !== ok) { ok = now; draw(); } });
   setTimeout(draw, 7000);
@@ -171,7 +180,7 @@ function teamCard() {
   const L = lead(), many = s.folk.length;
   return `<section class="card squadcard"><h3>The team <small>${many > 1 ? `${many} detectives` : 'Just you so far'}</small></h3>${teamList(s.folk, s.lead, s.jobs)}
     ${L && many > 1 ? `<details class="who-does" ${rolesOpen ?? s.view === 'title' ? 'open' : ''}><summary>Who does what?</summary>${rolePicker(s.folk, s.lead, s.roles)}</details>` : ''}
-    <div class="row acts">${!L ? btn('takelead', 'Take the lead') : s.view === 'title' ? '' : btn('home', 'Leave this case')}${btn('leave', 'Leave the team', 'quiet')}</div></section>`;
+    <div class="row acts">${!L ? btn('takelead', 'Take the lead') : s.view === 'title' ? '' : btn('home', 'Leave this case')}${btn('leave', 'Leave the team', 'quiet')}${btn('hush', isMuted() ? 'Turn sound on' : 'Turn sound off', 'quiet')}</div></section>`;
 }
 /** The big screen makes the sound, and the lead can turn it off from here. */
 const SPEAKER = on => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5l5 4.2V5.3l-5 4.2z" fill="currentColor"/><path d="${on ? 'M15.6 9a4.2 4.2 0 0 1 0 6M18 6.4a7.9 7.9 0 0 1 0 11.2' : 'M16 9.5l5 5M21 9.5l-5 5'}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>`;
@@ -267,13 +276,13 @@ function drawStage() {
   document.body.dataset.risk = s.risk || 0; document.body.dataset.view = s.view;
   if (moved) {
     drawn = key; app.classList.remove('in', 'fresh'); app.innerHTML = html; scrollTo(0, 0); void app.offsetWidth; app.classList.add('in');
-    if (s.view === 'flight' && s.hop) animatePlane({ from: byId[s.hop[0]], to: byId[s.hop[1]] });
+    if (s.view === 'flight' && s.hop) { near('jet'); animatePlane({ from: byId[s.hop[0]], to: byId[s.hop[1]] }); } else if (s.view !== 'end') near('arrive');
   } else if (s.view === 'city') {      // the same street: swap the parts that changed, and let the rest keep moving
     const next = document.createElement('template'); next.innerHTML = html; if (s.said && s.city + s.said.place + s.said.open !== toldLast) fadeFrom(app.querySelector('.live'), { ms: 220 });
     for (const q of ['.bar', '.live', '.desk', '.tabs']) { const was = app.querySelector(q), now = next.content.querySelector(q); if (was.dataset.is !== now.outerHTML) { const is = now.outerHTML, y = was.scrollTop; now.dataset.is = is; was.replaceWith(now); now.scrollTop = y; } }
   } else if (s.view !== 'flight') { const next = document.createElement('template'); next.innerHTML = html; const was = app.querySelector('.sheet .row'), now = next.content.querySelector('.sheet .row'); if (was && now && was.innerHTML !== now.innerHTML) was.replaceWith(now); }
   const talk = s.said ? s.city + s.said.place + s.said.open : '';
-  if (talk && talk !== toldLast) { app.classList.remove('fresh', 'hush'); void app.offsetWidth; app.classList.add('fresh'); clearTimeout(drawStage.t); drawStage.t = setTimeout(() => app.classList.add('hush'), speech(s.said, castOf(s.said.place)).ms + 200); }
+  if (talk && talk !== toldLast) { near('babble', castOf(s.said.place).voice, speech(s.said, castOf(s.said.place)).words); app.classList.remove('fresh', 'hush'); void app.offsetWidth; app.classList.add('fresh'); clearTimeout(drawStage.t); drawStage.t = setTimeout(() => app.classList.add('hush'), speech(s.said, castOf(s.said.place)).ms + 200); }
   toldLast = talk;
   const top = sheet();
   if (top) {
@@ -303,6 +312,7 @@ const CAREFUL = {
 const LEADS = new Set(['ask', 'fly', 'gate', 'start', 'go', 'board']);
 
 const LOCAL = {
+  hush() { setMuted(!isMuted()); draw(); },
   pane() { pane = 'team'; draw(); },
   shut() { sure = ''; if (pane) pane = ''; else if (lead()) return tell('close', {}); else shut = true; draw(); },
   // Hammering counts here and is sent in bunches, so no tap is lost on slow Wi-Fi.
@@ -310,7 +320,7 @@ const LOCAL = {
     if (!s?.ev) return;
     const n = s.ev.n;
     if (s.ev.type !== 'jam') return tell('ev', { n, x: +d.x });
-    hammer++; navigator.vibrate?.(8);
+    hammer++; near('bang'); navigator.vibrate?.(8);
     hammerTimer ||= setTimeout(() => { hammerTimer = 0; if (s?.ev?.n === n) tell('ev', { n, x: hammer }); }, 300);
   },
   choose(d) { choice = choice === d.id ? '' : d.id; draw(); },
@@ -344,16 +354,18 @@ document.addEventListener('click', e => {
   const { act, ...d } = el.dataset;
   if (drawn && LEADS.has(act) && !lead()) return note(`${leadName()} is leading. You can take the lead under Team.`);
   const what = s?.folk.some(f => f[0] === me.id) && CAREFUL[act]?.(d);
-  if (what && !twice(el, what, note)) return;
-  LOCAL[act] ? LOCAL[act](d) : tell(act, d);
+  if (what && !twice(el, what, note)) return sfx.touch();
+  LOCAL[act] ? LOCAL[act](d) : tell(act, d); sfx.touch();
 });
 document.addEventListener('click', e => { const d = e.target.closest('summary')?.parentElement; if (d?.matches('.who-does')) rolesOpen = !d.open; });
 document.addEventListener('pointerdown', e => { const el = e.target.closest('[data-act=ev]'); if (el && !el.disabled) LOCAL.ev(el.dataset); });
+document.addEventListener('input', e => { if (['name', 'code'].includes(e.target.id)) sfx.key(); });
 document.addEventListener('submit', async e => {
   e.preventDefault();
   const name = $('#name').value.trim(), code = cleanCode($('#code').value);
-  if (!name) return note('Type your name first.');
-  if (code.length !== 4) return note('The code has four letters.');
+  if (!name) { sfx.oops(); return note('Type your name first.'); }
+  if (code.length !== 4) { sfx.oops(); return note('The code has four letters.'); }
+  sfx.step();
   me.name = name; me.code = code; me.in = true; save(); stayAwake(); last = '';
   await tell('hello', {}); connect(); draw();
 });

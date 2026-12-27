@@ -4,10 +4,10 @@ import { offBy, raced, halfOf, tilesFor } from './quick-rules.js';
 
 export function makePlay(P) {
   const { G, big, esc, fmt } = P, $ = (id) => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let first = null, firstTk = '', AC = null; // first = the first stop in a round with two
+  let first = null, firstTk = ''; // first = the first stop in a round with two
   const sent = () => { const v = P.mine(); return v && v.tk === P.st().tk ? v : null; };
   const buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
-  const tone = (L) => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); L.forEach((q, i) => { const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + i * .06; o.type = 'triangle'; o.frequency.value = q; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + .3); }); } catch { /* a silent phone */ } };
+  const tone = (L) => P.tones(L);
   // The room's clock says when the round starts. From then on this phone counts by itself, so a correction to the room's clock can't bend the time.
   const zero = (game) => { const st = P.st(), k = `${st.at}|${st.tk}|${st.t0}`; if (zero.k !== k) { zero.k = k; zero.t = performance.now() + st.t0 + G[game].leadSeconds * 1000 - P.now(); } return zero.t; };
   const since = (game) => (performance.now() - zero(game)) / 1000;
@@ -30,7 +30,7 @@ export function makePlay(P) {
         const loop = () => {
           if (!box.isConnected) return; requestAnimationFrame(loop); const t = since('tempo'), n = Math.ceil(-t);
           const show = t < 0 ? (n <= 3 ? String(n) : '') : t < 2 && tw !== 'blind' ? (tw === 'down' ? s - t : t).toFixed(2) : '?';
-          if (show !== last) { if (t < 0 && show) buzz(20); last = show; $('tdig').textContent = show; $('tdig').classList.toggle('dark', show === '?'); }
+          if (show !== last) { if (t < 0 && show) { buzz(20); P.near('beep'); } else if (last && t >= 0 && t < 1 && /^\d$/.test(last)) P.near('go'); last = show; $('tdig').textContent = show; $('tdig').classList.toggle('dark', show === '?'); }
           $('stop').classList.toggle('off', t < 0);
           const note = t < 0 ? (n > 3 ? 'Get your thumb ready' : '') : t > s + G.tempo.lateSeconds ? 'Out of time' : first !== null ? `Got it. Now stop at ${s}.00` : show === '?' ? 'Keep counting…' : ''; if ($('tnote').textContent !== note) $('tnote').textContent = note;
         }; loop();
@@ -59,8 +59,8 @@ export function makePlay(P) {
         const deal = () => { T = tilesFor(st.r.seed, n, P.me, calm); g.style.gridTemplate = `repeat(${T.k},minmax(0,1fr))/repeat(${T.k},minmax(0,1fr))`; g.innerHTML = Array.from({ length: T.k * T.k }, (_, i) => { const o = i === T.odd; return `<i data-i="${i}" class="${o && T.kind === 'move' ? 'mv' : ''}" style="background:hsl(${T.hue},${T.sat}%,${(o && T.kind === 'shade' ? T.up : T.L).toFixed(1)}%);${o && T.kind === 'shape' ? `border-radius:${T.round.toFixed(1)}%;` : ''}--a:${T.way.toFixed(1)}%"></i>`; }).join(''); $('sn').textContent = n; $('sk').textContent = NAME[T.kind]; };
         const loop = () => {
           if (!box.isConnected) { clearTimeout(wait); return; } requestAnimationFrame(loop); const t = since('shade'), l = left(); if (over) return;
-          const show = t < 0 ? (-t <= 3 ? String(Math.ceil(-t)) : 'Ready?') : ''; if ($('tdig').textContent !== show) { $('tdig').textContent = show; $('tdig').classList.toggle('word', show === 'Ready?'); if (show) buzz(20); }
-          if (t >= 0 && !T) { fit(); deal(); } const c = String(Math.max(0, Math.ceil(Math.min(l, S.seconds)))); if ($('st').textContent !== c) $('st').textContent = c; $('sl').style.transform = `scaleX(${Math.max(0, Math.min(1, l / S.seconds))})`; box.classList.toggle('late', l <= 6);
+          const show = t < 0 ? (-t <= 3 ? String(Math.ceil(-t)) : 'Ready?') : ''; if ($('tdig').textContent !== show) { $('tdig').textContent = show; $('tdig').classList.toggle('word', show === 'Ready?'); if (show) buzz(20); if (/\d/.test(show)) P.near('beep'); else if (!show && t < 1) P.near('go'); }
+          if (t >= 0 && !T) { fit(); deal(); } const c = String(Math.max(0, Math.ceil(Math.min(l, S.seconds)))); if ($('st').textContent !== c) { $('st').textContent = c; if (t >= 0 && +c > 0 && +c <= 5) P.near('tick'); } $('sl').style.transform = `scaleX(${Math.max(0, Math.min(1, l / S.seconds))})`; box.classList.toggle('late', l <= 6);
           if (t >= 0 && l <= 0) { over = true; buzz(120); tone([523, 392]); tell(true); }
         }; loop(); addEventListener('resize', () => { if (g.isConnected) fit(); });
         g.onpointerdown = (e) => {
