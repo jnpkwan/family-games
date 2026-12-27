@@ -194,9 +194,9 @@ window.SHOW = {
     seconds: 120,
     fewest: 2,          // cooks in a kitchen. The computer fills the empty places
     levels: {           // the names and lines on the How hard? screen, how good the computer's cooks are, and how patient the customers
-      easy: { name: 'Easy', note: 'Patient customers, slow computer', cook: .5, ponder: 1.2, patience: 85, burnSeconds: 16 },
-      medium: { name: 'Medium', note: 'Hungry customers, a decent computer' },
-      hard: { name: 'Hard', note: 'Everybody wants it now', cook: .85, ponder: .45, patience: 50, burnSeconds: 9 }
+      easy: { name: 'Low heat', note: 'Patient customers, slow to burn', cook: .5, ponder: 1.2, patience: 85, burnSeconds: 16 },
+      medium: { name: 'Rolling boil', note: 'Less patience, a quicker computer' },
+      hard: { name: 'Grease fire', note: 'Short tempers, food burns fast', cook: .85, ponder: .45, patience: 50, burnSeconds: 9 }
     },
     cook: .65, ponder: .8,               // how fast the computer's cooks work, and how long they think
     speed: 4.3,                          // tiles a second
