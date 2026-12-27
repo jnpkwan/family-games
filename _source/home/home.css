@@ -99,16 +99,9 @@ WORLDS
 @media (max-aspect-ratio:1/1) and (max-width:600px) and (max-height:900px){.card:not(.wide) .words{padding-top:13px}.card:not(.wide) h2{font-size:30px}.card:not(.wide) p{font-size:clamp(14.5px,4.2cqw,15.5px);margin-top:.2em}.card:not(.wide) .words{padding-top:14px}.wide .words{padding-top:10px}.wide h2{font-size:23px}.wide p{font-size:14px;line-height:1.15}}
 @media (max-aspect-ratio:1/1) and (min-width:601px) and (max-height:1300px){main:has(>:nth-child(8)) .card:not(.wide) .words{padding-top:18px}main:has(>:nth-child(8)) .card:not(.wide) h2{font-size:40px}main:has(>:nth-child(8)) .card:not(.wide) p{margin-top:.15em;font-size:19px}}
 @media (max-aspect-ratio:1/1) and (max-width:350px){.card:not(.wide) p{font-size:13px}.card:not(.wide) .words{padding-left:18px}.wide .words{padding-left:14px}.wide h2{font-size:21px}.wide p{font-size:13px}.wide .scene>*{--k:calc(100cqh/520)}.clock{top:19.3%!important;height:80.7%}.tiles{top:19.3%!important}}
-/* The kitchen from close by (simmerCard in simmer-world.js): the fire never stands still, the pot shakes, and what it throws hangs in the air. With .boil it all goes up again. */
-.blaze{animation:blaze .34s var(--d) ease-in-out infinite alternate}@keyframes blaze{from{transform:scale(1.04,.92) skewX(3deg)}to{transform:scale(.96,1.14) skewX(-4deg)}}
-/* In a low, wide card the counter sinks, so the words stay clear of it. */
+/* In a low, wide card the counter sinks, so the words stay clear of it. In a narrow one there's no room for the lid. */
 @media (max-aspect-ratio:1/1) and (min-width:601px){.simmer .scene{translate:0 14%}}
 @container (max-width:250px){.lidoff{display:none}}
-.rumble{animation:rumble .16s linear infinite alternate}@keyframes rumble{from{transform:translate(-1.2px,0)}to{transform:translate(1.2px,-2px)}}
-.gush{transform-origin:0 -12px;animation:gush .42s ease-in-out infinite alternate}@keyframes gush{from{transform:scale(1.03,.88)}to{transform:scale(.97,1.1)}}
-.spin{animation:spin6 var(--t) var(--d) ease-in-out infinite alternate}@keyframes spin6{from{transform:translateY(11px) rotate(-11deg)}to{transform:translateY(-13px) rotate(11deg)}}
-.boil .burst{animation:burst 1s cubic-bezier(.2,.8,.3,1)}@keyframes burst{0%{transform:translate(var(--x),var(--y)) scale(.1)}45%{transform:translate(calc(var(--x)*-.22),calc(var(--y)*-.3)) scale(1.18)}100%{transform:none}}
-.boil .gush{animation:gushup 1s var(--settle)}@keyframes gushup{0%{transform:scale(.7,.2)}30%{transform:scale(1.12,1.6)}100%{transform:none}}
 /* A phone on its side: the first three fill the screen, the rest are one swipe down. */
 @media (max-height:520px) and (min-aspect-ratio:1/1){body{--side:18px;--gap:12px;padding-block:14px calc(12px + env(safe-area-inset-bottom))}main,main:has(>:nth-child(8)){grid-template-rows:repeat(4,129px);grid-auto-rows:130px}main:has(>:nth-child(10)) .card.wide{grid-column:span 6}main:has(>:nth-child(11)) .card.wide.wide{grid-column:span 4}main:has(>:nth-child(12)) .card.wide.wide{grid-column:span 6}.card{border-radius:28px}.words{padding:18px 18px 0}h2{font-size:clamp(28px,12cqw,36px)}.wide h2{font-size:27px}.card p{font-size:16px;margin-top:.3em}.wide p{font-size:14.5px}.wide .words{padding:14px 0 0 16px;width:56%}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.cloud.a{left:8%}.cloud.b{left:66%}.cloud.c{left:40%}}

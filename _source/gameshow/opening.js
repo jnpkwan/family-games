@@ -1,7 +1,7 @@
 // What stands behind "How do you want to play?". Each game opens on a whole little world, the way Flight does with its planet: a sky, ground from edge to edge, and somebody busy on it.
 // They are the same worlds as on the cards of the home page (worlds.js), drawn bigger. Here the game plays itself on them, small, over and over:
 // Carat spells a gem, and the wheel throws stones when it's done. Chorus answers a question on its board. Easel draws a picture and the word fills in.
-// Petal's butterfly goes from flower to flower. In Differ something changes on one of two houses, and gets a ring. In Ruse everybody says it wasn't them, and now and then a mask slips. In Seek the glass goes looking for whatever is asked.
+// Petal's butterfly goes from flower to flower. In Differ something changes on one of two houses, and gets a ring. In Ruse everybody says it wasn't them, and now and then a mask slips. In Simmer the pot goes off with every order. In Seek the glass goes looking for whatever is asked.
 // A world has a shadow root of its own, so its styles and the big screen's never touch.
 import { tideWorld } from './tide-world.js';
 import { simmerWorld } from './simmer-world.js';
@@ -106,7 +106,7 @@ export function play(box, game) {
   };
   // The score goes back and forth.
   const push = () => { const a = [38, 52, 61, 47, 55][n++ % 5]; line.innerHTML = `<span>Coral ${a}%, Marine ${100 - a - 3}%</span>`; if (!calm) later(1900, push); };
-  // Orders come in, one after the other.
-  const cookUp = () => { const [d, k, p] = [['Tapsilog', 'Mango', 48], ['Halo-halo', 'Ube', 45], ['Sinigang', 'Mango', 52], ['Siopao', 'Ube', 41], ['Lumpia', 'Mango', 36]][n++ % 5]; line.innerHTML = `<span>${d}! ₱${p} for ${k}</span>`; if (!calm) later(1900, cookUp); };
+  // Orders come in, one after the other, and with each one the pot goes off.
+  const cookUp = () => { const [d, k, p] = [['Tapsilog', 'Mango', 48], ['Halo-halo', 'Ube', 45], ['Sinigang', 'Mango', 52], ['Siopao', 'Ube', 41], ['Lumpia', 'Mango', 36]][n++ % 5]; line.innerHTML = `<span>${d}! ₱${p} for ${k}</span>`; if (calm) return; const e = $('.scene'); e.classList.add('boil'); later(1100, () => e.classList.remove('boil')); later(2200, cookUp); };
   ({ tide: push, simmer: cookUp, differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek })[game]();
 }
