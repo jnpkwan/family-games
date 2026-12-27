@@ -139,9 +139,9 @@ function slip() { windows.forEach(w => w.classList.toggle('dark', Math.random() 
 const things = all('.differ .ei'); let changed = -1, changing = false;
 async function change() { if (changing) return; changing = true; let i; do i = Math.floor(Math.random() * things.length); while (i === changed); changed = i; const e = things[i]; e.classList.add('on'); await wait(700); e.classList.add('got'); await wait(1500); e.classList.remove('got'); await wait(300); e.classList.remove('on'); changing = false; }
 
-/* ---------- The hill where everybody is: the glass goes and finds somebody else ---------- */
-const spyer = $('.spyer'), finds = all('.seek .find').filter(e => +e.dataset.x > 230); let spied = -1, spying = false;
-const lens = (e) => { const d = e.dataset; $('.under', spyer).innerHTML = `<g transform="translate(0 ${-124 + d.h * d.s / 2}) scale(${d.s})">${e.innerHTML}</g>`; }, over = (e) => { spyer.style.transform = `translate(calc(var(--k)*${e.dataset.x - 200}),calc(var(--k)*${e.dataset.y - 294}))`; };
+/* ---------- The huddle of penguins: the glass goes and finds who doesn't belong there. All of its lens stays on the card ---------- */
+const spyer = $('.spyer'), finds = all('.seek .find'); let spied = -1, spying = false;
+const lens = (e) => { const d = e.dataset; $('.under', spyer).innerHTML = `<g transform="translate(0 ${-124 + d.h * d.s / 2}) scale(${d.s})">${e.innerHTML}</g>`; }, over = (e) => { spyer.style.transform = `translate(calc(var(--s)*${Math.min(316, e.dataset.x) - 200}),calc(var(--s)*${Math.min(348, Math.max(248, e.dataset.y)) - 294}))`; };
 async function spy() {
   if (spying) return; spying = true; spied = (spied + 1) % finds.length; const e = finds[spied]; spyer.classList.add('on-way'); over(e); await wait(1050);
   lens(e); spyer.classList.remove('on-way'); await wait(200); e.classList.add('yes'); await wait(1500); e.classList.remove('yes'); spying = false;
