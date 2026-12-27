@@ -38,18 +38,20 @@ function ground(T, hex) {
 }
 const shade = (hex) => { const [L, C, h] = lch(hex); return hexOf(L - (L > .95 ? .09 : .1), L > .95 ? C + .008 : C * .95, h); }, tables = {};
 function table(w) {
-  if (tables[w]) return tables[w]; const T = TONES[w], own = new Map(), few = new Map(); NAMES.forEach((k, i) => { const f = T.few[k], tone = T.dyes[i], less = !f ? tone : f[0] === '#' ? f : T.dyes[NAMES.indexOf(f)]; [tone, shade(tone)].forEach((t, j) => own.set(hair(long(DYES[k][j])), t).set(long(DYES[k][j]), t)); [less, shade(less)].forEach((t, j) => few.set(long(DYES[k][j]), t).set(hair(long(DYES[k][j])), own.get(long(DYES[k][j])))); });
-  return (tables[w] = { T, own, few, rest: new Map(), done: new Map() });
+  if (tables[w]) return tables[w]; const T = TONES[w], own = new Map(), some = new Map(); NAMES.forEach((k, i) => { const f = T.few[k], tone = T.dyes[i], less = !f ? tone : f[0] === '#' ? f : T.dyes[NAMES.indexOf(f)]; [tone, shade(tone)].forEach((t, j) => own.set(hair(long(DYES[k][j])), t).set(long(DYES[k][j]), t)); [less, shade(less)].forEach((t, j) => some.set(long(DYES[k][j]), t).set(hair(long(DYES[k][j])), own.get(long(DYES[k][j])))); });
+  return (tables[w] = { T, own, some, rest: new Map(), done: new Map() });
 }
 // art, in the colors of place w. own = every dye keeps its name.
 export function toned(w, art, own = false) {
-  if (!TONES[w] || !art) return art; const t = table(w), D = own ? t.own : t.few; return art.replace(HEX, (h) => { const H = long(h); if (D.has(H)) return D.get(H); if (SKIN.has(H)) return h; if (!t.rest.has(H)) t.rest.set(H, ground(t.T, H)); return t.rest.get(H); });
+  if (!TONES[w] || !art) return art; const t = table(w), D = own ? t.own : t.some; return art.replace(HEX, (h) => { const H = long(h); if (D.has(H)) return D.get(H); if (SKIN.has(H)) return h; if (!t.rest.has(H)) t.rest.set(H, ground(t.T, H)); return t.rest.get(H); });
 }
-// A whole scene. Three in ten of the crowd keep their own dyes, so a color that's asked for is never the only one around.
+// Somebody or something in a crowd. Three in ten of the crowd keep their own dyes, so a color that's asked for is never the only one around.
 const lot = (s) => { let n = 7; for (let i = 0; i < s.length; i += 3) n = (n * 31 + s.charCodeAt(i)) | 0; return (n >>> 0) % 10; };
 // Somebody in a red and white top, a yellow woolly hat and glasses is asked for. Nobody else may end up in those.
 const twin = (o) => o && o.specs && o.stripe && o.hat && o.hat[0] === 'woolly';
+export const few = (w, art) => toned(w, art, lot(art) < 3);
+// A whole scene.
 export function dress(w, L) {
-  const done = new Map(); L.forEach((it) => { if (!it.a) return; const own = !!(it.find || it.near || twin(it.o)), k = own ? `!${it.a}` : it.a; let a = done.get(k); if (a === undefined) { a = toned(w, it.a, own || (!!it.o && lot(it.a) < 3)); done.set(k, a); } it.a = a; });
+  const done = new Map(); L.forEach((it) => { if (!it.a) return; const own = !!(it.find || it.near || twin(it.o)), k = own ? `!${it.a}` : it.a; let a = done.get(k); if (a === undefined) { a = own ? toned(w, it.a, true) : it.o ? few(w, it.a) : toned(w, it.a); done.set(k, a); } it.a = a; });
 }
 export { TONES };
