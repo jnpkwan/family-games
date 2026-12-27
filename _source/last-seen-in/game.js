@@ -8,7 +8,7 @@ import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
 import { CAST, castOf, witness, speech } from './cast.js';
 import { EVENTS, makeEvent, rehome, playEvent, pieceOf, eventCard, fuse, burn } from './chaos.js';
-import { GATE, HOLD, seatThem, shareOut, lendEyes, reseat, viewOf, lookOf, loungeCard, dress, peeks } from './lounge.js';
+import { GATE, lineUp, lineOf, loungeCard, dress } from './lounge.js';
 import { look, pattern } from './worlds.js';
 import { canPair, newCode, put, del, wipe, sweep, listen, stayAwake, MOST } from './net.js';
 import { heard, remember, newest } from './heard.js';
@@ -268,12 +268,13 @@ function drawEvent() {
   tickTock();
 }
 
-/** Last call: the thief is at the gate in disguise. Find the right seat before the gate closes, or the flight leaves late and costs hours. */
-const CALL = 2600, OOPS = 3500; let sel = '', callFrom = 0;      // sel: the seat the lead has picked on this screen
+/** Last call: a few suspects at the gate, and the clues say which one it is. If nobody decides before the gate closes, the flight leaves late and costs hours. */
+const CALL = 1200, OOPS = 3500; let sel = '', callFrom = 0;      // sel: the suspect the lead has picked on this screen
 function lastCall() {
-  const k = G.k, good = crooks().some(b => b.id === k.warrant) && !k.held, solo = LEVEL() === 2 && hands().length < 2 ? 10 : 0, t = (GATE[LEVEL()] + solo + (good ? HOLD : 0) + (k.mate ? 15 : 0)) * 1000;      // solo: one pair of eyes on every seat needs longer
+  const k = G.k, t = (GATE[LEVEL()] + (k.mate ? 20 : 0)) * 1000;
   clearTimeout(strikeTimer); strikeTimer = 0; sel = '';
-  Object.assign(k, { cornered: true, votes: {}, lounge: { ...seatThem(hands(), k.lounge?.gone), gone: k.lounge?.gone || [], got: k.lounge?.got || [], cut: 0, early: !!G.room && !met }, held: k.held || good });
+  // The same suspects are still there on a second try. (A case saved before there was a line-up gets one now.)
+  Object.assign(k, { cornered: true, votes: {}, lounge: k.lounge?.still ? { ...k.lounge, cut: 0 } : lineUp(LEVEL(), crooks().map(b => b.id), k.warrant, k.lounge?.gone?.filter(id => !crooks().some(b => b.id === id))) });
   callFrom = Date.now() + CALL;
   clock = { n: Date.now(), ends: callFrom + t, t, done: () => {
     clock = null;
@@ -283,37 +284,30 @@ function lastCall() {
     warn('The flight is delayed!', `You get another try, but it cost ${plural(SLIP, 'hour')}. Check your clues, then go back to the gate.`, 2);
   } };
   modal = 'lounge'; talk = null; save(); draw(); sfx.chime();
-  tell('call', { hold: good ? HOLD : 0, pair: !!k.mate });
+  tell('call', { pair: !!k.mate });
 }
-/** Grab whoever sits there. The wrong bird costs hours, and everybody jumps up and sits down somewhere else. */
+/** Arrest somebody. An innocent bird costs hours and is sent on its way; everybody else stays where they are. */
 function grab(seat) {
-  const k = G.k, l = k?.lounge, who = k?.cornered && BIRDS.find(b => b.id === l.seats[seat]?.id);
-  if (!who || l.seats[seat].out || Date.now() < callFrom || Date.now() < calmUntil) return;
-  const w = lookOf(l.seats[seat], +seat), right = crooks().some(b => b.id === who.id), caught = [...l.got, who.id];
-  if (right && caught.length < crooks().length) {      // one of two: the seat empties, and everybody else stays put
-    l.seats[seat].out = true; l.got = caught; l.gone = [...l.gone, who.id]; l.cut -= OOPS; clock.ends += OOPS;
-    k.votes = {}; sel = ''; calmUntil = Date.now() + 900; if (k.warrant === who.id) k.warrant = null; save(); draw(); sfx.win();
-    return tell('one', { id: who.id, seat, w });
-  }
-  if (right) { end('caught'); return tell('got', { id: who.id, seat, w }); }
-  sfx.lose(); sel = ''; k.votes = {}; if (k.warrant === who.id) k.warrant = null;
-  if (!spend(PRICE)) return end('late');
-  const gone = [...l.gone, who.id];
-  k.lounge = { ...seatThem(hands(), gone), gone, got: l.got, cut: l.cut - OOPS };
-  clock.ends += OOPS; calmUntil = Date.now() + 900; save(); draw();
-  tell('wrong', { id: who.id, h: PRICE, w });
+  const k = G.k, l = k?.lounge, who = k?.cornered && l.seats[seat];
+  if (!who || who.out || Date.now() < callFrom || Date.now() < calmUntil) return;
+  const right = crooks().some(b => b.id === who.id);
+  sel = ''; k.votes = {}; if (k.warrant === who.id && !right) k.warrant = null;
+  who.out = right ? 'caught' : 'cleared';
+  if (right && crooks().every(b => l.seats.some(s => s.id === b.id && s.out))) { end('caught'); return tell('got', { id: who.id, seat }); }
+  right ? sfx.win() : sfx.lose();
+  if (!right && !spend(PRICE)) return end('late');
+  l.cut -= OOPS; clock.ends += OOPS; calmUntil = Date.now() + 900; save(); draw();
+  right ? tell('one', { id: who.id, seat }) : tell('wrong', { id: who.id, h: PRICE });
 }
 function vote(id, seat) {
-  const k = G.k; if (!k?.cornered || !k.lounge.seats[seat] || !team().includes(id)) return;
+  const k = G.k; if (!k?.cornered || !k.lounge.seats[seat] || k.lounge.seats[seat].out || !team().includes(id)) return;
   const v = { ...k.votes }; if (v[id] === +seat) delete v[id]; else v[id] = +seat;
   k.votes = v; sfx.stamp(); save(); draw();
 }
-/** Who points at which seat: {seat: [names]}. */
+/** Who points at which suspect: {place in the line: [names]}. */
 const flags = () => { const f = {}; for (const [id, seat] of Object.entries(G.k.votes || {})) if (team().includes(id)) (f[seat] ||= []).push(nameOf(id)); return f; };
 const pointer = () => !!G.me && G.lead !== 'me';      // I play on this device, and somebody else leads
-const empties = l => l.seats.flatMap((s, i) => (s.out ? [i] : []));
-const loungeView = () => { const k = G.k, big = !G.me && team().length > 0, l = k.lounge; return loungeCard({ mine: viewOf(l, G.me && team().length > 1 ? 'me' : 'all'), n: l.seats.length, out: empties(l), pair: !!k.mate, act: pointer() ? 'vote' : 'seat', wanted: k.warrant, about: k.notes.filter(n => n.kind === 'bird').map(n => n.text), boss: pointer() ? nameOf(G.lead) : '', big, level: LEVEL(), fuse }); };
-setInterval(() => { if (modal === 'lounge') peeks(Date.now() - callFrom); }, 100);
+const loungeView = () => { const k = G.k; return loungeCard({ line: lineOf(k.lounge), pair: !!k.mate, act: pointer() ? 'vote' : 'seat', warrant: k.warrant, about: birdNotes(), boss: pointer() ? nameOf(G.lead) : '', fuse }); };
 
 let lastSecond = 0;
 function tickTock() {
@@ -340,7 +334,7 @@ function arrived() {
   setTimeout(sfx.thunk, calm ? 0 : 750);
   tell('arrive', { at: p.id });
   // Said after the welcome has cleared.
-  if (atEnd()) setTimeout(() => warn('The trail ends here', 'The thief is at the airport, in disguise. Know who you are looking for, then go to the gate.', 1), calm ? 0 : 2300);
+  if (atEnd()) setTimeout(() => warn('The trail ends here', 'The thief is at the airport. Go over your clues, then go to the gate and make the arrest.', 1), calm ? 0 : 2300);
   if (!onTrail()) setTimeout(() => warn('No sign of the thief here', 'This trail is cold. Fly back and read the clues again.', 1), calm ? 0 : 2300);
   else if (G.k.flown.length > 1) { setTimeout(sfx.giggle, calm ? 0 : 1900); setTimeout(() => heed(), calm ? 0 : 2500); }
 }
@@ -410,7 +404,7 @@ const SCREENS = {
     return cityView({ at: k.at, fact: k.fact, stop: [k.idx + 1, k.route.length], left: k.left, total: k.total, risk: danger(), ask: ASK, atEnd: last,
       tools: `${team().length || G.room ? btn('team', 'Team', 'quiet') : ''}${btn('sound', soundLabel(), 'quiet')}${btn('quit', 'Leave case', 'quiet')}`,
       trace: trace(), spots: k.spots.map(s => [s.name, s.asked]), said: talk && { place: talk.spot.name, open: talk.open, lines: talk.lines, bye: talk.bye },
-      hint: last ? 'They are at the airport, in disguise. Check your clues, then go to the gate.' : !G.me && team().length ? `${esc(nameOf(G.lead))}, pick somebody to question.` : 'Tap someone to question them.',
+      hint: last ? 'They are at the airport. Check your clues, then go to the gate.' : !G.me && team().length ? `${esc(nameOf(G.lead))}, pick somebody to question.` : 'Tap someone to question them.',
       title: name ? `${esc(name)} leads` : last ? 'The end of the trail' : 'Your notebook', crew: crew(roll(), G.lead),
       buttons: (last ? btn('gate', 'Go to the gate', 'go') : btn('board', 'Fly somewhere', 'go')) + btn('lineup', k.warrant ? `Warrant: ${esc(BIRDS.find(b => b.id === k.warrant).name)}` : 'Line-up'),
       extra: G.me && !k.cornered && team().length ? gadgetCards(holding('me')) : '', twist: twist()?.short, next: placeNotes(), about: birdNotes() });
@@ -431,7 +425,7 @@ const MODALS = {
     const k = G.k, about = k.notes.filter(n => n.kind === 'bird');
     const fits = b => TRAITS.every((t, i) => picks[i] == null || b.t[i] === picks[i]);
     return `<div class="lineup ${team().length && !G.me ? 'remote' : ''}"><h2>The Flyaways</h2>
-      <p>Tap what the witnesses noticed, then put a name on the warrant. The right name buys you extra time at the end.</p>
+      <p>Tap what the witnesses noticed, then put a name on the warrant. It comes with you to the gate.</p>
       ${about.length ? `<ul class="recap">${about.map(n => `<li>${esc(n.text)}</li>`).join('')}</ul>` : ''}
       <div class="traits">${TRAITS.map((t, i) => `<div role="group" aria-label="${esc(t.label)}"><b>${esc(t.label)}</b>${t.values.map((v, j) => btn('trait', v, 'chip', `data-t="${i}" data-v="${j}" aria-pressed="${picks[i] === j}"`)).join('')}</div>`).join('')}</div>
       <div class="cards">${BIRDS.map(b => `<article class="${fits(b) ? '' : 'out'}" style="--bg:${b.bg}"><div class="mug">${bird(b)}</div><h3>${esc(b.name)}</h3><p>${b.kind}. Wears ${TRAITS[0].values[b.t[0]]}, carries ${TRAITS[1].values[b.t[1]]}. Always eating ${TRAITS[2].values[b.t[2]]}, can't stop ${TRAITS[3].values[b.t[3]]}.</p>${btn('arrest', k.warrant === b.id ? 'On the warrant' : 'Write warrant', k.warrant === b.id ? 'go' : '', `data-id="${b.id}" aria-label="Write warrant for ${esc(b.name)}"`)}</article>`).join('')}</div></div>`;
@@ -459,7 +453,6 @@ const lastHere = {}, AWAY = 50e3, awake = id => id === 'me' || !(id in lastHere)
 const hands = () => { const t = team(), up = t.filter(awake); return up.length ? up : t.length ? t : ['all']; };
 /** Somebody left or locked their phone in the middle of an emergency: the others get their pieces. */
 function passOn(id) {
-  if (G.k?.cornered && reseat(G.k.lounge, id)) { save(); draw(); }
   const ev = G.k?.ev, rest = ev?.hands.filter(x => x !== id && awake(x)) || [];
   if (!ev?.hands.includes(id) || !rest.length) return;
   rehome(ev, id, pick(rest)); if (modal === 'event') drawEvent();
@@ -511,11 +504,6 @@ function openRoom() {
     const taken = new Set(G.me ? [G.me.toLowerCase()] : []);
     for (const id of G.order) { const plain = folk[id].name; for (let n = 2; taken.has(folk[id].name.toLowerCase()); n++) folk[id].name = `${plain} ${n}`; taken.add(folk[id].name.toLowerCase()); }
     const ev = G.k?.ev;
-    if (G.k?.cornered && team().length) {      // after a reload the seats are shared out once the phones are back
-      const l = G.k.lounge; if (l.eyes.all || l.early) { l.eyes = shareOut(l.seats.length, hands()); l.early = false; }
-      for (const id of Object.keys(l.eyes)) if (!team().includes(id)) reseat(l, id);
-      for (const id of team()) if (awake(id)) lendEyes(l, id);
-    }
     if (ev) for (const id of ev.hands.filter(x => !team().includes(x))) { rehome(ev, id, team()[0] || 'all'); if (modal === 'event') drawEvent(); }
     if (!folk[G.lead] && !(G.me && G.lead === 'me')) G.lead = G.me ? 'me' : G.order[0] || '';
     const todo = [];
@@ -656,7 +644,7 @@ function tipAboutBird() {
 function obey(id, { act, d = {} }) {
   if (act === 'away') { lastHere[id] = 0; return passOn(id); }
   if (act === 'here' || id in lastHere) lastHere[id] = Date.now();
-  if (act === 'here') { if (G.k?.cornered && team().includes(id) && lendEyes(G.k.lounge, id)) draw(); return; }
+  if (act === 'here') return;
   if (act === 'ev') return d.n === G.k?.ev?.n && hit(id, +d.x);
   if (act === 'vote') return vote(id, d.id);
   if (GADGETS[act]) return G.k && gadget(id, act, d);
@@ -719,7 +707,8 @@ function forPhones() {
   if (G.me) Object.assign(s, { at: k.at, fact: k.fact, total: k.total, flown: k.flown, trace: trace(), show }, view === 'flight' && hop ? { hop } : null, view === 'end' ? { end: ending() } : null);
   if (clock && (k.ev || k.cornered)) s.clock = { n: clock.n, t: clock.t, wait: k.ev ? INTRO : CALL, cut: (k.ev || k.lounge).cut || 0 };
   if (k.ev) s.ev = { n: k.ev.n, type: k.ev.type, who: Object.fromEntries(t.filter(id => id !== 'me').map(id => [id, pieceOf(k.ev, id)])) };
-  if (k.cornered) Object.assign(s, { votes: flags(), lounge: { n: k.lounge.seats.length, out: empties(k.lounge), pair: !!k.mate, who: Object.fromEntries(t.filter(id => id !== 'me').map(id => [id, viewOf(k.lounge, id)])) } });
+  // who and n are only for a phone still on the page from before the line-up: without them it would stop
+  if (k.cornered) Object.assign(s, { votes: flags(), lounge: { line: lineOf(k.lounge), pair: !!k.mate, who: {}, n: 0 } });
   if (view === 'city' && !k.ev) for (const id of t) if (id !== 'me') s.who[id] = holding(id);
   return s;
 }
@@ -765,10 +754,10 @@ function draw(data) {
     const y = dlg.open ? $('#sheet').scrollTop : 0;
     dlg.className = modal;
     const inside = MODALS[modal]();
-    // The lounge stays as it is while people point, so nobody's slip is cut short.
+    // The lounge stays as it is while people point, so nothing flickers.
     if (modal !== 'lounge' || inside !== loungeWas || !dlg.querySelector('.lastcall')) dlg.innerHTML = `<div id="sheet">${inside}</div>${locked() ? '' : btn('close', 'Close', 'x')}`;
     loungeWas = modal === 'lounge' ? inside : '';
-    if (modal === 'lounge') { dress(dlg, sel, flags(), nameOf('me')); peeks(Date.now() - callFrom); }
+    if (modal === 'lounge') { dress(dlg, sel, flags(), nameOf('me')); }
     if (!dlg.open) dlg.showModal();
     $('#sheet').scrollTop = y;
   } else if (dlg.open) dlg.close();
@@ -808,7 +797,7 @@ const ACT = {
   role(d) { setRole(d.t, d.id); },
   kick(d) { kick(d.id); },
   selfie() { takeSelfie(problem => { if (problem) return note(problem); draw(); bring(party, true).catch(() => note('Your selfie is on this phone, but did not reach the others.')); }); },
-  gate() { if (atEnd() && !G.k.cornered) lastCall(); }, seat(d) { if (Date.now() < callFrom) return; sel = sel === d.id ? '' : d.id; draw(); }, grab(d) { grab(+d.id); }, vote(d) { vote('me', d.id); },
+  gate() { if (atEnd() && !G.k.cornered) lastCall(); }, seat(d) { sel = sel === d.id ? '' : d.id; draw(); }, grab(d) { grab(+d.id); }, vote(d) { vote('me', d.id); },
   fly(d) { tryFly(d.id); }, arrest(d) { arrest(d.id); },
   trait(d) { picks[d.t] = picks[d.t] === +d.v ? null : +d.v; draw(); },
   toggle(d) { G.off = G.off.includes(d.id) ? G.off.filter(x => x !== d.id) : [...G.off, d.id]; save(); draw(); },

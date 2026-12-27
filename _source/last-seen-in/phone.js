@@ -4,7 +4,7 @@ import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
 import { castOf, witness, speech } from './cast.js';
 import { EVENTS, eventCard, fuse, burn } from './chaos.js';
-import { loungeCard, dress, peeks } from './lounge.js';
+import { loungeCard, dress } from './lounge.js';
 import { look, pattern } from './worlds.js';
 import { byId, plural } from './atlas.js';
 import { btn, RISK, cityView, briefView, flightView, endView, boardView, splash, fitIn, resetHours, countHours, animatePlane, twice } from './views.js';
@@ -163,15 +163,14 @@ function suspects() {
     ${L && c ? btn('arrest', `Write the warrant for ${esc(c.name)}`, 'go wide confirm') : ''}</section>`;
 }
 
-/** Last call: this phone watches its own seats. The lead picks one and grabs it, everybody else points. */
-const lounge = () => loungeCard({ mine: s.lounge.who[me.id] || [], n: s.lounge.n, out: s.lounge.out, pair: s.lounge.pair, act: lead() ? 'seat' : 'vote', wanted: s.warrant, about: s.about, boss: lead() ? '' : leadName(), level: Math.max(0, Object.keys(LEVELS).indexOf(s.level)), fuse });
-setInterval(() => { if (s?.lounge) peeks(Date.now() - ticking.from); }, 100);
+/** Last call: everybody sees the same suspects. The lead picks one and makes the arrest, everybody else points. */
+const lounge = () => loungeCard({ line: s.lounge.line || [], pair: s.lounge.pair, act: lead() ? 'seat' : 'vote', warrant: s.warrant, about: s.about, boss: lead() ? '' : leadName(), fuse });
 
 function controls() {
   if (s.modal === 'board') return `<section class="card"><h3>Where to?</h3>${s.gates.map(([id, city, country, h, x, risk], i) => btn('choose', `<span><b>${i + 1}. ${esc(city)}</b>${esc(country)}${risk && !x ? `<u>${risk}</u>` : ''}</span><span class="hrs">${plural(h, 'hour')}</span>`, 'pickrow', `data-id="${id}" aria-pressed="${choice === id}" ${x ? 'disabled' : ''}`)).join('')}
     ${choice ? btn('fly', `Fly to ${esc(s.gates.find(g => g[0] === choice)?.[1] || '')}`, 'go wide confirm') : ''}${btn('close', 'Back to the city', 'wide')}</section>`;
   return `<section class="card"><h3>${s.atEnd ? 'The end of the trail' : 'Ask around'}</h3>${s.spots.map(([n, done], i) => btn('ask', `<span class="face">${witness(castOf(n))}</span><b>${esc(castOf(n).name)}<small>${esc(n)}</small></b><span>${done ? 'Hear again' : '2 hours'}</span>`, `spot ${done ? 'done' : ''}`, `data-i="${i}"`)).join('')}
-    ${s.atEnd ? `<p>${s.warrant ? `On the warrant: <b>${esc(BIRDS.find(b => b.id === s.warrant).name)}</b>. If that is right, you get extra time at the gate.` : 'No warrant yet. The right name buys you extra time at the gate.'}</p>${btn('gate', 'Go to the gate', 'go wide')}` : btn('board', 'Fly somewhere', 'go wide')}</section>`;
+    ${s.atEnd ? `<p>${s.warrant ? `On the warrant: <b>${esc(BIRDS.find(b => b.id === s.warrant).name)}</b>.` : 'No warrant yet. Go over the suspects first, or decide at the gate.'}</p>${btn('gate', 'Go to the gate', 'go wide')}` : btn('board', 'Fly somewhere', 'go wide')}</section>`;
 }
 
 const leadCard = () => `<section class="card"><h3>${s.view === 'end' ? 'Next case' : 'You are the lead detective. How hard?'}</h3>${s.view === 'title' && s.open ? btn('resume', 'Pick up the open case', 'go wide') : ''}
@@ -233,7 +232,7 @@ function draw() {
   // While somebody is hammering, only the bar moves.
   const bare = h => h.replace(/(class="force"><span style="width:)\d+/, '$1');
   if (s?.ev?.type === 'jam' && bare(html) === bare(last)) { app.querySelector('.force span').style.width = `${s.ev.who[me.id].p}%`; last = html; return; }
-  const dressed = () => { if (s?.lounge) { dress(app, choice, s.votes || {}, myName()); peeks(Date.now() - ticking.from); } };
+  const dressed = () => { if (s?.lounge) { dress(app, choice, s.votes || {}, myName()); } };
   if (html === last) return dressed();
   const key = !me.in ? 'join' : s ? s.view + s.city + !!s.ev + !!s.cornered + (s.view === 'city' ? tab + (tab === 'play' ? s.modal : '') : '') : 'wait';
   if (last && key !== shown) fadeFrom(app, { ms: 260, up: scrollY });
@@ -255,7 +254,7 @@ const STAGE = {
   city: () => {
     const L = lead(), who = esc(leadName());
     return cityView({ at: s.at, fact: s.fact, stop: s.stop, left: s.left, total: s.total, risk: s.risk, ask: 2, atEnd: s.atEnd, tools: `${pal(MYSELF, myName())}<b>${ok ? esc(myName()) : 'Reconnecting…'}</b>`, trace: s.trace, spots: s.spots, said: s.said,
-      hint: s.atEnd ? `They are at the airport, in disguise. ${L ? 'Check your clues, then go to the gate.' : `${who} takes everybody to the gate.`}` : L ? 'Tap someone to question them.' : `${who}, pick somebody to question.`,
+      hint: s.atEnd ? `They are at the airport. ${L ? 'Check your clues, then go to the gate.' : `${who} takes everybody to the gate.`}` : L ? 'Tap someone to question them.' : `${who}, pick somebody to question.`,
       title: L ? 'You lead' : `${who} leads`, crew: crew(s.folk, s.lead), buttons: L ? (s.atEnd ? btn('gate', 'Go to the gate', 'go') : btn('board', 'Fly somewhere', 'go')) : '', extra: gadgets(), twist: s.twist?.[2], next: s.next, about: s.about }) + tabs();
   },
   flight: () => flightView({ from: byId[s.hop[0]], to: byId[s.hop[1]], h: s.hop[2], flown: s.flown }),
@@ -298,7 +297,7 @@ function drawStage() {
     }
     if (!dlg.open) dlg.showModal();
     $('#sheet').scrollTop = y || 0;
-    if (top[0] === 'lounge') { dress(dlg, choice, s.votes || {}, myName()); peeks(Date.now() - ticking.from); }
+    if (top[0] === 'lounge') { dress(dlg, choice, s.votes || {}, myName()); }
   } else { inside = ''; if (dlg.open) dlg.close(); }
   fitIn(top?.[0]); countHours(s.left);
 }

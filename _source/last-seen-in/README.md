@@ -33,7 +33,7 @@ Optional. **Each on our own phone**: the device you start on is the lead detecti
 - `worlds.js`: what each country feels like (colors, pattern, greeting, what is in the air, who goes past, music). The 24 written places have their own; the rest follow their landscape.
 - Roles are kept in `G.roles` in `game.js`. A role nobody was given moves round the team.
 - `chaos.js`: the emergencies (jammed gate, fake postcard, ticking hatbox, spilled passports, ducks on the runway, scrambled flights). Seconds for easy, medium and hard are in `EVENTS`; the hours won and lost are `PRIZE`, `PRICE` and `SLIP` in `game.js`.
-- `lounge.js`: Last call, the ending. Seconds before the gate closes are in `GATE`, how long the light stays on somebody in `SHOW`, the warrant's extra seconds in `HOLD`. The light moves on every `BEAT`. On hard, one screen with every seat gets 10 seconds more (`solo` in game.js).
+- `lounge.js`: Last call, the ending. Four, five or six suspects (`STAND`) stand still at the gate with their details underneath, and the clues decide. On medium and hard they are the birds most like the thief. Whoever is on the warrant is always there. Seconds before the gate closes are in `GATE`.
 - The kinds of case (two thieves, a lying witness, doubling back, more traps) are `TWISTS` in `game.js`. They are dealt from a shuffled deck, so each comes up before any repeats. The first case on a device is always a plain one.
 
 ## Credits
