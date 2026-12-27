@@ -48,43 +48,47 @@ export const KITCHENS = {
   corner: { name: 'The Corner', floor: 'tile', tip: 'Nothing moves here. Enjoy it.', maps: [
     ['##iiiii##', '#.......b', 's.......b', 's..#x...k', 's.......r', '#.......t', '###ppp###'],
     ['##iiiiiii##', '#.........b', 's.........b', 's..#x.##..b', 's.........k', 's..##.##..r', '#.........t', '#.........#', '###ppp#####']] },
-  sliding: { name: 'Sliding Block', floor: 'steel', tip: 'The block in the middle won’t stay put.', go: [2, 0], every: 13, maps: [
+  sliding: { name: 'Sliding Block', floor: 'steel', tip: 'The block in the middle won’t stay put.', how: 'The block in the middle slides from side to side. Wait for it, or walk around it.', go: [2, 0], every: 13, maps: [
     ['##iiiii##', '#.......#', 's.......k', 's.@BB@..r', 's.......t', '#.......x', '###ppp###'],
     ['##iiiiiii##', '#.........#', 's.........#', 's..@BB@...k', 's..@@B@...r', 's.........t', '#.........x', '#.........#', '####ppp####']] },
-  gate: { name: 'Two Rooms', floor: 'tile2', tip: 'One way through, and it moves. Pass things over the wall, or throw them.', go: [0, 1], every: 14, maps: [
+  gate: { name: 'Two Rooms', floor: 'tile2', tip: 'One way through, and it moves. Pass things over the wall, or throw them.', how: 'A wall splits the room, and the gap in it moves. Put food on the wall and somebody on the other side can take it.', go: [0, 1], every: 14, maps: [
     ['#iii#sss#', 'i...@...#', 'i...@...r', '#...@...k', 'b...@...x', 'b.......#', '#t####pp#'],
     ['##iii#sss##', 'i....@....s', 'i....@....#', 'i....@....r', '#....@....k', 'b....@....x', 'b....@....#', 'b.........#', '##t####ppp#']] },
-  street: { name: 'Street Food', floor: 'road', tip: 'The tricycle has the right of way.', maps: [
+  street: { name: 'Street Food', floor: 'road', tip: 'The tricycle has the right of way.', how: 'Tricycles drive through the middle. They honk first. If one hits you, you drop what you’re holding.', maps: [
     ['##iiiii##', '#.......#', 'b.......b', '=========', '=========', 's.......r', '#sspp#xk#'],
     ['##iiiiiii##', '#.........#', 'b.........b', 'b..##.#x..t', '===========', '===========', 's.........k', 's.........r', '#sss#ppp###']] },
-  belts: { name: 'Moving Floor', floor: 'steel', tip: 'The floor takes you places. Food too.', maps: [
+  belts: { name: 'Moving Floor', floor: 'steel', tip: 'The floor takes you places. Food too.', how: 'The dark strips carry you and loose food the way the arrows point.', maps: [
     ['##iiiii##', '#.......b', 's>>>>>>.b', 's..#x...k', 's.<<<<<<r', '#.......t', '###ppp###'],
     ['##iiiiiii##', '#.........b', 's>>>>>>>>.b', 's.........b', 's..#x.##..k', 's.........r', '#.<<<<<<<<t', '#.........#', '####ppp####']] },
-  deck: { name: 'On Deck', floor: 'deck', tip: 'Big waves today. Hold on to something.', maps: [
+  deck: { name: 'On Deck', floor: 'deck', tip: 'Big waves today. Stand still to hold on.', how: 'Waves push you while you walk. Stand still and you hold on.', maps: [
     ['##iiiii##', '#.......b', 's..##...b', 's.......k', 's...x#..r', '#.......t', '##ppp####'],
     ['##iiiiiii##', '#.........b', 's..##.##..b', 's.........b', 's..##.#x..k', 's.........r', '#.........t', '#..##.....#', '######ppp##']] },
-  night: { name: 'Night Market', floor: 'road', tip: 'The power comes and goes. The lanterns stay on.', maps: [
+  night: { name: 'Night Market', floor: 'road', tip: 'The power comes and goes. The lanterns stay on.', how: 'The lights go out now and then. You can still see around the cooks, the lanterns and the stove.', maps: [
     ['##iiiii##', 'b.......s', 'b..#x...s', 'k.......s', 'r..##...#', 't.......#', '###ppp###'],
     ['##iiiiiii##', 'b.........s', 'b..##.##..s', 'b.........s', 't..#x.##..#', 'k.........#', 'r..##.##..s', '#.........#', '####ppp####']] },
-  haunt: { name: 'Haunted House', floor: 'deck', tip: 'No doors, only trapdoors. Step on one and see.', maps: [
+  haunt: { name: 'Haunted House', floor: 'deck', tip: 'No doors, only trapdoors. Step on one and see.', how: 'Two rooms and no door. Step on a trapdoor and you come out at the one with the same color.', maps: [
     ['#iii#sss#', 'i...#...#', 'i.o.#.q.r', '#...#...k', 'b...#...x', 'b.q.#.o.#', '#t####pp#'],
     ['##iii#sss##', 'i....#....s', 'i.o..#..q.#', 'i....#....r', '#....#....k', 'b....#....x', 'b.q..#..o.#', 'b....#....#', '##t####ppp#']] },
-  round: { name: 'Merry-Go-Round', floor: 'tile2', tip: 'The floor goes in circles. So does lunch.', maps: [
+  round: { name: 'Merry-Go-Round', floor: 'tile2', tip: 'The floor goes in circles. So does lunch.', how: 'The dark ring carries you around, the way the arrows point. The middle keeps still.', maps: [
     ['##iiiii##', '#.......b', 's.>>>>v.k', 's.^#x.v.r', 's.^<<<<.t', '#.......b', '###ppp###'],
     ['##iiiiiii##', '#.........b', 's.>>>>>>v.b', 's.^.....v.b', 's.^.#x#.v.k', 's.^.....v.r', 's.^<<<<<<.t', '#.........#', '###ppp#####']] }
 };
 // Small or large, by how many cook in it. Never more than five a side, so the large one fits across a phone.
 export const sizeFor = (n) => (n <= 2 ? 0 : 1);
 const mix = (L, rnd = Math.random) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-// Five menus in five different kitchens. The first one is ensalada, with nothing to cook, in a kitchen that stands still, so everybody learns to walk. seed = the orders, the same ones for both sides.
+// A cook's next step (tip) is the number of a station, or from here on up the number of a piece of food on the floor.
+export const ON_FLOOR = 100;
+// Five menus in five different kitchens. It gets harder one step at a time: first ensalada, with nothing to cook, in a kitchen that stands still. Then one simple thing on the stove
+// in a kitchen without surprises for your feet. After that anything goes. seed = the orders, the same ones for both sides.
+const FIRST = { m: ['lumpia', 'siopao', 'halohalo', 'sabaw'], k: ['sliding', 'night'] };
 export function drawSimmer(G) {
-  const menus = ['ensalada', ...mix(Object.keys(MENUS).filter((m) => m !== 'ensalada'))], rooms = ['corner', ...mix(Object.keys(KITCHENS).filter((k) => k !== 'corner'))];
+  const line = (all, start, then) => { const two = mix(then)[0]; return [start, two, ...mix(all.filter((x) => x !== start && x !== two))]; }, menus = line(Object.keys(MENUS), 'ensalada', FIRST.m), rooms = line(Object.keys(KITCHENS), 'corner', FIRST.k);
   return { rounds: menus.slice(0, G.simmer.rounds).map((m, i) => ({ m, k: rooms[i % rooms.length], s: Math.floor(Math.random() * 1e6) })) };
 }
 export const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 /* ---------- what trouble one kitchen can send the other ---------- */
-export const TROUBLE = { dark: ['Lights out', 'Somebody tripped over the plug.'], slick: ['Greasy floor', 'Stopping is the hard part.'], flare: ['High flame', 'Everything cooks fast, and burns faster.'], dizzy: ['Too much chili', 'Left is right and up is down.'], cat: ['Cat burglar', 'It wants whatever’s on your counters. Shoo it!'] };
+export const TROUBLE = { dark: ['Lights out', 'Somebody tripped over the plug.'], slick: ['Sticky floor', 'Somebody spilled the syrup. Everybody walks slower.'], flare: ['High flame', 'Everything cooks fast, and burns faster.'], dizzy: ['Too much chili', 'Left is right and up is down.'], cat: ['Cat burglar', 'It wants whatever’s on your counters. Shoo it!'] };
 
 /* ---------- the stick and the button ---------- */
 // Which way (0-255), how far (0-100), whether the button is down, and how often it was pressed.

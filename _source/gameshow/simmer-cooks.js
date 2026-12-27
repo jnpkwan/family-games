@@ -90,4 +90,11 @@ export function think(kit, p, dt, rnd) {
   if (!here) { const far = near(p, cx, cy) > .3; tx = far ? cx : x; ty = far ? cy : y; }
   c.a = Math.atan2(ty - p.y, tx - p.x); c.m = here ? 1 : .6;
 }
+// The next step for a person: the same thinking, only it doesn't walk there. It stays with one idea until that's done, so the arrow doesn't jump about.
+export function advise(kit, p) {
+  if (p.down > 0 || p.work) return null; const old = p.tip && p.tip.held === p.held ? p.tip : null;
+  if (p.held) { if (old && old.til > kit.t && (old.wait ? old.s.cook < 1 && old.s.L.length : kit.use(p, old.s) || (p.held.k === 'x' && old.s.fire > 0))) return old; const j = carry(kit, p); return j.s ? { s: j.s, wait: j.wait, held: p.held, til: kit.t + 2.5 } : null; }
+  const busy = new Set(kit.P.filter((q) => q !== p).map((q) => (q.bot || q.away ? q.ai.job : q.tip)).filter(Boolean).map((j) => j.key)), L = jobs(kit, p).filter((j) => (j.s || j.f) && !busy.has(j.key) && !(j.s && kit.P.some((q) => q !== p && q.work === j.s))); if (old && L.some((j) => j.key === old.key && j.s === old.s)) return old;
+  const top = L.slice(0, 3).map((j, i) => [i * 2.2 + (j.s ? near(p, kit.sx(j.s), kit.sy(j.s)) : near(p, j.f.x, j.f.y)) * .5, j]).sort((a, b) => a[0] - b[0])[0]; return top ? { s: top[1].s, f: top[1].f, key: top[1].key, held: null } : null;
+}
 export { ready };

@@ -193,16 +193,18 @@ window.SHOW = {
   simmer: {
     line: 'Two kitchens, the same orders. Chop, cook and serve faster than they do.',
     rounds: 5, wins: 3, // first to three rounds takes it
-    leadSeconds: 6,     // to read the kitchen before it starts
+    leadSeconds: 6,     // before it starts, when nobody has to read anything
+    briefSeconds: 45,   // to read the recipes before a round, at the most. It starts as soon as every cook has tapped Got it
     seconds: 120,
     fewest: 2, cooks: 5, // cooks in a kitchen, at the least and at the most. The computer fills the empty places. With more than ten in the room, the others watch and cook the next round
     levels: {           // the names and lines on the How hard? screen, how good the computer's cooks are, and how patient the customers
-      easy: { name: 'Low heat', note: 'Patient customers, slow to burn', cook: .5, ponder: 1.2, patience: 85, burnSeconds: 16 },
+      easy: { name: 'Low heat', note: 'Patient customers, slow to burn', cook: .5, ponder: 1.2, patience: 85, burnSeconds: 16, coach: 99 },
       medium: { name: 'Rolling boil', note: 'Less patience, a quicker computer' },
-      hard: { name: 'Grease fire', note: 'Short tempers, food burns fast', cook: .85, ponder: .45, patience: 50, burnSeconds: 9 }
+      hard: { name: 'Grease fire', note: 'Short tempers, food burns fast', cook: .85, ponder: .45, patience: 50, burnSeconds: 9, coach: 1 }
     },
     cook: .65, ponder: .8,               // how fast the computer's cooks work, and how long they think
-    speed: 4.8,                          // tiles a second
+    speed: 4.1,                          // tiles a second
+    coach: 3,                            // an arrow shows everybody the next step until their kitchen has served this many in the round, and after that whoever does nothing for five seconds
     chopSeconds: 1.7, washSeconds: 1.8, potSeconds: 9, panSeconds: 6,
     burnSeconds: 11, spreadSeconds: 7,   // from done to on fire, and from one counter to the next
     patience: 62, orderEvery: 17, lost: 10, // lost = pesos off for an order nobody served

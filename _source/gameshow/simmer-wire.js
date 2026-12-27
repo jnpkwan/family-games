@@ -11,7 +11,7 @@ export function pack(s, E = []) {
   return [
     ['k', n36(s.t * 100), pc(s.gx), pc(s.gy), n36((s.sway + 5) * 100), s.ride ? `${xy(s.ride[0])}_${xy(s.ride[1])}_${s.ride[2] > 0 ? 1 : 0}` : '', s.horn, s.trouble ? HARM.indexOf(s.trouble) + 1 : 0, n36(s.tips), n36(s.served), n36(s.streak), s.cat ? `${xy(s.cat[0])}_${xy(s.cat[1])}_${s.cat[2] > 0 ? 1 : 0}_${ch(s.cat[3])}` : ''].join(','),
     s.orders.map((o) => [n36(o.id), n36(DISHES.indexOf(o.d)), pc(o.f)].join('_')).join(','),
-    s.P.map((p) => [p.id, xy(p.x), xy(p.y), dir(p.dir), item(p.held), p.work, p.down + p.spray * 2 + p.away * 4, n36(p.verb), n36(p.aim + 1)].join('_')).join(','),
+    s.P.map((p) => [p.id, xy(p.x), xy(p.y), dir(p.dir), item(p.held), p.work, p.down + p.spray * 2 + p.away * 4, n36(p.verb), n36(p.aim + 1), n36(p.tip + 1)].join('_')).join(','),
     s.S.map((o, i) => { const L = (o.L || []).map(ch).join(''); if (!o.item && !L && !o.fire && !o.prog && !o.n && !o.burnt) return ''; const v = [item(o.item), o.n ? n36(o.n) : '', o.prog ? pc(o.prog) : '', o.fire ? pc(o.fire) : '', L, o.cook ? pc(o.cook) : '', o.over ? pc(o.over) : '', o.burnt || '']; while (v.length && !v[v.length - 1]) v.pop(); return `${n36(i)}_${v.join('_')}`; }).filter(Boolean).join(','),
     s.floor.map((f) => [ch(f[0]), xy(f[1]), xy(f[2])].join('_')).join(','), s.air.map((f) => [ch(f[0]), xy(f[1]), xy(f[2]), pc(Math.max(0, f[3]))].join('_')).join(','),
     E.map((e) => [n36(e.no), n36(EVENTS.indexOf(e.k)), xy(e.x), xy(e.y), e.n ? n36(e.n) : '', e.id || '', e.t || ''].join('_')).join(',')
@@ -23,7 +23,7 @@ export function unpack(text, many) {
   const S = Array.from({ length: many }, () => ({ item: '', L: [], cook: 0, over: 0, burnt: 0, fire: 0, prog: 0, n: 0 })); list(st).forEach((v) => { const s = S[i36(v[0])]; if (!s) return; s.item = back(v[1]); s.n = i36(v[2]); s.prog = cp(v[3]); s.fire = cp(v[4]); s.L = [...(v[5] || '')].map(un); s.cook = cp(v[6]); s.over = cp(v[7]); s.burnt = +v[8] || 0; });
   return {
     t: i36(A[1]) / 100, gx: cp(A[2]), gy: cp(A[3]), sway: i36(A[4]) / 100 - 5, ride: r && [yx(r[0]), yx(r[1]), +r[2] ? 1 : -1], horn: +A[6], trouble: HARM[A[7] - 1] || '', tips: i36(A[8]), served: i36(A[9]), streak: i36(A[10]), cat: c && [yx(c[0]), yx(c[1]), +c[2] ? 1 : -1, c[3] ? un(c[3]) : ''], orders: list(o).map((v) => ({ id: i36(v[0]), d: DISHES[i36(v[1])], f: cp(v[2]) })),
-    P: list(p).map((v) => ({ id: v[0], x: yx(v[1]), y: yx(v[2]), dir: i36(v[3]) / 100 * Math.PI * 2, held: back(v[4]), work: +v[5], down: v[6] & 1, spray: (v[6] >> 1) & 1, away: (v[6] >> 2) & 1, verb: i36(v[7]), aim: i36(v[8]) - 1 })), S,
+    P: list(p).map((v) => ({ id: v[0], x: yx(v[1]), y: yx(v[2]), dir: i36(v[3]) / 100 * Math.PI * 2, held: back(v[4]), work: +v[5], down: v[6] & 1, spray: (v[6] >> 1) & 1, away: (v[6] >> 2) & 1, verb: i36(v[7]), aim: i36(v[8]) - 1, tip: i36(v[9]) - 1 })), S,
     floor: list(fl).map((v) => [un(v[0]), yx(v[1]), yx(v[2])]), air: list(ai).map((v) => [un(v[0]), yx(v[1]), yx(v[2]), cp(v[3])]), ev: list(ev).map((v) => ({ no: i36(v[0]), k: EVENTS[i36(v[1])], x: yx(v[2]), y: yx(v[3]), n: i36(v[4]), id: v[5], t: v[6] }))
   };
 }
@@ -35,5 +35,5 @@ export const stampOf = (at) => { let h = 7; for (const c of String(at)) h = (h *
 let nth = 0; export const pieces = (text) => { const L = text.match(/[\s\S]{1,76}/g) || [], o = {}; nth++; L.forEach((t, i) => { o[`s${i}`] = { tk: `${nth}.${L.length}`, text: t }; }); return o; };
 export function glue(v) { const [no, n] = String(((v || {}).s0 || {}).tk || '').split('.'); if (!(n > 0 && n < 60)) return ''; let t = ''; for (let i = 0; i < n; i++) { const p = v[`s${i}`]; if (!p || p.tk !== `${no}.${n}`) return ''; t += p.text; } return t; }
 // With a big screen a phone only hears what its button does now, and what its cook is holding.
-export const packMine = (p) => `V${p.verb},${p.work ? 1 : 0},${p.down > 0 ? 1 : 0},${!p.held ? '' : p.held.k === 'f' ? ch(p.held.c) : p.held.k === 'x' ? 'X' : `P${p.held.L.map(ch).join('')}`}`;
-export const readMine = (t) => { const [v, w, d, h] = String(t).slice(1).split(','); return { verb: +v || 0, work: +w, down: +d, held: back(h) }; };
+export const packMine = (p, say = '') => `V${p.verb},${p.work ? 1 : 0},${p.down > 0 ? 1 : 0},${!p.held ? '' : p.held.k === 'f' ? ch(p.held.c) : p.held.k === 'x' ? 'X' : `P${p.held.L.map(ch).join('')}`},${say}`;
+export const readMine = (t) => { const [v, w, d, h, say = ''] = String(t).slice(1).split(','); return { verb: +v || 0, work: +w, down: +d, held: back(h), say }; };

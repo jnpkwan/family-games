@@ -1,7 +1,7 @@
 // One round of Simmer: who is where, what's on every counter, what's cooking, what's been ordered. No page and no network in here, so it runs in Node too.
 // The device that hosts steps it 60 times a second. Phones only send their stick and button.
-import { FOOD, COOKED, MENUS, DISH, KITCHENS, sizeFor, stuffOf, potsOf, worth, fits, raw, ready, rng, VERBS, TROUBLE } from './simmer-rules.js';
-import { think } from './simmer-cooks.js';
+import { ON_FLOOR, FOOD, COOKED, MENUS, DISH, KITCHENS, sizeFor, stuffOf, potsOf, worth, fits, raw, ready, rng, VERBS, TROUBLE } from './simmer-rules.js';
+import { think, advise } from './simmer-cooks.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), turnTo = (a, b) => ((b - a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI, V = Object.fromEntries(VERBS.map((v, i) => [v, i]));
 const TYPE = { '#': 'c', '@': 'c', x: 'c', i: 'i', b: 'b', s: 's', p: 'p', k: 'k', r: 'r', t: 't' };
 export const R = .3; // a cook's size, in tiles
@@ -23,7 +23,7 @@ export function layout(k, size, menu) {
 }
 
 // Nearly straight is straight: a thumb is never exact, and most of a kitchen is straight lines.
-export const straight = (a) => { const q = Math.PI / 2, near = Math.round(a / q) * q, off = a - near; return Math.abs(off) < .2 ? near : a; };
+export const straight = (a) => { const q = Math.PI / 2, near = Math.round(a / q) * q, off = a - near; return Math.abs(off) < .3 ? near : a; };
 // Walking, the same sum on the host and on the phone that's steering, so a phone can move its own cook at once and be right.
 // at = every station as [x, y] (where it is now). free(x, y) = is that tile open.
 export function shoveOut(p, r, at, free, w, h) {
@@ -38,15 +38,16 @@ export const BELT = { '>': [1, 0], '<': [-1, 0], v: [0, 1], '^': [0, -1] }, STIL
 export const beltAt = (M, x, y) => { const b = M.belts.find((f) => Math.abs(f[0] - x) <= .5 && Math.abs(f[1] - y) <= .5); return b ? BELT[b[2]] : STILL; };
 // A trapdoor: in at one, out at the other. It works again once you've stepped off.
 export function fall(p, M) { let on = false; for (const [a, b] of M.doors) for (const [f, g] of [[a, b], [b, a]]) { if (Math.hypot(p.x - f[0], p.y - f[1]) > .34) continue; if (p.via) { on = true; continue; } p.via = true; p.x = g[0]; p.y = g[1]; return true; } p.via = on; return false; }
-// Heading for a gap but a little beside it: slide over instead of catching on the corner.
+// While walking a cook drifts to the middle of its row of tiles, and heading for a gap but a little beside it, it slides over instead of catching on the corner.
 function gap(p, way, dt, free) {
   const u = Math.round(Math.cos(way)), v = Math.round(Math.sin(way)); if (Math.abs(u) + Math.abs(v) !== 1 || Math.abs(Math.cos(way) * v) + Math.abs(Math.sin(way) * u) > .4) return;
-  const cx = Math.round(p.x), cy = Math.round(p.y), off = u ? p.y - cy : p.x - cx, s = Math.sign(off); if (Math.abs(off) < .2) return; const ax = Math.round(p.x + u * .85), ay = Math.round(p.y + v * .85), side = u ? [ax, cy + s] : [cx + s, ay], ahead = u ? [ax, cy] : [cx, ay];
-  if (free(...ahead) && !free(...side)) { const d = Math.min(Math.abs(off) - .19, dt * 3.4) * s; if (u) p.y -= d; else p.x -= d; }
+  const cx = Math.round(p.x), cy = Math.round(p.y), off = u ? p.y - cy : p.x - cx, s = Math.sign(off), over = Math.abs(off), slide = (d) => { if (u) p.y -= d * s; else p.x -= d * s; }; if (over < .2) return slide(Math.min(over, dt * .7)); const ax = Math.round(p.x + u * .85), ay = Math.round(p.y + v * .85), side = u ? [ax, cy + s] : [cx + s, ay], ahead = u ? [ax, cy] : [cx, ay];
+  slide(free(...ahead) && !free(...side) ? Math.min(over - .19, dt * 3.4) : Math.min(over, dt * .7));
 }
 export function walk(p, c, dt, { M, at, free, slick, sway, speed, dizzy }) {
-  const way = straight(c.a) + (dizzy ? Math.PI : 0), m = c.m > .12 ? c.m : 0, v = speed * m, grip = Math.min(1, dt * (slick ? 4.5 : m ? 30 : 55)); p.vx += (Math.cos(way) * v - p.vx) * grip; p.vy += (Math.sin(way) * v - p.vy) * grip; if (m) p.dir += turnTo(p.dir, way) * Math.min(1, dt * 26); const b = beltAt(M, p.x, p.y);
-  p.x += (p.vx + b[0] * 1.5 + sway) * dt; p.y += (p.vy + b[1] * 1.5) * dt; if (m) gap(p, way, dt, free); shoveOut(p, R, at, free, M.w, M.h); return M.doors.length ? fall(p, M) : false;
+  const way = straight(c.a) + (dizzy ? Math.PI : 0), m = c.m > .12 ? c.m : 0, v = speed * m * (slick ? .6 : 1), grip = m ? Math.min(1, dt * 45) : 1; // let go and it stops, there and then
+  p.vx += (Math.cos(way) * v - p.vx) * grip; p.vy += (Math.sin(way) * v - p.vy) * grip; if (m) p.dir += turnTo(p.dir, way) * Math.min(1, dt * 26); const b = beltAt(M, p.x, p.y);
+  p.x += (p.vx + b[0] * 1.5 + (m ? sway : 0)) * dt; p.y += (p.vy + b[1] * 1.5) * dt; if (m) gap(p, way, dt, free); shoveOut(p, R, at, free, M.w, M.h); return M.doors.length ? fall(p, M) : false;
 }
 
 // cooks = [{ id, bot }]. T = the settings in content.js, with this level's numbers in it. seed = the orders.
@@ -220,13 +221,13 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
   /* ---------- a step ---------- */
   kit.step = (dt, left = 99) => {
     t += dt; kit.left = left; room(dt); places = solid.map((s) => [sx(s), sy(s)]); book(dt); heat(dt); P.forEach((p) => { if (p.bot || p.away) think(kit, p, dt, rnd); }); P.forEach((p) => move(p, dt)); shove(dt); fly(dt);
-    P.forEach((p) => { if (p.press > 0) { p.press = 0; press(p); } if (!p.bot) verb(p); });
+    P.forEach((p) => { if (p.press > 0) { p.press = 0; p.calm = 0; press(p); } if (!p.bot) { verb(p); p.calm = (p.calm || 0) + dt; if ((p.ask = (p.ask || 0) - dt) <= 0 || (p.tip && p.tip.held !== p.held)) { p.ask = .2; p.tip = kit.served < T.coach || p.calm > 5 ? advise(kit, p) : null; } } });
   };
   // Everything there is to see, for the drawing and for the phones (simmer-wire.js packs it).
   const codeOf = (it) => (!it ? '' : it.k === 'f' ? it.c : it.k === 'x' ? 'x' : `p:${it.L.join()}`);
   kit.snap = () => ({
     t, gx, gy, sway: kit.sway, ride: ride && [ride.x, ride.y, ride.s], horn: kit.horn ? 1 : 0, cat: kit.cat && [kit.cat.x, kit.cat.y, kit.cat.s, kit.cat.got], trouble: kit.trouble ? kit.trouble.k : '', tips: kit.tips, served: kit.served, streak, orders: orders.map((o) => ({ id: o.id, d: o.d, f: o.left / o.life })),
-    P: P.map((p) => ({ id: p.id, x: p.x, y: p.y, dir: p.dir, held: codeOf(p.held), work: p.work ? (p.work.t === 'k' ? 2 : p.work.t === 's' ? 3 : 1) : 0, down: p.down > 0 ? 1 : 0, spray: p.spray ? 1 : 0, verb: p.verb, aim: p.aim ? p.aim.i : -1, away: p.away ? 1 : 0 })),
+    P: P.map((p) => ({ id: p.id, x: p.x, y: p.y, dir: p.dir, held: codeOf(p.held), work: p.work ? (p.work.t === 'k' ? 2 : p.work.t === 's' ? 3 : 1) : 0, down: p.down > 0 ? 1 : 0, spray: p.spray ? 1 : 0, verb: p.verb, aim: p.aim ? p.aim.i : -1, away: p.away ? 1 : 0, tip: !p.tip ? -1 : p.tip.s ? p.tip.s.i : ON_FLOOR + floor.indexOf(p.tip.f) })),
     S: S.map((s) => ({ item: codeOf(s.item), L: s.L || null, cook: s.cook || 0, over: s.over || 0, burnt: s.burnt ? 1 : 0, fire: s.fire, prog: s.prog, n: s.t === 'r' ? s.n : s.t === 'k' ? s.dirty : 0 })), floor: floor.map((f) => [f.c, f.x, f.y]), air: air.map((f) => [f.c, f.x, f.y, f.far])
   });
   kit.press = press; kit.take = () => { const e = events; events = []; return e; }; kit.takeSent = () => { const n = sent; sent = 0; return n; }; P.forEach(verb);

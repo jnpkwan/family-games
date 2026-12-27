@@ -1,6 +1,6 @@
 // How a kitchen looks. It draws one kitchen onto one canvas from what simmer-sim.js calls a snap (everything there is to see), so the big screen,
 // the leader's phone and everybody else's phone all draw the same thing. The pictures come from simmer-art.js.
-import { FOOD, COOKED, DISH, MENUS, FOOD as F, fits, stuffOf } from './simmer-rules.js';
+import { FOOD, COOKED, DISH, MENUS, ON_FLOOR, FOOD as F, fits, stuffOf } from './simmer-rules.js';
 import { scenery, stir, hangings, LAMP } from './simmer-scene.js';
 import { SCARF, scarf, inner, station, vessel, FOLK, HAT, HATS, folkOf, TRIKE, FLAME, POT, PAN, STYLE, pic } from './simmer-art.js';
 const TAU = Math.PI * 2, YS = .88, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), FONT = '-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,"Segoe UI",Arial,sans-serif';
@@ -155,12 +155,17 @@ export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '' }) {
     puffs = puffs.filter((q) => (q.age += dt) < q.life); puffs.forEach((q) => { q.y -= q.up * dt; q.x += (q.d + (q.vx || 0)) * dt; q.y += (q.vy || 0) * dt; const f = q.age / q.life; x.globalAlpha = (1 - f) * .7; x.fillStyle = q.c; x.beginPath(); x.arc(X(q.x), Y(q.y), t * q.r * (.6 + f * 1.1), 0, TAU); x.fill(); }); x.globalAlpha = 1;
     bits = bits.filter((q) => (q.life -= dt) > 0); bits.forEach((q) => { q.vy += 6 * dt; q.x += q.vx * dt; q.y += q.vy * dt; x.fillStyle = q.c; x.beginPath(); x.arc(X(q.x), Y(q.y), Math.max(1, t * q.r), 0, TAU); x.fill(); });
     const out = M.k === 'night' ? clamp(Math.min((n.t % 19) - 12, 19 - (n.t % 19)) * 2, 0, 1) : 0; if (n.trouble === 'dark' || out) dark(n, n.trouble === 'dark' ? .93 : .8 * out); if (M.k === 'night') lanterns(); if (n.trouble === 'flare') { x.fillStyle = `rgba(255,96,20,${.13 + .05 * Math.sin(time * 9)})`; x.fillRect(ox, oy - WALL * t, M.w * t, tall * t); }
-    over.forEach((f) => f()); pops = pops.filter((q) => (q.age += dt) < 1.25); pops.forEach((q) => { const g = Math.min(1, q.age * 8), s = t * .44 * q.big * (g + Math.sin(g * Math.PI) * .3); x.globalAlpha = Math.min(1, (1.25 - q.age) * 4); label(q.h, clamp(X(q.x), t * 1.2, W - t * 1.2), Y(q.y - q.age * .9), Math.max(1, s), q.c, q.line); }); x.globalAlpha = 1;
+    over.forEach((f) => f()); n.P.forEach((p, i) => { if (p.tip >= 0 && (me ? p.id === me : !/^(cpu|bot)-/.test(p.id))) arrow(p.tip, n, me ? '#fff' : SCARF[i % 5], me ? 1 : .78); }); pops = pops.filter((q) => (q.age += dt) < 1.25); pops.forEach((q) => { const g = Math.min(1, q.age * 8), s = t * .44 * q.big * (g + Math.sin(g * Math.PI) * .3); x.globalAlpha = Math.min(1, (1.25 - q.age) * 4); label(q.h, clamp(X(q.x), t * 1.2, W - t * 1.2), Y(q.y - q.age * .9), Math.max(1, s), q.c, q.line); }); x.globalAlpha = 1;
   }
   let night = null; function dark(n, deep) {
     const c = night || (night = document.createElement('canvas')), y = c.getContext('2d'), q = 4, w = Math.ceil(W / q), h = Math.ceil(H / q); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } y.globalCompositeOperation = 'source-over'; y.clearRect(0, 0, w, h); y.fillStyle = `rgba(22,8,20,${deep})`; y.fillRect(Math.floor((ox - t * .06) / q), Math.floor((oy - (WALL + UP) * t) / q), Math.ceil((M.w + .12) * t / q), Math.ceil((tall + UP) * t / q)); y.globalCompositeOperation = 'destination-out';
     const hole = (a, b, r) => { const g = y.createRadialGradient(a / q, b / q, 0, a / q, b / q, r / q); g.addColorStop(0, '#000'); g.addColorStop(.5, 'rgba(0,0,0,.8)'); g.addColorStop(1, 'rgba(0,0,0,0)'); y.fillStyle = g; y.fillRect((a - r) / q, (b - r) / q, r * 2 / q, r * 2 / q); };
     n.P.forEach((p) => hole(X(p.x), Y(p.y) - t * .4, t * 1.9)); S.forEach((s) => { const v = n.S[s.i]; if (v.fire > 0 || (v.cook > 0 && !v.burnt)) hole(X(s.x), Y(s.y) - t * .4, t * (v.fire > 0 ? 2 : 1.1)); }); if (M.k === 'night') glow.forEach(([a, b]) => hole(X(a), Y(b), t * 1.7)); x.drawImage(c, 0, 0, w * q, h * q);
+  }
+  // Go there next: an arrow that bounces over a station, or over food on the floor.
+  function arrow(tip, n, c, big) {
+    const s = S[tip], f = n.floor[tip - ON_FLOOR]; if (!s && !f) return; const a = s ? s.x + (s.moves ? n.gx : 0) : f[1], b = s ? s.y + (s.moves ? n.gy : 0) : f[2], u = t * .3 * big, v = Y(b) - t * (s ? .62 : .3) - (calm ? .1 : Math.abs(Math.sin(time * 4.2)) * .24) * t;
+    x.beginPath(); [[0, 0], [-1, -1.05], [-.42, -1.05], [-.42, -2], [.42, -2], [.42, -1.05], [1, -1.05]].forEach(([p, q], i) => x[i ? 'lineTo' : 'moveTo'](X(a) + p * u, v + q * u)); x.closePath(); x.lineJoin = 'round'; x.strokeStyle = STYLE[team].low; x.lineWidth = u * .62; x.stroke(); x.strokeStyle = x.fillStyle = c; x.lineWidth = u * .2; x.stroke(); x.fill();
   }
   // The lanterns over the night market hang above everybody and never go out.
   const glow = [[1.6, 2.6], [M.w - 2.6, 2.6], [1.6, M.h - 2.8], [M.w - 2.6, M.h - 2.8]];
