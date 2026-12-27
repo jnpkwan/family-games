@@ -47,7 +47,7 @@ export function pairOf(r) {
   const draw = (set) => { const g = side(scene, r.seed, set, m, `d${made++}`); return turn ? read(g).replace(/^<svg([^>]*)>/, `<svg$1><g transform="translate(${W} 0) scale(-1 1)">`).replace(/<\/svg>$/, '</g></svg>') : g; };
   // For Shapeshifter: in which order things change, and one side after the first n of them have.
   const order = mix(ids.map((id, i) => i), rng(r.seed ^ 0x3A7F)), part = (k, n) => draw(new Set(order.slice(0, n).map((i) => ids[i]).filter((id) => on[k].has(id))));
-  return { name: scene.name, spots, art: on.map(draw), order, part, sideOf: (i) => (right.has(ids[i]) ? 1 : 0) };
+  return { name: scene.name, seed: r.seed, spots, art: on.map(draw), order, part, sideOf: (i) => (right.has(ids[i]) ? 1 : 0) };
 }
 // Which one a tap at x, y means, or -1. A finger is wide, so close by counts too, and the nearest one wins. reach is how close, in the picture's own units.
 export function hit(spots, x, y, reach = 16) {
@@ -60,13 +60,27 @@ export const untwist = (tw, x, y) => (tw === 'mirror' ? [W - x, y] : tw === 'ups
 export const changed = (D, tw, t) => (tw !== 'shift' ? EIGHT : Math.max(0, Math.min(EIGHT, Math.floor((t - D.shiftFirst) / D.shiftEvery) + 1)));
 export const there = (D, P, tw, t) => P.order.slice(0, changed(D, tw, t));
 
+// Somersault: which way round the second picture is, t seconds in. In the other rounds that turn it, it stays that way.
+export const wayOf = (D, tw, t) => (tw === 'tumble' ? ['', 'upside', 'mirror'][Math.floor(Math.max(0, t) / D.tumbleSeconds) % 3] : LIES[tw] ? tw : '');
+// Fading echo: how much there is to see of the second picture. It comes back by itself every so often, and with every find.
+export const fadeOf = (D, t, last = 0) => { const age = Math.min(Math.max(0, t) % D.fadeSeconds, Math.max(0, t - last)); return Math.max(.03, Math.min(1, 1 - (age - D.fadeSeconds * .35) / 2)); };
+// In pieces: the second picture is cut in six. pieces(seed, n)[place] = which piece lies there, after n finds. Every find puts one back, so after five they're all home.
+export const COLS = 3, ROWS = 2;
+export function pieces(seed, n) {
+  const L = mix([0, 1, 2, 3, 4, 5], rng(seed ^ 0x7C15)), at = []; L.forEach((p, i) => { at[p] = L[(i + 1) % 6]; });
+  L.slice(0, n).forEach((p) => { const q = at.indexOf(p); at[q] = at[p]; at[p] = p; }); return at;
+}
+// Which part of the picture lies at x, y.
+export function unpiece(at, x, y) { const a = W / COLS, b = H / ROWS, c = Math.max(0, Math.min(COLS - 1, Math.floor(x / a))), r = Math.max(0, Math.min(ROWS - 1, Math.floor(y / b))), p = at[r * COLS + c]; return [x + (p % COLS - c) * a, y + (Math.floor(p / COLS) - r) * b]; }
+
 /* ---------- the rounds ---------- */
 // The clock, the hints and the price of a wrong tap for this level, over what every level shares.
 export const rulesOf = (D, lv) => Object.assign({}, D, (D.levels || {})[lv]);
-// when(id) = when this device last showed that place. The ones it hasn't shown for longest come first.
-export function differRounds(G, oldest, when) {
+// when(id) = when this device last showed that place. The ones it hasn't shown for longest come first. people = how many are in the room: Payback needs somebody to pay back.
+// Every round but the first has a twist, and never the same one twice.
+export function differRounds(G, oldest, when, people = 2) {
   const D = G.differ, L = oldest(SCENES.map((_, i) => i), (i) => when(`s${i}`)).slice(0, D.rounds), rounds = L.map((s) => ({ s, seed: Math.floor(Math.random() * 1e9) }));
-  if (G.twists && rounds.length > 1) { const tw = oldest(Object.keys(D.twists), when)[0]; rounds[1 + Math.floor(Math.random() * (rounds.length - 1))].tw = tw; }
+  if (G.twists) { const T = oldest(Object.keys(D.twists).filter((k) => k !== 'payback' || people > 1), when); rounds.slice(1).forEach((r, i) => { r.tw = T[i % T.length]; }); }
   return { rounds };
 }
 

@@ -4,6 +4,7 @@ import { EIGHT, better, pairOf, rulesOf, seen, there } from './differ-rules.js';
 import { makeRows } from './quick.js';
 import { QUICK, isQuick } from './quick-rules.js';
 import { flicker, frame, play } from './differ-look.js';
+import { makeMess, troubleAt } from './differ-chaos.js';
 
 export function makeDiffer(H) {
   const rows = makeRows(H), { G, fmt } = H, D = G.differ, $ = (id) => document.getElementById(id), LEAD = D.leadSeconds * 1000;
@@ -13,7 +14,7 @@ export function makeDiffer(H) {
 
   /* ---------- the referee ---------- */
   function start(s, base) {
-    if (D.twists[s.r.tw]) base.tw = s.r.tw; allIn = 0; const L = rulesOf(D, base.lv), r = base.lv ? Object.assign({}, s.r, { lv: base.lv }) : s.r;
+    if (D.twists[s.r.tw]) base.tw = s.r.tw; allIn = 0; had = null; const L = rulesOf(D, base.lv), r = base.lv ? Object.assign({}, s.r, { lv: base.lv }) : s.r;
     H.put(H.announce(Object.assign(base, { phase: 'look', r, tk: H.tk(), limit: LEAD + (s.r.tw === 'rush' ? L.rushSeconds : L.seconds) * 1000 })), true);
   }
   function finish() {
@@ -25,31 +26,37 @@ export function makeDiffer(H) {
     H.setPts(st.key, pts); H.finished(st.key, Object.assign({ t: pairOf(st.r).name }, best.length ? { b: D.first, to: best.map((r) => r.pid) } : {}));
     H.put({ phase: 'done', limit: 0, t0: H.now(), res: good.map((r) => ({ pid: r.pid, n: r.n, at: r.at, p: r.p, place: r.place })).concat(L.filter((r) => !mine(r.pid)).map((r) => ({ pid: r.pid, none: 1 }))) });
   }
-  let allIn = 0;
+  let allIn = 0, had = null; // had = what everybody has found so far, for Payback
+  // Payback: somebody found one, so everybody else gets trouble. Never more than one at a time.
+  function payback(st, now) {
+    const t = (now - st.t0 - LEAD) / 1000, L = H.joined().map(of), was = had; if (st.tw !== 'payback' || t < 0) return; if (was && st.hit && t < st.hit.t + D.paybackSeconds + 1.5) return;
+    had = Object.fromEntries(L.map((r) => [r.pid, r.n])); const by = was && L.filter((r) => r.n > (was[r.pid] || 0)).sort((a, b) => a.at - b.at)[0]; if (by) H.put({ hit: { n: ((st.hit || {}).n || 0) + 1, by: by.pid, t: Math.round(t * 10) / 10 } });
+  }
   function ref(now) {
     const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; }
     if (st.phase !== 'look') return; const L = H.around();
     if (now > st.t0 + st.limit + 1200) return finish(); // the last answers need a moment to arrive
     if (L.length && L.every((p) => mine(p) && of(p).end)) { allIn = allIn || now; if (now > allIn + 900) finish(); return; } allIn = 0;
+    payback(st, now);
     // Somebody has all eight: the rest get a last look.
     if (!st.who) { const w = H.joined().map(of).filter((r) => r.n === EIGHT).sort(better)[0]; if (w) H.put({ who: w.pid, limit: Math.min(st.limit, now - st.t0 + D.lastSeconds * 1000) }); }
   }
 
   /* ---------- the screen ---------- */
-  let was = {}, P = null;
+  let was = {}, P = null, mess = null, trouble = '';
   function build(el, s) {
-    const st = H.st(); was = {}; P = pairOf(st.r || s.r);
-    el.innerHTML = `<div class="df"><div class="dfh"><p class="eyebrow">${H.eyebrow()}</p><h1 id="dfh"></h1></div><div class="dfp" id="dfp">${frame(P, st.tw)}<div class="dfn" id="dfn"></div></div><div class="dfw" id="dfw"></div></div>`;
+    const st = H.st(); was = {}; trouble = ''; P = pairOf(st.r || s.r);
+    el.innerHTML = `<div class="df"><div class="dfh"><p class="eyebrow">${H.eyebrow()}</p><h1 id="dfh"></h1></div><div class="dfp" id="dfp">${frame(P, st.tw)}<div class="dfn" id="dfn"></div></div><div class="dfw" id="dfw"></div></div>`; mess = makeMess($('dfp'), { calm: H.calm, buzz() {}, tone() {} });
     count(); move();
   }
-  function move() { const e = $('dfp'), st = H.st(); if (!e || !D.twists[st.tw]) return; if (st.phase === 'look') play(e, P, D, st.tw, (H.now() - st.t0 - LEAD) / 1000); H.later(50, move); }
+  function move() { const e = $('dfp'), st = H.st(); if (!e) return; if (st.phase === 'look') { const t = (H.now() - st.t0 - LEAD) / 1000, L = H.joined().map(of); play(e, P, D, st.tw, t, { n: Math.max(0, ...L.map((r) => r.n)), last: Math.max(0, ...L.map((r) => r.at)), calm: H.calm }); const T = troubleAt(st, D, t), say = T ? `${T.by ? `From ${H.nameOf(T.by)}: ` : ''}${D.trouble[T.k].replace(/!.*/, '!')}` : ''; if (mess.set(T)) H.sfx('time'); if (say !== trouble) { trouble = say; live(); } } H.later(['search', 'fade'].includes(st.tw) ? 33 : 50, move); }
   function count() { const e = $('dfn'); if (!e) return; const st = H.st(); if (st.phase === 'look') { const n = Math.ceil((st.t0 + LEAD - H.now()) / 1000); if (n !== was.sec) { if (n > 0 && n <= 3) H.sfx('beep'); if (n <= 0 && was.sec > 0) H.sfx('go'); was.sec = n; e.textContent = n > 0 && n <= 3 ? n : ''; } $('dfp').classList.toggle('soon', n > 0); if (n <= 0) return; } H.later(80, count); }
   function live() {
     const st = H.st(), box = $('dfw'); if (st.phase === 'done') { if (was.phase !== 'done') { was.phase = 'done'; results(st); } return; } if (!box) return;
     if (was.phase !== st.phase) { was.phase = st.phase; count(); }
     const L = H.joined().map(of).sort(better), sum = L.reduce((n, r) => n + r.n, 0), h = L.map((r) => `<span class="${r.n === EIGHT ? 'all' : ''}">${H.who(r.pid)}<b>${r.n}</b></span>`).join('');
     if (box._h !== h) { if (was.sum !== undefined && sum > was.sum) H.sfx('pop'); was.sum = sum; box._h = h; box.innerHTML = h; box.classList.toggle('many', L.length > 9); }
-    const t = st.who && L.length > 1 ? `${H.nameOf(st.who)} found all eight! Last look` : 'Find eight differences'; if ($('dfh')._h !== t) { if (st.who) H.sfx('sparkle'); $('dfh')._h = t; $('dfh').innerHTML = t; }
+    const t = st.who && L.length > 1 ? `${H.nameOf(st.who)} found all eight! Last look` : trouble || 'Find eight differences'; if ($('dfh')._h !== t) { if (st.who && !was.who) { was.who = 1; H.sfx('sparkle'); } $('dfh')._h = t; $('dfh').innerHTML = t; }
   }
   function results(st) {
     const L = Object.values(st.res || {}), good = L.filter((r) => !r.none), win = good.filter((r) => r.place === 1 && r.n), names = win.map((r) => H.nameOf(r.pid)), who = names.length > 3 ? `${names.length} people` : names.join(' & ');

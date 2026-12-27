@@ -192,20 +192,32 @@ window.SHOW = {
     first: 200,         // extra for whoever found the most, and soonest
     blinkSeconds: 2.2,  // Blink: how long each picture stays
     shiftFirst: 3, shiftEvery: 5, // Shapeshifter: when the first thing changes, and how long until the next
+    tumbleSeconds: 7,   // Somersault: how long the second picture lies still
+    fadeSeconds: 9,     // Fading echo: how often the second picture comes back by itself
+    paybackSeconds: 5,  // Payback: how long the trouble lasts that somebody else's find brings
+    troubleEvery: 38, troubleSeconds: 8, // in the other rounds: how often trouble comes, and how long it lasts. troubleEvery 0 = never
     // Easy, medium and hard. What a level doesn't mention is as above. How well the changes hide is in differ-rules.js.
     levels: {
-      easy: { name: 'Loud and clear', note: 'Bigger changes, plenty of time', seconds: 210, rushSeconds: 105, helpSeconds: 25, waitSeconds: 1 },
+      easy: { name: 'Loud and clear', note: 'Bigger changes, plenty of time', seconds: 210, rushSeconds: 105, helpSeconds: 25, waitSeconds: 1, troubleEvery: 60 },
       medium: { name: 'Faint', note: 'Some stand out, some hide' },
-      hard: { name: 'Whisper', note: 'Tiny changes, less time, no hints', seconds: 120, rushSeconds: 60, helpSeconds: 0, waitSeconds: 3 }
+      hard: { name: 'Whisper', note: 'Tiny changes, less time, no hints', seconds: 120, rushSeconds: 60, helpSeconds: 0, waitSeconds: 3, troubleEvery: 25 }
     },
-    // One round in every game, never the first, has one of these.
+    trouble: {          // what can happen to everybody while they look, and what their phone says
+      parrots: 'Parrots! Shoo them away', fog: 'Fog! Wipe the glass', disco: 'Disco time!', loose: 'They’re getting away!', camera: 'Who’s holding the camera?'
+    },
+    // Every round but the first has one of these.
     twists: {
       mirror: ['Mirror, mirror', 'The second picture is the wrong way round.'],
       upside: ['Upside down', 'The second picture stands on its head.'],
       rush: ['Quick look', 'Half the time. Go!'],
       double: ['Double points', 'Every difference is worth twice as much.'],
       blink: ['Blink', 'You only see one picture at a time. What changes when it blinks?'],
-      shift: ['Shapeshifter', 'The two pictures start out the same. Then things change, one by one, while you look.']
+      shift: ['Shapeshifter', 'The two pictures start out the same. Then things change, one by one, while you look.'],
+      pieces: ['In pieces', 'The second picture is cut up and mixed up. Every find puts a piece back.'],
+      search: ['Searchlight', 'It’s dark. One light sweeps over both pictures.'],
+      tumble: ['Somersault', 'The second picture won’t lie still. It keeps flipping over.'],
+      fade: ['Fading echo', 'The second picture fades away. Every find brings it back.'],
+      payback: ['Payback', 'Every difference you find sends trouble to everybody else.']
     }
   },
   // Seek: everybody gets the same clue and the same crowded scene, and drags it around to find what's asked for.

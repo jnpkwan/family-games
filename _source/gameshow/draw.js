@@ -36,7 +36,7 @@ export function drawDoodle(players, level = 'medium', rounds = 0) {
 }
 export const drawRuse = (players) => ruseRounds(G, oldest(Object.keys(G.ruse.twists), (t) => seen('ruse-twists')[t]), players);
 // Differ: which places, and which of the rounds has a twist. It's written down here, because the place itself is all there is to remember.
-export function drawDiffer() { const P = seen('differ'), d = differRounds(G, oldest, (k) => P[k]); d.rounds.forEach((r) => { P[`s${r.s}`] = Date.now(); if (r.tw) P[r.tw] = Date.now(); }); try { localStorage.setItem(KEY, JSON.stringify(past)); } catch { /* same */ } return d; }
+export function drawDiffer(people) { const P = seen('differ'), d = differRounds(G, oldest, (k) => P[k], people); d.rounds.forEach((r) => { P[`s${r.s}`] = Date.now(); if (r.tw) P[r.tw] = Date.now(); }); try { localStorage.setItem(KEY, JSON.stringify(past)); } catch { /* same */ } return d; }
 const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const oldest = (L, when) => mix(L).sort((a, b) => (when(a) || 0) - (when(b) || 0)); // never shown comes first, in random order
 // The rounds somebody wrote for this party go first, while they're new. The ones that came with the starter parties are part of the pool.

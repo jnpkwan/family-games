@@ -50,7 +50,7 @@ function useDeck() {
 // keep = rounds that stay as they are, in their own places.
 function deal(keep) {
   const d = Object.assign({}, meta.done); if (!keep) mine().rounds.forEach((r) => { delete d[r.key]; });
-  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer() : QK ? drawQuick(GAME, G) : makeDraw(deck, GAME); if (keep) now.rounds = now.rounds.map((r, i) => keep[i] || r);
+  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length) : QK ? drawQuick(GAME, G) : makeDraw(deck, GAME); if (keep) now.rounds = now.rounds.map((r, i) => keep[i] || r);
   meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, seat.level ? { lv: seat.level } : {}, now) }) }); net.set('meta', meta); useDeck(); tellPhones();
 }
 // Somebody came back to a game that's half played and picked another level: the rounds still to come are drawn again for it.
