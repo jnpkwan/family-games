@@ -187,6 +187,19 @@ document.addEventListener('click', (e) => {
   $('mename').textContent = 'Tap again to leave the game'; leaving = setTimeout(() => { leaving = 0; if ($('head')) $('head')._h = ''; render(); }, 2500);
 });
 
+// Both teams, with everybody in them. Tap the other one to switch; the big screen makes the move (moveTeams in host.js).
+let moving = null;
+function pickTeam(t) {
+  const side = (n) => Object.keys(players).filter((p) => players[p] && players[p].name && teams[p] === n), stuck = side(t).length < 2, to = moving && moving.at === st.at && moving.to !== t && net.now() - moving.t < 3000;
+  const card = (n) => { const L = side(n).map((p) => (p === me ? '<b>You</b>' : esc(players[p].name))), on = n === t; return `<button type="button" class="pickteam t${n}" data-team="${n}" aria-pressed="${on}"${on || stuck || to ? ' disabled' : ''}>${crew(n)}<span><strong>${TEAM(n)}</strong><small>${L.join(', ') || 'Nobody yet'}</small></span>${on ? '<em>Your team</em>' : stuck ? '' : `<em>${to ? 'Switching…' : 'Switch'}</em>`}</button>`; };
+  const html = `<h1>Pick your team</h1>${card(0)}${card(1)}<p class="hint">${stuck ? `You’re the only one on ${TEAM(t)}, so you can’t switch yet` : alone() ? 'Tap the other team to switch' : 'Tap the other team to switch, then sit with your team'}</p>`;
+  return { key: `teams${html}`, still: 'teams', html };
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-team]'); if (!b || cur().type !== 'teams') return;
+  const to = +b.dataset.team; moving = { to, t: net.now(), at: st.at }; sfx.play('send'); net.set(`ans/teams/${me}`, { tk: String(st.at), t: net.now(), text: String(to) }); render(); setTimeout(render, 3100);
+});
+
 function view(s) {
   if (s.type === 'wheel') return wheel();
   if (s.type === 'feud') return feud();
@@ -194,7 +207,7 @@ function view(s) {
   const r = ranking(players, points).find((q) => q.pid === me), t = teams[me], score = r && r.score ? `${fmt(r.score)} points so far` : '';
   if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : 'Watch the big screen. We start soon.') + '<button type="button" class="ghost" data-cam>Change my selfie</button>' + bigScreen() };
   if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (s.game === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc(G[s.game].line)) };
-  if (s.type === 'teams') return { key: `teams${t}`, html: t === undefined ? big('⏳', 'Picking teams…') : `<div class="myteam t${t}">${big(crew(t), TEAM(t), 'Find your teammates and sit together')}</div>` };
+  if (s.type === 'teams') return t === undefined ? { key: 'teams', html: big('⏳', 'Picking teams…') } : pickTeam(t);
   if (s.type === 'final') {
     if (drum()) return { key: 'drum', html: big('<span class="shake">🥁</span>', 'And the winner is…') };
     return { key: `final${r && r.place}${r && r.score}`, html: r && r.score && r.place <= 3 ? big(['🏆', '🥈', '🥉'][r.place - 1], ['You win the night!', 'Second place!', 'Third place!'][r.place - 1], `${fmt(r.score)} points`) : big('🎉', 'What a night!', r && r.score ? `You finished #${r.place} with ${fmt(r.score)} points` : 'Thanks for playing') };
@@ -274,7 +287,7 @@ function feud() {
       bind: () => { if (navigator.vibrate) navigator.vibrate([40, 60, 40]); $('say').onsubmit = (e) => { e.preventDefault(); const x = $('answer').value.trim(); if (!x) return; $('answer').blur(); sfx.play('send'); mine = { tk: st.tk, text: x, t: net.now() }; net.set(`ans/${st.key}/${me}`, mine); render(); }; }
     };
   }
-  const line = ph === 'face' ? `${(st.face || []).filter(Boolean).map(nameOf).join(' vs ')}` : ph === 'steal' ? `${TEAM(steal)} can steal` : ph === 'play' ? `${av(players[st.turn])} ${nameOf(st.turn)} is answering` : ph === 'said' && alone() ? told(m) : watch();
+  const line = ph === 'face' ? `${(st.face || []).filter(Boolean).map(nameOf).join(' vs ')}` : ph === 'steal' ? `${TEAM(steal)} can steal` : ph === 'play' ? `${av(players[st.turn])} ${nameOf(st.turn)} is answering` : ph === 'hold' ? `<span class="shake">🥁</span> ${st.hold.a ? `“${esc(st.hold.a.text)}”. Is it up there?` : 'Which one is higher?'}` : ph === 'said' && alone() ? told(m) : watch();
   return { key: `${base}|see${t}|${alone() ? Object.keys(st.open || {}).length : ''}`, html: `<div class="myteam t${t}"><p class="hint">${badge('feud')}${t === undefined || solo() ? '' : `${TEAM(t)}`}</p><h1 class="q">${esc(st.q)}</h1><p class="now" id="now"></p>${mini()}</div>`, live: () => { const n = $('now'); if (n._h !== line) { n._h = line; n.innerHTML = line; } } };
 }
 

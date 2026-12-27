@@ -160,6 +160,16 @@ export function slam(host, text, ms = 560, cls = '') {
   const b = e.firstChild; if (b.animate && !calm) b.animate([{ transform: 'scale(.7)', opacity: 0, filter: 'blur(18px)' }, { transform: 'scale(1.04)', opacity: 1, filter: 'blur(0)', offset: .2, easing: 'ease-out' }, { transform: 'scale(1)', opacity: 1, filter: 'blur(0)', offset: .34 }, { transform: 'scale(1)', opacity: 1, filter: 'blur(0)', offset: .76, easing: 'ease-in' }, { transform: 'scale(.9)', opacity: 0, filter: 'blur(14px)' }], { duration: ms, easing: 'ease-out', fill: 'both' });
   setTimeout(() => e.remove(), ms);
 }
+// Points on the move: gold coins that fly from one place to another, in an arc.
+export function coins(from, to, n = 16) {
+  if (!from || !to || calm || !from.animate) return; const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(); if (!a.width || !b.width) return;
+  const mid = (r) => [r.left + r.width / 2, r.top + r.height / 2], [x0, y0] = mid(a), [x1, y1] = mid(b), lift = Math.max(70, Math.abs(x1 - x0) * .28), size = Math.max(16, Math.min(innerWidth, innerHeight) * .032);
+  for (let i = 0; i < n; i++) {
+    const e = document.createElement('i'), j = () => (Math.random() - .5), sx = x0 + j() * a.width * .5, sy = y0 + j() * a.height * .4, ex = x1 + j() * b.width * .5, ey = y1 + j() * b.height * .3, at = (x, y, s, r) => `translate(${x}px,${y}px) scale(${s}) rotateY(${r}deg)`;
+    e.className = 'coin'; e.style.cssText = `width:${size}px;height:${size}px;margin:${-size / 2}px`; document.body.append(e);
+    e.animate([{ transform: at(sx, sy, .3, 0), opacity: 0 }, { transform: at(sx, sy, 1.1, 180), opacity: 1, offset: .14, easing: 'cubic-bezier(.3,0,.6,1)' }, { transform: at((sx + ex) / 2, Math.min(sy, ey) - lift * (.7 + Math.random() * .6), 1.2, 540), opacity: 1, offset: .55, easing: 'cubic-bezier(.4,0,.7,1)' }, { transform: at(ex, ey, .9, 900), opacity: 1, offset: .94 }, { transform: at(ex, ey, .2, 940), opacity: 0 }], { duration: 1150 + Math.random() * 250, delay: i * 38, fill: 'both' }).onfinish = () => e.remove();
+  }
+}
 // A title that lands one letter at a time. Words never break in the middle.
 export function letters(h) {
   if (!h || calm) return;

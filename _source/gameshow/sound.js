@@ -81,6 +81,7 @@ const kinds = {
   fanfare: () => { [[392, 0, .16], [392, .18, .16], [392, .36, .16], [523, .54, .5], [440, 1.06, .2], [494, 1.28, .2], [523, 1.5, .25], [659, 1.76, 1.6]].forEach(([f, t, l]) => { brass(f, t, l); brass(f * .75, t, l, .07); }); [784, 1047, 1319].forEach((f) => brass(f, 1.76, 1.7, .1)); note(98, 1.76, 1, .5, 'sine', 48); puff(1.76, 1.8, .28, 'highpass', 5000); for (let i = 0; i < 12; i++) jingle(1.8 + i * .13, .1); }
 };
 Object.assign(kinds, {
+  heart: () => { [0, .22, .95, 1.17].forEach((t, i) => note(i % 2 ? 58 : 72, t, .24, .7, 'sine', 40)); },
   squirt: () => { puff(0, .09, .1, 'bandpass', 900 + Math.random() * 700, 300, 2.5); },
   splat: () => { puff(0, .34, .5, 'lowpass', 1500, 180, 2); note(170, 0, .3, .5, 'sine', 48); puff(.05, .2, .22, 'bandpass', 2400, 600, 3); },
   surge: () => { puff(0, 1.1, .6, 'bandpass', 260, 2400, .8, .35); note(70, 0, .9, .4, 'sine', 130); },

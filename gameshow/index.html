@@ -6,15 +6,15 @@
 <meta name="theme-color" content="#090B18">
 <title>Game Night</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=cecb96c0fc">
-<link rel="stylesheet" href="quick.css?v=cecb96c0fc">
-<link rel="stylesheet" href="doodle.css?v=cecb96c0fc">
-<link rel="stylesheet" href="bingo.css?v=cecb96c0fc">
-<link rel="stylesheet" href="ruse.css?v=cecb96c0fc">
-<link rel="stylesheet" href="differ.css?v=cecb96c0fc">
-<link rel="stylesheet" href="seek.css?v=cecb96c0fc">
-<link rel="stylesheet" href="tide.css?v=cecb96c0fc">
-<link rel="stylesheet" href="simmer.css?v=cecb96c0fc">
+<link rel="stylesheet" href="theme.css?v=90db4b21ec">
+<link rel="stylesheet" href="quick.css?v=90db4b21ec">
+<link rel="stylesheet" href="doodle.css?v=90db4b21ec">
+<link rel="stylesheet" href="bingo.css?v=90db4b21ec">
+<link rel="stylesheet" href="ruse.css?v=90db4b21ec">
+<link rel="stylesheet" href="differ.css?v=90db4b21ec">
+<link rel="stylesheet" href="seek.css?v=90db4b21ec">
+<link rel="stylesheet" href="tide.css?v=90db4b21ec">
+<link rel="stylesheet" href="simmer.css?v=90db4b21ec">
 <style>
 /* The phones. One thing to do per screen, in big plain letters. The waiting screens wear the game's card color. */
 body::before{transition:opacity 1s}.first,.first :is(body,#card){transition:none!important}body[data-type=lobby],body[data-type=intro]{--soft:rgba(255,255,255,.88);--glass:rgba(255,255,255,.18);--glass2:rgba(255,255,255,.24)}body :is(#card,.w-card){position:fixed;inset:0;z-index:-1;background:var(--card);opacity:0;transition:opacity 1s}body:is([data-type=lobby],[data-type=intro]) :is(#card,.w-card){opacity:1}
@@ -72,6 +72,8 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 .side{display:inline-block;width:.62em;height:.62em;margin-left:.45em;border-radius:50%;background:var(--t0)}.side.t1{background:var(--t1)}.wait .em .crew{width:min(300px,72vw);line-height:0}
 :is(#say,.w-say){display:flex;flex-direction:column;gap:12px}
 .myteam{flex:1;display:flex;flex-direction:column;gap:18px;border-radius:34px;padding:26px 20px;text-align:center;background:var(--glass);box-shadow:var(--edge)}.myteam.t0,.myteam:not(.t1){border-bottom-left-radius:8px}.myteam.t1{border-bottom-right-radius:8px}.myteam.t0{background:linear-gradient(170deg,#FFCB70,var(--t0));color:var(--ink)}.myteam.t1{background:linear-gradient(170deg,#74E8C0,var(--t1));color:var(--ink)}.myteam.t0 :is(.hint,.wait p),.myteam.t1 :is(.hint,.wait p){color:rgba(29,29,31,.76)}
+.pickteam{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border-radius:30px;text-align:left;background:var(--glass);box-shadow:var(--edge);color:#fff;transition:background .35s,color .35s}.pickteam.t0{border-bottom-left-radius:8px}.pickteam.t1{border-bottom-right-radius:8px}.pickteam:disabled{opacity:1}.pickteam .crew{width:92px;flex:none;line-height:0}.pickteam span{flex:1;min-width:0;display:grid;gap:3px}.pickteam strong{font-size:22px;letter-spacing:-.025em;line-height:1.1}.pickteam small{font-size:16px;font-weight:400;line-height:1.25;overflow-wrap:anywhere}.pickteam em{flex:none;font-style:normal;font-size:15px;font-weight:600;padding:8px 13px;border-radius:18px;background:rgba(255,255,255,.22)}
+.pickteam[aria-pressed=true]{color:var(--ink)}.pickteam.t0[aria-pressed=true]{background:linear-gradient(170deg,#FFCB70,var(--t0))}.pickteam.t1[aria-pressed=true]{background:linear-gradient(170deg,#74E8C0,var(--t1))}.pickteam[aria-pressed=true] em{background:none;padding:0}
 @media(max-height:600px){.wait .em{font-size:72px}main{gap:10px}.go{min-height:52px}}
 @media (max-height:700px) and (max-aspect-ratio:1/1){main:has(>.know){gap:10px}main:has(>.know)>.keys{gap:6px;margin:0 auto}main:has(>.know)>.keys button{height:min(46px,calc((100vh - 350px)/5.6));min-height:32px}main:has(>.know)>.go{min-height:50px;padding:8px 22px}main>.know{padding:9px 20px;font-size:16px}main:has(>.know)>.won{font-size:16px}}
 /*---------- iPad: the same screens, larger ----------*/
@@ -99,8 +101,8 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 </head>
 <body data-theme="home">
 <div id="card"></div><div id="app"></div>
-<script src="content.js?v=cecb96c0fc"></script>
-<script src="config.js?v=cecb96c0fc"></script>
-<script src="js/phone.js?v=cecb96c0fc"></script>
+<script src="content.js?v=90db4b21ec"></script>
+<script src="config.js?v=90db4b21ec"></script>
+<script src="js/phone.js?v=90db4b21ec"></script>
 </body>
 </html>

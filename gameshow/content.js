@@ -29,6 +29,7 @@ window.SHOW = {
     points: [500, 400, 300, 200, 150, 100], // top answer first. This also sets the most answers on a board
     foundIt: 100,       // extra for the person who found an answer
     faceSeconds: 20, answerSeconds: 25, stealSeconds: 30,
+    holdSeconds: 1, holdLong: 1.5, // the drumroll before the board shows. The long one is for the last miss and for a steal
     quickSeconds: 10,   // the clock in Ten seconds
     missCost: 100,      // what a miss takes from the bank in Costly misses
     twists: {
