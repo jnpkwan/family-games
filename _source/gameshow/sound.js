@@ -94,6 +94,7 @@ Object.assign(kinds, {
   scrape: () => puff(0, .16, .22, 'bandpass', 2600, 1500, 3, .03),
   swell: () => puff(0, 2, .34, 'lowpass', 240, 1100, .8, .9),
   honk: () => { [0, .2].forEach((t) => { note(415, t, .14, .15, 'sawtooth', 0, 1900); note(523, t, .14, .13, 'sawtooth', 0, 1900); }); },
+  meow: () => { note(620, 0, .16, .2, 'sawtooth', 980, 2400); note(980, .15, .34, .2, 'sawtooth', 520, 2200); },
   crash: () => { puff(0, .3, .5, 'highpass', 3000); [2489, 3136, 1865].forEach((f, i) => note(f, i * .04, .2, .1, 'triangle')); },
   slide: () => { puff(0, 1.1, .3, 'lowpass', 420, 240, 1, .15); note(72, 0, 1, .3, 'sine', 58); }
 });

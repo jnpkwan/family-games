@@ -3,10 +3,12 @@
 import { COOKED, raw, whole, ready, fits, less } from './simmer-rules.js';
 const near = (p, x, y) => Math.hypot(p.x - x, p.y - y);
 
-// How far every open tile is from the tiles in goal.
+// The other end of a trapdoor, or null.
+const exit = (kit, x, y) => { for (const [a, b] of kit.M.doors) { if (a[0] === x && a[1] === y) return b; if (b[0] === x && b[1] === y) return a; } return null; }, WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+// How far every open tile is from the tiles in goal. Whoever steps on a trapdoor stands at the other end of it.
 function field(kit, goal) {
-  const { w, h } = kit.M, F = new Int16Array(w * h).fill(-1), Q = []; goal.forEach(([x, y]) => { if (kit.free(x, y)) { F[y * w + x] = 0; Q.push([x, y]); } });
-  for (let i = 0; i < Q.length; i++) { const [x, y] = Q[i], d = F[y * w + x] + 1; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([a, b]) => { const u = x + a, v = y + b; if (u >= 0 && v >= 0 && u < w && v < h && F[v * w + u] < 0 && kit.free(u, v)) { F[v * w + u] = d; Q.push([u, v]); } }); }
+  const { w, h } = kit.M, F = new Int16Array(w * h).fill(-1), Q = [], add = (x, y, d) => { if (x < 0 || y < 0 || x >= w || y >= h || F[y * w + x] >= 0 || !kit.free(x, y)) return; F[y * w + x] = d; Q.push([x, y]); }; goal.forEach(([x, y]) => add(x, y, 0));
+  for (let i = 0; i < Q.length; i++) { const [x, y] = Q[i], [u, v] = exit(kit, x, y) || [x, y]; WAYS.forEach(([a, b]) => add(u + a, v + b, F[y * w + x] + 1)); }
   return F;
 }
 const beside = (kit, s) => { const x = Math.round(kit.sx(s)), y = Math.round(kit.sy(s)); return [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]; };
@@ -80,7 +82,8 @@ export function think(kit, p, dt, rnd) {
   }
   a.look = (a.look || 0) - dt; if (!a.F || a.look <= 0) { a.look = .35; a.F = field(kit, j.s ? beside(kit, j.s) : [[Math.round(x), Math.round(y)]]); }
   const here = a.F[cy * w + cx]; if (here < 0) { a.job = null; a.wait = .4; c.m = 0; return; }
-  let tx = cx, ty = cy; if (here > 0) { let best = here; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([u, v]) => { const X = cx + u, Y = cy + v; if (X < 0 || Y < 0 || X >= w || Y >= kit.M.h) return; const f = a.F[Y * w + X]; if (f >= 0 && f < best) { best = f; tx = X; ty = Y; } }); }
+  let tx = cx, ty = cy; const hole = exit(kit, cx, cy), spot = cy * w + cx; if (p.via) a.out = spot; else if (a.out !== spot) a.out = -1;
+  if (here > 0 && !(hole && a.out !== spot)) { let best = here; WAYS.forEach(([u, v]) => { const X = cx + u, Y = cy + v; if (X < 0 || Y < 0 || X >= w || Y >= kit.M.h) return; const [m, n] = exit(kit, X, Y) || [X, Y], f = kit.free(X, Y) ? a.F[n * w + m] : -1; if (f >= 0 && f < best) { best = f; tx = X; ty = Y; } }); }
   // On the right tile: line up with the station, then step up to it.
   if (!here) { const far = near(p, cx, cy) > .3; tx = far ? cx : x; ty = far ? cy : y; }
   c.a = Math.atan2(ty - p.y, tx - p.x); c.m = here ? 1 : .6;

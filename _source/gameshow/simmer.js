@@ -19,30 +19,31 @@ export function makeSimmer(H) {
   /* ---------- the teams ---------- */
   // They stay together for the whole game. Whoever comes in later goes to the smaller side.
   const book = () => H.meta().simmer || {}, wins = () => book().won || [0, 0];
-  function sides(anew) {
+  function sides(anew, late) {
     const b = anew ? {} : book(), t = Object.assign({}, b.t), L = H.joined(), n = [0, 1].map((k) => L.filter((p) => t[p] === k).length), add = L.filter((p) => t[p] !== 0 && t[p] !== 1); if (anew) add.sort(() => Math.random() - .5);
     add.forEach((p) => { const k = n[0] < n[1] || (n[0] === n[1] && Math.random() < .5) ? 0 : 1; t[p] = k; n[k]++; });
     // Somebody left and it's lopsided: the last one in crosses over.
-    while (Math.abs(n[0] - n[1]) > 1) { const k = n[0] > n[1] ? 0 : 1, p = L.filter((q) => t[q] === k).pop(); t[p] = 1 - k; n[k]--; n[1 - k]++; }
-    if (anew || add.length || JSON.stringify(t) !== JSON.stringify(b.t)) H.setMeta('simmer', { t, won: b.won || [0, 0] }); return t;
+    while (!late && Math.abs(n[0] - n[1]) > 1) { const k = n[0] > n[1] ? 0 : 1, p = L.filter((q) => t[q] === k).pop(); t[p] = 1 - k; n[k]--; n[1 - k]++; }
+    if (anew || add.length || JSON.stringify(t) !== JSON.stringify(b.t)) H.setMeta('simmer', { t, won: b.won || [0, 0], n: b.n || {} }); return t;
   }
+  // Five cook in a kitchen at the most. With more on a team, whoever has cooked least goes first and the others watch.
   // The computer fills up both kitchens, so one person can play too.
   function lineup(t) {
-    const L = H.joined().filter((p) => t[p] === 0 || t[p] === 1).map((id) => ({ id, team: t[id] })), n = [0, 1].map((k) => L.filter((p) => p.team === k).length), want = Math.max(G.simmer.fewest, ...n);
+    const n0 = book().n || {}, here = (p) => (bot(p) || H.awake(p) ? 1 : 0), all = H.joined().filter((p) => t[p] === 0 || t[p] === 1), L = [0, 1].flatMap((k) => all.filter((p) => t[p] === k).sort((a, b) => here(b) - here(a) || (n0[a] || 0) - (n0[b] || 0)).slice(0, G.simmer.cooks)).map((id) => ({ id, team: t[id] })), n = [0, 1].map((k) => L.filter((p) => p.team === k).length), want = Math.max(G.simmer.fewest, ...n);
     [0, 1].forEach((k) => { for (let i = n[k]; i < want; i++) L.push({ id: `cpu-${k}${i}`, team: k }); }); return L.map((p) => [p.id, p.team]);
   }
   const all = () => (kits ? kits.flatMap((k) => k.P.map((p) => [p.id, k.team])) : []), whose = (pid) => kits && kits.find((k) => k.get(pid));
 
   /* ---------- the referee ---------- */
   // z = how many cook in each kitchen, which decides how big it is. It stays the same for the whole round.
-  function start(s, base) { const seconds = G.simmer.leadSeconds + (s.n === 1 ? 3 : 0), teams = sides(s.n === 1), who = lineup(teams); H.put(H.announce(Object.assign(base, { phase: 'cook', r: s.r, tk: H.tk(), lead: seconds, teams, who, z: who.filter((w) => !w[1]).length, limit: (seconds + G.simmer.seconds) * 1000 })), true); }
+  function start(s, base) { const seconds = G.simmer.leadSeconds + (s.n === 1 ? 3 : 0), teams = sides(s.n === 1), who = lineup(teams), n = Object.assign({}, book().n); who.forEach(([p]) => { if (!cpu(p)) n[p] = (n[p] || 0) + 1; }); H.setMeta('simmer', Object.assign({}, book(), { n })); H.put(H.announce(Object.assign(base, { phase: 'cook', r: s.r, tk: H.tk(), lead: seconds, teams, who, z: who.filter((w) => !w[1]).length, limit: (seconds + G.simmer.seconds) * 1000 })), true); }
   function ref(now) {
     const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; } if (st.phase !== 'cook') return;
     if (over) return finish();
     if (!kits) return; const L = H.joined(), before = all().join(';');
-    if (L.some((p) => st.teams[p] === undefined)) { const t = sides(); return void H.put({ teams: t }); }
-    // Somebody came in, and takes over from a computer cook. Somebody left, and one takes over from them.
-    L.forEach((p) => { if (whose(p)) return; const k = kits[st.teams[p]], c = k.P.find((q) => cpu(q.id)); if (c) k.remove(c.id); k.add({ id: p, bot: bot(p) }); });
+    if (L.some((p) => st.teams[p] === undefined)) { const t = sides(false, true); return void H.put({ teams: t }); }
+    // Somebody came in, or is watching, and takes over from a computer cook, or from somebody whose phone is gone. Somebody left, and one takes over from them.
+    L.forEach((p) => { if (whose(p)) return; const k = kits[st.teams[p]], c = k.P.find((q) => cpu(q.id)) || (H.awake(p) && k.P.length >= G.simmer.cooks && k.P.find((q) => q.id !== self && !bot(q.id) && !H.awake(q.id))); if (c) k.remove(c.id); else if (k.P.length >= G.simmer.cooks) return; k.add({ id: p, bot: bot(p) }); });
     kits.forEach((k) => k.P.filter((p) => !cpu(p.id) && !L.includes(p.id)).forEach((p) => { k.remove(p.id); k.add({ id: `cpu-${k.team}x${++fresh}`, bot: true }); }));
     if (all().join(';') !== before) H.put({ who: all() });
     // A phone that went quiet: the computer cooks until it's back.
@@ -51,7 +52,7 @@ export function makeSimmer(H) {
   function finish() {
     const st = H.st(), C = G.simmer; if (!kits) return void H.put({ phase: 'done', tips: [0, 0], win: -1, won: wins(), res: [], who: undefined, limit: 0, t0: H.now() });
     const tips = kits.map((k) => k.tips), win = tips[0] === tips[1] ? -1 : tips[0] > tips[1] ? 0 : 1, won = [...wins()], pts = {}; if (win >= 0) won[win]++;
-    const res = kits.flatMap((k) => k.P.filter((p) => !cpu(p.id)).map((p) => ({ pid: p.id, team: k.team, c: p.n.chop, s: p.n.serve, f: p.n.fire, p: Math.min(C.most, Math.round(p.did * C.each / 5) * 5) + (k.team === win ? C.win : 0) }))).sort((a, b) => b.p - a.p);
+    const res = kits.flatMap((k) => k.P.filter((p) => !cpu(p.id)).map((p) => ({ pid: p.id, team: k.team, c: p.n.chop, s: p.n.serve, f: p.n.fire, p: Math.min(C.most, Math.round(p.did * C.each / 5) * 5) + (k.team === win ? C.win : 0) }))).concat(H.joined().filter((p) => !whose(p) && st.teams[p] === win).map((p) => ({ pid: p, team: win, c: 0, s: 0, f: 0, p: C.win }))).sort((a, b) => b.p - a.p);
     res.forEach((r) => { if (r.p) pts[r.pid] = r.p; }); H.setPts(st.key, pts); H.finished(st.key, Object.assign({ t: `${MENUS[st.r.m].name} at ${KITCHENS[st.r.k].name}` }, win < 0 ? {} : { b: C.win, to: res.filter((r) => r.team === win).map((r) => r.pid) }));
     H.setMeta('simmer', Object.assign({}, book(), { won })); if (Math.max(...won) >= C.wins) H.setMeta('done', Object.assign({}, H.meta().done, Object.fromEntries(H.rounds().map((k) => [k, 1])))); // decided: the rounds that are left aren't needed
     H.put({ phase: 'done', tips, served: kits.map((k) => k.served), win, won, res, limit: 0, t0: H.now() }); if (H.seated) H.later(3000, () => [0, 1].forEach((k) => H.erase(`ans/rtx-${k}`)));
@@ -63,11 +64,11 @@ export function makeSimmer(H) {
   let self = ''; const pad = (pid, text) => {
     const c = readPad(text); if (!c) return; heard[pid] = performance.now(); const k = whose(pid), p = k && k.get(pid), old = presses[pid]; presses[pid] = c.n; if (!p) return; p.in = c; if (old !== undefined && old !== c.n && gone() > 0) p.press = 1;
   }, link = answerPhones({ update: H.write, remove: H.erase }, pad);
-  // Every phone gets its own kitchen, fifteen times a second. One without a straight line gets it through the database, four times a second.
+  // Every phone gets its own kitchen (whoever is watching gets their team's), fifteen times a second. One without a straight line gets it through the database, four times a second.
   function tell(ms) {
     const phones = H.joined().filter((p) => !bot(p) && p !== self); if (ms - cast < 62 || !phones.length) return; cast = ms; const lazy = ms - slow > 240; if (lazy) slow = ms;
     kits.forEach((k) => {
-      const mine = phones.filter((p) => k.get(p)); if (!mine.length) return; const near = mine.filter((p) => link.up(p)), text = `${stampOf(at)}~${kits[1 - k.team].tips}~${pack(k.snap(), events[k.team].filter((e) => ms - e.at < 600))}`;
+      const mine = phones.filter((p) => (whose(p) || kits[(H.st().teams || {})[p]]) === k); if (!mine.length) return; const near = mine.filter((p) => link.up(p)), text = `${stampOf(at)}~${kits[1 - k.team].tips}~${pack(k.snap(), events[k.team].filter((e) => ms - e.at < 600))}`;
       near.forEach((p) => link.give(p, text, false)); if (lazy && near.length < mine.length) H.write(`ans/rtx-${k.team}`, pieces(text));
     });
   }
@@ -80,7 +81,7 @@ export function makeSimmer(H) {
     if (H.seated) { window.SIMMER = front; [0, 1].forEach((k) => H.erase(`ans/rtx-${k}`)); } else { views = kits.map((k) => makeView({ canvas: $(`smc${k.team}`), M: k.M, team: k.team, look, calm: H.calm })); slips = kits.map((k) => tickets($(`smo${k.team}`), H.calm)); }
     if (/[?&]demo/.test(location.search)) window.__simmer = kits; // a rehearsal can be looked into by a test
   }
-  const LOUD = { take: 'tap', put: 'tap', plate: 'clink', plop: 'plop', throw: 'whoosh', catch: 'pop', order: 'slip', serve: 'till', lost: 'nope', done: 'ding', warn: 'beep', fire: 'blaze', out: 'steam', chop: 'chop', cut: 'pop', wash: 'splash', clean: 'clink', scrape: 'scrape', wave: 'swell', horn: 'honk', bump: 'bonk', smash: 'crash', slide: 'slide', bin: 'tap' };
+  const LOUD = { take: 'tap', put: 'tap', plate: 'clink', plop: 'plop', throw: 'whoosh', catch: 'pop', order: 'slip', serve: 'till', lost: 'nope', done: 'ding', warn: 'beep', fire: 'blaze', out: 'steam', trap: 'whoosh', steal: 'meow', shoo: 'meow', chop: 'chop', cut: 'pop', wash: 'splash', clean: 'clink', scrape: 'scrape', wave: 'swell', horn: 'honk', bump: 'bonk', smash: 'crash', slide: 'slide', bin: 'tap' };
   function run(dt, ms) {
     owed = Math.min(owed + dt, .1); const left = G.simmer.seconds - gone(); while (owed >= step) { owed -= step; if (left > 0) kits.forEach((k) => k.step(step, left)); }
     kits.forEach((k) => {

@@ -192,7 +192,7 @@ window.SHOW = {
     rounds: 5, wins: 3, // first to three rounds takes it
     leadSeconds: 6,     // to read the kitchen before it starts
     seconds: 120,
-    fewest: 2,          // cooks in a kitchen. The computer fills the empty places
+    fewest: 2, cooks: 5, // cooks in a kitchen, at the least and at the most. The computer fills the empty places. With more than ten in the room, the others watch and cook the next round
     levels: {           // the names and lines on the How hard? screen, how good the computer's cooks are, and how patient the customers
       easy: { name: 'Low heat', note: 'Patient customers, slow to burn', cook: .5, ponder: 1.2, patience: 85, burnSeconds: 16 },
       medium: { name: 'Rolling boil', note: 'Less patience, a quicker computer' },

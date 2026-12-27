@@ -8,18 +8,18 @@ export const R = .3; // a cook's size, in tiles
 
 // The stations of a kitchen, from its map. Both the race and the drawing start from this.
 export function layout(k, size, menu) {
-  const K = KITCHENS[k], rows = K.maps[size], w = rows[0].length, h = rows.length, S = [], floor = [], stuff = stuffOf(menu), pots = potsOf(menu), many = rows.join('').replace(/[^i]/g, '').length; let crates = 0, stoves = 0;
+  const K = KITCHENS[k], rows = K.maps[size], w = rows[0].length, h = rows.length, S = [], floor = [], stuff = stuffOf(menu), pots = potsOf(menu), many = rows.join('').replace(/[^i]/g, '').length, DOORS = {}; let crates = 0, stoves = 0;
   const first = Math.max(0, Math.floor((many - stuff.length) / 2)); // the crates stand together in the middle of their wall
   rows.forEach((row, y) => [...row].forEach((ch, x) => {
-    if ('.=<>'.includes(ch)) { floor.push([x, y, ch]); return; } const low = ch.toLowerCase(), moves = low !== ch || ch === '@', s = { i: S.length, t: TYPE[low], x, y, moves, item: null, prog: 0, fire: 0 };
+    if ('.=<>^voq'.includes(ch)) { floor.push([x, y, ch]); if ('oq'.includes(ch)) (DOORS[ch] = DOORS[ch] || []).push([x, y]); return; } const low = ch.toLowerCase(), moves = low !== ch || ch === '@', s = { i: S.length, t: TYPE[low], x, y, moves, item: null, prog: 0, fire: 0 };
     if (moves) floor.push([x, y, '.']);
-    if (s.t === 'i') { const n = crates++ - first, L = size === 2 ? stuff.concat(stuff) : stuff; if (size === 2 ? L[n + first] : L[n]) s.ing = size === 2 ? L[n + first] : L[n]; else s.t = 'c'; }
+    if (s.t === 'i') { const n = crates++ - first; if (stuff[n]) s.ing = stuff[n]; else s.t = 'c'; }
     if (s.t === 's') { if (pots.length) { s.in = pots[stoves++ % pots.length]; s.L = []; s.cook = s.over = 0; s.burnt = false; } else s.t = 'c'; }
     if (low === 'x') s.item = { k: 'x' }; if (s.t === 'k') s.dirty = 0; if (s.t === 'r') s.n = 0; S.push(s);
   }));
   // Where a block goes when it moves, that has to be floor.
   if (K.go) S.filter((s) => s.moves).forEach((s) => { for (let d = 1; d <= Math.max(...K.go); d++) { const x = s.x + Math.min(d, K.go[0]), y = s.y + Math.min(d, K.go[1]); if (!floor.some((f) => f[0] === x && f[1] === y)) floor.push([x, y, '.']); } });
-  return { k, size, menu, K, w, h, S, floor, street: floor.filter((f) => f[2] === '=').map((f) => f[1]).filter((y, i, L) => L.indexOf(y) === i), belts: floor.filter((f) => '<>'.includes(f[2])) };
+  return { k, size, menu, K, w, h, S, floor, street: floor.filter((f) => f[2] === '=').map((f) => f[1]).filter((y, i, L) => L.indexOf(y) === i), belts: floor.filter((f) => '<>^v'.includes(f[2])), doors: Object.values(DOORS) };
 }
 
 // Walking, the same sum on the host and on the phone that's steering, so a phone can move its own cook at once and be right.
@@ -32,16 +32,19 @@ export function shoveOut(p, r, at, free, w, h) {
   }
   p.x = clamp(p.x, r - .5, w - .5 - r); p.y = clamp(p.y, r - .5, h - .5 - r);
 }
-export const beltAt = (M, x, y) => { const b = M.belts.find((f) => Math.abs(f[0] - x) <= .5 && Math.abs(f[1] - y) <= .5); return b ? (b[2] === '>' ? 1 : -1) : 0; };
-export function walk(p, c, dt, { M, at, free, slick, sway, speed }) {
-  const m = c.m > .12 ? c.m : 0, v = speed * m, grip = Math.min(1, dt * (slick ? 3.2 : 16)); p.vx += (Math.cos(c.a) * v - p.vx) * grip; p.vy += (Math.sin(c.a) * v - p.vy) * grip; if (m) p.dir += turnTo(p.dir, c.a) * Math.min(1, dt * 20);
-  p.x += (p.vx + beltAt(M, p.x, p.y) * 1.5 + sway) * dt; p.y += p.vy * dt; shoveOut(p, R, at, free, M.w, M.h);
+export const BELT = { '>': [1, 0], '<': [-1, 0], v: [0, 1], '^': [0, -1] }, STILL = [0, 0];
+export const beltAt = (M, x, y) => { const b = M.belts.find((f) => Math.abs(f[0] - x) <= .5 && Math.abs(f[1] - y) <= .5); return b ? BELT[b[2]] : STILL; };
+// A trapdoor: in at one, out at the other. It works again once you've stepped off.
+export function fall(p, M) { let on = false; for (const [a, b] of M.doors) for (const [f, g] of [[a, b], [b, a]]) { if (Math.hypot(p.x - f[0], p.y - f[1]) > .34) continue; if (p.via) { on = true; continue; } p.via = true; p.x = g[0]; p.y = g[1]; return true; } p.via = on; return false; }
+export function walk(p, c, dt, { M, at, free, slick, sway, speed, dizzy }) {
+  const turn = dizzy ? Math.PI : 0, m = c.m > .12 ? c.m : 0, v = speed * m, grip = Math.min(1, dt * (slick ? 3.2 : 16)); p.vx += (Math.cos(c.a + turn) * v - p.vx) * grip; p.vy += (Math.sin(c.a + turn) * v - p.vy) * grip; if (m) p.dir += turnTo(p.dir, c.a + turn) * Math.min(1, dt * 20); const b = beltAt(M, p.x, p.y);
+  p.x += (p.vx + b[0] * 1.5 + sway) * dt; p.y += (p.vy + b[1] * 1.5) * dt; shoveOut(p, R, at, free, M.w, M.h); return M.doors.length ? fall(p, M) : false;
 }
 
 // cooks = [{ id, bot }]. T = the settings in content.js, with this level's numbers in it. seed = the orders.
 export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, spot = 0 }) {
   const M = layout(k, sizeFor(spot || cooks.length), menu), { S, w, h } = M, P = [], floor = [], air = [], orders = [], due = []; let events = [], t = 0, gx = 0, gy = 0, made = 0, wait = 0, gone = 0, streak = 0, ride = null, nextRide = 9, sent = 0;
-  const kit = { team, M, S, P, floor, air, orders, tips: 0, served: 0, missed: 0, trouble: null, left: 0, get t() { return t; }, get gx() { return gx; }, get gy() { return gy; }, get ride() { return ride; }, get streak() { return streak; }, sway: 0, T, get size() { return size; } };
+  const kit = { team, M, S, P, floor, air, orders, tips: 0, served: 0, missed: 0, trouble: null, cat: null, left: 0, get t() { return t; }, get gx() { return gx; }, get gy() { return gy; }, get ride() { return ride; }, get streak() { return streak; }, sway: 0, T, get size() { return size; } };
   const say = (kind, x, y, more) => events.push(Object.assign({ k: kind, x, y }, more)), size = Math.max(spot || cooks.length, 1), sx = (s) => s.x + (s.moves ? gx : 0), sy = (s) => s.y + (s.moves ? gy : 0);
   const open = new Set(M.floor.map(([x, y]) => `${x},${y}`)), solid = S.filter((s) => s.t);
   { const L = S.filter((s) => s.t === 'r'), plates = Math.max(3, Math.min(8, size + 2)); for (let i = 0; i < plates; i++) L[i % L.length].n++; }
@@ -130,7 +133,7 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
       const s = solid.find((o) => Math.abs(sx(o) - f.x) < .5 && Math.abs(sy(o) - f.y) < .5); if (s) { const over = takes(s, f.c) || f.far < 1.2 || s.x === 0 || s.y === 0 || s.x === w - 1 || s.y === h - 1; if (over) { air.splice(i, 1); if (land(s, f.c)) { say('put', sx(s), sy(s)); continue; } floor.push({ c: f.c, x: clamp(f.x - f.vx * .09, 1, w - 2), y: clamp(f.y - f.vy * .09, 1, h - 2), vx: 0, vy: 0 }); say('put', f.x, f.y); continue; } }
       if (f.far <= 0 || f.x < 0 || f.y < 0 || f.x > w - 1 || f.y > h - 1) { air.splice(i, 1); floor.push({ c: f.c, x: clamp(f.x, 1, w - 2), y: clamp(f.y, 1, h - 2), vx: f.vx * .25, vy: f.vy * .25 }); say('put', f.x, f.y); }
     }
-    floor.forEach((f) => { const b = belt(f.x, f.y); f.x = clamp(f.x + (f.vx + b * 1.5 + kit.sway * .5) * dt, .9, w - 1.9); f.y = clamp(f.y + f.vy * dt, .9, h - 1.9); f.vx *= 1 - 5 * dt; f.vy *= 1 - 5 * dt; push(f, .22); });
+    floor.forEach((f) => { const b = belt(f.x, f.y); f.x = clamp(f.x + (f.vx + b[0] * 1.5 + kit.sway * .5) * dt, .9, w - 1.9); f.y = clamp(f.y + (f.vy + b[1] * 1.5) * dt, .9, h - 1.9); f.vx *= 1 - 5 * dt; f.vy *= 1 - 5 * dt; push(f, .22); });
     while (floor.length > 14) floor.shift();
   }
 
@@ -168,7 +171,7 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
   const push = (p, r) => shoveOut(p, r, places, kit.free, w, h);
   function move(p, dt) {
     if (p.down > 0) { p.down -= dt; p.vx *= 1 - 3 * dt; p.vy *= 1 - 3 * dt; p.x += p.vx * dt; p.y += p.vy * dt; push(p, R); return; }
-    const c = p.in; walk(p, c, dt, { M, at: places, free: kit.free, slick: slick(), sway: kit.sway, speed: T.speed * (p.bot || p.away ? T.cook : 1) });
+    const c = p.in, auto = p.bot || p.away, x0 = p.x, y0 = p.y; if (walk(p, c, dt, { M, at: places, free: kit.free, slick: slick(), sway: kit.sway, dizzy: !auto && dizzy(), speed: T.speed * (auto ? T.cook * (dizzy() ? .45 : 1) : 1) })) { say('trap', x0, y0); say('trap', p.x, p.y); }
     if (p.work) {
       const s = p.work, d = Math.hypot(clamp(p.x, sx(s) - .5, sx(s) + .5) - p.x, clamp(p.y, sy(s) - .5, sy(s) + .5) - p.y), stop = d > R + .5 || s.fire > 0 || p.held; if (stop) { p.work = null; return; }
       if (s.t === 'b') { if (!s.item || s.item.k !== 'f' || !raw(s.item.c)) { p.work = null; return; } s.prog += dt / T.chopSeconds * rate(p); tick(p, dt, 'chop', s); if (s.prog >= 1) { s.item = { k: 'f', c: ready(s.item.c) }; s.prog = 0; p.work = null; pay(p, 3); p.n.chop++; say('cut', sx(s), sy(s)); } }
@@ -178,6 +181,7 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
     p.spray = !!(p.held && p.held.k === 'x' && c.on && burning(p)); if (p.spray) spray(p, dt);
   }
   const slick = () => M.k === 'deck' || !!(kit.trouble && kit.trouble.k === 'slick');
+  const dizzy = () => !!kit.trouble && kit.trouble.k === 'dizzy';
   const rate = (p) => (p.bot || p.away ? T.cook : 1);
   function tick(p, dt, kind, s) { p.beat = (p.beat || 0) + dt; if (p.beat > (kind === 'chop' ? .19 : .45)) { p.beat = 0; say(kind, sx(s), sy(s)); } }
   // Cooks slip past each other. Nobody can block a doorway.
@@ -193,8 +197,17 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
       if (ride) { ride.x += ride.s * 8.5 * dt; P.forEach((p) => { if (!(p.down > 0) && Math.abs(p.x - ride.x) < 1.25 && Math.abs(p.y - ride.y) < .85) { drop(p); p.work = null; p.down = 1.5; p.vx = ride.s * 5; p.vy = (p.y < ride.y ? -1 : 1) * 4.5; say('bump', p.x, p.y, { id: p.id }); } }); if (ride.x < -4 || ride.x > w + 3) ride = null; }
     }
     if (kit.trouble) { kit.trouble.left -= dt; if (kit.trouble.left <= 0) kit.trouble = null; }
+    if (kit.cat) prowl(dt);
   }
-  kit.hurt = (k) => { kit.trouble = { k, left: T.troubleSeconds }; say('trouble', w / 2, h / 2, { t: k }); };
+  // The cat runs to a counter with food on it, takes it, and runs off. It turns back when a cook comes close. It only wants loose food, never a plate.
+  function prowl(dt) {
+    const c = kit.cat, inside = (a) => clamp(a, .5, h - 1.5), bait = () => S.filter((s) => (s.t === 'c' || s.t === 'b') && s.item && s.item.k === 'f' && !s.fire && !P.some((p) => p.work === s)).sort((a, b) => Math.hypot(sx(a) - c.x, sy(a) - c.y) - Math.hypot(sx(b) - c.x, sy(b) - c.y))[0];
+    c.left -= dt; const boo = P.find((p) => Math.hypot(p.x - c.x, p.y - c.y) < .75); if (boo && c.x > -.5 && c.x < w - .5 && !c.off) { c.off = true; if (c.got) { floor.push({ c: c.got, x: clamp(c.x, 1, w - 2), y: clamp(c.y, 1, h - 2), vx: 0, vy: 0 }); c.got = ''; } pay(boo, 3); say('shoo', c.x, c.y, { id: boo.id }); }
+    if (c.left < 0) c.off = true; let gx1 = c.side < 0 ? -2.5 : w + 1.5, gy1 = c.y, v = c.off ? 6 : 3.3;
+    if (!c.off) { const s = bait(); if (s) { gx1 = sx(s); gy1 = sy(s); if (Math.hypot(gx1 - c.x, gy1 - c.y) < .3) { c.got = s.item.c; s.item = null; s.prog = 0; c.off = true; say('steal', c.x, c.y); } } else { gx1 = w / 2 - .5 + Math.cos(t * .9) * w * .32; gy1 = inside(h / 2 + Math.sin(t * 1.3) * h * .25); } }
+    const d = Math.hypot(gx1 - c.x, gy1 - c.y) || 1; c.x += (gx1 - c.x) / d * Math.min(d, v * dt); c.y += (gy1 - c.y) / d * Math.min(d, v * dt); if (Math.abs(gx1 - c.x) > .02) c.s = gx1 > c.x ? 1 : -1; if (c.off && (c.x < -2.3 || c.x > w + 1.3)) kit.cat = null;
+  }
+  kit.hurt = (k) => { if (k === 'cat') { const side = rnd() < .5 ? -1 : 1; kit.cat = { x: side < 0 ? -2 : w + 1, y: h / 2, side, s: -side, got: '', off: false, left: T.troubleSeconds + 5 }; return say('trouble', w / 2, h / 2, { t: k }); } kit.trouble = { k, left: T.troubleSeconds }; say('trouble', w / 2, h / 2, { t: k }); };
 
   /* ---------- a step ---------- */
   kit.step = (dt, left = 99) => {
@@ -204,7 +217,7 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
   // Everything there is to see, for the drawing and for the phones (simmer-wire.js packs it).
   const codeOf = (it) => (!it ? '' : it.k === 'f' ? it.c : it.k === 'x' ? 'x' : `p:${it.L.join()}`);
   kit.snap = () => ({
-    t, gx, gy, sway: kit.sway, ride: ride && [ride.x, ride.y, ride.s], horn: kit.horn ? 1 : 0, trouble: kit.trouble ? kit.trouble.k : '', tips: kit.tips, served: kit.served, streak, orders: orders.map((o) => ({ id: o.id, d: o.d, f: o.left / o.life })),
+    t, gx, gy, sway: kit.sway, ride: ride && [ride.x, ride.y, ride.s], horn: kit.horn ? 1 : 0, cat: kit.cat && [kit.cat.x, kit.cat.y, kit.cat.s, kit.cat.got], trouble: kit.trouble ? kit.trouble.k : '', tips: kit.tips, served: kit.served, streak, orders: orders.map((o) => ({ id: o.id, d: o.d, f: o.left / o.life })),
     P: P.map((p) => ({ id: p.id, x: p.x, y: p.y, dir: p.dir, held: codeOf(p.held), work: p.work ? (p.work.t === 'k' ? 2 : p.work.t === 's' ? 3 : 1) : 0, down: p.down > 0 ? 1 : 0, spray: p.spray ? 1 : 0, verb: p.verb, aim: p.aim ? p.aim.i : -1, away: p.away ? 1 : 0 })),
     S: S.map((s) => ({ item: codeOf(s.item), L: s.L || null, cook: s.cook || 0, over: s.over || 0, burnt: s.burnt ? 1 : 0, fire: s.fire, prog: s.prog, n: s.t === 'r' ? s.n : s.t === 'k' ? s.dirty : 0 })), floor: floor.map((f) => [f.c, f.x, f.y]), air: air.map((f) => [f.c, f.x, f.y, f.far])
   });

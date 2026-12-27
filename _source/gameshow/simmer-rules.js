@@ -38,36 +38,39 @@ export const fits = (small, big) => { const L = [...big]; return small.every((x)
 export const less = (big, small) => { const L = [...big]; small.forEach((x) => { const i = L.indexOf(x); if (i >= 0) L.splice(i, 1); }); return L; };
 
 /* ---------- the kitchens ---------- */
-// i crate, b board, s stove, p where dishes go out, k sink, r plates, t bin, x fire extinguisher, # counter, . floor, = the street, > < belts.
+// i crate, b board, s stove, p where dishes go out, k sink, r plates, t bin, x fire extinguisher, # counter, . floor, = the street, > < ^ v belts, o and q trapdoors: in at one, out at the other with the same letter.
 // The same letters as capitals (and @ for a counter) belong to a block that moves: by 'go' [x, y] tiles, there and back.
 export const KITCHENS = {
   corner: { name: 'The Corner', floor: 'tile', tip: 'Nothing moves here. Enjoy it.', maps: [
     ['##iiiii##', '#.......b', 's.......b', 's..#x...k', 's.......r', '#.......t', '###ppp###'],
-    ['##iiiiiii##', '#.........b', 's.........b', 's..#x.##..b', 's.........k', 's..##.##..r', '#.........t', '#.........#', '###ppp#####'],
-    ['##iiiiiiiii###', '#............b', 's............b', 's...#x..##...b', 's...##..##...b', 's............b', 's............k', 's...##..##...k', '#...##..x#...r', '#............r', '##t#pppp##t###']] },
+    ['##iiiiiii##', '#.........b', 's.........b', 's..#x.##..b', 's.........k', 's..##.##..r', '#.........t', '#.........#', '###ppp#####']] },
   sliding: { name: 'Sliding Block', floor: 'steel', tip: 'The block in the middle won’t stay put.', go: [2, 0], every: 13, maps: [
     ['##iiiii##', '#.......#', 's.......k', 's.@BB@..r', 's.......t', '#.......x', '###ppp###'],
-    ['##iiiiiii##', '#.........#', 's.........#', 's..@BB@...k', 's..@@B@...r', 's.........t', '#.........x', '#.........#', '####ppp####'],
-    ['##iiiiiiiii###', '#............#', 's............#', 's...@BBB@....k', 's...@BB@@....k', 's............r', 's...@@@@@....r', 's............t', '#............x', '#............x', '#####pppp#####']] },
+    ['##iiiiiii##', '#.........#', 's.........#', 's..@BB@...k', 's..@@B@...r', 's.........t', '#.........x', '#.........#', '####ppp####']] },
   gate: { name: 'Two Rooms', floor: 'tile2', tip: 'One way through, and it moves. Pass things over the wall, or throw them.', go: [0, 1], every: 14, maps: [
     ['#iii#sss#', 'i...@...#', 'i...@...r', '#...@...k', 'b...@...x', 'b.......#', '#t####pp#'],
-    ['##iii#sss##', 'i....@....s', 'i....@....#', 'i....@....r', '#....@....k', 'b....@....x', 'b....@....#', 'b.........#', '##t####ppp#'],
-    ['##iiii##sssss#', 'i.....@@.....s', 'i.....@@.....#', 'i.....@@.....r', '#.....@@.....r', 'b.....@@.....k', 'b.....@@.....k', 'b.....@@.....x', 'b.....@@.....x', 'b............#', '##t###t##pppp#']] },
+    ['##iii#sss##', 'i....@....s', 'i....@....#', 'i....@....r', '#....@....k', 'b....@....x', 'b....@....#', 'b.........#', '##t####ppp#']] },
   street: { name: 'Street Food', floor: 'road', tip: 'The tricycle has the right of way.', maps: [
     ['##iiiii##', '#.......#', 'b.......b', '=========', '=========', 's.......r', '#sspp#xk#'],
-    ['##iiiiiii##', '#.........#', 'b.........b', 'b..##.#x..t', '===========', '===========', 's.........k', 's.........r', '#sss#ppp###'],
-    ['##iiiiiiiii###', '#............#', 'b............b', 'b...##..x#...b', 'b............t', '==============', '==============', 's............k', 's...##..##...k', 's............r', '#ssss#pppp#rx#']] },
+    ['##iiiiiii##', '#.........#', 'b.........b', 'b..##.#x..t', '===========', '===========', 's.........k', 's.........r', '#sss#ppp###']] },
   belts: { name: 'Moving Floor', floor: 'steel', tip: 'The floor takes you places. Food too.', maps: [
     ['##iiiii##', '#.......b', 's>>>>>>.b', 's..#x...k', 's.<<<<<<r', '#.......t', '###ppp###'],
-    ['##iiiiiii##', '#.........b', 's>>>>>>>>.b', 's.........b', 's..#x.##..k', 's.........r', '#.<<<<<<<<t', '#.........#', '####ppp####'],
-    ['##iiiiiiiii###', '#............b', 's>>>>>>>>>>..b', 's............b', 's...#x..##...b', 's...##..##...b', 's............k', 's...##..x#...k', '#..<<<<<<<<<<r', '#............r', '##t#pppp##t###']] },
+    ['##iiiiiii##', '#.........b', 's>>>>>>>>.b', 's.........b', 's..#x.##..k', 's.........r', '#.<<<<<<<<t', '#.........#', '####ppp####']] },
   deck: { name: 'On Deck', floor: 'deck', tip: 'Big waves today. Hold on to something.', maps: [
     ['##iiiii##', '#.......b', 's..##...b', 's.......k', 's...x#..r', '#.......t', '##ppp####'],
-    ['##iiiiiii##', '#.........b', 's..##.##..b', 's.........b', 's..##.#x..k', 's.........r', '#.........t', '#..##.....#', '######ppp##'],
-    ['##iiiiiiiii###', '#............b', 's...##..##...b', 's............b', 's............b', 's...##..#x...b', 's............k', 's...##..##...k', '#............r', '#............r', '##t#pppp##t###']] }
+    ['##iiiiiii##', '#.........b', 's..##.##..b', 's.........b', 's..##.#x..k', 's.........r', '#.........t', '#..##.....#', '######ppp##']] },
+  night: { name: 'Night Market', floor: 'road', tip: 'The power comes and goes. The lanterns stay on.', maps: [
+    ['##iiiii##', 'b.......s', 'b..#x...s', 'k.......s', 'r..##...#', 't.......#', '###ppp###'],
+    ['##iiiiiii##', 'b.........s', 'b..##.##..s', 'b.........s', 't..#x.##..#', 'k.........#', 'r..##.##..s', '#.........#', '####ppp####']] },
+  haunt: { name: 'Haunted House', floor: 'deck', tip: 'No doors, only trapdoors. Step on one and see.', maps: [
+    ['#iii#sss#', 'i...#...#', 'i.o.#.q.r', '#...#...k', 'b...#...x', 'b.q.#.o.#', '#t####pp#'],
+    ['##iii#sss##', 'i....#....s', 'i.o..#..q.#', 'i....#....r', '#....#....k', 'b....#....x', 'b.q..#..o.#', 'b....#....#', '##t####ppp#']] },
+  round: { name: 'Merry-Go-Round', floor: 'tile2', tip: 'The floor goes in circles. So does lunch.', maps: [
+    ['##iiiii##', '#.......b', 's.>>>>v.k', 's.^#x.v.r', 's.^<<<<.t', '#.......b', '###ppp###'],
+    ['##iiiiiii##', '#.........b', 's.>>>>>>v.b', 's.^.....v.b', 's.^.#x#.v.k', 's.^.....v.r', 's.^<<<<<<.t', '#.........#', '###ppp#####']] }
 };
-// Small, medium or large, by how many cook in it.
-export const sizeFor = (n) => (n <= 2 ? 0 : n <= 5 ? 1 : 2);
+// Small or large, by how many cook in it. Never more than five a side, so the large one fits across a phone.
+export const sizeFor = (n) => (n <= 2 ? 0 : 1);
 const mix = (L, rnd = Math.random) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // Five menus in five different kitchens. The first one is salads in a kitchen that stands still, so everybody learns to walk. seed = the orders, the same ones for both sides.
 export function drawSimmer(G) {
@@ -77,7 +80,7 @@ export function drawSimmer(G) {
 export const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 /* ---------- what trouble one kitchen can send the other ---------- */
-export const TROUBLE = { dark: ['Lights out', 'Somebody tripped over the plug.'], slick: ['Greasy floor', 'Stopping is the hard part.'], flare: ['High flame', 'Everything cooks fast, and burns faster.'] };
+export const TROUBLE = { dark: ['Lights out', 'Somebody tripped over the plug.'], slick: ['Greasy floor', 'Stopping is the hard part.'], flare: ['High flame', 'Everything cooks fast, and burns faster.'], dizzy: ['Too much chili', 'Left is right and up is down.'], cat: ['Cat burglar', 'It wants whatever’s on your counters. Shoo it!'] };
 
 /* ---------- the stick and the button ---------- */
 // Which way (0-255), how far (0-100), whether the button is down, and how often it was pressed.
