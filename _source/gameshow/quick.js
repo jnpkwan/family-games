@@ -1,6 +1,8 @@
 // Tempo and Shade on the big screen. Everybody plays at the same time on their own phone; this runs the round, shows who's in, and hands out the points.
 // host.js owns the room and the run of show. It passes in what this needs as H.
-import { QUICK, isQuick, offBy, tempoPoints, raced, behind, shadePoints, halfOf } from './quick-rules.js';
+import { QUICK, isQuick, offBy, tempoPoints, raced, behind, shadePoints } from './quick-rules.js';
+import { face, goal, halfOf } from './tempo-twists.js';
+import { SENT, SENTFOR } from './chaos.js';
 import { GOAL, clocked, timed } from './shade-rules.js';
 
 // Rows that glide to their new place when the order changes.
@@ -28,7 +30,7 @@ export function makeQuick(H) {
   function start(s, base) {
     if (s.r.tw) base.tw = s.r.tw;
     const seconds = s.type === 'tempo' ? s.r.s + T.lateSeconds : S.seconds;
-    H.put(H.announce(Object.assign(base, { phase: s.type === 'tempo' ? 'clock' : 'race', r: s.r, tk: H.tk(), limit: lead(s.type) + seconds * 1000 })), true);
+    H.put(H.announce(Object.assign(base, { phase: s.type === 'tempo' ? 'clock' : 'race', r: s.r, tk: H.tk(), limit: lead(s.type) + seconds * 1000, zap: null })), true); allIn = 0;
   }
   function finish() {
     const st = H.st(), tempo = H.type() === 'tempo', L = H.joined(), pts = {};
@@ -46,10 +48,18 @@ export function makeQuick(H) {
     const L = H.around(), done = (p) => { const v = mine(p); return v && (H.type() === 'tempo' || raced(v.text).end); };
     // Somebody has all of Shade's tiles: the others get a last stretch, so nobody waits long.
     if (st.phase === 'race' && !st.last && L.some((p) => raced((mine(p) || {}).text).time)) { const soon = now - st.t0 + S.lastSeconds * 1000; H.put({ last: 1, limit: Math.min(st.limit, soon) }); return; }
+    if (st.phase === 'race' && S.zap && L.length > 1) zap(now, L);
     if (now > st.t0 + st.limit + 1200) finish(); // the last answers need a moment to arrive
     else if (L.length && L.every(done)) { allIn = allIn || now; if (now > allIn + 900) finish(); } else allIn = 0;
   }
   let allIn = 0;
+  // Shade's trouble: whoever's last sends something to whoever's first. In a big group more people get it at once.
+  function zap(now, L) {
+    const st = H.st(), no = Math.floor((now - st.t0 - lead('shade')) / 1000 / S.zap); if (no < 1 || no <= ((st.zap || {}).no || 0)) return;
+    const run = L.map((pid) => Object.assign({ pid }, raced((mine(pid) || {}).text))).filter((r) => !r.end).sort((a, b) => behind(a) - behind(b)), by = run[run.length - 1];
+    const to = run.filter((r) => by && r.n > by.n).slice(0, Math.ceil(run.length / 6)).map((r) => r.pid), all = Object.keys(SENT).filter((k) => k !== (st.zap || {}).k);
+    H.put({ zap: to.length ? { no, at: now, by: by.pid, to, k: all[Math.floor(Math.random() * all.length)] } : { no, k: (st.zap || {}).k || '' } });
+  }
 
   /* ---------- the screen ---------- */
   let raf = 0, sec = null, was = {};
@@ -59,27 +69,34 @@ export function makeQuick(H) {
     const loop = () => { if (!$('qmid')) return; raf = requestAnimationFrame(loop); if (['clock', 'race'].includes((H.st() || {}).phase)) digits(); }; loop();
     was.at = st.at;
   }
-  const askLine = (st) => (st.tw === 'twice' ? 'Stop twice, at' : st.tw === 'down' ? 'Stop at zero, from' : 'Stop at'), target = (st) => (st.tw === 'twice' ? `${halfOf(st.r.s)}.00 + ${st.r.s}.00` : `${st.r.s}.00`);
+  const askLine = (st) => (st.tw === 'twice' ? 'Stop twice, at' : st.tw === 'down' ? 'Stop at zero, from' : 'Stop at'), target = (st, t = 99) => (st.tw === 'twice' ? `${halfOf(st.r.s)}.00 + ${st.r.s}.00` : `${goal(t, st.r)}.00`);
   // Three, two, one, then the clock itself. It hides here exactly when it hides on the phones.
   function digits() {
     const st = H.st(), e = $('qnum'); if (!e) return; const t = (H.now() - st.t0 - lead(H.type())) / 1000, tempo = H.type() === 'tempo';
     const n = t < 0 ? Math.ceil(-t) : -1; if (n !== sec) { if (n > 0 && n <= 3) H.sfx('beep'); if (n < 0 && sec !== null && t < 1) H.sfx('go'); sec = n; }
-    const show = t < 0 ? (n <= 3 ? String(n) : '') : tempo ? (t < 2 && st.tw !== 'blind' ? (st.tw === 'down' ? st.r.s - t : t).toFixed(2) : '?') : '';
-    if (e.textContent !== show) e.textContent = show; e.classList.toggle('dark', show === '?'); if (!tempo) e.hidden = t >= 0;
+    const show = t < 0 ? (n <= 3 ? String(n) : '') : tempo ? face(t, st.r) : '';
+    // The new time after a change of plan.
+    const g = $('qgoal'), h = tempo && target(st, t); if (g && g.textContent !== h) { g.textContent = h; H.sfx('nope'); if (!H.calm) g.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 700, easing: H.SETTLE }); }
+    if (e.textContent !== show) e.textContent = show; e.classList.toggle('dark', show === '?'); if (!tempo) { e.hidden = t >= 0; tell(st); }
+  }
+  // The headline of the race, which also says who sent whom some trouble.
+  function tell(st) {
+    const h = $('qtell'), z = st.zap && st.zap.to ? st.zap : null; if (!h) return; const say = z && H.now() < z.at + 4500 ? `${H.nameOf(z.by)} sent ${z.to.length > 1 ? `${z.to.length} people` : H.nameOf(z.to[0])} ${SENT[z.k]}!` : `First to ${GOAL}`; if (h._h !== say) { h._h = say; h.innerHTML = say; h.classList.toggle('news', !!z && !say.startsWith('First to')); if (!H.calm && z) h.animate([{ transform: 'scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 400, easing: H.SETTLE }); }
   }
   function live(s) {
     const st = H.st(), box = $('qmid'); if (!box) return; const tempo = s.type === 'tempo';
     if (was.phase !== st.phase) {
       was.phase = st.phase;
       if (st.phase === 'done') return results(box, tempo);
-      box.innerHTML = tempo ? `<div class="qask"><p>${askLine(st)}</p><h1>${target(st)}</h1></div><div class="qnum" id="qnum"></div><div class="qin${H.joined().length > 9 ? ' many' : ''}" id="qin"></div>` : `<h1 class="qh">First to ${GOAL}</h1><div class="qrows" id="qrows"></div><div class="qnum over" id="qnum"></div>`;
+      box.innerHTML = tempo ? `<div class="qask"><p>${askLine(st)}</p><h1 id="qgoal">${target(st, (H.now() - st.t0 - lead(H.type())) / 1000)}</h1></div><div class="qnum" id="qnum"></div><div class="qin${H.joined().length > 9 ? ' many' : ''}" id="qin"></div>` : `<h1 class="qh" id="qtell">First to ${GOAL}</h1><div class="qrows" id="qrows"></div><div class="qnum over" id="qnum"></div>`;
     }
     if (st.phase === 'clock') {
       const L = H.joined(), h = L.map((p) => `<span class="${mine(p) ? 'in' : ''}">${H.who(p)}</span>`).join(''), n = L.filter(mine).length, e = $('qin'); if (e._h !== h) { if (e._n !== undefined && n > e._n) H.sfx('pop'); e._n = n; e._h = h; e.innerHTML = h; }
     }
     if (st.phase === 'race') {
-      const L = H.joined().map((pid) => { const v = mine(pid); return Object.assign({ pid }, raced(v && v.text)); }).sort((a, b) => behind(a) - behind(b)), sig = L.map((r) => `${r.pid}${r.n}${r.end}`).join();
-      if ($('qrows')._s !== sig) { $('qrows')._s = sig; rows($('qrows'), L.map((r) => ({ pid: r.pid, val: r.time ? timed(r.time) : r.n, sub: r.end && !r.time ? 'Time’s up' : '', w: r.n / GOAL * 100, top: r.n && behind(r) === behind(L[0]) }))); }
+      const L = H.joined().map((pid) => { const v = mine(pid); return Object.assign({ pid }, raced(v && v.text)); }).sort((a, b) => behind(a) - behind(b)), z = st.zap && st.zap.to && H.now() < st.zap.at + SENTFOR * 1000 ? st.zap : null, sig = L.map((r) => `${r.pid}${r.n}${r.end}`).join() + (z ? z.no : '');
+      if (z && was.zap !== z.no) { was.zap = z.no; H.sfx('climb'); }
+      if ($('qrows')._s !== sig) { $('qrows')._s = sig; rows($('qrows'), L.map((r) => ({ pid: r.pid, val: r.time ? timed(r.time) : r.n, sub: r.end && !r.time ? 'Time’s up' : z && z.to.includes(r.pid) ? `Got ${SENT[z.k]}` : '', w: r.n / GOAL * 100, top: r.n && behind(r) === behind(L[0]) }))); }
     }
   }
   function results(box, tempo) {

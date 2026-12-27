@@ -15,7 +15,7 @@ header{display:flex;justify-content:space-between;font-weight:600;font-size:18px
 @media (min-width:760px) and (min-height:501px){#g{padding-left:max(22px,calc(50vw - 380px));padding-right:max(22px,calc(50vw - 380px))}}
 @media (max-height:500px){#g nav,#g nav>*{min-height:36px!important}#g header{position:absolute;left:0;right:0;top:calc(16px + env(safe-area-inset-top));margin:0!important;line-height:36px;justify-content:center!important;gap:28px;pointer-events:none}h1{font-size:28px}.q p{font-size:16px}.t{margin:2px 0 6px}.t div{width:27vh;font-size:14px}#s{margin-bottom:4px;font-size:15px}button{padding:10px 20px}}
 #g nav{display:flex;justify-content:space-between;gap:12px;min-height:44px}#g nav>*{display:flex;align-items:center;min-height:44px;margin:0;padding:0 18px;border:0;border-radius:22px;background:rgba(255,255,255,.18);color:#fff;font:inherit;font-size:17px;font-weight:600;line-height:1;text-decoration:none;cursor:pointer;touch-action:manipulation}#g nav>:active{background:rgba(255,255,255,.32)}#g nav>a{margin-right:auto}#g #mu{padding:0 12px}#g nav [hidden]{display:none}#g header{margin-top:14px;min-height:1.3em}#g{touch-action:none;cursor:pointer}#q{font-size:clamp(84px,30vw,190px);font-variant-numeric:tabular-nums;line-height:1}#q.w,#q.two{font-size:clamp(44px,15vw,84px)}#s{font-size:22px;font-weight:600;min-height:2.6em;margin:0;opacity:1;text-wrap:balance}#p{min-height:1.3em}#b{min-height:86px;border-radius:43px;display:grid;place-items:center;background:#fff;color:#06513F;font-weight:700;font-size:26px;transition:transform .15s,background .2s}.run #b{background:#FFD15C}.press #b{transform:scale(.95)}.wait #b{opacity:.35}
-#l{display:flex;justify-content:center;gap:8px}#l span{padding:8px 0;width:58px;border-radius:14px;background:rgba(255,255,255,.18);font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}#l small{display:block;font-size:12px;opacity:.75;font-weight:500}.gold #q{color:#FFD15C}.dark #q{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{from{opacity:.35}to{opacity:.9}}
+#l{display:flex;justify-content:center;gap:8px}#l span{padding:8px 0;width:58px;border-radius:14px;background:rgba(255,255,255,.18);font-weight:600;font-size:16px;font-variant-numeric:tabular-nums}#l small{display:block;font-size:12px;opacity:.75;font-weight:500}.gold #q{color:#FFD15C}.flee #b{width:120px;height:120px;border-radius:50%;align-self:center;transition:transform .28s cubic-bezier(.3,1.4,.5,1)}#p.new{animation:new .8s cubic-bezier(.3,1.4,.5,1);color:#FFD15C;opacity:1;font-weight:700}@keyframes new{from{transform:scale(1.5)}}.dark #q{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{from{opacity:.35}to{opacity:.9}}
 @media (max-height:500px){#q{font-size:23vh}#q.w,#q.two{font-size:15vh}#s{font-size:17px;min-height:1.4em}#b{min-height:52px}#l span{padding:4px 0}}
 #how{--drop:150;--tall:180;--card:linear-gradient(#06513F,#0C8460 55%,#4CCB95);--tap:#E4F7EE}
 /* Little clocks walk along the rim of a giant stopwatch. The dial turns under the red pointer at the speed of the clock in the text. */
@@ -221,32 +221,60 @@ function sound(name, level) {
 }
 
 return sound; })();</script>
-<script>
-var $=function(i){return document.getElementById(i)},G=[],X=[],odd=0,kind='',first=0,K='deadon',off=[],st='intro',t0=0,lock=0,best=null,hid=0;
-try{var o=parseFloat(localStorage.getItem(K));if(o>=0)best=o}catch(e){}
+<!-- the twists: put in by _source/build-home.mjs from _source/gameshow/tempo-twists.js --><script>
+// What makes a round of Tempo odd. Tempo's own page gets this from build-home.mjs, the shared room through quick-rules.js.
+// A round is { s: the time to stop at, x: a number to vary it by, was: the time it showed first (only in a change of plan) }.
+const CHANGE = 2.6; // seconds in, the plan changes
+const HOPS = 1.3; // seconds the runaway button stays put
+const halfOf = (s) => Math.floor(s / 2); // the first stop in a round with two
+const shuffled = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// Gives `n` of these rounds a twist, all different and never the first one. Some need a bit of time to happen in.
+function twistRounds(rounds, kinds, n) {
+  const at = shuffled(rounds.map((r, i) => i).slice(1)).slice(0, n), can = (k, r) => (k === 'twice' ? r.s >= 7 : k === 'swap' ? r.s >= 6 : true); let bag = shuffled(kinds);
+  at.sort((a, b) => rounds[a].s - rounds[b].s).forEach((i) => { const r = rounds[i], tw = bag.find((k) => can(k, r)); if (!tw) return; bag = bag.filter((k) => k !== tw); r.tw = tw; r.x = Math.floor(Math.random() * 1000); if (tw === 'swap') { const L = [4, 5, 6, 7, 8, 9, 10, 11, 12].filter((w) => Math.abs(w - r.s) > 1); r.was = L[r.x % L.length]; } });
+  return rounds;
+}
+const goal = (t, r) => (r.tw === 'swap' && t < CHANGE ? r.was : r.s); // what to stop at, as far as anybody knows
+// What the clock shows t seconds in. '?' = it's hidden.
+function face(t, r) {
+  if (r.tw === 'liar') return Math.max(0, t * [.55, 1.5, .7, 1.75][r.x % 4] + .22 * Math.sin(t * 2 + r.x)).toFixed(2); // it never hides, and never tells the truth
+  if (r.tw === 'noise' && t >= 2) { const i = Math.floor(t / .62 + .35 * Math.sin(t * 2.3 + r.x)); return (Math.abs(Math.sin((i + 1) * 78.233 + r.x) * 43758.5453) % 14).toFixed(2); }
+  return t < 2 && r.tw !== 'blind' ? (r.tw === 'down' ? r.s - t : t).toFixed(2) : '?';
+}
+// Where the runaway button is, as parts of the room it has: [across, down].
+const spot = (t, x) => { const i = Math.max(0, Math.floor(t / HOPS)), q = (k) => Math.abs(Math.sin((i + 1) * k + x) * 9973.13) % 1; return i ? [q(12.9898), q(37.719)] : [.5, 1]; };
+</script><script>
+var $=function(i){return document.getElementById(i)},G=[],R5=[],first=0,K='tempowild',off=[],st='intro',t0=0,lock=0,best=null,hid=0;
+// Bests from before the twists came three to a game (deadon) don't compare.
+try{localStorage.removeItem('deadon');var o=parseFloat(localStorage.getItem(K));if(o>=0)best=o}catch(e){}
 var sum=function(){return off.reduce(function(a,b){return a+b},0)},f=function(n){return n.toFixed(2)},W=document.body.classList;
 // No beat while the clock runs, because it would count the seconds for you.
 var S=sound('tempo',function(){return st==='run'?.25:st==='intro'||st==='end'||!how.hidden?1:.5});
 function tone(L){if(!S.ctx)return;try{L.forEach(function(q,i){var o=S.ctx.createOscillator(),g=S.ctx.createGain(),t=S.ctx.currentTime+i*.08;o.type='triangle';o.frequency.value=q;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.5);o.connect(g);g.connect(S.out);o.start(t);o.stop(t+.6)})}catch(e){}}
 // Every game gets its own five times. They always add up to 42 seconds, so scores at the table still compare.
-// One of the last four rounds is odd: stop twice, no peeking, or a countdown to zero. Never the same kind twice in a row.
+// Three of the last four rounds are odd, each in its own way (tempo-twists.js, above).
 function draw(){var p,i,j,s;do{p=[4,5,6,7,8,9,10,11,12,13];for(i=9;i>0;i--){j=Math.floor(Math.random()*(i+1));s=p[i];p[i]=p[j];p[j]=s}G=p.slice(0,5)}while(G.reduce(function(a,b){return a+b})!==42);
- odd=1+Math.floor(Math.random()*4);var k=['twice','blind','down'].filter(function(x){return x!==kind});kind=k[Math.floor(Math.random()*k.length)];if(kind==='twice'&&G[odd]<7){for(i=0;i<5;i++)if(G[i]>=7){s=G[i];G[i]=G[odd];G[odd]=s;break}}}
-var is=function(k){return off.length===odd&&kind===k},half=function(){return Math.floor(G[odd]/2)};
-function chips(){$('l').innerHTML=off.map(function(v,i){return '<span><small>'+(i===odd&&kind==='twice'?Math.floor(G[i]/2)+' + ':'')+G[i]+' s</small>'+f(v)+'</span>'}).join('')}
-function put(cls,p,q,s,b,word){W.remove('run','gold','dark');var play=st!=='intro'&&st!=='end';$('re').hidden=!play&&best===null;$('re').textContent=play?'Restart':'Clear best';if(cls)cls.split(' ').forEach(function(c){W.add(c)});$('p').textContent=p;$('q').textContent=q;$('q').className=word?'w':'';$('s').textContent=s;$('b').textContent=b;$('r').textContent=st==='intro'?'':'Round '+Math.min(5,off.length+(st==='said'||st==='end'?0:1))+' of 5';$('n').textContent=off.length?f(sum())+' off':best!==null?'Best '+f(best):'';chips()}
+ R5=twistRounds(G.map(function(s){return{s:s}}),['twice','blind','down','liar','noise','flee','swap'],3)}
+var is=function(k){return off.length<5&&R5[off.length].tw===k},half=function(){return halfOf(G[off.length])};
+function chips(){$('l').innerHTML=off.map(function(v,i){return '<span><small>'+(R5[i].tw==='twice'?Math.floor(G[i]/2)+' + ':'')+G[i]+' s</small>'+f(v)+'</span>'}).join('')}
+function put(cls,p,q,s,b,word){W.remove('run','gold','dark','flee');$('b').style.transform='';hop='';was=0;$('p').classList.remove('new');var play=st!=='intro'&&st!=='end';$('re').hidden=!play&&best===null;$('re').textContent=play?'Restart':'Clear best';if(cls)cls.split(' ').forEach(function(c){W.add(c)});$('p').textContent=p;$('q').textContent=q;$('q').className=word?'w':'';$('s').textContent=s;$('b').textContent=b;$('r').textContent=st==='intro'?'':'Round '+Math.min(5,off.length+(st==='said'||st==='end'?0:1))+' of 5';$('n').textContent=off.length?f(sum())+' off':best!==null?'Best '+f(best):'';chips()}
 function pop(){var e=$('box');e.classList.remove('in');void e.offsetWidth;e.classList.add('in')}
 function hush(ms){lock=performance.now()+ms;W.add('wait');setTimeout(function(){W.remove('wait')},ms)}
 function ready(){st='ready';first=0;var g=G[off.length];
- if(is('twice'))put('','Odd round: stop it twice',half()+' + '+g,'Tap at '+half()+' seconds, keep counting, then tap at '+g+'.','Start');
- else if(is('blind'))put('','Odd round: no peeking. Stop at',g+'.00','The clock is hidden from the start.','Start');
- else if(is('down'))put('','Odd round: count down from',g+'.00','Stop it at zero. It disappears after 2 seconds.','Start');
+ if(is('twice'))put('','Stop it twice',half()+' + '+g,'Tap at '+half()+' seconds, keep counting, then tap at '+g+'.','Start');
+ else if(is('blind'))put('','No peeking. Stop at',g+'.00','The clock is hidden from the start.','Start');
+ else if(is('down'))put('','Count down from',g+'.00','Stop it at zero. It disappears after 2 seconds.','Start');
+ else if(is('liar'))put('','The clock is lying. Stop at',g+'.00','It stays on, but at the wrong speed. Count for yourself.','Start');
+ else if(is('noise'))put('','Number soup. Stop at',g+'.00','Wrong numbers pop up while you count. Don’t listen.','Start');
+ else if(is('flee'))put('','Runaway button. Stop at',g+'.00','It won’t sit still, and you have to hit it.','Start');
+ else if(is('swap'))put('','Change of plan. Stop at',R5[off.length].was+'.00','For now! It changes while you’re counting.','Start');
  else put('','Stop the clock at exactly',g+'.00','It disappears after 2 seconds. Count in your head.','Start');pop()}
+var hop='',was=0;
 function go(){
  if(performance.now()<lock)return;
  S.wake();
  if(st==='intro'||st==='end'){off=[];draw();ready();tone([523,784]);return}
- if(st==='ready'){st='run';hid=0;var a=G[off.length];put('run',is('twice')?'First stop at '+half()+'.00':is('down')?'Stop at zero':'Stop at '+a+'.00',is('down')?a+'.00':'0.00','','STOP');t0=performance.now();lock=t0+400;tone([660]);return}
+ if(st==='ready'){st='run';hid=0;var a=G[off.length];put('run',is('twice')?'First stop at '+half()+'.00':is('down')?'Stop at zero':'Stop at '+goal(0,R5[off.length])+'.00',is('down')?a+'.00':'0.00','','STOP');if(is('flee'))W.add('flee');t0=performance.now();lock=t0+400;tone([660]);return}
  if(st==='run'){
   var g=G[off.length],t=Math.round((performance.now()-t0)/10)/100,two=is('twice'),down=is('down');
   if(two&&!first){first=t;$('p').textContent='Now stop at '+g+'.00';$('s').textContent='Got it. Keep counting…';tone([880]);if(navigator.vibrate)navigator.vibrate(40);lock=performance.now()+400;return}
@@ -257,11 +285,15 @@ function go(){
   st='end';var n=Math.round(sum()*100)/100,rec=best===null||n<best;if(rec){best=n;try{localStorage.setItem(K,n)}catch(e){}}
   put(rec?'gold':'','Total seconds off',f(n),(rec?'Your best so far. ':'Your best is '+f(best)+'. ')+'Compare! Lowest at the table wins.','Play again');pop();burst(rec?200:60);tone([523,659,784,1047]);hush(900)}
 }
-$('g').addEventListener('pointerdown',function(e){if(e.isPrimary===false||(e.target.closest&&e.target.closest('nav')))return;e.preventDefault();W.add('press');go()});['pointerup','pointercancel'].forEach(function(n){addEventListener(n,function(){W.remove('press')})});
+$('g').addEventListener('pointerdown',function(e){if(e.isPrimary===false||(e.target.closest&&e.target.closest('nav')))return;e.preventDefault();if(W.contains('flee')&&!e.target.closest('#b'))return;W.add('press');go()});['pointerup','pointercancel'].forEach(function(n){addEventListener(n,function(){W.remove('press')})});
 addEventListener('keydown',function(e){if(how.hidden&&!e.repeat&&(e.key===' '||e.key==='Enter')){e.preventDefault();go()}});
 ['touchstart','touchmove'].forEach(function(n){$('g').addEventListener(n,function(e){if(!e.target.closest('nav'))e.preventDefault()},{passive:false})});document.addEventListener('contextmenu',function(e){e.preventDefault()});document.addEventListener('gesturestart',function(e){e.preventDefault()});
 document.addEventListener('visibilitychange',function(){if(document.hidden&&st==='run')ready()});
-function tick(){if(st!=='run')return;var t=(performance.now()-t0)/1000;if(t<2&&!is('blind'))$('q').textContent=f(is('down')?G[off.length]-t:t);else if(!hid){hid=1;W.add('dark');$('q').textContent='?';if(!first)$('s').textContent='Keep counting…'}if(t>30)ready()}
+function tick(){if(st!=='run')return;var t=(performance.now()-t0)/1000;var r=R5[off.length],q=face(t,r),g=goal(t,r);$('q').textContent=q;
+ if(is('swap')&&g!==was){if(was){$('p').textContent='No, stop at '+g+'.00!';$('p').classList.remove('new');void $('p').offsetWidth;$('p').classList.add('new');tone([440,330]);if(navigator.vibrate)navigator.vibrate([60,40,60])}was=g}
+ if(is('flee')){var a=spot(t,r.x),k=a[0].toFixed(3)+a[1].toFixed(3);if(k!==hop){hop=k;var b=$('b');b.style.transform='translate('+Math.round((a[0]-.5)*($('g').clientWidth-b.offsetWidth-44))+'px,'+Math.round((a[1]-1)*Math.max(0,b.offsetTop-$('box').offsetTop-90))+'px)'}}
+ if(!hid&&t>=2&&(r.tw||q==='?')||!hid&&q==='?'){hid=1;if(q==='?')W.add('dark');if(!first)$('s').textContent=is('liar')?'Don’t trust it':'Keep counting…'}
+ if(t>30)ready()}
 var c=$('c'),x=c.getContext('2d'),D=[],Z=[],R=0,L=0;function size(){R=Math.min(2,devicePixelRatio||1);c.width=innerWidth*R;c.height=innerHeight*R}size();addEventListener('resize',size);
 for(var i=0;i<60;i++)Z.push([Math.random(),Math.random(),Math.random()*6.3,Math.random()*1.5+.6]);
 function burst(n){var r=$('q').getBoundingClientRect(),a=(r.left+r.right)/2,b=(r.top+r.bottom)/2;for(var i=0;i<n;i++){var g=Math.random()*6.3,v=Math.random()*620+60;D.push({x:a,y:b,u:Math.cos(g)*v,v:Math.sin(g)*v-160,l:Math.random()*1+.5,s:Math.random()*4+2,k:Math.random()<.6?'#FFD15C':'#fff'})}}

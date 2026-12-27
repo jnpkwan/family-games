@@ -4,6 +4,7 @@
 import { PENCIL, MASK } from './art.js';
 import { drawBingo, FIVE } from './bingo-rules.js';
 import { GOAL } from './shade-rules.js';
+import { halfOf, twistRounds } from './tempo-twists.js';
 import { TWINS } from './differ-rules.js';
 import { drawSeek } from './seek-rules.js';
 import { GLASS } from './seek-art.js';
@@ -26,13 +27,11 @@ export function drawQuick(game, G) {
   if (game === 'simmer') return drawSimmer(G);
   const n = G[game].rounds;
   if (game === 'shade') return { rounds: Array.from({ length: n }, () => ({ seed: Math.floor(Math.random() * 1e9) })) };
-  // Whole seconds, all different. One of them, never the first, is played another way: that's Tempo's twist.
-  const rounds = mix([4, 5, 6, 7, 8, 9, 10, 11, 12]).slice(0, n).map((s) => ({ s })), tw = mix(Object.keys(G.tempo.twists))[0], can = rounds.filter((r, i) => i && (tw !== 'twice' || r.s >= 7));
-  if (G.twists && can.length) mix(can)[0].tw = tw;
-  return { rounds };
+  // Whole seconds, all different. Most of them, never the first, are played another way: those are Tempo's twists.
+  const rounds = mix([4, 5, 6, 7, 8, 9, 10, 11, 12]).slice(0, n).map((s) => ({ s }));
+  return { rounds: G.twists ? twistRounds(rounds, Object.keys(G.tempo.twists), G.tempo.wild) : rounds };
 }
 export const quickSteps = (game, rounds = []) => rounds.map((r, i) => ({ type: game, key: `${KEY[game]}-${i + 1}`, n: i + 1, of: rounds.length, game, r }));
-export const halfOf = (s) => Math.floor(s / 2); // the first stop in a round with two
 
 /* ---------- Tempo's scoring ---------- */
 // What a phone sent: '7.12', or '3.40+7.12' in a round with two stops. Seconds off, or null.
@@ -44,8 +43,8 @@ export function offBy(text, st) {
 export const tempoPoints = (off, T) => (off === null ? 0 : off <= .05 ? T.best : Math.round(T.best * Math.pow(Math.max(0, 1 - off / T.gone), 1.5) / 10) * 10);
 
 /* ---------- Shade's scoring (its boards are in shade-rules.js) ---------- */
-// What a phone sent: how many tiles it found, how many wrong taps, 1 once it stopped, and its time in seconds if it found them all.
-export const raced = (text) => { const [n, w, end, time] = String(text || '').split(',').map((x) => Math.max(0, Math.min(999, +x || 0))); return { n: Math.min(GOAL, n || 0), w: w || 0, end: !!end, time: n >= GOAL && time ? time : 0 }; };
+// What a phone sent: how many tiles it found, how many wrong taps, 1 once it stopped, its time in seconds if it found them all, and how many golden tiles it got in time.
+export const raced = (text) => { const [n, w, end, time, b] = String(text || '').split(',').map((x) => Math.max(0, Math.min(999, +x || 0))); return { n: Math.min(GOAL, n || 0), w: w || 0, end: !!end, time: n >= GOAL && time ? time : 0, b: Math.min(9, b || 0) }; };
 export const behind = (r) => (r.time ? r.time : 1000 + GOAL - r.n); // the lowest wins: first the times, then whoever got furthest
 export const shadePoints = (r, S) => r.n * S.each + (r.time ? Math.max(0, Math.round(S.seconds - r.time)) * S.second : 0);
 

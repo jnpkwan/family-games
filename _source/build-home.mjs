@@ -27,10 +27,11 @@ const SOUND = [/(<!-- the sound: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>
 const sound = (() => {
 ${(read('../gameshow/music.js') + small('band.js')).replace(/^import .*\n/gm, '').replace(/^export /gm, '')}
 return sound; })();</script>`];
-// How hard Shade gets is the same alone and in the shared room (gameshow/shade-rules.js).
-const HARD = [/(<!-- how hard it is: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${read('../gameshow/shade-rules.js').replace(/^export /gm, '')}</script>`];
+// Shade's boards and Tempo's twists are the same alone and in the shared room (gameshow/).
+const rules = (f) => read(`../gameshow/${f}`).replace(/^import .*\n/gm, '').replace(/^export /gm, '');
+const HARD = [/(<!-- how hard it is: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${rules('shade-rules.js')}${rules('chaos.js')}</script>`], TWISTS = [/(<!-- the twists: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${rules('tempo-twists.js')}</script>`];
 for (const g of ['spark', 'shade']) {
   const f = new URL(`../${g}/index.html`, import.meta.url); let t = fs.readFileSync(f, 'utf8');
-  for (const [mark, part] of [...PARTS, SOUND, ...(g === 'shade' ? [HARD] : []), [/(<!-- opening world: [^>]*-->)[\s\S]*?(?=<div class="moon">)/, world[g]]]) { if (!mark.test(t)) throw new Error(`${g} has lost a line that _source/build-home.mjs fills in: ${mark}`); t = t.replace(mark, (_, m) => m + part); }
+  for (const [mark, part] of [...PARTS, SOUND, ...[g === 'shade' ? HARD : TWISTS], [/(<!-- opening world: [^>]*-->)[\s\S]*?(?=<div class="moon">)/, world[g]]]) { if (!mark.test(t)) throw new Error(`${g} has lost a line that _source/build-home.mjs fills in: ${mark}`); t = t.replace(mark, (_, m) => m + part); }
   fs.writeFileSync(f, t);
 }

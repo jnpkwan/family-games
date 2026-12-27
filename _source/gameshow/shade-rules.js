@@ -3,7 +3,7 @@
 export const GOAL = 30;
 export const LONGEST = 180; // seconds. Whoever isn't done by then is ranked by how far they got
 export const STUCK = 10; // seconds on one board before the odd tile slowly gives itself away. The lost time is the penalty
-const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+export const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const hash = (t) => [...String(t)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
 // Every ten boards hold the same ten kinds, in a new order each time. So every race is different, and equally hard.
 const TEN = ['shade', 'shade', 'shade', 'shape', 'shape', 'size', 'size', 'tilt', 'move', 'fade'], CALM = { move: 'shape', fade: 'size' }; // CALM = for people who asked for less motion

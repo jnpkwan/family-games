@@ -81,20 +81,26 @@ window.SHOW = {
     first: 100,         // extra for whoever was closest
     leadSeconds: 5,     // to read the time, with three, two, one at the end
     lateSeconds: 6,     // how long after the time somebody can still stop
+    wild: 3,            // how many of the five rounds get one of these
     twists: {
       twice: ['Stop twice', 'Tap at the first time, keep counting, then tap at the second.'],
       blind: ['No peeking', 'The clock is hidden from the start.'],
-      down: ['Countdown', 'The clock runs down. Stop it at zero.']
+      down: ['Countdown', 'The clock runs down. Stop it at zero.'],
+      liar: ['Lying clock', 'The clock stays on, but it runs at the wrong speed. Count for yourself.'],
+      noise: ['Number soup', 'Wrong numbers keep popping up while you count. Don’t listen to them.'],
+      flee: ['Runaway button', 'The button won’t sit still, and you have to hit it.'],
+      swap: ['Change of plan', 'The time changes while you’re counting. Stop at the new one.']
     }
   },
   shade: {
-    line: 'One tile is odd. Tap it, thirty times. The fastest wins.',
+    line: 'One tile is odd. Tap it, thirty times, while the boards go wild. The fastest wins.',
     rounds: 2,
     seconds: 180,       // the longest a round can take
     lastSeconds: 30,    // and what the others still get once somebody has all thirty
     each: 30,           // for every odd tile
     second: 3,          // for every second under the longest, for whoever finds them all
     first: 100,         // extra for the fastest
+    zap: 14,            // every so many seconds, whoever's last sends trouble to whoever's first. 0 turns it off
     wrong: 3,           // seconds a wrong tap adds
     leadSeconds: 4
   },
