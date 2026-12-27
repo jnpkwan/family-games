@@ -243,7 +243,7 @@
             ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
           },
           "gen": {
-            ".validate": "newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5"
+            ".validate": "newData.val() === 3 || newData.val() === 4 || newData.val() === 5"
           },
           "at": {
             ".validate": "newData.val() === now || (auth != null && auth.token.email == 'HOST_EMAIL@gmail.com')"

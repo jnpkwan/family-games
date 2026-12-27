@@ -1,9 +1,9 @@
-// Looks at every Coke in a picture: how much of it shows, and a sheet of close-ups. node look.mjs beach|christmas|store [out.jpg]
+// Looks at every Coke in the picture: how much of it shows, and a sheet of close-ups. node look.mjs beach|store|city [out.jpg]
 import { createRequire } from 'node:module';
 import { SCENES } from './scenes.js';
 import { open, html } from './render.mjs';
 const [, , id, out = `/tmp/look-${id}.jpg`] = process.argv, S = SCENES[id](), { b, page } = await open(1), list = [...S.cokes.map((k, i) => ({ ...k, t: `${i}` })), ...S.fakes.map((k, i) => ({ ...k, t: `f${i}` }))];
-list.forEach((k) => { k.it.a = `<g class="hunt" id="k${k.t}">${k.it.a}</g>`; }); await page.setContent(html(S));
+list.forEach((k) => { k.x -= S.frame[0]; k.y -= S.frame[1]; k.it.a = `<g class="hunt" id="k${k.t}">${k.it.a}</g>`; }); await page.setContent(html(S));
 const res = await page.evaluate(() => 1); const shot = async (k, on) => { await page.evaluate(([t, v]) => { document.getElementById(`k${t}`).style.visibility = v ? '' : 'hidden'; }, [k.t, on]); const x = Math.max(0, k.x - 80), y = Math.max(0, k.y - 80); return page.screenshot({ clip: { x, y, width: 160, height: 160 } }); };
 const lab = await b.newPage({ viewport: { width: 1500, height: 760 } }); await lab.setContent('<body style="margin:0;background:#fff;display:flex;flex-wrap:wrap;align-content:flex-start;font:700 15px Arial"></body>');
 for (const k of list) { const A = await shot(k, true), B = await shot(k, false); await shot(k, true); const alone = `<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="-80 -120 160 160"><g transform="scale(${k.it.s})">${k.it.a}</g></svg>`;

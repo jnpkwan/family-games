@@ -62,25 +62,17 @@ export function store() {
   K.slots.filter((s) => s.staff && s.o).forEach((s) => { s.a = folk(SHIRT(r)); }); K.slots.filter((s) => s.read && s.o).forEach((s) => { s.a = folk(Object.assign({}, s.o, { hold: ['book', 'blue'], up: 0, back: 0 })); }); K.slots.filter((s) => s.up && s.o).forEach((s) => { s.a = folk(Object.assign({}, s.o, { up: 1, hold: 0, back: 0 })); });
 
   /* ---------- the Cokes ---------- */
-  K.coke('can', K.fridge[0], K.fridge[1], { s: .72, z: K.fridge[2] }); // in the fridge, of course
-  K.coke('can', 288, 578, { s: 1.050, z: 789.170 }); // with the red paint
-  K.coke('bottle', 1318, 962, { s: .74, z: 989.850, r: -8 }); // in a bubble bath
-  K.coke('bottle', 1974, 1006, { s: .8, z: 1009.700 }); // taking a shower
-  K.coke('can', 1514, 1152, { s: .66, z: 1182.200 }); // on a toilet
-  K.coke('bottle', 2434, 562, { s: .6, z: 781 }); // hanging with the chandeliers
-  K.coke('can', 1986, 646, { s: .74, z: 759.600 }); // behind a window
-  K.coke('bottle', 742, 1087, { s: .62, z: 1186.100 }); K.coke('can', 214, 1358, { s: .74, z: 1408.100 }); K.coke('can', 520, 942, { s: .62, z: 944 }); // in the aisles
-  K.coke('can', 2168, 1380, { s: .66, z: 1500.100 }); // on the lumber
-  K.coke('bottle', 2344, 1786, { s: .72, r: 14, z: 1807.700 }); // riding a wheelbarrow
-  K.coke('can', 1318, 1598, { s: .62, z: 1650.100 }); // at the checkout
-  K.coke('bottle', 2496, 1028, { s: .66, z: 1036 }); // among the tiles
-  K.coke('bottle', 336, 1774, { s: .72, z: 1797 }); // with the plants
-  K.coke('can', 1850, 1913.500, { s: .66, z: 1994.600 }); // driving a delivery truck
-  K.coke('bottle', 2360, 1912, { s: .68, z: 1993 }); // on another one
-  K.coke('can', 2566, 1586, { s: .66, z: 1660.050 }); // on the cement
-  K.coke('can', 1186, 520, { s: .7, z: 789.160 }); // high on the builders' rack
-  K.coke('goldcan', 2680, 716, { s: .62, z: 782.500 }); // with the lamps
-  [['paint', 1080, 1512, 1513], ['extinguisher', 1010, 1290, 1291], ['extinguisher', 2050, 860, 861], ['paint', 640, 1692, 1693], ['blue', 1720, 1350, 1351], ['thermos', 1508, 1598, 1650.100], ['tomato', 1574, 1366, 1420.050], ['paint', 1880, 1544, 1545], ['extinguisher', 1968, 1740, 1775], ['orange', 2640, 1330, 1331], ['paint', 2060, 1200, 1201], ['green', 850, 1830, 1866], ['thermos', 2420, 1742, 1743], ['paint', 1698, 1598, 1650.100], ['extinguisher', 1000, 850, 852], ['hot', 1450, 1366, 1420.050]].forEach(([k, x, y, z]) => K.fake(k, x, y, { z, s: .64 }));
+  K.coke('bottle', 1318, 968, { s: 1, z: 989.85, r: -8 }); // in a bubble bath
+  K.coke('bottle', 1974, 1008, { s: 1.05, z: 1009.7 }); // taking a shower
+  K.coke('can', 1930, 644, { s: .95, z: 2001 }); // on top of a door
+  K.coke('can', 1300, 567, { s: 1, z: 789.3 }); // high on the builders' rack
+  K.coke('bottle', 948, 672, { s: .85, z: 789.17 }); // with the cement
+  K.coke('can', 1070, 776, { s: .9, z: 1000 }); // on the boxes
+  K.coke('can', 1255, 1062, { s: .85, z: 1100 }); // on a toilet
+  K.coke('can', 1120, 394, { s: .9, z: 2000 }); // on top of the sign
+  K.coke('bottle', 1622, 862, { s: 1, z: 868 }); // shopping for a door
+  K.coke('goldcan', 1690, 935, { s: .85, z: 989.8 }); // in the yellow tub
+  [['paint', 1000, 850, 852], ['paint', 1230, 856, 857], ['extinguisher', 1960, 862, 863], ['blue', 1590, 1062, 1100], ['thermos', 1440, 1056, 1100]].forEach(([k, x, y, z]) => K.fake(k, x, y, { z, s: .75 }));
   const glow = K.L.filter((it) => it.glow).map((it) => `<circle cx="${it.x}" cy="${it.y - it.glow}" r="${it.glow < 0 ? 110 : 70}" fill="url(#gs)"/>`).join(''), over = [[`<radialGradient id="gs"><stop stop-color="#FFE0A0" stop-opacity=".9"/><stop offset=".45" stop-color="#E9A24A" stop-opacity=".35"/><stop offset="1" stop-color="#B0702A" stop-opacity="0"/></radialGradient>${glow}`, 'mix-blend-mode:screen;opacity:.6']];
   return { K, land: land(), w: 'store', over };
 }

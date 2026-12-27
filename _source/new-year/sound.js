@@ -54,6 +54,9 @@ const kinds = {
   // A bottle opening: the pop, the cap landing, and the fizz.
   pop: (n = 0) => { note(420, 0, .07, .5, 'sine', 1500); puff(0, .05, .3, 'highpass', 2500); puff(.05, .75, .16, 'highpass', 5200, 8500, .7, .03); for (let i = 0; i < 6; i++) note(1500 + Math.random() * 1900, .12 + i * .07 + Math.random() * .04, .05, .05); note(SCALE[n % 7], .05, .3, .16, 'triangle'); note(SCALE[(n + 2) % 7], .14, .34, .14, 'triangle'); },
   best: () => { [[523, 0], [659, .1], [784, .2], [1047, .3]].forEach(([f, t]) => note(f, t, .4, .22, 'triangle')); [1047, 1319, 1568].forEach((f) => note(f, .48, .9, .13, 'triangle')); for (let i = 0; i < 8; i++) jingle(.45 + i * .11, .1); },
+  // A rocket going up, and the paper horns every New Year has.
+  launch: () => { note(520, 0, .85, .16, 'sine', 2600); puff(0, .85, .12, 'bandpass', 1200, 5200, 2, .1); note(120, .9, .4, .5, 'sine', 40); puff(.9, .5, .22, 'lowpass', 900, 200); for (let i = 0; i < 7; i++) puff(1.05 + Math.random() * .5, .06, .07, 'highpass', 5000); },
+  horn: () => [[0, .16], [.22, .16], [.44, .5]].forEach(([t, n]) => { note(311, t, n, .16, 'sawtooth', 0, 1500); note(392, t, n, .1, 'sawtooth', 0, 1500); }),
   boom: () => { note(120, 0, .35, .5, 'sine', 40); puff(0, .5, .22, 'lowpass', 900, 200); for (let i = 0; i < 7; i++) puff(.18 + Math.random() * .5, .06, .07, 'highpass', 5000); },
   auld: () => { const end = tune([[C, 1], [F, 1.5], [F, .5], [F, 1], [A, 1], [G, 1.5], [F, .5], [G, 1], [A, 1], [F, 1.5], [F, .5], [A, 1], [C2, 1], [D2, 3], [D2, 1], [C2, 1.5], [A, .5], [A, 1], [F, 1], [G, 1.5], [F, .5], [G, 1], [A, 1], [F, 1.5], [D, .5], [D, 1], [C, 1], [F, 3]], .3); jingle(end); }
 };

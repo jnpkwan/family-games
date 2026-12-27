@@ -22,12 +22,12 @@ const real = { get: (p) => ask(p), put: (p, v) => ask(p, { method: 'PUT', body: 
 
 /* ---------- the pretend one ---------- */
 let mem = null;
-const read = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.getItem('ny-demo')); } catch { /* fine */ } if (!mem) { mem = { players: {}, plays: {} }; seed(mem); } return mem; };
+const read = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.getItem('ny-demo2')); } catch { /* fine */ } if (!mem) { mem = { players: {}, plays: {} }; seed(mem); } return mem; };
 function seed(t) {
   // Made-up players, so there's somebody to beat.
-  [['Lola Remy', 2, 700, 420, 610], ['Lolo Ben', 2, 640, 380, 700], ['Tita Baby', 3, 820, 640, 720], ['Tito Boy', 3, 760, 590, 800], ['Tita Marissa', 3, 690, 700, 650], ['Kuya Jun', 4, 790, 830, 870], ['Ate Trina', 4, 850, 860, 760], ['Migs', 4, 620, 890, 840], ['Bea', 5, 540, 840, 790], ['Paolo', 5, 610, 870, 700]].forEach(([name, gen, a, b, c], i) => {
-    const p = `pdemo0000${i}`, s = Date.now() - 9e6 + i * 4e5; t.players[p] = { name, gen, at: s }; t.plays[p] = {}; const put = (k, v) => { t.plays[p][k] = { s, k: 'x', p: v, d: '', f: s + 2e5 }; };
-    put('t1', a); [-20, 5, 15].forEach((d, j) => put(`h${j + 1}`, b + d)); if (i % 5 !== 4) [-30, 10, 20].forEach((d, j) => put(`k${j + 1}`, c + d));
+  [['Tita Baby', 3, 820, 640, 720], ['Tito Boy', 3, 760, 590, 800], ['Tita Marissa', 3, 690, 700, 650], ['Kuya Jun', 4, 790, 830, 870], ['Ate Trina', 4, 850, 760, 760], ['Migs', 4, 620, 890, 640], ['Bea', 5, 540, 840, 790], ['Paolo', 5, 610, 870, 700], ['Sofia', 5, 480, 910, 860]].forEach(([name, gen, a, b, c], i) => {
+    const p = `pdemo0000${i}`, s = Date.now() - 9e6 + i * 9e5; t.players[p] = { name, gen, at: s }; t.plays[p] = {}; const put = (k, v, m) => { t.plays[p][k] = { s, k: 'x', p: v, d: '', f: s + m * 6e4 }; };
+    put('t1', a, 3); put('h1', b - 60, 6); put('h2', b, 9); if (i % 5 !== 4) put('k1', c, 14);
   });
 }
 const walk = (p) => p.split('/').reduce((n, k) => (n == null ? null : n[k]), read());
@@ -36,7 +36,7 @@ const pretend = {
   put: async (p, v) => {
     const ks = p.split('/'), last = ks.pop(); v = JSON.parse(JSON.stringify(v), (k, x) => (x && x['.sv'] ? Date.now() : x)); const old = walk(p);
     if (ks[0] === 'plays' && old && (old.p !== undefined || (v.p === undefined && Date.now() < old.s + 300000))) throw new Refused();
-    let n = read(); ks.forEach((k) => { n = n[k] = n[k] || {}; }); n[last] = v; try { localStorage.setItem('ny-demo', JSON.stringify(mem)); } catch { /* fine */ } return v;
+    let n = read(); ks.forEach((k) => { n = n[k] = n[k] || {}; }); n[last] = v; try { localStorage.setItem('ny-demo2', JSON.stringify(mem)); } catch { /* fine */ } return v;
   }
 };
 const db = demo ? pretend : real;

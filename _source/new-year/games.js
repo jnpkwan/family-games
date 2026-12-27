@@ -68,7 +68,7 @@ export function shade(box, run, save, done, me) {
 }
 
 /* ---------- the Coke hunt ---------- */
-const W = 2800, H = 2024, COLS = 4, ROWS = 3, PW = W / COLS, PH = Math.floor(H / ROWS);
+const W = 1200, H = 1000, COLS = 4, ROWS = 2, PW = W / COLS, PH = Math.floor(H / ROWS);
 const spriteOf = (k) => { const [art, w, h] = COKES[k]; return `<svg viewBox="${-w / 2 - 2} ${-h - 2} ${w + 4} ${h + 4}" aria-hidden="true">${art}</svg>`; };
 export { spriteOf };
 const picks = (id) => Array.from({ length: COLS * ROWS }, (_, i) => ({ src: `pics/${id}-${i % COLS}-${Math.floor(i / COLS)}.webp`, x: (i % COLS) * PW, y: Math.floor(i / COLS) * PH, w: PW, h: Math.floor(i / COLS) === ROWS - 1 ? H - PH * (ROWS - 1) : PH }));
@@ -81,7 +81,7 @@ export async function fetchPicture(id, tell = () => {}) {
 }
 // run = { t0, w: seconds of wrong taps, f: which ones were found }.
 export function hunt(box, run, save, done, me, pieces) {
-  const { id } = HUNT.pictures[run.n], { cokes, fakes } = SPOTS[id], f = run.f = run.f || []; run.t0 = run.t0 || Date.now(); run.w = run.w || 0; save();
+  const { cokes, fakes } = SPOTS[HUNT.maps[run.n].id], f = run.f = run.f || []; run.t0 = run.t0 || Date.now(); run.w = run.w || 0; save();
   let over = false, since = Date.now(), hint = -1, tock = 0, stray = 0;
   const isGold = (i) => cokes[i].k.startsWith('gold');
   box.innerHTML = `<div class="hu"><div class="hutop"><div class="huline"><b id="hun"></b><b id="hut"></b></div><div class="caps" id="hucaps">${cokes.map((c, i) => `<i${i === cokes.length - 1 ? ' class="g"' : ''}></i>`).join('')}</div></div><div class="hupic" id="hup"><div class="hupan" id="huq"></div><button type="button" class="point" id="huh" hidden aria-label="Show me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p class="ping" id="hus" aria-live="polite"></p><button type="button" class="quit" id="huend" hidden>I’m done</button><div class="zoom"><button type="button" id="huin" aria-label="Closer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="huout" aria-label="Farther"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div></div></div>`;
@@ -89,10 +89,10 @@ export function hunt(box, run, save, done, me, pieces) {
   pieces.forEach((t) => { t.img.style.cssText = `left:${t.x}px;top:${t.y}px;width:${t.w + .6}px;height:${t.h + .6}px`; t.img.alt = ''; t.img.draggable = false; Q.appendChild(t.img); });
   /* moving around: one finger drags, two pinch, and the wheel zooms */
   let s = 1, x = 0, y = 0, vw = 0, vh = 0, least = .3, vx = 0, vy = 0, glide = 0; const MOST = 2.2;
-  const lim = () => { s = Math.max(least, Math.min(MOST, s)); x = W * s <= vw ? (vw - W * s) / 2 : Math.max(vw - W * s - 80, Math.min(0, x)); y = H * s <= vh ? (vh - H * s) / 2 : Math.max(vh - H * s - 72, Math.min(0, y)); }; // a bit past the edge, so the buttons never cover a corner
+  const lim = () => { s = Math.max(least, Math.min(MOST, s)); x = W * s <= vw ? (vw - W * s) / 2 : Math.max(vw - W * s - 80, Math.min(0, x)); y = H * s <= vh ? (vh - H * s) / 2 : Math.max(vh - H * s - 72, Math.min(56, y)); }; // a bit past the edge, so the buttons and the messages never cover one
   const draw = () => { lim(); Q.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(4)})`; point(); };
   const about = (k, cx, cy) => { const n = Math.max(least, Math.min(MOST, s * k)); x = cx - (cx - x) * n / s; y = cy - (cy - y) * n / s; s = n; draw(); };
-  const fit = () => { const r = P.getBoundingClientRect(), mx = vw ? (vw / 2 - x) / s : 0, my = vw ? (vh / 2 - y) / s : 0, fresh = !vw; vw = r.width; vh = r.height; least = Math.max(Math.min(vw / W, vh / H), Math.min(vw, vh) / 2400, Math.min(1, vh / H)); if (fresh) { s = Math.max(least, Math.min(.8, vw / 620)); x = vw / 2 - 1400 * s; y = vh / 2 - 1050 * s; } else { x = vw / 2 - mx * s; y = vh / 2 - my * s; } draw(); };
+  const fit = () => { const r = P.getBoundingClientRect(), mx = vw ? (vw / 2 - x) / s : 0, my = vw ? (vh / 2 - y) / s : 0, fresh = !vw; vw = r.width; vh = r.height; least = Math.min(1.2, Math.max(vw / W, vh / H, .42)); if (fresh) { s = Math.max(least, Math.min(1, vw / 480)); x = (vw - W * s) / 2; y = (vh - H * s) / 2; } else { x = vw / 2 - mx * s; y = vh / 2 - my * s; } draw(); };
   const F = new Map(); let gone = 0, t1 = 0, far = 0, lx = 0, ly = 0, lt = 0; const spot = (e) => { const r = P.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const down = (i, p) => { F.set(i, p); glide = 0; vx = vy = 0; if (F.size === 1) { gone = 0; t1 = Date.now(); [lx, ly] = p; } else gone = 99; far = 0; };
   const move = (i, p) => { const o = F.get(i); if (!o) return; if (F.size === 1) { const dx = p[0] - o[0], dy = p[1] - o[1]; gone = Math.max(gone, Math.hypot(p[0] - lx, p[1] - ly)); F.set(i, p); if (gone > 9) { x += dx; y += dy; const n = performance.now(), dt = Math.max(8, n - lt); lt = n; vx = vx * .6 + dx / dt * .4; vy = vy * .6 + dy / dt * .4; draw(); } } else { F.set(i, p); const [a, b] = [...F.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (far) about(d / far, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); far = d; } };
@@ -113,12 +113,12 @@ export function hunt(box, run, save, done, me, pieces) {
     if (over) return; const X = (px - x) / s, Y = (py - y) / s, [i, d] = near(cokes, X, Y, (k) => f.includes(k)), [j, d2] = near(fakes, X, Y), r = P.getBoundingClientRect();
     if (i >= 0 && (j < 0 || d <= d2)) {
       f.push(i); save(); since = Date.now(); quiet(); const g = isGold(i), sx = x + cokes[i].x * s + r.left, sy = y + cokes[i].y * s + r.top; sfx.play('pop', f.length); sfx.buzz(g ? 80 : 25); foam(sx, sy, g); fly(i, sx, sy, mark(i, true)); count(); jump($('hun'), 1.25);
-      if (g) { say('The golden Coke!', 2200); setTimeout(() => { sfx.play('best'); shell(sx, sy, 90); }, 150); } else if (f.length === cokes.length - 1) say('One more!'); else if (f.length === 10) say('Halfway!');
+      if (g) { say('The golden Coke!', 2200); setTimeout(() => { sfx.play('best'); shell(sx, sy, 90); }, 150); } else if (f.length === cokes.length - 1) say('One more!'); else if (f.length === cokes.length / 2) say('Halfway!');
       if (f.length === cokes.length) end(); return;
     }
     if (j >= 0) { run.w += HUNT.wrong; save(); sfx.play('bad'); sfx.buzz(60); say(`${fakes[j].say} −${HUNT.wrong} seconds`, 1900); P.classList.remove('no'); void P.offsetWidth; P.classList.add('no'); return; }
     // Tapping all over the place costs a little too.
-    const n = Date.now(); if (cokes.some((c, k) => f.includes(k) && Math.hypot(c.x - X, c.y - Y) < 40)) return; stray = n - look.t < 900 ? stray + 1 : 1; look.t = n; if (stray >= 5) { stray = 0; run.w += HUNT.wrong; save(); sfx.play('bad'); say(`No wild tapping! −${HUNT.wrong} seconds`, 1900); }
+    const n = Date.now(); if (cokes.some((c, k) => f.includes(k) && Math.hypot(c.x - X, c.y - Y) < 40)) return; stray = n - look.t < 900 ? stray + 1 : 1; look.t = n; if (stray >= 8) { stray = 0; run.w += HUNT.wrong; save(); sfx.play('bad'); say(`No wild tapping! −${HUNT.wrong} seconds`, 1900); }
   }
   look.t = 0;
   function fly(i, sx, sy, cap) { if (calm || !cap || !document.body.animate) return; const e = document.createElement('div'), r = cap.getBoundingClientRect(); e.className = 'fly'; e.innerHTML = spriteOf(cokes[i].k); e.style.left = `${sx}px`; e.style.top = `${sy}px`; document.body.appendChild(e); const dx = r.left + r.width / 2 - sx, dy = r.top + r.height / 2 - sy; e.animate([{ transform: 'translate(-50%,-50%) scale(.5)', opacity: 1 }, { transform: 'translate(-50%,-90%) scale(1.3) rotate(-10deg)', opacity: 1, offset: .35 }, { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.18) rotate(200deg)`, opacity: 1 }], { duration: 760, easing: 'cubic-bezier(.4,0,.3,1)', fill: 'both' }); setTimeout(() => { e.remove(); jump(cap, 1.8); }, 760); }
@@ -127,9 +127,9 @@ export function hunt(box, run, save, done, me, pieces) {
   $('huh').onclick = () => { if (hint < 0) return; const c = cokes[hint], x0 = x, y0 = y, x1 = vw / 2 - c.x * s, y1 = vh / 2 - c.y * s, t0 = performance.now(), step = (t) => { const v = Math.min(1, (t - t0) / 420), k = 1 - (1 - v) ** 3; x = x0 + (x1 - x0) * k; y = y0 + (y1 - y0) * k; draw(); if (v < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
   function help() { const todo = cokes.map((c, i) => i).filter((i) => !f.includes(i) && !isGold(i)); hint = todo.length ? todo[(f.length * 7 + run.n) % todo.length] : cokes.findIndex((c, i) => !f.includes(i)); const c = cokes[hint], e = document.createElement('div'); e.className = 'glint'; e.style.cssText = `left:${c.x}px;top:${c.y}px`; e.innerHTML = '<i></i><i></i>'; Q.appendChild(e); sfx.play('sparkle'); say('Stuck? One of them is sparkling.', 2600); point(); }
   function end(gaveUp) { if (over) return; over = true; quiet(); $('huend').hidden = true; const gold = f.some((i) => isGold(i)), red = f.length - (gold ? 1 : 0), used = Math.min(HUNT.seconds, HUNT.seconds - left()); if (f.length === cokes.length) { sfx.play('best'); shell(); shell(); } else { sfx.play('time'); say(gaveUp ? 'Good hunting!' : 'Time’s up!', 3000); } setTimeout(() => done(huntPoints(red, gold, used), `${red},${gold ? 1 : 0},${used.toFixed(1)}`, { red, gold, s: used }), 1500); }
-  // For whoever has had enough: after a minute they can stop with what they've found.
+  // For whoever has had enough: after a while they can stop with what they've found.
   let sure = 0; $('huend').onclick = () => { if (Date.now() - sure < 4000) { end(1); return; } sure = Date.now(); $('huend').textContent = 'Sure? Tap again'; setTimeout(() => { if (!over) $('huend').textContent = 'I’m done'; }, 4000); };
   f.forEach((i) => mark(i)); count(); addEventListener('resize', fit); fit(); setTimeout(fit, 80);
-  const stop = every(() => { if (over) return; const t = left(), e = $('hut'), r = Math.max(0, Math.ceil(t)); if (e._r !== r) { e._r = r; e.textContent = clock(r); e.className = r <= 30 ? 'late' : ''; if (r < HUNT.seconds - 60) $('huend').hidden = false; if (r <= 5 && r && r !== tock) { tock = r; sfx.play('tick'); } } if (t <= 0) { end(); return; } if (hint < 0 && Date.now() - since > HUNT.help * 1000) help(); });
+  const stop = every(() => { if (over) return; const t = left(), e = $('hut'), r = Math.max(0, Math.ceil(t)); if (e._r !== r) { e._r = r; e.textContent = clock(r); e.className = r <= 30 ? 'late' : ''; if (r < HUNT.seconds - 45) $('huend').hidden = false; if (r <= 5 && r && r !== tock) { tock = r; sfx.play('tick'); } } if (t <= 0) { end(); return; } if (hint < 0 && Date.now() - since > HUNT.help * 1000) help(); });
   return () => { stop(); over = true; removeEventListener('resize', fit); document.querySelectorAll('.fly').forEach((e) => e.remove()); };
 }

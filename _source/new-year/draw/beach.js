@@ -72,25 +72,16 @@ export function beach() {
   K.fill({ low, water, shelf: low, tree: low, mix: {}, dress: (o, R, pk) => { if (o.hat && ['woolly', 'top', 'cowboy'].includes(o.hat[0])) o.hat = [pk(['sun', 'sun', 'cap', 'band']), pk(D7)]; if (o.scarf) o.scarf = 0; if (R() < .16) o.shades = 1; if (o.hold && o.hold[0] === 'umbrella') o.hold = 0; if (R() < .22) o.top = 'red'; return o; } });
 
   /* ---------- the Cokes ---------- */
-  K.coke('bottle', 2052, 1226, { s: .74, r: -14, z: 1229.900, top: p('M-15-50H15V-45Q11-40 6-40T0-45Q-1-40-6-40T-15-45Z', '#1D1D28') }); // floating in a ring, in sunglasses
-  K.coke('bottle', 662, 1168, { s: .8, z: 1176, top: '' }); // in the family portrait
-  K.coke('can', 1090, 178, { s: .5, r: 0, z: 301 }); // on top of the parachute
-  K.coke('bottle', 1530, 516, { s: .66, r: 0, z: 790.260 }); // top deck of the Parola
-  K.coke('can', 238, 321, { s: .62, z: 559.700 }); // on the roof ridge
-  K.coke('can', 2470, 552, { s: .66, r: 0, z: 559.700 }); // passenger in the red banca
-  K.coke('can', 1390, 860, { s: .7, r: 10, z: 869 }); // the pearl of a giant clam
-  K.coke('bottle', 938, 1076, { s: .62, z: 1121 }); // the flag on a sandcastle
-  K.coke('bottle', 590, 1888, { s: .72, r: 78, z: 1895.600 }); // asleep in a hammock
-  K.coke('can', 1236, 1590, { s: .66, z: 1640.300 }); K.coke('bottle', 1742, 1764, { s: .6, z: 1800.300 }); // at lunch
-  K.coke('bottle', 2392, 1616, { s: .82, z: 1631.500 }); // singing
-  K.coke('can', 1610, 1062, { s: .6, r: 20, z: 1241 }); // a coconut
-  K.coke('can', 1370, 1398, { s: .52, z: 1450.050 }); // on the halo-halo counter
-  K.coke('can', 372, 1328, { s: .62, z: 1720.700 }); // on the pavilion roof
-  K.coke('can', 1712, 968, { s: .62, r: -66, z: 979 }); // on a lounger
-  K.coke('bottle', 1156, 1226, { s: .66, z: 1238 }); // tug of war
-  K.coke('can', 2676, 2010, { s: .7, r: -12, z: 2012 }); // in the flowers
-  K.coke('bottle', 128, 628, { s: .56, z: 627 }); // on the boardwalk
-  K.coke('goldbottle', 2424, 311, { s: .56, r: 8, z: 371 }); // far away on Malipano
-  [['blue', 1010, 1606, 1640.300], ['ketchup', 1480, 1598, 1640.300], ['hot', 1590, 1766, 1800.300], ['orange', 1130, 1764, 1800.300], ['green', 2250, 1408, 1410], ['tomato', 560, 1674, 1682.300], ['thermos', 210, 1034, 1036], ['blue', 1960, 640, 639.700], ['orange', 1570, 1396, 1450.050], ['thermos', 860, 1200, 1300], ['green', 760, 1874, 1905], ['grape', 2620, 1086, 1087], ['extinguisher', 1424, 810, 789.980], ['hot', 180, 1674, 1682.300], ['ketchup', 1700, 1592, 1640.300], ['tomato', 1830, 1540, 1580]].forEach(([k, x, y, z]) => K.fake(k, x, y, { z, s: .6 }));
+  K.coke('bottle', 662, 1190, { s: 1.05, z: 1192 }); // in the family portrait
+  K.coke('can', 1390, 862, { s: 1, r: 10, z: 869 }); // the pearl of a giant clam
+  K.coke('bottle', 938, 1082, { s: .85, z: 1121 }); // the flag on a sandcastle
+  K.coke('can', 1370, 1404, { s: .75, z: 1450.05 }); // on the halo-halo counter
+  K.coke('can', 372, 1330, { s: .88, z: 1720.7 }); // on the pavilion roof
+  K.coke('bottle', 1156, 1230, { s: .9, z: 1238 }); // tug of war
+  K.coke('bottle', 746, 626, { s: .8, z: 769.7 }); // on a roof
+  K.coke('can', 1235, 684, { s: .8, z: 719.7 }); // a passenger in the blue banca
+  K.coke('can', 1440, 985, { s: .9, z: 1026.5 }); // playing volleyball
+  K.coke('goldbottle', 508, 948, { s: .85, r: 8, z: 975 }); // sunbathing
+  [['blue', 1010, 1322, 1323], ['thermos', 860, 1310, 1311], ['extinguisher', 1424, 810, 789.98], ['green', 1120, 1404, 1450.05], ['tomato', 700, 1440, 1441]].forEach(([k, x, y, z]) => K.fake(k, x, y, { z, s: .75 }));
   return { K, land: land(), w: 'beach' };
 }

@@ -8,17 +8,15 @@ export const tempoRound = (off) => (off <= .05 ? 200 : Math.round(200 * Math.pow
 export const EACH_LEFT = 5; // seconds for every tile not found when time's up
 export const raceTime = (n, s) => (n >= GOAL ? Math.min(s, LONGEST) : LONGEST + (GOAL - n) * EACH_LEFT);
 export const racePoints = (t) => Math.round(1000 * clamp((LONGEST + GOAL * EACH_LEFT - t) / (LONGEST + GOAL * EACH_LEFT - 40)));
-/* The Coke hunt: 36 for every red one, 116 for the golden one, and up to 200 for being quick once all 20 are found. */
-export const huntPoints = (red, gold, s) => red * 36 + (gold ? 116 : 0) + (red >= 19 && gold ? Math.round(200 * clamp((HUNT.seconds - s) / (HUNT.seconds - 60))) : 0);
+/* The Coke hunt: 75 for every red one, 125 for the golden one, and up to 200 for being quick once all 10 are found. */
+export const huntPoints = (red, gold, s) => red * 75 + (gold ? 125 : 0) + (red >= 9 && gold ? Math.round(200 * clamp((HUNT.seconds - s) / (HUNT.seconds - 40))) : 0);
 
 /* ---------- a player's total ---------- */
-export const SLOTS = { tempo: ['t1', 't2', 't3'].slice(0, TEMPO.tries), shade: ['h1', 'h2', 'h3'].slice(0, SHADE.races), hunt: ['k1', 'k2', 'k3'].slice(0, HUNT.pictures.length) };
-const done = (P, s) => (P && P[s] && typeof P[s].p === 'number' ? P[s].p : null);
-// Tempo counts the best try. The other two count every race and every picture.
+export const SLOTS = { tempo: ['t1', 't2', 't3'].slice(0, TEMPO.tries), shade: ['h1', 'h2', 'h3'].slice(0, SHADE.tries), hunt: ['k1', 'k2', 'k3'].slice(0, HUNT.maps.length) };
+// The best try of each game counts.
 export function tally(P) {
-  const t = SLOTS.tempo.map((s) => done(P, s)).filter((x) => x !== null), h = SLOTS.shade.map((s) => done(P, s)), k = SLOTS.hunt.map((s) => done(P, s)), mean = (L) => Math.round(L.reduce((n, x) => n + (x || 0), 0) / L.length);
-  const o = { tempo: t.length ? Math.max(...t) : 0, shade: mean(h), hunt: mean(k), did: { tempo: t.length > 0, shade: h.every((x) => x !== null), hunt: k.every((x) => x !== null) } };
-  o.total = o.tempo + o.shade + o.hunt; o.all = o.did.tempo && o.did.shade && o.did.hunt; o.any = t.length > 0 || h.some((x) => x !== null) || k.some((x) => x !== null); return o;
+  const o = { did: {}, total: 0 }; Object.keys(SLOTS).forEach((g) => { const L = SLOTS[g].map((s) => P && P[s]).filter((x) => x && typeof x.p === 'number').map((x) => x.p); o[g] = Math.max(0, ...L); o.did[g] = L.length > 0; o.total += o[g]; });
+  o.all = Object.values(o.did).every(Boolean); o.any = Object.values(o.did).some(Boolean); return o;
 }
 // A generation's score is the average of everybody in it who finished all three games, so a big one has no head start.
 export function standings(players, plays, gens) {

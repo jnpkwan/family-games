@@ -1,13 +1,14 @@
 // The picture for the group chat, drawn on this phone: 1080 by 1350.
-const W = 1080, H = 1350;
-export async function picture({ gen, G, name, total, line, games, clan, title, site }) {
-  if (document.fonts && document.fonts.load) await Promise.all(['100px Abril', '700 40px Inter', '500 40px Inter'].map((f) => document.fonts.load(f, '0123456789').catch(() => {})));
-  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = G.color; g.fillRect(0, 0, W, H);
-  const t = (s, x, y, font, color = G.ink, most = W - 160, align = 'left') => { const [, a, n, b] = /^(.*?)(\d+)px (.*)$/.exec(font); let z = +n; g.textAlign = align; g.fillStyle = color; do { g.font = `${a}${z}px ${b}`; z -= 2; } while (g.measureText(s).width > most && z > 14); g.fillText(s, x, y); };
-  g.textAlign = 'right'; g.fillStyle = G.deep; g.font = '1420px Abril'; g.fillText(String(gen), W + 70, 1010);
-  t(title, 80, 130, '70px Abril'); t(`${clan}, New Year 2027`, 80, 188, '500 40px Inter');
-  t(name, 80, 560, '700 64px Inter'); t(total, 72, 790, '270px Abril'); t(`points for the ${G.name}`, 80, 866, '600 50px Inter'); t(line, 80, 962, '68px Abril');
-  g.fillStyle = '#120E24'; g.fillRect(0, 1060, W, H - 1060);
-  games.forEach(([n, p], i) => { const x = 80 + i * 315; t(n, x, 1130, '600 42px Inter', '#C9C2E6', 290); t(p, x, 1206, '76px Abril', '#FFFFFF', 290); });
-  t(`Play at ${site}`, 80, 1298, '700 40px Inter', '#FFD266'); return c.toDataURL('image/jpeg', .9);
+const W = 1080, H = 1350, load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
+export async function picture({ G, name, total, line, games, clan, title, site, crew }) {
+  const [people] = await Promise.all([load(crew), ...(document.fonts && document.fonts.load ? ['100px Shrikhand', '700 40px Inter', '500 40px Inter'].map((f) => document.fonts.load(f, '0123456789').catch(() => {})) : [])]);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), sky = g.createLinearGradient(0, 0, 0, 1130); [[0, '#180A47'], [.36, '#3A1283'], [.66, '#8E2390'], [.86, '#E4477A'], [1, '#FF9A4F']].forEach(([a, b]) => sky.addColorStop(a, b)); g.fillStyle = sky; g.fillRect(0, 0, W, H);
+  // Fireworks in the corners, out of the way of the words.
+  g.lineCap = 'round'; [[930, 330, 170, '#FFC42E', '#FF6B8B'], [120, 350, 120, '#3FE0D0', '#FFFBF0'], [985, 640, 110, '#FF9A3D', '#FFFBF0'], [70, 690, 95, '#FF6B8B', '#FFC42E']].forEach(([x, y, r, a, b]) => { const q = g.createRadialGradient(x, y, 0, x, y, r * 1.5); q.addColorStop(0, a); q.addColorStop(1, 'rgba(142,35,144,0)'); g.globalAlpha = .3; g.fillStyle = q; g.fillRect(x - r * 1.5, y - r * 1.5, r * 3, r * 3); g.globalAlpha = 1; for (let i = 0; i < 22; i++) { const t = i / 22 * 6.283, k = i % 2 ? 1 : .72; g.strokeStyle = g.fillStyle = i % 2 ? a : b; g.lineWidth = 6; g.beginPath(); g.moveTo(x + Math.cos(t) * r * .34, y + Math.sin(t) * r * .34); g.lineTo(x + Math.cos(t) * r * k, y + Math.sin(t) * r * k); g.stroke(); g.beginPath(); g.arc(x + Math.cos(t) * r * (k + .13), y + Math.sin(t) * r * (k + .13), 5, 0, 6.3); g.fill(); } });
+  const t = (s, x, y, font, color = '#fff', most = W - 140, deep) => { const [, a, n, b] = /^(.*?)(\d+)px (.*)$/.exec(font); let z = +n; g.textAlign = 'center'; do { g.font = `${a}${z}px ${b}`; z -= 2; } while (g.measureText(s).width > most && z > 14); if (deep) { g.fillStyle = '#6A1B8F'; g.fillText(s, x, y + z * .1); g.fillStyle = deep; g.fillText(s, x, y + z * .055); } g.fillStyle = color; g.fillText(s, x, y); };
+  t(`${clan}, New Year 2027`, W / 2, 96, '700 40px Inter'); t(title, W / 2, 196, '92px Shrikhand', '#fff', W - 100, '#C22A7F');
+  t(name, W / 2, 330, '700 60px Inter', '#fff', 560); t(total, W / 2, 545, '250px Shrikhand', '#FFC42E', 640, '#D9540A'); t(`points for the ${G.name}`, W / 2, 640, '700 48px Inter', '#fff', 700); t(line, W / 2, 742, '62px Shrikhand', '#fff', 860);
+  g.fillStyle = '#1B0B4B'; g.fillRect(0, 1104, W, H - 1104); if (people) g.drawImage(people, 190, 746, 700, 372);
+  games.forEach(([n, p], i) => { const x = 200 + i * 340; t(n, x, 1168, '600 38px Inter', '#DCCFF7', 300); t(p, x, 1238, '64px Shrikhand', '#FFFFFF', 300); });
+  t(`Play at ${site}`, W / 2, 1312, '700 38px Inter', '#FFC42E'); return c.toDataURL('image/jpeg', .9);
 }
