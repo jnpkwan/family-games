@@ -225,7 +225,6 @@ return sound; })();</script>
 // What makes a round of Tempo odd. Tempo's own page gets this from build-home.mjs, the shared room through quick-rules.js.
 // A round is { s: the time to stop at, x: a number to vary it by, was: the time it showed first (only in a change of plan) }.
 const CHANGE = 2.6; // seconds in, the plan changes
-const HOPS = 1.3; // seconds the runaway button stays put
 const halfOf = (s) => Math.floor(s / 2); // the first stop in a round with two
 const shuffled = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // Gives `n` of these rounds a twist, all different and never the first one. Some need a bit of time to happen in.
@@ -237,12 +236,13 @@ function twistRounds(rounds, kinds, n) {
 const goal = (t, r) => (r.tw === 'swap' && t < CHANGE ? r.was : r.s); // what to stop at, as far as anybody knows
 // What the clock shows t seconds in. '?' = it's hidden.
 function face(t, r) {
-  if (r.tw === 'liar') return Math.max(0, t * [.55, 1.5, .7, 1.75][r.x % 4] + .22 * Math.sin(t * 2 + r.x)).toFixed(2); // it never hides, and never tells the truth
+  if (r.tw === 'liar') return (t < 2 ? t : 2 + (t - 2) * [.55, 1.5, .7, 1.75][r.x % 4] + .22 * Math.sin((t - 2) * 2)).toFixed(2); // it never hides. The first two seconds are right, to get the beat from
   if (r.tw === 'noise' && t >= 2) { const i = Math.floor(t / .62 + .35 * Math.sin(t * 2.3 + r.x)); return (Math.abs(Math.sin((i + 1) * 78.233 + r.x) * 43758.5453) % 14).toFixed(2); }
   return t < 2 && r.tw !== 'blind' ? (r.tw === 'down' ? r.s - t : t).toFixed(2) : '?';
 }
-// Where the runaway button is, as parts of the room it has: [across, down].
-const spot = (t, x) => { const i = Math.max(0, Math.floor(t / HOPS)), q = (k) => Math.abs(Math.sin((i + 1) * k + x) * 9973.13) % 1; return i ? [q(12.9898), q(37.719)] : [.5, 1]; };
+// Where the runaway button is, as parts of the room it has: [across, down]. It jumps about every second and a half, in a beat that never has it jump just as you want to stop:
+// it has been still for .8 seconds by then, and stays for another half. Nothing gives that away, because the beat is the same all along.
+const spot = (t, { s, x }) => { const hop = s / (Math.round(s / 1.6 - .58) + .58), i = Math.max(0, Math.floor(t / hop)), q = (k) => Math.abs(Math.sin((i + 1) * k + x) * 9973.13) % 1; return i ? [q(12.9898), q(37.719)] : [.5, 1]; };
 </script><script>
 var $=function(i){return document.getElementById(i)},G=[],R5=[],first=0,K='tempowild',off=[],st='intro',t0=0,lock=0,best=null,hid=0;
 // Bests from before the twists came three to a game (deadon) don't compare.
@@ -264,7 +264,7 @@ function ready(){st='ready';first=0;var g=G[off.length];
  if(is('twice'))put('','Stop it twice',half()+' + '+g,'Tap at '+half()+' seconds, keep counting, then tap at '+g+'.','Start');
  else if(is('blind'))put('','No peeking. Stop at',g+'.00','The clock is hidden from the start.','Start');
  else if(is('down'))put('','Count down from',g+'.00','Stop it at zero. It disappears after 2 seconds.','Start');
- else if(is('liar'))put('','The clock is lying. Stop at',g+'.00','It stays on, but at the wrong speed. Count for yourself.','Start');
+ else if(is('liar'))put('','The clock is lying. Stop at',g+'.00','It’s right for 2 seconds, then it lies. Count in your head.','Start');
  else if(is('noise'))put('','Number soup. Stop at',g+'.00','Wrong numbers pop up while you count. Don’t listen.','Start');
  else if(is('flee'))put('','Runaway button. Stop at',g+'.00','It won’t sit still, and you have to hit it.','Start');
  else if(is('swap'))put('','Change of plan. Stop at',R5[off.length].was+'.00','For now! It changes while you’re counting.','Start');
@@ -291,7 +291,7 @@ addEventListener('keydown',function(e){if(how.hidden&&!e.repeat&&(e.key===' '||e
 document.addEventListener('visibilitychange',function(){if(document.hidden&&st==='run')ready()});
 function tick(){if(st!=='run')return;var t=(performance.now()-t0)/1000;var r=R5[off.length],q=face(t,r),g=goal(t,r);$('q').textContent=q;
  if(is('swap')&&g!==was){if(was){$('p').textContent='No, stop at '+g+'.00!';$('p').classList.remove('new');void $('p').offsetWidth;$('p').classList.add('new');tone([440,330]);if(navigator.vibrate)navigator.vibrate([60,40,60])}was=g}
- if(is('flee')){var a=spot(t,r.x),k=a[0].toFixed(3)+a[1].toFixed(3);if(k!==hop){hop=k;var b=$('b');b.style.transform='translate('+Math.round((a[0]-.5)*($('g').clientWidth-b.offsetWidth-44))+'px,'+Math.round((a[1]-1)*Math.max(0,b.offsetTop-$('box').offsetTop-90))+'px)'}}
+ if(is('flee')){var a=spot(t,r),k=a[0].toFixed(3)+a[1].toFixed(3);if(k!==hop){hop=k;var b=$('b');b.style.transform='translate('+Math.round((a[0]-.5)*($('g').clientWidth-b.offsetWidth-44))+'px,'+Math.round((a[1]-1)*Math.max(0,b.offsetTop-$('box').offsetTop-90))+'px)'}}
  if(!hid&&t>=2&&(r.tw||q==='?')||!hid&&q==='?'){hid=1;if(q==='?')W.add('dark');if(!first)$('s').textContent=is('liar')?'Don’t trust it':'Keep counting…'}
  if(t>30)ready()}
 var c=$('c'),x=c.getContext('2d'),D=[],Z=[],R=0,L=0;function size(){R=Math.min(2,devicePixelRatio||1);c.width=innerWidth*R;c.height=innerHeight*R}size();addEventListener('resize',size);

@@ -78,6 +78,7 @@ window.SHOW = {
     rounds: 5,
     best: 500,          // for stopping dead on. It drops the further off you are
     gone: 2.5,          // seconds off that pay nothing
+    goneTwist: 4,       // the same in a round with a twist, because those are harder
     first: 100,         // extra for whoever was closest
     leadSeconds: 5,     // to read the time, with three, two, one at the end
     lateSeconds: 6,     // how long after the time somebody can still stop
@@ -86,7 +87,7 @@ window.SHOW = {
       twice: ['Stop twice', 'Tap at the first time, keep counting, then tap at the second.'],
       blind: ['No peeking', 'The clock is hidden from the start.'],
       down: ['Countdown', 'The clock runs down. Stop it at zero.'],
-      liar: ['Lying clock', 'The clock stays on, but it runs at the wrong speed. Count for yourself.'],
+      liar: ['Lying clock', 'The clock is right for 2 seconds. Then it lies, so count in your head.'],
       noise: ['Number soup', 'Wrong numbers keep popping up while you count. Don’t listen to them.'],
       flee: ['Runaway button', 'The button won’t sit still, and you have to hit it.'],
       swap: ['Change of plan', 'The time changes while you’re counting. Stop at the new one.']

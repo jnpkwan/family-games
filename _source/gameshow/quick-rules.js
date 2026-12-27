@@ -40,7 +40,8 @@ export function offBy(text, st) {
   if (L.length !== want.length || L.some((x) => !(x >= 0 && x < 100))) return null;
   return Math.round(L.reduce((n, x, i) => n + Math.abs(x - want[i]), 0) / L.length * 100) / 100;
 }
-export const tempoPoints = (off, T) => (off === null ? 0 : off <= .05 ? T.best : Math.round(T.best * Math.pow(Math.max(0, 1 - off / T.gone), 1.5) / 10) * 10);
+// A round with a twist is harder, so there it's fine to be further off.
+export const tempoPoints = (off, T, tw) => (off === null ? 0 : off <= .05 ? T.best : Math.round(T.best * Math.pow(Math.max(0, 1 - off / (tw ? T.goneTwist : T.gone)), 1.5) / 10) * 10);
 
 /* ---------- Shade's scoring (its boards are in shade-rules.js) ---------- */
 // What a phone sent: how many tiles it found, how many wrong taps, 1 once it stopped, its time in seconds if it found them all, and how many golden tiles it got in time.

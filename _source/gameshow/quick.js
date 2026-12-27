@@ -34,7 +34,7 @@ export function makeQuick(H) {
   }
   function finish() {
     const st = H.st(), tempo = H.type() === 'tempo', L = H.joined(), pts = {};
-    const rows = L.map((pid) => { const v = mine(pid); if (!v) return { pid, none: 1 }; if (tempo) { const off = offBy(v.text, st); return off === null ? { pid, none: 1 } : { pid, off, said: String(v.text).slice(0, 12), p: tempoPoints(off, T) }; } const { n, time } = raced(v.text); return Object.assign({ pid, n, p: shadePoints({ n, time }, S) }, time ? { time } : {}); });
+    const rows = L.map((pid) => { const v = mine(pid); if (!v) return { pid, none: 1 }; if (tempo) { const off = offBy(v.text, st); return off === null ? { pid, none: 1 } : { pid, off, said: String(v.text).slice(0, 12), p: tempoPoints(off, T, st.tw) }; } const { n, time } = raced(v.text); return Object.assign({ pid, n, p: shadePoints({ n, time }, S) }, time ? { time } : {}); });
     const good = rows.filter((r) => !r.none), rank = tempo ? (r) => r.off : behind, top = Math.min(...good.map(rank));
     // The best one gets a bit extra, shared by a tie. Not when somebody plays alone.
     if (good.length > 1) good.forEach((r) => { if (rank(r) === top && (tempo || r.n)) { r.p += G[H.type()].first; r.top = 1; } });
