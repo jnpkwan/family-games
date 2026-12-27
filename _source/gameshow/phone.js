@@ -66,7 +66,7 @@ function hear() {
   if (now.phase !== was.phase && now.key === was.key) { const x = { doodle: { draw: 'go' }, ruse: { cards: 'climb', night: 'night', dawn: 'start', talk: 'lead', vote: 'go' } }[s.type]; if (x && x[st.phase]) near(x[st.phase]); }
   if (now.crown && !was.crown) { const r = ranking(players, points).find((q) => q.pid === me); near(r && r.score && r.place === 1 ? 'fanfare' : 'toot'); }
   if (now.phase !== was.phase && st.phase === 'done' && !['tide', 'simmer'].includes(s.type)) setTimeout(() => near((points[s.key] || {})[me] > 0 ? 'good' : 'time'), 250); // the points come right behind it
-  else if (now.msg !== was.msg && M.k && s.type === 'wheel' && M.pid === me) near({ hit: 'ding', miss: 'time', slow: 'time', fake: 'nope', bonk: 'bonk' }[M.k]);
+  else if (now.msg !== was.msg && M.k && s.type === 'wheel' && M.pid === me) near({ hit: 'ding', miss: 'nope', slow: 'time', fake: 'nope', bonk: 'bonk' }[M.k]);
   else if (now.msg !== was.msg && M.k && s.type === 'feud') near({ hit: 'ding', nope: 'nope', kept: 'nope', stole: 'toot', dup: 'time' }[M.k]);
   if (now.oops && now.oops !== was.oops && st.oops.pid === me) near('nope');
   if (now.act && now.act !== was.act && !seat) setTimeout(() => sfx.play('turn'), now.msg !== was.msg && M.k ? 450 : 0); // the host's own phone hears it from the page behind
@@ -218,7 +218,7 @@ function wheel() {
   const top = `<p class="hint">${badge('wheel')}<span id="clue">${esc(st.hint)}</span></p><div class="mask" id="mask"></div>`;
   // Someone who's halfway through typing when their turn comes keeps typing. The wheel is one tap away.
   const lost = (((st.tries || {})[me] || {}).until || 0) > st.no; if (my && draft.trim() && (!wasMine || document.activeElement === $('guess'))) solving = true; if (!my || lost) solving = false; wasMine = my;
-  const M = st.msg || {}, said = ph === 'said' && M.pid ? { hit: `${M.n} ${M.l}${M.n > 1 ? '’s' : ''}!${M.pay ? ` +${fmt(M.pay)}` : M.cost ? ` −${fmt(M.cost)}` : ''}`, miss: `No ${M.l}${M.cost ? `. −${fmt(M.cost)}` : ''}`, slow: 'Out of time', fake: 'A fake! Turn over', bonk: M.n ? `Bonk! −${fmt(M.n)}` : 'Bonk! Turn over' }[M.k] : '';
+  const M = st.msg || {}, said = ph === 'said' && M.pid ? { hit: `${M.n} ${M.l}${M.n > 1 ? '’s' : ''}!${M.pay ? ` +${fmt(M.pay)}` : M.cost ? ` −${fmt(M.cost)}` : ''}`, miss: `There’s no ${M.l}${M.cost ? `. −${fmt(M.cost)}` : ''}`, slow: 'Out of time', fake: 'A fake! Turn over', bonk: M.n ? `Bonk! −${fmt(M.n)}` : 'Bonk! Turn over' }[M.k] : '';
   const live = () => {
     if ($('clue').textContent !== st.hint) $('clue').textContent = st.hint;
     const m = maskHTML(), e = $('mask'); if (e._h !== m) { e._h = m; e.innerHTML = m; }

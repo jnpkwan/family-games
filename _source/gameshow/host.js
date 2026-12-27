@@ -148,7 +148,7 @@ function letter(l) {
   const each = VOWELS.includes(l) ? 0 : gemPays(w, st.tw) * (w.twice ? 2 : 1), mask = hide(text, used);
   if (n * each || cost) pay(pid, n * each - cost);
   if (!left(mask)) return solved(null, { used, msg: { k: 'last', pid, l, n, pay: n * each, cost } });
-  put({ phase: 'said', used, mask, t0: net.now(), limit: n ? 1700 + n * 260 : 1700, go: n ? 'again' : 'pass', msg: { k: n ? 'hit' : 'miss', pid, l, n, pay: n * each, cost } });
+  put({ phase: 'said', used, mask, t0: net.now(), limit: n ? 1700 + n * 260 : 2700, go: n ? 'again' : 'pass', msg: { k: n ? 'hit' : 'miss', pid, l, n, pay: n * each, cost } });
 }
 function solved(pid, extra) {
   const text = puzzle().text.toUpperCase(), bonus = pid ? Math.max(W.solveLeast, left(st.mask) * W.solvePerLetter) * (st.tw === 'jackpot' ? 2 : 1) : 0;
@@ -465,6 +465,8 @@ function turnWheel() {
   const pin = document.querySelector('.pin'), id = ++ticking; let was = null;
   const look = () => { if (id !== ticking || a.playState !== 'running' || !e.isConnected) return; const m = new DOMMatrix(getComputedStyle(e).transform), d = Math.floor((Math.atan2(m.b, m.a) * 180 / Math.PI + 375) / 30); if (was !== null && d !== was) { sfx.play('clack'); pin.animate([{ transform: 'rotate(-16deg)' }, { transform: 'none' }], 110); } was = d; requestAnimationFrame(look); }; look();
 }
+// A letter that isn't in the answer: it comes up big, and a red X lands beside it, so the letter stays readable.
+const notThere = (l) => `<span class="tile">${l}<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 30 70 70M70 30 30 70"/></svg></span><em>There’s no ${l}</em>`;
 function liveWheel() {
   $('hint').textContent = st.hint;
   if (st.mask !== lastMask) {
@@ -476,17 +478,17 @@ function liveWheel() {
     lastMask = st.mask;
   }
   turnWheel(); $('wheel').parentNode.classList.toggle('hot', st.phase === 'turning');
-  const u = `${[...'BCDFGHJKLMNPQRSTVWXYZ'].map((l) => `<i class="${st.used.includes(l) ? 'x' : ''}">${l}</i>`).join('')}<u></u>${[...VOWELS].map((l) => `<i class="${st.used.includes(l) ? 'x' : ''}">${l}</i>`).join('')}`; if ($('used')._h !== u) { $('used')._h = u; $('used').innerHTML = u; }
+  const tried = (l) => `<i class="${!st.used.includes(l) ? '' : st.mask.includes(l) ? 'x' : 'x no'}">${l}</i>`, u = `${[...'BCDFGHJKLMNPQRSTVWXYZ'].map(tried).join('')}<u></u>${[...VOWELS].map(tried).join('')}`; if ($('used')._h !== u) { $('used')._h = u; $('used').innerHTML = u; }
   const m = st.msg || {}, w = WEDGES[st.wedge], sig = `${st.no}.${st.sp}.${st.phase}.${m.k || ''}`, fresh = sig !== seenMsg, got = (points[cur().key] || {})[st.turn] || 0; seenMsg = sig;
   const P = m.pid ? `<b>${who(m.pid)}</b>` : '';
-  const T = { hit: `<strong>${m.n} ${m.l}${m.n > 1 ? '’s' : ''}</strong> ${m.pay ? `${P} earns ${fmt(m.pay)}` : m.cost ? `${P} paid ${fmt(m.cost)}` : `free for ${P}`}`, miss: `No <strong>${m.l}</strong>. ${m.cost ? `${P} paid ${fmt(m.cost)}. ` : ''}Turn passes`, slow: `${P} ran out of time`, fake: `It’s a fake! ${P} loses the turn`, bonk: `Bonk! ${P} loses ${m.n ? `${fmt(m.n)} points` : 'the turn'}`, solved: `${P} solved it for ${fmt(m.pay)}!`, last: `${P} finished it with <strong>${m.l}</strong>${m.pay ? ` and earns ${fmt(m.pay)}` : ''}!`, gone: 'That’s the answer' };
+  const T = { hit: `<strong>${m.n} ${m.l}${m.n > 1 ? '’s' : ''}</strong> ${m.pay ? `${P} earns ${fmt(m.pay)}` : m.cost ? `${P} paid ${fmt(m.cost)}` : `free for ${P}`}`, miss: `There’s no <strong>${m.l}</strong>. ${m.cost ? `${P} paid ${fmt(m.cost)}. ` : ''}Turn passes`, slow: `${P} ran out of time`, fake: `It’s a fake! ${P} loses the turn`, bonk: `Bonk! ${P} loses ${m.n ? `${fmt(m.n)} points` : 'the turn'}`, solved: `${P} solved it for ${fmt(m.pay)}!`, last: `${P} finished it with <strong>${m.l}</strong>${m.pay ? ` and earns ${fmt(m.pay)}` : ''}!`, gone: 'That’s the answer' };
   const X = Object.entries(points[cur().key] || {}).filter(([p, v]) => v > 0 && players[p]).sort((a, b) => b[1] - a[1]).slice(0, 4);
   if (st.phase === 'said' || st.phase === 'done') talk(T[m.k] || '', { hit: 'good', solved: 'good', last: 'good', miss: 'bad', fake: 'bad', bonk: 'bad' }[m.k]);
   else if (!st.turn) talk('Waiting for players'); else talk(st.phase === 'spin' ? `<b>${who(st.turn)}</b>, ${st.sp > 1 ? `spin again! ${st.sp} of ${W.spinsPerTurn}` : 'spin!'}` : st.phase === 'turning' ? 'Round and round…' : `${w.f} <strong>${wedgeTag(w, st.tw)}</strong> <b>${who(st.turn)}</b>, pick a letter`);
   if (fresh) {
     if (st.phase === 'spin' && st.sp === 1) sfx.play('lead');
     if (st.phase === 'letter') sfx.play('open');
-    if (m.k === 'miss' || m.k === 'slow') sfx.play('time'); if (m.k === 'fake') { sfx.play('nope'); slam($('stage'), w.f, 1300); } if (m.k === 'bonk') { sfx.play('bonk'); slam($('stage'), w.f, 1300); }
+    if (m.k === 'slow') sfx.play('time'); if (m.k === 'miss') { sfx.play('nope'); slam($('stage'), notThere(m.l), 2500, 'absent'); later(450, () => nudge($('discs'))); } if (m.k === 'fake') { sfx.play('nope'); slam($('stage'), w.f, 1300); } if (m.k === 'bonk') { sfx.play('bonk'); slam($('stage'), w.f, 1300); }
     if (m.k === 'hit') shine($('wheel'), 34);
     if (m.k === 'solved' || m.k === 'last') { shine($('discs'), 90); sfx.play('toot'); later(700, () => sfx.play('bells')); boom('#discs', 120, 2.2); later(350, () => boom('#wheel', 70, 1.8)); }
   }
