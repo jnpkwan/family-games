@@ -6,15 +6,15 @@
 <meta name="theme-color" content="#090B18">
 <title>Game Night</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=1db5903f56">
-<link rel="stylesheet" href="quick.css?v=1db5903f56">
-<link rel="stylesheet" href="doodle.css?v=1db5903f56">
-<link rel="stylesheet" href="bingo.css?v=1db5903f56">
-<link rel="stylesheet" href="ruse.css?v=1db5903f56">
-<link rel="stylesheet" href="differ.css?v=1db5903f56">
-<link rel="stylesheet" href="seek.css?v=1db5903f56">
-<link rel="stylesheet" href="tide.css?v=1db5903f56">
-<link rel="stylesheet" href="simmer.css?v=1db5903f56">
+<link rel="stylesheet" href="theme.css?v=325f2dd00a">
+<link rel="stylesheet" href="quick.css?v=325f2dd00a">
+<link rel="stylesheet" href="doodle.css?v=325f2dd00a">
+<link rel="stylesheet" href="bingo.css?v=325f2dd00a">
+<link rel="stylesheet" href="ruse.css?v=325f2dd00a">
+<link rel="stylesheet" href="differ.css?v=325f2dd00a">
+<link rel="stylesheet" href="seek.css?v=325f2dd00a">
+<link rel="stylesheet" href="tide.css?v=325f2dd00a">
+<link rel="stylesheet" href="simmer.css?v=325f2dd00a">
 <style>
 /* The phones. One thing to do per screen, in big plain letters. The waiting screens wear the game's card color. */
 body::before{transition:opacity 1s}.first,.first :is(body,#card){transition:none!important}body[data-type=lobby],body[data-type=intro]{--soft:rgba(255,255,255,.88);--glass:rgba(255,255,255,.18);--glass2:rgba(255,255,255,.24)}body :is(#card,.w-card){position:fixed;inset:0;z-index:-1;background:var(--card);opacity:0;transition:opacity 1s}body:is([data-type=lobby],[data-type=intro]) :is(#card,.w-card){opacity:1}
@@ -57,7 +57,7 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 #board{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:6;background:var(--bg);opacity:0;visibility:hidden;transform:scale(.96);transition:opacity .35s,transform .5s var(--soft-spring),visibility .35s}.see #board{opacity:1;visibility:visible;transform:none}.see,.see body{overflow:hidden}
 .board0{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:6;opacity:0;pointer-events:none;transition:opacity .35s}.board0.up{opacity:1;transition:none}
 #flip{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:max(12px,calc(env(safe-area-inset-bottom) - 6px));min-width:132px;height:54px;padding:0 28px;border-radius:27px;font-weight:600;font-size:17px;color:#fff;background:rgba(30,30,38,.62);-webkit-backdrop-filter:blur(30px) saturate(1.8);backdrop-filter:blur(30px) saturate(1.8);box-shadow:var(--edge),0 12px 40px rgba(0,0,0,.35)}#flip[hidden]{display:none}
-#mypts{position:fixed;z-index:7;right:14px;bottom:max(12px,calc(env(safe-area-inset-bottom) - 6px));height:54px;padding:0 14px;border-radius:27px;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;color:#fff;background:rgba(30,30,38,.4);box-shadow:var(--edge)}#mypts[hidden]{display:none}
+#mypts{position:fixed;z-index:7;right:14px;bottom:max(12px,calc(env(safe-area-inset-bottom) - 6px));height:54px;padding:0 14px;border-radius:27px;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;color:#fff;background:rgba(30,30,38,.4);box-shadow:var(--edge)}#mypts[hidden]{display:none}#myhelp{position:fixed;z-index:7;left:14px;bottom:max(12px,calc(env(safe-area-inset-bottom) - 6px));width:54px;height:54px;border-radius:27px;font-weight:600;font-size:19px;color:#fff;background:rgba(30,30,38,.4);box-shadow:var(--edge)}#myhelp[hidden]{display:none}
 /* Where my points came from */
 #sheet{position:fixed;inset:0;z-index:9;display:flex;align-items:flex-end;justify-content:center;background:rgba(8,8,18,.5);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}#sheet[hidden]{display:none}
 #sheet>div{width:100%;max-width:560px;max-height:min(86%,760px);display:flex;flex-direction:column;gap:12px;padding:22px 20px calc(18px + env(safe-area-inset-bottom));border-radius:32px 32px 0 0;background:#fff;color:var(--ink);animation:up .5s var(--soft-spring)}@keyframes up{from{transform:translateY(40%);opacity:0}}
@@ -66,7 +66,7 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 .book div{display:grid;grid-template-columns:1fr auto;gap:1px 12px;padding:10px 0;border-bottom:1px solid rgba(29,29,31,.12);font-size:16px}.book div>span{color:rgba(29,29,31,.66)}.book div>b{font-size:18px}.book p{grid-column:1/-1;font-weight:600;line-height:1.25}.book small{grid-column:1/-1;display:flex;justify-content:space-between;font-size:15px;color:rgba(29,29,31,.74)}.book i{font-style:normal;font-variant-numeric:tabular-nums}.book .none>b{color:rgba(29,29,31,.5)}
 @media (max-aspect-ratio:1/1),(min-height:501px){.hosts #sheet>div{padding-bottom:calc(84px + env(safe-area-inset-bottom)*.6)}}
 #sheet .go{flex:none;background:var(--ink);color:#fff;min-height:54px}
-@media (max-height:500px) and (min-aspect-ratio:1/1){#mypts{right:max(8px,env(safe-area-inset-right));bottom:calc(max(8px,env(safe-area-inset-bottom)*.6) + 56px);width:84px;padding:0 2px;font-size:14px;height:44px}#sheet>div{max-height:96%;padding:14px 20px 12px;gap:8px}#sheet .go{min-height:44px}#flip{left:auto;transform:none;right:max(8px,env(safe-area-inset-right));bottom:max(8px,calc(env(safe-area-inset-bottom)*.6));width:84px;min-width:0;padding:0 4px;font-size:15px}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){#myhelp{left:auto;right:max(8px,env(safe-area-inset-right));bottom:calc(max(8px,env(safe-area-inset-bottom)*.6) + 106px);width:84px;height:44px}#mypts{right:max(8px,env(safe-area-inset-right));bottom:calc(max(8px,env(safe-area-inset-bottom)*.6) + 56px);width:84px;padding:0 2px;font-size:14px;height:44px}#sheet>div{max-height:96%;padding:14px 20px 12px;gap:8px}#sheet .go{min-height:44px}#flip{left:auto;transform:none;right:max(8px,env(safe-area-inset-right));bottom:max(8px,calc(env(safe-area-inset-bottom)*.6));width:84px;min-width:0;padding:0 4px;font-size:15px}}
 /*---------- the answers game */
 
 .side{display:inline-block;width:.62em;height:.62em;margin-left:.45em;border-radius:50%;background:var(--t0)}.side.t1{background:var(--t1)}.wait .em .crew{width:min(300px,72vw);line-height:0}
@@ -101,8 +101,8 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 </head>
 <body data-theme="home">
 <div id="card"></div><div id="app"></div>
-<script src="content.js?v=1db5903f56"></script>
-<script src="config.js?v=1db5903f56"></script>
-<script src="js/phone.js?v=1db5903f56"></script>
+<script src="content.js?v=325f2dd00a"></script>
+<script src="config.js?v=325f2dd00a"></script>
+<script src="js/phone.js?v=325f2dd00a"></script>
 </body>
 </html>

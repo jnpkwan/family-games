@@ -2,6 +2,7 @@
 // It's the only place that knows every card, and it never shows one before its owner has left. host.js owns the room; it passes in what this needs as H.
 import { fadeFrom } from './soft.js';
 import { QUICK, isQuick, mask } from './common.js';
+import { STEPS, LAST, ASK, page, dots } from './ruse-how.js';
 import { ROLE, dealCards, impostors, inside, winner, nightEnds, voteEnds, newKeys, isPub, share, seal, unseal, upOnce, downOnce, BOX } from './ruse-rules.js';
 
 export function makeRuse(H) {
@@ -110,9 +111,18 @@ export function makeRuse(H) {
   /* ---------- the screen ---------- */
   let was = {}, watchSize = null;
   const name = (i) => esc((seats()[i] || {}).n || 'Somebody'), set = (e, h) => { if (!e || e._h === h) return false; e._h = h; e.innerHTML = h; return true; };
-  const intro = () => `<div class="rhow"><div><h1>${H.NAMES.ruse}</h1><p class="lede">${esc(R.line)}</p></div><ol>${[['Get a secret card', 'Your phone says if you’re a guest or an impostor.'], ['Lights out', 'The impostors pick a guest who has to leave.'], ['Lights on', 'Talk it over. Somebody in this room is lying.'], ['Vote one out', 'Catch every impostor before they take over.']].map(([a, b], i) => `<li style="--i:${i}"><i>${mask([1, 2, 0, 3][i])}</i><b>${a}</b><span>${b}</span></li>`).join('')}</ol></div>`;
+  // Before the first party, how it works, one step at a time. The host turns the pages, so there's time to read them out loud. st.pg = the step, so every phone's board shows the same one.
+  const intro = () => { paged = -1; return '<div class="rhow"><div class="rhbox" id="rhbox"></div><nav class="rhdots" id="rhdots" aria-label="How to play"></nav></div>'; };
+  let paged = -1; const at = () => Math.min(LAST, H.st().pg || 0), turn = (k) => { if (k >= 0 && k <= LAST) H.put({ pg: k }); };
+  function pages() {
+    const e = $('rhbox'), k = at(), n = H.joined().length, sig = `${k}|${n}`; if (!e || e._s === sig) return; const first = paged < 0, same = paged === k; e._s = sig; paged = k;
+    if (same) { e.querySelector('.lede').innerHTML = STEPS[k].p(n); return; } // somebody came in: only the number changes
+    if (!first) { fadeFrom(e, { ms: 320 }); H.sfx('whoosh'); } e.innerHTML = page(k, n); $('rhdots').innerHTML = dots(k);
+    $('rhdots').onclick = (x) => { const b = x.target.closest('[data-step]'); if (b) { b.blur(); turn(+b.dataset.step); } };
+  }
   function build(el, s) {
-    was = {}; el.innerHTML = `<div class="rs"><p class="eyebrow"><b>${H.NAMES.ruse}</b> Party ${s.n} of ${s.of}${H.badge()}</p><div class="rtop" id="rtop"></div><div class="rgrid" id="rgrid"></div></div>`;
+    was = {}; el.innerHTML = `<div class="rs"><p class="eyebrow"><b>${H.NAMES.ruse}</b> Party ${s.n} of ${s.of}${H.badge()}</p><p class="rloop" id="rloop" aria-hidden="true"><span>Night</span><span>Talk</span><span>Vote</span></p><div class="rtop" id="rtop"></div><p class="rask" id="rask"></p><div class="rgrid" id="rgrid"></div></div>`;
+    clearInterval(asking); asking = setInterval(() => { if (!$('rask')) clearInterval(asking); else if (H.st().phase === 'talk') where(H.st()); }, 1000);
     if (watchSize) watchSize.disconnect(); watchSize = new ResizeObserver(fit); watchSize.observe($('rgrid'));
   }
   // As big as the space allows, with everybody on the screen.
@@ -135,7 +145,7 @@ export function makeRuse(H) {
   const count = (st) => { const L = Object.keys(st.seats).filter((i) => !(st.out || {})[i]), n = L.filter((i) => (st.acted || []).includes(st.seats[i].p)).length; return `<span class="rcount">${n} of ${L.length}</span>`; };
   function live() {
     const st = H.st(); if (!$('rtop')) return; const sig = `${st.phase}|${st.no}|${st.phase === 'keys' ? '' : st.t0}`, fresh = was.sig !== sig, first = !was.sig, gone = H.now() - st.t0; if (fresh) { was = { sig, moved: was.moved, open: false }; }
-    document.body.classList.toggle('dark', st.phase === 'night'); $('rgrid').className = `rgrid ${st.phase}`;
+    document.body.classList.toggle('dark', st.phase === 'night'); $('rgrid').className = `rgrid ${st.phase}`; where(st);
     const m = st.msg || {}, live = Object.keys(st.seats || {}).filter((i) => !(st.out || {})[i]).length, k = impostors((st.seats || []).length), still = (open) => { faces(st, open); };
     if (st.moved && was.moved !== st.moved.t) { if (!first && was.moved !== undefined || gone < 1500) H.toast(`<b>${name(st.moved.i)}</b> just opened the game on another phone`); was.moved = st.moved.t; } else if (!st.moved) was.moved = 0;
     if (st.phase === 'keys') { const n = H.joined().length; head(n < R.least ? `${H.NAMES.ruse} needs ${R.least} players` : 'Dealing the cards…', n < R.least ? `${n} here so far. We start when there are ${R.least}.` : 'Wake up your phone if it’s asleep.'); return; }
@@ -144,9 +154,9 @@ export function makeRuse(H) {
     if (st.phase === 'talk') { still(true); head('Talk it over', `Who’s lying? Tap “${document.body.classList.contains('seated') ? 'Vote or card' : 'Ready to vote'}” when you’ve heard enough. ${count(st)} ready`); if (fresh && !first) H.sfx('lead'); }
     if (st.phase === 'vote') { still(true); head('Who’s an impostor?', `Vote on your phone. Whoever gets the most has to leave. ${count(st)} voted`); if (fresh && !first) H.sfx('go'); }
     if (st.phase === 'dawn') {
-      const hush = (m.hush || []).length ? `People are whispering about <b>${m.hush.map(name).join('</b> and <b>')}</b>.` : '', show = () => {
+      const hush = (m.hush || []).length ? `Most suspected last night: <b>${m.hush.map(name).join('</b> and <b>')}</b>.` : '', show = () => {
         if (was.sig !== sig || was.open) return; was.open = true; const o = (st.out || {})[m.i] || {}; still(true);
-        if (m.k === 'taken') { head(`${name(m.i)} has to leave`, `${o.r ? `${name(m.i)} was ${ROLE[o.r].a}. ` : ''}${hush}`); if (!first) { H.sfx('gasp'); drop(m.i); } } else head({ first: 'Everyone’s still here', saved: 'Everyone’s still here!', quiet: 'A quiet night' }[m.k], `${{ first: 'The first night is only for looking around. ', saved: 'The impostors picked somebody, but the Guardian was there first. ', quiet: 'Nobody had to leave. ' }[m.k]}${hush}`);
+        if (m.k === 'taken') { head(`${name(m.i)} has to leave`, `${o.r ? `${name(m.i)} was ${ROLE[o.r].a}. ` : ''}${hush}`); if (!first) { H.sfx('gasp'); drop(m.i); } } else head({ first: 'Everyone’s still here', saved: 'Everyone’s still here!', quiet: 'A quiet night' }[m.k], `${{ first: 'The first night is practice. ', saved: 'The impostors picked somebody, but the Guardian was there first. ', quiet: 'Nobody had to leave. ' }[m.k]}${hush}`);
         if (!first && m.k === 'saved') { H.sfx('toot'); H.boom('#rtop h1', 70, 1.6); }
       };
       if (fresh) { still(); if (first && gone > 2500) show(); else { head('The lights come on…', ''); H.sfx('start'); H.later(H.calm ? 0 : Math.max(0, 2300 - gone), show); } } else if (was.open) still(true);
@@ -162,6 +172,13 @@ export function makeRuse(H) {
     } else if (fresh) document.querySelectorAll('.rv').forEach((e) => { e.innerHTML = ''; });
     if (st.phase === 'done') { still(true); if (fresh) { const imp = st.won === 'imp'; head(imp ? 'The impostors take over!' : 'Every impostor is caught!', `${Object.keys(st.seats).filter((i) => st.roles[i] === 'imp').map(name).map((x) => `<b>${x}</b>`).join(', ').replace(/, (?=[^,]*$)/, ' and ')} fooled ${imp ? 'you all' : 'you for a while'}.`, 'good'); if (gone < 3000) { H.sfx(imp ? 'caught' : 'toot'); H.later(250, () => H.boom(imp ? '.rp.imp .rface' : '#rtop h1', 120, 2.2)); } } }
   }
+  // Where in the evening this is: night, talk, vote, and round again. While they talk, something to ask, a new one every now and then.
+  function where(st) {
+    const k = { night: 0, dawn: 0, talk: 1, vote: 2, verdict: 2 }[st.phase]; $('rloop').classList.toggle('on', k !== undefined); [...$('rloop').children].forEach((e, i) => e.classList.toggle('on', i === k));
+    const e = $('rask'), t = st.phase === 'talk' ? `Try asking: <b>“${ASK[(st.no - 1 + Math.floor(Math.max(0, H.now() - st.t0) / 15000)) % ASK.length]}”</b>` : ''; if (e._h === t) return; if (e._h) fadeFrom(e, { ms: 320 }); e._h = t; e.innerHTML = t;
+    if (t && !H.calm) e.animate([{ opacity: 0, transform: 'translateY(.4em)' }, { opacity: 1, transform: 'none' }], { duration: 700, easing: H.SETTLE });
+  }
+  let asking = 0;
   const deal = (first) => { if (first && H.now() - H.st().t0 > 2000 || H.calm) return; H.sfx('climb'); [...$('rgrid').children].forEach((e, i) => e.animate([{ transform: 'translateY(60%) rotate(-6deg) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, delay: i * 60, easing: H.SETTLE, fill: 'backwards' })); };
   // The mask slips off and falls.
   function drop(i) {
@@ -185,5 +202,5 @@ export function makeRuse(H) {
     const x = ['cards', 'talk'].includes(st.phase) ? 0 : know.length ? any(know) : hunch.length ? any(hunch) : any(o); return { solve: key, tk: st.tk, t: now, text: seal(`${x === undefined ? -1 : x},1`, upOnce(st.tk, p, now), share(st.hk, k.sk), BOX.up) };
   }
   const NEXT = { dawn: 'Next ›', talk: 'Vote now ›', verdict: 'Next ›' };
-  return { is: isQuick, all: QUICK, start, finish: step, step, ref, build, live, bot, intro, racing: (st) => ['cards', 'night', 'talk', 'vote'].includes(st.phase), more: (st) => ['cards', 'night', 'talk', 'vote'].includes(st.phase), nextIs: (st) => NEXT[st.phase] || '', asks: (st) => (['night', 'vote', 'cards'].includes(st.phase) ? 'Don’t wait for the others?' : '') };
+  return { is: isQuick, all: QUICK, start, finish: step, step, ref, build, live, bot, intro, pages, page: () => (at() < LAST ? (turn(at() + 1), true) : false), pageBack: () => (at() > 0 ? (turn(at() - 1), true) : false), skipPages: () => at() < LAST, racing: (st) => ['cards', 'night', 'talk', 'vote'].includes(st.phase), more: (st) => ['cards', 'night', 'talk', 'vote'].includes(st.phase), nextIs: (st) => NEXT[st.phase] || (st.phase === 'show' && String(st.key).startsWith('i-') && at() === LAST ? 'Deal the cards ›' : ''), asks: (st) => (['night', 'vote', 'cards'].includes(st.phase) ? 'Don’t wait for the others?' : '') };
 }

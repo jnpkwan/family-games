@@ -5,15 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game shows · Big Screen</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=1db5903f56">
-<link rel="stylesheet" href="quick.css?v=1db5903f56">
-<link rel="stylesheet" href="doodle.css?v=1db5903f56">
-<link rel="stylesheet" href="bingo.css?v=1db5903f56">
-<link rel="stylesheet" href="ruse.css?v=1db5903f56">
-<link rel="stylesheet" href="differ.css?v=1db5903f56">
-<link rel="stylesheet" href="seek.css?v=1db5903f56">
-<link rel="stylesheet" href="tide.css?v=1db5903f56">
-<link rel="stylesheet" href="simmer.css?v=1db5903f56">
+<link rel="stylesheet" href="theme.css?v=325f2dd00a">
+<link rel="stylesheet" href="quick.css?v=325f2dd00a">
+<link rel="stylesheet" href="doodle.css?v=325f2dd00a">
+<link rel="stylesheet" href="bingo.css?v=325f2dd00a">
+<link rel="stylesheet" href="ruse.css?v=325f2dd00a">
+<link rel="stylesheet" href="differ.css?v=325f2dd00a">
+<link rel="stylesheet" href="seek.css?v=325f2dd00a">
+<link rel="stylesheet" href="tide.css?v=325f2dd00a">
+<link rel="stylesheet" href="simmer.css?v=325f2dd00a">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    The dock at the bottom is for the host. It fades away when the mouse rests, and comes back when it moves. */
@@ -216,6 +216,7 @@ document.write(`<body data-theme="${(/[?&]game=([a-z]+)/.exec(location.search) |
     <button id="back" type="button" title="Back to the lobby (←)">Lobby</button>
     <select id="jump" aria-label="Jump to"></select>
     <button id="scores" type="button" hidden>Scores</button>
+    <button id="how2" type="button" data-guide hidden>How to play</button>
     <label id="set" title="Which set of puzzles and questions to play">Party <select id="party"></select></label>
     <a id="edit" target="_blank">Edit questions</a>
     <label id="pace" hidden title="How fast the numbers come">Speed <select id="speed"><option value="slow">Slow</option><option value="normal">Normal</option><option value="fast">Fast</option></select></label>
@@ -235,9 +236,9 @@ document.write(`<body data-theme="${(/[?&]game=([a-z]+)/.exec(location.search) |
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" class="wait"><div><h1>Game Night</h1><p id="gateMsg">Check the internet, then try again.</p><button id="retry" type="button">Try again</button></div></div>
-<script src="content.js?v=1db5903f56"></script>
-<script src="decks.js?v=1db5903f56"></script>
-<script src="config.js?v=1db5903f56"></script>
-<script src="js/host.js?v=1db5903f56"></script>
+<script src="content.js?v=325f2dd00a"></script>
+<script src="decks.js?v=325f2dd00a"></script>
+<script src="config.js?v=325f2dd00a"></script>
+<script src="js/host.js?v=325f2dd00a"></script>
 </body>
 </html>

@@ -42,7 +42,7 @@ export function makeParty(P) {
   function task(m) {
     const st = P.st(), one = st.no === 1, vote = st.phase === 'vote';
     if (vote) return ['Who’s an impostor?', playing() ? 'Whoever gets the most votes has to leave.' : 'Everyone who’s out votes together. It counts as one vote.'];
-    if (!playing() || !m || m.r === 'guest') return ['Who do you suspect?', 'The name picked most gets whispered in the morning. Nobody hears it’s from you.'];
+    if (!playing() || !m || m.r === 'guest') return ['Who do you suspect?', `${one && playing() ? 'Just guess. ' : ''}The top name is shown in the morning, but not who picked it.`];
     if (m.r === 'imp') return one ? ['Pick anybody', `${m.m.length ? `You and ${names(m.m)} are the impostors. ` : 'You’re the impostor. '}Nobody leaves tonight, so any name will do. It makes you look busy.`] : ['Who has to leave?', m.m.length ? 'Pick the same person together. If you can’t agree, the last pick decides.' : 'They’re out in the morning, unless the Guardian picks them too.'];
     if (m.r === 'det') return ['Who do you check?', 'Lock it in, and you’ll see if they’re an impostor.'];
     return one ? ['Pick anybody', 'You’re the Guardian. Nobody leaves tonight, so any name will do. It makes you look busy.'] : ['Who do you protect?', 'If the impostors pick them, nobody leaves.'];

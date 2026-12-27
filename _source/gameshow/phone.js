@@ -2,6 +2,7 @@
 import { fadeFrom, onward } from './soft.js';
 import { net, isCode, useRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
+import { STEPS, LAST, guide } from './ruse-how.js';
 import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, ART, PLAYED, gameAt, isRound } from './common.js';
 import { goOutside } from './outside.js';
 import { makePlay } from './quick-phone.js';
@@ -94,13 +95,13 @@ function render() {
   document.body.dataset.type = joined ? s.type : 'lobby';
   if (document.body.dataset.theme !== th) { const c = $('card'), h = document.documentElement; if (!built) { h.classList.add('first'); setTimeout(() => h.classList.remove('first'), 100); } if (th !== 'home') { if (c.dataset.theme && c.dataset.theme !== th) fadeFrom(c, { ms: 700 }); c.dataset.theme = th; } document.body.dataset.theme = th; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim(); }
   if (next) { still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; turn(joined, same, held, v.html); if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else if (!same) scrollTo(0, 0); }
-  hear(); if (joined) head(); if (v.live) v.live(); drawBoard(); drawSheet();
+  hear(); if (joined) head(); if (v.live) v.live(); drawBoard(); drawSheet(); { const up = mustAct(); if (up && !helpUp) help.show(false); helpUp = up; }
   const w = drum(); if (w) { clearTimeout(drumT); drumT = setTimeout(render, w + 50); }
 }
 function head() {
   if (drum() && $('head').innerHTML) return;
   const r = ranking(players, points).find((q) => q.pid === me), t = cur().game === 'feud' && teams[me] !== undefined ? `<i class="side t${teams[me] ? 1 : 0}"></i>` : '';
-  const h = `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button><span id="clock" hidden></span><button type="button" class="score" data-score aria-label="Your points, round by round">${r && r.score ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>`;
+  const h = `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button><span id="clock" hidden></span><button type="button" class="score" data-score aria-label="Your points, round by round">${r && r.score ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>${cur().game === 'ruse' ? '<button type="button" class="score help" data-guide aria-label="How to play">?</button>' : ''}`;
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
 // The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
@@ -120,7 +121,7 @@ function pageName() {
   return type !== 'feud' ? '' : mustAct() ? 'My turn' : solo() ? '' : 'My team';
 }
 window.PLAYER = {
-  me, up: () => mustAct(), typing: () => { const e = document.activeElement; return (seat && !sheet.hidden) || (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
+  me, up: () => mustAct(), typing: () => { const e = document.activeElement; return (seat && (!sheet.hidden || help.open())) || (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
   joined: () => !!(myself && myself.name), label: () => pageName(), // what the button that brings this page back says
   solve: (ask) => { const can = canSolve() && !mustAct(); if (!ask && can && $('guess')) $('guess').focus(); return can; } // ask = only asking whether they could
 };
@@ -133,6 +134,8 @@ window.PLAYER = {
 let board = null, boardAt = '', auto = '', hand = '';
 const flipBtn = document.createElement('button'); flipBtn.type = 'button'; flipBtn.id = 'flip'; flipBtn.hidden = true;
 const scoreBtn = document.createElement('button'); scoreBtn.type = 'button'; scoreBtn.id = 'mypts'; scoreBtn.hidden = true; scoreBtn.dataset.score = ''; scoreBtn.setAttribute('aria-label', 'Your points, round by round');
+const helpBtn = document.createElement('button'); helpBtn.type = 'button'; helpBtn.id = 'myhelp'; helpBtn.hidden = true; helpBtn.dataset.guide = ''; helpBtn.textContent = '?'; helpBtn.setAttribute('aria-label', 'How to play');
+const help = guide(); let helpUp = false; // how Ruse works. Like the points, it closes when your turn starts
 const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.hidden = true; document.body.append(sheet);
 const shed = () => { const b = board; b.removeAttribute('id'); b.className = 'board0'; if (document.documentElement.classList.contains('see')) b.classList.add('up'); void b.offsetWidth; b.classList.remove('up'); setTimeout(() => b.remove(), 400); }; // the last game's board fades away
 function drawBoard() {
@@ -140,12 +143,12 @@ function drawBoard() {
   if (on && boardAt !== `${code}${st.game}`) {
     if (board) shed(); boardAt = `${code}${st.game}`; auto = hand = '';
     board = document.createElement('iframe'); board.id = 'board'; board.title = 'The game'; board.inert = true; board.tabIndex = -1;
-    board.src = `./host.html?${net.live ? '' : 'demo&'}game=${st.game}&watch=${code || 'DEMO'}&v=${VERSION}`; document.body.append(board, flipBtn, scoreBtn);
+    board.src = `./host.html?${net.live ? '' : 'demo&'}game=${st.game}&watch=${code || 'DEMO'}&v=${VERSION}`; document.body.append(board, flipBtn, scoreBtn, helpBtn);
   } else if (board && !alone()) { shed(); board = null; boardAt = ''; }
   const B = board && board.contentWindow && board.contentWindow.BOARD, up = on && !!B && B.ready(), want = up ? front(st, s.type, window.PLAYER, true) : 'phone'; // until it has loaded, this page does it all
   const sp = st ? spell(st, want) : ''; if (sp !== auto) { auto = sp; hand = ''; }
   let now = up ? hand || want : 'phone', t = up ? other(st, s.type, now, want, window.PLAYER) : ''; if (up && !t && now !== want) { hand = ''; now = want; t = other(st, s.type, now, want, window.PLAYER); }
-  const h = document.documentElement; h.classList.toggle('seat', seat || !!t); h.classList.toggle('see', now === 'board'); $('app').inert = now === 'board'; flipBtn.hidden = !t; scoreBtn.hidden = now !== 'board';
+  const h = document.documentElement; h.classList.toggle('seat', seat || !!t); h.classList.toggle('see', now === 'board'); $('app').inert = now === 'board'; flipBtn.hidden = !t; scoreBtn.hidden = now !== 'board'; helpBtn.hidden = now !== 'board' || s.game !== 'ruse';
   if (t && flipBtn.textContent !== t) flipBtn.textContent = t;
   if (up) { const r = ranking(players, points).find((q) => q.pid === me), p = `${fmt(r ? r.score : 0)} pts`; if (!drum() && scoreBtn.textContent !== p) scoreBtn.textContent = p; }
 }
@@ -205,7 +208,8 @@ function view(s) {
   if (s.type === 'feud') return feud();
   if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse', 'differ', 'seek', 'tide', 'simmer'].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);
   const r = ranking(players, points).find((q) => q.pid === me), t = teams[me], score = r && r.score ? `${fmt(r.score)} points so far` : '';
-  if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : 'Watch the big screen. We start soon.') + '<button type="button" class="ghost" data-cam>Change my selfie</button>' + bigScreen() };
+  if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : 'Watch the big screen. We start soon.') + (s.game === 'ruse' ? '<button type="button" class="ghost" data-guide>How to play</button>' : '') + '<button type="button" class="ghost" data-cam>Change my selfie</button>' + bigScreen() };
+  if (s.type === 'intro' && s.game === 'ruse') { const k = Math.min(LAST, st.pg || 0), n = Object.values(players).filter((p) => p && p.name).length; return { key: `${s.key}${k}|${n}`, html: big(ART.ruse, STEPS[k].t, STEPS[k].p(n)) }; }
   if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (s.game === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc(G[s.game].line)) };
   if (s.type === 'teams') return t === undefined ? { key: 'teams', html: big('⏳', 'Picking teams…') } : pickTeam(t);
   if (s.type === 'final') {

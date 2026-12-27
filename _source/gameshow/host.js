@@ -15,6 +15,7 @@ import { makeDoodle } from './doodle.js';
 import { makeBingo } from './bingo.js';
 import { flower, drift, PETALS } from './quint-flowers.js';
 import { makeRuse } from './ruse.js';
+import { guide } from './ruse-how.js';
 import { makeDiffer } from './differ.js';
 import { makeSeek } from './seek.js';
 import { makeTide } from './tide.js';
@@ -300,7 +301,7 @@ function next() {
     if (s.type === 'lobby') return joined().length ? startGame() : seat.on ? toast('Type your name first') : nudge($('joinCount'));
     if (s.type === 'board') return progress(mine()) < mine().rounds.length ? startGame() : goHome();
     if (s.type === 'final') { if (!st.cut) put({ cut: true }); return; }
-    if (s.type === 'intro' && !joined().length) return open('lobby');
+    if (s.type === 'intro' && !joined().length) return open('lobby'); if (s.type === 'intro' && Q.page && Q.page()) return;
     const k = (Q.leap && Q.is(s.type) && Q.leap()) || after(); return open(k === 'teams' && solo() ? (steps[at(k) + 1] || {}).key : k);
   }
   if (s.type === 'bingo' && Q.next()) return;
@@ -312,7 +313,7 @@ function next() {
 const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || plain)) { b.textContent = t || plain; b.classList.toggle('ask', !!t); } };
 const label = () => { ask('next', sure && st && sure === st.at ? (Q.asks && Q.asks(st)) || 'End this round?' : armed ? 'Play again and clear its scores?' : '', seat.on && st && cur().type === 'lobby' ? 'Start ›' : (st && Q.nextIs && Q.nextIs(st)) || 'Next ›'); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); ask('back', quitLobby ? 'Leave this round?' : '', 'Lobby'); };
 function skip() {
-  const s = cur(); if (!st || twice('skip')) return; if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
+  const s = cur(); if (!st || twice('skip')) return; if (s.type === 'intro' && Q.skipPages && Q.skipPages()) return open(after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
   if (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) nextTurn();
   if (s.type === 'feud' && st.phase === 'play') put(goPlay(st));
   if (s.type === 'feud' && st.phase === 'face') put(faceOff());
@@ -355,6 +356,8 @@ function arrive() {
 }
 
 /* ---------- screens ---------- */
+// Ruse has a page that explains it all, in the menu of the dock. It closes by itself when the party moves on.
+const HELP = GAME === 'ruse' && !watching ? guide() : null; let helpAt = ''; $('how2').hidden = !HELP;
 let phaseWas = '', crownNow = null, built = '', seenMsg = '', lastSec = -1, lastOops = '';
 function render() {
   if (!user || !ready() || !st) return;
@@ -362,13 +365,14 @@ function render() {
   if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(); crownNow = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; build(s); }
   live(s);
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
-  $('skip').hidden = !((s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'play'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
+  const paged = s.type === 'intro' && !!Q.skipPages && Q.skipPages(), skipName = paged ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
+  $('skip').hidden = !(paged || (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'play'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
   $('counts').hidden = !(s.type === 'feud' && undo && (undo.face || undo.a.text) && st.phase !== 'done');
   ['reset', 'edit', 'set'].forEach((id) => { $(id).hidden = s.type !== 'lobby' || (QK && id !== 'reset'); }); $('back').hidden = s.type === 'lobby'; $('close').hidden = !['lobby', 'board', 'final'].includes(s.type);
   $('scores').hidden = midRound(st) || ['board', 'final'].includes(s.type);
   $('more').hidden = !['spin', 'letter', 'face', 'play', 'steal', 'draw'].includes(st.phase) && !(Q.more && Q.more(st));
   $('hold').hidden = !(Q.holds && Q.holds()); $('hold').textContent = st.hold ? 'Go on' : 'Pause'; $('pace').hidden = !Q.speed;
-  label(); turnSeat(st, s, players);
+  label(); turnSeat(st, s, players); const now = `${st.key}|${st.phase}|${st.no}`; if (HELP && helpAt !== now) { helpAt = now; HELP.show(false); }
 }
 const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
 // The old screen moves toward you and out of focus while the new one arrives from behind it. The wheel game rolls in, the answers game pops in.
@@ -451,7 +455,7 @@ function live(s) {
   if (s.type === 'teams') { const h = [0, 1].map(team).map((t, i) => `<div class="tcard t${i}"><h2>${t.crew}<span>${t.name}</span><small>${side(i).length}</small></h2><div>${side(i).map((p) => `<button type="button" data-swap="${esc(p)}" title="Click to switch sides">${who(p)}</button>`).join('')}</div></div>`).join(''), b = $('two'); if (b._h !== h) { b._h = h; b.innerHTML = h; } }
   if (s.type === 'wheel') liveWheel();
   if (s.type === 'feud') liveFeud();
-  if (Q.is(s.type)) Q.live(s);
+  if (Q.is(s.type)) Q.live(s); if (s.type === 'intro' && Q.pages) Q.pages();
 }
 const talk = (h, cls = '') => { const e = $('talk'); if (!e || e._h === h) return; e._h = h; e.innerHTML = h; e.className = `talk ${cls}`; if (!calm) e.animate([{ transform: 'translateY(.5em)', opacity: 0, filter: 'blur(6px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 600, easing: SETTLE }); };
 
@@ -654,7 +658,7 @@ $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchang
 document.addEventListener('keydown', (e) => {
   if (st && ((window.TIDE && st.phase === 'fight') || (window.SIMMER && st.phase === 'cook'))) return; // the same keys steer
   if (e.repeat || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose')) return;
-  if (e.key === 'p' && st && !$('hold').hidden) return $('hold').click(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); back(); } else if (e.key === 'g') goHome(); else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  if (e.key === 'p' && st && !$('hold').hidden) return $('hold').click(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && cur().type === 'intro' && Q.pageBack && Q.pageBack())) back(); } else if (e.key === 'g') goHome(); else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
 });
 // A new party: names, photos and scores go. The saved parties stay. Only offered in the lobby, and it takes two clicks.
 const blank = () => ({ key: 'lobby', game: GAME, run: newRun(), phase: 'show', t0: net.now(), at: net.now(), limit: 0 });
