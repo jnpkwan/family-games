@@ -1,6 +1,7 @@
 // How the battle looks, on the big screen and on every phone that has no big screen to look at. This file has the camera and says what goes where; tide-gl.js draws it.
 // The paint on the floor is drawn from the same cells the game counts, so what you see is what scores. Names and shouts go on a second canvas on top.
-import { W, H, TEAMS, BASE, BASE_R } from './tide-rules.js';
+import { W, H, TEAMS, BASE, BASE_R, RING, mapOf } from './tide-rules.js';
+import { lookOf } from './tide-looks.js';
 import { CW, CH } from './tide-sim.js';
 import { makeGL } from './tide-gl.js';
 const TAU = Math.PI * 2, rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), WHITE = [1, 1, 1], GOLD = [1, .80, .30], NIGHT = [.03, .06, .22], STEEL = [.74, .80, .92];
@@ -9,7 +10,7 @@ const FONT = '-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,"Segoe UI",Ar
 // look(id) = { name, face (an image, or null), av (a letter) }.
 // me = whose eyes: the camera follows them, with their own side at the bottom (or at the left on a wide screen). Without it, the whole floor is in the picture.
 export function makeView({ floor, top, sim, look, calm, me = '' }) {
-  const C = TEAMS.map((t) => rgb(t.c)), D = TEAMS.map((t) => rgb(t.dark)), gl = makeGL(floor, { tex: sim.tex, walls: sim.walls, colors: [C[0], C[1], D[0], D[1]], ice: sim.tw === 'ice' }) || plain(floor, sim), x = top.getContext('2d');
+  const C = TEAMS.map((t) => rgb(t.c)), D = TEAMS.map((t) => rgb(t.dark)), gl = makeGL(floor, { tex: sim.tex, walls: sim.walls, pools: sim.pools, belts: sim.belts, slides: sim.movers(), look: mapOf(sim.map).look, colors: [C[0], C[1], D[0], D[1]], ice: sim.tw === 'ice' }) || plain(floor, sim), x = top.getContext('2d');
   let bits = [], pops = [], rings = [], shake = 0, night = null, wide = 1, tall = 1, dpr = 1, box = [0, 0, 0, 0], cam = null, whole = true, slow = 0, quality = 1, drawn = {}, slots = {}; const squash = {}, lean = {}, tilt = {};
 
   /* ---------- the camera ---------- */
@@ -86,10 +87,25 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
     weapon(p, r, r * .62 + hop, kick > 0);
     gl.faces.put(p.x, p.y, r * 1.32 + hop * 1.5, r * .93 * (1 + wob * .6), ...gl.cell(portrait(p)), ...C[1 - p.team], p.hp < 100 ? 1 - p.hp / 100 : 0);
   }
+  // What stands around the deck.
+  const mixed = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), LOOK = lookOf(mapOf(sim.map).look), GREEN = (LOOK.green || ['#fff', '#fff']).map(rgb), GLOW = rgb(LOOK.glow || '#FFD873'), POST = rgb(LOOK.wall[1]);
+  function around(t) {
+    const kind = LOOK.around, bob = (i) => (calm ? 0 : Math.sin(t * 1.3 + i * 2.1) * .35), put = (a, b, z, r, c, flat = 1, shine = 1) => gl.big.put(a, b, z, r, r, r * flat, 0, 0, ...c, shine);
+    for (let i = 0; i < 14; i++) {
+      const s = i % 2, a = (i >> 1) * 27 - 3, b = s ? H + 13 : -13, z = -5.4 + bob(i), side = a < W / 2 ? C[0] : C[1], u = ((i * 37) % 11) / 11 - .5;
+      if (kind === 'lamps') { gl.marks.put(a, s ? H + 1.6 : -1.6, 7, 0, ...GLOW, .5, 0); put(a, s ? H + 2.6 : -2.6, 2.2, 1.0, POST, 1.8, .3); put(a, s ? H + 2.6 : -2.6, 5.2 + bob(i) * .4, 1.9, GLOW, 1.05); put(a, s ? H + 2.6 : -2.6, 5.4 + bob(i) * .4, 1.2, [1, .97, .82], 1.5, 0); }
+      else if (kind === 'bushes') { put(a + u * 9, b, -4, 6.5 + u * 2, GREEN[0], .85, .12); put(a + 5 + u * 9, b + (s ? 2 : -2), -3.4, 5, GREEN[1], .85, .12); put(a - 5 + u * 6, b + (s ? 1 : -1), -4.4, 4.6, GREEN[1], .8, .12); }
+      else if (kind === 'rocks') { put(a + u * 12, b + (s ? 1 : -1) * (2 + u * 5), -5.6, 4.4 + u * 2.4, GREEN[0], .75, .1); put(a + 4 + u * 9, b + (s ? 3 : -3), -5.8, 3, GREEN[1], .8, .1); }
+      else if (kind === 'puffs') { const m = Math.sin(t * .22 + i * 1.7) * (calm ? 0 : 3); put(a + m, b + (s ? 3 : -3), -6, 7.5, GREEN[0], .6, 0); put(a + m + 7, b + (s ? 4 : -4), -6.4, 5.6, GREEN[1], .6, 0); put(a + m - 6, b + (s ? 4 : -4), -6.6, 5, GREEN[1], .6, 0); }
+      else if (kind === 'candy') { const c = [[1, .45, .68], [.45, .88, .80], [1, .84, .42]][(i >> 1) % 3]; put(a, b, z, 3.2, c); put(a, b, z + 2.6, 1.3, WHITE, .7); }
+      else { put(a, b, z, 2.2, side, .86); put(a, b, z + 1.7, 1.15, WHITE, .6); }
+    }
+  }
   function scene(t, dt, ready, alive) {
     BASE.forEach(([a, b], k) => { gl.marks.put(a, b, BASE_R, .045, 1, 1, 1, .8, 1); gl.marks.put(a, b, BASE_R - 1.4, .09, 1, 1, 1, .5, 2); gl.marks.put(a, b, 2.6, 0, ...D[k], .28, 3); });
-    // Buoys around the deck, in the colors of the side they're on.
-    for (let i = 0; i < 14; i++) { const s = i % 2, a = (i >> 1) * 27 - 3, b = s ? H + 13 : -13, z = -5.4 + (calm ? 0 : Math.sin(t * 1.3 + i * 2.1) * .35), c = a < W / 2 ? C[0] : C[1]; gl.big.put(a, b, z, 2.2, 2.2, 1.9, 0, 0, ...c, 1); gl.big.put(a, b, z + 1.7, 1.15, 1.15, .7, 0, 0, 1, 1, 1, 1); }
+    // The ring to hold, in the color of whoever has it.
+    if (sim.goal === 'hold') { const k = sim.holder, c = k < 0 ? WHITE : mixed(C[k], WHITE, .35), b = calm ? 0 : Math.sin(t * 3) * .3; gl.marks.put(RING[0], RING[1], RING[2] + 1.8 + b, .16, ...NIGHT, .55, 1); gl.marks.put(RING[0], RING[1], RING[2] + 1.1 + b, .10, ...c, 1, 1); gl.marks.put(RING[0], RING[1], RING[2] - 1.6, .07, ...c, .95, 2); }
+    around(t);
     rings = rings.filter((r) => (r.age += dt * 1.9) < 1); rings.forEach((r) => gl.marks.put(r.x, r.y, r.r * (.2 + .8 * (1 - (1 - r.age) ** 3)), .20 * (1 - r.age) + .015, ...r.c, r.o * (1 - r.age), 1));
     sim.drops.forEach((d) => { const w = Math.max(0, d.wait), z = w * w * 7, s = 2.7 * (1 + .06 * Math.sin(t * 6)), i = brushSlot(); gl.marks.put(d.x, d.y, 4.6 + w, .14, ...GOLD, .95, 2); gl.marks.put(d.x, d.y, 3.4 / (1 + w * .4), 0, ...NIGHT, .45, 0); gl.big.put(d.x, d.y, z + 2.2, s, s, s * .9, 0, 0, ...GOLD, 1); gl.faces.put(d.x, d.y, z + 5.2 + Math.sin(t * 4) * .4, 3.1, ...gl.cell(i), 0, 0, 0, 0); });
     sim.waves.forEach((w) => { gl.waves.put(w.x, w.y, w.a, clamp(w.gone / 7, .25, 1), ...C[w.team]); if (!calm) { const o = (Math.random() - .5) * 20; spray(w.team, w.x - Math.sin(w.a) * o, w.y + Math.cos(w.a) * o, 2, 13, 3.6, .8); } });
@@ -125,7 +141,7 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
     // A phone that can't keep up gets a slightly coarser picture instead of a slower one.
     slow = slow * .96 + (dt > .0235 ? .04 : 0); if (slow > .55 && quality > .5 && dt > 0) { quality *= .82; slow = 0; }
     aim(dt); shake = Math.max(0, shake - dt * 2.6); const t = performance.now() / 1000, s = calm ? 0 : shake * shake * .012, V = matrix(Object.assign({}, cam, { sx: cam.sx + Math.sin(t * 71) * s, sy: cam.sy + Math.cos(t * 83) * s }));
-    const alive = sim.P.filter((p) => !(p.dead > 0)).sort((a, b) => (a.x - b.x) * -Math.cos(cam.up) + (a.y - b.y) * -Math.sin(cam.up)); scene(t, dt, ready, alive); gl.draw(V, t, spot, top); x.clearRect(0, 0, top.width, top.height); words(V, alive, ready, dt);
+    const alive = sim.P.filter((p) => !(p.dead > 0)).sort((a, b) => (a.x - b.x) * -Math.cos(cam.up) + (a.y - b.y) * -Math.sin(cam.up)); scene(t, dt, ready, alive); gl.draw(V, t, spot, top, { movers: sim.movers(), flood: sim.flood() }); x.clearRect(0, 0, top.width, top.height); words(V, alive, ready, dt);
   }
   // Where a stick pushed on this screen points on the floor.
   const turn = () => (me ? north() + Math.PI / 2 : 0);
@@ -136,14 +152,18 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
 function plain(c, sim) {
   const x = c.getContext('2d'), s = document.createElement('canvas'); s.width = CW; s.height = CH; const y = s.getContext('2d'), im = y.createImageData(CW, CH), C = TEAMS.map((t) => rgb(t.c).map((n) => n * 255)), F = {}; let pen = null;
   const many = () => ({ L: [], put(...v) { this.L.push(v); } }), S = { big: many(), small: many(), rods: many(), marks: many(), faces: many(), waves: many() }, css = (r, g, b, a = 1) => `rgba(${r * 255 | 0},${g * 255 | 0},${b * 255 | 0},${a})`;
-  function draw(V, t, spot, top) {
-    for (let i = 0; i < sim.tex.length; i += 4) { const k = sim.solid[i >> 2] ? [57, 66, 126] : sim.tex[i] > 127 ? C[0] : sim.tex[i + 1] > 127 ? C[1] : [241, 236, 226]; im.data[i] = k[0]; im.data[i + 1] = k[1]; im.data[i + 2] = k[2]; im.data[i + 3] = 255; } y.putImageData(im, 0, 0); const q = c.width / top.width, at = (a, b, z = 0) => spot(V, a, b, z).map((n) => n * q); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#0C6FA8'; x.fillRect(0, 0, c.width, c.height);
+  const LOOK = lookOf(mapOf(sim.map).look), deck = rgb(LOOK.tile[0]).map((n) => n * 255), water = rgb(LOOK.water[1]).map((n) => n * 255);
+  function draw(V, t, spot, top, place) {
+    const f = place ? place.flood * 2 : 0;
+    for (let i = 0; i < sim.tex.length; i += 4) { const q = (i >> 2) / CW | 0, k = sim.solid[i >> 2] === 1 ? [57, 66, 126] : sim.solid[i >> 2] || Math.min(q, CH - q) < f ? water : sim.tex[i] > 127 ? C[0] : sim.tex[i + 1] > 127 ? C[1] : deck; im.data[i] = k[0]; im.data[i + 1] = k[1]; im.data[i + 2] = k[2]; im.data[i + 3] = 255; } y.putImageData(im, 0, 0); const q = c.width / top.width, at = (a, b, z = 0) => spot(V, a, b, z).map((n) => n * q); x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = LOOK.water[1]; x.fillRect(0, 0, c.width, c.height);
     // In strips, because the floor gets narrower toward the back.
     for (let i = 0; i < CW; i += 8) for (let j = 0; j < CH; j += 8) { const o = at(i / 2, j / 2), a = at(i / 2 + 4, j / 2), b = at(i / 2, j / 2 + 4); x.setTransform((a[0] - o[0]) / 8, (a[1] - o[1]) / 8, (b[0] - o[0]) / 8, (b[1] - o[1]) / 8, o[0], o[1]); x.drawImage(s, i, j, 8, 8, 0, 0, 8.4, 8.4); } x.setTransform(1, 0, 0, 1, 0, 0);
+    if (place) place.movers.forEach(([a, b, w, h]) => { x.fillStyle = LOOK.wall[1]; x.beginPath(); [[a, b], [a + w, b], [a + w, b + h], [a, b + h]].forEach(([p, q]) => { const o = at(p, q, 2); x.lineTo(o[0], o[1]); }); x.fill(); });
     const dot = (a, b, z, r, f) => { const p = at(a, b, z); x.fillStyle = f; x.beginPath(); x.arc(p[0], p[1], Math.max(.5, r * p[2]), 0, TAU); x.fill(); };
+    S.marks.L.forEach((v) => { if (v[8] !== 1 && v[8] !== 2) return; x.beginPath(); for (let i = 0; i <= 32; i++) { const p = at(v[0] + Math.cos(i / 16 * Math.PI) * v[2], v[1] + Math.sin(i / 16 * Math.PI) * v[2]); x.lineTo(p[0], p[1]); } x.strokeStyle = css(v[4], v[5], v[6], v[7]); x.lineWidth = Math.max(1, v[2] * v[3] * at(v[0], v[1])[2]); x.stroke(); });
     S.big.L.forEach((v) => dot(v[0], v[1], v[2], v[4], css(v[8], v[9], v[10]))); S.small.L.forEach((v) => dot(v[0], v[1], v[2], v[4], css(v[8], v[9], v[10]))); S.waves.L.forEach((v) => { for (let o = -9; o <= 9; o += 3) dot(v[0] - Math.sin(v[2]) * o, v[1] + Math.cos(v[2]) * o, 1, 2.6, css(v[4], v[5], v[6])); });
     S.rods.L.forEach((v) => { const c = Math.cos(v[6]) * v[3], q = Math.sin(v[6]) * v[3], a = at(v[0] - c, v[1] - q, v[2]), b = at(v[0] + c, v[1] + q, v[2]); x.strokeStyle = css(v[8], v[9], v[10]); x.lineWidth = Math.max(1, v[4] * 2 * a[2]); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); });
-    S.faces.L.forEach((v) => { dot(v[0], v[1], v[2], v[3], '#fff'); const p = at(v[0], v[1], v[2]), r = v[3] * p[2] * .85; if (F[v[4]]) { x.save(); x.beginPath(); x.arc(p[0], p[1], r, 0, TAU); x.clip(); x.drawImage(F[v[4]], p[0] - r, p[1] - r, r * 2, r * 2); if (v[11]) { x.fillStyle = css(v[8], v[9], v[10], .85); x.fillRect(p[0] - r, p[1] + r - r * 2 * v[11], r * 2, r * 2); } x.restore(); } }); Object.values(S).forEach((m) => { m.L.length = 0; });
+    S.faces.L.forEach((v) => { dot(v[0], v[1], v[2], v[3], '#fff'); const p = at(v[0], v[1], v[2]), r = v[3] * p[2] * .85; if (F[v[4]]) { x.save(); x.beginPath(); x.arc(p[0], p[1], r, 0, TAU); x.clip(); x.drawImage(F[v[4]], p[0] - r, p[1] - r, r * 2, r * 2); if (v[11]) { x.fillStyle = css(v[8], v[9], v[10], .85); x.fillRect(p[0] - r, p[1] + r - r * 2 * v[11], r * 2, r * 2); } x.restore(); } }); Object.values(S).forEach((m) => { if (m.L) m.L.length = 0; });
   }
   return Object.assign(S, { draw, stop() {}, room: 25, cell: (i) => [i, 0, 0, 0], slot: () => { pen = document.createElement('canvas'); pen.width = pen.height = 192; return [pen.getContext('2d'), 192]; }, seen: (i) => { F[i] = pen; } });
 }

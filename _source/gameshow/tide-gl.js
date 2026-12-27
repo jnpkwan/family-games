@@ -2,13 +2,21 @@
 // Steps are the unit everywhere: x to the right, y down the floor, z up. Needs WebGL 2, which every phone since 2021 has. Older ones get a flat picture (tide-view.js).
 import { W, H } from './tide-rules.js';
 import { CW, CH } from './tide-sim.js';
+import { lookOf, paletteOf } from './tide-looks.js';
 const TAU = Math.PI * 2, EDGE = 3, DEEP = 6; // EDGE = the rim around the floor, DEEP = how far down the sea is
 
 const HEAD = `#version 300 es
 precision highp float;precision highp sampler2D;
 uniform mat4 M;uniform vec3 eye;uniform float time;uniform float ice;
 const vec3 L=vec3(-.40,-.52,.755);
-vec3 sky(vec3 d){float u=clamp(d.z,0.,1.);vec3 c=mix(vec3(.86,.95,1.),vec3(.30,.55,.95),pow(u,.6));return c+vec3(1.,.97,.9)*smoothstep(.965,.985,dot(d,L))*1.2;}
+uniform vec3 look[14];uniform float seaKind;
+vec3 sky(vec3 d){float u=clamp(d.z,0.,1.);vec3 c=mix(look[0],look[1],pow(u,.6));return c+vec3(1.,.97,.9)*smoothstep(.965,.985,dot(d,L))*1.2;}
+`;
+// What the deck lies in, seen from above at w. s = how far from the nearest edge.
+const SEA = `vec3 sea(sampler2D N,vec2 w,float s){vec2 q=w/62.;float t=time*(seaKind>1.5?1.6:seaKind>.5?.55:1.);vec4 a=texture(N,q+vec2(t*.010,t*.006)),b=texture(N,q*1.9-vec2(t*.013,-t*.008));float n=a.r*.6+b.g*.4,ca=fwidth(n)+.006;
+if(seaKind>1.5){float m=texture(N,q*.42+vec2(t*.004,0.)).g*.65+n*.35;vec3 c=mix(look[5],look[6],smoothstep(.36,.50,m));return mix(c,look[7],smoothstep(.47,.62,m))*(.93+.10*smoothstep(.4,.7,b.r));}
+if(seaKind>.5){n=texture(N,q*.55+vec2(t*.008,t*.005)).r*.75+n*.25;float l=abs(n-.51),h=1.-smoothstep(.0,.13,l);vec3 c=mix(look[5],look[6],h*h);c=mix(c,look[7],1.-smoothstep(.012,.03+ca,l));return mix(c,look[6],smoothstep(7.,0.,s)*.65)*(.94+.06*sin(time*1.7+n*20.));}
+vec3 c=mix(look[5],look[6],smoothstep(90.,0.,s));c=mix(c,look[7],smoothstep(24.,0.,s+n*8.)*.85);float l=abs(n-.52);return c+(look[7]*.16+.02)*(1.-smoothstep(.014,.014+ca*2.,l))*smoothstep(80.,6.,s);}
 `;
 // The paint, smoothed and given a hand-made edge. Drawn once a frame into a picture of its own, so the floor only has to look it up.
 const MIX_V = `#version 300 es
@@ -19,44 +27,49 @@ void main(){vec2 p=v*vec2(${W}.,${H}.);vec2 w=(texture(N,p/34.).rg-.5)*3.+(textu
 vec4 a=texture(T,q+e*vec2(1.,.4))+texture(T,q+e*vec2(-.4,1.))+texture(T,q+e*vec2(-1.,-.4))+texture(T,q+e*vec2(.4,-1.));o=vec4(a.rgb*.25,1.);}`;
 
 const FLOOR_V = HEAD + `in vec2 p;out vec2 w;void main(){w=p;gl_Position=M*vec4(p,0.,1.);}`;
-const FLOOR_F = HEAD + `in vec2 w;out vec4 o;uniform sampler2D P,N;uniform vec3 A,B,Ad,Bd;uniform vec4 wall[14];uniform int walls;
+const FLOOR_F = HEAD + SEA + `in vec2 w;out vec4 o;uniform sampler2D P,N;uniform vec3 A,B,Ad,Bd;uniform vec4 wall[14],pool[8],belt[4];uniform vec2 way[4];uniform int walls,pools,belts;uniform float flood;
 float box(vec2 p,vec4 r,float k){vec2 c=r.xy+r.zw*.5,d=abs(p-c)-r.zw*.5+k;return length(max(d,0.))+min(max(d.x,d.y),0.)-k;}
 float height(vec2 p){vec4 t=texture(P,p/vec2(${W}.,${H}.));return smoothstep(.36,.80,t.r+t.g)-.55*(1.-smoothstep(0.,.42,abs(t.r-t.g)))*step(.25,min(t.r,t.g));}
 void main(){vec3 V=normalize(eye-vec3(w,0.));vec4 t=texture(P,w/vec2(${W}.,${H}.));float m=t.r+t.g,aa=fwidth(m)*.8+.012;
 // The deck: pale slabs, a little uneven, with lines on it like a court.
-vec2 c=floor(w/8.),g=abs(fract(w/8.)-.5);float tone=fract(sin(dot(c,vec2(12.98,78.23)))*43758.5);vec3 k=mix(vec3(.955,.925,.865),vec3(.925,.888,.82),tone*.8);
+vec2 c=floor(w/8.),g=abs(fract(w/8.)-.5);float tone=fract(sin(dot(c,vec2(12.98,78.23)))*43758.5);vec3 k=mix(look[2],look[3],tone*.8);
 float j=max(g.x,g.y),ja=fwidth(j)+.001;k*=1.-.13*smoothstep(.488-ja,.488+ja,j);k*=.985+.03*texture(N,w/13.).b;
 k=mix(k,mix(vec3(.74,.88,.96),vec3(.90,.97,1.),texture(N,w/19.+.2).r),ice);
-float line=min(abs(w.x-${W / 2}.),abs(length(w-vec2(${W / 2}.,${H / 2}.))-10.));float la=fwidth(line);k=mix(k,vec3(1.),.75*(1.-smoothstep(.28,.28+la*1.5,line)));
+float line=min(abs(w.x-${W / 2}.),abs(length(w-vec2(${W / 2}.,${H / 2}.))-10.));float la=fwidth(line);k=mix(k,look[4],.75*(1.-smoothstep(.28,.28+la*1.5,line)));
+// Walkways: a darker strip with arrows that go where it takes you. They show through the paint.
+float arrow=0.;for(int i=0;i<belts;i++){vec4 r=belt[i];float in_=1.-smoothstep(-.15,.15,box(w,r,1.));if(in_<=0.)continue;vec2 u=normalize(way[i]),q=w-r.xy-r.zw*.5;float a=dot(q,u),b=abs(dot(q,vec2(-u.y,u.x))),half_=dot(r.zw*.5,abs(vec2(-u.y,u.x)));float f=fract((a+b*.8-time*length(way[i]))/7.),fa=fwidth(a)/7.*1.5;arrow=max(arrow,in_*smoothstep(.5-fa,.5,f)*(1.-smoothstep(.80,.80+fa,f))*(1.-smoothstep(half_-2.2,half_-1.6,b)));k=mix(k,k*.80,in_);}k=mix(k,look[4],arrow*.6);
 // Shade: soft next to the blocks, crisp where they throw it.
 float near=9.,thrown=9.;for(int i=0;i<walls;i++){near=min(near,box(w,wall[i],1.4));thrown=min(thrown,min(box(w-vec2(1.1,1.4),wall[i],1.4),box(w-vec2(2.3,3.),wall[i],1.4)));}
 float rim=min(min(w.x,w.y),min(${W}.-w.x,${H}.-w.y));float sh=1.-.34*(1.-smoothstep(-.35,.45,thrown));sh*=.80+.20*smoothstep(0.,2.6,near);sh*=.86+.14*smoothstep(0.,1.6,rim);
 float on=smoothstep(.5-aa,.5+aa,m);
 // Paint is thick: it throws a little shadow, bulges at the edge, and mirrors the sky.
-vec2 s=w-vec2(.55,.72);vec4 u=texture(P,s/vec2(${W}.,${H}.));float ps=smoothstep(.38,.60,u.r+u.g);k*=1.-.24*ps*(1.-on);
+vec2 s=w-vec2(.55,.72);vec4 u=texture(P,s/vec2(${W}.,${H}.));float ps=smoothstep(.38,.60,u.r+u.g);k*=1.-.24*ps*(1.-on);float hole=9.;for(int i=0;i<pools;i++)hole=min(hole,box(w,pool[i],2.2));
 float e=.34,h=height(w);vec2 d=vec2(height(w+vec2(e,0.))-height(w-vec2(e,0.)),height(w+vec2(0.,e))-height(w-vec2(0.,e)));
 vec2 r1=texture(N,w/31.+vec2(time*.004,0.)).ba-.5,r2=texture(N,w/12.5+.6).ba-.5;vec3 n=normalize(vec3(-d*.95-(r1*.5+r2*.28)*h,1.));
 bool first=t.r>t.g;vec3 col=first?A:B,deep=first?Ad:Bd;float lit=clamp(dot(n,L),0.,1.);
 vec3 pc=mix(deep,col,.42+.62*smoothstep(.30,.92,lit));pc=mix(pc,pc*1.12+.07,t.b*.55);
 vec3 R=reflect(-V,n);float f=.05+.95*pow(1.-max(dot(n,V),0.),5.);pc+=sky(R)*f*.55;float hot=dot(n.xy,vec2(-.59,-.81)),hw=fwidth(hot)+.004;pc+=smoothstep(.215-hw,.215+hw,hot)*(.34+.25*t.b)*h+.12*smoothstep(.08,.2,hot);pc*=1.-.07*smoothstep(.1,.3,-hot);
-o=vec4(mix(k,pc,on)*sh,1.);}`;
+pc=mix(pc,vec3(1.),arrow*.26);vec3 all=mix(k,pc,on)*sh;
+// Holes: you look down the side of the deck into what's below.
+if(hole<1.){vec2 dn=normalize(V.xy+1e-4);float deep_=9.;for(int i=0;i<pools;i++)deep_=min(deep_,box(w-dn*2.4,pool[i],2.2));float ha=fwidth(hole)+.02;vec3 in_=sea(N,w-dn*4.,-deep_*1.6);if(seaKind<.5){float e2=deep_+(texture(N,w/23.+time*.01).r-.5)*1.4;in_=mix(in_,look[8],(1.-smoothstep(.1,.5,abs(e2+1.1)-.12))*.75);}in_=mix(in_,look[12]*(.8+.3*step(.5,fract((w.x+w.y)/5.))),smoothstep(-.12,.12,deep_));in_*=.72+.28*smoothstep(0.,-3.5,hole);all=mix(all,look[11],(1.-smoothstep(.75-ha,.75+ha,hole)));all=mix(all,in_,1.-smoothstep(-ha,ha,hole));}
+// The sea coming in over the long sides.
+if(flood>.05){float e3=min(w.y,${H}.-w.y)-flood-(texture(N,w/27.+vec2(time*.02,0.)).r-.5)*4.,ea=fwidth(e3)+.02;vec3 water=mix(sea(N,w*1.3,3.),look[7],.35);all=mix(all,water,.80*(1.-smoothstep(-ea,ea,e3)));all=mix(all,look[8],.95*(1.-smoothstep(.55,.55+ea,abs(e3)))+.5*(1.-smoothstep(.2,.2+ea,abs(e3+2.6))));}
+o=vec4(all,1.);}`;
 
 const SEA_V = HEAD + `in vec2 p;out vec2 w;void main(){w=vec2(${W / 2}.,${H / 2}.)+p*520.;gl_Position=M*vec4(w,-${DEEP}.,1.);}`;
-const SEA_F = HEAD + `in vec2 w;out vec4 o;uniform sampler2D N;
+const SEA_F = HEAD + SEA + `in vec2 w;out vec4 o;uniform sampler2D N;
 void main(){vec2 d=abs(w-vec2(${W / 2}.,${H / 2}.))-vec2(${W / 2 + EDGE - 4}.,${H / 2 + EDGE - 4}.);float s=length(max(d,0.))+min(max(d.x,d.y),0.)-4.;
-vec2 q=w/62.;vec4 a=texture(N,q+vec2(time*.010,time*.006)),b=texture(N,q*1.9-vec2(time*.013,-time*.008));float n=a.r*.6+b.g*.4;
-vec3 c=mix(vec3(.030,.330,.640),vec3(.035,.52,.77),smoothstep(90.,0.,s));c=mix(c,vec3(.12,.70,.84),smoothstep(24.,0.,s+n*8.)*.85);
-float ca=fwidth(n)+.006,l=abs(n-.52);c+=vec3(.05,.10,.11)*(1.-smoothstep(.014,.014+ca*2.,l))*smoothstep(80.,6.,s);
-float wave=s+(n-.5)*5.5-1.1-.7*sin(time*1.1),fo=1.-smoothstep(0.,.45,abs(wave)-.35);fo=max(fo,.6*(1.-smoothstep(0.,.35,abs(wave-4.2)-.16)));c=mix(c,vec3(.95,.99,1.),fo*.92);
-c*=1.-.35*(1.-smoothstep(0.,3.,abs(s)))*step(s,3.);c*=.80+.20*smoothstep(-2.,7.,s-(w.x-w.y)*0.);
+vec3 c=sea(N,w,s);if(seaKind<.5){float n=texture(N,w/62.+vec2(time*.010,time*.006)).r*.6+texture(N,w/32.6-vec2(time*.013,-time*.008)).g*.4;
+float wave=s+(n-.5)*5.5-1.1-.7*sin(time*1.1),fo=1.-smoothstep(0.,.45,abs(wave)-.35);fo=max(fo,.6*(1.-smoothstep(0.,.35,abs(wave-4.2)-.16)));c=mix(c,look[8],fo*.92);}
+if(seaKind<.5||seaKind>1.5)c*=1.-(seaKind>1.?.16:.35)*(1.-smoothstep(0.,3.,abs(s)))*step(s,3.);c*=.80+.20*smoothstep(-2.,7.,s);
 o=vec4(c,1.);}`;
 
-const SOLID_V = HEAD + `in vec3 p,n;in float kind;out vec3 w,m;out float k;void main(){w=p;m=n;k=kind;gl_Position=M*vec4(p,1.);}`;
+const SOLID_V = HEAD + `in vec3 p,n;in float kind;uniform vec2 off;out vec3 w,m;out float k;void main(){w=p+vec3(off,0.);m=n;k=kind;gl_Position=M*vec4(w,1.);}`;
 const SOLID_F = HEAD + `in vec3 w,m;in float k;out vec4 o;uniform sampler2D P,N;uniform vec3 A,B,Ad,Bd;
 void main(){vec3 n=normalize(m),V=normalize(eye-w);float d=max(dot(n,L),0.),up=smoothstep(.3,.95,n.z);
-vec3 c;if(k<.5){c=mix(vec3(.34,.40,.66),mix(vec3(1.),vec3(.885,.905,.975),smoothstep(.97,.999,n.z)),up);c*=mix(.72+.5*d,.80+.25*d,up);c*=.72+.28*smoothstep(0.,3.4,w.z);}
-else if(k<1.5){c=mix(vec3(.76,.70,.62),vec3(1.,.985,.95),up);c*=.62+.48*d;}
-else{float b=step(.5,fract((w.x+w.y)/9.));c=mix(vec3(.10,.17,.42),vec3(.14,.23,.52),b);c*=.6+.6*d;c=mix(c,vec3(.55,.85,.95),smoothstep(-4.4,-6.,w.z)*.7);}
+vec3 c;if(k<.5){c=mix(look[10],mix(min(look[9]*1.12+.05,vec3(1.)),look[9],smoothstep(.97,.999,n.z)),up);c*=mix(.72+.5*d,.80+.25*d,up);c*=.72+.28*smoothstep(0.,3.4,w.z);}
+else if(k<1.5){c=mix(look[11]*.76,look[11],up);c*=.62+.48*d;}
+else{float b=step(.5,fract((w.x+w.y)/9.));c=mix(look[12],look[13],b);c*=.6+.6*d;c=mix(c,look[7],smoothstep(-4.4,-6.,w.z)*.7);}
 // Paint that lands against a block runs up its side.
 if(k<.5){vec2 q=w.xy+n.xy*1.1;vec4 t=texture(P,clamp(q,vec2(.3),vec2(${W - 0.3},${H - 0.3}))/vec2(${W}.,${H}.));float a=dot(w.xy,vec2(n.y,-n.x)),z=3.1,g=texture(N,vec2(a/17.+w.x*.013,w.y*.017)).r*.7+texture(N,vec2(a/6.,.3+w.x*.02)).g*.5;float top=(t.r+t.g)*z*(.25+g*1.05),aa=fwidth(w.z)+.02;
 float on=smoothstep(.42,.5,t.r+t.g)*(1.-smoothstep(top-aa,top+aa,w.z))*(1.-up);bool f=t.r>t.g;vec3 pc=mix(f?Ad:Bd,f?A:B,.45+.6*d);pc+=smoothstep(.985,.994,dot(normalize(L+V),n))*.5;c=mix(c,pc,on);}
@@ -115,7 +128,8 @@ function noise() {
 }
 
 /* ---------- the machine ---------- */
-export function makeGL(canvas, { tex, walls, colors, ice }) {
+export function makeGL(canvas, { tex, walls, pools = [], belts = [], slides = [], look, colors, ice }) {
+  const theme = lookOf(look), palette = paletteOf(theme);
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: true, powerPreference: 'high-performance' }); if (!gl) return null;
   const make = (vs, fs, attrs) => {
     const p = gl.createProgram(); [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].forEach(([t, s]) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); gl.attachShader(p, x); });
@@ -131,22 +145,26 @@ export function makeGL(canvas, { tex, walls, colors, ice }) {
   const tT = image(CW, CH, tex, gl.CLAMP_TO_EDGE), tN = image(256, 256, noise(), gl.REPEAT), tP = image(PW, PH, null, gl.CLAMP_TO_EDGE), fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tP, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   const AT = 1024, CELL = 192, tF = image(AT, AT, null, gl.CLAMP_TO_EDGE);
   const V = []; walls.forEach(([x, y, w, h]) => block(V, x, y, w, h, 1.5, 0, 3.4, .55, 0)); [[-EDGE, -EDGE, W + EDGE * 2, EDGE], [-EDGE, H, W + EDGE * 2, EDGE], [-EDGE, -EDGE, EDGE, H + EDGE * 2], [W, -EDGE, EDGE, H + EDGE * 2]].forEach(([x, y, w, h]) => block(V, x, y, w, h, 1.4, -DEEP, 1.3, .5, 1)); block(V, -EDGE - .5, -EDGE - .5, W + EDGE * 2 + 1, H + EDGE * 2 + 1, 2, -DEEP - 1, -.6, .4, 2);
-  const solids = V.length / 7, [bp, bi] = ball(18, 14), [cp, ci] = ball(8, 6), [rp, ri] = ball(14, 12, 4), grid = []; for (let j = 0; j < 18; j++) for (let i = 0; i < 28; i++) { const a = i / 14 - 1, b = a + 1 / 14, c = j / 18, d = c + 1 / 18; grid.push(a, c, b, c, a, d, b, c, b, d, a, d); }
+  const solids = V.length / 7, loose = slides.map(([, , w, h]) => { const v = []; block(v, 0, 0, w, h, 1.5, 0, 4, .55, 0); return v; }), [bp, bi] = ball(18, 14), [cp, ci] = ball(8, 6), [rp, ri] = ball(14, 12, 4), grid = []; for (let j = 0; j < 18; j++) for (let i = 0; i < 28; i++) { const a = i / 14 - 1, b = a + 1 / 14, c = j / 18, d = c + 1 / 18; grid.push(a, c, b, c, a, d, b, c, b, d, a, d); }
   const S = { mix: make(MIX_V, MIX_F, ['p']), floor: make(FLOOR_V, FLOOR_F, ['p']), sea: make(SEA_V, SEA_F, ['p']), solid: make(SOLID_V, SOLID_F, ['p', 'n', 'kind']), blob: make(BLOB_V, BLOB_F, ['p', 'at', 'size', 'turn', 'color']), mark: make(MARK_V, MARK_F, ['p', 'spot', 'color', 'kind']), face: make(FACE_V, FACE_F, ['p', 'spot', 'cell', 'fill']), wave: make(WAVE_V, WAVE_F, ['p', 'spot', 'tint']) };
-  const big = many(140, [3, 3, 2, 4]), small = many(700, [3, 3, 2, 4]), marks = many(200, [4, 4, 1]), faces = many(40, [4, 4, 4]), waves = many(12, [4, 3]), rods = many(160, [3, 3, 2, 4]);
-  const vQuad = layout([{ b: quad, sizes: [2] }]), vFloor = layout([{ b: buffer(new Float32Array([0, 0, W, 0, 0, H, W, H])), sizes: [2] }]), vSolid = layout([{ b: buffer(new Float32Array(V)), sizes: [3, 3, 1] }]), vMark = layout([{ b: quad, sizes: [2] }, Object.assign({ each: true }, marks)]), vFace = layout([{ b: quad, sizes: [2] }, Object.assign({ each: true }, faces)]), vWave = layout([{ b: buffer(new Float32Array(grid)), sizes: [2] }, Object.assign({ each: true }, waves)]);
+  const big = many(280, [3, 3, 2, 4]), small = many(700, [3, 3, 2, 4]), marks = many(200, [4, 4, 1]), faces = many(40, [4, 4, 4]), waves = many(12, [4, 3]), rods = many(160, [3, 3, 2, 4]);
+  const vQuad = layout([{ b: quad, sizes: [2] }]), vFloor = layout([{ b: buffer(new Float32Array([0, 0, W, 0, 0, H, W, H])), sizes: [2] }]), vSolid = layout([{ b: buffer(new Float32Array(V)), sizes: [3, 3, 1] }]), vLoose = loose.map((v) => layout([{ b: buffer(new Float32Array(v)), sizes: [3, 3, 1] }])), vMark = layout([{ b: quad, sizes: [2] }, Object.assign({ each: true }, marks)]), vFace = layout([{ b: quad, sizes: [2] }, Object.assign({ each: true }, faces)]), vWave = layout([{ b: buffer(new Float32Array(grid)), sizes: [2] }, Object.assign({ each: true }, waves)]);
   const round = (p, i, m) => { const v = layout([{ b: buffer(p), sizes: [3] }, Object.assign({ each: true }, m)]); gl.bindVertexArray(v); buffer(i, gl.ELEMENT_ARRAY_BUFFER); gl.bindVertexArray(null); return { v, n: i.length }; }, vBig = round(bp, bi, big), vSmall = round(cp, ci, small), vRod = round(rp, ri, rods);
-  const flat = new Float32Array(56); walls.slice(0, 14).forEach((w, i) => flat.set(w, i * 4));
+  const flat = new Float32Array(56), fixed = Math.min(14 - slides.length, walls.length), flatP = new Float32Array(32), flatB = new Float32Array(16), flatW = new Float32Array(8); walls.slice(0, fixed).forEach((w, i) => flat.set(w, i * 4)); pools.slice(0, 8).forEach((w, i) => flatP.set(w, i * 4)); belts.slice(0, 4).forEach((w, i) => { flatB.set(w.slice(0, 4), i * 4); flatW.set(w.slice(4, 6), i * 2); });
+  let now = { movers: [], flood: 0 };
   // Faces are painted next to each other in one picture: slot(i) is a canvas to draw on, seen(i) sends it.
   const pen = document.createElement('canvas'); pen.width = pen.height = CELL; const x = pen.getContext('2d', { willReadFrequently: true }), across = Math.floor(AT / CELL);
   const slot = (i) => { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, CELL, CELL); return [x, CELL]; }, seen = (i) => { gl.bindTexture(gl.TEXTURE_2D, tF); gl.texSubImage2D(gl.TEXTURE_2D, 0, (i % across) * CELL, Math.floor(i / across) * CELL, gl.RGBA, gl.UNSIGNED_BYTE, pen); }, cell = (i) => [(i % across * CELL + 1) / AT, (Math.floor(i / across) * CELL + 1) / AT, (CELL - 2) / AT, (CELL - 2) / AT];
-  const use = (s, cam, t) => { gl.useProgram(s.p); const u = s.u; if (u.M) gl.uniformMatrix4fv(u.M, false, cam.M); if (u.eye) gl.uniform3fv(u.eye, cam.eye); if (u.time) gl.uniform1f(u.time, t); if (u.ice) gl.uniform1f(u.ice, ice ? 1 : 0); [['A', 0], ['B', 1], ['Ad', 2], ['Bd', 3]].forEach(([n, i]) => { if (u[n]) gl.uniform3fv(u[n], colors[i]); }); [['T', 0], ['N', 1], ['P', 2], ['F', 3]].forEach(([n, i]) => { if (u[n]) gl.uniform1i(u[n], i); }); if (u.R) { gl.uniform3fv(u.R, cam.R); gl.uniform3fv(u.U, cam.U); } if (u.walls) { gl.uniform1i(u.walls, Math.min(14, walls.length)); gl.uniform4fv(u.wall, flat); } };
+  const use = (s, cam, t) => { gl.useProgram(s.p); const u = s.u; if (u.M) gl.uniformMatrix4fv(u.M, false, cam.M); if (u.eye) gl.uniform3fv(u.eye, cam.eye); if (u.time) gl.uniform1f(u.time, t); if (u.ice) gl.uniform1f(u.ice, ice ? 1 : 0); [['A', 0], ['B', 1], ['Ad', 2], ['Bd', 3]].forEach(([n, i]) => { if (u[n]) gl.uniform3fv(u[n], colors[i]); }); [['T', 0], ['N', 1], ['P', 2], ['F', 3]].forEach(([n, i]) => { if (u[n]) gl.uniform1i(u[n], i); }); if (u.R) { gl.uniform3fv(u.R, cam.R); gl.uniform3fv(u.U, cam.U); } if (u.look) gl.uniform3fv(u.look, palette); if (u.seaKind) gl.uniform1f(u.seaKind, theme.sea); if (u.off) gl.uniform2f(u.off, 0, 0);
+    if (u.walls) { now.movers.forEach((w, i) => flat.set(w, (fixed + i) * 4)); gl.uniform1i(u.walls, fixed + now.movers.length); gl.uniform4fv(u.wall, flat); gl.uniform1i(u.pools, Math.min(8, pools.length)); gl.uniform4fv(u.pool, flatP); gl.uniform1i(u.belts, Math.min(4, belts.length)); gl.uniform4fv(u.belt, flatB); gl.uniform2fv(u.way, flatW); gl.uniform1f(u.flood, now.flood); } };
   const copies = (s, v, m, cam, t, f) => { if (!m.n) return; m.up(); use(s, cam, t); gl.bindVertexArray(v); f(m.n); };
-  function draw(cam, t) {
+  // place = what has moved: { movers, flood }.
+  function draw(cam, t, spot, top, place) {
+    if (place) now = place;
     [tT, tN, tP, tF].forEach((k, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, i === 2 ? null : k); }); gl.activeTexture(gl.TEXTURE0); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, CW, CH, gl.RGBA, gl.UNSIGNED_BYTE, tex);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.viewport(0, 0, PW, PH); use(S.mix, cam, t); gl.bindVertexArray(vQuad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tP); gl.activeTexture(gl.TEXTURE3);
     gl.viewport(0, 0, canvas.width, canvas.height); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clear(gl.DEPTH_BUFFER_BIT);
-    use(S.sea, cam, t); gl.bindVertexArray(vQuad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); use(S.solid, cam, t); gl.bindVertexArray(vSolid); gl.drawArrays(gl.TRIANGLES, 0, solids); use(S.floor, cam, t); gl.bindVertexArray(vFloor); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    use(S.sea, cam, t); gl.bindVertexArray(vQuad); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); use(S.solid, cam, t); gl.bindVertexArray(vSolid); gl.drawArrays(gl.TRIANGLES, 0, solids); now.movers.forEach(([x, y], i) => { gl.uniform2f(S.solid.u.off, x, y); gl.bindVertexArray(vLoose[i]); gl.drawArrays(gl.TRIANGLES, 0, loose[i].length / 7); }); use(S.floor, cam, t); gl.bindVertexArray(vFloor); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); copies(S.mark, vMark, marks, cam, t, (n) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)); gl.depthMask(true); gl.disable(gl.BLEND);
     copies(S.blob, vBig.v, big, cam, t, (n) => gl.drawElementsInstanced(gl.TRIANGLES, vBig.n, gl.UNSIGNED_SHORT, 0, n)); copies(S.blob, vSmall.v, small, cam, t, (n) => gl.drawElementsInstanced(gl.TRIANGLES, vSmall.n, gl.UNSIGNED_SHORT, 0, n)); copies(S.blob, vRod.v, rods, cam, t, (n) => gl.drawElementsInstanced(gl.TRIANGLES, vRod.n, gl.UNSIGNED_SHORT, 0, n)); copies(S.wave, vWave, waves, cam, t, (n) => gl.drawArraysInstanced(gl.TRIANGLES, 0, grid.length / 2, n));
     gl.enable(gl.BLEND); copies(S.face, vFace, faces, cam, t, (n) => gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n)); gl.bindVertexArray(null); [big, small, marks, faces, waves, rods].forEach((m) => { m.n = 0; });

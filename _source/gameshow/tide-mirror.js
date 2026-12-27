@@ -6,10 +6,10 @@ import { CELL } from './tide-rules.js';
 import { readAll, readPaint, readLine, readNews, fromText, stampOf } from './tide-wire.js';
 const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, turnTo = (a, b) => ((b - a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-export function makeMirror({ who, crew, map, tw, T, me, at }) {
-  const base = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') })), map, tw, T }), { tex, solid, P } = base, stamp = stampOf(at), real = new Uint8Array(N), hold = new Uint8Array(N), B = {}, shots = [], waves = [], drops = [];
+export function makeMirror({ who, crew, map, goal, tw, T, me, at }) {
+  const base = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') })), map, goal, tw, T }), { tex, solid, P } = base, stamp = stampOf(at), real = new Uint8Array(N), hold = new Uint8Array(N), B = {}, shots = [], waves = [], drops = [];
   let list = who, no = crew, now = 0, off = null, gap = .05, lastAt = 0, share = base.share(), events = [], full = false, past = [], dry = 0, heard = 0, lastNews = -1, old = {};
-  const mine = () => base.get(me);
+  const mine = () => base.get(me); let look = 0; base.setClock(() => now + (off || 0));
   for (let i = 0, j = 0; i < N; i++, j += 4) real[i] = tex[j] > 127 ? 1 : tex[j + 1] > 127 ? 2 : 0;
 
   /* ---------- what the leader says ---------- */
@@ -58,10 +58,11 @@ export function makeMirror({ who, crew, map, tw, T, me, at }) {
     now += dt; lag = clamp((rtt || 240) / 1000 + .035, .04, .5); const t = now + (off || 0) - clamp(gap * 1.6 + .03, .09, .7); P.forEach((p) => (p.id === me ? self(p, dt, pad, on) : other(p, dt, t)));
     for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i], d = s.v * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.far -= d; if (s.far <= 0 || base.inWall(s.x, s.y, .4) || P.some((q) => q.team !== s.team && !(q.dead > 0) && Math.hypot(q.x - s.x, q.y - s.y) < q.r + .8)) { events.push({ k: 'plop', team: s.team, x: s.x, y: s.y, big: s.boom }); shots.splice(i, 1); } }
     for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i], d = T.waveSpeed * dt; w.gone += d; w.x += Math.cos(w.a) * d; w.y += Math.sin(w.a) * d; if (w.gone > T.waveFar) waves.splice(i, 1); }
+    look += dt; if (look > .1) { look = 0; base.place(); events.push(...base.news()); }
     dry += dt; if (dry > .05) { dry = Math.min(.05, dry - .05); agree(); }
   }
   // Somebody came in or left.
   function crewIs(L, n) { if (n === no) return; no = n; list = L; P.slice().forEach((p) => { if (!L.some(([id]) => id === p.id)) { base.remove(p.id); delete B[p.id]; } }); L.forEach(([id, team]) => { const p = base.get(id); if (!p) base.add({ id, team, bot: id.startsWith('cpu-') }); else p.team = team; }); }
-  const sim = Object.assign({}, base, { shots, waves, drops, share: () => share, take: () => { const e = events; events = []; return e; } }); Object.defineProperty(sim, 't', { get: () => now });
+  const sim = Object.assign({}, base, { shots, waves, drops, share: () => share, take: () => { const e = events; events = []; return e; } }); Object.defineProperty(sim, 't', { get: () => now }); Object.defineProperty(sim, 'holder', { get: () => base.holder });
   return { sim, step, hear, pieces, crew: crewIs, stamp, me: mine, get full() { return full; }, get quiet() { return performance.now() - heard; }, again() { full = false; } };
 }

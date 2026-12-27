@@ -1,17 +1,22 @@
 // The battle of Tide: who is where, what's painted, who gets splatted. No page and no network in here, so it can be tested on its own (and is: it runs in Node).
 // The big screen steps it once for every picture, so nothing judders. Phones only send their stick and buttons.
-import { W, H, CELL, BASE, BASE_R, wallsOf } from './tide-rules.js';
+import { W, H, CELL, BASE, BASE_R, RING, wallsOf, poolsOf, beltsOf, moversOf, floodAt } from './tide-rules.js';
 export const CW = W / CELL, CH = H / CELL, N = CW * CH;
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), turnTo = (a, b) => ((b - a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI;
 
 // people = [{ id, team, bot, kit }]. kit = which weapon (T.kits in content.js), by number. T = the settings in content.js. tw = this round's surprise. skill = how good the computer's players are.
-export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { speed: .92, brave: .75 } }) {
-  const walls = wallsOf(map), tex = new Uint8Array(N * 4), solid = new Uint8Array(N), home = new Int8Array(N).fill(-1); // tex: how much of either color, how fresh, and walls
-  const count = [0, 0], P = [], shots = [], waves = [], drops = []; let events = [], t = 0, open = 0, scan = 0, fade = 0, nextDrop = 0;
+// goal = 'hold' when the round is about the ring.
+export function makeSim({ people, map, goal = '', tw = '', T, rnd = Math.random, skill = { speed: .92, brave: .75 } }) {
+  const walls = wallsOf(map), pools = poolsOf(map), belts = beltsOf(map), slides = moversOf(map), tex = new Uint8Array(N * 4), solid = new Uint8Array(N), home = new Int8Array(N).fill(-1); // tex: how much of either color, how fresh, and walls
+  const count = [0, 0], P = [], shots = [], waves = [], drops = []; let events = [], t = 0, open = 0, scan = 0, fade = 0, nextDrop = 0, wash = 0, holder = -1, tideNo = -1; const ring = [], held = [0, 0];
   const R = people.length <= 8 ? 3.2 : people.length <= 14 ? 2.8 : 2.45, giant = tw === 'giant', KITS = T.kits.map((k) => Object.assign({ trail: 1.15, run: 1, shotEvery: T.shotEvery, shotSpeed: T.shotSpeed, range: T.range, shotInk: T.shotInk, shotHurt: T.shotHurt, aimHelp: T.aimHelp, fan: 1, spread: 0, loose: .1, boom: 0, near: 0, line: 0, load: 1 }, k)), kit = (p) => KITS[p.kit] || KITS[0];
-  const inWall = (x, y, r) => walls.some(([a, b, w, h]) => { const dx = x - clamp(x, a, a + w), dy = y - clamp(y, b, b + h); return dx * dx + dy * dy < r * r; });
+  // Where the sliding walls are right now. In a phone's mirror the time comes from the leader.
+  let clock = () => t, movedAt = -1, moved = []; const movers = () => { const n = clock(); if (n !== movedAt) { movedAt = n; moved = slides.map(([x, y, w, h, ax, ay, s]) => { const k = Math.sin(n / s * TAU); return [x + ax * k, y + ay * k, w, h]; }); } return moved; };
+  const touches = (L, x, y, r) => L.some(([a, b, w, h]) => { const dx = x - clamp(x, a, a + w), dy = y - clamp(y, b, b + h); return dx * dx + dy * dy < r * r; });
+  const inWall = (x, y, r) => touches(walls, x, y, r) || (slides.length > 0 && touches(movers(), x, y, r)), noGo = (x, y, r) => inWall(x, y, r) || touches(pools, x, y, r), within = ([a, b, w, h], x, y) => x > a && x < a + w && y > b && y < b + h;
+  const wet = (y) => { const f = floodAt(map, clock()); return f > 0 && Math.min(y, H - y) < f; };
   for (let y = 0, i = 0; y < CH; y++) for (let x = 0; x < CW; x++, i++) {
-    const px = (x + .5) * CELL, py = (y + .5) * CELL; if (walls.some(([a, b, w, h]) => px > a && px < a + w && py > b && py < b + h)) { solid[i] = 1; tex[i * 4 + 3] = 255; continue; } open++;
+    const px = (x + .5) * CELL, py = (y + .5) * CELL; const wall = walls.some((r) => within(r, px, py)), pool = !wall && pools.some((r) => within(r, px, py)); if (wall || pool) { solid[i] = wall ? 1 : 2; tex[i * 4 + 3] = wall ? 255 : 128; continue; } open++; if (goal === 'hold' && Math.hypot(px - RING[0], py - RING[1]) < RING[2]) ring.push(i);
     BASE.forEach(([bx, by], k) => { if (Math.hypot(px - bx, py - by) < BASE_R) { home[i] = k; tex[i * 4 + k] = 255; count[k]++; } });
   }
   const owner = (i) => (tex[i * 4] > 127 ? 0 : tex[i * 4 + 1] > 127 ? 1 : -1);
@@ -56,15 +61,15 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { 
   // Only the running, the walls and the edge. A phone does this for its own player right away, without waiting for the referee (tide-mirror.js).
   function run(p, dt, on, firing) {
     const c = p.in, mine = on === p.team, theirs = on === 1 - p.team;
-    const v = T.speed * kit(p).run * c.m * (mine ? T.fast : theirs && !p.big ? T.slow : 1) * (firing ? .8 : 1), grip = 1 - Math.exp(-dt * (tw === 'ice' ? T.iceGrip : c.m > .05 ? T.grip : T.stop));
+    const v = T.speed * kit(p).run * c.m * (wet(p.y) ? .6 : 1) * (mine ? T.fast : theirs && !p.big ? T.slow : 1) * (firing ? .8 : 1), grip = 1 - Math.exp(-dt * (tw === 'ice' ? T.iceGrip : c.m > .05 ? T.grip : T.stop));
     p.vx += (Math.cos(c.a) * v - p.vx) * grip; p.vy += (Math.sin(c.a) * v - p.vy) * grip;
     if (c.m > .12) p.dir += turnTo(p.dir, c.a) * (1 - Math.exp(-dt * 30));
-    p.x += p.vx * dt; p.y += p.vy * dt;
-    walls.forEach(([a, b, w, h]) => {
+    p.x += p.vx * dt; p.y += p.vy * dt; belts.forEach((b) => { if (within(b, p.x, p.y)) { p.x += b[4] * dt; p.y += b[5] * dt; } });
+    [walls, pools, movers()].forEach((L) => L.forEach(([a, b, w, h]) => {
       const qx = clamp(p.x, a, a + w), qy = clamp(p.y, b, b + h); let dx = p.x - qx, dy = p.y - qy, d = Math.hypot(dx, dy); if (d >= p.r) return;
       if (!d) { const L = [[p.x - a, -1, 0], [a + w - p.x, 1, 0], [p.y - b, 0, -1], [b + h - p.y, 0, 1]].sort((m, n) => m[0] - n[0])[0]; dx = L[1]; dy = L[2]; d = 1; p.x += dx * L[0]; p.y += dy * L[0]; p.x += dx * p.r; p.y += dy * p.r; } else { dx /= d; dy /= d; p.x = qx + dx * p.r; p.y = qy + dy * p.r; }
       const into = p.vx * dx + p.vy * dy; if (into < 0) { const bounce = tw === 'ice' ? 1.6 : 1; p.vx -= dx * into * bounce; p.vy -= dy * into * bounce; }
-    });
+    }));
     p.x = clamp(p.x, p.r, W - p.r); p.y = clamp(p.y, p.r, H - p.r);
   }
   // What one shot throws. A phone uses it too, for the shots it only shows.
@@ -130,7 +135,7 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { 
   }
 
   /* ---------- the giant brush, up for grabs ---------- */
-  const free = (x, y) => !inWall(x, y, 4.5);
+  const free = (x, y) => !noGo(x, y, 4.5);
   function drops_(dt, left) {
     if (nextDrop < T.dropAt.length && left <= T.dropAt[nextDrop]) { nextDrop++; const L = [[W / 2, H / 2], [W / 2, H * .25], [W / 2, H * .75], [W / 2, H * .12], [W / 2, H * .88]].filter(([x, y]) => free(x, y)); const [x, y] = L[Math.floor(rnd() * L.length)] || [W / 2, H / 2]; drops.push({ x, y, wait: 3 }); events.push({ k: 'drop', x, y }); }
     for (let i = drops.length - 1; i >= 0; i--) { const d = drops[i]; if (d.wait > 0) { d.wait -= dt; continue; } const p = P.find((q) => !(q.dead > 0) && Math.hypot(q.x - d.x, q.y - d.y) < q.r + 2.6); if (p) { p.big = T.bigSeconds; p.hp = 100; drops.splice(i, 1); events.push({ k: 'big', id: p.id, team: p.team }); } }
@@ -142,7 +147,7 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { 
     if (m.t <= 0) {
       m.t = (.5 + rnd() * .6) * (skill.slow || 1); m.brave = rnd() < skill.brave; let best = -1e9; const crate = drops[0];
       for (let i = 0; i < 16; i++) {
-        const x = 4 + rnd() * (W - 8), y = 4 + rnd() * (H - 8); if (inWall(x, y, R)) continue; const d = Math.hypot(x - p.x, y - p.y); let s = -d * .055 + rnd() * .8;
+        const near = ring.length && i % 2, a = rnd() * TAU, o = rnd() * RING[2], x = near ? RING[0] + Math.cos(a) * o : 4 + rnd() * (W - 8), y = near ? RING[1] + Math.sin(a) * o : 4 + rnd() * (H - 8); if (noGo(x, y, R) || wet(y)) continue; const d = Math.hypot(x - p.x, y - p.y); let s = -d * .055 + rnd() * .8 + (near ? (holder === p.team ? .8 : 2.6) : 0);
         for (let j = 0; j < 9; j++) { const o = under(x + (j % 3 - 1) * 4, y + ((j / 3 | 0) - 1) * 4); s += o === p.team ? 0 : o < 0 ? .55 : .62; }
         P.forEach((q) => { if (q !== p && q.team === p.team && q.ai.x && Math.hypot(q.ai.x - x, q.ai.y - y) < 14) s -= 1.1; }); if (s > best) { best = s; m.x = x; m.y = y; }
       }
@@ -151,18 +156,27 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { 
     }
     if (m.x === undefined) return; let a = Math.atan2(m.y - p.y, m.x - p.x); c.fire = false; const reach = Math.max(kit(p).range, 18) * .95;
     if (foe && foe[0] < reach && m.brave && p.ink > kit(p).shotInk && clear(p.x, p.y, foe[1].x, foe[1].y)) { a = Math.atan2(foe[1].y - p.y, foe[1].x - p.x) + (foe[0] < 9 ? 1.1 : .3) * (m.side = m.side || (rnd() < .5 ? 1 : -1)); c.fire = Math.abs(turnTo(p.dir, Math.atan2(foe[1].y - p.y, foe[1].x - p.x))) < .6; if (rnd() < dt) m.side = -m.side; } else if (p.ink > 70 && skill.brave > .5 && under(p.x + Math.cos(p.dir) * 12, p.y + Math.sin(p.dir) * 12) !== p.team && rnd() < .7) c.fire = true;
-    for (const o of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4]) { const x = p.x + Math.cos(a + o) * 6, y = p.y + Math.sin(a + o) * 6; if (!inWall(x, y, R * .9) && x > 1 && y > 1 && x < W - 1 && y < H - 1) { a += o; break; } }
+    for (const o of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4]) { const x = p.x + Math.cos(a + o) * 6, y = p.y + Math.sin(a + o) * 6; if (!noGo(x, y, R * .9) && x > 1 && y > 1 && x < W - 1 && y < H - 1) { a += o; break; } }
     c.a += turnTo(c.a, a) * Math.min(1, dt * 8); c.m = skill.speed; if (p.wave >= 100 && foe && (foe[0] < 30 || rnd() < dt * .3)) { if (Math.abs(turnTo(p.dir, Math.atan2(foe[1].y - p.y, foe[1].x - p.x))) < .5) p.want = true; }
   }
+
+  /* ---------- the sea, and the ring ---------- */
+  // The same on the leader's device and on every phone, so nobody has to send it.
+  function place(dt) {
+    const n = clock(), no = Math.floor((n - 10 + 3) / 22); if (floodAt(map, 14) && n > 7 && no !== tideNo) { tideNo = no; events.push({ k: 'tide' }); }
+    if (!ring.length) return; const c = [0, 0]; for (const i of ring) { const o = owner(i); if (o >= 0) c[o]++; } const k = c[0] > ring.length * .55 ? 0 : c[1] > ring.length * .55 ? 1 : -1; if (k !== holder) { holder = k; events.push({ k: 'hold', team: k }); }
+  }
+  // Under water nothing stays painted.
+  function rinse() { const f = floodAt(map, t); if (f <= 0) return; const rows = Math.min(CH / 2, Math.floor(f / CELL)); for (let y = 0; y < rows; y++) for (const r of [y, CH - 1 - y]) for (let x = 0, i = r * CW; x < CW; x++, i++) { if (solid[i] || home[i] >= 0) continue; const o = owner(i); if (o >= 0) count[o]--; const j = i * 4; tex[j] = tex[j + 1] = 0; } }
 
   /* ---------- a step ---------- */
   // left = seconds to go in the round.
   function step(dt, left = 99) {
     t += dt; drops_(dt, left);
     P.forEach((p) => { if (p.dead > 0) { p.dead -= dt; p.want = false; if (p.dead <= 0) { start(p); events.push({ k: 'back', id: p.id, team: p.team }); } return; } if (p.bot || p.away) think(p, dt); move(p, dt); });
-    shove(); fly(dt); scan += dt; if (scan > .25) { scan -= .25; enclosed(mark % 2); }
+    shove(); fly(dt); wash += dt; if (wash > .1) { wash = 0; rinse(); place(); } if (holder >= 0) held[holder] = Math.min(T.holdSeconds, held[holder] + dt); scan += dt; if (scan > .25) { scan -= .25; enclosed(mark % 2); }
     fade += dt; if (fade > 1 / 15) { fade -= 1 / 15; for (let i = 2; i < tex.length; i += 4) if (tex[i]) tex[i] = tex[i] > 9 ? tex[i] - 9 : 0; } // paint dries
   }
-  const share = () => [count[0] / open, count[1] / open];
-  return { tex, solid, walls, run, aim, launch, kit, wide, under, inWall, owner, P, shots, waves, drops, R, get, add, remove, step, share, map, tw, take: () => { const e = events; events = []; return e; }, paint, get t() { return t; }, open, count };
+  const share = () => (ring.length ? held.map((s) => s / T.holdSeconds) : [count[0] / open, count[1] / open]);
+  return { tex, solid, walls, pools, belts, movers, noGo, place, goal, flood: () => floodAt(map, clock()), setClock(f) { clock = f; }, get holder() { return holder; }, done: () => ring.length > 0 && held.some((s) => s >= T.holdSeconds), news: () => { const e = events; events = []; return e; }, run, aim, launch, kit, wide, under, inWall, owner, P, shots, waves, drops, R, get, add, remove, step, share, map, tw, take: () => { const e = events; events = []; return e; }, paint, get t() { return t; }, open, count };
 }

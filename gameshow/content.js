@@ -217,6 +217,7 @@ window.SHOW = {
     leadSeconds: 7,     // to pick a weapon and find yourself before it starts. The first round has three more
     seconds: 90,
     hideSeconds: 15,    // the score is hidden for the last stretch
+    holdSeconds: 40,    // how long the ring has to be yours to take the round early
     fewest: 3,          // players a side. The computer fills the empty places
     botSpeed: .92, botBrave: .75,        // how fast the computer's players run, and how often they go for somebody
     levels: {           // the names and lines on the How hard? screen, and how good the computer's players are
