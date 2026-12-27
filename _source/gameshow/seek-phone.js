@@ -4,7 +4,7 @@ import { PLACES, cluesFor, clueText, pictureOf, hintFor, sceneOf, fits, foundIn,
 import { makeView } from './seek-view.js';
 
 export function makeHunt(P) {
-  const { G, fmt, big } = P, state = () => { const st = P.st(); if (st) T = rulesAt(G.seek, st); return st; }, $ = (id) => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const { G, fmt, big } = P, state = () => { const st = P.st(); if (st) T = rulesAt(G.seek, st); return st; }, $ = (id) => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(pointer:coarse)').matches;
   let T = G.seek; // the numbers for this round's level
   let view = null, zero = {}, off = 0, spotted = {}, was = '', ran = {}, busy = false; // off = when a wrong tap has been sat out. spotted = what this phone found, by clue
   const buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
@@ -58,7 +58,7 @@ export function makeHunt(P) {
     const Q = text[0].toUpperCase() + text.slice(1), glance = st.tw === 'peek' && !out && s === null ? (since() < T.peekSeconds ? 2 : 1) : 0, stuck = !out && s === null && T.hintSeconds > 0 && since() > T.hintSeconds;
     set('hs', s !== null ? `<b>${q.gone ? 'Bluff called' : ran[st.n] ? 'Caught it' : 'Found it'} in ${s.toFixed(1)} seconds</b> +${fmt(seekPoints(s, T))}` : out ? `<b>${q.gone ? 'It was a bluff!' : 'There it was!'}</b>` : ran[st.n] ? `${P.badge()}<b>It ran off!</b>` : `${P.badge()}I spy`); set('hc', glance ? (glance === 2 ? `this one${pictureOf(q.c)}` : 'what you just saw') : out && q.gone ? `${Q} was never there` : s !== null || out ? Q : text);
     const no = wrong()[st.n], b = $('hno'), can = bluffing(st) && !out && s === null; b.hidden = !can || since() < T.callSeconds; b.disabled = !!no; $('hq').classList.toggle('bluff', can); set('hno', no ? `It’s there! −${T.wrongCall}` : 'Not here!'); $('hq').classList.toggle('found', s !== null);
-    set('hd', C.map((_, i) => `<i class="${mine(i) !== null ? 'got' : i < st.n || (i === st.n && out) ? 'miss' : i === st.n ? 'on' : ''}"></i>`).join('') + `<span>${out ? PLACES[st.r.w].name : s !== null ? (P.alone() && !st.hurry ? '' : 'Others are still looking') : busy ? 'Hey! It’s running!' : ran[st.n] ? 'Go after it!' : stuck && bluffing(st) ? 'Is it even there?' : stuck ? hintFor(view.scene, q.at, st.tw === 'flip') : st.hurry === st.n + 1 ? 'Somebody has it! Quick!' : PLACES[st.r.w].name}</span>`);
+    set('hd', C.map((_, i) => `<i class="${mine(i) !== null ? 'got' : i < st.n || (i === st.n && out) ? 'miss' : i === st.n ? 'on' : ''}"></i>`).join('') + `<span>${out ? PLACES[st.r.w].name : s !== null ? (P.alone() && !st.hurry ? '' : 'Others are still looking') : busy ? 'Hey! It’s running!' : ran[st.n] ? 'Go after it!' : stuck && bluffing(st) ? 'Is it even there?' : stuck ? hintFor(view.scene, q.at, st.tw === 'flip') : st.hurry === st.n + 1 ? 'Somebody has it! Quick!' : !st.n && touch && since() < 12 && !view.zoomed() ? 'Pinch to zoom' : PLACES[st.r.w].name}</span>`);
   }
   return { up, hunting, view: view_ };
 }

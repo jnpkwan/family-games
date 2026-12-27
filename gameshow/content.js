@@ -174,9 +174,9 @@ window.SHOW = {
     bluff: 100,         // extra for the first to call the bluff in No-show
     callSeconds: 5, wrongCall: 100,      // what a wrong call costs there
     levels: {           // the names and lines on the How hard? screen, and what's different from the numbers above. hintSeconds 0 = no hints. ask = which of the things in the picture: the ones that show the most, any, or the ones that show the least
-      easy: { name: 'Easy', note: 'Easier to spot, hints and extra time', seconds: 110, hintSeconds: 12, moreSeconds: 25, wrong: 1, ask: 'most' },
-      medium: { name: 'Medium', note: 'Well hidden, with a hint if stuck' },
-      hard: { name: 'Hard', note: 'Barely showing, no hints, less time', seconds: 45, hintSeconds: 0, moreSeconds: 10, wrong: 3, ask: 'least' }
+      easy: { name: 'In plain sight', note: 'Easier to spot, hints and extra time', seconds: 110, hintSeconds: 12, moreSeconds: 25, wrong: 1, ask: 'most' },
+      medium: { name: 'Lost in the crowd', note: 'Well hidden, with a hint if stuck' },
+      hard: { name: 'Without a trace', note: 'Barely showing, no hints, less time', seconds: 45, hintSeconds: 0, moreSeconds: 10, wrong: 3, ask: 'least' }
     },
     twists: {           // one a game, never in the first round
       dark: ['Lights out', 'It’s pitch dark. Your finger is the flashlight.'],
