@@ -2,7 +2,7 @@
 // Without a big screen (seat), this person's own player page sits in front of the big screen, on the same device. The two take turns: the
 // player page when there's something to do, the big screen when there's something to see.
 import { opening, play } from './opening.js';
-import { onward, homeward } from './soft.js';
+import { fadeFrom, onward, homeward } from './soft.js';
 import { calm } from './motion.js';
 import { front, other, spell } from './turns.js';
 const $ = (id) => document.getElementById(id);
@@ -11,24 +11,38 @@ const WAY = 'party-way', HOW = { one: 'phone', own: 'phones', phones: 'big' };
 export const way = (v) => { try { if (v === undefined) return sessionStorage.getItem(WAY) || ''; if (v) sessionStorage.setItem(WAY, v); else sessionStorage.removeItem(WAY); } catch { /* asked again next time */ } return v || ''; };
 const link = new URLSearchParams(location.search).get('seat'), asked = Object.values(HOW).includes(link) ? link : HOW[way()] || '';
 if (asked) way(Object.keys(HOW).find((k) => HOW[k] === asked));
-export const seat = { on: /^phones?$/.test(asked || ''), crowd: asked === 'phones' }; // crowd = friends are joining, so show them the code first
+export const seat = { on: /^phones?$/.test(asked || ''), crowd: asked === 'phones', level: '' }; // crowd = friends are joining, so show them the code first
+
+/* How hard? Easy, medium or hard, the same list as Passage. A game that has levels in content.js gets this question after the one above, every time it's opened from the home page.
+   seat.level is the answer ('' for a game without levels). A reloaded page keeps it, in its address. */
+const HARD = ['easy', 'medium', 'hard'], LAST = 'party-level', last = (v) => { try { if (v) localStorage.setItem(LAST, v); return localStorage.getItem(LAST); } catch { return v || ''; } };
+const listed = (levels) => HARD.map((id) => `<label class="opt"><input type="radio" name="level" value="${id}"${id === (HARD.includes(last()) ? last() : 'medium') ? ' checked' : ''}><span><b>${levels[id].name}</b>${levels[id].note}</span></label>`).join('');
+const pickLevel = (id) => { seat.level = id; last(id); const u = new URL(location.href); u.searchParams.set('level', id); history.replaceState(null, '', u); };
 
 // Runs begin() once we know how this screen is used. joinURL is the page that asks for a code.
 // own = this game has a page of its own, as Tempo and Shade do. It asks, and playing alone happens there too.
 // together = this game needs at least two, so there's no playing it alone.
-export function chooseSeat({ game, home, joinURL, own, together }, begin) {
+// levels = this game's easy, medium and hard, from content.js.
+export function chooseSeat({ game, home, joinURL, own, together, levels }, begin) {
+  const set = new URLSearchParams(location.search).get('level'); if (levels && HARD.includes(set)) seat.level = set;
   if (own && !['phones', 'big'].includes(asked)) return lend(begin, game);
-  if ($('lent')) { $('lent').remove(); asking(false); } if (asked && !(together && asked === 'phone')) return begin();
-  const box = document.createElement('div'); box.id = 'how'; box.dataset.game = game;
-  box.innerHTML = `${opening(game)}<a class="up" href="${home}">‹ Games</a><section class="pick"><h2>How do you want to play?</h2>
+  if ($('lent')) { $('lent').remove(); asking(false); } const known = asked && !(together && asked === 'phone'); if (known && (!levels || seat.level)) return begin();
+  const box = document.createElement('div'); box.id = 'how'; box.dataset.game = game; box.classList.toggle('hard', !!known);
+  const ways = `<h2>How do you want to play?</h2>
     ${together ? '' : '<button type="button" class="way" data-how="phone"><b>Just this device</b><span>Play alone. Friends can still join later.</span></button>'}
     <button type="button" class="way" data-how="phones"><b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span></button>
     <button type="button" class="way" data-how="big"><b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span></button>
-    <a class="code" href="${joinURL}">I have a code to join</a></section>`;
+    <a class="code" href="${joinURL}">I have a code to join</a>`, hard = () => `<h2>How hard?</h2><fieldset aria-label="How hard?">${listed(levels)}</fieldset><div class="go"><button type="button" data-start>Start</button><button type="button" data-ways>Back</button></div>`;
+  box.innerHTML = `${opening(game)}<a class="up" href="${home}">‹ Games</a><section class="pick">${known ? hard() : ways}</section>`;
   document.body.append(box); asking(true); play(box, game);
   box.onclick = (e) => {
     if (goingHome(e, game)) return;
-    const b = e.target.closest('[data-how]'); if (!b) return; if (box.inert) return; box.inert = true; settle(b.dataset.how); const y = scrollY; asking(false); box.style.cssText = `position:fixed;top:${-y}px;left:0;width:100%`; begin(); drawn(() => away(box));
+    const b = e.target.closest('[data-how],[data-start],[data-ways]'), pick = box.querySelector('.pick'); if (!b || box.inert) return;
+    // The next question takes the place of this one, on the same sheet.
+    const small = matchMedia('(max-aspect-ratio:1/1) and (max-width:600px)').matches, turn = (h, on) => { scrollTo(0, 0); fadeFrom(small ? box : pick, { ms: 260 }); if (!small) pick.style.minHeight = `${pick.offsetHeight}px`; box.classList.toggle('hard', on); pick.innerHTML = h; dispatchEvent(new Event('resize')); (pick.querySelector(':checked') || pick.querySelector('button')).focus({ preventScroll: true }); };
+    if (b.dataset.ways !== undefined) return turn(ways, false);
+    if (b.dataset.how) { settle(b.dataset.how); if (levels) return turn(hard(), true); } else pickLevel(pick.querySelector('[name=level]:checked').value);
+    box.inert = true; const y = scrollY; asking(false); box.style.cssText = `position:fixed;top:${-y}px;left:0;width:100%`; begin(); drawn(() => away(box));
   };
 }
 // "‹ Games" on that page.
@@ -70,4 +84,4 @@ export const flip = () => {
   document.body.classList.remove('see'); frame.inert = false; const p = page(); if (p) p.solve(); // right away: iPhones only open the keyboard during the tap itself
 };
 // Pick again. The room and everyone in it stay.
-export function askAgain() { way(''); const u = new URL(location.href); u.searchParams.delete('seat'); onward(getComputedStyle($('deco')).getPropertyValue('--card'), () => location.replace(u)); }
+export function askAgain() { way(''); const u = new URL(location.href); u.searchParams.delete('seat'); u.searchParams.delete('level'); onward(getComputedStyle($('deco')).getPropertyValue('--card'), () => location.replace(u)); }

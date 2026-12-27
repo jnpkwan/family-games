@@ -38,10 +38,18 @@ function useDeck() {
   $('jump').innerHTML = steps.map((s, i) => `<option value="${esc(s.key)}">${i + 1}. ${esc(where(s))}</option>`).join(''); built = '';
 }
 // Every game gets its own draw: which rounds, in what order, and which one has a twist. It's kept with the room, so a reloaded page carries on with the same one.
-function deal() {
-  const d = Object.assign({}, meta.done); mine().rounds.forEach((r) => { delete d[r.key]; });
-  meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, GAME === 'doodle' ? drawDoodle(joined().length) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer() : QK ? drawQuick(GAME, G) : makeDraw(deck, GAME)) }) }); net.set('meta', meta); useDeck(); tellPhones();
+// keep = rounds that stay as they are, in their own places.
+function deal(keep) {
+  const d = Object.assign({}, meta.done); if (!keep) mine().rounds.forEach((r) => { delete d[r.key]; });
+  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer() : QK ? drawQuick(GAME, G) : makeDraw(deck, GAME); if (keep) now.rounds = now.rounds.map((r, i) => keep[i] || r);
+  meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, seat.level ? { lv: seat.level } : {}, now) }) }); net.set('meta', meta); useDeck(); tellPhones();
 }
+// Somebody came back to a game that's half played and picked another level: the rounds still to come are drawn again for it.
+function relevel() {
+  const d = (meta.draw || {})[GAME], lv = seat.level; if (!QK || !lv || !Array.isArray(d.rounds) || (d.lv || 'medium') === lv) return;
+  deal(mine().rounds.map((r) => (played(r.key) || (st && st.key === r.key) ? r.r : null)));
+}
+const levelName = (lv) => { const l = ((G[GAME] || {}).levels || {})[lv]; return l ? ` · ${esc(l.name)}` : ''; };
 const dealt = () => ((meta.draw || {})[GAME] || {}).d === active && mine().rounds.length > 0;
 const TAB = Math.random().toString(36).slice(2, 9); // only one open projector screen referees: the last one opened or clicked
 let st = null, players = {}, points = {}, ans = {}, meta = {}, here = {}, user = null, bots = false;
@@ -76,6 +84,7 @@ function open(key) {
   if (!ready()) return;
   const s = steps[at(key)]; if (!s || (['feud', 'doodle', 'ruse'].includes(s.type) && tooFew())) return;
   const now = net.now(), base = { key, game: GAME, run: (st && st.run) || newRun(), phase: 'show', t0: now, at: now, limit: 0 };
+  if (seat.level) base.lv = seat.level;
   undo = null;
   if (Q.is(s.type)) { net.remove(`ans/${s.key}`); ans = Object.assign({}, ans, { [s.key]: null }); setPts(s.key, null); setMeta('done', Object.assign({}, meta.done, { [s.key]: null })); return Q.start(s, base); }
   if (s.type === 'wheel' || s.type === 'feud') {
@@ -256,7 +265,7 @@ function refFeud(now) {
 
 /* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Quint: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js ---------- */
 const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek }[GAME] || makeQuick)({ G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), boom, sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
-  roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${badge()}`; },
+  roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${levelName(st.lv)}${badge()}`; },
   // Ruse deals again when this device has lost the cards.
   demo: rehearsal, toast: (h) => toast(h), name: (p) => (players[p] || {}).name || 'Someone', face: (p) => av(players[p]), again: () => { toast('This screen lost the cards, so we deal again'); open(st.key); },
   // Is anybody looking at this screen? Without a big screen it takes turns with the player's own page.
@@ -617,7 +626,7 @@ noZoom(); if (!watching) { goOutside(NAMES[GAME]); keepAwake(); watchConnection(
 function tellPhones() { if (!user || !claimed) return; const i = { title: deck.title, alone: seat.on || undefined, teams: deck.teams, wheel: GAMES[0].rounds.map((r) => r.key), feud: GAMES[1].rounds.map((r) => r.key) }, j = JSON.stringify(i); if (j !== told) { told = j; net.set('info', i); } }
 let claimed = false, told = '';
 const got = (k) => { arrived.add(k); if (ready() && user && !claimed && !watching) { claimed = true;
-  if (!dealt()) deal(); arrive();
+  if (!dealt()) deal(); else relevel(); arrive();
   if (picked !== active) net.set('deck', active); tellPhones(); } schedule(); };
 // Another party was picked, or the open one was edited down to nothing: draw again.
 const fresh = () => { if (claimed && !dealt()) deal(); else tellPhones(); };
@@ -642,4 +651,4 @@ if (watching && !lost) {
   ['click', 'keydown', 'change', 'input'].forEach((n) => addEventListener(n, (e) => { e.stopImmediatePropagation(); e.preventDefault(); }, true)); // only the host runs the game
   document.body.classList.add('seated', 'watch'); useRoom(watching); seat.on = true; user = true; $('gate').hidden = true;
   window.BOARD = { ready: () => ready() && !!st && !!built }; listen(); got('auth');
-} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN, own: ['tempo', 'shade'].includes(GAME), together: ['doodle', 'ruse'].includes(GAME) }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; $('flip').hidden = !seat.on; if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(`./?${rehearsal ? 'demo' : `c=${roomCode()}`}&seat&v=${VERSION}`); clearTimeout(tooLong); if (seat.on) drawn(() => { $('gate').hidden = true; }); else $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
+} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN, own: ['tempo', 'shade'].includes(GAME), together: ['doodle', 'ruse'].includes(GAME), levels: (G[GAME] || {}).levels }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; $('flip').hidden = !seat.on; if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(`./?${rehearsal ? 'demo' : `c=${roomCode()}`}&seat&v=${VERSION}`); clearTimeout(tooLong); if (seat.on) drawn(() => { $('gate').hidden = true; }); else $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
