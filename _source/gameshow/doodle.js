@@ -87,7 +87,7 @@ export function makeDoodle(H) {
   }
   function build(el, s) {
     if (paper) paper.stop(); was = {}; far = 0; paint.clear();
-    el.innerHTML = `<div class="dd"><p class="eyebrow"><b>${H.NAMES.doodle}</b> Drawing ${s.n} of ${s.of}${H.level()}${H.badge()}</p><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas><div class="dpen" id="dpen"><svg viewBox="0 0 100 100"><g transform="scale(.3)">${PENCIL_MAN}</g></svg></div><div class="dwait" id="dwait">${PENCIL}</div></div></div><div class="dside"><div class="dtop" id="dtop"></div><div class="dfeed" id="dfeed"></div><div class="dcrowd" id="dcrowd" aria-hidden="true"></div></div></div>`;
+    el.innerHTML = `<div class="dd"><p class="eyebrow"><b>${H.NAMES.doodle}</b> Drawing ${s.n} of ${s.of}${H.level()}${H.badge()}</p><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas><div class="dpen" id="dpen"><svg viewBox="0 0 100 100"><g transform="scale(.3)">${PENCIL_MAN}</g></svg></div><div class="dwait" id="dwait">${PENCIL}</div></div></div><div class="dside" id="dside"><div class="dtop" id="dtop"></div><div class="dfeed" id="dfeed"></div><div class="dcrowd" id="dcrowd" aria-hidden="true"></div></div></div>`;
     paper = makePaper($('paper'), { drawn });
     // Paint keeps flying while somebody picks a word. In the last 15 seconds everything moves faster.
     const me = $('dpaper'), tick = setInterval(() => { if (!me.isConnected) { clearInterval(tick); return; } const st = H.st(), r = me.getBoundingClientRect(); me.closest('.dd').classList.toggle('hot', st.phase === 'draw' && !!st.limit && H.now() > st.t0 + st.limit - 15000); if (st.phase === 'pick') paint.fling(r.left + r.width / 2, r.top + r.height / 2, any()); }, 700);
@@ -127,12 +127,12 @@ export function makeDoodle(H) {
       }
     }
     if (st.phase === 'done') {
-      const L = Object.entries(got).sort((a, b) => b[1] - a[1]), h = `${st.word ? `<p class="dwho">${st.crew ? `<b>${crewOf(st).map((p) => H.nameOf(p)).join(', ').replace(/, ([^,]*)$/, ' & $1')}</b>` : by} drew</p><h1 class="dword${st.word.length > 17 ? ' long' : ''}" style="--n:${Math.max(...st.word.split(' ').map((w) => w.length))}">${esc(st.word)}</h1>` : '<h1>On to the next one</h1>'}${st.word ? `<p class="dsum">${n ? (n === st.of ? 'Everybody got it!' : `${n} of ${st.of} got it`) : 'Nobody got it'}</p>` : ''}`;
+      const L = Object.entries(got).sort((a, b) => b[1] - a[1]), h = `${st.word ? `<p class="dwho">${st.crew ? `<b>${crewOf(st).map((p) => H.nameOf(p)).join(', ').replace(/, ([^,]*)$/, ' & $1')}</b>` : by} drew</p><h1 class="dword${st.word.length > 17 ? ' long' : ''}" style="--n:${Math.max(...st.word.split(' ').map((w) => w.length))}">${esc(st.word)}</h1>` : '<h1>On to the next one</h1>'}<p class="dsum"><span>${!st.word ? '' : n ? (n === st.of ? 'Everybody got it!' : `${n} of ${st.of}<i> got it</i>`) : 'Nobody got it'}</span><b class="dnx" id="dnx"></b></p>`;
       if (set(top, h)) { letGo($('dpaper')); [...top.children].forEach(rise); if (!first && st.word) { H.sfx(n ? 'toot' : 'time'); paint.clear(); if (n) { H.boom('#dpaper', 110, 2.1); paint.burst(box('#dpaper'), 16, 1.3); } } }
       const rows = (st.pay ? crewOf(st).map((p) => [p, st.pay, 1]) : []).concat(L), r = rows.map(([p, v, a]) => `<p class="${a ? 'art' : ''}">${H.who(p)}<b>+${fmt(v)}</b></p>`).join('');
       if (set(feed, r)) { feed._s = ''; [...feed.children].forEach((e, i) => rise(e, i + 2)); }
-      // Who draws after this, where the players stood. A long list of points goes first.
-      const c = $('dcrowd'); feed.className = `dfeed done${rows.length > 9 ? ' lots' : ''}`; if (c._n !== nx) { c._n = nx; c._s = null; c.innerHTML = nx ? sign({ face: H.face(nx), name: H.nameOf(nx), label: 'Draws next' }) : ''; c.hidden = false; if (nx) { rise(c, 6); c.hidden = feed.scrollHeight > feed.clientHeight + 2; } }
+      // Who draws after this, where the players stood. A long list of points goes first: then it's a small one beside the count. (offsetTop, because the rows are still sliding in.)
+      const c = $('dcrowd'); feed.className = `dfeed done${rows.length > 9 ? ' lots' : ''}`; if (c._n !== nx) { c._n = nx; c._s = null; c.innerHTML = nx ? sign({ face: H.face(nx), name: H.nameOf(nx), label: 'Draws next' }) : ''; c.hidden = false; if (nx) { rise(c, 6); H.later(80, () => { if (!c.isConnected || !c._n) return; const d = $('dside'), low = (e) => e.offsetTop + e.offsetHeight; c.hidden = false; c.hidden = low(feed.lastElementChild || feed) > low(feed) + 2 || low(c) > low(d) + 2; $('dnx').innerHTML = c.hidden ? `Next ${H.who(nx)}` : ''; }); } }
     }
     feed.className = `dfeed ${st.phase}${feed.children.length > 9 ? ' lots' : ''}`; $('dpaper').classList.toggle('won', st.phase === 'done' && n > 0);
   }
