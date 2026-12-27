@@ -1,5 +1,5 @@
 // What there is to draw in Easel (doodle in the code), sorted by how hard it is to draw: easy is one thing with a clear shape, medium takes a few parts or a
-// little scene, hard is something nobody can point at. "|" adds other answers that count. A word is known by its place in WORDS, so phones never carry the
+// little scene, or is an everyday saying, hard is something nobody can point at, or a difficult saying. "|" adds other answers that count. A word is known by its place in WORDS, so phones never carry the
 // answer in words. Everybody has the same list, because every page of one version is built together.
 const EASY = `Cat|kitten,pusa
 Dog|puppy,aso
@@ -554,5 +554,149 @@ Black sheep
 Couch potato
 Early bird
 Night owl`;
+// Everyday sayings, for medium: each one is a little picture if you take it word for word. They come last in WORDS, so every other word keeps its place and a game
+// that's under way when a new version goes up isn't mixed up.
+const SAYINGS = `Spill the beans
+Break the ice
+Break a leg
+Hit the sack|hit the hay
+Hit the road
+Kick the bucket
+Bite the bullet
+Under the weather
+Over the moon
+On cloud nine
+Head in the clouds
+Once in a blue moon|blue moon
+Shoot for the stars|reach for the stars,shoot for the moon
+Pie in the sky
+Time flies
+Time is money
+Cat got your tongue
+Let the cat out of the bag|cat out of the bag,cats out of the bag
+Copycat
+Fish out of water
+Big fish in a small pond|big fish small pond
+Bull in a china shop
+Hold your horses
+Monkey business
+Busy bee|busy as a bee
+Bookworm
+Puppy love
+Party animal
+Snake in the grass
+Wolf in sheep's clothing
+Wild goose chase
+Ants in your pants|ants in my pants
+Kill two birds with one stone|kill 2 birds with 1 stone,two birds with one stone,two birds one stone,2 birds 1 stone
+Open a can of worms|can of worms
+Two peas in a pod|peas in a pod
+Apple of my eye|apple of the eye,apple of your eye
+Bad apple|rotten apple,bad egg
+Cherry on top|icing on the cake,cherry on the cake
+Hot potato
+Cool as a cucumber
+Spilled milk|cry over spilled milk,crying over spilled milk,dont cry over spilled milk,spilt milk
+Money doesn't grow on trees|money tree,money grows on trees
+Sweet tooth
+Green thumb
+Cold shoulder
+Heart of gold
+Heart on your sleeve|wear your heart on your sleeve,heart on my sleeve
+Costs an arm and a leg|arm and a leg,cost an arm and a leg
+Eyes in the back of your head|eyes at the back of your head,eyes in the back of my head
+Pulling my leg|pull my leg,pulling your leg,pull your leg
+Lend a hand|helping hand,lend me a hand,give a hand
+Put a sock in it
+Big shoes to fill
+Sleep like a baby
+Light bulb moment
+Think outside the box|outside the box,think out of the box,out of the box
+Rock the boat
+In the same boat|same boat
+On thin ice|walking on thin ice,skating on thin ice
+Tip of the iceberg
+Burn the midnight oil|midnight oil
+Burning bridges|burn bridges,burn your bridges,burning your bridges
+Tie the knot
+Throw in the towel|throw the towel
+Drop the ball
+Red flag`;
+// And for hard: longer sayings, or ones where the picture doesn't give it away.
+const HARD_SAYINGS = `Beating around the bush|beat around the bush
+Barking up the wrong tree|bark up the wrong tree
+Add fuel to the fire|adding fuel to the fire,fuel to the fire
+Between a rock and a hard place
+Between the devil and the deep blue sea
+The pot calling the kettle black|pot calling the kettle black,pot kettle black
+The straw that broke the camel's back|last straw,the last straw,final straw
+Put all your eggs in one basket|all your eggs in one basket,all eggs in one basket,dont put all your eggs in one basket
+Don't count your chickens before they hatch|counting your chickens before they hatch,count your chickens
+Don't judge a book by its cover|judge a book by its cover,judging a book by its cover
+Every cloud has a silver lining|silver lining
+The grass is always greener on the other side|grass is greener on the other side,the grass is greener,grass is always greener
+A penny for your thoughts|penny for your thoughts
+Actions speak louder than words
+A bird in the hand is worth two in the bush|bird in the hand
+The early bird catches the worm|early bird gets the worm
+Killing time|kill time
+Caught red-handed|red handed
+Crossing the line|cross the line
+Reading between the lines|read between the lines
+Skeleton in the closet|skeletons in the closet
+Jumping on the bandwagon|jump on the bandwagon,bandwagon
+Jumping to conclusions|jump to conclusions
+Letting off steam|let off steam,blow off steam,blowing off steam
+Leave no stone unturned|no stone unturned
+Missed the boat|miss the boat,that ship has sailed
+Biting off more than you can chew|bite off more than you can chew
+Back to square one|square one
+Back to the drawing board
+Back-seat driver|backseat driver
+Devil's advocate
+Blessing in disguise
+Blood is thicker than water
+Bury the hatchet
+Burning the candle at both ends|burn the candle at both ends
+Curiosity killed the cat
+Fighting fire with fire|fight fire with fire
+Let sleeping dogs lie
+Can't teach an old dog new tricks|teach an old dog new tricks,old dog new tricks
+Lone wolf
+Straight from the horse's mouth|from the horses mouth
+Beating a dead horse|beat a dead horse
+White elephant
+Red herring
+Swan song
+Sour grapes
+Taken with a grain of salt|take it with a grain of salt,grain of salt,pinch of salt
+Food for thought
+Too many cooks in the kitchen|too many cooks,too many cooks spoil the broth
+Selling like hotcakes|sell like hotcakes
+Have your cake and eat it too
+Born with a silver spoon|silver spoon
+Paint the town red|painting the town red
+Out of the blue
+Green with envy
+Through rose-colored glasses|rose colored glasses,rose tinted glasses
+Hitting the nail on the head|hit the nail on the head
+A slap on the wrist|slap on the wrist
+Turning a blind eye|turn a blind eye
+Turning over a new leaf|turn over a new leaf,new leaf
+Playing with fire|play with fire
+Playing it by ear|play it by ear
+Stabbed in the back|backstabber,stab in the back,backstabbing
+Storm in a teacup|tempest in a teapot
+Calm before the storm
+Plenty of fish in the sea|other fish in the sea
+Sink or swim
+Water under the bridge
+Weight off my shoulders|weight off your shoulders
+Achilles' heel
+Domino effect
+Vicious cycle
+Train of thought
+Lost in translation
+Rome wasn't built in a day`;
 const read = (list, level) => list.split('\n').map((l) => { const [text, also] = l.split('|'); return { text, also: also ? also.split(',') : [], level }; });
-export const WORDS = [...read(EASY, 'easy'), ...read(MEDIUM, 'medium'), ...read(HARD, 'hard')];
+export const WORDS = [...read(EASY, 'easy'), ...read(MEDIUM, 'medium'), ...read(HARD, 'hard'), ...read(SAYINGS, 'medium'), ...read(HARD_SAYINGS, 'hard')];

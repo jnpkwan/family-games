@@ -30,7 +30,7 @@ export function makeSketch(P) {
     return {
       key: `${base}|guess${st.tk}`,
       html: `<div class="dg${alone ? ' own' : ''}"><p class="hint">${P.badge()}What is ${who} drawing?</p><div class="dmask" id="dmask"></div><form id="dform"><input id="dguess" maxlength="60" placeholder="Type your guess" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button>Guess</button></form><p class="dnote" id="dnote" aria-live="polite"></p>${alone ? '<div class="dcell"><div class="dpaper"><canvas id="paper"></canvas></div></div>' : `<div class="dtries" id="dtries"></div><div class="dlook">${PENCIL}<p>Watch the big screen</p></div>`}</div>`,
-      live: () => { const m = maskHTML(), e = $('dmask'); if (e && e._h !== m) { e._h = m; e.innerHTML = m; e.style.setProperty('--n', Math.max(...st.mask.split(' ').map((w) => w.length))); } },
+      live: () => { const m = maskHTML(), e = $('dmask'); if (e && e._h !== m) { e._h = m; e.innerHTML = m; e.classList.toggle('long', st.mask.length > 17); e.style.setProperty('--n', Math.max(...st.mask.split(' ').map((w) => w.length))); } },
       bind: () => {
         const box = $('dguess'), note = $('dnote'), list = $('dtries'); let clear = 0, last = 0; box.value = word;
         const show = () => { if (list) list.innerHTML = tries.slice(-6).reverse().map(([t, k]) => `<span class="${k ? 'near' : ''}">${esc(t)}</span>`).join(''); }; show();
