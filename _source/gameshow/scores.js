@@ -3,7 +3,7 @@
 //   { t: the clue or question, b: a bonus, to: [who got it] }. All three are optional. Whatever isn't the bonus goes under `rest`.
 // Another game joins by adding itself here, with what its round keys start with.
 export const BOOK = {
-  wheel: { pre: 'w-', one: 'Puzzle', bonus: 'Solving it', rest: 'Letters' },
+  wheel: { pre: 'w-', one: 'Puzzle', bonus: 'Solving it', rest: 'Letters and surprises' },
   feud: { pre: 'f-', one: 'Round', bonus: 'Winning the round', rest: 'Answers you found' },
   tempo: { pre: 't-', one: 'Round', bonus: 'The closest', rest: 'How close you were' },
   shade: { pre: 'h-', one: 'Round', bonus: 'First place', rest: 'Tiles and time' },

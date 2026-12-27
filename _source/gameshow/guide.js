@@ -10,6 +10,7 @@ const LOOK = ['look', 'Look at the big screen'], NEXT = ['next', 'Get ready. You
 const LINES = {
   wheel: ({ st, ph, me, mine, next }) => {
     if (st.key === 'w-bonus') return ph === 'meet' || ph === 'done' ? LOOK : mine ? '' : ['wait', 'Watch, and don’t say it'];
+    if (ph === 'shake') return LOOK; // a surprise between two turns
     if (ph === 'toss') return (((st.tries || {})[me] || {}).until || 0) > st.no ? ['wait', 'Wait for the next letter'] : ['do', 'Know it? Type it fast!'];
     return ['spin', 'turning', 'letter', 'said'].includes(ph) ? (mine && ph === 'turning' ? LOOK : mine && (ph !== 'said' || st.go === 'again') ? '' : next ? NEXT : ['wait', 'Wait for your turn']) : undefined;
   },

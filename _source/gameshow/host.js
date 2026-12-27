@@ -4,12 +4,13 @@ import { net, rehearsal, roomCode, useRoom, watching } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { fadeFrom, nextScreen, homeward } from './soft.js';
 import { makeBonus } from './bonus.js';
+import { makeShake, shakeSays } from './shake.js';
 import { sign, makeCaller } from './turn-sign.js';
 import { makeArena, makeFx, countUp, slam, coins, calm } from './motion.js';
 import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
-import { G, xText, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask } from './common.js';
+import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask } from './common.js';
 import { makeDraw, drawDoodle, drawRuse, drawDiffer, remember, withBank } from './draw.js';
 import { av, tag, watchFaces, dropFace, initial, faceURL } from './faces.js';
 import { makeQuick } from './quick.js';
@@ -128,15 +129,16 @@ const puzzle = () => (meta.now || {}).p || cur().p;
 const quick = (s) => (st.tw === 'rush' ? W.quickSeconds : s) * 1000;
 const left = (mask) => (mask.match(/_/g) || []).length;
 function startWheel(s, base) {
-  st = Object.assign({}, st, { tw: undefined, x: undefined }, base); const p = s.p, cons = [...new Set(p.text.toUpperCase().replace(/[^A-Z]|[AEIOU]/g, ''))]; setMeta('now', base.tw === 'hot' && cons.length ? { p, hot: cons[Math.floor(Math.random() * cons.length)] } : { p });
+  st = Object.assign({}, st, { tw: undefined, x: undefined, sh: undefined, shn: undefined, msh: undefined }, base); const p = s.p, cons = [...new Set(p.text.toUpperCase().replace(/[^A-Z]|[AEIOU]/g, ''))]; setMeta('now', base.tw === 'hot' && cons.length ? { p, hot: cons[Math.floor(Math.random() * cons.length)] } : { p });
   // A Toss-up has no wheel and no turns: the board fills up by itself until somebody types the answer.
   if (base.tw === 'toss') { const mask = hide(p.text, ''); return put(announce(Object.assign(base, { phase: 'toss', hint: p.hint, mask, used: '', no: 1, sp: 1, tk: tk(), wedge: -1, rot: (st && st.rot) || 0, tries: {}, limit: Math.max(900, Math.min(2200, W.tossSeconds * 1000 / left(mask))) })), true); }
   // The board can start with a few letters showing (freeLetters in content.js), but never so many that it gives the answer away.
   const all = [...new Set(p.text.toUpperCase().replace(/[^A-Z]/g, ''))].sort(() => Math.random() - .5), free = all.slice(0, Math.min(W.freeLetters, Math.floor(all.length / 3))).join('');
-  put(announce(Object.assign(base, { phase: 'spin', hint: base.tw === 'hint' ? 'A wrong guess reveals it' : p.hint, mask: hide(p.text, free), used: free, no: 1, sp: 1, turn: takeTurn(), tk: tk(), wedge: -1, rot: (st && st.rot) || 0, tries: {}, limit: quick(W.spinSeconds) })), true);
+  put(announce(Object.assign(base, { phase: 'spin', hint: base.tw === 'hint' ? 'A wrong guess reveals it' : p.hint, mask: hide(p.text, free), used: free, sh: (G.twists && s.sh) || undefined, no: 1, sp: 1, turn: takeTurn(), tk: tk(), wedge: -1, rot: (st && st.rot) || 0, tries: {}, limit: quick(W.spinSeconds) })), true);
 }
+const spins = () => (st.tw === 'one' ? 1 : W.spinsPerTurn);
 function nextTurn(same) {
-  const again = same && st.sp < W.spinsPerTurn && players[st.turn];
+  const again = same && st.sp < spins() && players[st.turn]; if (!again && Shake.strike()) return;
   put({ phase: 'spin', sp: again ? st.sp + 1 : 1, no: again ? st.no : st.no + 1, turn: again ? st.turn : takeTurn(), tk: tk(), t0: net.now(), limit: quick(W.spinSeconds), msg: null });
 }
 function spin() {
@@ -163,9 +165,10 @@ function letter(l) {
   const text = puzzle().text.toUpperCase(), used = st.used + l, n = text.split(l).length - 1, w = WEDGES[st.wedge], cost = costOf(l, st), pid = st.turn;
   const each = VOWELS.includes(l) ? 0 : gemPays(w, st.tw, st.x) * (w.twice ? 2 : 1), mask = hide(text, used);
   const hot = st.tw === 'hot' && l === (meta.now || {}).hot ? W.hotPays * (st.x || 1) : 0, rich = st.tw === 'steal' && n ? leader() : '', took = rich && rich !== pid ? W.stealPays * (st.x || 1) : 0;
-  if (took) pay(rich, -took); if (n * each + hot + took || cost) pay(pid, n * each + hot + took - cost); const extra = Object.assign(hot ? { hot } : {}, took ? { took, from: rich } : {});
+  if (took) pay(rich, -took); if (n * each + hot + took || cost) pay(pid, n * each + hot + took - cost); const had = (points[cur().key] || {})[pid] || 0, lost = !n && st.tw === 'risk' && had > 0 ? had : 0; if (lost) pay(pid, -lost);
+  const extra = Object.assign(hot ? { hot } : {}, took ? { took, from: rich } : {}, lost ? { lost } : {});
   if (!left(mask)) return solved(null, { used, msg: Object.assign({ k: 'last', pid, l, n, pay: n * each, cost }, extra) });
-  put({ phase: 'said', used, mask, t0: net.now(), limit: (n ? 1700 + n * 260 : 1700) + (hot ? 1500 : took ? 700 : 0), go: n ? 'again' : 'pass', msg: Object.assign({ k: n ? 'hit' : 'miss', pid, l, n, pay: n * each, cost }, extra) });
+  put({ phase: 'said', used, mask, t0: net.now(), limit: (n ? 1700 + n * 260 : 1700) + (hot ? 1500 : took || lost ? 700 : 0), go: n ? 'again' : 'pass', msg: Object.assign({ k: n ? 'hit' : 'miss', pid, l, n, pay: n * each, cost }, extra) });
 }
 function solved(pid, extra) {
   const text = puzzle().text.toUpperCase(), hot = pid && st.tw === 'hot' && !st.used.includes((meta.now || {}).hot) ? W.hotPays * (st.x || 1) : 0,
@@ -190,6 +193,7 @@ function refWheel(now) {
     if (!over) return; const at = [...st.mask].map((c, i) => (c === '_' ? i : -1)).filter((i) => i >= 0); if (at.length < 2) return solved(null);
     const i = at[Math.floor(Math.random() * at.length)]; return put({ mask: st.mask.slice(0, i) + puzzle().text.toUpperCase()[i] + st.mask.slice(i + 1), no: st.no + 1, t0: now });
   }
+  if (st.phase === 'shake') { if (over) Shake.land(); return; }
   if (!st.turn || !players[st.turn]) { if (joined().length && st.phase !== 'turning') nextTurn(); return; }
   if (st.phase === 'spin' && (mine.spin === st.tk || over)) return spin();
   if (st.phase === 'turning' && over) return landed();
@@ -348,6 +352,8 @@ const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeD
   seen: () => { try { return watching ? parent.document.documentElement.classList.contains('see') : !seat.on || document.body.classList.contains('see'); } catch { return true; } } });
 
 /* ---------- Carat's bonus round and its ending: bonus.js ---------- */
+// Carat's surprises between two turns (shake.js).
+const Shake = makeShake({ W, calm, st: () => st, points: () => points, players: () => players, joined, meta: () => meta, setMeta, setPts, put, pay, now: () => net.now(), hide, text: () => puzzle().text.toUpperCase(), treasure: () => (meta.now || {}).hot, nameOf, face: (p) => av(players[p]), sfx, later: (ms, f) => later(ms, f), boom, nudge: (e) => nudge(e), stage: () => $('stage'), fadeOut: (e) => fadeFrom(e, { ms: 320, to: { transform: 'scale(1.05)', opacity: 0 } }) });
 const X = makeBonus({ B: W.bonus, NAMES, esc, fmt, hide, solves, calm, st: () => st, ans: () => ans, meta: () => meta, players: () => players, points: () => points, joined, awake, who, nameOf, face: (p) => av(players[p]), put, pay, setMeta, finished, tk, now: () => net.now(), random: (n) => Math.floor(Math.random() * n), remember: (p) => remember('wheel-bonus', p),
   sfx: (n) => sfx.play(n), roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), boom, shine: (e, n) => shine(e, n), rain: (on) => fx.rain(on), talk: (h, c) => talk(h, c), toast: (h) => toast(h), countUp, tiles: () => tiles() });
 
@@ -539,10 +545,10 @@ function discs(mask) {
     const wide = Math.max(...rows.map((r) => r.join(' ').length)), z = Math.min(W0 / wide, H0 / rows.length, 150); if (!best || z > best.z) best = { z, rows };
   }
   let i = 0; box.style.setProperty('--z', `${Math.floor(best.z)}px`);
-  box.innerHTML = best.rows.map((r) => `<div>${r.map((w) => `<span>${[...w].map((c) => `<i class="${c === '_' ? 'off' : /[A-Z0-9]/.test(c) ? 'on' : 'mark'}" data-i="${i++}">${c === '_' ? '' : esc(c)}</i>`).join('')}</span>`).join('')}</div>`).join('');
+  box.innerHTML = best.rows.map((r) => `<div>${r.map((w) => `<span>${[...w].map((c) => `<i class="${c === '_' ? 'off' : c === '•' ? 'off czdim' : /[A-Z0-9]/.test(c) ? 'on' : 'mark'}" data-i="${i++}">${c === '_' || c === '•' ? '' : esc(c)}</i>`).join('')}</span>`).join('')}</div>`).join('');
 }
 // The clue and the letters are filled in after the first draw, and take some of the tiles' space. So the tiles are fitted again.
-const refit = new ResizeObserver(() => { if (st && st.mask && lastMask && $('discs')) discs(st.mask); });
+const refit = new ResizeObserver(() => { if (st && st.mask && lastMask && $('discs')) discs(boardOf(st)); });
 let ticking = 0;
 function turnWheel() {
   const e = $('wheel'); if (st.rot === lastRot) return; const first = lastRot === null; lastRot = st.rot; e.style.transform = `rotate(${st.rot || 0}deg)`;
@@ -552,16 +558,17 @@ function turnWheel() {
   const look = () => { if (id !== ticking || a.playState !== 'running' || !e.isConnected) return; const m = new DOMMatrix(getComputedStyle(e).transform), d = Math.floor((Math.atan2(m.b, m.a) * 180 / Math.PI + 375) / 30); if (was !== null && d !== was) { sfx.play('clack'); pin.animate([{ transform: 'rotate(-16deg)' }, { transform: 'none' }], 110); } was = d; requestAnimationFrame(look); }; look();
 }
 // A letter that isn't in the answer: it comes up big, and a red X lands beside it, so the letter stays readable.
-const notThere = (l) => `<span class="tile">${l}<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 30 70 70M70 30 30 70"/></svg></span><em>There’s no ${l}</em>`;
+const notThere = (l, lost) => `<span class="tile">${l}<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 30 70 70M70 30 30 70"/></svg></span><em>There’s no ${l}${lost ? `<small>−${fmt(lost)} points</small>` : ''}</em>`;
 // The tiles, and the letters that just turned over. Carat's puzzles and its bonus round both use it.
 function tiles() {
-  if (st.mask !== lastMask) {
-    const old = lastMask || (st.phase === 'done' && st.was) || ''; discs(st.mask); if (!lastMask) { refit.disconnect(); refit.observe($('discs')); }
-    if (old && old.length === st.mask.length && !calm) {
-      const flat = st.mask.replace(/ /g, ''), was = old.replace(/ /g, ''), fresh = [...flat].map((c, i) => (was[i] !== c ? i : -1)).filter((i) => i >= 0), gap = st.phase === 'done' ? 45 : 260;
+  const board = boardOf(st);
+  if (board !== lastMask) {
+    const old = lastMask || (st.phase === 'done' && st.was) || ''; discs(board); if (!lastMask) { refit.disconnect(); refit.observe($('discs')); }
+    if (old && old.length === board.length && !calm) {
+      const flat = board.replace(/ /g, ''), was = old.replace(/ /g, ''), off = (c) => c === '_' || c === '•', fresh = [...flat].map((c, i) => (was[i] !== c && !off(c) && !(was[i] === '•' && st.phase !== 'done') ? i : -1)).filter((i) => i >= 0), gap = st.phase === 'done' ? 45 : 260;
       fresh.forEach((i, n) => { const e = document.querySelector(`#discs [data-i="${i}"]`); e.animate([{ transform: 'scale(.4)', opacity: 0, filter: 'blur(8px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 900, delay: n * gap, easing: POP, fill: 'backwards' }); if (st.phase !== 'done') later(n * gap, () => sfx.play('ding')); });
     }
-    lastMask = st.mask;
+    lastMask = board;
   }
 }
 // What it says above a puzzle's twist: how far along the game is, and when the prizes go up.
@@ -569,20 +576,21 @@ const climbLine = (s) => { const was = (steps[at(s.key) - 1] || {}).x || 1, last
 function liveWheel() {
   $('hint').textContent = st.hint;
   tiles();
-  turnWheel(); $('wheel').parentNode.classList.toggle('hot', st.phase === 'turning');
+  if ((st.x || 1) !== ($('wheel')._x || cur().x || 1)) { $('wheel')._x = st.x; $('wheel').innerHTML = wheelSVG(st.tw, st.x); document.body.dataset.stake = Math.min(3, st.x || 1); const b = document.querySelector('.wof .cbx') || $('discs').parentNode.querySelector('.eyebrow').insertAdjacentElement('beforeend', Object.assign(document.createElement('span'), { className: 'tw cbx' })); b.textContent = `${xText(st.x)} prizes`; }
+  Shake.paint(); turnWheel(); $('wheel').parentNode.classList.toggle('hot', st.phase === 'turning');
   const tried = (l) => `<i class="${!st.used.includes(l) ? '' : st.mask.includes(l) ? 'x' : 'x no'}">${l}</i>`, u = `${[...'BCDFGHJKLMNPQRSTVWXYZ'].map(tried).join('')}<u></u>${[...VOWELS].map(tried).join('')}`; if ($('used')._h !== u) { $('used')._h = u; $('used').innerHTML = u; }
   const m = st.msg || {}, w = WEDGES[st.wedge], sig = `${st.no}.${st.sp}.${st.phase}.${m.k || ''}`, fresh = sig !== seenMsg, got = (points[cur().key] || {})[st.turn] || 0; seenMsg = sig;
   const P = m.pid ? `<b>${who(m.pid)}</b>` : '';
   const plus = `${m.hot ? `, plus the treasure: <strong>${fmt(m.hot)}</strong>` : ''}${m.took ? `, plus ${fmt(m.took)} from <b>${nameOf(m.from)}</b>` : ''}`;
-  const T = { hit: `<strong>${m.n} ${m.l}${m.n > 1 ? '’s' : ''}</strong> ${m.pay ? `${P} earns ${fmt(m.pay)}` : m.cost ? `${P} paid ${fmt(m.cost)}` : `free for ${P}`}${plus}`, miss: `There’s no <strong>${m.l}</strong>. ${m.cost ? `${P} paid ${fmt(m.cost)}. ` : ''}Turn passes`, slow: `${P} ran out of time`, fake: `It’s a fake! ${P} loses the turn`, bonk: `Bonk! ${P} loses ${m.n ? `${fmt(m.n)} points` : 'the turn'}`, solved: `${P} solved it for ${fmt(m.pay)}${m.hot ? ', treasure and all' : ''}!`, last: `${P} finished it with <strong>${m.l}</strong>${m.pay ? ` and earns ${fmt(m.pay)}` : ''}${plus}!`, gone: 'That’s the answer' };
+  const T = { hit: `<strong>${m.n} ${m.l}${m.n > 1 ? '’s' : ''}</strong> ${m.pay ? `${P} earns ${fmt(m.pay)}` : m.cost ? `${P} paid ${fmt(m.cost)}` : `free for ${P}`}${plus}`, miss: `There’s no <strong>${m.l}</strong>. ${m.cost ? `${P} paid ${fmt(m.cost)}. ` : ''}${m.lost ? `${P} loses all ${fmt(m.lost)}` : 'Turn passes'}`, slow: `${P} ran out of time`, fake: `It’s a fake! ${P} loses the turn`, bonk: `Bonk! ${P} loses ${m.n ? `${fmt(m.n)} points` : 'the turn'}`, solved: `${P} solved it for ${fmt(m.pay)}${m.hot ? ', treasure and all' : ''}!`, last: `${P} finished it with <strong>${m.l}</strong>${m.pay ? ` and earns ${fmt(m.pay)}` : ''}${plus}!`, gone: 'That’s the answer', shook: m.c ? shakeSays(m, nameOf)[1] : '' };
   const X = Object.entries(points[cur().key] || {}).filter(([p, v]) => v > 0 && players[p]).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  if (st.phase === 'said' || st.phase === 'done') talk(T[m.k] || '', { hit: 'good', solved: 'good', last: 'good', miss: 'bad', fake: 'bad', bonk: 'bad' }[m.k]);
+  if (st.phase === 'shake') talk(''); else if (st.phase === 'said' || st.phase === 'done') talk(T[m.k] || '', { hit: 'good', solved: 'good', last: 'good', shook: 'good', miss: 'bad', fake: 'bad', bonk: 'bad' }[m.k]);
   else if (st.phase === 'toss') talk('Know it? Type it on your phone. <b>First one wins</b>');
-  else if (!st.turn) talk('Waiting for players'); else talk(st.phase === 'spin' ? `<b>${who(st.turn)}</b>, ${st.sp > 1 ? `spin again! ${st.sp} of ${W.spinsPerTurn}` : 'spin!'}` : st.phase === 'turning' ? 'Round and round…' : `${w.f} <strong>${wedgeTag(w, st.tw, st.x)}</strong> <b>${who(st.turn)}</b>, pick a letter`);
+  else if (!st.turn) talk('Waiting for players'); else talk(st.phase === 'spin' ? `<b>${who(st.turn)}</b>, ${st.sp > 1 ? `spin again! ${st.sp} of ${spins()}` : 'spin!'}` : st.phase === 'turning' ? 'Round and round…' : `${w.f} <strong>${wedgeTag(w, st.tw, st.x)}</strong> <b>${who(st.turn)}</b>, pick a letter`);
   if (fresh) {
     if (st.phase === 'spin' && st.sp === 1) sfx.play('lead');
     if (st.phase === 'letter') sfx.play('open');
-    if (m.k === 'slow') sfx.play('time'); if (m.k === 'miss') { sfx.play('nope'); slam($('stage'), notThere(m.l), 1500, 'absent'); later(300, () => nudge($('discs'))); } if (m.k === 'fake') { sfx.play('nope'); slam($('stage'), w.f, 1300); } if (m.k === 'bonk') { sfx.play('bonk'); slam($('stage'), w.f, 1300); }
+    if (m.k === 'slow') sfx.play('time'); if (m.k === 'miss') { sfx.play('nope'); slam($('stage'), notThere(m.l, m.lost), m.lost ? 2000 : 1500, 'absent'); later(300, () => nudge($('discs'))); } if (m.k === 'fake') { sfx.play('nope'); slam($('stage'), w.f, 1300); } if (m.k === 'bonk') { sfx.play('bonk'); slam($('stage'), w.f, 1300); }
     if (m.k === 'hit') shine($('wheel'), 34);
     if (m.hot && m.k !== 'solved') later(900, () => { sfx.play('bells'); slam($('stage'), `${WEDGES[9].f}<em>+${fmt(m.hot)}</em>`, 1700, 'cbhot'); later(150, () => boom('.slam.cbhot b', 90, 2)); }); if (m.took) later(500, () => { sfx.play('till'); });
     if (m.k === 'solved' || m.k === 'last') { shine($('discs'), 90); sfx.play('toot'); later(700, () => sfx.play('bells')); boom('#discs', 120, 2.2); later(350, () => boom('#wheel', 70, 1.8)); }
@@ -699,7 +707,7 @@ function feel(t, act, m) {
 }
 // Long answers shrink until they fit their slot.
 const fit = (e) => { e.style.fontSize = ''; for (let k = 1; k > .5 && e.scrollWidth > e.clientWidth + 1; k -= .06) e.style.fontSize = `${k}em`; };
-addEventListener('resize', () => { if (!st) return; if (cur().type === 'feud') schedule(); if (cur().type === 'wheel' && $('discs')) discs(st.mask); document.querySelectorAll('.slot b').forEach(fit); });
+addEventListener('resize', () => { if (!st) return; if (cur().type === 'feud') schedule(); if (cur().type === 'wheel' && $('discs')) discs(boardOf(st)); document.querySelectorAll('.slot b').forEach(fit); });
 
 /* ---------- the music ---------- */
 // Chorus: the whole band all the time, tense when something's at stake, and a party after a win.
