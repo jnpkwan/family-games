@@ -1,8 +1,8 @@
-// Quint in the shared room: bingo with a card on every phone. What the big screen and the phones both need to know: the cards, the shapes, and who has one.
+// Petal in the shared room: bingo with a card on every phone. What the big screen and the phones both need to know: the cards, the shapes, and who has one.
 // In the code it's called bingo. The five columns carry the letters of its name, so a new name needs five letters.
 /* global GAME_NAMES */
 import { flower, bouquet } from './quint-flowers.js';
-const NAME = (typeof GAME_NAMES === 'undefined' ? {} : GAME_NAMES).bingo || 'Quint';
+const NAME = (typeof GAME_NAMES === 'undefined' ? {} : GAME_NAMES).bingo || 'Petal';
 export const COLS5 = [...(NAME.length === 5 ? NAME : 'Bingo').toUpperCase()], HUES = ['#0F8C9A', '#F2503C', '#E89A00', '#6C4BEA', '#E33A86'];
 const R = (n) => Array.from({ length: n }, (_, i) => i);
 const mix = (L, rnd = Math.random) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -10,7 +10,7 @@ export const colOf = (n) => Math.floor((n - 1) / 15), FREE = 12;
 
 /* ---------- the shapes to fill ---------- */
 // Squares count from the top left, 0 to 24. A shape with more than one way in counts as soon as one of them is full.
-// open = how many numbers drop at the start, so the wait for the first Quint is about the same for every shape. two = numbers come in pairs.
+// open = how many numbers drop at the start, so the wait for the first Petal is about the same for every shape. two = numbers come in pairs.
 export const SHAPES = {
   line: { name: 'Five in a row', how: 'Across, down or corner to corner', open: 8, ways: [...R(5).map((r) => R(5).map((c) => r * 5 + c)), ...R(5).map((c) => R(5).map((r) => r * 5 + c)), R(5).map((i) => i * 6), R(5).map((i) => 4 + i * 4)] },
   corners: { name: 'Four corners', how: 'The four corner squares', open: 20, ways: [[0, 4, 20, 24]] },

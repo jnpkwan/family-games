@@ -264,7 +264,7 @@ function refFeud(now) {
   }
 }
 
-/* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Quint: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js. Tide: tide.js ---------- */
+/* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Petal: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js. Tide: tide.js ---------- */
 const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide }[GAME] || makeQuick)({ G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), level: () => levelName(st.lv), boom, sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${levelName(st.lv)}${badge()}`; },
   // Tide keeps its teams in meta, and talks to the phones itself (tide-link.js).

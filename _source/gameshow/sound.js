@@ -87,7 +87,7 @@ function strike(n, at, fast) {
   const s = n % 16, bar = (n / 16 | 0) % 4; if (s % 4 === 0 || s === 10) { note(130, at, .17, .5, 'sine', 40); } if (s === 4 || s === 12) puff(at, .15, .3, 'bandpass', 1900, 0, .7); if (fast || s % 2) puff(at, .035, s % 4 === 2 ? .13 : .07, 'highpass', 7500);
   const b = RIFF[s] * (bar === 3 ? 1.189 : 1); if (b) note(b * 2, at, .13, .17, 'sawtooth', 0, fast ? 900 : 480); if (fast && s % 2 === 0) note([330, 392, 494, 392, 330, 494, 587, 494][s / 2] * (bar === 3 ? 1.189 : 1), at, .1, .055, 'square', 0, 2400); if (bar === 3 && s > 11) puff(at, .08, .22, 'bandpass', 1100 - s * 40, 0, 1.2);
 }
-// The caller's voice, for Quint: the device's own, as loud as the rest. iPhones only let it talk once it has spoken during a tap.
+// The caller's voice, for Petal: the device's own, as loud as the rest. iPhones only let it talk once it has spoken during a tap.
 const talker = window.speechSynthesis; let woken = false;
 const wakeVoice = () => { if (woken || !talker || !document.getElementById('stage')) return; woken = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; talker.speak(u); } catch { /* no voice */ } };
 document.addEventListener('click', wakeVoice, true);

@@ -1,4 +1,4 @@
-// Quint on the big screen: the number that's up, the bed of 75, the bouquet, and the referee. The cards are on the phones (bingo-phone.js).
+// Petal on the big screen: the number that's up, the bed of 75, the bouquet, and the referee. The cards are on the phones (bingo-phone.js).
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for Tempo and Shade.
 import { fadeFrom } from './soft.js';
 import { COLS5, SHAPES, FREE, bloom, bunch, shapeSVG, turnShapes, cardState, wildOf, step, lastDraw, winnersOf, prizes, prizeFor, firstFor, colOf } from './bingo-rules.js';

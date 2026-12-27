@@ -1,4 +1,4 @@
-/* Quint. The top half is for the big screen (host.html), the bottom half for the phones (index.html). The flowers are pictures from quint-flowers.js. */
+/* Petal. The top half is for the big screen (host.html), the bottom half for the phones (index.html). The flowers are pictures from quint-flowers.js. */
 /* A flower is one element, as wide as its font. .shut is a flower that isn't out yet: a pale shape behind its number. */
 .fl{position:relative;display:grid;place-items:center;flex:none;width:1em;height:1em;font-style:normal;isolation:isolate}.fl::before,.lf::after{content:"";position:absolute;inset:-6%;background:center/100% no-repeat;z-index:-1;transform:rotate(var(--r,0deg))}.lf::after{inset:-20%;z-index:-2;transform:none}
 .fl b{display:grid;place-content:center;justify-items:center;width:1.62em;height:1.62em;border-radius:50%;background:radial-gradient(circle at 40% 32%,#fff,#FFF3D6);box-shadow:0 0 0 .04em rgba(120,70,20,.18);color:#0B3B44;font-size:.27em;font-weight:700;line-height:.95;letter-spacing:-.045em;font-variant-numeric:tabular-nums}.fl b:empty{width:1em;height:1em}.fl small{font-size:.5em;letter-spacing:0;line-height:1;opacity:.75}

@@ -1,4 +1,4 @@
-// Quint on a phone in the shared room: this player's card, the numbers as they come, and the button to call it.
+// Petal on a phone in the shared room: this player's card, the numbers as they come, and the button to call it.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
 import { COLS5, HUES, SHAPES, FREE, bloom, bunch, best, shapeSVG, turnShapes, cardFor, cardState, callText, step, lastDraw, winnersOf, prizes, colOf } from './bingo-rules.js';
 import { flower, drift, PETALS, BUTTERFLY } from './quint-flowers.js';

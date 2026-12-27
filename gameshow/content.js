@@ -85,7 +85,7 @@ window.SHOW = {
       rush: ['Quick draw', 'Half the time to draw it.']
     }
   },
-  // Quint is bingo with a card on every phone. Three rounds: five in a row, a shape, and the whole card.
+  // Petal is bingo with a card on every phone. Three rounds: five in a row, a shape, and the whole card.
   bingo: {
     line: 'Five in a row makes a bouquet.\nPick yours before anyone else does.',
     solo: 'Five in a row makes a bouquet.\nHow few numbers do you need?',

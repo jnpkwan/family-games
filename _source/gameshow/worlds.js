@@ -57,7 +57,7 @@ const EASEL = {
   crayons: crayon(0, -52, 372, 1.06, '#35C9D8', '#1795AC', 1) + crayon(1, 26, 392, 1.22, '#FFC52E', '#E89A12', 1) + crayon(2, 420, 390, 1.12, '#8FD14F', '#5FA32B', -1)
 };
 
-/* ---------- Quint: a garden. Five flowers in a row, and a butterfly that can't choose ---------- */
+/* ---------- Petal: a garden. Five flowers in a row, and a butterfly that can't choose ---------- */
 const leaf = (x, y, l, r, f = 'gL') => `<path transform="translate(${x} ${y}) rotate(${r}) scale(${l / 100})" d="M0 0C-26 -26 -26 -72 0 -100C26 -72 26 -26 0 0Z" fill="url(#${f})"/>`;
 // k = its letter, y = how high the head stands, s = its size. The stem bends toward the middle.
 const bloom = (k, i, x, y, s, bend) => layer(`bloom b${i}`, `${line(`M${200 + (x - 200) * .62} 430Q${x + bend} ${(y + 430) / 2} ${x} ${y}`, '#0B6D69', 11)}<g transform="translate(${x} ${y}) scale(${s})"><g class="head">${K[k]()}<circle r="14" fill="url(#gC)"/></g></g>`);
