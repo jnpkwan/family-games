@@ -143,9 +143,9 @@ window.SHOW = {
     shiftFirst: 3, shiftEvery: 5, // Shapeshifter: when the first thing changes, and how long until the next
     // Easy, medium and hard. What a level doesn't mention is as above. How well the changes hide is in differ-rules.js.
     levels: {
-      easy: { name: 'Easy', note: 'Bigger changes, plenty of time', seconds: 210, rushSeconds: 105, helpSeconds: 25, waitSeconds: 1 },
-      medium: { name: 'Medium', note: 'Some stand out, some hide' },
-      hard: { name: 'Hard', note: 'Tiny changes, less time, no hints', seconds: 120, rushSeconds: 60, helpSeconds: 0, waitSeconds: 3 }
+      easy: { name: 'Loud and clear', note: 'Bigger changes, plenty of time', seconds: 210, rushSeconds: 105, helpSeconds: 25, waitSeconds: 1 },
+      medium: { name: 'Faint', note: 'Some stand out, some hide' },
+      hard: { name: 'Whisper', note: 'Tiny changes, less time, no hints', seconds: 120, rushSeconds: 60, helpSeconds: 0, waitSeconds: 3 }
     },
     // One round in every game, never the first, has one of these.
     twists: {
