@@ -22,7 +22,7 @@ const over = () => net.now() >= data.close, early = () => net.now() < data.open;
 const finishing = () => over() && net.now() < data.close + 18e5 && Object.keys(data.players).some((p) => Object.values(data.plays[p] || {}).some((t) => t && t.p === undefined && t.s > net.now() - 36e4));
 const done = (s) => !!s && typeof s.p === 'number', plays = () => data.plays[me] || {};
 const left = (g) => SLOTS[g].filter((s) => !done(plays()[s])), next = (g) => left(g)[0], T = () => tally(plays()), rows = () => standings(data.players, data.plays, GENS);
-const ready = () => T().did.tempo && T().did.shade; // the finale waits for the other two
+const ready = () => T().did.tempo && SLOTS.shade.some((s) => done(plays()[s])); // the finale opens after one try of Tempo and one race of Shade
 
 /* ---------- loading ---------- */
 async function refresh() {
@@ -120,7 +120,7 @@ const TILES = `<svg class="art" viewBox="0 0 120 120" aria-hidden="true">${Array
 const COKE = `<span class="art cokes" aria-hidden="true">${spriteOf('can')}${spriteOf('bottle')}</span>`, ART = { tempo: DIAL, shade: TILES, hunt: COKE };
 const LINE = { tempo: 'Stop the clock in your head', shade: `Find the odd tile, ${GOAL} times, fast`, hunt: '20 Cokes hiding in a busy picture' };
 function status(g) {
-  const n = left(g).length, all = SLOTS[g].length, t = T(); if (over()) return 'Closed'; if (g === 'hunt' && !ready()) return 'Opens after the first two';
+  const n = left(g).length, all = SLOTS[g].length, t = T(); if (over()) return 'Closed'; if (g === 'hunt' && !ready()) return 'Play Tempo and Shade once to open it';
   if (g === 'tempo') return n === all ? `${TEMPO.tries} tries, the best one counts` : n ? `${plural(n, 'try', 'tries')} left` : 'All tries used'; const w = g === 'shade' ? ['race', 'races'] : ['picture', 'pictures']; return n === all ? `${all} ${w[1]}, all count` : n ? `${plural(n, ...w)} to go` : 'Done';
 }
 function menu(keep) {
@@ -174,7 +174,7 @@ function countdown() {
 function play() {
   const r = run, game = { tempo, shade, hunt }[r.g]; awake(); show('play', '<div class="box" id="box"></div>');
   stop = game($('box'), r, () => keepRun(r), (p, d, x) => {
-    sleep(); const before = { me: T(), R: rows() }, v = { s: r.s, k: r.k }; Object.assign((data.plays[me] = data.plays[me] || {})[r.slot] = { ...v }, { p, d, f: net.now() }); keepRun(null); pieces = null;
+    sleep(); const before = { me: T(), R: rows(), ready: ready() }, v = { s: r.s, k: r.k }; Object.assign((data.plays[me] = data.plays[me] || {})[r.slot] = { ...v }, { p, d, f: net.now() }); keepRun(null); pieces = null;
     const sent = net.finish(me, r.slot, v, p, d); result(r, p, x, before);
     sent.then((ok) => { if (!ok) say('No signal. Your score is saved on this phone and will send by itself.'); else refresh().catch(() => {}); });
   }, me, pieces);
@@ -184,10 +184,10 @@ function play() {
 function result(r, p, x, before) {
   const { g, n } = r, t = T(), R = rows(), gen = myGen(), mineNow = R.find((q) => q.gen === String(gen)), old = before.R.find((q) => q.gen === String(gen)), s = next(g), bestT = g === 'tempo' && before.me.did.tempo && p > before.me.tempo, just = t.all && !before.me.all;
   const line = g === 'tempo' ? `${x.off.toFixed(2)} seconds off over five rounds.${before.me.did.tempo ? (bestT ? ` Your best yet!` : ` Your best is still ${fmt(t.tempo)}.`) : ''}` : g === 'shade' ? (x.n >= GOAL ? `All ${GOAL} in ${timed(x.s)}.` : `${x.n} of ${GOAL} before time ran out.`) : (x.red > 18 && x.gold ? `All 20 Cokes in ${timed(x.s)}!` : `${x.red + (x.gold ? 1 : 0)} of 20 Cokes${x.gold ? ', golden one included!' : '. The golden one got away.'}`);
-  const team = just ? `You finished! ${The(gen)} is now at ${fmt(mineNow.score)}${mineNow.place && old.full && mineNow.place < old.place ? `, up to #${mineNow.place}` : ''}.` : t.all && Math.round(mineNow.score) !== Math.round(old.score) ? `That moves ${th(gen)} to ${fmt(mineNow.score)}.` : t.all ? '' : ready() && !t.did.hunt && g !== 'hunt' ? 'The finale is open!' : '';
+  const team = just ? `You finished! ${The(gen)} is now at ${fmt(mineNow.score)}${mineNow.place && old.full && mineNow.place < old.place ? `, up to #${mineNow.place}` : ''}.` : t.all && Math.round(mineNow.score) !== Math.round(old.score) ? `That moves ${th(gen)} to ${fmt(mineNow.score)}.` : t.all ? '' : ready() && !before.ready ? 'The finale is open!' : '';
   const L = left(g).length, word = { tempo: 'try', shade: 'race', hunt: 'picture' }[g], nxt = IDS.find((q) => q !== g && !t.did[q] && (q !== 'hunt' || ready()));
   const again = s && !over() ? `<button class="${g === 'tempo' && nxt ? 'second' : 'cta'}" data-go="intro:${g}">${g === 'tempo' ? `Try again (${L} left)` : g === 'shade' ? `Race ${n + 2} of ${SHADE.races}` : `Next: ${HUNT.pictures[n + 1].name}`}</button>` : '', on = nxt && !(g !== 'tempo' && s) ? `<button class="cta" data-go="intro:${nxt}">Next: ${NAMES[nxt]}</button>` : '';
-  show('result', `${top('menu')}<div class="mid"><p class="what">${NAMES[g]}, ${word} ${n + 1}</p><p class="pts"><b id="pt">${fmt(p)}</b><small>of 1,000 points</small></p><p class="lead">${line}</p>${team ? `<p class="team">${team}</p>` : ''}${g === 'tempo' ? on + again : again + on}${t.all && !on && (!s || g === 'tempo') ? '<button class="cta" data-go="card">Dare the family</button>' : ''}<button class="plain" data-go="board">See the scores</button></div>`);
+  show('result', `${top('menu')}<div class="mid"><p class="what">${NAMES[g]}, ${word} ${n + 1}</p><p class="pts"><b id="pt">${fmt(p)}</b><small>of 1,000 points</small></p><p class="lead">${line}</p>${team ? `<p class="team">${team}</p>` : ''}${g === 'tempo' ? on + again : again + on}${g === 'shade' && s && ready() && !t.did.hunt && !over() ? '<button class="second" data-go="intro:hunt">Play the finale</button>' : ''}${t.all && !on && (!s || g === 'tempo') ? '<button class="cta" data-go="card">Dare the family</button>' : ''}<button class="plain" data-go="board">See the scores</button></div>`);
   countUp($('pt'), p); if (just) { sfx.play('auld'); fireworks(9, () => sfx.play('boom')); } else if (p >= 600 || bestT) { sfx.play('best'); fireworks(3, () => sfx.play('boom')); } else sfx.play('sparkle');
 }
 
