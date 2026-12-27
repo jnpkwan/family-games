@@ -41,7 +41,7 @@ function useDeck() {
 // keep = rounds that stay as they are, in their own places.
 function deal(keep) {
   const d = Object.assign({}, meta.done); if (!keep) mine().rounds.forEach((r) => { delete d[r.key]; });
-  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer() : QK ? drawQuick(GAME, G) : makeDraw(deck, GAME); if (keep) now.rounds = now.rounds.map((r, i) => keep[i] || r);
+  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer() : QK ? drawQuick(GAME, G) : makeDraw(deck, GAME); if (keep) now.rounds = now.rounds.map((r, i) => keep[i] || r);
   meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, seat.level ? { lv: seat.level } : {}, now) }) }); net.set('meta', meta); useDeck(); tellPhones();
 }
 // Somebody came back to a game that's half played and picked another level: the rounds still to come are drawn again for it.
@@ -264,7 +264,7 @@ function refFeud(now) {
 }
 
 /* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Quint: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js ---------- */
-const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek }[GAME] || makeQuick)({ G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), boom, sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
+const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek }[GAME] || makeQuick)({ G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), level: () => levelName(st.lv), boom, sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${levelName(st.lv)}${badge()}`; },
   // Ruse deals again when this device has lost the cards.
   demo: rehearsal, toast: (h) => toast(h), name: (p) => (players[p] || {}).name || 'Someone', face: (p) => av(players[p]), again: () => { toast('This screen lost the cards, so we deal again'); open(st.key); },

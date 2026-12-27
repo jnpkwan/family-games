@@ -61,7 +61,7 @@ export function makeDoodle(H) {
   let paper = null, was = {};
   function build(el, s) {
     if (paper) paper.stop(); was = {};
-    el.innerHTML = `<div class="dd"><p class="eyebrow"><b>${H.NAMES.doodle}</b> Drawing ${s.n} of ${s.of}${H.badge()}</p><div class="dmain"><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas><div class="dwait" id="dwait">${PENCIL}</div></div></div><div class="dside"><div class="dtop" id="dtop"></div><div class="dfeed" id="dfeed"></div></div></div></div>`;
+    el.innerHTML = `<div class="dd"><p class="eyebrow"><b>${H.NAMES.doodle}</b> Drawing ${s.n} of ${s.of}${H.level()}${H.badge()}</p><div class="dmain"><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas><div class="dwait" id="dwait">${PENCIL}</div></div></div><div class="dside"><div class="dtop" id="dtop"></div><div class="dfeed" id="dfeed"></div></div></div></div>`;
     paper = makePaper($('paper'));
   }
   const tiles = (m) => `<div class="dmask" style="--n:${Math.max(...m.split(' ').map((w) => w.length))}">${m.split(' ').map((w) => `<span>${[...w].map((c) => `<i class="${c === '_' ? 'off' : /[A-Z0-9]/.test(c) ? '' : 'mark'}">${c === '_' ? '' : esc(c)}</i>`).join('')}</span>`).join('')}</div>`;

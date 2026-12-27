@@ -1,6 +1,7 @@
-// What there is to draw in Easel (doodle in the code). "|" adds other answers that count. A word is known by its place in this list, so phones never carry
-// the answer in words. Everybody has the same list, because every page of one version is built together.
-export const WORDS = `Cat|kitten,pusa
+// What there is to draw in Easel (doodle in the code), sorted by how hard it is to draw: easy is one thing with a clear shape, medium takes a few parts or a
+// little scene, hard is something nobody can point at. "|" adds other answers that count. A word is known by its place in WORDS, so phones never carry the
+// answer in words. Everybody has the same list, because every page of one version is built together.
+const EASY = `Cat|kitten,pusa
 Dog|puppy,aso
 Fish|isda
 Elephant
@@ -9,209 +10,127 @@ Snake|ahas
 Turtle|pagong
 Rabbit|bunny
 Chicken|manok,hen
-Rooster|tandang
 Pig|baboy
-Carabao|kalabaw,water buffalo
-Monkey|unggoy
 Butterfly|paruparo
 Spider|gagamba
-Cockroach|ipis
-Mosquito|lamok
 Ant|langgam
-Bee
+Bee|bubuyog
 Frog|palaka
 Octopus
 Shark|pating
-Whale
-Dolphin
+Whale|balyena
 Crab|alimango
-Shrimp|hipon,prawn
 Penguin
-Owl
+Owl|kuwago
 Duck|pato
-Eagle|agila
-Horse|kabayo
-Cow|baka
-Lion
-Zebra
-Kangaroo
-Crocodile|alligator,buwaya
-Dinosaur|t rex
-Dragon
-Unicorn
-Mermaid|sirena
+Lion|leon
 Snail|suso
-Gecko|butiki,lizard,tuko
 Bat|paniki
-Bear
-Panda
+Bear|oso
 Mouse|rat,daga
-Jeepney|jeep
-Tricycle|trike
+Bird|ibon
+Worm|uod
+Jellyfish
+Starfish
+Ladybug
+Dinosaur|t rex
+Unicorn
 Airplane|plane,eroplano
-Helicopter
 Boat|bangka
-Submarine
 Rocket|spaceship
+Car|kotse
+Truck
 Bicycle|bike,bisikleta
-Motorcycle|motorbike,motor
 Bus
 Train|mrt,lrt
-Ambulance
-Fire truck
-Taxi
-Traffic
-Traffic light|stoplight
 Hot air balloon
-Skateboard
 House|bahay
-Bahay kubo|nipa hut
-Church|simbahan
-Castle
+Castle|palace,kastilyo
 Tent
 Igloo
-Lighthouse
-Bridge|tulay
 Pyramid
-Eiffel Tower
 Volcano|bulkan,mayon
 Mountain|bundok
-Island|isla
-Beach
-Waterfall|falls
 Rainbow|bahaghari
 Lightning|kidlat
 Tornado|ipo ipo
-Typhoon|bagyo,storm
 Cloud|ulap
+Rain|ulan
 Sun|araw
 Moon|buwan
 Star|bituin
-Planet
 Snowman
+Tree|puno
 Coconut tree|palm tree,niyog
 Cactus
 Flower|bulaklak
-Sunflower
-Rose
+Rose|rosas
 Leaf|dahon
 Mango|mangga
+Apple|mansanas
+Orange|dalandan
 Banana|saging
 Pineapple|pinya
 Watermelon|pakwan
-Coconut|buko,niyog
 Grapes|ubas
 Strawberry
-Durian
+Cherry|cherries
 Corn|mais
 Carrot
-Onion|sibuyas
-Garlic|bawang
-Mushroom
-Chili|sili,chili pepper
+Mushroom|kabute
 Egg|itlog
 Fried egg|sunny side up
-Rice|kanin
-Lechon|roast pig
-Halo-halo
-Lumpia|spring roll
-Barbecue|bbq
-Isaw
-Balut
-Taho
 Burger|hamburger
 Pizza
 Hotdog
 French fries|fries
-Spaghetti|pasta
-Sandwich
 Donut|doughnut
-Cake
-Birthday cake
+Birthday cake|cake
 Cupcake
 Ice cream|sorbetes
 Popsicle|ice candy
 Lollipop
-Popcorn
+Candy|kendi
 Cookie
-Bread|pandesal,tinapay
-Coffee|kape
-Milk tea|boba,bubble tea
-Beer
-Wine
-Milk
-Noodles|pancit
-Sushi
-Taco
-Chopsticks
-Spoon and fork
+Cheese|keso
+Spoon|kutsara
+Fork|tinidor
 Knife|kutsilyo
-Rice cooker
+Cup|mug,tasa
+Bottle|bote
 Frying pan|pan
-Refrigerator|ref,fridge
 Electric fan|fan,bentilador
-Aircon|air conditioner
 Television|tv
-Remote control|remote
 Computer
-Laptop
 Cellphone|phone,mobile phone
-Charger
 Camera
 Headphones|headset
-Microphone|mic
-Karaoke|videoke
 Guitar|gitara
-Piano
 Drums|drum
-Violin
-Trumpet
-Alarm clock|clock
-Watch|wristwatch
+Clock|alarm clock,wall clock,orasan
 Light bulb|bulb
 Candle|kandila
-Flashlight
-Match|matchstick
 Umbrella|payong
-Raincoat
 Slippers|tsinelas,flip flops
 Shoe|shoes,sneakers
-High heels|heels
 Socks|sock,medyas
 T-shirt|shirt
 Pants|jeans
 Dress
-Barong
-Swimsuit|bikini
-Hat|cap
-Crown
+Hat|cap,sumbrero
+Crown|korona
 Glasses|eyeglasses,salamin
-Sunglasses|shades
 Ring|singsing
-Necklace
-Handbag|bag,purse
+Necklace|kwintas
 Backpack
-Suitcase|luggage,maleta
-Balikbayan box
-Wallet|pitaka
 Money|pera,cash
-Piggy bank
-Lipstick
 Toothbrush
-Toothpaste
 Comb|suklay
 Scissors|gunting
-Shower
-Bathtub
 Toilet|kubeta,inidoro
-Toilet paper|tissue
-Tabo|dipper
-Walis tingting|broom,walis,walis tambo
 Bed|kama
 Pillow|unan
-Hammock|duyan
 Chair|upuan
-Sofa|couch
 Table|mesa
 Door|pinto
 Window|bintana
@@ -220,28 +139,162 @@ Ladder
 Key|susi
 Padlock|lock
 Hammer|martilyo
-Saw
-Paintbrush
-Pencil
+Pencil|lapis
 Book|libro
-Newspaper
-Envelope|letter
-Calendar
+Envelope|letter,sobre
 Gift|present,regalo
 Christmas tree
 Parol|christmas lantern,lantern
-Santa Claus|santa
-Fireworks|paputok
 Balloon|lobo
 Kite|saranggola
-Yoyo
 Teddy bear
 Robot
-Doll|manika
 Dice
+Basketball
+Ghost|multo
+Baby|sanggol
+Heart|puso
+Eye|eyes,mata
+Nose|ilong
+Ear|tenga
+Mouth|lips,bibig
+Tooth|teeth,ngipin
+Hand|kamay
+Foot|feet,paa
+Mustache|bigote
+Bone|buto
+Smile|smiley,ngiti
+Bomb
+Sword|espada
+Bow and arrow
+Anchor
+Flag|watawat
+Fire|apoy
+Swing
+Slide
+Trophy
+Spider web|cobweb
+Fish bowl|aquarium
+Ball|bola
+Fence|bakod
+Arrow
+Circle|bilog
+Triangle|tatsulok`;
+const MEDIUM = `Rooster|tandang
+Carabao|kalabaw,water buffalo
+Monkey|unggoy
+Cockroach|ipis
+Mosquito|lamok
+Dolphin
+Shrimp|hipon,prawn
+Eagle|agila
+Horse|kabayo
+Cow|baka
+Zebra
+Kangaroo
+Crocodile|alligator,buwaya
+Dragon
+Mermaid|sirena
+Gecko|butiki,lizard,tuko
+Panda
+Peacock
+Jeepney|jeep
+Tricycle|trike
+Helicopter
+Submarine
+Motorcycle|motorbike,motor
+Ambulance
+Fire truck
+Taxi
+Traffic light|stoplight
+Skateboard
+Bahay kubo|nipa hut
+Church|simbahan
+School|eskwela,paaralan
+Hospital|ospital
+Market|palengke,wet market
+Airport
+Lighthouse
+Bridge|tulay
+Eiffel Tower
+Island|isla
+Beach
+Waterfall|falls
+Typhoon|bagyo,storm
+Flood|baha
+Earthquake|lindol
+Planet
+Sunflower
+Coconut|buko,niyog
+Durian
+Onion|sibuyas
+Garlic|bawang
+Chili|sili,chili pepper
+Rice|kanin
+Lechon|roast pig
+Halo-halo
+Lumpia|spring roll
+Barbecue|bbq
+Isaw
+Balut
+Taho
+Spaghetti|pasta
+Sandwich
+Popcorn
+Bread|pandesal,tinapay
+Coffee|kape
+Milk tea|boba,bubble tea
+Beer
+Wine
+Milk|gatas
+Noodles|pancit
+Sushi
+Taco
+Chopsticks
+Rice cooker
+Refrigerator|ref,fridge
+Washing machine
+Aircon|air conditioner
+Remote control|remote
+Laptop
+Charger
+Microphone|mic
+Karaoke|videoke
+Piano
+Violin
+Trumpet
+Watch|wristwatch
+Flashlight
+Match|matchstick
+Raincoat|kapote
+High heels|heels
+Barong
+Swimsuit|bikini
+Sunglasses|shades
+Handbag|bag,purse
+Suitcase|luggage,maleta
+Balikbayan box
+Wallet|pitaka
+Piggy bank
+Lipstick
+Toothpaste
+Shower
+Bathtub
+Toilet paper|tissue
+Tabo|dipper
+Walis tingting|broom,walis,walis tambo
+Hammock|duyan
+Sofa|couch
+Saw|lagari
+Paintbrush
+Newspaper|dyaryo
+Calendar
+Santa Claus|santa
+Fireworks|paputok
+Yoyo
+Doll|manika
 Playing cards|cards,baraha
 Bowling
-Basketball
 Volleyball
 Boxing
 Golf
@@ -250,11 +303,10 @@ Swimming
 Fishing
 Surfing
 Camping
-Ghost|multo
 Vampire
 Zombie
 Witch
-Skeleton
+Skeleton|kalansay
 Angel|anghel
 Devil|demonyo
 Pirate
@@ -262,66 +314,245 @@ Ninja
 Princess
 Superhero
 Astronaut
-Clown
+Clown|payaso
 Police|policeman,pulis
-Doctor
+Doctor|doktor
 Teacher|guro
-Baby|sanggol
+Chef|cook
+Farmer|magsasaka
 Grandmother|lola,grandma
-Bride|wedding
-Heart|puso
-Eye|eyes,mata
-Nose|ilong
-Ear|tenga
-Mouth|lips
-Teeth|tooth,ngipin
-Hand|kamay
-Foot|feet,paa
-Mustache|bigote
+Bride|wedding,kasal
 Beard|balbas
 Muscles|muscle
-Bone
 Brain|utak
 Selfie
-Haircut
+Haircut|gupit
 Massage|masahe
 Sleeping|sleep,tulog
-Sneeze|achoo
+Sneeze|sneezing,achoo
 Crying|cry,iyak
 Kiss|halik
 Hug|yakap
 Dancing|dance,sayaw
+Singing|sing,kanta
 Tinikling
 Mano po|mano
 Jump rope
-Hide and seek|taguan
 Tug of war
 Treasure chest|treasure
 Treasure map|map
 Magnet
-Bomb
-Sword|espada
-Bow and arrow
-Anchor
-Flag|watawat
 Trash can|garbage,basurahan
-Fire|apoy
 Campfire
 Ferris wheel
 Roller coaster
-Swing
-Slide
+Merry-go-round|carousel
 Swimming pool|pool
-Trophy
 Medal
 Magic wand|wand
 Genie
-Spider web|cobweb
 Bird nest|nest
-Fish bowl|aquarium
 Sandcastle|sand castle
-Message in a bottle
+Scarecrow
+Parachute
+Telescope
+Shopping cart|cart
+Elevator
+Basketball court|court
+Sunrise|sunset
+Picnic
+Mirror|salamin
+Shadow|anino
+Footprint|footprints`;
+const HARD = `Jealousy|jealous,selos,envy,inggit
 Falling in love|in love
+Broken heart|heartbreak,heartbroken,brokenhearted
 Late for work|late
-Brownout|blackout
-Bad hair day`.split('\n').map((l) => { const [text, also] = l.split('|'); return { text, also: also ? also.split(',') : [] }; });
+Brownout|blackout,power outage
+Bad hair day
+Traffic|traffic jam
+Hide and seek|taguan
+Message in a bottle
+Anger|angry,galit
+Fear|scared,afraid,takot
+Happiness|happy,joy,masaya
+Loneliness|lonely,alone
+Embarrassed|shy,hiya,embarrassment
+Boredom|bored
+Stress|stressed
+Surprise|surprised,gulat
+Homesick|homesickness
+Regret|sorry,sisi
+Hope|pag asa
+Courage|brave,bravery,tapang
+Greed|greedy,gahaman
+Lazy|laziness,tamad
+Friendship|friends,friend
+Peace|kapayapaan
+Freedom|free,kalayaan
+Justice|hustisya
+Truth|totoo
+Lie|lying,liar,sinungaling
+Secret|sikreto
+Promise|pangako,pinky swear
+Memory|memories,alaala
+Dream|dreaming,panaginip
+Nightmare|bangungot
+Imagination|imagine
+Idea
+Luck|lucky,swerte
+Bad luck|unlucky,malas
+Time|oras
+Time travel|time machine
+Yesterday|kahapon
+Tomorrow|bukas
+Forever|forevermore,infinity
+Future|hinaharap
+History|kasaysayan
+Birthday|kaarawan
+Gravity
+Electricity|kuryente
+Echo
+Silence|quiet,tahimik
+Noise|noisy,ingay
+Smell|amoy,bad smell
+Hungry|hunger,gutom
+Thirsty|thirst,uhaw
+Full stomach|full,busog
+Food coma
+Midnight snack
+Diet
+Hangover
+Headache|sakit ng ulo
+Toothache|sakit ng ngipin
+Fever|lagnat
+Allergy|allergies,allergic
+Insomnia|cant sleep,sleepless,puyat
+Snoring|snore,hilik
+Sleepwalking|sleepwalk
+Goosebumps
+Tickle|kiliti
+Deja vu
+Gossip|chismis,tsismis,marites
+Small talk
+Awkward silence|awkward
+First date|date
+Blind date
+Third wheel
+Breakup|break up,hiwalay
+Ghosting|ghosted
+Seen zone|seenzone,seen
+Hugot
+Crush
+Courtship|courting,ligaw
+Marriage proposal|proposal
+Anniversary
+Honeymoon
+Divorce|annulment
+Family reunion|reunion
+Mother-in-law|biyenan
+Twins|kambal
+Best friend|bff
+Generation gap
+Peer pressure
+Job interview|interview
+Overtime|ot
+Payday|sweldo,salary
+Promotion|promoted
+Resignation|resign,quit
+Retirement|retired
+Deadline
+Long meeting|meeting
+Coffee break|break time
+Procrastination|procrastinate
+Teamwork
+Rush hour
+Road trip
+Lost|getting lost,nawawala
+Jet lag
+Vacation|bakasyon
+Staycation
+Long weekend
+Missed flight|missed the flight,missed plane
+Lost luggage|lost baggage
+Flat tire
+No parking
+Detour
+Long line|queue,pila
+Out of battery|low battery,low batt,dead battery
+No signal
+Slow internet|slow wifi
+Wrong number
+Wrong send
+Password
+Going viral|viral
+Online shopping
+Group chat
+Spoiler
+Sale|discount
+Haggling|haggle,tawad
+Broke|no money,walang pera
+Debt|utang
+Inflation
+Budget
+Rich|yaman,mayaman
+Lottery|lotto
+Magic|magician
+Horror movie|scary movie
+Love story
+Plot twist
+Cliffhanger
+Stage fright
+Standing ovation
+Out of tune|sintunado
+Talent show
+Fashion show
+World record
+Winning streak
+Tie game|tie,tabla
+Cheating|cheat,daya
+Bad loser|sore loser,pikon
+Practical joke|prank
+Inside joke
+April Fools|april fools day
+New Year's resolution|resolution
+Noche Buena|christmas eve
+Simbang Gabi
+Undas|all saints day
+Fiesta
+Harana|serenade
+Bayanihan
+Pasalubong
+Karma
+Pamahiin|superstition
+Aswang|manananggal
+Kulam|voodoo,curse
+Fortune teller|manghuhula
+Global warming|climate change
+Recycling|recycle
+Evolution
+Outer space|space
+End of the world|apocalypse
+Haunted house
+Desert island|deserted island
+Second chance
+Double chin
+Growth spurt
+Wake-up call
+Sleeping on the job
+Walking on eggshells
+Cold feet
+Kilig|butterflies in your stomach,butterflies in my stomach
+Raining cats and dogs
+Piece of cake
+When pigs fly
+Elephant in the room
+Needle in a haystack
+Two left feet
+Crocodile tears
+Black sheep
+Couch potato
+Early bird
+Night owl`;
+const read = (list, level) => list.split('\n').map((l) => { const [text, also] = l.split('|'); return { text, also: also ? also.split(',') : [], level }; });
+export const WORDS = [...read(EASY, 'easy'), ...read(MEDIUM, 'medium'), ...read(HARD, 'hard')];

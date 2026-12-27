@@ -23,11 +23,11 @@ const seen = (k) => (past[k] = past[k] || {});
 export function remember(game, x, tw) { seen(game)[mark(x)] = Date.now(); if (tw) seen(`${game}-twists`)[tw] = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(past)); } catch { /* same */ } }
 
 /* ---------- the draw ---------- */
-// Doodle: three words a round to pick from, and which round has the twist (never one of the first two).
-export function drawDoodle(players) {
-  const D = G.doodle, n = Math.max(D.fewest, Math.min(D.rounds, players > 4 ? players : players * 2)), L = oldest(WORDS.map((w, i) => i), (i) => seen('doodle')[mark(WORDS[i])]);
-  const rounds = Array.from({ length: n }, (_, i) => ({ w: L.slice(i * 3, i * 3 + 3) })); if (G.twists) { const kinds = oldest(Object.keys(D.twists), (t) => seen('doodle-twists')[t]), r = rounds[2 + Math.floor(Math.random() * (n - 2))]; r.tw = kinds[0]; seen('doodle-twists')[kinds[0]] = Date.now(); }
-  return { rounds };
+// Easel (doodle in the code): how many drawings (rounds, or by how many are playing), three words a round to pick from, all of the level somebody chose, and which round has the twist (never one of the first two).
+export function drawDoodle(players, level = 'medium', rounds = 0) {
+  const D = G.doodle, n = rounds || Math.max(D.fewest, Math.min(D.rounds, players > 4 ? players : players * 2)), L = oldest(WORDS.map((w, i) => i).filter((i) => WORDS[i].level === level), (i) => seen('doodle')[mark(WORDS[i])]);
+  const list = Array.from({ length: n }, (_, i) => ({ w: L.slice(i * 3, i * 3 + 3) })); if (G.twists) { const kinds = oldest(Object.keys(D.twists), (t) => seen('doodle-twists')[t]), r = list[2 + Math.floor(Math.random() * (n - 2))]; r.tw = kinds[0]; seen('doodle-twists')[kinds[0]] = Date.now(); }
+  return { rounds: list };
 }
 export const drawRuse = (players) => ruseRounds(G, oldest(Object.keys(G.ruse.twists), (t) => seen('ruse-twists')[t]), players);
 // Differ: which places, and which of the rounds has a twist. It's written down here, because the place itself is all there is to remember.

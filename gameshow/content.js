@@ -66,6 +66,11 @@ window.SHOW = {
   // Easel (doodle in the code): one player draws, everybody else types guesses. Its words are in _source/gameshow/doodle-words.js.
   doodle: {
     line: 'One of you draws. Everybody else races to guess it.',
+    levels: { // which words there are to pick from. They're sorted in doodle-words.js
+      easy: { name: 'Easy', note: 'One clear shape, like a cat' },
+      medium: { name: 'Medium', note: 'People, places and little scenes' },
+      hard: { name: 'Hard', note: 'Feelings and ideas, like jealousy' }
+    },
     rounds: 8, fewest: 4, // drawings in one game: one each, or two each with four players or fewer, within these limits
     pickSeconds: 15,    // to pick one of three words. Then one is picked for them
     drawSeconds: 80,
