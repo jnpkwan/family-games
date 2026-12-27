@@ -6,7 +6,7 @@ import { byId, ALL, famous, flag, where, plural, hoursTo } from './atlas.js';
 import { calm, btn, flap, cityView, briefView, flightView, endView, boardView, RISK, flyLabel, splash, fitIn, resetHours, countHours, animatePlane, twice } from './views.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
-import { CAST, castOf, witness, speech } from './cast.js';
+import { CAST, castOf, witness, speech, turn } from './cast.js';
 import { EVENTS, makeEvent, rehome, playEvent, pieceOf, eventCard, fuse, burn } from './chaos.js';
 import { GATE, lineUp, lineOf, loungeCard, dress } from './lounge.js';
 import { look, pattern } from './worlds.js';
@@ -196,7 +196,7 @@ function ask(i, id) {
     talk = { spot: s, lines: [pick(who.lost)] };
   }
   Object.assign(talk, { open: `${look(here()).hi} ${pick(who.hi)}`, bye: pick(who.bye) });
-  s.lines = talk.lines; talkEnds = Date.now() + Math.min(6000, speech(talk, who).ms);
+  s.lines = talk.lines; talkEnds = Date.now() + turn(speech(talk, who).ms);
   save(); draw(); heed();
   const hits = (k.struck ||= []).filter(i => i === k.idx).length;
   if (on && !last && (k.idx || twisted('traps')) && hits < (twisted('traps') && k.idx ? 2 : 1)) strikeSoon(speech(talk, who).ms + 1200);

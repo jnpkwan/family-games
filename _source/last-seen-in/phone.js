@@ -2,7 +2,7 @@ import { goOutside } from '../outside.js';
 import { fadeFrom, onward } from '../gameshow/soft.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
-import { castOf, witness, speech } from './cast.js';
+import { castOf, witness, speech, turn } from './cast.js';
 import { EVENTS, eventCard, fuse, burn } from './chaos.js';
 import { loungeCard, dress } from './lounge.js';
 import { look, pattern } from './worlds.js';
@@ -51,7 +51,7 @@ function connect() {
     if (s && s.view !== next?.view && next?.view === 'end') setTimeout(near, 0, next.result === 'caught' ? 'win' : 'lose');
     if (s?.ev && !next?.ev) calmUntil = Date.now() + 700;      // stray taps from the hammering
     const written = s?.view === 'city' && next?.view === 'city' && !next.lounge && next.warrant && next.warrant !== s.warrant ? next.warrant : '', word = next?.said && next.said.place + next.said.open;
-    if (word && word !== (s?.said && s.said.place + s.said.open)) talkEnds = s ? Date.now() + Math.min(6000, speech(next.said, castOf(next.said.place)).ms) : 0;
+    if (word && word !== (s?.said && s.said.place + s.said.open)) talkEnds = s ? Date.now() + turn(speech(next.said, castOf(next.said.place)).ms) : 0;
     s = next; heardVersion(s?.v); heardAt = Date.now(); quiet = false;
     if (s?.party && cleanCode(s.party) === s.party && s.party !== party && me.in) { const u = new URL(location.href); u.searchParams.set('r', me.code); u.searchParams.set('c', s.party); history.replaceState(null, '', u); followCode(s.party); }
     if (party && s?.party === party) runner = s.hid;

@@ -99,3 +99,5 @@ export function speech(t, c) {
   const html = say(t.open, 'chat') + t.lines.map(l => say(l, 'clue')).join('') + say(t.bye, 'chat');
   return { html, words: i, ms: i * c.voice[3] };
 }
+/** How long nobody else may ask, so that everybody has time to read what a fast talker said too. */
+export const turn = ms => Math.min(6000, Math.max(3500, ms));

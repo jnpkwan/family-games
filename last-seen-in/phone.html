@@ -3882,7 +3882,7 @@ const MARKS = [
 const PLANET = `<svg viewBox="-450 -450 900 900"><circle r="450" fill="#35B27D"/><circle r="436" fill="#2AA06E"/>${[[20, -330, 120, 60], [250, -190, 90, 130], [-270, -170, 110, 90], [300, 130, 100, 80], [60, 310, 150, 70], [-290, 170, 90, 120], [-60, 20, 200, 150]].map(([x, y, a, b]) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="#4CC0EE"/>`).join('')}${[0, 3, 1, 2, 7, 4, 10, 5, 3, 6, 11, 8, 7, 9, 1].map((n, i) => [MARKS[n], i]).map(([m, i]) => `<g transform="rotate(${i * 24}) translate(0 -448)">${m}</g>`).join('')}</svg>`;
 
 return {PLANET}})();
-const {CAST,castOf,witness,speech}=(()=>{
+const {CAST,castOf,witness,speech,turn}=(()=>{
 // THE WITNESSES. Twelve characters, one for each kind of place in a city. They wear nothing a suspect wears, so nobody gets confused.
 //   place, name, job   where they work, what they are called, what they do
 //   look               the bird itself (same settings as the suspects in birds.js)
@@ -3983,8 +3983,10 @@ function speech(t, c) {
   const html = say(t.open, 'chat') + t.lines.map(l => say(l, 'clue')).join('') + say(t.bye, 'chat');
   return { html, words: i, ms: i * c.voice[3] };
 }
+/** How long nobody else may ask, so that everybody has time to read what a fast talker said too. */
+const turn = ms => Math.min(6000, Math.max(3500, ms));
 
-return {CAST,castOf,witness,speech}})();
+return {CAST,castOf,witness,speech,turn}})();
 const {EVENTS,makeEvent,rehome,playEvent,pieceOf,fuse,eventCard,burn}=(()=>{// THE THIEF STRIKES BACK: four emergencies that need every pair of hands, and the clock they run on.
 // An emergency is dealt out over the players: own[i] says who holds piece i. Playing on one device, a single player holds them all.
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -4733,7 +4735,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
-const VERSION = '624418dbc4';
+const VERSION = 'eac727fa38';
 const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
 if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
 /** The same page of the same release, whatever this browser has kept. */
@@ -5022,7 +5024,7 @@ function connect() {
     if (s && s.view !== next?.view && next?.view === 'end') setTimeout(near, 0, next.result === 'caught' ? 'win' : 'lose');
     if (s?.ev && !next?.ev) calmUntil = Date.now() + 700;      // stray taps from the hammering
     const written = s?.view === 'city' && next?.view === 'city' && !next.lounge && next.warrant && next.warrant !== s.warrant ? next.warrant : '', word = next?.said && next.said.place + next.said.open;
-    if (word && word !== (s?.said && s.said.place + s.said.open)) talkEnds = s ? Date.now() + Math.min(6000, speech(next.said, castOf(next.said.place)).ms) : 0;
+    if (word && word !== (s?.said && s.said.place + s.said.open)) talkEnds = s ? Date.now() + turn(speech(next.said, castOf(next.said.place)).ms) : 0;
     s = next; heardVersion(s?.v); heardAt = Date.now(); quiet = false;
     if (s?.party && cleanCode(s.party) === s.party && s.party !== party && me.in) { const u = new URL(location.href); u.searchParams.set('r', me.code); u.searchParams.set('c', s.party); history.replaceState(null, '', u); followCode(s.party); }
     if (party && s?.party === party) runner = s.hid;
