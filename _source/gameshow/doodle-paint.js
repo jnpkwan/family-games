@@ -29,7 +29,7 @@ export function makePaint({ after, calm, size = () => 30, keep = () => [] }) {
         g.save(); g.translate(x, y); g.rotate(Math.atan2(vy, vx)); g.fillStyle = p.color; g.beginPath(); g.ellipse(0, 0, d * 1.5, d * .8, 0, 0, 7); g.fill(); g.restore(); return;
       }
       const b = a - p.fly, pop = b < .3 ? 1 + Math.sin(b / .3 * 3.1416) * .22 - (1 - Math.min(1, b / .09)) * .75 : 1, fade = Math.min(1, (HOLD + DRY - b) / DRY), run = 1 - Math.exp(-b * 1.1); busy = busy || b < 4 || fade < 1;
-      g.globalAlpha = fade * p.a; g.fillStyle = p.color; if (b > .2) p.runs.forEach(([dx, w, len]) => { const y = p.ty + p.r * .5, h = len * p.r * run; g.beginPath(); g.moveTo(p.tx + (dx - w * 1.6) * p.r, y); g.quadraticCurveTo(p.tx + (dx - w) * p.r, y + h * .3, p.tx + (dx - w) * p.r, y + h); g.arc(p.tx + dx * p.r, y + h, w * p.r, 3.1416, 0, true); g.quadraticCurveTo(p.tx + (dx + w) * p.r, y + h * .3, p.tx + (dx + w * 1.6) * p.r, y); g.fill(); });
+      g.globalAlpha = fade * .95; g.fillStyle = p.color; if (b > .2) p.runs.forEach(([dx, w, len]) => { const y = p.ty + p.r * .5, h = len * p.r * run; g.beginPath(); g.moveTo(p.tx + (dx - w * 1.6) * p.r, y); g.quadraticCurveTo(p.tx + (dx - w) * p.r, y + h * .3, p.tx + (dx - w) * p.r, y + h); g.arc(p.tx + dx * p.r, y + h, w * p.r, 3.1416, 0, true); g.quadraticCurveTo(p.tx + (dx + w) * p.r, y + h * .3, p.tx + (dx + w * 1.6) * p.r, y); g.fill(); });
       p.im = p.im || splashOf(p.color, p.r * dpr); const s = p.r * 5 * pop; g.drawImage(p.im, p.tx - s / 2, p.ty - s / 2, s, s); g.globalAlpha = 1;
     });
     if (busy) raf = requestAnimationFrame(frame); else if (L.length) raf = setTimeout(() => { raf = requestAnimationFrame(frame); }, 120);
@@ -37,10 +37,11 @@ export function makePaint({ after, calm, size = () => 30, keep = () => [] }) {
   const go = () => { if (!raf) raf = requestAnimationFrame(frame); };
   /** A drop of this color (its number) flies from x, y. Without a place to land it finds one itself; reach = how far, in pixels. */
   function fling(x, y, color, { reach = 0, wait = 0, big = 1, to } = {}) {
-    if (calm || document.hidden || color === RUBBER) return; const r = size() * big * rnd(.55, 1.25); let at = to;
+    if (calm || document.hidden || color === RUBBER) return; if (!color) color = 1 + Math.floor(rnd(0, 7)); // black would only make the wall dirty
+    const r = size() * big * rnd(.55, 1.25); let at = to;
     for (let i = 0; i < 14 && !at; i++) { const a = rnd(0, 6.283), d = reach ? reach * rnd(.5, 1.2) : 0, q = reach ? [x + Math.cos(a) * d, y + Math.sin(a) * d] : [rnd(0, innerWidth), rnd(0, innerHeight)]; if (q[0] > 0 && q[0] < innerWidth && q[1] > 0 && q[1] < innerHeight && clean(q[0], q[1], r * .8)) at = q; }
     if (!at) return; const far = Math.hypot(at[0] - x, at[1] - y), runs = Array.from({ length: Math.random() < .6 ? 1 + Math.floor(rnd(0, 3)) : 0 }, () => [rnd(-.6, .6), rnd(.07, .15), rnd(.8, 3.2)]);
-    if (L.length >= MOST) L.shift(); const now = performance.now() / 1000; L.push({ x, y, tx: at[0], ty: at[1], r, runs, color: COLORS[color] || COLORS[1], a: color === 0 ? .8 : .95, fly: Math.max(.22, Math.min(.75, far / 900)), up: Math.min(120, far * .28), t0: Math.max(last, now) + wait }); go();
+    if (L.length >= MOST) L.shift(); const now = performance.now() / 1000; L.push({ x, y, tx: at[0], ty: at[1], r, runs, color: COLORS[color] || COLORS[1], fly: Math.max(.22, Math.min(.75, far / 900)), up: Math.min(120, far * .28), t0: Math.max(last, now) + wait }); go();
   }
   return {
     fling,
