@@ -194,6 +194,12 @@ window.SHOW = {
     seconds: 90,
     hideSeconds: 15,    // the score is hidden for the last stretch
     fewest: 3,          // players a side. The computer fills the empty places
+    botSpeed: .92, botBrave: .75,        // how fast the computer's players run, and how often they go for somebody
+    levels: {           // the names and lines on the How hard? screen, and how good the computer's players are
+      easy: { name: 'Easy', note: 'The computer takes it slow', speed: .66, brave: .3, slow: 1.7 },
+      medium: { name: 'Medium', note: 'The computer puts up a fight' },
+      hard: { name: 'Hard', note: 'The computer is out to get you', speed: 1, brave: .97, slow: .6 }
+    },
     speed: 21, fast: 1.3, slow: .5,      // on bare floor. Faster on your own color, slower on theirs
     shotEvery: .13, shotSpeed: 72, range: 24, shotInk: 4.5, shotHurt: 34, aimHelp: .42, // three hits splat somebody
     refill: 11, refillHome: 34,          // ink per second, and on your own color

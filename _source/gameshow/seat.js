@@ -22,16 +22,15 @@ const pickLevel = (id) => { seat.level = id; last(id); const u = new URL(locatio
 // Runs begin() once we know how this screen is used. joinURL is the page that asks for a code.
 // own = this game has a page of its own, as Tempo and Shade do. It asks, and playing alone happens there too.
 // together = this game needs at least two, so there's no playing it alone.
-// screen = this game is played on a big screen, and nowhere else.
 // levels = this game's easy, medium and hard, from content.js.
-export function chooseSeat({ game, home, joinURL, own, together, screen, levels }, begin) {
+export function chooseSeat({ game, home, joinURL, own, together, levels }, begin) {
   const set = new URLSearchParams(location.search).get('level'); if (levels && HARD.includes(set)) seat.level = set;
   if (own && !['phones', 'big'].includes(asked)) return lend(begin, game);
-  if ($('lent')) { $('lent').remove(); asking(false); } const known = asked && !(together && asked === 'phone') && !(screen && asked !== 'big'); if (known && (!levels || seat.level)) return begin();
+  if ($('lent')) { $('lent').remove(); asking(false); } const known = asked && !(together && asked === 'phone'); if (known && (!levels || seat.level)) return begin();
   const box = document.createElement('div'); box.id = 'how'; box.dataset.game = game; box.classList.toggle('hard', !!known);
   const ways = `<h2>How do you want to play?</h2>
-    ${together || screen ? '' : '<button type="button" class="way" data-how="phone"><b>Just this device</b><span>Play alone. Friends can still join later.</span></button>'}
-    ${screen ? '' : '<button type="button" class="way" data-how="phones"><b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span></button>'}
+    ${together ? '' : '<button type="button" class="way" data-how="phone"><b>Just this device</b><span>Play alone. Friends can still join later.</span></button>'}
+    <button type="button" class="way" data-how="phones"><b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span></button>
     <button type="button" class="way" data-how="big"><b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span></button>
     <a class="code" href="${joinURL}">I have a code to join</a>`, hard = () => `<h2>How hard?</h2><fieldset aria-label="How hard?">${listed(levels)}</fieldset><div class="go"><button type="button" data-start>Start</button><button type="button" data-ways>Back</button></div>`;
   box.innerHTML = `${opening(game)}<a class="up" href="${home}">‹ Games</a><section class="pick">${known ? hard() : ways}</section>`;

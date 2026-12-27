@@ -4,8 +4,8 @@ import { W, H, CELL, BASE, BASE_R, wallsOf } from './tide-rules.js';
 export const CW = W / CELL, CH = H / CELL, N = CW * CH;
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), turnTo = (a, b) => ((b - a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI;
 
-// people = [{ id, team, bot }]. T = the settings in content.js. tw = this round's surprise.
-export function makeSim({ people, map, tw = '', T, rnd = Math.random }) {
+// people = [{ id, team, bot }]. T = the settings in content.js. tw = this round's surprise. skill = how good the computer's players are.
+export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { speed: .92, brave: .75 } }) {
   const walls = wallsOf(map), tex = new Uint8Array(N * 4), solid = new Uint8Array(N), home = new Int8Array(N).fill(-1); // tex: how much of either color, how fresh, and walls
   const count = [0, 0], P = [], shots = [], waves = [], drops = []; let events = [], t = 0, open = 0, scan = 0, nextDrop = 0;
   const R = people.length <= 8 ? 3.2 : people.length <= 14 ? 2.8 : 2.45, giant = tw === 'giant';
@@ -44,7 +44,7 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random }) {
     const won = splash(k, p.x, p.y, T.splatSize, 14); credit(by, won); events.push({ k: 'splat', id: p.id, by: p.by, team: k, x: p.x, y: p.y });
     if (P.filter((q) => q.team === p.team).length > 1 && P.every((q) => q.team !== p.team || q.dead > 0)) events.push({ k: 'wipe', team: k });
   }
-  function hurt(p, n, by) { if (p.dead > 0 || p.safe > 0) return; p.hp -= (p.big > 0 ? n * .4 : n) * (tw === 'glass' ? 9 : 1); p.rest = 0; p.hits++; if (p.hp <= 0) splat(p, by); else events.push({ k: 'hit', id: p.id, team: by.team, x: p.x, y: p.y }); }
+  function hurt(p, n, by) { if (p.dead > 0 || p.safe > 0) return; p.hp -= (p.big > 0 ? n * .4 : n) * (tw === 'glass' ? 9 : 1); p.rest = 0; p.hits++; if (p.hp <= 0) splat(p, by); else events.push({ k: 'hit', id: p.id, by: by.id, team: by.team, x: p.x, y: p.y }); }
   function clear(x0, y0, x1, y1) { const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 1.5); for (let i = 1; i < n; i++) if (inWall(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, .5)) return false; return true; }
   // A thumb isn't precise, so a shot bends toward somebody who's nearly in line.
   function aim(p) {
@@ -53,9 +53,9 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random }) {
       const lead = d / T.shotSpeed, a = Math.atan2(q.y + q.vy * lead - p.y, q.x + q.vx * lead - p.x), o = Math.abs(turnTo(p.dir, a)); if (o < off && clear(p.x, p.y, q.x, q.y)) { off = o; best = a; }
     }); return best;
   }
-  function move(p, dt) {
-    p.safe = Math.max(0, p.safe - dt); p.big = Math.max(0, p.big - dt); p.cool -= dt; p.rest += dt;
-    const c = p.in, on = under(p.x, p.y), mine = on === p.team, theirs = on === 1 - p.team, firing = c.fire && p.ink >= T.shotInk;
+  // Only the running, the walls and the edge. A phone does this for its own player right away, without waiting for the referee (tide-mirror.js).
+  function run(p, dt, on, firing) {
+    const c = p.in, mine = on === p.team, theirs = on === 1 - p.team;
     const v = T.speed * c.m * (mine ? T.fast : theirs && !p.big ? T.slow : 1) * (firing ? .8 : 1), grip = Math.min(1, dt * (tw === 'ice' ? 1.3 : 13));
     p.vx += (Math.cos(c.a) * v - p.vx) * grip; p.vy += (Math.sin(c.a) * v - p.vy) * grip;
     if (c.m > .12) p.dir += turnTo(p.dir, c.a) * Math.min(1, dt * 18);
@@ -66,14 +66,19 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random }) {
       const into = p.vx * dx + p.vy * dy; if (into < 0) { const bounce = tw === 'ice' ? 1.6 : 1; p.vx -= dx * into * bounce; p.vy -= dy * into * bounce; }
     });
     p.x = clamp(p.x, p.r, W - p.r); p.y = clamp(p.y, p.r, H - p.r);
+  }
+  function move(p, dt) {
+    p.safe = Math.max(0, p.safe - dt); p.big = Math.max(0, p.big - dt); p.cool -= dt; p.rest += dt; p.aim = null;
+    const c = p.in, on = under(p.x, p.y), mine = on === p.team, theirs = on === 1 - p.team, firing = c.fire && p.ink >= T.shotInk; run(p, dt, on, firing);
     // What's under the brush.
     if (Math.hypot(p.vx, p.vy) > 2) credit(p, paint(p.team, p.x, p.y, p.r * (p.big > 0 || giant ? 2.3 : 1.15)));
     p.ink = Math.min(100, p.ink + dt * (firing ? 0 : mine ? T.refillHome : T.refill)); if (p.rest > 1.6 && !theirs) p.hp = Math.min(100, p.hp + dt * 45);
+    if (firing) p.aim = aim(p);
     if (firing && p.cool <= 0) {
-      const a = aim(p) + (rnd() - .5) * .1, x = p.x + Math.cos(a) * p.r * 1.3, y = p.y + Math.sin(a) * p.r * 1.3; p.cool = T.shotEvery; p.ink -= T.shotInk; p.shot = t;
+      const a = p.aim + (rnd() - .5) * .1, x = p.x + Math.cos(a) * p.r * 1.3, y = p.y + Math.sin(a) * p.r * 1.3; p.cool = T.shotEvery; p.ink -= T.shotInk; p.shot = t;
       shots.push({ x, y, vx: Math.cos(a) * T.shotSpeed, vy: Math.sin(a) * T.shotSpeed, far: T.range * (.88 + rnd() * .24), drip: 1 + rnd() * 3, team: p.team, by: p }); events.push({ k: 'shot', id: p.id, team: p.team });
     }
-    if (p.want) { p.want = false; if (p.wave >= 100) { p.wave = 0; const a = aim(p); waves.push({ x: p.x, y: p.y, a, gone: 0, team: p.team, by: p, hit: new Set() }); p.safe = Math.max(p.safe, .5); events.push({ k: 'wave', id: p.id, team: p.team, x: p.x, y: p.y }); } }
+    if (p.want) { p.want = false; if (p.wave >= 100) { p.wave = 0; const a = aim(p); waves.push({ x: p.x, y: p.y, a, gone: 0, team: p.team, by: p, hit: new Set() }); p.safe = Math.max(p.safe, .5); events.push({ k: 'wave', id: p.id, team: p.team, x: p.x, y: p.y, a }); } }
   }
   function shove() {
     for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
@@ -131,7 +136,7 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random }) {
   function think(p, dt) {
     const m = p.ai, c = p.in; m.t -= dt; const foe = P.filter((q) => q.team !== p.team && !(q.dead > 0) && !q.safe).map((q) => [Math.hypot(q.x - p.x, q.y - p.y), q]).sort((a, b) => a[0] - b[0])[0];
     if (m.t <= 0) {
-      m.t = .5 + rnd() * .6; m.brave = rnd() < .75; let best = -1e9; const crate = drops[0];
+      m.t = (.5 + rnd() * .6) * (skill.slow || 1); m.brave = rnd() < skill.brave; let best = -1e9; const crate = drops[0];
       for (let i = 0; i < 16; i++) {
         const x = 4 + rnd() * (W - 8), y = 4 + rnd() * (H - 8); if (inWall(x, y, R)) continue; const d = Math.hypot(x - p.x, y - p.y); let s = -d * .055 + rnd() * .8;
         for (let j = 0; j < 9; j++) { const o = under(x + (j % 3 - 1) * 4, y + ((j / 3 | 0) - 1) * 4); s += o === p.team ? 0 : o < 0 ? .55 : .62; }
@@ -141,9 +146,9 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random }) {
       if (m.px !== undefined && Math.hypot(p.x - m.px, p.y - m.py) < 1.2) { m.x = clamp(p.x + (rnd() - .5) * 50, 4, W - 4); m.y = clamp(p.y + (rnd() - .5) * 50, 4, H - 4); } m.px = p.x; m.py = p.y;
     }
     if (m.x === undefined) return; let a = Math.atan2(m.y - p.y, m.x - p.x); c.fire = false;
-    if (foe && foe[0] < T.range * .95 && m.brave && p.ink > 12 && clear(p.x, p.y, foe[1].x, foe[1].y)) { a = Math.atan2(foe[1].y - p.y, foe[1].x - p.x) + (foe[0] < 9 ? 1.1 : .3) * (m.side = m.side || (rnd() < .5 ? 1 : -1)); c.fire = Math.abs(turnTo(p.dir, Math.atan2(foe[1].y - p.y, foe[1].x - p.x))) < .6; if (rnd() < dt) m.side = -m.side; } else if (p.ink > 70 && under(p.x + Math.cos(p.dir) * 12, p.y + Math.sin(p.dir) * 12) !== p.team && rnd() < .7) c.fire = true;
+    if (foe && foe[0] < T.range * .95 && m.brave && p.ink > 12 && clear(p.x, p.y, foe[1].x, foe[1].y)) { a = Math.atan2(foe[1].y - p.y, foe[1].x - p.x) + (foe[0] < 9 ? 1.1 : .3) * (m.side = m.side || (rnd() < .5 ? 1 : -1)); c.fire = Math.abs(turnTo(p.dir, Math.atan2(foe[1].y - p.y, foe[1].x - p.x))) < .6; if (rnd() < dt) m.side = -m.side; } else if (p.ink > 70 && skill.brave > .5 && under(p.x + Math.cos(p.dir) * 12, p.y + Math.sin(p.dir) * 12) !== p.team && rnd() < .7) c.fire = true;
     for (const o of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4]) { const x = p.x + Math.cos(a + o) * 6, y = p.y + Math.sin(a + o) * 6; if (!inWall(x, y, R * .9) && x > 1 && y > 1 && x < W - 1 && y < H - 1) { a += o; break; } }
-    c.a += turnTo(c.a, a) * Math.min(1, dt * 8); c.m = .92; if (p.wave >= 100 && foe && (foe[0] < 30 || rnd() < dt * .3)) { if (Math.abs(turnTo(p.dir, Math.atan2(foe[1].y - p.y, foe[1].x - p.x))) < .5) p.want = true; }
+    c.a += turnTo(c.a, a) * Math.min(1, dt * 8); c.m = skill.speed; if (p.wave >= 100 && foe && (foe[0] < 30 || rnd() < dt * .3)) { if (Math.abs(turnTo(p.dir, Math.atan2(foe[1].y - p.y, foe[1].x - p.x))) < .5) p.want = true; }
   }
 
   /* ---------- a step ---------- */
@@ -155,5 +160,5 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random }) {
     if (((t * 60) | 0) % 4 === 0) for (let i = 2; i < tex.length; i += 4) if (tex[i]) tex[i] = tex[i] > 9 ? tex[i] - 9 : 0; // paint dries
   }
   const share = () => [count[0] / open, count[1] / open];
-  return { tex, solid, walls, P, shots, waves, drops, R, get, add, remove, step, share, map, tw, take: () => { const e = events; events = []; return e; }, paint, get t() { return t; }, open, count };
+  return { tex, solid, walls, run, aim, under, inWall, owner, P, shots, waves, drops, R, get, add, remove, step, share, map, tw, take: () => { const e = events; events = []; return e; }, paint, get t() { return t; }, open, count };
 }

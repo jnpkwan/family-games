@@ -13,7 +13,8 @@ import { makeHunt } from './seek-phone.js';
 import { makePad } from './tide-phone.js';
 import { front, other, spell } from './turns.js';
 import { breakdown } from './scores.js';
-import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial } from './faces.js';
+import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial, faceURL } from './faces.js';
+import { sfx } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
 // seat = this page sits in front of the big screen, on the phone that hosts (seat.js). The big screen then looks after updates and warnings for both.
@@ -22,7 +23,7 @@ const forced = new URLSearchParams(location.search).get('as'); // testing: sever
 const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
 const me = forced ? 'p' + forced : store.get('gameshow-me') || (() => { const id = 'p' + uid(); store.set('gameshow-me', id); return id; })();
 
-let st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, log = {}, mine = null, mineOff = null, mineKey = '';
+let st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, log = {}, won = null, mine = null, mineOff = null, mineKey = '';
 let joinName = null, shot = '', camNote = '', noCam = false, pick = '', draft = '', built = '';
 // The step on screen, worked out from the projector's key. Phones never learn the puzzles or the answers.
 const cur = () => { const k = (st && st.key) || 'lobby', g = gameAt(k) || (k === 'teams' ? 'feud' : k === 'lobby' ? (st && st.game) || '' : ''); return { key: k, game: g, type: isRound(k) ? g : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
@@ -46,7 +47,7 @@ const card = makeCard({ G, NAMES, me, fmt, big: (...a) => big(...a), st: () => s
 const party = makeParty({ G, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), tell: (v) => { mine = Object.assign({}, mine, v); net.update(`ans/${cur().key}/${me}`, v); }, alone: () => alone(), av: (p) => av(players[p]), store: { get: () => store.get(`gameshow-ruse-${me}`), set: (v) => store.set(`gameshow-ruse-${me}`, v), locked: () => store.get(`gameshow-ruse-in-${me}`), lock: (tk) => store.set(`gameshow-ruse-in-${me}`, tk) } }); // Ruse
 const look = makeLook({ G, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), tone: (L) => quick.tone(L) }); // Differ
 const hunt = makeHunt({ G, me, fmt, art: ART.seek, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), tone: (L) => quick.tone(L) }); // Seek
-const pad = makePad({ G, me, fmt, art: ART.tide, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, now: () => net.now(), nameOf: (p) => nameOf(p), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, tone: (L) => quick.tone(L), redraw: () => render() }); // Tide
+const pad = makePad({ G, me, fmt, art: ART.tide, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, now: () => net.now(), nameOf: (p) => nameOf(p), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, tone: (L) => quick.tone(L), redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Tide
 const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look, seek: hunt, tide: pad }[cur().type] || quick);
 
 /* ---------- screens ---------- */
@@ -318,6 +319,6 @@ if (lobbyless) render(); else {
   net.on('state', (v) => { st = v; follow(); render(); });
   net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; loaded = true; if (came && !myself) walkIn(); came = ''; squeeze(); if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
   net.on('points', (v) => { points = v || {}; render(); });
-  net.on('meta', (v) => { teams = (v || {}).teams || {}; log = (v || {}).log || {}; render(); });
+  net.on('meta', (v) => { teams = (v || {}).teams || {}; won = ((v || {}).tide || {}).won; log = (v || {}).log || {}; render(); });
   watchFaces(net, render);
 }

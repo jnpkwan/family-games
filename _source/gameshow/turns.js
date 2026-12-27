@@ -4,6 +4,7 @@ import { PLAYED } from './quick-rules.js';
 // p is the player page's own word (window.PLAYER in phone.js): up() = this player has to act, typing() = they're writing an answer.
 export function front(st, type, p, crowd) {
   if (p.typing()) return 'phone';
+  if (type === 'tide' && ['fight', 'done'].includes(st.phase)) return 'phone'; // the whole battle is on there, the result too
   if (['intro', 'teams', 'board', 'final'].includes(type) || ['twist', 'done', 'won'].includes(st.phase)) return 'board';
   if (type === 'lobby') return crowd ? 'board' : 'phone';
   return PLAYED.includes(type) && !p.up() ? 'board' : 'phone';

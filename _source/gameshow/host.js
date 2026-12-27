@@ -269,6 +269,8 @@ const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeD
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${levelName(st.lv)}${badge()}`; },
   // Tide keeps its teams in meta, and talks to the phones itself (tide-link.js).
   meta: () => meta, setMeta, rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, faceURL, band: (on) => { if (!watching) sfx.band(on); }, write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),
+  // Without a big screen, or on somebody else's phone, this page only runs the battle or stays out of the way: the player pages draw it.
+  get seated() { return seat.on || !!watching; }, watching: !!watching,
   // Ruse deals again when this device has lost the cards.
   demo: rehearsal, toast: (h) => toast(h), name: (p) => (players[p] || {}).name || 'Someone', face: (p) => av(players[p]), again: () => { toast('This screen lost the cards, so we deal again'); open(st.key); },
   // Is anybody looking at this screen? Without a big screen it takes turns with the player's own page.
@@ -412,7 +414,7 @@ $('deco').innerHTML = GAME === 'bingo' ? [[-5, 66, 17, 0], [92, 76, 18, 1], [95,
   : GAME === 'ruse' ? [[4, 66, 17, 1], [84, 6, 15, 3], [44, 86, 12, 0], [92, 58, 13, 2], [24, -4, 11, 4], [64, -5, 9, 5]].map(([x, y, s, n], i) => `<i class="rm" style="--x:${x}%;--y:${y}%;--s:${s};--t:${11 + i * 2}s;--d:${-i * 3.1}s">${mask(n)}</i>`).join('')
   : GAME === 'differ' ? [[-7, 60, 26], [84, -12, 24], [90, 70, 17], [36, 88, 13], [22, -9, 12]].map(([x, y, s], i) => `<i class="dfr" style="--x:${x}%;--y:${y}%;--s:${s};--t:${9 + i * 2}s;--d:${-i * 2.6}s"></i>`).join('')
   : GAME === 'seek' ? [[8, 20], [34, 12], [62, 16], [22, 9], [78, 24]].map(([y, s], i) => `<i class="far6" style="--x:0%;--y:${y}%;--s:${s};--t:${46 + i * 13}s;--d:${-i * 17 - 9}s"></i>`).join('')
-  : GAME === 'tide' ? [[-8, 58, 34, 0], [80, -18, 32, 1], [88, 70, 16, 0], [6, -9, 13, 1], [44, 90, 14, 1], [62, -8, 9, 0]].map(([x, y, s, k], i) => `<i class="blot" style="--x:${x}%;--y:${y}%;--s:${s};--c:${['#FF5340', '#5B80FF'][k]};--t:${7 + i % 3 * 2}s;--d:${-i * 1.9}s"></i>`).join('')
+  : GAME === 'tide' ? ''
   : GAME === 'wheel'
   ? [0, 4, 11, 9, 1, 3, 5, 7, 10].map((n, i) => { const near = i % 3; return `<i class="drift" style="--y:${[4, 78, 40, 88, 16, 62, 30, 70, 52][i]}%;--s:${[3.4, 5.5, 9][near]};--b:${[0, .12, .4][near]};--t:${[80, 60, 44][near]}s;--d:${-i * 9.7}s">${WEDGES[n].f}</i>`; }).join('')
     + [[8, 12], [31, 90], [47, 18], [58, 70], [72, 8], [83, 46], [94, 82], [40, 52]].map(([x, y], i) => `<i class="glint" style="--x:${x}%;--y:${y}%;--s:${2.4 + i % 3};--t:${4 + i % 4}s;--d:${-i * 1.3}s"></i>`).join('')
@@ -608,6 +610,7 @@ let asleep = true; $('snd').addEventListener('pointerdown', () => { asleep = $('
 $('snd').onclick = () => { if (asleep && !sfx.muted) { asleep = false; setTimeout(() => sfx.play('beep'), 150); } else sfx.set(sfx.vol || .7, !sfx.muted); $('snd').blur(); };
 $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchange = (e) => { sfx.play('pop'); e.target.blur(); }; sfx.onChange(sound); sound();
 document.addEventListener('keydown', (e) => {
+  if (window.TIDE && st && st.phase === 'fight') return; // the same keys steer
   if (e.repeat || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose')) return;
   if (e.key === 'p' && st && !$('hold').hidden) return $('hold').click(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); back(); } else if (e.key === 'g') goHome(); else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
 });
@@ -655,4 +658,4 @@ if (watching && !lost) {
   ['click', 'keydown', 'change', 'input'].forEach((n) => addEventListener(n, (e) => { e.stopImmediatePropagation(); e.preventDefault(); }, true)); // only the host runs the game
   document.body.classList.add('seated', 'watch'); useRoom(watching); seat.on = true; user = true; $('gate').hidden = true;
   window.BOARD = { ready: () => ready() && !!st && !!built }; listen(); got('auth');
-} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN, own: ['tempo', 'shade'].includes(GAME), together: ['doodle', 'ruse'].includes(GAME), screen: GAME === 'tide', levels: (G[GAME] || {}).levels }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; $('flip').hidden = !seat.on; if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(`./?${rehearsal ? 'demo' : `c=${roomCode()}`}&seat&v=${VERSION}`); clearTimeout(tooLong); if (seat.on) drawn(() => { $('gate').hidden = true; }); else $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
+} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN, own: ['tempo', 'shade'].includes(GAME), together: ['doodle', 'ruse'].includes(GAME), levels: (G[GAME] || {}).levels }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; $('flip').hidden = !seat.on; if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(`./?${rehearsal ? 'demo' : `c=${roomCode()}`}&seat&v=${VERSION}`); clearTimeout(tooLong); if (seat.on) drawn(() => { $('gate').hidden = true; }); else $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
