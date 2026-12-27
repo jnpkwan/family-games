@@ -42,14 +42,14 @@ const COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
 /**
  * The whole scene, the same on every screen.
  * line: lineOf(). team: tapping a suspect is a vote, otherwise it picks one. lead: this player makes the arrest. warrant: the id on the warrant.
- * about: what the witnesses said. pair: there are two thieves.
+ * about: what the witnesses said. pair: there are two thieves. hush: the witnesses whispered, so everybody knows something else.
  */
-export function loungeCard({ line, pair, team, lead, warrant, about, fuse }) {
+export function loungeCard({ line, pair, team, lead, warrant, about, hush, fuse }) {
   const left = line.filter(x => !x[1]).length, one = line.some(x => x[1] === 'caught');
   const who = pair && !one ? `Two of these ${COUNT[left]} are the thieves.` : left === 1 ? 'Only one is left.' : `One of these ${COUNT[left]} is ${pair ? 'the other thief' : 'the thief'}.`;
   return `<div class="lastcall">${fuse}
     <div class="brief-me"><h2>Last call!</h2><p>${who} Who fits your clues?</p>
-    ${about.length ? `<ul class="recap clues">${about.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p>No clues about the thief. This will take a lucky guess.</p>'}</div>
+    ${about.length ? `<ul class="recap clues">${about.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : hush ? '' : '<p>No clues about the thief. This will take a lucky guess.</p>'}${hush ? '<p><b>Everybody heard something different. Tell each other what you know!</b></p>' : ''}</div>
     <div class="hall" style="--n:${line.length};--half:${Math.ceil(line.length / 2)}">${GATEWAY}${line.map(([id, out], i) => {
     const b = BIRDS.find(x => x.id === id);
     return `<button type="button" class="guest ${out}" data-act="${team ? 'vote' : 'seat'}" data-id="${i}" data-name="${esc(b.name)}" style="--i:${i}" ${out ? 'disabled' : ''}><i class="beam"></i><span class="art"><i class="ring"></i>${bird(b)}</span><em></em>

@@ -3,7 +3,7 @@ import { fadeFrom, onward } from '../gameshow/soft.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
 import { castOf, witness, speech, turn } from './cast.js';
-import { EVENTS, eventCard, fuse, burn } from './chaos.js';
+import { EVENTS, eventCard, HAMMER, CAUGHT, fuse, burn } from './chaos.js';
 import { loungeCard, dress } from './lounge.js';
 import { look, pattern } from './worlds.js';
 import { inWords } from './votes.js';
@@ -41,6 +41,7 @@ function connect() {
   stop = listen(me.code, 'h', v => {
     let next = null;
     try { next = v ? JSON.parse(v) : null; } catch { return; }
+    if (next?.ears?.[me.id]) Object.assign(next, next.ears[me.id]);      // what was whispered to me
     if (next) follow(s, next);
     learn(s, next);
     const now = next?.show, moment = now && now.n !== (s ? s.show?.n : now.n) && Date.now() - joinedAt > 1500 ? now : null, slipped = !!next?.ev && next.ev.n === s?.ev?.n && next.clock?.cut > s.clock?.cut;
@@ -52,6 +53,7 @@ function connect() {
     if (s?.ev && !next?.ev) calmUntil = Date.now() + 700;      // stray taps from the hammering
     const written = s?.view === 'city' && next?.view === 'city' && !next.lounge && next.warrant && next.warrant !== s.warrant ? next.warrant : '', word = next?.said && next.said.place + next.said.open;
     if (word && word !== (s?.said && s.said.place + s.said.open)) talkEnds = s ? Date.now() + turn(speech(next.said, castOf(next.said.place)).ms) : 0;
+    const leadWas = s?.lead, look = next?.ev?.who[me.id]?.look; if (look && look !== s?.ev?.who[me.id]?.look) { lookedAt = Date.now(); setTimeout(near, 0, 'alarm'); }
     s = next; heardVersion(s?.v); heardAt = Date.now(); quiet = false;
     if (s?.party && cleanCode(s.party) === s.party && s.party !== party && me.in) { const u = new URL(location.href); u.searchParams.set('r', me.code); u.searchParams.set('c', s.party); history.replaceState(null, '', u); followCode(s.party); }
     if (party && s?.party === party) runner = s.hid;
@@ -61,7 +63,8 @@ function connect() {
     if (mine && !wasIn) { wasIn = true; ping('here'); sfx.welcome(); }
     if (mine) wasIn = true;
     else if (wasIn) return leave(s ? 'You were taken off the team. You can join again.' : 'That game has ended.');
-    draw(); if (written) note(`The team put ${BIRDS.find(b => b.id === written).name} on the warrant.`);
+    const ledBy = leadWas && s?.view === 'city' && leadWas !== s.lead ? s.lead : '';
+    draw(); if (ledBy) note(ledBy === me.id ? 'You lead now.' : `${leadName()} leads now.`); if (written) note(`The team put ${BIRDS.find(b => b.id === written).name} on the warrant.`);
     if (slipped) { const m = $('#modal'); m.classList.remove('oops'); void m.offsetWidth; m.classList.add('oops'); }
     if (slipped) near('lose');
     if (moment && byId[s.at]) splash(moment.what, moment);
@@ -123,6 +126,7 @@ const talker = () => {
   return `<section class="card talker" style="--pace:${c.voice[3]}ms"><div class="who speaker ${c.mood}">${witness(c)}</div><div><h3>${esc(c.name)}</h3>${sp.html}</div></section>`;
 };
 const gadgets = () => gadgetCards(s.who[me.id]);
+let lookedAt = 0, caughtAt = 0;      // when the guard looked up on this phone, and the last time I moved anyway
 let ticking = {}, hammer = 0, hammerTimer = 0, calmUntil = 0;
 setInterval(() => { if (s?.clock) burn(Math.min(s.clock.t, ticking.from + s.clock.t - s.clock.cut - Date.now()), s.clock.t); }, 100);
 /* The lead's phone runs the game. If they hand it over, or their phone goes quiet, it can carry on from here. */
@@ -170,14 +174,14 @@ const loungeVote = () => ({ pick: s.poll.pick, say: verdict(s.poll, { place: sea
 const boarding = () => s.view === 'city' && !s.lounge && !s.ev && !s.atEnd && !!s.ways && (pane === 'board' || (s.modal === 'board' && !shut));
 
 /** Last call: everybody sees the same suspects and votes. The lead arrests the one the team picked. */
-const lounge = () => loungeCard({ line: s.lounge.line || [], pair: s.lounge.pair, team: true, lead: lead(), warrant: s.warrant, about: s.about, fuse });
+const lounge = () => loungeCard({ line: s.lounge.line || [], pair: s.lounge.pair, team: true, lead: lead(), warrant: s.warrant, about: s.about, hush: !!s.ears, fuse });
 
 function controls() {
   const L = lead();
   if (boarding()) { const votes = seen(s.ways.by), my = mine(s.ways.by), to = s.ways.pick;
     return `<section class="card"><h3>Where to?</h3>${s.gates.map(([id, city, country, h, x, risk], i) => btn('way', `<span><b>${i + 1}. ${esc(city)}</b>${esc(country)}${risk && !x ? `<u>${risk}</u>` : ''}</span><span class="hrs">${plural(h, 'hour')}</span>${votes[id] || ''}`, 'pickrow', `data-id="${id}" aria-pressed="${my === id}" ${x ? 'disabled' : ''}`)).join('')}
     <div class="tally" role="status"><p>${esc(wayVote())}</p>${L && to ? btn('fly', `Fly to ${esc(cityOf(to))}`, 'go wide', `data-id="${to}"`) : ''}</div>${btn('shut', 'Back to the city', 'wide')}</section>`; }
-  return `<section class="card"><h3>${s.atEnd ? 'The end of the trail' : 'Ask around'}</h3>${s.spots.map(([n, done, by], i) => btn('ask', `<span class="face">${witness(castOf(n))}</span><b>${esc(castOf(n).name)}<small>${esc(n)}</small></b><span>${done ? (by ? `${esc(by)} asked` : 'Hear again') : '2 hours'}</span>`, `spot ${done ? 'done' : ''}`, `data-i="${i}"`)).join('')}
+  return `<section class="card"><h3>${s.atEnd ? 'The end of the trail' : 'Ask around'}</h3>${s.spots.map(([n, done, by], i) => btn('ask', `<span class="face">${witness(castOf(n))}</span><b>${esc(castOf(n).name)}<small>${esc(n)}</small></b><span>${done === 'gone' ? 'Flew off' : done ? (by ? `${esc(by)} asked` : 'Hear again') : '2 hours'}</span>`, `spot ${done ? 'done' : ''}`, `data-i="${i}" ${done === 'gone' ? 'disabled' : ''}`)).join('')}
     ${s.atEnd ? `<p>${s.warrant ? `On the warrant: <b>${esc(BIRDS.find(b => b.id === s.warrant).name)}</b>.` : 'No warrant yet. Go over the suspects first, or decide at the gate.'}</p>${L ? btn('gate', 'Go to the gate', 'go wide') : `<p>${esc(leadName())} takes everybody to the gate.</p>`}` : btn('board', L ? flyLabel(votesIn()) : 'Departures', 'go wide')}</section>`;
 }
 const votesIn = () => Object.values(s.ways?.by || {}).flat().length;
@@ -228,7 +232,7 @@ function draw() {
       if (s.lounge) body += `<section class="card">${lounge()}</section>`;
       else if (tab === 'suspects') body += suspects();
       else if (tab === 'team') body += teamCard();
-      else body += (s.own && !boarding() ? talker() : '') + controls() + gadgets() + `<section class="card">${s.twist ? `<p class="twist"><b>${s.twist[2]}</b></p>` : ''}<h3>Where next</h3>${list(s.next, s.atEnd ? 'Nowhere. They are at the airport, waiting for a flight out.' : 'No clues yet.')}</section>`;
+      else body += ((s.own || s.ears?.[me.id]) && !boarding() ? talker() : '') + controls() + gadgets() + `<section class="card">${s.twist ? `<p class="twist"><b>${s.twist[2]}</b></p>` : ''}<h3>Where next</h3>${list(s.next, s.atEnd ? 'Nowhere. They are at the airport, waiting for a flight out.' : 'No clues yet.')}</section>`;
       foot = s.lounge ? '' : tabs();
     }
     if (s.ev) { body = s.ev.who[me.id] ? `<section class="card">${eventCard(s.ev.type, s.ev.who[me.id])}</section>` : wait('An emergency! Shout ideas at the others.'); under = foot = ''; }
@@ -239,7 +243,7 @@ function draw() {
   document.body.dataset.risk = (l && s.risk) || 0;
   // While somebody is hammering, only the bar moves.
   const bare = h => h.replace(/(class="force"><span style="width:)\d+/, '$1');
-  if (s?.ev?.type === 'jam' && bare(html) === bare(last)) { app.querySelector('.force span').style.width = `${s.ev.who[me.id].p}%`; last = html; return; }
+  if (HAMMER.includes(s?.ev?.type) && bare(html) === bare(last)) { app.querySelector('.force span').style.width = `${s.ev.who[me.id].p}%`; last = html; return; }
   const dressed = () => { if (s?.lounge) { dress(app, '', s.votes || {}, myName(), s.poll && loungeVote()); } };
   if (html === last) return dressed();
   const key = !me.in ? 'join' : s ? s.view + s.city + !!s.ev + !!s.cornered + (s.view === 'city' ? tab + (tab === 'play' ? boarding() : '') : '') : 'wait';
@@ -273,7 +277,7 @@ function sheet() {
   if (quiet) return ['going', `<div>${quietCard()}</div>`];
   if (s.ev) return ['event', s.ev.who[me.id] ? eventCard(s.ev.type, s.ev.who[me.id]) : `<div class="ev">${fuse}<h2>${esc(EVENTS[s.ev.type].name)}</h2><p>Shout ideas at the others!</p></div>`];
   if (s.lounge && s.view === 'city') return ['lounge', lounge()];
-  if (boarding()) return ['board', boardView({ at: s.at, board: s.gates.map(g => g[0]), crossed: s.gates.filter(g => g[4]).map(g => g[0]), flown: s.flown, next: s.next, title: 'Where to?', risk: h => Math.max(0, RISK.indexOf(s.gates.find(g => g[3] === h)?.[5] || '')),
+  if (boarding()) return ['board', boardView({ at: s.at, board: s.gates.map(g => g[0]), crossed: s.gates.filter(g => g[4]).map(g => g[0]), flown: s.flown, next: s.next, title: 'Where to?', names: s.torn && Object.fromEntries(s.gates.map(g => [g[0], g[1]])), risk: h => Math.max(0, RISK.indexOf(s.gates.find(g => g[3] === h)?.[5] || '')),
     votes: seen(s.ways.by), mine: mine(s.ways.by), say: wayVote(), go: lead() && s.ways.pick ? byId[s.ways.pick] : null }), true];
   return pane === 'team' ? ['team', `<div>${teamCard()}</div>`, true] : null;
 }
@@ -300,7 +304,7 @@ function drawStage() {
     if (!dlg.classList.contains(name)) { dlg.className = name; inside = ''; }
     if (page !== inside) {
       // While somebody is hammering, only the bar moves.
-      if (inside && s.ev?.type === 'jam' && bare(page) === bare(inside) && s.ev.who[me.id]) dlg.querySelector('.force span').style.width = `${s.ev.who[me.id].p}%`;
+      if (inside && HAMMER.includes(s.ev?.type) && bare(page) === bare(inside) && s.ev.who[me.id]) dlg.querySelector('.force span').style.width = `${s.ev.who[me.id].p}%`;
       else dlg.innerHTML = `<div id="sheet">${page}</div>${closes ? btn('shut', 'Close', 'x') : ''}`;
       inside = page;
     }
@@ -332,8 +336,10 @@ const LOCAL = {
   ev(d) {
     if (!s?.ev) return;
     const n = s.ev.n;
-    if (s.ev.type !== 'jam') return tell('ev', { n, x: +d.x });
-    hammer++; near('bang'); navigator.vibrate?.(8);
+    if (!HAMMER.includes(s.ev.type)) return tell('ev', { n, x: +d.x });
+    const look = s.ev.who[me.id]?.look;
+    if (look) { if (Date.now() - lookedAt > 400 && caughtAt !== look) { caughtAt = look; tell('ev', { n, x: CAUGHT }); } return; }
+    hammer++; near(s.ev.type === 'jam' ? 'bang' : 'touch'); navigator.vibrate?.(8);
     hammerTimer ||= setTimeout(() => { hammerTimer = 0; if (s?.ev?.n === n) tell('ev', { n, x: hammer }); }, 300);
   },
   level(d) { level = d.id; draw(); },

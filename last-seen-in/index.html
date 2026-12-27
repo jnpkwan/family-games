@@ -231,7 +231,7 @@ button small{font-weight:500;font-size:.8em;opacity:.85;margin-left:6px}
 .who:hover .body{transform:scale(1.06)}.who.speaker .body{transform:scale(1.17)}.who.aside .body{transform:scale(.84);filter:saturate(.7) brightness(.93)}
 .who .tag{position:relative;background:rgba(255,255,255,.95);border-radius:18px;padding:9px 16px 10px;margin-bottom:14px;font-weight:500;font-size:16px;line-height:1.25;color:var(--soft);box-shadow:var(--shadow);max-width:100%}
 .who .tag b{display:block;font-size:1.2em;font-weight:700;color:var(--ink);letter-spacing:-.02em}.who .tag em{font-style:normal;font-weight:700;color:var(--tint);margin-left:7px;white-space:nowrap}
-.who.done .tag em{color:var(--soft);font-weight:500}.who.speaker .tag{background:var(--tint);color:#fff}.who.speaker .tag b,.who.speaker .tag em{color:#fff}
+.who.flown .body{opacity:.18;filter:grayscale(1)}.who.done .tag em{color:var(--soft);font-weight:500}.who.speaker .tag{background:var(--tint);color:#fff}.who.speaker .tag b,.who.speaker .tag em{color:#fff}
 .zzz,.steam{opacity:.9}.jaw,.wave,.head,.snip g,.spinwheel,.lid{transform-box:fill-box}
 /* the country: its cloth on the notebook, things in the air, somebody going past */
 .cloth{height:58px;margin:-26px -26px 0;background-image:var(--pat);background-size:auto 58px;flex:none}
@@ -321,6 +321,14 @@ button.mash{justify-self:center;width:min(74vw,320px);aspect-ratio:1;border-radi
 .pile{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:12px}.pile button{border-radius:10px;background:#7B2434;color:#F7D98A;font-size:36px;font-weight:800;min-height:104px;padding:0;transform:rotate(var(--r));box-shadow:0 6px 14px rgba(0,0,0,.25)}.pile button:hover{background:#7B2434}.pile .dead{opacity:.18}
 mark{background:var(--tint);color:#fff;border-radius:8px;padding:2px 8px;font-weight:700}
 #splash.strike{background:#C4161C}#splash.strike b{font-size:clamp(48px,9vw,150px);max-width:11ch}#splash.w0>div{background:#1E7B34}
+.guard{position:relative;justify-self:center;width:min(46vw,210px);height:min(24vh,200px);display:grid;justify-items:center;align-items:end;overflow:hidden;border-radius:28px;background:#22304F;transition:background .15s}.guard svg{height:min(23vh,190px);width:auto;filter:brightness(.6);transform:rotate(-9deg) translateY(10px);transition:transform .25s var(--spring),filter .15s}.guard b{position:absolute;top:10px;right:14px;color:#fff;font-size:24px;letter-spacing:-.02em}
+.guard.awake{background:#FFD25E}.guard.awake svg{filter:none;transform:scale(1.08)}.guard.awake b{inset:auto auto 10px 50%;transform:translateX(-50%);background:#C4161C;border-radius:10px;padding:2px 12px;font-size:22px;font-weight:900}
+button.mash.soft{background:#1E7B34;box-shadow:0 14px 0 #10491E,0 26px 34px rgba(0,0,0,.25);width:min(52vw,230px);font-size:clamp(32px,9vw,48px)}button.mash.soft:hover{background:#1E7B34}button.mash.stop,button.mash.stop:hover{background:#C4161C;box-shadow:0 14px 0 #7D0B10,0 26px 34px rgba(0,0,0,.25)}
+.facts-known{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px}.facts-known li{background:#FFF6D8;border-radius:14px;padding:9px 15px;font-weight:700;font-size:22px;color:var(--ink)}
+.belt{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;padding:12px;border-radius:22px;background:repeating-linear-gradient(90deg,#3B3F48 0 26px,#444955 26px 52px)}.belt button,.belt button:hover{background:none;padding:2px;min-height:0;border-radius:14px}.belt svg{width:100%;max-width:150px;max-height:20vh;display:block;margin:auto}.belt .dead{opacity:.25}
+.lamps-on{display:flex;justify-content:center;gap:8px;background:#141B33;border-radius:22px;padding:16px 10px}.lamps-on i{font-style:normal;display:grid;justify-items:center;gap:6px;color:#fff;font-weight:700;font-size:clamp(11px,3.4vw,18px);flex:0 1 62px;min-width:0}.lamps-on i::before{content:'';width:min(34px,100%);aspect-ratio:1;border-radius:50%;background:var(--w,#3A456B);opacity:.55}.lamps-on i.on::before{opacity:1;background:#FFD25E;box-shadow:0 0 20px #FFD25E}.lamps-on i.on span{opacity:.45}.lamps-on i.now::before{opacity:1;box-shadow:0 0 0 4px #fff}
+.riddle{font-size:clamp(22px,2.6vw,40px)!important;font-weight:700;color:var(--ink)!important}.blanks{display:flex;gap:6px;justify-content:center}.blanks i{font-style:normal;font-weight:800;font-size:clamp(26px,4vw,60px);flex:0 1 1.5em;height:1.6em;display:grid;place-items:center;border-radius:9px;background:#1D1D1F;color:#FFD25E}
+.pile.letters button{background:#FFD25E;color:#1D1D1F}.pile.letters button:hover{background:#FFD25E}
 @media(min-width:1700px){.fuse b{font-size:52px}dialog.event{width:1200px}}
 @media(prefers-reduced-motion:no-preference){.fuse.hot b{animation:beat .5s infinite}#splash.strike{animation:iris 1.5s linear both}#splash.strike b{animation:slam .4s var(--spring) backwards,shake .4s .4s linear 2}.oops #sheet{animation:shake .4s linear}.hatbox{animation:shake .5s linear infinite}.eyes{animation:beat 1s infinite}}
 @media(max-width:639px){.hatbox{width:130px;height:104px;border-radius:10px 10px 16px 16px;background:linear-gradient(#C5546F 0 20px,#E98BA0 20px);padding-top:18px}.hatbox i{font-size:54px}.ev-bomb{gap:10px}.ev-bomb .wires{grid-template-columns:1fr 1fr 1fr;gap:8px}.ev-bomb .wires button{padding:8px 4px;font-size:18px;min-height:52px}.ev-bomb .rules{padding:10px 14px;gap:4px}.ev-bomb .rules ul{gap:2px 10px}.ev-bomb .rules i{font-size:26px}.ev-bomb .fuse{height:34px}}
@@ -3892,7 +3900,8 @@ function speech(t, c) {
 const turn = ms => Math.min(6000, Math.max(3500, ms));
 
 return {CAST,castOf,witness,speech,turn}})();
-const {EVENTS,makeEvent,rehome,playEvent,pieceOf,fuse,eventCard,burn}=(()=>{// THE THIEF STRIKES BACK: four emergencies that need every pair of hands, and the clock they run on.
+const {EVENTS,CAUGHT,HAMMER,makeEvent,rehome,looking,playEvent,pieceOf,fuse,eventCard,burn}=(()=>{
+// THE THIEF STRIKES BACK: ten emergencies that need every pair of hands, and the clock they run on.
 // An emergency is dealt out over the players: own[i] says who holds piece i. Playing on one device, a single player holds them all.
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const mix = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -3904,16 +3913,46 @@ const EVENTS = {
   bomb: { name: 'A ticking hatbox!', tell: 'Match the picture on the box to the rulebook. Cut three wires.', won: 'The hatbox stopped ticking', secs: [45, 36, 28] },
   pass: { name: 'Passports everywhere!', tell: 'Tap them in order, starting from 1. Shout the numbers!', won: 'Every passport is back in line', secs: [35, 28, 22] },
   ducks: { name: 'Ducks on the runway!', tell: 'Count your ducks, add everybody\'s together, then tap the total.', won: 'The runway is clear', secs: [45, 36, 28] },
+  creep: { name: 'Tiptoe past the guard!', tell: 'Tap to tiptoe while the guard sleeps. Freeze the moment those eyes open!', won: 'You slipped past the guard', secs: [34, 30, 26] },
+  bags: { name: 'The wrong suitcase!', tell: 'The thief switched them. Read out what you know, then tap the right one.', won: 'You found the right suitcase', secs: [42, 34, 27] },
+  lamps: { name: 'The runway is dark!', tell: 'Somebody has the plan. Switch the lights on in that order.', won: 'The runway is lit again', secs: [42, 34, 27] },
+  sign: { name: 'The sign fell apart!', tell: 'Work out which city it is, then tap its letters in order.', won: 'The sign is back up', secs: [45, 38, 30] },
   queue: { name: 'The flights are scrambled!', tell: 'Tap them in order, earliest first. Shout your times!', won: 'Every flight is back in order', secs: [45, 36, 28] },
 };
 const WIRES = [['Red', '#D32F2F'], ['Blue', '#1766C2'], ['Green', '#23803C'], ['Orange', '#B85600'], ['Purple', '#7A3BA8']];
 const TAGS = [['⭐', 'star'], ['👑', 'crown'], ['🌙', 'moon'], ['⚓', 'anchor'], ['🍀', 'clover'], ['🔥', 'fire'], ['🐟', 'fish'], ['🎈', 'balloon']];
-const TAPS = 24, CUTS = 3;
+const TAPS = 24, CUTS = 3, STEPS = 40;
+const CAUGHT = 1e6;                          // what a phone sends when somebody moved while the guard was looking
+const HAMMER = ['jam', 'creep'];             // emergencies where everybody taps as fast as they can
+const BAGS = [[['red', '#C8322F'], ['blue', '#1F6FC4'], ['green', '#2B8A4B'], ['yellow', '#E9B13B']], ['plain', 'striped', 'spotted'], [['a star', '⭐'], ['a heart', '❤️'], ['an anchor', '⚓'], ['a clover', '🍀']]];
+/** One suitcase that needs all three facts, among others that each miss one. */
+function luggage(n) {
+  const any = i => Math.floor(Math.random() * BAGS[i].length), good = [any(0), any(1), any(2)], other = (i, v) => (v + 1 + Math.floor(Math.random() * (BAGS[i].length - 1))) % BAGS[i].length, same = (a, b) => a.every((v, i) => v === b[i]), all = [good];
+  for (let i = 0; all.length < n; i++) { const b = [...good]; b[i % 3] = other(i % 3, b[i % 3]); if (i > 3 && i % 2) b[(i + 1) % 3] = any((i + 1) % 3); if (!all.some(x => same(x, b))) all.push(b); }
+  const bags = mix(all); return { bags, right: bags.indexOf(good) };
+}
 
-/** Set one up. level is 0, 1 or 2; postcards(n) gives n true sentences and one false one: [texts, which is false]. */
-function makeEvent(type, hands, level, postcards) {
+/** Set one up. level is 0, 1 or 2; postcards(n) gives n true sentences and one false one: [texts, which is false]; capital() gives [the city in capital letters, its country, its flag]. */
+function makeEvent(type, hands, level, postcards, capital) {
   const ev = { n: Date.now(), type, hands, t: EVENTS[type].secs[level] * 1000, cut: 0 };
-  if (type === 'jam') ev.taps = {};
+  if (HAMMER.includes(type)) ev.taps = {};
+  if (type === 'creep') {      // when the guard looks up, in milliseconds after the start: [from, to]
+    ev.caught = {}; ev.looks = [];
+    for (let t = 2200 + Math.random() * 1500; t < ev.t; t += 2400 + Math.random() * (3400 - level * 500)) { const to = t + 1700 + Math.random() * 1300; ev.looks.push([Math.round(t), Math.round(to)]); t = to; }
+  }
+  if (type === 'bags') {
+    const { bags, right } = luggage(Math.max(6, Math.min(16, hands.length * 2)));
+    Object.assign(ev, { bags, right, dead: [], own: deal(bags.length, hands), knows: deal(3, hands) });
+  }
+  if (type === 'lamps') {
+    const boss = mix(hands)[0], rest = hands.filter(h => h !== boss), to = rest.length ? rest : hands, plan = [];
+    for (let i = 0; i < 5 + level; i++) plan.push(mix([0, 1, 2, 3].filter(c => c !== plan.at(-1)))[0]);
+    Object.assign(ev, { boss, plan, own: deal(Math.max(4, to.length), to), next: 0, at: 0 });
+  }
+  if (type === 'sign') {
+    const [word, country, flag] = capital(), extra = Math.max(level, Math.min(hands.length, 14) - word.length), others = mix([...'ABDEGIKLMNOPRSTU'].filter(c => !word.includes(c)));
+    ev.chars = mix([...word, ...others.slice(0, extra)]); Object.assign(ev, { word, country, flag, next: 0, used: [], own: deal(ev.chars.length, hands) });
+  }
   if (type === 'fake') { const [cards, bad] = postcards(Math.max(4, Math.min(8, hands.length))); Object.assign(ev, { cards, bad, dead: [], own: deal(cards.length, hands) }); }
   if (type === 'bomb') {
     const boss = mix(hands)[0], rest = hands.filter(h => h !== boss);
@@ -3936,14 +3975,37 @@ function makeEvent(type, hands, level, postcards) {
 /** Somebody left in the middle of it: their pieces go to somebody else. */
 function rehome(ev, gone, to) {
   ev.hands = ev.hands.filter(h => h !== gone); if (!ev.hands.length) ev.hands = [to];
-  if (ev.own) ev.own = ev.own.map(h => (h === gone ? to : h));
+  for (const list of ['own', 'knows']) if (ev[list]) ev[list] = ev[list].map(h => (h === gone ? to : h));
   if (ev.boss === gone) ev.boss = to;
 }
-const hammered = ev => Object.values(ev.taps).reduce((a, b) => a + b, 0) / (TAPS * ev.hands.length);
+const hammered = ev => Object.values(ev.taps).reduce((a, b) => a + b, 0) / ((ev.type === 'creep' ? STEPS : TAPS) * ev.hands.length);
+/** Is the guard looking? ms counts from the start of the emergency. Gives back when they looked up, or 0. */
+const looking = (ev, ms) => ev.looks.find(([from, to]) => ms >= from && ms < to)?.[0] || 0;
 /** One tap. Gives back 'won', 'slip' (a mistake, which burns seconds), 'ok', or '' when it means nothing. */
 function playEvent(ev, id, x) {
   if (!ev.hands.includes(id) || !Number.isInteger(x) || x < 0) return '';
   if (ev.type === 'jam') { ev.taps[id] = Math.max(ev.taps[id] || 0, Math.min(x, TAPS * 3)); return hammered(ev) >= 1 ? 'won' : 'ok'; }
+  if (ev.type === 'creep') {
+    if (x < CAUGHT) { ev.taps[id] = Math.max(ev.taps[id] || 0, Math.min(x, STEPS * 3)); return hammered(ev) >= 1 ? 'won' : 'ok'; }
+    if (!ev.look || ev.caught[id] === ev.look) return '';      // once for every time the guard looks up
+    ev.caught[id] = ev.look; ev.cut += 3000; return 'slip';
+  }
+  if (ev.type === 'bags') {
+    if (ev.own[x] !== id || ev.dead.includes(x)) return '';
+    if (x === ev.right) return 'won';
+    ev.dead.push(x); ev.cut += 5000; return 'slip';
+  }
+  if (ev.type === 'lamps') {
+    if (ev.own[x] !== id) return '';
+    if (x % 4 === ev.plan[ev.next]) { ev.at = Date.now(); return ++ev.next >= ev.plan.length ? 'won' : 'ok'; }
+    if (x % 4 === ev.plan[ev.next - 1] && Date.now() - ev.at < 1500) return '';      // two people had the same light
+    ev.cut += 2000; return 'slip';
+  }
+  if (ev.type === 'sign') {
+    if (ev.own[x] !== id || ev.used.includes(x)) return '';
+    if (ev.chars[x] === ev.word[ev.next]) { ev.used.push(x); return ++ev.next >= ev.word.length ? 'won' : 'ok'; }
+    ev.cut += 2000; return 'slip';
+  }
   if (ev.type === 'fake') {
     if (ev.own[x] !== id || ev.dead.includes(x)) return '';
     if (x === ev.bad) return 'won';
@@ -3970,6 +4032,10 @@ function playEvent(ev, id, x) {
 function pieceOf(ev, id) {
   const mine = i => ev.own[i] === id;
   if (ev.type === 'jam') return { p: Math.min(100, Math.round(hammered(ev) * 100)) };
+  if (ev.type === 'creep') return { p: Math.min(100, Math.round(hammered(ev) * 100)), look: ev.look || 0 };
+  if (ev.type === 'bags') return { facts: ev.bags[ev.right].map((v, i) => [i, v]).filter(f => ev.knows[f[0]] === id), bags: ev.bags.map((b, i) => [i, ...b, ev.dead.includes(i)]).filter(b => mine(b[0])) };
+  if (ev.type === 'lamps') return { next: ev.next, of: ev.plan.length, plan: ev.boss === id ? ev.plan : null, lamps: ev.own.map((_, i) => i).filter(mine) };
+  if (ev.type === 'sign') return { country: ev.country, flag: ev.flag, got: ev.word.slice(0, ev.next), of: ev.word.length, letters: ev.chars.map((c, i) => [i, c, ev.used.includes(i)]).filter(c => mine(c[0])) };
   if (ev.type === 'fake') return { left: ev.cards.length - ev.dead.length, cards: ev.cards.map((c, i) => [i, c, ev.dead.includes(i)]).filter(c => mine(c[0])) };
   if (ev.type === 'bomb') return { done: ev.done, tag: ev.boss === id ? ev.tag : null, rules: ev.rules.filter((_, i) => mine(i)) };
   if (ev.type === 'ducks') return { flocks: ev.flocks.filter((_, i) => mine(i)), opts: ev.boss === id ? ev.opts : null, dead: ev.dead };
@@ -3979,18 +4045,25 @@ function pieceOf(ev, id) {
 
 const tap = (x, label, cls = '', extra = '') => `<button type="button" class="${cls}" data-act="ev" data-x="${x}" ${extra}>${label}</button>`;
 const fuse = '<div class="fuse"><span></span><b></b></div>';
+const guard = look => `<div class="guard ${look ? 'awake' : ''}" role="img" aria-label="${look ? 'The guard is looking' : 'The guard is asleep'}">${witness(castOf('Museum'))}<b>${look ? 'FREEZE!' : 'Zzz…'}</b></div>`;
+const suitcase = (c, p, s) => `<svg viewBox="0 0 120 104" aria-hidden="true"><path d="M44 24v-10q0-8 8-8h16q8 0 8 8v10" fill="none" stroke="#3A2A20" stroke-width="7"/><rect x="6" y="22" width="108" height="76" rx="13" fill="${BAGS[0][c][1]}"/>${p === 1 ? '<path d="M22 22h12v76H22zM86 22h12v76H86z" fill="#fff" opacity=".85"/>' : p === 2 ? `<g fill="#fff" opacity=".85">${[[22, 38], [98, 38], [22, 82], [98, 82], [60, 32], [60, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6"/>`).join('')}</g>` : ''}<circle cx="60" cy="61" r="21" fill="#FFFDF3"/><text x="60" y="70" text-anchor="middle" font-size="25">${BAGS[2][s][1]}</text></svg>`;
+const fact = ([i, v]) => ['It is ', 'It is ', 'It has '][i] + (i === 1 ? BAGS[1][v] : BAGS[i][v][0]);
 /** The emergency, drawn. big is the shared screen, where nobody taps. */
 function eventCard(type, v, big) {
   const e = EVENTS[type], look = '<p class="eyes">Look at your phones!</p>';
   const body = {
     jam: () => `<div class="force"><span style="width:${v.p}%"></span></div>${big ? look : tap(0, 'PUSH!', 'mash')}`,
+    creep: () => `${guard(v.look)}<div class="force"><span style="width:${v.p}%"></span></div>${big ? look : tap(0, v.look ? 'FREEZE!' : 'Tiptoe', `mash soft ${v.look ? 'stop' : ''}`)}`,
+    bags: () => (big ? look : `${v.facts.length ? `<ul class="facts-known">${v.facts.map(f => `<li>${fact(f)}.</li>`).join('')}</ul>` : '<p class="eyes">Listen to what the others know.</p>'}${v.bags.length ? `<div class="belt">${v.bags.map(([i, c, p, s, dead]) => tap(i, suitcase(c, p, s), dead ? 'dead' : '', `aria-label="${BAGS[0][c][0]}, ${BAGS[1][p]}, with ${BAGS[2][s][0]}" ${dead ? 'disabled' : ''}`)).join('')}</div>` : ''}`),
+    lamps: () => `<div class="lamps-on" role="img" aria-label="${v.next} of ${v.of} lights are on">${Array.from({ length: v.of }, (_, i) => `<i class="${i < v.next ? 'on' : i === v.next ? 'now' : ''}" ${v.plan ? `style="--w:${WIRES[v.plan[i]][1]}"` : ''}>${v.plan ? `<span>${WIRES[v.plan[i]][0]}</span>` : ''}</i>`).join('')}</div>${big ? look : `${v.plan ? '<p class="eyes">You have the plan. Call out the colors!</p>' : '<p class="eyes">Listen for your color.</p>'}${v.lamps.length ? `<div class="wires">${v.lamps.map(i => tap(i, WIRES[i % 4][0], '', `style="--w:${WIRES[i % 4][1]}"`)).join('')}</div>` : ''}`}`,
+    sign: () => `<p class="riddle">${v.flag} The capital of ${esc(v.country)}</p><div class="blanks" role="img" aria-label="${v.got.length} of ${v.of} letters">${Array.from({ length: v.of }, (_, i) => `<i>${v.got[i] || ''}</i>`).join('')}</div>${big ? look : v.letters.length ? `<div class="pile letters">${v.letters.map(([i, c, used]) => tap(i, c, used ? 'dead' : '', `style="--r:${(i * 37 % 13) - 6}deg" ${used ? 'disabled' : ''}`)).join('')}</div>` : '<p class="eyes">Help them spell it.</p>'}`,
     fake: () => (big ? `<p class="eyes">${v.left} postcards left. Read yours out loud!</p>` : v.cards.length ? `<div class="post">${v.cards.map(([i, c, dead]) => tap(i, `${esc(c)}${dead ? '<small>This one is true</small>' : ''}`, dead ? 'dead' : '', dead ? 'disabled' : '')).join('')}</div>` : '<p class="eyes">Listen, and help them spot the lie.</p>'),
     bomb: () => `<p class="cuts">${'✂️'.repeat(v.done)}<span>${CUTS - v.done} to cut</span></p>${big ? look : ''}${v.tag != null ? `<div class="hatbox"><i role="img" aria-label="${TAGS[v.tag][1]}">${TAGS[v.tag][0]}</i></div><div class="wires">${WIRES.map(([n, c], i) => tap(i, n, '', `style="--w:${c}"`)).join('')}</div>` : ''}${!big && v.rules.length ? `<div class="rules"><h3>Rulebook</h3>${v.tag == null ? '<p>Somebody else has the box. Ask what is on it.</p>' : ''}<ul>${v.rules.map(([t, w]) => `<li><i role="img" aria-label="${TAGS[t][1]}">${TAGS[t][0]}</i><b style="color:${WIRES[w][1]}">${WIRES[w][0]}</b></li>`).join('')}</ul></div>` : ''}`,
     pass: () => `<p class="next">Next: <b>${v.next + 1}</b> <span>of ${v.of}</span></p>${big ? look : `<div class="pile">${v.nums.map(i => tap(i, i + 1, i < v.next ? 'dead' : '', `style="--r:${(i * 37 % 13) - 6}deg" ${i < v.next ? 'disabled' : ''}`)).join('')}</div>`}`,
     ducks: () => (big ? look : `${v.flocks.length ? `<div class="ponds">${v.flocks.map(n => `<div role="img" aria-label="${n} ducks">${'<i>🦆</i>'.repeat(n)}</div>`).join('')}</div>` : ''}${v.opts ? `<div class="sums">${v.opts.map((n, i) => tap(i, n, v.dead.includes(i) ? 'dead' : '', v.dead.includes(i) ? 'disabled' : '')).join('')}</div>` : '<p class="eyes">Shout your number! Somebody else adds them up.</p>'}`),
     queue: () => `<p class="next">${v.left} to go</p>${big ? look : v.times.length ? `<div class="pile clocks">${v.times.map(([i, t, done]) => tap(i, t, done ? 'dead' : '', `style="--r:0deg" ${done ? 'disabled' : ''}`)).join('')}</div>` : '<p class="eyes">Listen, and keep the others in order.</p>'}`,
   }[type]();
-  return `<div class="ev ev-${type}">${fuse}<h2>${e.name}</h2><p>${e.tell}</p>${body}</div>`;
+  return `<div class="ev ev-${type}" data-look="${v.look || ''}">${fuse}<h2>${e.name}</h2><p>${e.tell}</p>${body}</div>`;
 }
 /** Move every burning fuse on the page. left and t are milliseconds. */
 function burn(left, t) {
@@ -4000,7 +4073,7 @@ function burn(left, t) {
   }
 }
 
-return {EVENTS,makeEvent,rehome,playEvent,pieceOf,fuse,eventCard,burn}})();
+return {EVENTS,CAUGHT,HAMMER,makeEvent,rehome,looking,playEvent,pieceOf,fuse,eventCard,burn}})();
 const {GATE,lineUp,lineOf,loungeCard,dress}=(()=>{
 // LAST CALL, the ending: a few of the Flyaways stand at the gate at dusk, in plain sight, with what is known about each of them written underneath.
 // Nothing moves and nothing hides. The clues from the trail say which one it is; whoever leads makes the arrest.
@@ -4045,14 +4118,14 @@ const COUNT = ['', 'one', 'two', 'three', 'four', 'five', 'six'];
 /**
  * The whole scene, the same on every screen.
  * line: lineOf(). team: tapping a suspect is a vote, otherwise it picks one. lead: this player makes the arrest. warrant: the id on the warrant.
- * about: what the witnesses said. pair: there are two thieves.
+ * about: what the witnesses said. pair: there are two thieves. hush: the witnesses whispered, so everybody knows something else.
  */
-function loungeCard({ line, pair, team, lead, warrant, about, fuse }) {
+function loungeCard({ line, pair, team, lead, warrant, about, hush, fuse }) {
   const left = line.filter(x => !x[1]).length, one = line.some(x => x[1] === 'caught');
   const who = pair && !one ? `Two of these ${COUNT[left]} are the thieves.` : left === 1 ? 'Only one is left.' : `One of these ${COUNT[left]} is ${pair ? 'the other thief' : 'the thief'}.`;
   return `<div class="lastcall">${fuse}
     <div class="brief-me"><h2>Last call!</h2><p>${who} Who fits your clues?</p>
-    ${about.length ? `<ul class="recap clues">${about.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p>No clues about the thief. This will take a lucky guess.</p>'}</div>
+    ${about.length ? `<ul class="recap clues">${about.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : hush ? '' : '<p>No clues about the thief. This will take a lucky guess.</p>'}${hush ? '<p><b>Everybody heard something different. Tell each other what you know!</b></p>' : ''}</div>
     <div class="hall" style="--n:${line.length};--half:${Math.ceil(line.length / 2)}">${GATEWAY}${line.map(([id, out], i) => {
     const b = BIRDS.find(x => x.id === id);
     return `<button type="button" class="guest ${out}" data-act="${team ? 'vote' : 'seat'}" data-id="${i}" data-name="${esc(b.name)}" style="--i:${i}" ${out ? 'disabled' : ''}><i class="beam"></i><span class="art"><i class="ring"></i>${bird(b)}</span><em></em>
@@ -4383,7 +4456,7 @@ const barView = v => `<header class="bar"><div class="legs" role="img" aria-labe
 function witnesses(v) {
   const now = v.said ? v.spots.findIndex(s => s[0] === v.said.place) : -1, c0 = v.said && castOf(v.said.place), sp = v.said && speech(v.said, c0);
   return `<blockquote class="${v.said ? 'says' : 'quiet'}" style="--at:${now < 0 ? 1 : now};--pace:${v.said ? c0.voice[3] : 60}ms" aria-live="polite">${v.said ? sp.html : `<p class="clue">${v.hint}</p>`}</blockquote>
-    <div class="folks">${v.spots.map(([place, asked, by], i) => { const c = castOf(place); return btn('ask', `<span class="body">${witness(c)}</span><span class="tag"><b>${esc(c.name)}</b>${esc(place)}<em>${asked ? (by ? `${esc(by)} asked` : 'Asked') : plural(v.ask, 'hour')}</em></span>`, `who ${c.mood} ${i === now ? 'speaker' : now < 0 ? '' : 'aside'} ${asked ? 'done' : ''}`, `data-i="${i}" style="--i:${i};--say:${i === now ? sp.ms : 0}ms" aria-label="Question ${esc(c.name)}, ${esc(place)}"`); }).join('')}</div>`;
+    <div class="folks">${v.spots.map(([place, asked, by], i) => { const c = castOf(place); return btn('ask', `<span class="body">${witness(c)}</span><span class="tag"><b>${esc(c.name)}</b>${esc(place)}<em>${asked === 'gone' ? 'Flew off' : asked ? (by ? `${esc(by)} asked` : 'Asked') : plural(v.ask, 'hour')}</em></span>`, `who ${c.mood} ${i === now ? 'speaker' : now < 0 ? '' : 'aside'} ${asked === 'gone' ? 'done flown' : asked ? 'done' : ''}`, `${asked === 'gone' ? 'disabled' : ''} data-i="${i}" style="--i:${i};--say:${i === now ? sp.ms : 0}ms" aria-label="Question ${esc(c.name)}, ${esc(place)}"`); }).join('')}</div>`;
 }
 
 /** The street and the notebook. v adds {at, fact, trace, title, crew, buttons, extra, twist, next, about, atEnd}. trace: what the thief left here, '' or 'shadow' or 'cold'. */
@@ -4434,14 +4507,14 @@ function endView(v) {
 }
 
 const flyLabel = n => (n ? `Fly somewhere <small>${plural(n, 'vote')}</small>` : 'Fly somewhere');
-/** v: {at, board, crossed, flown, next, sure, title, risk(hours)}. When a team votes also {votes: {place: faces}, mine: my vote, say: how it stands, go: the place the lead can fly to} */
+/** v: {at, board, crossed, flown, next, sure, title, risk(hours), names: what the board shows, when it is broken}. When a team votes also {votes: {place: faces}, mine: my vote, say: how it stands, go: the place the lead can fly to} */
 const RISK = ['', 'Cuts it close', 'You would run out of time'];
 function boardView(v) {
   const from = byId[v.at], list = spread(v.board.map(id => byId[id])), act = v.votes ? 'way' : 'fly', lines = trail(v.flown) + list.map(d => `<path class="maybe" data-id="${d.p.id}" d="${pathOf(arc(from, d.p, 60))}"/>`).join(''), [hx, hy] = project(from.lat, from.lon);
   const marks = list.map((d, i) => { const [x, y] = d.xy, [a, b] = project(d.p.lat, d.p.lon); return `<path class="pin" d="M${a} ${b}L${x} ${y}"/><g class="dot num" data-act="${act}" data-id="${d.p.id}"><circle cx="${x}" cy="${y}" r="16"/><text x="${x}" y="${y + 6}">${i + 1}</text></g>`; }).join('');
-  const gate = (p, i) => { const h = hoursTo(from, p), out = v.crossed.includes(p.id), sure = v.sure === p.id, w = out ? 0 : v.risk(h); return btn(act, `<i>${out ? '×' : i + 1}</i><b>${esc(p.city)}</b><span>${p.city === p.country ? '' : esc(p.country)}</span><em>${plural(h, 'hour')}</em>${w ? `<u class="w${w}">${sure ? 'Tap again to risk it' : RISK[w]}</u>` : ''}${v.votes?.[p.id] || ''}`, out ? 'gate crossed' : sure ? 'gate sure' : 'gate', `data-id="${p.id}" ${out ? 'disabled' : ''} ${v.votes ? `aria-pressed="${v.mine === p.id}"` : ''}`); };
+  const gate = (p, i) => { const h = hoursTo(from, p), out = v.crossed.includes(p.id), sure = v.sure === p.id, w = out ? 0 : v.risk(h); return btn(act, `<i>${out ? '×' : i + 1}</i><b>${esc(v.names?.[p.id] || p.city)}</b><span>${v.names || p.city === p.country ? '' : esc(p.country)}</span><em>${plural(h, 'hour')}</em>${w ? `<u class="w${w}">${sure ? 'Tap again to risk it' : RISK[w]}</u>` : ''}${v.votes?.[p.id] || ''}`, out ? 'gate crossed' : sure ? 'gate sure' : 'gate', `data-id="${p.id}" ${out ? 'disabled' : ''} ${v.votes ? `aria-pressed="${v.mine === p.id}"` : ''}`); };
   return `<div class="board"><h2>${v.title || 'Departures'}</h2>${map({ lines, extra: `<circle class="home" cx="${hx}" cy="${hy}" r="8"/>${marks}` })}
-      <div class="gates">${list.map((d, i) => gate(d.p, i)).join('')}${v.votes ? `<div class="tally" role="status"><p>${esc(v.say)}</p>${v.go ? btn('fly', `Fly to ${esc(v.go.city)}`, 'go wide', `data-id="${v.go.id}"`) : ''}</div>` : ''}</div>
+      <div class="gates">${list.map((d, i) => gate(d.p, i)).join('')}${v.votes ? `<div class="tally" role="status"><p>${esc(v.say)}</p>${v.go ? btn('fly', `Fly to ${esc(v.names?.[v.go.id] || v.go.city)}`, 'go wide', `data-id="${v.go.id}"`) : ''}</div>` : ''}</div>
       ${v.next.length ? `<ul class="recap">${v.next.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>`;
 }
 
@@ -4640,7 +4713,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
-const VERSION = 'eac727fa38';
+const VERSION = 'cf41736bdf';
 const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
 if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
 /** The same page of the same release, whatever this browser has kept. */
@@ -7207,11 +7280,18 @@ const TWISTS = {
   liar: { name: 'A lying witness', tell: 'Somebody in every city has been paid to lie about where they went. Two witnesses will agree. One will not.', short: 'One witness in every city is lying.' },
   back: { name: 'Back again', tell: 'This one likes to double back. Do not cross out a city just because you have been there.', short: 'This thief doubles back.' },
   traps: { name: 'A trail of traps', tell: 'This one hates being followed. Expect twice the trouble.', short: 'This thief strikes twice as often.' },
+  board: { name: 'A broken departures board', tell: 'Letters have fallen off every city on it. Work out where you are flying before you go.', short: 'The departures board has lost its letters.' },
+  shy: { name: 'Shy witnesses', tell: 'Only two will talk in every city. Then the last one flies off. Choose well.', short: 'Only two witnesses talk in every city.' },
+  rush: { name: 'The clock never stops', tell: 'An hour goes by every 30 seconds, even while you talk. Decide fast.', short: 'An hour goes by every 30 seconds.' },
+  whisper: { name: 'Whispering witnesses', tell: 'Only the person who asks hears the answer. Tell the others, out loud.', short: 'Only the one who asks hears the answer.', team: true },
+  relay: { name: 'Everybody takes a turn', tell: 'Somebody else leads in every city.', short: 'Somebody else leads in every city.', team: true },
 };
 function draftTwist() {
   if (!G.stamps.length) return 'plain';                  // a first game keeps things simple
-  if (!G.deck?.length) { const d = shuffle(Object.keys(TWISTS)); if (d.at(-1) === G.twist) d.unshift(d.pop()); G.deck = d; }
-  return (G.twist = G.deck.pop());
+  const all = Object.keys(TWISTS), fits = t => TWISTS[t] === null || (TWISTS[t] && (!TWISTS[t].team || team().length > 1));      // some twists take a team, and wait in the pack until there is one
+  if (G.packed !== all.length || !G.deck?.some(fits)) { const d = shuffle(all); if (d.at(-1) === G.twist) d.unshift(d.pop()); G.deck = d; G.packed = all.length; }
+  G.twist = G.deck.findLast(fits); G.deck = G.deck.filter(t => t !== G.twist);
+  return G.twist;
 }
 const twist = () => TWISTS[G.k?.twist] || null, twisted = t => G.k?.twist === t;
 const crooks = () => [G.k.thief, G.k.mate].filter(Boolean).map(id => BIRDS.find(b => b.id === id));
@@ -7233,7 +7313,7 @@ function newCase() {
   if (tw === 'back') { const i = 2 + Math.floor(Math.random() * (stops - 3)); route[i] = route[Math.floor(Math.random() * (i - 1))]; }
   let best = 0;
   for (let i = 1; i < route.length; i++) best += hoursTo(byId[route[i - 1]], byId[route[i]]);
-  const total = best + stops * 2 * ASK + (tw === 'liar' ? stops * ASK : tw === 'pair' ? 6 : 0) + Math.round(lv.spare * (team().length ? .75 : 1));   // phones earn hours back, so they start with fewer
+  const total = best + stops * 2 * ASK + (tw === 'liar' ? stops * ASK : tw === 'pair' ? 6 : tw === 'rush' ? stops * 5 : 0) + Math.round(lv.spare * (team().length ? .75 : 1));   // phones earn hours back, so they start with fewer
   resetHours(); G.left = false;
   const gang = shuffle(BIRDS);
   G.k = {
@@ -7293,25 +7373,28 @@ function spend(h) { G.k.left = Math.max(0, G.k.left - h); G.turn++; return G.k.l
 let talkEnds = 0;      // the others in the team may ask too, but not while a witness is still talking
 function ask(i, id) {
   const k = G.k, s = k.spots[i];
-  if (s.asked || busy || (voting() && id !== G.lead && Date.now() < talkEnds)) return;
+  if (s.asked || s.gone || busy || (voting() && id !== G.lead && Date.now() < talkEnds)) return;
   s.asked = true; s.by = voting() ? nameOf(id) : '';
+  const to = twisted('whisper') && voting() ? id : undefined;      // for their ears only
+  s.to = to;
   const who = castOf(s.name);
   const alive = spend(ASK), on = k.at === k.route[k.idx], last = k.idx === k.route.length - 1;
   if (!alive) return end('late');
   if (on && last) {
     const say = missing()[0];
     talk = { spot: s, lines: [pick(who.near), say || 'If you know who it is, get to the airport!'] };
-    if (say) k.notes.push({ at: k.at, text: say, kind: 'bird' });
+    if (say) k.notes.push({ at: k.at, text: say, kind: 'bird', to });
   } else if (on) {
     talk = { spot: s, lines: [s.clue, s.say].filter(Boolean) };
     remember(s.clue);
     k.legs[k.idx + 1].push(s.lie ? `${s.clue} (a lie)` : s.clue);
-    k.notes.push({ at: k.at, text: s.clue, kind: 'place', leg: k.idx });
-    if (s.say) k.notes.push({ at: k.at, text: s.say, kind: 'bird' });
+    k.notes.push({ at: k.at, text: s.clue, kind: 'place', leg: k.idx, to });
+    if (s.say) k.notes.push({ at: k.at, text: s.say, kind: 'bird', to });
   } else {
     talk = { spot: s, lines: [pick(who.lost)] };
   }
-  Object.assign(talk, { open: `${look(here()).hi} ${pick(who.hi)}`, bye: pick(who.bye) });
+  if (twisted('shy') && !(on && last) && k.spots.filter(x => x.asked).length === 2) k.spots.find(x => !x.asked).gone = true;
+  Object.assign(talk, { to, open: `${look(here()).hi} ${pick(who.hi)}`, bye: pick(who.bye) });
   s.lines = talk.lines; talkEnds = Date.now() + turn(speech(talk, who).ms);
   save(); draw(); heed();
   const hits = (k.struck ||= []).filter(i => i === k.idx).length;
@@ -7321,9 +7404,16 @@ function ask(i, id) {
 /** Question somebody, or hear them again. */
 function question(i, id) {
   const s = G.k.spots[i];
+  if (s.gone) return;
   if (!s.asked) return ask(i, id);
   if (!s.lines) return;
-  talk = { spot: s, lines: s.lines, open: pick(castOf(s.name).again), bye: '' }; lastSaid = ''; draw();
+  talk = { spot: s, to: s.to, lines: s.lines, open: pick(castOf(s.name).again), bye: '' }; lastSaid = ''; draw();
+}
+
+/** The next detective takes the lead. Phones that are asleep are skipped. */
+function passLead() {
+  const t = team(), i = t.indexOf(G.lead), next = [...t.slice(i + 1), ...t.slice(0, i)].find(awake);
+  if (next) G.lead = next;
 }
 
 let hop = null;      // the flight on show: [from, to, hours]
@@ -7337,7 +7427,7 @@ function fly(id) {
   k.flown.push(id); k.at = id;
   if (alive) {
     if (id === k.route[k.idx + 1]) k.idx++;
-    land();
+    land(); if (twisted('relay')) passLead();
   }
   save();
   view = 'flight'; hop = [a.id, id, h]; draw({ from: a, to: b, h, flown: k.flown });
@@ -7356,7 +7446,7 @@ function strike() {
   if (view !== 'city' || busy || k.cornered || k.ev || k.result) return;
   if (!(k.plan ||= []).length) k.plan = shuffle(Object.keys(EVENTS));
   (k.struck ||= []).push(k.idx);
-  k.ev = makeEvent(k.plan.pop(), hands(), LEVEL(), postcards);
+  k.ev = makeEvent(k.plan.pop(), hands(), LEVEL(), postcards, capital); k.ev.from = Date.now() + INTRO;
   const ev = k.ev;
   clock = { n: ev.n, ends: Date.now() + INTRO + ev.t, t: ev.t, done: () => settle(false) };
   modal = 'event'; talk = null; save(); draw(); sfx.alarm();
@@ -7369,12 +7459,29 @@ function postcards(n) {
   const liar = (G.level !== 'easy' && rest.find(p => p.region === cards[bad].region)) || rest[0];
   return [cards.map((p, i) => `${cap(i === bad ? liar : p)} is the capital of ${p.country}.`), bad];
 }
+/** A capital to spell: famous enough for this level, and short enough for a phone. */
+function capital() {
+  const cap = p => WORLD.find(w => w[0] === p.id)[2].normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  const p = pick(ALL.filter(p => (G.level === 'hard' || famous(p)) && /^[A-Z]{4,9}$/.test(cap(p)) && cap(p) !== p.country.toUpperCase()));
+  return [cap(p), p.country, flag(p.id)];
+}
+/** The guard looks up and nods off again. Everybody sees it at the same moment. */
+function guardLooks() {
+  const ev = G.k?.ev; if (ev?.type !== 'creep') return;
+  const now = looking(ev, Date.now() - ev.from); if (now === (ev.look || 0)) return;
+  ev.look = now; ev.since = Date.now(); if (now) sfx.alarm(); drawEvent(); share();
+}
+/** My own tap on this device: a step, or a step too many. */
+function hammer(id, ev) {
+  if (!ev.look) return hit(id, (ev.taps[id] || 0) + 1);
+  if (Date.now() - ev.since > 400) hit(id, CAUGHT);
+}
 function hit(id, x) {
   const ev = G.k?.ev; if (!ev) return;
   const r = playEvent(ev, id, x);
   if (!r) return;
   if (r === 'won') return settle(true);
-  if (r === 'slip') { clock.ends -= ev.cut - (ev.was || 0); ev.was = ev.cut; sfx.lose(); shudder(); } else ev.type === 'jam' ? sfx.bang() : sfx.stamp();
+  if (r === 'slip') { clock.ends -= ev.cut - (ev.was || 0); ev.was = ev.cut; sfx.lose(); shudder(); } else ev.type === 'jam' ? sfx.bang() : ev.type === 'creep' ? sfx.touch() : sfx.stamp();
   save(); drawEvent(); share();
 }
 function shudder() { const m = $('#modal'); m.classList.remove('oops'); void m.offsetWidth; m.classList.add('oops'); }
@@ -7391,7 +7498,7 @@ function settle(won) {
 const eventView = () => { const ev = G.k.ev, shared = !G.me && team().length; return eventCard(ev.type, pieceOf(ev, shared ? null : G.me ? 'me' : 'all'), shared); };
 function drawEvent() {
   const ev = G.k.ev, bar = $('#modal .force span');
-  if (ev.type === 'jam' && bar) bar.style.width = `${pieceOf(ev).p}%`;      // leave the button alone while it is being hammered
+  if (HAMMER.includes(ev.type) && bar && $('#modal .ev').dataset.look === String(ev.look || '')) bar.style.width = `${pieceOf(ev).p}%`;      // leave the button alone while it is being hammered
   else { $('#sheet').innerHTML = eventView(); fit(); }
   tickTock();
 }
@@ -7459,7 +7566,7 @@ function vote(id, seat) {
 /** Who points at which suspect: {place in the line: [names]}. */
 const flags = () => { const f = {}; for (const [id, seat] of Object.entries(G.k.votes || {})) if (team().includes(id)) (f[seat] ||= []).push(nameOf(id)); return f; };
 const pointer = () => !!G.me && G.lead !== 'me';      // I play on this device, and somebody else leads
-const loungeView = () => { const k = G.k; return loungeCard({ line: lineOf(k.lounge), pair: !!k.mate, team: voting(), lead: !voting() || (!!G.me && !pointer()), warrant: k.warrant, about: birdNotes(), fuse }); };
+const loungeView = () => { const k = G.k; return loungeCard({ line: lineOf(k.lounge), pair: !!k.mate, team: voting(), lead: !voting() || (!!G.me && !pointer()), warrant: k.warrant, about: birdNotes(), hush: twisted('whisper') && voting(), fuse }); };
 const suspect = seat => BIRDS.find(b => b.id === G.k.lounge.seats[seat].id).name;
 const loungeVote = () => { const t = pointed(); return { pick: t.pick, say: verdict(t, { none: 'Everybody votes. Most votes wins.', place: suspect, then: 'makes the arrest' }) }; };
 
@@ -7472,6 +7579,16 @@ function tickTock() {
   if (left <= 0) { const c = clock; clock = null; c.done(); }
 }
 setInterval(tickTock, 100);
+setInterval(guardLooks, 60);
+/** The clock that never stops. It waits while everybody is busy with something else, and while this screen is asleep. */
+let ran = 0, ranAt = Date.now();
+setInterval(() => {
+  const now = Date.now(), k = G.k, gone = Math.min(2000, now - ranAt); ranAt = now;
+  if (!twisted('rush') || view !== 'city' || busy || k.ev || k.cornered || k.result || document.hidden) return;
+  if ((ran += gone) < 30000) return;
+  ran = 0; if (!spend(1)) return end('late');
+  sfx.tick(false); save(); draw(); heed();
+}, 500);
 
 /** Too far to get there in time? Ask for a second tap. */
 const risky = h => (h >= G.k.left ? 2 : G.k.left - h < 9 ? 1 : 0);
@@ -7484,6 +7601,7 @@ function tryFly(id) {
 
 /** Just landed: the stamp, the welcome, and whether the thief came this way. */
 function arrived() {
+  if (twisted('relay') && voting() && G.k.flown.length > 1) note(G.lead === 'me' ? 'You lead in this city.' : `${nameOf(G.lead)} leads in this city.`);
   const p = here(), first = !G.stamps.includes(p.id);
   if (first) { G.stamps.push(p.id); save(); }
   setTimeout(sfx.thunk, calm ? 0 : 750);
@@ -7558,7 +7676,7 @@ const SCREENS = {
     const k = G.k, name = caller(), last = atEnd();
     return cityView({ at: k.at, fact: k.fact, stop: [k.idx + 1, k.route.length], left: k.left, total: k.total, risk: danger(), ask: ASK, atEnd: last,
       tools: `${team().length || G.room ? btn('team', 'Team', 'quiet') : ''}${btn('sound', soundLabel(), 'quiet')}${btn('quit', 'Leave case', 'quiet')}`,
-      trace: trace(), spots: k.spots.map(s => [s.name, s.asked, s.by]), said: talk && { place: talk.spot.name, open: talk.open, lines: talk.lines, bye: talk.bye },
+      trace: trace(), spots: k.spots.map(s => [s.name, s.gone ? 'gone' : s.asked, s.by]), said: saidTo(self()),
       hint: last ? 'They are at the airport. Check your clues, then go to the gate.' : !G.me && team().length ? 'Anybody can question them. Tap one on your phone.' : 'Tap someone to question them.',
       title: name ? `${esc(name)} leads` : last ? 'The end of the trail' : 'Your notebook', crew: crew(roll(), G.lead),
       buttons: (last ? (pointer() ? '' : btn('gate', 'Go to the gate', 'go')) : btn('board', pointer() ? 'Departures' : flyLabel(voting() ? Object.values(ways().by).flat().length : 0), 'go')) + btn('lineup', k.warrant ? `Warrant: ${esc(BIRDS.find(b => b.id === k.warrant).name)}` : 'Line-up'),
@@ -7569,24 +7687,29 @@ const SCREENS = {
 
   end: () => endView({ ...ending(), crew: crew(roll(), G.lead), foot: btn('start', 'Take another case', 'go') + btn('home', 'Back to the start') }),
 };
-const placeNotes = () => G.k.notes.filter(n => n.kind === 'place' && n.leg === G.k.idx).map(n => n.text), birdNotes = () => G.k.notes.filter(n => n.kind === 'bird').map(n => n.text);
+/* What was only whispered to one player, nobody else sees until that player leaves. id '' is a screen for everybody. */
+const self = () => (G.me ? 'me' : ''), hears = (to, id) => !to || to === id || !team().includes(to);
+/** The city as the departures board shows it. With the broken board, some letters are gone, always the same ones. */
+const signOf = id => { const c = byId[id].city; let n = 0; return twisted('board') ? [...c].map((x, i) => (i && /\p{L}/u.test(x) && ++n % 2 === c.length % 2 ? '_' : x)).join('') : c; };
+const placeNotes = (id = self()) => G.k.notes.filter(n => n.kind === 'place' && n.leg === G.k.idx && hears(n.to, id)).map(n => n.text), birdNotes = (id = self()) => G.k.notes.filter(n => n.kind === 'bird' && hears(n.to, id)).map(n => n.text);
+const saidTo = id => talk && (hears(talk.to, id) ? { place: talk.spot.name, open: talk.open, lines: talk.lines, bye: talk.bye } : { place: talk.spot.name, open: 'Psst…', lines: [`Come closer, ${nameOf(talk.to)}. This is only for you.`], bye: '' });
 const trace = () => (G.k.flown.length < 2 ? '' : onTrail() ? 'shadow' : 'cold');
 const ending = () => { const k = G.k; return { result: k.result, birds: crooks().map(b => b.id), loot: k.loot, left: k.left, behind: k.route.length - 1 - k.idx, route: k.route, legs: k.legs }; };
 
 const MODALS = {
   event: eventView, lounge: loungeView,
   board: () => {
-    const k = G.k, v = { at: k.at, board: k.board, crossed: k.crossed, flown: k.flown, next: placeNotes(), sure, risk: risky };
+    const k = G.k, v = { names: twisted('board') && Object.fromEntries(k.board.map(id => [id, signOf(id)])), at: k.at, board: k.board, crossed: k.crossed, flown: k.flown, next: placeNotes(), sure, risk: risky };
     if (!voting()) return boardView(v);
     const t = ways();
-    return boardView({ ...v, title: 'Where to?', votes: faces(t.by), mine: k.ways?.me, say: verdict(t, { none: 'Everybody votes. Most votes wins.', place: id => byId[id].city, then: 'takes everybody there' }), go: G.me && !pointer() && t.pick ? byId[t.pick] : null });
+    return boardView({ ...v, title: 'Where to?', votes: faces(t.by), mine: k.ways?.me, say: verdict(t, { none: 'Everybody votes. Most votes wins.', place: signOf, then: 'takes everybody there' }), go: G.me && !pointer() && t.pick ? byId[t.pick] : null });
   },
   lineup: () => {
-    const k = G.k, about = k.notes.filter(n => n.kind === 'bird'), all = voting(), seen = all ? faces(count(k.wants).by) : {}, on = b => k.warrant === b.id, mine = b => k.wants?.me === b.id;
+    const k = G.k, about = birdNotes(), all = voting(), seen = all ? faces(count(k.wants).by) : {}, on = b => k.warrant === b.id, mine = b => k.wants?.me === b.id;
     const fits = b => TRAITS.every((t, i) => picks[i] == null || b.t[i] === picks[i]);
     return `<div class="lineup ${team().length && !G.me ? 'remote' : ''}"><h2>The Flyaways</h2>
       <p>Tap what the witnesses noticed, then ${all ? 'vote. The name with the most votes goes on the warrant, and comes' : 'put a name on the warrant. It comes'} with you to the gate.</p>
-      ${about.length ? `<ul class="recap">${about.map(n => `<li>${esc(n.text)}</li>`).join('')}</ul>` : ''}
+      ${about.length ? `<ul class="recap">${about.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
       <div class="traits">${TRAITS.map((t, i) => `<div role="group" aria-label="${esc(t.label)}"><b>${esc(t.label)}</b>${t.values.map((v, j) => btn('trait', v, 'chip', `data-t="${i}" data-v="${j}" aria-pressed="${picks[i] === j}"`)).join('')}</div>`).join('')}</div>
       <div class="cards">${BIRDS.map(b => `<article class="${fits(b) ? '' : 'out'}" style="--bg:${b.bg}"><div class="mug">${bird(b)}${seen[b.id] || ''}</div><h3>${esc(b.name)}</h3><p>${all && on(b) ? '<b>On the warrant.</b> ' : ''}${b.kind}. Wears ${TRAITS[0].values[b.t[0]]}, carries ${TRAITS[1].values[b.t[1]]}. Always eating ${TRAITS[2].values[b.t[2]]}, can't stop ${TRAITS[3].values[b.t[3]]}.</p>${all ? btn('want', mine(b) ? 'Your vote' : 'Vote', mine(b) ? 'go' : '', `data-id="${b.id}" aria-pressed="${mine(b)}" aria-label="Vote for ${esc(b.name)}"`) : btn('arrest', on(b) ? 'On the warrant' : 'Write warrant', on(b) ? 'go' : '', `data-id="${b.id}" aria-label="Write warrant for ${esc(b.name)}"`)}</article>`).join('')}</div></div>`;
   },
@@ -7708,7 +7831,7 @@ async function yieldTo(now) {
 /** On our own phones, whoever opens the game leads, and plays along. Carat and Chorus know them by the same name. */
 function leadAs(name) { G.me = G.myName = name; G.lead = 'me'; G.room ||= newCode(); try { localStorage.setItem('gameshow-name', name); sessionStorage.setItem('party-back', name); } catch { /* they type it again */ } save(); openRoom(); }
 /** What the next phone needs to carry on. An emergency does not travel. */
-const keepsake = () => ({ level: G.level, off: G.off, roles: G.roles, view: view === 'flight' ? 'city' : view, k: G.k && { ...G.k, ev: null, votes: {}, ways: {}, wants: {} } });
+const keepsake = () => ({ level: G.level, off: G.off, roles: G.roles, view: view === 'flight' ? 'city' : view, k: G.k && { ...G.k, notes: G.k.notes.map(({ to, ...n }) => n), ev: null, votes: {}, ways: {}, wants: {} } });
 function forget() { G.me = ''; G.room = ''; G.order = []; G.lead = ''; G.last = {}; G.ep = 0; G.hid = ''; G.was = ''; folk = {}; sent = ''; document.body.classList.remove('offline'); save(); }
 setInterval(() => { if (G.me && unlisten) share(); }, 5000);      // the other phones notice when this one goes quiet
 
@@ -7860,10 +7983,11 @@ function forPhones() {
   if (!k || view === 'title') return s;
   const p = here();
   const th = look(p);
-  Object.assign(s, { look: [th.a, th.b, th.hi], risk: danger(), stop: [k.idx + 1, k.route.length], alert, said: talk && view === 'city' ? { place: talk.spot.name, open: talk.open, lines: talk.lines, bye: talk.bye } : null, city: p.city, country: p.city === p.country ? '' : p.country, flag: flag(p.id), left: k.left, pct: Math.round(k.left / k.total * 100), cornered: !!k.cornered, atEnd: atEnd(), loot: k.loot, twist: twist() && [twist().name, twist().tell, twist().short], names: k.result ? both(crooks()) : '',
-    spots: k.spots.map(x => [x.name, x.asked, x.by]), warrant: k.warrant, picks, result: k.result, thief: k.result ? k.thief : '',
-    gates: k.board.map(id => [id, byId[id].city, byId[id].city === byId[id].country ? '' : byId[id].country, hoursTo(p, byId[id]), k.crossed.includes(id), RISK[risky(hoursTo(p, byId[id]))]]),
-    next: k.notes.filter(n => n.kind === 'place' && n.leg === k.idx).map(n => n.text), about: k.notes.filter(n => n.kind === 'bird').map(n => n.text) });
+  Object.assign(s, { look: [th.a, th.b, th.hi], risk: danger(), stop: [k.idx + 1, k.route.length], alert, said: view === 'city' ? saidTo('') : null, city: p.city, country: p.city === p.country ? '' : p.country, flag: flag(p.id), left: k.left, pct: Math.round(k.left / k.total * 100), cornered: !!k.cornered, atEnd: atEnd(), loot: k.loot, twist: twist() && [twist().name, twist().tell, twist().short], names: k.result ? both(crooks()) : '',
+    spots: k.spots.map(x => [x.name, x.gone ? 'gone' : x.asked, x.by]), warrant: k.warrant, picks, result: k.result, thief: k.result ? k.thief : '',
+    torn: twisted('board') || undefined, gates: k.board.map(id => [id, signOf(id), twisted('board') || byId[id].city === byId[id].country ? '' : byId[id].country, hoursTo(p, byId[id]), k.crossed.includes(id), RISK[risky(hoursTo(p, byId[id]))]]),
+    next: placeNotes(''), about: birdNotes('') });
+  if (twisted('whisper')) s.ears = Object.fromEntries(t.filter(id => id !== 'me' && (k.notes.some(n => n.to === id) || talk?.to === id)).map(id => [id, { next: placeNotes(id), about: birdNotes(id), said: view === 'city' ? saidTo(id) : null }]));
   // Without a big screen, the phones show it all themselves.
   if (G.me) Object.assign(s, { at: k.at, fact: k.fact, total: k.total, flown: k.flown, trace: trace(), show }, view === 'flight' && hop ? { hop } : null, view === 'end' ? { end: ending() } : null);
   if (clock && (k.ev || k.cornered)) s.clock = { n: clock.n, t: clock.t, wait: k.ev ? INTRO : CALL, cut: (k.ev || k.lounge).cut || 0 };
@@ -7906,7 +8030,7 @@ function draw(data) {
   document.body.dataset.risk = danger();
   setMood(theme ? theme.key : 'home', theme ? G.k.at : 'home', danger());
   const said = talk ? G.k.at + talk.spot.name : '';
-  if (said && said !== lastSaid) { void app.offsetWidth; app.classList.add('fresh'); const c = castOf(talk.spot.name); const told = speech(talk, c); sfx.babble(c.voice, told.words); app.classList.remove('hush'); clearTimeout(draw.t); draw.t = setTimeout(() => app.classList.add('hush'), told.ms + 200); }
+  if (said && said !== lastSaid) { void app.offsetWidth; app.classList.add('fresh'); const c = castOf(talk.spot.name); const told = speech(saidTo(self()), c); sfx.babble(c.voice, told.words); app.classList.remove('hush'); clearTimeout(draw.t); draw.t = setTimeout(() => app.classList.add('hush'), told.ms + 200); }
   lastSaid = said;
   document.body.dataset.view = view;
   if (key !== shown) { shown = key; sfx.arrive(); scrollTo(0, 0); void app.offsetWidth; app.classList.add('in'); }
@@ -7934,7 +8058,7 @@ const ACT = {
   go() { view = 'city'; picks = {}; draw(); arrived(); },
   home() { view = 'title'; draw(); },
   quit() { G.left = true; clock = null; clearTimeout(strikeTimer); strikeTimer = 0; if (G.k) G.k.ev = null; view = 'title'; modal = null; save(); draw(); },
-  ev(d) { const id = G.me ? 'me' : 'all', ev = G.k.ev; if (ev) hit(id, ev.type === 'jam' ? (ev.taps[id] || 0) + 1 : +d.x); },
+  ev(d) { const id = G.me ? 'me' : 'all', ev = G.k.ev; if (ev) HAMMER.includes(ev.type) ? hammer(id, ev) : hit(id, +d.x); },
   sound() { setMuted(!isMuted()); draw(); },
   ask(d) { if (pointer() && Date.now() < talkEnds) return note('One at a time. Hear this one out first.'); question(+d.i, G.me ? 'me' : G.lead); },
   // Opened by whoever leads, the departures and the line-up are for everybody. When somebody else leads, I only open them for myself.
