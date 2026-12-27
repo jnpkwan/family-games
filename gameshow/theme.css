@@ -54,3 +54,6 @@ button{cursor:pointer;touch-action:manipulation;transition:transform .45s var(--
 #gate[hidden]>div{visibility:hidden}#gate.wait:not([hidden])>div{visibility:hidden;animation:known 0s 8s forwards!important}@keyframes known{to{visibility:visible}}
 .stale p,#gate p{margin-top:12px;font-size:19px;color:var(--soft)}#gate h1{font-size:46px}.stale button,#gate button{margin-top:26px;font-weight:600;font-size:18px;color:var(--ink);background:#fff;border-radius:40px;padding:16px 30px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Pick your team, in a game with its own two sides (sides.js). --t0 and --t1 are their colors, --p0 and --p1 a lighter one. */
+.teams.sided{gap:calc(var(--u)*2.4)}.sided .tcard div{min-height:5.4em}.sided .tcard button{background:rgba(255,255,255,.2);color:#fff}.sided .lede{max-width:none;font-size:max(16px,calc(var(--u)*2));text-align:center;text-wrap:balance}
+[data-theme=simmer] .pickteam.t0[aria-pressed=true]{background:linear-gradient(170deg,var(--p0),var(--t0))}[data-theme=simmer] .pickteam.t1[aria-pressed=true]{background:linear-gradient(170deg,var(--p1),var(--t1))}
