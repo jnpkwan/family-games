@@ -73,7 +73,20 @@ const kinds = {
   climb: () => { note(330, 0, .8, .16, 'triangle', 990); puff(0, .7, .16, 'bandpass', 500, 3000, 1.5, .3); },
   fanfare: () => { [[392, 0, .16], [392, .18, .16], [392, .36, .16], [523, .54, .5], [440, 1.06, .2], [494, 1.28, .2], [523, 1.5, .25], [659, 1.76, 1.6]].forEach(([f, t, l]) => { brass(f, t, l); brass(f * .75, t, l, .07); }); [784, 1047, 1319].forEach((f) => brass(f, 1.76, 1.7, .1)); note(98, 1.76, 1, .5, 'sine', 48); puff(1.76, 1.8, .28, 'highpass', 5000); for (let i = 0; i < 12; i++) jingle(1.8 + i * .13, .1); }
 };
+Object.assign(kinds, {
+  squirt: () => { puff(0, .09, .1, 'bandpass', 900 + Math.random() * 700, 300, 2.5); },
+  splat: () => { puff(0, .34, .5, 'lowpass', 1500, 180, 2); note(170, 0, .3, .5, 'sine', 48); puff(.05, .2, .22, 'bandpass', 2400, 600, 3); },
+  surge: () => { puff(0, 1.1, .6, 'bandpass', 260, 2400, .8, .35); note(70, 0, .9, .4, 'sine', 130); },
+  closed: () => { [392, 523, 659, 880].forEach((f, i) => note(f, i * .05, .35, .16, 'square', 0, 2600)); puff(0, .4, .3, 'bandpass', 500, 3000, 1.2, .15); },
+  horn: () => { [[196, 0], [294, .02], [392, .04]].forEach(([f, t]) => brass(f, t, 1.1, .18)); puff(0, .5, .3, 'highpass', 5000); note(98, 0, 1, .5, 'sine', 50); }
+});
 let rolling = null;
+// Drums and bass for Tide, written a moment ahead so they never stumble. fast = the last stretch.
+const RIFF = [41, 0, 41, 49, 0, 41, 55, 0, 41, 0, 41, 62, 0, 55, 49, 0]; let band = null;
+function strike(n, at, fast) {
+  const s = n % 16, bar = (n / 16 | 0) % 4; if (s % 4 === 0 || s === 10) { note(130, at, .17, .5, 'sine', 40); } if (s === 4 || s === 12) puff(at, .15, .3, 'bandpass', 1900, 0, .7); if (fast || s % 2) puff(at, .035, s % 4 === 2 ? .13 : .07, 'highpass', 7500);
+  const b = RIFF[s] * (bar === 3 ? 1.189 : 1); if (b) note(b * 2, at, .13, .17, 'sawtooth', 0, fast ? 900 : 480); if (fast && s % 2 === 0) note([330, 392, 494, 392, 330, 494, 587, 494][s / 2] * (bar === 3 ? 1.189 : 1), at, .1, .055, 'square', 0, 2400); if (bar === 3 && s > 11) puff(at, .08, .22, 'bandpass', 1100 - s * 40, 0, 1.2);
+}
 // The caller's voice, for Quint: the device's own, as loud as the rest. iPhones only let it talk once it has spoken during a tap.
 const talker = window.speechSynthesis; let woken = false;
 const wakeVoice = () => { if (woken || !talker || !document.getElementById('stage')) return; woken = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; talker.speak(u); } catch { /* no voice */ } };
@@ -92,7 +105,12 @@ export const sfx = {
       s.connect(l); l.connect(trem); trem.connect(g); g.connect(out); s.start(t); lfo.start(t); s.stop(t + len + .1); lfo.stop(t + len + .1); rolling = { s, lfo };
     } catch { /* never stop the game */ }
   },
-  stop() { if (rolling) { try { rolling.s.stop(); rolling.lfo.stop(); } catch { /* already over */ } rolling = null; } },
+  // on = 0 quiet, 1 the beat, 2 the last stretch.
+  band(on) {
+    if (!on) { if (band) clearInterval(band.t); band = null; return; } if (band) { band.fast = on > 1; return; }
+    band = { fast: on > 1, n: 0, next: 0 }; band.t = setInterval(() => { try { if (!ok()) { band.next = 0; return; } const now = ctx.currentTime; if (band.next < now) band.next = now + .05; while (band.next < now + .25) { strike(band.n++, band.next - now, band.fast); band.next += band.fast ? .098 : .113; } } catch { /* never stop the game */ } }, 90);
+  },
+  stop() { this.band(0); if (rolling) { try { rolling.s.stop(); rolling.lfo.stop(); } catch { /* already over */ } rolling = null; } },
   get muted() { return muted; }, get vol() { return vol; }, get waiting() { return !ctx || ctx.state !== 'running'; },
   set(v, m) { vol = Math.max(0, Math.min(1, v)); muted = m; save(); try { if (out) out.gain.setTargetAtTime(level(), ctx.currentTime, .02); } catch { /* fine */ } if (m) this.stop(); onChange(); },
   onChange(f) { onChange = f; }

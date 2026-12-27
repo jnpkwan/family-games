@@ -14,6 +14,7 @@ export const initial = (name) => ([...String(name)].find((c) => /[\p{L}\p{N}]/u.
 // A player's face: their selfie, or their initial. A photo that arrives later slips into every one already on screen.
 export const av = (p) => `<span class="av" data-f="${esc((p && p.pid) || '')}" data-e="${esc((p && p.av) || '🎉')}">${inside(p && p.pid, p)}</span>`;
 export const hasFace = (pid) => !!urls[pid];
+export const faceURL = (pid) => urls[pid] || ''; // for a canvas (Tide)
 // So av() can tell whose player record it has.
 export function tag(players) { Object.entries(players).forEach(([pid, p]) => { if (p && typeof p === 'object') Object.defineProperty(p, 'pid', { value: pid, configurable: true }); }); return players; }
 

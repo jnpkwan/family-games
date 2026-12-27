@@ -3,6 +3,7 @@
 // Carat spells a gem, and the wheel throws stones when it's done. Chorus answers a question on its board. Easel draws a picture and the word fills in.
 // Quint's butterfly goes from flower to flower. In Differ something changes on one of two houses, and gets a ring. In Ruse everybody says it wasn't them, and now and then a mask slips. In Seek the glass goes looking for whatever is asked.
 // A world has a shadow root of its own, so its styles and the big screen's never touch.
+import { CLASH } from './tide-rules.js';
 import { NAMES, WEDGES, PEOPLE, wheelSVG, esc, DOODLES, PENCIL_MAN, masked } from './common.js';
 import { COLORS } from './doodle-rules.js';
 import { petals, GRADS } from './quint-flowers.js';
@@ -16,6 +17,8 @@ const GEMS = ['RUBY', 'OPAL', 'TOPAZ', 'PEARL', 'EMERALD', 'DIAMOND'];
 // None of these are in the question bank, so nothing is given away.
 const ASKED = [['Name a party food', ['Lechon!', 'Cake!', 'Pancit!']], ['Name an excuse for being late', ['Traffic!', 'Traffic!', 'I’m here na!']], ['Name a thing titas say', ['Kain na!', 'Ang laki mo na!', 'Sino ’yan?']]];
 const LIES = [['Who did it?', ['Not me!', 'Not me!', 'I was asleep!']], ['Who’s lying?', ['They are!', 'You are!', 'Why me?']], ['Who can you trust?', ['Me!', 'Me!', 'Nobody!']]];
+// Tide's world: two heaps of paint that push each other back and forth.
+const tide = { top: '', far: `<div class="lay tidepool"><svg viewBox="-200 -400 400 420" width="100%" height="100%" style="overflow:visible"><g class="push"><path d="M-2600 20V-120C-1700-170-560-90-420-150-280-200-190-120-150-190-90-240-40-150-20-80 0-30 10 0 6 20z" fill="#FF5340"/><circle cx="-34" cy="-214" r="15" fill="#FF5340"/><circle cx="16" cy="-158" r="9" fill="#FF5340"/></g><g class="push b"><path d="M2600 20V-140C1740-90 600-190 440-130 300-90 230-180 160-150 90-130 70-60 34-50 10-40-8-10-2 20z" fill="#7E9BFF"/><circle cx="62" cy="-172" r="13" fill="#7E9BFF"/></g><g transform="translate(0 -70) scale(1.25)">${CLASH.replace('<svg ', '<svg x="-150" y="-150" width="300" height="220" ').replace(/<path d="M-140[^>]*>|<path d="M140[^>]*>|<circle cx="-6"[^>]*>|<circle cx="8"[^>]*>/g, '')}</g></svg></div>` };
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 const W = worlds({ PEOPLE, WEDGES, masked, K: Object.fromEntries([...'QUINT'].map((l, i) => [l, () => petals(i)])), DEFS: `<svg width="0" height="0" style="position:absolute"><defs>${GRADS}</defs></svg>` });
@@ -27,7 +30,8 @@ const art = {
   bingo: [W.QUINT, (w) => `${w.far}${w.petals}${w.back}<div class="row">${w.row}</div>${w.hill}${w.butterfly}`],
   differ: [W.DIFFER, (w) => `${w.far}${w.birds}${w.hill}<div class="guests">${w.twins}</div>${w.front}`],
   ruse: [W.RUSE, (w) => `${w.far}${w.bats}<div class="guests">${w.guests}</div>${w.hedge}<span class="says s0"></span><span class="says s1"></span>`],
-  seek: [game === 'seek' ? seekWorld() : {}, (w) => `${w.far}${w.hill}${w.back}${w.mid}${w.front}${w.spy}`]
+  seek: [game === 'seek' ? seekWorld() : {}, (w) => `${w.far}${w.hill}${w.back}${w.mid}${w.front}${w.spy}`],
+  tide: [tide, (w) => w.far]
 };
 export const opening = (game) => `<div class="view" aria-hidden="true"></div><section class="hello"><h1>${esc(NAMES[game])}</h1><p class="play" aria-hidden="true"></p><p class="lede">${esc(SHOW[game].line)}</p></section>`;
 
@@ -100,5 +104,7 @@ export function play(box, game) {
     line.innerHTML = `<span>I spy ${d.n}</span>`; const go = () => { g.style.transform = `translate(calc(var(--k)*${d.x - 200}),calc(var(--k)*${d.y - 294}))`; }; if (calm || n === 1) { go(); look(); return calm || later(2600, seek); }
     later(700, () => { g.classList.add('on-way'); go(); }); later(1750, () => { look(); g.classList.remove('on-way'); }); later(1950, () => e.classList.add('yes')); later(3500, () => e.classList.remove('yes')); later(4300, seek);
   };
-  ({ differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek })[game]();
+  // The score goes back and forth.
+  const push = () => { const a = [38, 52, 61, 47, 55][n++ % 5]; line.innerHTML = `<span>Coral ${a}%, Marine ${100 - a - 3}%</span>`; if (!calm) later(1900, push); };
+  ({ tide: push, differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek })[game]();
 }

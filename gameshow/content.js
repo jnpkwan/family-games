@@ -185,5 +185,29 @@ window.SHOW = {
       peek: ['One look', 'You see what to find, but only for a moment.'],
       flip: ['Upside down', 'The whole picture stands on its head.']
     }
+  },
+  // Tide: two teams on one floor. Every phone is a joystick, and the battle is on the big screen. Distances are in steps: the floor is 160 by 80.
+  tide: {
+    line: 'Two teams, one floor. Paint it your color, and splat anyone who’s in your way.',
+    rounds: 5, wins: 3, // first to three rounds takes it
+    leadSeconds: 5,     // to find yourself before it starts
+    seconds: 90,
+    hideSeconds: 15,    // the score is hidden for the last stretch
+    fewest: 3,          // players a side. The computer fills the empty places
+    speed: 21, fast: 1.3, slow: .5,      // on bare floor. Faster on your own color, slower on theirs
+    shotEvery: .13, shotSpeed: 72, range: 24, shotInk: 4.5, shotHurt: 34, aimHelp: .42, // three hits splat somebody
+    refill: 11, refillHome: 34,          // ink per second, and on your own color
+    splatSize: 7, backSeconds: 4,
+    waveCharge: .11, waveSpeed: 62, waveFar: 58, waveWide: 9,
+    dropAt: [62, 30], bigSeconds: 8,     // when a giant brush lands, by seconds left, and how long it lasts
+    mostClosedIn: .12,  // the biggest patch that can be closed in, as a part of the floor
+    win: 300, paint: 3, splat: 25,       // points: for everybody on the winning team, for every percent of the floor, for every splat
+    twists: {
+      giant: ['Giant brushes', 'Everybody paints twice as wide.'],
+      ice: ['On ice', 'The floor is frozen. Stopping is the hard part.'],
+      dark: ['Lights out', 'You only see what’s near a player.'],
+      surge: ['High tide', 'Waves fill up three times as fast.'],
+      glass: ['One hit', 'A single hit splats you.']
+    }
   }
 };
