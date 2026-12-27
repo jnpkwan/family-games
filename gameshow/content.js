@@ -65,10 +65,8 @@ window.SHOW = {
     goal: 2000, goalBonus: 1000, // what the two need together, and what the whole team gets on top
     holdSeconds: 1, holdLong: 1.5, // the drumroll before the board shows. The long one is for the last miss and for a steal
     quickSeconds: 10,   // the clock in Ten seconds
-    missCost: 100,      // what a miss takes from the bank in Costly misses
     twists: {           // one in every round but the first
       flip: ['Upside down', 'The least common answer pays the most.'],
-      cost: ['Costly misses', 'Every miss takes 100 out of the bank.'],
       double: ['Double points', 'Every answer is worth twice as much.'],
       one: ['One chance', 'One miss, and the other team can steal.'],
       rush: ['Ten seconds', 'Everyone gets ten seconds to answer. Go!'],
