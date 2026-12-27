@@ -146,9 +146,13 @@ async function spy() {
 }
 over(finds[spied = 0]); lens(finds[0]);
 
+/* ---------- The pot: it goes off, and everything in it flies ---------- */
+const stove = $('.card.simmer'); let boiling = false;
+async function boil() { if (boiling) return; boiling = true; stove.classList.add('boil'); await wait(1100); stove.classList.remove('boil'); boiling = false; }
+
 /* ---------- which card has the room's attention ---------- */
-// By name, so the cards can stand in any order: what each one does when somebody looks, and the color it gives the room. Tide and Simmer never stop moving, so they have no trick.
-const LOOKED = { deadon: [stopClock, '#E4F5EE'], shade: [find, '#E9EDF1'], differ: [change, '#FBF0DC'], seek: [spy, '#EFF5DF'], trail: [startle, '#E6F1FB'], carat: [flick, '#F2EAFA'], chorus: [answer, '#FCEBE4'], easel: [doodle, '#FCE8F0'], quint: [pop, '#E2F4F4'], ruse: [slip, '#EFEAF6'], tide: [null, '#E6EAFB'], simmer: [null, '#F8EDE4'] };
+// By name, so the cards can stand in any order: what each one does when somebody looks, and the color it gives the room. Tide never stops moving, so it has no trick.
+const LOOKED = { deadon: [stopClock, '#E4F5EE'], shade: [find, '#E9EDF1'], differ: [change, '#FBF0DC'], seek: [spy, '#EFF5DF'], trail: [startle, '#E6F1FB'], carat: [flick, '#F2EAFA'], chorus: [answer, '#FCEBE4'], easel: [doodle, '#FCE8F0'], quint: [pop, '#E2F4F4'], ruse: [slip, '#EFEAF6'], tide: [null, '#E6EAFB'], simmer: [boil, '#FBEBDD'] };
 const [TRICK, ROOM] = [0, 1].map(n => cards.map(c => LOOKED[Object.keys(LOOKED).find(k => c.classList.contains(k))][n]));
 let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0);
 function focus(i) {
@@ -185,7 +189,7 @@ else {
   requestAnimationFrame(frame);
   // Nobody touching anything? The cards take turns showing off.
   let n = 0; setTimeout(flick, 900);
-  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (n % 4 === 1) slip(); if (n % 4 === 3) change(); if (n % 3 === 0) spy(); if (++n % 4 === 0) n % 8 ? cards[active] === trail || swap() : flick(); }, 2100);
+  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (n % 4 === 1) slip(); if (n % 4 === 3) change(); if (n % 3 === 0) spy(); if (n % 4 === 2) boil(); if (++n % 4 === 0) n % 8 ? cards[active] === trail || swap() : flick(); }, 2100);
 }
 
 /* ---------- picking one ---------- */

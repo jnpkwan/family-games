@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 globalThis.window ??= {};
 const load = async f => import('data:text/javascript;base64,' + fs.readFileSync(new URL(f, import.meta.url)).toString('base64'));
-const { BIRDS, bird } = await load('./last-seen-in/birds.js'), { PLANET } = await load('./last-seen-in/planet.js'), { WEDGES, wheelSVG, DOODLES, PENCIL_MAN, masked, PEOPLE } = await load('./gameshow/art.js'), { worlds } = await load('./gameshow/worlds.js'), { petals, GRADS } = await load('./gameshow/quint-flowers.js'), { seekWorld } = await import('./gameshow/seek-world.js'), { tideWorld } = await import('./gameshow/tide-world.js'), { simmerWorld } = await import('./gameshow/simmer-world.js');
+const { BIRDS, bird } = await load('./last-seen-in/birds.js'), { PLANET } = await load('./last-seen-in/planet.js'), { WEDGES, wheelSVG, DOODLES, PENCIL_MAN, masked, PEOPLE } = await load('./gameshow/art.js'), { worlds } = await load('./gameshow/worlds.js'), { petals, GRADS } = await load('./gameshow/quint-flowers.js'), { seekWorld } = await import('./gameshow/seek-world.js'), { tideWorld } = await import('./gameshow/tide-world.js'), { simmerCard } = await import('./gameshow/simmer-world.js');
 const NAMES = JSON.parse(fs.readFileSync(new URL('./names.json', import.meta.url), 'utf8'));
 const read = f => fs.readFileSync(new URL('./home/' + f, import.meta.url), 'utf8');
 
@@ -11,7 +11,7 @@ const icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.
 const js = `{const BIRDS=${JSON.stringify(BIRDS.map(b => bird(b)))},GEMS=${JSON.stringify(WEDGES.map(w => w.f))},DOODLES=${JSON.stringify(DOODLES)};\n${read('../outside.js').replace(/^export /gm, '')}\ngoOutside();\n${read('../gameshow/sketch.js').replace(/^export /gm, '')}\n${read('home.js')}}`;
 if (js.includes('</script')) throw new Error('The script contains a closing script tag.');
 const WORLDS = worlds({ PEOPLE, WEDGES, masked, K: Object.fromEntries([...'QUINT'].map((l, i) => [l, () => petals(i)])), DEFS: `<svg width="0" height="0" style="position:absolute"><defs>${GRADS}</defs></svg>` });
-WORLDS.TIDE = tideWorld(); WORLDS.SIMMER = simmerWorld(); WORLDS.SEEK = seekWorld({ from: -70, to: 440, cx: 320, flat: 2600, side: 222, wheel: .42 });
+WORLDS.TIDE = tideWorld(); WORLDS.SIMMER = { far: simmerCard() }; WORLDS.SEEK = seekWorld({ from: -70, to: 440, cx: 320, flat: 2600, side: 222, wheel: .42 });
 const html = read('page.html').replace('FAVICON', () => icon).replace('STYLE', () => read('home.css').replace('WORLDS\n', () => read('../gameshow/worlds.css'))).replace('PLANET', () => PLANET).replace('WHEEL', () => wheelSVG()).replace('SCRIPT', () => js)
   .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace('NAME-TWINS', NAMES.differ).replace('NAME-SPY', NAMES.seek).replace('NAME-PAINT', NAMES.tide).replace('NAME-COOK', NAMES.simmer).replace(/(CARAT|CHORUS|EASEL|QUINT|RUSE|TEMPO|DIFFER|SEEK|TIDE|SIMMER)\.([a-z]+[0-9]?)/g, (_, world, part) => WORLDS[world][part]);
 fs.writeFileSync(new URL('../index.html', import.meta.url), html);
