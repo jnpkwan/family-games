@@ -25,7 +25,7 @@ main:has(>:nth-child(11)){grid-template-rows:repeat(6,minmax(104px,1fr))}main:ha
 .card:focus-visible{outline:4px solid #0071E3;outline-offset:5px}
 .trail{background:linear-gradient(#0F62B4,#2D8FDD 52%,#8FD4F7);--glow:rgba(20,103,184,.55)}
 .carat{background:linear-gradient(#4A1478,#7B2BB0 55%,#C765DC);--glow:rgba(110,40,165,.5)}
-.chorus{background:linear-gradient(#B92B16,#D03E1D 50%,#F0702F);--glow:rgba(208,62,29,.5)}
+.chorus{background:linear-gradient(#8E1019,#CF2C1E 55%,#FF7D3E);--glow:rgba(200,44,30,.5)}
 .deadon{background:linear-gradient(#06513F,#0C8460 55%,#4CCB95);--glow:rgba(12,120,88,.5)}
 .easel{background:linear-gradient(#A30F52,#D42672 55%,#F57FA8);--glow:rgba(200,30,105,.5)}
 .quint{background:linear-gradient(#0A5F78,#1497A6 52%,#8FDCD2);--glow:rgba(12,110,130,.5)}
@@ -56,8 +56,8 @@ h2{font-size:clamp(32px,10.4cqw,68px);font-weight:700;letter-spacing:-.042em;lin
 @keyframes cloud{from{transform:translateX(105cqw)}to{transform:translateX(calc(var(--k)*-190))}}
 
 WORLDS
-@media (min-aspect-ratio:1/1){.card:not(.wide,.trail) .scene{margin-top:1.5cqw}.card.chorus .scene{margin-top:4.5cqw}}
-@media (max-aspect-ratio:1/1){.chorus .top{display:none}}
+@media (min-aspect-ratio:1/1){.card:not(.wide,.trail) .scene{margin-top:1.5cqw}}
+@media (max-aspect-ratio:1/1){.chorus :is(.top,.far,.beams){display:none}}
 /* A card that's scrolled away rests. */
 .away *{animation-play-state:paused!important}
 

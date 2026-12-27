@@ -43,16 +43,18 @@ function toss() {
 }
 
 /* ---------- The show: the teams take turns to shout, answers flip up, and now and then one is not on the board ---------- */
-const BOARD = ['🎂', '🎤', '🍗', '🎈'], SAID = ['🎤', '🎂', '🧦', '🎈', '🍗'], board = $('.board'), teams = all('.team'), says = all('.says', chorus);
-board.innerHTML = BOARD.map((a, i) => `<div class="slot"><b>${i + 1}</b><span>${a}<u style="width:${74 - i * 15}%"></u></span></div>`).join('');
-let said = 0, turns = 0, talking = false;
+const BOARD = ['🎂', '🎤', '🎈'], SAID = ['🎤', '🎂', '🧦', '🎈'], board = $('.board'), teams = all('.team'), says = all('.says', chorus);
+board.innerHTML = BOARD.map((a, i) => `<div class="slot"><b>${i + 1}</b><span>${a}<u style="width:${70 - i * 17}%"></u></span></div>`).join('');
+// Two answers are up before anybody looks, so the board is never bare.
+board.children[0].classList.add('up', 't1'); board.children[1].classList.add('up');
+let said = 2, turns = 0, talking = false;
 async function answer() {
   if (talking) return; talking = true;
   if (said === SAID.length) {
     said = 0; for (const s of [...board.children].reverse()) { s.classList.remove('up'); await wait(90); }
     await wait(600); [...board.children].forEach(s => s.classList.remove('t1'));
   }
-  const a = SAID[said], t = said++ % 2, i = BOARD.indexOf(a), who = all('.p', teams[t])[(turns++ >> 1) % 2];
+  const a = SAID[said], t = said++ % 2, i = BOARD.indexOf(a), who = all('.p:not(.far)', teams[t])[(turns++ >> 1) % 2];
   says[t].textContent = a; says[t].classList.add('on'); who.classList.add('hop'); await wait(480);
   if (i < 0) { board.classList.add('no'); await wait(460); board.classList.remove('no'); }
   else { board.children[i].classList.toggle('t1', t === 1); board.children[i].classList.add('up'); }
@@ -206,7 +208,7 @@ cards.forEach((c, i) => { c.addEventListener('focus', () => { if (c.matches(':fo
 // A card that's scrolled away rests, to save the battery.
 const seen = new IntersectionObserver(L => L.forEach(e => e.target.classList.toggle('away', !e.isIntersecting))); cards.forEach(c => seen.observe(c));
 doodle();
-if (calm) { [0, 1, 3].forEach(i => board.children[i].classList.add('up')); wheel.style.transform = 'rotate(8deg)'; }
+if (calm) { wheel.style.transform = 'rotate(8deg)'; }
 else {
   requestAnimationFrame(frame);
   // Nobody touching anything? The cards take turns showing off.

@@ -24,7 +24,7 @@ const W = worlds({ PEOPLE, WEDGES, masked, K: Object.fromEntries([...'QUINT'].ma
 const game = new URLSearchParams(location.search).get('game'); // the crowd on Seek's hill is only drawn where it's needed
 const art = {
   wheel: [W.CARAT, (w) => `${w.far}<div class="wheelbox"><div class="wheel">${wheelSVG()}</div><b class="pin"></b></div>${w.stars}${w.near}<div class="ride">${w.cart}</div>`],
-  feud: [W.CHORUS, (w) => `${w.beams}<div class="screen"><div class="board">${[1, 2, 3, 4].map((n) => `<div class="slot"><b>${n}</b><span></span></div>`).join('')}</div></div>${w.stage}${w.team0}${w.team1}<span class="says s0"></span><span class="says s1"></span>${w.fans}`],
+  feud: [W.CHORUS, (w) => `${w.beams}${w.bits}${w.stage}${w.frame}<div class="screen"><div class="board">${[1, 2, 3].map((n) => `<div class="slot"><b>${n}</b><span></span></div>`).join('')}</div></div>${w.cup}${w.team0}${w.team1}<span class="says s0"></span><span class="says s1"></span>`],
   doodle: [W.EASEL, (w) => `${w.far}${w.hill}${w.stand}<div class="page"><svg viewBox="0 0 100 100"><g class="ink"></g><g class="pen"><g transform="scale(.5)">${PENCIL_MAN}</g></g></svg></div>${w.crayons}<span class="says c0">?</span>`],
   bingo: [W.QUINT, (w) => `${w.far}${w.petals}${w.back}<div class="row">${w.row}</div>${w.hill}${w.butterfly}`],
   differ: [W.DIFFER, (w) => `${w.far}${w.birds}${w.hill}<div class="guests">${w.twins}</div>${w.front}`],
@@ -61,7 +61,7 @@ export function play(box, game) {
   const say = (t, text) => { const e = all('.says')[t]; if (text) e.textContent = text; e.classList.toggle('on', !!text); };
   // A second helping of the same answer isn't on the board.
   const ask = () => {
-    const [q, L] = ASKED[n++ % ASKED.length], slots = all('.slot'), board = $('.board'), teams = [all('.t0 .p'), all('.t1 .p')], got = []; line.innerHTML = `<span>${esc(q)}</span>`;
+    const [q, L] = ASKED[n++ % ASKED.length], slots = all('.slot'), board = $('.board'), teams = [all('.t0 .p:not(.far)'), all('.t1 .p:not(.far)')], got = []; line.innerHTML = `<span>${esc(q)}</span>`;
     slots.forEach((e) => e.classList.remove('up', 't1'));
     L.forEach((a, i) => {
       const t = i % 2, who = teams[t][i % 3 ? 0 : 1], new_ = !got.includes(a), slot = slots[[1, 0, 2][i]]; got.push(a);

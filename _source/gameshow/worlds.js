@@ -30,18 +30,29 @@ const CARAT = {
   stars: [[-104, 92, 1], [60, 40, .7], [-96, 170, .7], [420, 46, 1]].map(([x, y, s], i) => `<i class="spark" style="--x:${x};--y:${y};--s:${s};--d:${-i * .9}s"></i>`).join('')
 };
 
-/* ---------- Chorus: a show. The board hangs over the stage, two teams shout from their desks, and the front rows cheer ---------- */
-const beam = (x, a, w) => p(`M0 0L${-w} 1100H${w}Z`, '#FFE9B8', `opacity=".17" transform="translate(${x} -60) rotate(${a})"`);
-const desk = (x, a, b, d) => `<g transform="translate(${x} 0)">${p('M-104 318H104L92 432H-92Z', a)}${p('M40 318H104L92 432H48Z', b)}${p('M-114 306H114V326H-114Z', d)}${p('M-26 306a26 22 0 0 1 52 0z', '#E5342B')}${p('M-34 302H34V309H-34Z', '#fff')}</g>`;
-const fan = (x, y, s, f, up) => at(x, y, s, `${c(0, 0, 22, f)}${p('M-38 90C-38 38-24 26 0 26S38 38 38 90Z', f)}${up & 1 ? line('M-30 52Q-48 20-40-18', f, 13) : ''}${up & 2 ? line('M30 52Q50 18 38-24', f, 13) : ''}`);
-const rows = (y, step, s, f, odd) => Array.from({ length: Math.ceil((R - L) / step) }, (_, i) => fan(L + i * step + (i * 37 % 17), y + i * 53 % 15, s, f, (i * 7 + odd) % 4)).join('');
-const team = (t, x, who) => layer(`team t${t}`, who.map(([n, dx, y, s, shirt]) => `<g class="p">${at(x + dx, y, s, `${p('M-37 50H37V84H-37Z', shirt)}<g class="bob">${PEOPLE[t][n]}</g>`)}</g>`).join('') + desk(x, ...(t ? ['#1FAE7C', '#148660', '#6BE3B6'] : ['#FFA928', '#DE7E0C', '#FFD98A'])));
+/* ---------- Chorus: a show. The big board shines over the stage, both teams cheer behind their desks, and the trophy can't wait to be won ---------- */
+const beam = (x, a, w) => p(`M0 0L${-w} 1000H${w}Z`, 'url(#chbeam)', `transform="translate(${x} -520) rotate(${a})"`);
+const SKIN = [['#D9A072', '#E2B08A', '#8A5535', '#C98F62'], ['#E3B48D', '#B97A4E', '#D7A077', '#F0C7A2']];
+// An arm in the air. k = which side of the body.
+const up = (k, shirt, skin) => line(`M${29 * k} 46Q${52 * k} 22 ${43 * k}-18`, shirt, 14) + c(42 * k, -28, 8.5, skin);
+// [who, x, y, size, shirt, arms]. The last one on the outside (far) only stands on cards with room for it.
+const fan = (t, [n, x, y, s, shirt, arms], far) => `<g class="p${far ? ' far' : ''}">${at(x, y, s, `${p('M-33 50H33V84H-33Z', shirt)}<g class="bob">${arms.map((k) => up(k, shirt, SKIN[t][n])).join('')}${PEOPLE[t][n]}</g>`)}</g>`;
+// One piece of a desk, 104 wide, with a panel and a buzzer.
+const desk = (x, [a, b, d], far) => `<g${far ? ' class="far"' : ''}>${p(`M${x} 334h106V440h-106Z`, a)}<rect x="${x + 13}" y="350" width="78" height="100" rx="16" fill="${b}"/>${p(`M${x + 26} 318a26 23 0 0 1 52 0z`, '#F0382C')}${p(`M${x + 34} 312a18 16 0 0 1 14-10`, 'none', 'stroke="#FFB3A3" stroke-width="5" stroke-linecap="round"')}${p(`M${x + 18} 314h68v8h-68Z`, '#fff')}${p(`M${x} 320h106V338h-106Z`, d)}</g>`;
+const team = (t, who, desks, cap, end, tone) => layer(`team t${t}`, who.map((w, i) => fan(t, w, !i)).join('') + desks.map((x, i) => desk(x, tone, i < 6)).join('') + [cap, end].map((x) => `<rect x="${x}" y="320" width="26" height="18" rx="9" fill="${tone[2]}"/>`).join(''));
+const bit = ([x, y, f, r], i) => `<g class="bit" style="--i:${i}"><rect x="${x - 6}" y="${y - 3.5}" width="12" height="7" rx="2" fill="${f}" transform="rotate(${r} ${x} ${y})"/></g>`;
+const bulbs = (cls, off) => `<rect class="bulbs ${cls}" x="44.500" y="8.500" width="311" height="227" rx="31" pathLength="96" fill="none" stroke="#FFF7DA" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 4" stroke-dashoffset="${off}"/>`;
 const CHORUS = {
-  top: top('', p('M-460 0H0V30Q-29 62-58 30Q-86 60-115 30Q-144 58-172 26Q-200 50-230 22Q-259 42-288 18Q-316 34-345 14Q-374 26-402 8Q-430 16-460 0Z', '#8E1710') + line('M0 30Q-29 62-58 30Q-86 60-115 30Q-144 58-172 26Q-200 50-230 22Q-259 42-288 18Q-316 34-345 14Q-374 26-402 8', '#FFC95C', 4)),
-  beams: layer('beams', beam(40, 24, 96) + beam(360, -24, 96) + beam(610, -30, 90)),
-  stage: layer('', p(`M${L} 392Q-420 344 200 340T${R} 380H3000V700H${L}Z`, '#7A1420') + p(`M${L} 392Q-420 344 200 340T${R} 380V392Q700 354 200 354T${L} 404Z`, '#FFB347')),
-  team0: team(0, 14, [[3, -46, 244, 1.42, '#0E6B57'], [0, 42, 240, 1.52, '#fff']]), team1: team(1, 386, [[2, 46, 244, 1.42, '#C22E6A'], [0, -42, 240, 1.52, '#6B3FCB']]),
-  fans: layer('fans a', rows(398, 92, .95, '#5C0D1A', 1)) + layer('fans b', rows(424, 108, 1.15, '#3A0712', 2))
+  top: top('', p('M-400 0C-300 74-150 34-96 142C-78 180-34 196 0 188V0Z', '#7A0D16') + p('M-250 0C-190 54-120 70-70 158C-52 178-26 190 0 188V0Z', '#96131B') + p('M-120 0C-90 60-58 110-34 185L0 188V0Z', '#7A0D16') + line('M-400 0C-300 74-150 34-96 142C-78 180-34 196 0 188', '#FFC95C', 7) + line('M-196 26C-150 66-112 96-88 150M-66 34C-40 84-26 130-20 184', '#5E0810', 5, 'opacity=".55"')),
+  beams: `<svg width="0" height="0" style="position:absolute"><defs><linearGradient id="chbeam" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFF0C4" stop-opacity=".3"/><stop offset="1" stop-color="#FFE0A0" stop-opacity="0"/></linearGradient><linearGradient id="chgold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFE08A"/><stop offset=".5" stop-color="#FFBE3D"/><stop offset="1" stop-color="#EE8B1B"/></linearGradient></defs></svg>`
+    + layer('', c(200, 130, 290, '#FFD98A', 'opacity=".12"') + c(200, 130, 226, '#FFE6A8', 'opacity=".17"')) + layer('beams', beam(-170, -17, 120) + beam(570, 17, 120)),
+  stage: layer('', p(`M${L} 392Q-420 330 200 326T${R} 372H3000V700H${L}Z`, '#6B0F1C') + p(`M${L} 392Q-420 330 200 326T${R} 372V386Q700 342 200 341T${L} 406Z`, '#FFB347')),
+  frame: layer('', `<rect x="34" y="-2" width="332" height="248" rx="42" fill="url(#chgold)"/><rect x="50" y="14" width="300" height="216" rx="28" fill="#8E3A08" opacity=".35"/>${bulbs('a', 0)}${bulbs('b', 2)}`),
+  team0: team(0, [[2, -146, 262, 1.6, '#2F5FD0', [-1, 1]], [3, -40, 262, 1.66, '#0E8A6C', [-1]], [0, 46, 252, 1.86, '#fff', [-1, 1]]], [-718, -614, -510, -406, -302, -198, -94, 9.5], -106, 100, ['#FFAE2B', '#E88A12', '#FFE09A']),
+  team1: team(1, [[1, 546, 262, 1.6, '#FFC531', [-1, 1]], [2, 440, 262, 1.66, '#D9367E', [1]], [0, 354, 252, 1.86, '#7A48E0', [-1, 1]]], [1013.5, 909.5, 805.5, 701.5, 597.5, 493.5, 389.5, 286], 274, 480, ['#22B782', '#128A60', '#8DF0C8']),
+  // The prize, with a face of its own.
+  cup: layer('p cup', `<g class="bob">${p('M166 398H234V424H166Z', '#4A0A16')}${line('M168 286C136 282 140 326 176 330M232 286C264 282 260 326 224 330', '#F2A024', 10)}${p('M160 270H240C240 330 226 352 200 352S160 330 160 270Z', 'url(#chgold)')}${p('M170 278H182C181 306 184 326 192 340C176 332 170 308 170 278Z', '#FFF3C4')}<rect x="154" y="262" width="92" height="14" rx="7" fill="#FFE9A6"/>${p('M191 348H209V376H191Z', '#EE8B1B')}<rect x="172" y="372" width="56" height="28" rx="8" fill="#FFC64A"/><g fill="#3A1408"><circle cx="188" cy="298" r="5.500"/><circle cx="214" cy="298" r="5.500"/></g><path d="M189 312H213C212 330 190 330 189 312Z" fill="#7A1420"/><path d="M194 322Q201 316 208 322Q201 329 194 322Z" fill="#FF7A7A"/></g>`),
+  bits: layer('', [[-24, 118, '#FFD04A', 30], [-78, 60, '#fff', -20], [-118, 150, '#35D6A0', 60], [6, 34, '#FF9BC4', 12], [404, 30, '#35D6A0', -30], [430, 112, '#FFD04A', 20], [486, 62, '#fff', 50], [520, 146, '#FF9BC4', -16], [392, 168, '#fff', 70], [-10, 176, '#fff', -50]].map(bit).join(''))
 };
 
 /* ---------- Easel: a hill made of paint. The pencil draws, and three crayons call out what it is ---------- */
