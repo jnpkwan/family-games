@@ -33,6 +33,8 @@ window.flee = async (w, n, spots) => {
     KEEP.forEach((k, j) => { A[k] = was0[j]; }); return to;
   }); B.sheets.forEach((c) => { c.width = 0; }); return out;
 };
+// How much there is to see of each find where it's hidden: how much of it shows, times its size. Easy asks for the ones with the most and hard for the ones with the least.
+window.easy = async (w, n, spots) => { const K = layout(w, n, spots), B = await bake(K.L, 1), out = PLACES[w].finds.map((id, i) => { if (spots[i] < 0) return 0; const [v, , p] = shows(K.L, K.slots[spots[i]], FINDS[id].tell, B); return Math.round(v * Math.sqrt(p) * 10); }); B.sheets.forEach((c) => { c.width = 0; }); return out; };
 window.picture = async (w, n, x, y, W, H, k, spots) => { const K = layout(w, n, spots), B = await bake(K.L, Math.max(.6, k)), g = await floor(w, 1), c = document.createElement('canvas'); c.width = W * k; c.height = H * k; const q = c.getContext('2d'); q.scale(k, k); q.translate(-x, -y); paint(q, K.L, 3, B, g, x, y, x + W, y + H); return c.toDataURL('image/jpeg', .9); };
 window.ready = 1;
 </script>

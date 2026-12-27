@@ -3,7 +3,7 @@
 import { PLACES } from './seek-scenes.js';
 import { rng } from './seek-kit.js';
 import { FINDS } from './seek-finds.js';
-import { SPOTS, RUNS } from './seek-spots.js';
+import { SPOTS, RUNS, SHOWS } from './seek-spots.js';
 export { PLACES };
 export const WORLDS6 = Object.keys(PLACES);
 const mixBy = (L, r) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -30,20 +30,25 @@ export const pictureOf = (c) => { const s = {}; FINDS[c].put(s); return `<svg vi
 // Five of the things hidden in this scene. Each one is a good way from the one before.
 // In Runaway, to = where it hides once it has run off. In No-show, one of them has gone: it's nowhere, and never the first.
 const asked = new Map();
-export function cluesFor(w, seed, n = 5, tw = '') { const id = `${w}|${seed}|${n}|${tw}`; if (!asked.has(id)) { if (asked.size > 4) asked.clear(); asked.set(id, pickClues(w, seed, n, tw)); } return asked.get(id); }
-function pickClues(w, seed, n, tw) {
-  const S = sceneFor(w, seed), r = rng(seed * 7 + 3), left = mixBy(S.L.filter((it) => it.find), r), out = []; let last = null;
+export function cluesFor(w, seed, n = 5, tw = '', ask = '') { const id = `${w}|${seed}|${n}|${tw}|${ask}`; if (!asked.has(id)) { if (asked.size > 4) asked.clear(); asked.set(id, pickClues(w, seed, n, tw, ask)); } return asked.get(id); }
+// On easy it's five of the half that shows the most, and on hard five of the half that shows the least.
+function pickClues(w, seed, n, tw, ask) {
+  const S = sceneFor(w, seed), r = rng(seed * 7 + 3), much = (it) => SHOWS[w][numberOf(seed)][PLACES[w].finds.indexOf(it.find)], all = S.L.filter((it) => it.find), half = Math.max(n + 1, Math.ceil(all.length / 2));
+  if (ask) all.sort((a, b) => (much(b) - much(a)) * (ask === 'most' ? 1 : -1)).splice(half); const left = mixBy(all, r), out = []; let last = null;
   while (out.length < n && left.length) { const far = left.findIndex((it) => !last || (it.x - last.x) ** 2 + (it.y - last.y) ** 2 > 640000), it = left.splice(far < 0 ? 0 : far, 1)[0]; out.push({ c: it.find, at: it.i }); last = it; }
   if (tw === 'run') { const to = RUNS[w][numberOf(seed)] || []; out.forEach((q) => { const s = to[PLACES[w].finds.indexOf(q.c)]; if (s >= 0) q.to = S.slots[s].i; }); }
   if (tw === 'gone' && out.length > 1) { const g = 1 + Math.floor(r() * (out.length - 1)), T = sceneFor(w, seed, out[g].c); out.forEach((q, i) => { if (i === g) Object.assign(q, { gone: 1, at: -1 }); else q.at = T.L.findIndex((it) => it.find === q.c); }); }
   return out;
 }
 // The scene as this round has it.
-export const sceneOf = (w, seed, n, tw) => sceneFor(w, seed, tw === 'gone' ? (cluesFor(w, seed, n, tw).find((q) => q.gone) || {}).c : '');
+export const sceneOf = (w, seed, n, tw, ask) => sceneFor(w, seed, tw === 'gone' ? (cluesFor(w, seed, n, tw, ask).find((q) => q.gone) || {}).c : '');
 // Where to look, for when nobody has it: 'Try the maze, top left'.
 export function hintFor(S, at, flip) { const it = S.L[at], y = it.y < 900 ? 'top' : it.y < 1400 ? '' : 'bottom', x = it.x < 930 ? 'left' : it.x < 1870 ? 'middle' : 'right', where = !y && x === 'middle' ? 'right in the middle' : !y ? `on the ${x}` : `${y} ${x}`; return `Try ${it.slot.area}${flip ? '' : `, ${where}`}`; }
 
 /* ---------- the rounds and the points ---------- */
+// The numbers for this round's level. Medium is what's in content.js, and easy and hard change some of it.
+const byLevel = {};
+export const rulesAt = (T, st) => { const lv = (st && T.levels[st.lv] && st.lv) || 'medium'; return byLevel[lv] || (byLevel[lv] = Object.assign({}, T, T.levels[lv])); };
 const mix = (L) => mixBy(L, Math.random), SEEN = 'gameshow-seek-worlds', DONE = 'gameshow-seek-scenes', TRICKS = 'gameshow-seek-twists', read = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 // One surprise a game, and never in the first round. No surprise comes back before the others have had a turn, and the ones at the top of the list come up sooner.
 function trick(all) { let had = read(TRICKS).filter((t) => all.includes(t)); if (had.length >= all.length) had = had.slice(-1); const t = mix(all.filter((x) => !had.includes(x)).slice(0, 3))[0]; write(TRICKS, had.concat(t)); return t; }
