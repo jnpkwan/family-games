@@ -7,7 +7,7 @@ const here = (p) => new URL(p, import.meta.url), PAGES = ['../gameshow/host.html
 const plain = (t) => t.replace(/\?v=\w+/g, '?v=0');
 const h = createHash('sha256');
 readdirSync(here('./gameshow/')).sort().forEach((f) => h.update(readFileSync(here(`./gameshow/${f}`))));
-['../gameshow/content.js', '../gameshow/decks.js', '../gameshow/config.js', '../gameshow/theme.css', '../gameshow/quick.css', '../gameshow/doodle.css', '../gameshow/bingo.css', '../gameshow/ruse.css', '../gameshow/differ.css', '../gameshow/seek.css', '../gameshow/tide.css', './package.json', './names.json'].forEach((f) => h.update(readFileSync(here(f))));
+['../gameshow/content.js', '../gameshow/decks.js', '../gameshow/config.js', '../gameshow/theme.css', '../gameshow/quick.css', '../gameshow/doodle.css', '../gameshow/bingo.css', '../gameshow/ruse.css', '../gameshow/differ.css', '../gameshow/seek.css', '../gameshow/tide.css', '../gameshow/simmer.css', './package.json', './names.json'].forEach((f) => h.update(readFileSync(here(f))));
 PAGES.forEach((f) => h.update(plain(readFileSync(here(f), 'utf8'))));
 const v = h.digest('hex').slice(0, 10);
 for (const n of ['host', 'phone', 'edit', 'party']) await build({ entryPoints: [here(`./gameshow/${n}.js`).pathname], outfile: here(`../gameshow/js/${n}.js`).pathname, bundle: true, minify: true, format: 'iife', loader: { '.css': 'text' }, target: 'es2019', define: { BUILD: JSON.stringify(v), GAME_NAMES: readFileSync(here('./names.json'), 'utf8') } });

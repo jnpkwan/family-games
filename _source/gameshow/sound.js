@@ -80,12 +80,35 @@ Object.assign(kinds, {
   closed: () => { [392, 523, 659, 880].forEach((f, i) => note(f, i * .05, .35, .16, 'square', 0, 2600)); puff(0, .4, .3, 'bandpass', 500, 3000, 1.2, .15); },
   horn: () => { [[196, 0], [294, .02], [392, .04]].forEach(([f, t]) => brass(f, t, 1.1, .18)); puff(0, .5, .3, 'highpass', 5000); note(98, 0, 1, .5, 'sine', 50); }
 });
+// A kitchen, for Simmer.
+Object.assign(kinds, {
+  tap: () => { note(300, 0, .05, .16, 'sine', 180); puff(0, .03, .12, 'bandpass', 1500, 0, 1.5); },
+  clink: () => { note(2100, 0, .22, .08, 'sine'); note(3150, .01, .16, .05, 'sine'); puff(0, .03, .1, 'highpass', 6000); },
+  chop: () => { puff(0, .045, .34, 'bandpass', 1500 + Math.random() * 500, 700, 1.4); note(210, 0, .06, .3, 'sine', 120); },
+  plop: () => { note(240, 0, .16, .34, 'sine', 620); puff(.08, .7, .16, 'highpass', 4200, 6500, .7, .05); },
+  till: () => { puff(0, .05, .3, 'highpass', 5200); [1568, 2093, 2637].forEach((f, i) => note(f, .05 + i * .06, .55, .14, 'triangle')); jingle(.1, .1); },
+  slip: () => { puff(0, .07, .1, 'bandpass', 2600, 3800, 2); note(988, .04, .12, .07, 'triangle'); },
+  blaze: () => { puff(0, .9, .6, 'lowpass', 300, 1700, .8, .12); [784, 622, 784, 622].forEach((f, i) => note(f, i * .16, .14, .13, 'square', 0, 2200)); },
+  steam: () => puff(0, .9, .36, 'highpass', 2600, 6500, .7, .05),
+  splash: () => { puff(0, .22, .2, 'bandpass', 900 + Math.random() * 700, 2300, 1.3, .06); },
+  scrape: () => puff(0, .16, .22, 'bandpass', 2600, 1500, 3, .03),
+  swell: () => puff(0, 2, .34, 'lowpass', 240, 1100, .8, .9),
+  honk: () => { [0, .2].forEach((t) => { note(415, t, .14, .15, 'sawtooth', 0, 1900); note(523, t, .14, .13, 'sawtooth', 0, 1900); }); },
+  crash: () => { puff(0, .3, .5, 'highpass', 3000); [2489, 3136, 1865].forEach((f, i) => note(f, i * .04, .2, .1, 'triangle')); },
+  slide: () => { puff(0, 1.1, .3, 'lowpass', 420, 240, 1, .15); note(72, 0, 1, .3, 'sine', 58); }
+});
 let rolling = null;
 // Drums and bass for Tide, written a moment ahead so they never stumble. fast = the last stretch.
 const RIFF = [41, 0, 41, 49, 0, 41, 55, 0, 41, 0, 41, 62, 0, 55, 49, 0]; let band = null;
 function strike(n, at, fast) {
   const s = n % 16, bar = (n / 16 | 0) % 4; if (s % 4 === 0 || s === 10) { note(130, at, .17, .5, 'sine', 40); } if (s === 4 || s === 12) puff(at, .15, .3, 'bandpass', 1900, 0, .7); if (fast || s % 2) puff(at, .035, s % 4 === 2 ? .13 : .07, 'highpass', 7500);
   const b = RIFF[s] * (bar === 3 ? 1.189 : 1); if (b) note(b * 2, at, .13, .17, 'sawtooth', 0, fast ? 900 : 480); if (fast && s % 2 === 0) note([330, 392, 494, 392, 330, 494, 587, 494][s / 2] * (bar === 3 ? 1.189 : 1), at, .1, .055, 'square', 0, 2400); if (bar === 3 && s > 11) puff(at, .08, .22, 'bandpass', 1100 - s * 40, 0, 1.2);
+}
+// A small kitchen band for Simmer: a bouncing bass, spoons and a plucked tune, over four chords.
+const ROOTS = [131, 110, 175, 196], TUNE = [0, 0, 4, 0, 7, 0, 9, 7, 0, 4, 0, 7, 12, 0, 9, 0], UP = (f, n) => f * 2 ** (n / 12);
+function strum(n, at, fast) {
+  const s = n % 16, r = ROOTS[(n / 16 | 0) % 4], minor = r === 110; if (s % 8 === 0 || s === 6) note(120, at, .13, .36, 'sine', 45); if (s % 4 === 0) note(s % 8 ? r * .75 : r, at, .2, .26, 'triangle', 0, 700); if (s % 4 === 2) { puff(at, .05, .13, 'bandpass', 3300, 0, 4); [0, minor ? 3 : 4, 7].forEach((k) => note(UP(r * 2, k), at, .09, .05, 'square', 0, 1700)); } if (fast || s % 2) puff(at, .025, .06, 'highpass', 8000);
+  const m = TUNE[(s + (n / 16 | 0) % 2 * 5) % 16]; if (m && (n / 16 | 0) % 8 > 1) note(UP(r * 4, minor && m === 4 ? 3 : m), at, .14, .075, 'triangle'); if (fast && s % 2 === 0) note(UP(r * 4, [0, 7, 12, 7][s / 2 % 4]), at, .07, .045, 'square', 0, 2600);
 }
 // The caller's voice, for Petal: the device's own, as loud as the rest. iPhones only let it talk once it has spoken during a tap.
 const talker = window.speechSynthesis; let woken = false;
@@ -105,10 +128,10 @@ export const sfx = {
       s.connect(l); l.connect(trem); trem.connect(g); g.connect(out); s.start(t); lfo.start(t); s.stop(t + len + .1); lfo.stop(t + len + .1); rolling = { s, lfo };
     } catch { /* never stop the game */ }
   },
-  // on = 0 quiet, 1 the beat, 2 the last stretch.
-  band(on) {
+  // on = 0 quiet, 1 the beat, 2 the last stretch. tune = whose: Simmer has its own, everything else gets Tide's drums.
+  band(on, tune) {
     if (!on) { if (band) clearInterval(band.t); band = null; return; } if (band) { band.fast = on > 1; return; }
-    band = { fast: on > 1, n: 0, next: 0 }; band.t = setInterval(() => { try { if (!ok()) { band.next = 0; return; } const now = ctx.currentTime; if (band.next < now) band.next = now + .05; while (band.next < now + .25) { strike(band.n++, band.next - now, band.fast); band.next += band.fast ? .098 : .113; } } catch { /* never stop the game */ } }, 90);
+    const play = tune === 'simmer' ? strum : strike; band = { fast: on > 1, n: 0, next: 0 }; band.t = setInterval(() => { try { if (!ok()) { band.next = 0; return; } const now = ctx.currentTime; if (band.next < now) band.next = now + .05; while (band.next < now + .25) { play(band.n++, band.next - now, band.fast); band.next += band.fast ? .098 : tune === 'simmer' ? .128 : .113; } } catch { /* never stop the game */ } }, 90);
   },
   stop() { this.band(0); if (rolling) { try { rolling.s.stop(); rolling.lfo.stop(); } catch { /* already over */ } rolling = null; } },
   get muted() { return muted; }, get vol() { return vol; }, get waiting() { return !ctx || ctx.state !== 'running'; },

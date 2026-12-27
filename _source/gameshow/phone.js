@@ -11,6 +11,7 @@ import { makeParty } from './ruse-phone.js';
 import { makeLook } from './differ-phone.js';
 import { makeHunt } from './seek-phone.js';
 import { makePad } from './tide-phone.js';
+import { makeStove } from './simmer-phone.js';
 import { front, other, spell } from './turns.js';
 import { breakdown } from './scores.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial, faceURL } from './faces.js';
@@ -48,7 +49,8 @@ const party = makeParty({ G, me, esc, fmt, big: (...a) => big(...a), st: () => s
 const look = makeLook({ G, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), tone: (L) => quick.tone(L) }); // Differ
 const hunt = makeHunt({ G, me, fmt, art: ART.seek, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), tone: (L) => quick.tone(L) }); // Seek
 const pad = makePad({ G, me, fmt, art: ART.tide, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, now: () => net.now(), nameOf: (p) => nameOf(p), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, tone: (L) => quick.tone(L), redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Tide
-const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look, seek: hunt, tide: pad }[cur().type] || quick);
+const stove = makeStove({ G, me, fmt, art: ART.simmer, big: (...a) => big(...a), st: () => st, now: () => net.now(), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Simmer
+const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look, seek: hunt, tide: pad, simmer: stove }[cur().type] || quick);
 
 /* ---------- screens ---------- */
 const big = (em, h, p = '') => `<div class="wait"><div class="em">${em}</div><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div>`;
@@ -79,7 +81,7 @@ function head() {
 // The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
 const mustAct = () => { const s = cur(), t = teams[me]; return !!st && !!st.limit && (isQuick(s.type) ? together().up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (st.phase === 'play' && st.turn === me) || (st.phase === 'steal' && t === 1 - st.team)) && !(mine && mine.tk === st.tk)); };
 function clock() {
-  const e = $('clock'); if (!e) return; const on = mustAct() && !['tempo', 'shade', 'bingo', 'differ', 'tide'].includes(cur().type) && (cur().type !== 'seek' || hunt.hunting()), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
+  const e = $('clock'); if (!e) return; const on = mustAct() && !['tempo', 'shade', 'bingo', 'differ', 'tide', 'simmer'].includes(cur().type) && (cur().type !== 'seek' || hunt.hunting()), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
   e.hidden = !on; if (e.textContent !== String(n)) e.textContent = n; e.classList.toggle('hurry', on && n <= 5);
 }
 setInterval(clock, 250);
@@ -141,7 +143,7 @@ document.addEventListener('click', (e) => {
 function view(s) {
   if (s.type === 'wheel') return wheel();
   if (s.type === 'feud') return feud();
-  if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse', 'differ', 'seek', 'tide'].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);
+  if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse', 'differ', 'seek', 'tide', 'simmer'].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);
   const r = ranking(players, points).find((q) => q.pid === me), t = teams[me], score = r && r.score ? `${fmt(r.score)} points so far` : '';
   if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : 'Watch the big screen. We start soon.') + '<button type="button" class="ghost" data-cam>Change my selfie</button>' };
   if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (s.game === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc(G[s.game].line)) };
@@ -319,6 +321,6 @@ if (lobbyless) render(); else {
   net.on('state', (v) => { st = v; follow(); render(); });
   net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; loaded = true; if (came && !myself) walkIn(); came = ''; squeeze(); if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
   net.on('points', (v) => { points = v || {}; render(); });
-  net.on('meta', (v) => { teams = (v || {}).teams || {}; won = ((v || {}).tide || {}).won; log = (v || {}).log || {}; render(); });
+  net.on('meta', (v) => { teams = (v || {}).teams || {}; won = ((v || {})[(st || {}).game] || {}).won; log = (v || {}).log || {}; render(); });
   watchFaces(net, render);
 }

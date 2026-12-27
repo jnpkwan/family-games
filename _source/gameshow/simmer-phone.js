@@ -1,0 +1,128 @@
+// Simmer on a phone. Two ways, with the same thumbs: a stick on the left, one button on the right that always says what it will do.
+// With a big screen the phone is only the controls. With no big screen your own kitchen is above them.
+// phone.js follows the room and draws the page. It passes in what this needs as P.
+import { TEAMS, KITCHENS, MENUS, TROUBLE, VERBS, packPad } from './simmer-rules.js';
+import { callScreen } from './tide-link.js';
+import { makeMirror } from './simmer-mirror.js';
+import { makeView, tickets } from './simmer-view.js';
+import { readMine } from './simmer-wire.js';
+import { pic, who as animal } from './simmer-art.js';
+import { shout as shoutIn } from './simmer-say.js';
+
+export function makeStove(P) {
+  const { G, fmt, big } = P, T = G.simmer, $ = (id) => document.getElementById(id), pad = { a: Math.PI / 2, m: 0, on: false, n: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let link = null, ref = '', mine = { verb: 0, held: '' }, sent = 0, wait = 0, was = {}, K = null;
+  const buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); }, team = () => ((P.st() || {}).teams || {})[P.me], since = () => { const st = P.st(); return (P.now() - st.t0) / 1000 - (st.lead || T.leadSeconds); };
+  const up = () => { const st = P.st(); return !!st && st.phase === 'cook'; };
+  // The leader's phone has both kitchens on the page behind this one, so nothing has to travel.
+  const boss = () => { try { return P.seat && window.parent.SIMMER && window.parent.SIMMER.kits ? window.parent.SIMMER : null; } catch { return null; } };
+  const send = () => { sent = performance.now(); const b = boss(), t = packPad(pad); if (b) b.pad(P.me, t); else if (link) link.send(t); };
+  // The line to the big screen (or the leader's phone) opens as soon as this game does. A reloaded one needs a new line.
+  setInterval(() => { const st = P.st(), on = !!st && st.game === 'simmer' && P.joined() && !P.seat; if (on && !link) { link = callScreen(P.net, P.me, hear); ref = st.ref; } else if (!on && link) { link.close(); link = null; } else if (on && st.ref !== ref) { ref = st.ref; link.call(); } }, 400);
+  setInterval(() => { if (up() && $('stove') && performance.now() - sent > 45) send(); }, 50);
+  addEventListener('pagehide', () => { if (link) link.close(); link = null; });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { pad.m = 0; pad.on = false; } });
+  // Sound: the leader's comes from the page behind, everybody else's from here.
+  const play = (n) => { const b = boss(); if (b) b.sfx(n); else if (P.sfx) P.sfx.play(n); };
+  function hear(t) { if (typeof t !== 'string') return; if (t[0] === 'V' && !P.alone()) { mine = readMine(t); button(); } else if (K && K.mirror) K.mirror.hear(t); }
+
+  function view(base) {
+    const st = P.st(), t = team(), here = `${base}|stove${st.tk}`;
+    if (P.alone()) { if (st.phase === 'cook' ? t !== undefined : K && K.at === `${st.at}` && $('smk')) return { key: here, bind, live, html: kitchen(st, t || 0) }; } else if (st.phase !== 'done' && t !== undefined) return { key: `${here}${t}`, bind, live, html: controls(t) };
+    if (st.phase === 'done') return done(base); return { key: `${base}|wait`, html: big(P.art, 'You cook in the next round', P.alone() ? '' : 'Watch the big screen') };
+  }
+  const RUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.4 4H8.6zM12 22l3.4-4H8.6zM2 12l4-3.4v6.8zM22 12l-4-3.4v6.8z"/></svg>';
+  const thumbs = () => `<div class="smzone" id="smzone"><div class="smstick" id="smstick"><i>${RUN}</i></div></div><button type="button" class="smbtn" id="smbtn"><b id="smverb">Take</b></button>`;
+  const controls = (t) => `<div class="stove only t${t}" id="stove"><div class="smme" id="smme"></div>${thumbs()}<div class="smout" id="smout"></div></div>`;
+  function done(base) {
+    const st = P.st(), left = P.alone() ? 0 : st.t0 + 1900 - P.now(); clearTimeout(wait); if (left > 0) { wait = setTimeout(P.redraw, left + 30); return { key: `${base}|time`, html: big(P.art, 'Time!', 'Look up. Who made more?') }; }
+    const r = Object.values(st.res || {}).find((x) => x.pid === P.me); if (!r) return { key: `${base}|done`, html: big(P.art, 'Next round!') };
+    return { key: `${base}|done`, html: `<div class="myteam simmer t${r.team}">${big(P.art, headline(st, r.team), `${r.p ? `+${fmt(r.p)} points. ` : ''}${tally(r)}`)}</div>` };
+  }
+  const over = (st) => Math.max(...st.won) >= T.wins, headline = (st, t) => (st.win < 0 ? 'Dead even!' : st.win === t ? (over(st) ? `${TEAMS[t].name} wins it all!` : `${TEAMS[t].name} takes it!`) : over(st) ? 'They won this time' : 'They got this one');
+  const some = (n, one, many) => (n ? `${n} ${n === 1 ? one : many}` : ''), tally = (r) => { const L = [some(r.s, 'dish served', 'dishes served'), some(r.c, 'thing chopped', 'things chopped'), some(r.f, 'fire put out', 'fires put out')].filter(Boolean); return L.length ? `${L.join(', ')}.` : ''; };
+
+  /* ---------- the thumbs ---------- */
+  function bind() {
+    pad.m = 0; pad.on = false; was = {}; mine = { verb: 0, held: '' }; const Z = $('smzone'), S = $('smstick'), N = S.firstChild, B = $('smbtn'), box = $('stove'); let id = null, x0 = 0, y0 = 0; const far = () => Math.min(66, Z.clientWidth * .3);
+    // iPhones would zoom, scroll, or swipe back to the last page.
+    box.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false }); box.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false }); box.oncontextmenu = (e) => e.preventDefault();
+    const put = () => { S.style.transform = `translate(${x0}px,${y0}px)`; }, grab = (e, x) => { try { x.setPointerCapture(e.pointerId); } catch { /* fine */ } };
+    Z.onpointerdown = (e) => { if (id !== null) return; id = e.pointerId; grab(e, Z); const r = Z.getBoundingClientRect(); x0 = e.clientX - r.left; y0 = e.clientY - r.top; S.classList.add('on'); put(); N.style.transform = ''; };
+    // The stick starts wherever the thumb lands, and comes along when it goes too far.
+    Z.onpointermove = (e) => {
+      if (e.pointerId !== id) return; const r = Z.getBoundingClientRect(), m = far(); let dx = e.clientX - r.left - x0, dy = e.clientY - r.top - y0; const d = Math.hypot(dx, dy); if (d > m * 1.25) { const k = 1 - m * 1.25 / d; x0 += dx * k; y0 += dy * k; dx *= 1 - k; dy *= 1 - k; put(); }
+      const n = Math.min(1, m / (d || 1)); N.style.transform = `translate(${dx * n}px,${dy * n}px)`; if (d >= 7) pad.a = Math.atan2(dy, dx); pad.m = d < 7 ? 0 : Math.min(1, Math.max(.4, d / (m * .7))); if (performance.now() - sent > 15) send();
+    };
+    Z.onpointerup = Z.onpointercancel = (e) => { if (e.pointerId !== id) return; id = null; pad.m = 0; S.classList.remove('on'); N.style.transform = ''; S.style.transform = ''; send(); };
+    B.onpointerdown = (e) => { grab(e, B); tap(true); }; B.onpointerup = B.onpointercancel = () => tap(false);
+    const tick = setInterval(() => { if (box.isConnected) live(); else clearInterval(tick); }, 200); if ($('smk')) enter(); button();
+  }
+  function tap(on) { pad.on = on; const B = $('smbtn'); if (B) B.classList.toggle('on', on); if (on) { pad.n = (pad.n + 1) % 256; buzz(15); } send(); }
+  // What the button says. It's quiet when there's nothing in reach.
+  const BUSY = { Chop: 'Chopping', Wash: 'Washing', Scrape: 'Scraping' };
+  function button() {
+    const B = $('smbtn'); if (!B) return; const v = VERBS[mine.verb] || '', t = mine.work ? BUSY[v] || v : v || (mine.held ? 'Hold on' : 'Take'), e = $('smverb'); if (e.textContent !== t) e.textContent = t; B.classList.toggle('idle', !v); B.classList.toggle('busy', !!mine.work); B.classList.toggle('hot', v === 'Serve' || v === 'Spray');
+    const h = $('smme'); if (h) { const s = `${animal(P.me, team())}<div>${mine.held ? pic(mine.held) : ''}</div>`; if (h._s !== mine.held) { h._s = mine.held; h.innerHTML = s; } }
+    if (mine.down && !was.down) buzz([90, 40, 160]); was.down = mine.down;
+  }
+  // A keyboard, for whoever plays on a computer.
+  const down = new Set(), KEYS = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'go', KeyE: 'go', Enter: 'go' };
+  const key = (on) => (e) => { const k = KEYS[e.code]; if (!k || !$('stove') || !up() || e.metaKey || e.ctrlKey || (e.target && /INPUT|SELECT/.test(e.target.tagName))) return; e.preventDefault(); if (e.repeat) return; document.documentElement.classList.add('keys'); if (k === 'go') return tap(on); if (on) down.add(k); else down.delete(k); const x = down.has('r') - down.has('l'), y = down.has('d') - down.has('u'); pad.m = x || y ? 1 : 0; if (pad.m) pad.a = Math.atan2(y, x); send(); };
+  [window, P.seat ? window.parent : null].filter(Boolean).forEach((w) => { w.addEventListener('keydown', key(true)); w.addEventListener('keyup', key(false)); w.addEventListener('blur', () => { if (down.size) { down.clear(); pad.m = 0; } }); });
+
+  /* ---------- your kitchen, on this phone ---------- */
+  const faces = {}; function look(pid) { const url = P.faceURL(pid), f = faces[pid] = faces[pid] || {}; if (f.url !== url) { f.url = url; f.im = null; if (url) { f.im = new Image(); f.im.src = url; } } return { name: pid.startsWith('cpu-') ? '' : P.plain(pid), face: f.im }; }
+  const pips = (k, won) => Array.from({ length: T.wins }, (_, i) => `<i class="${i < won[k] ? 'on' : ''}"></i>`).join(''), won = () => { const st = P.st(); return st.won || P.won() || [0, 0]; };
+  // My own team is always on the left.
+  const cash = (k, i) => `<div class="smv t${k}"><small>${TEAMS[k].name}</small><strong id="smp${i}">₱0</strong><span class="pips" id="smw${i}">${pips(k, won())}</span></div>`;
+  const kitchen = (st, t) => `<div class="stove full t${t}" id="stove"><canvas id="smk"></canvas><div class="smtop" id="smtop"><div class="smbar">${cash(t, 0)}<strong class="smx" id="smx"></strong>${cash(1 - t, 1)}</div><div class="smo" id="smo"></div></div>${thumbs()}<div class="smhint" id="smhint"></div><div class="smout" id="smout"></div><div class="sms" id="sms"></div><div class="smz" id="smz"></div></div>`;
+  function enter() {
+    const st = P.st(), t = team() || 0; if (K && K.off) K.off(); const lv = Object.assign({}, T, (T.levels || {})[st.lv]);
+    K = { at: `${st.at}`, t, view: null, slips: tickets($('smo'), calm), mirror: P.seat ? null : makeMirror({ r: st.r, z: st.z || 2, at: st.at, me: P.me, speed: lv.speed }), last: 0, off: null, from: 0, seen: 0, snap: null }; requestAnimationFrame(loop);
+  }
+  function loop(ms) {
+    const k = K, st = P.st(), c = $('smk'); if (!k || !c || !st || k.at !== `${st.at}`) return leave(); requestAnimationFrame(loop); const dt = k.last ? Math.min(.1, (ms - k.last) / 1000) : 0; k.last = ms; const g = since(), cook = st.phase === 'cook', b = boss(), M = k.mirror;
+    let n = null, E = []; if (!P.seat) document.documentElement.classList.add('cooking');
+    if (M) {
+      if (link && link.up()) { if (k.off) { k.off(); k.off = null; } k.from = ms; } else if (!k.off && ms - (k.from || (k.from = ms)) > 2500) k.off = P.net.on(`ans/rtx-${k.t}`, (v) => { if (!(link && link.up())) M.pieces(v); });
+      n = M.step(dt, pad, cook && g > 0 && g < T.seconds, link ? link.rtt : 0); E = M.take(); if (n) money(n.tips, M.theirs);
+    } else if (b && b.at === k.at) { const kit = b.kits[k.t]; n = kit.snap(); const p = n.P.find((q) => q.id === P.me); if (p) n.ring = p.aim; E = b.events(k.t).filter((e) => e.no > k.seen); if (E.length) k.seen = E[E.length - 1].no; money(kit.tips, b.kits[1 - k.t].tips); if (!k.M) k.M = kit.M; }
+    if (!k.view && (M ? M.M : k.M)) k.view = makeView({ canvas: c, M: M ? M.M : k.M, team: k.t, look, calm, zoom: 11.2, me: P.me });
+    if (k.view) { const top = $('smtop'), B = $('smbtn'), wide = innerWidth > innerHeight, tall = innerHeight > 500; k.view.size(c.clientWidth, c.clientHeight, [top.offsetTop + top.offsetHeight + 6, wide && !tall ? innerWidth - B.offsetLeft + 8 : 4, wide ? 10 : innerHeight - B.offsetTop + 14, 4]); }
+    if (n) { k.snap = n; const p = n.P.find((q) => q.id === P.me); if (p) { mine = { verb: p.verb, work: p.work, down: p.down, held: p.held }; button(); } E.forEach((e) => happened(e, p)); k.slips.set(n.orders); }
+    if (k.snap && k.view) k.view.frame(k.snap, Math.min(dt, .05)); if (cook) clock(g); else if (!k.res) { k.res = 1; result(st); }
+  }
+  function leave() { document.documentElement.classList.remove('cooking'); if (!K) return; if (K.off) K.off(); K = null; if (P.seat) { try { window.parent.SIMMER.band(0); } catch { /* closing */ } } }
+  // The leader's phone plays the whole kitchen. The others only play what happens right by their own cook, or a room full of phones would say everything ten times.
+  const LOUD = { take: 'tap', put: 'tap', plate: 'clink', plop: 'plop', throw: 'whoosh', catch: 'pop', serve: 'till', lost: 'nope', done: 'ding', warn: 'beep', fire: 'blaze', out: 'steam', chop: 'chop', cut: 'pop', wash: 'splash', clean: 'clink', scrape: 'scrape', wave: 'swell', horn: 'honk', bump: 'bonk', smash: 'crash', slide: 'slide', bin: 'tap' };
+  function happened(e, p) {
+    if (K.view) K.view.react(e); const near = P.seat || (p && Math.hypot(p.x - e.x, p.y - e.y) < 1.7); if (LOUD[e.k] && near) play(LOUD[e.k]);
+    if (e.k === 'trouble') { shout(`${TROUBLE[e.t][0]}!`, 1 - K.t, 1600); play('climb'); buzz([60, 40, 60]); hint(`${TEAMS[1 - K.t].name} sent you this. ${TROUBLE[e.t][1]}`); } else if (e.k === 'send') { shout(`${T.streak} in a row!`, K.t, 1300); hint(`You sent ${TEAMS[1 - K.t].name} some trouble`); }
+    else if (e.k === 'fire') { hint('Fire! Grab the extinguisher'); buzz(60); } else if (e.k === 'lost') hint(`An order walked out. −₱${T.lost}`); else if (e.k === 'bump' && e.id === P.me) buzz([90, 40, 160]); else if (e.k === 'serve' && e.id === P.me) buzz([25, 25, 40]);
+  }
+  const shout = (t, k = -1, ms = 1100) => shoutIn($('sms'), t, k, ms, calm);
+  let hinted = 0; function hint(t) { const e = $('smhint'); if (!e) return; clearTimeout(hinted); e.textContent = t; e.classList.add('on'); hinted = setTimeout(() => e.classList.remove('on'), 2600); }
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`, money = (a, b) => [a, b].forEach((v, i) => { const e = $(`smp${i}`), t = `₱${fmt(v)}`; if (e && e.textContent !== t) { e.textContent = t; if (!calm && v) e.animate([{ transform: 'scale(1.3)' }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.6,.5,1)' }); } });
+  function clock(g) {
+    const left = Math.max(0, Math.ceil(T.seconds - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('smx'), t = mmss(g < 0 ? T.seconds : left); if (c.textContent !== t) c.textContent = t; c.classList.toggle('hurry', left <= 10 && g > 0);
+    if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); play('beep'); } was.n = n; } else if (!was.go) { was.go = 1; if (g < 2) { shout('Cook!', -1, 900); play('horn'); } }
+    const b = boss(); if (b) b.band(g < 0 ? 0 : left <= 20 ? 2 : 1, 'simmer'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; shout('Last 20 seconds!', -1, 1300); play('go'); }
+    // The leader's phone went quiet: it's locked, or somebody called.
+    if (K.mirror && g > 1 && K.mirror.quiet > 2500) { if (!was.lost) { was.lost = 1; hint('Waiting for the leader’s phone…'); } } else was.lost = 0;
+  }
+  function result(st) {
+    const k = K, t = k.t, a = st.tips || [0, 0], old = P.now() - st.t0 > 5000, L = Object.values(st.res || {}), r = L.find((x) => x.pid === P.me), b = boss(); if (b) b.band(0); pad.m = 0; pad.on = false; $('stove').classList.add('over'); $('smx').textContent = ''; $('smout').innerHTML = ''; money(a[t], a[1 - t]); if (!old) { shout('Time!', -1, 1300); play('horn'); }
+    const show = () => {
+      if (K !== k || !$('smz')) return; [t, 1 - t].forEach((q, i) => { $(`smw${i}`).innerHTML = pips(q, st.won); }); const row = (h, f) => { const q = Math.max(0, ...L.map((x) => x[f])), x = q && L.find((y) => y[f] === q); return x ? `<p><small>${h}</small><span>${P.who(x.pid)}</span><b>${q}</b></p>` : ''; };
+      $('smz').innerHTML = `<div class="smq ${st.win < 0 ? '' : `t${st.win}`}"><h1>${headline(st, t)}</h1><p>₱${fmt(a[t])} to ₱${fmt(a[1 - t])}. ${over(st) ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p>${r ? `<p class="yours"><b>+${fmt(r.p)}</b>${tally(r)}</p>` : ''}${L.length > 1 ? `<div class="smb3">${row('Most served', 's')}${row('Most chopped', 'c')}</div>` : ''}</div>`; if (!old) { buzz(st.win === t ? [40, 60, 40, 60, 120] : 60); play(st.win === t || P.seat ? (over(st) ? 'fanfare' : 'toot') : 'time'); }
+    }; if (old || calm) show(); else setTimeout(show, 1500);
+  }
+
+  function live() {
+    const st = P.st(), e = $('smout'); if (!e || !st || !up()) return; const g = since(), t = team(); if (t === undefined) return; const first = +String(st.key).split('-')[1] === 1, wide = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches, k = KITCHENS[st.r.k];
+    const how = first ? (wide ? 'Arrow keys to walk, Space for everything else.' : 'Left thumb walks. The button does the rest, and says what.') : k.tip;
+    const h = P.alone() ? (g < -2.9 ? `<div class="smcard"><p>Round ${String(st.key).split('-')[1].replace(/\D/g, '')}: ${MENUS[st.r.m].name}, ${k.name}</p><h1>You’re ${TEAMS[t].name}</h1><p>${how}</p></div>` : '') : g < 0 ? `<h1>You’re ${TEAMS[t].name}</h1><p>Your kitchen is on the ${t ? 'right' : 'left'}. Find your hat!</p><h2>${Math.ceil(-g)}</h2>` : ''; if (e._h !== h) { e._h = h; e.innerHTML = h; }
+  }
+  return { up, view };
+}

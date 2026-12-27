@@ -4,6 +4,7 @@
 // Petal's butterfly goes from flower to flower. In Differ something changes on one of two houses, and gets a ring. In Ruse everybody says it wasn't them, and now and then a mask slips. In Seek the glass goes looking for whatever is asked.
 // A world has a shadow root of its own, so its styles and the big screen's never touch.
 import { tideWorld } from './tide-world.js';
+import { simmerWorld } from './simmer-world.js';
 import { NAMES, WEDGES, PEOPLE, wheelSVG, esc, DOODLES, PENCIL_MAN, masked } from './common.js';
 import { COLORS } from './doodle-rules.js';
 import { petals, GRADS } from './quint-flowers.js';
@@ -29,7 +30,8 @@ const art = {
   differ: [W.DIFFER, (w) => `${w.far}${w.birds}${w.hill}<div class="guests">${w.twins}</div>${w.front}`],
   ruse: [W.RUSE, (w) => `${w.far}${w.bats}<div class="guests">${w.guests}</div>${w.hedge}<span class="says s0"></span><span class="says s1"></span>`],
   seek: [game === 'seek' ? seekWorld() : {}, (w) => `${w.far}${w.hill}${w.back}${w.mid}${w.front}${w.spy}`],
-  tide: [tideWorld(), (w) => w.far]
+  tide: [tideWorld(), (w) => w.far],
+  simmer: [simmerWorld(), (w) => w.far]
 };
 export const opening = (game) => `<div class="view" aria-hidden="true"></div><section class="hello"><h1>${esc(NAMES[game])}</h1><p class="play" aria-hidden="true"></p><p class="lede">${esc(SHOW[game].line)}</p></section>`;
 
@@ -104,5 +106,7 @@ export function play(box, game) {
   };
   // The score goes back and forth.
   const push = () => { const a = [38, 52, 61, 47, 55][n++ % 5]; line.innerHTML = `<span>Coral ${a}%, Marine ${100 - a - 3}%</span>`; if (!calm) later(1900, push); };
-  ({ tide: push, differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek })[game]();
+  // Orders come in, one after the other.
+  const cookUp = () => { const [d, k, p] = [['Tapsilog', 'Mango', 48], ['Burger', 'Ube', 36], ['Sinigang', 'Mango', 52], ['Pancit', 'Ube', 41], ['Salmon maki', 'Mango', 45]][n++ % 5]; line.innerHTML = `<span>${d}! ₱${p} for ${k}</span>`; if (!calm) later(1900, cookUp); };
+  ({ tide: push, simmer: cookUp, differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek })[game]();
 }

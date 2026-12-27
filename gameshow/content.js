@@ -186,6 +186,27 @@ window.SHOW = {
       flip: ['Upside down', 'The whole picture stands on its head.']
     }
   },
+  // Simmer: two kitchens race through the same orders. Seconds everywhere, unless it says otherwise.
+  simmer: {
+    line: 'Two kitchens, the same orders. Chop, cook and serve faster than they do.',
+    rounds: 5, wins: 3, // first to three rounds takes it
+    leadSeconds: 6,     // to read the kitchen before it starts
+    seconds: 120,
+    fewest: 2,          // cooks in a kitchen. The computer fills the empty places
+    levels: {           // the names and lines on the How hard? screen, how good the computer's cooks are, and how patient the customers
+      easy: { name: 'Easy', note: 'Patient customers, slow computer', cook: .5, ponder: 1.2, patience: 85, burnSeconds: 16 },
+      medium: { name: 'Medium', note: 'Hungry customers, a decent computer' },
+      hard: { name: 'Hard', note: 'Everybody wants it now', cook: .85, ponder: .45, patience: 50, burnSeconds: 9 }
+    },
+    cook: .65, ponder: .8,               // how fast the computer's cooks work, and how long they think
+    speed: 4.3,                          // tiles a second
+    chopSeconds: 1.7, washSeconds: 1.8, potSeconds: 9, panSeconds: 6,
+    burnSeconds: 11, spreadSeconds: 7,   // from done to on fire, and from one counter to the next
+    patience: 62, orderEvery: 17, lost: 10, // lost = pesos off for an order nobody served
+    dishes: true, plateBack: 5,          // plates come back dirty after this long (never in salads)
+    trouble: true, streak: 4, troubleSeconds: 9, // this many orders in a row send trouble to the other kitchen
+    win: 300, each: 4, most: 400         // points: for everybody in the winning kitchen, for every bit of work, and the most that work can pay
+  },
   // Tide: two teams on one floor. Every phone is a joystick, and the battle is on the big screen. Distances are in steps: the floor is 160 by 80.
   tide: {
     line: 'Two teams, one floor. Paint it your color, and splat anyone who’s in your way.',
