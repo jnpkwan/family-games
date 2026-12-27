@@ -19,20 +19,17 @@ window.SHOW = {
       { x: 2, kind: 'any', shakes: 2 }, { x: 2, kind: 'any', shakes: 2 }, { x: 2, kind: 'toss' },
       { x: 3, kind: 'any', shakes: 3 }, { x: 3, kind: 'jackpot', shakes: 3 }
     ],
-    // Surprises that strike between two turns. shakes in the plan above = the most a puzzle gets. Take a line out and that one never comes.
+    // Surprises that strike between two turns. Keep them fair: none of them takes anybody's points. shakes in the plan above = the most a puzzle gets. Take a line out and that one never comes.
     shakes: {
-      swap: 'Switcheroo',   // the best of this puzzle trades its points with somebody else
       bolt: 'Lightning',    // turns over a letter
       bird: 'Magpie',       // takes a letter off the board
-      hood: 'Robin Hood',   // from first place to last place
       rain: 'Gem shower',   // something for everybody
       hike: 'Price hike'    // prizes go up one more step
     },
     shakeOdds: .7, shakeSeconds: 4.2, // how likely one is when the wheel moves on, and how long its card stays up
-    hoodPays: 300, rainPays: 100,      // what Robin Hood takes; a shower gives one to five times this
+    rainPays: 100,      // a shower gives everybody one to five times this
     tossMost: 1500, tossLeast: 300, tossSeconds: 45, // Toss-up: what it pays with everything hidden, what it pays at the end, and how long the board takes to fill
     hotPays: 1000,      // the lucky letter
-    stealPays: 100,     // what a right letter takes from the leader in Pickpocket
     lockTurns: 2,       // turns to sit out after a wrong solve
     quickSeconds: 8,    // the clock in Quick hands
     // The bonus round, after the last puzzle: the highest scorer plays it alone, for the gem in the box.
@@ -52,8 +49,6 @@ window.SHOW = {
       back: ['Backwards', 'The answer is spelled back to front. Type it the right way around.'],
       dark: ['Lights out', 'Letters go dark again after every turn. Remember them.'],
       one: ['Hot potato', 'One spin each, then the wheel moves on.'],
-      risk: ['All or nothing', 'Right letters pay double. A wrong one costs you everything from this puzzle.'],
-      steal: ['Pickpocket', 'Every right letter also takes points from the leader.'],
       toss: ['Toss-up', 'No wheel, no turns. Letters appear one by one. First to type the answer wins.'],
       jackpot: ['Big finish', 'Solving it pays double.']
     }

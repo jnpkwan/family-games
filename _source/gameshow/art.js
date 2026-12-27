@@ -26,7 +26,7 @@ export const WEDGES = [
 WEDGES.forEach((w) => { w.f = `<svg class="gem" viewBox="-13 -13 26 26" aria-hidden="true">${w.g}</svg>`; });
 export const DIAMOND = WEDGES[11].f;
 // tw = this round's twist. Double gems and All or nothing double what every gem pays. x = how far the prizes have climbed (wheel.climb in content.js).
-export const gemPays = (w, tw, x = 1) => w.v * (tw === 'gems' || tw === 'risk' ? 2 : 1) * x;
+export const gemPays = (w, tw, x = 1) => w.v * (tw === 'gems' ? 2 : 1) * x;
 export const wedgeTag = (w, tw, x) => (w.bonk ? 'BONK' : w.fake ? 'FAKE' : `${w.twice ? '2×' : ''}${gemPays(w, tw, x)}`);
 // The wheel, drawn once. Wedge 0 starts at the top, under the pointer.
 export function wheelSVG(tw, x) {

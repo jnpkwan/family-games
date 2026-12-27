@@ -159,16 +159,14 @@ function landed() {
 const onlyVowels = () => ![...puzzle().text.toUpperCase()].some((c) => /[A-Z]/.test(c) && !VOWELS.includes(c) && !st.used.includes(c));
 // A vowel is bought with what the player has earned in this puzzle.
 const affords = (pid, l) => costOf(l, st) <= ((points[cur().key] || {})[pid] || 0);
-// Who's ahead in Carat right now, for Pickpocket. Only somebody with points can lose any.
-const leader = () => { const r = ranking(players, Object.fromEntries(Object.entries(points).filter(([k]) => k.startsWith('w-'))))[0]; return r && r.score > 0 ? r.pid : ''; };
 function letter(l) {
   const text = puzzle().text.toUpperCase(), used = st.used + l, n = text.split(l).length - 1, w = WEDGES[st.wedge], cost = costOf(l, st), pid = st.turn;
   const each = VOWELS.includes(l) ? 0 : gemPays(w, st.tw, st.x) * (w.twice ? 2 : 1), mask = hide(text, used);
-  const hot = st.tw === 'hot' && l === (meta.now || {}).hot ? W.hotPays * (st.x || 1) : 0, rich = st.tw === 'steal' && n ? leader() : '', took = rich && rich !== pid ? W.stealPays * (st.x || 1) : 0;
-  if (took) pay(rich, -took); if (n * each + hot + took || cost) pay(pid, n * each + hot + took - cost); const had = (points[cur().key] || {})[pid] || 0, lost = !n && st.tw === 'risk' && had > 0 ? had : 0; if (lost) pay(pid, -lost);
-  const extra = Object.assign(hot ? { hot } : {}, took ? { took, from: rich } : {}, lost ? { lost } : {});
+  const hot = st.tw === 'hot' && l === (meta.now || {}).hot ? W.hotPays * (st.x || 1) : 0;
+  if (n * each + hot || cost) pay(pid, n * each + hot - cost);
+  const extra = hot ? { hot } : {};
   if (!left(mask)) return solved(null, { used, msg: Object.assign({ k: 'last', pid, l, n, pay: n * each, cost }, extra) });
-  put({ phase: 'said', used, mask, t0: net.now(), limit: (n ? 1700 + n * 260 : 1700) + (hot ? 1500 : took || lost ? 700 : 0), go: n ? 'again' : 'pass', msg: Object.assign({ k: n ? 'hit' : 'miss', pid, l, n, pay: n * each, cost }, extra) });
+  put({ phase: 'said', used, mask, t0: net.now(), limit: (n ? 1700 + n * 260 : 1700) + (hot ? 1500 : 0), go: n ? 'again' : 'pass', msg: Object.assign({ k: n ? 'hit' : 'miss', pid, l, n, pay: n * each, cost }, extra) });
 }
 function solved(pid, extra) {
   const text = puzzle().text.toUpperCase(), hot = pid && st.tw === 'hot' && !st.used.includes((meta.now || {}).hot) ? W.hotPays * (st.x || 1) : 0,
@@ -353,7 +351,7 @@ const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeD
 
 /* ---------- Carat's bonus round and its ending: bonus.js ---------- */
 // Carat's surprises between two turns (shake.js).
-const Shake = makeShake({ W, calm, st: () => st, points: () => points, players: () => players, joined, meta: () => meta, setMeta, setPts, put, pay, now: () => net.now(), hide, text: () => puzzle().text.toUpperCase(), treasure: () => (meta.now || {}).hot, nameOf, face: (p) => av(players[p]), sfx, later: (ms, f) => later(ms, f), boom, nudge: (e) => nudge(e), stage: () => $('stage'), fadeOut: (e) => fadeFrom(e, { ms: 320, to: { transform: 'scale(1.05)', opacity: 0 } }) });
+const Shake = makeShake({ W, calm, st: () => st, points: () => points, players: () => players, joined, meta: () => meta, setMeta, setPts, put, now: () => net.now(), hide, text: () => puzzle().text.toUpperCase(), treasure: () => (meta.now || {}).hot, nameOf, face: (p) => av(players[p]), sfx, later: (ms, f) => later(ms, f), boom, nudge: (e) => nudge(e), stage: () => $('stage'), fadeOut: (e) => fadeFrom(e, { ms: 320, to: { transform: 'scale(1.05)', opacity: 0 } }) });
 const X = makeBonus({ B: W.bonus, NAMES, esc, fmt, hide, solves, calm, st: () => st, ans: () => ans, meta: () => meta, players: () => players, points: () => points, joined, awake, who, nameOf, face: (p) => av(players[p]), put, pay, setMeta, finished, tk, now: () => net.now(), random: (n) => Math.floor(Math.random() * n), remember: (p) => remember('wheel-bonus', p),
   sfx: (n) => sfx.play(n), roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), boom, shine: (e, n) => shine(e, n), rain: (on) => fx.rain(on), talk: (h, c) => talk(h, c), toast: (h) => toast(h), countUp, tiles: () => tiles() });
 
@@ -558,7 +556,7 @@ function turnWheel() {
   const look = () => { if (id !== ticking || a.playState !== 'running' || !e.isConnected) return; const m = new DOMMatrix(getComputedStyle(e).transform), d = Math.floor((Math.atan2(m.b, m.a) * 180 / Math.PI + 375) / 30); if (was !== null && d !== was) { sfx.play('clack'); pin.animate([{ transform: 'rotate(-16deg)' }, { transform: 'none' }], 110); } was = d; requestAnimationFrame(look); }; look();
 }
 // A letter that isn't in the answer: it comes up big, and a red X lands beside it, so the letter stays readable.
-const notThere = (l, lost) => `<span class="tile">${l}<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 30 70 70M70 30 30 70"/></svg></span><em>There’s no ${l}${lost ? `<small>−${fmt(lost)} points</small>` : ''}</em>`;
+const notThere = (l) => `<span class="tile">${l}<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 30 70 70M70 30 30 70"/></svg></span><em>There’s no ${l}</em>`;
 // The tiles, and the letters that just turned over. Carat's puzzles and its bonus round both use it.
 function tiles() {
   const board = boardOf(st);
@@ -581,8 +579,8 @@ function liveWheel() {
   const tried = (l) => `<i class="${!st.used.includes(l) ? '' : st.mask.includes(l) ? 'x' : 'x no'}">${l}</i>`, u = `${[...'BCDFGHJKLMNPQRSTVWXYZ'].map(tried).join('')}<u></u>${[...VOWELS].map(tried).join('')}`; if ($('used')._h !== u) { $('used')._h = u; $('used').innerHTML = u; }
   const m = st.msg || {}, w = WEDGES[st.wedge], sig = `${st.no}.${st.sp}.${st.phase}.${m.k || ''}`, fresh = sig !== seenMsg, got = (points[cur().key] || {})[st.turn] || 0; seenMsg = sig;
   const P = m.pid ? `<b>${who(m.pid)}</b>` : '';
-  const plus = `${m.hot ? `, plus the treasure: <strong>${fmt(m.hot)}</strong>` : ''}${m.took ? `, plus ${fmt(m.took)} from <b>${nameOf(m.from)}</b>` : ''}`;
-  const T = { hit: `<strong>${m.n} ${m.l}${m.n > 1 ? '’s' : ''}</strong> ${m.pay ? `${P} earns ${fmt(m.pay)}` : m.cost ? `${P} paid ${fmt(m.cost)}` : `free for ${P}`}${plus}`, miss: `There’s no <strong>${m.l}</strong>. ${m.cost ? `${P} paid ${fmt(m.cost)}. ` : ''}${m.lost ? `${P} loses all ${fmt(m.lost)}` : 'Turn passes'}`, slow: `${P} ran out of time`, fake: `It’s a fake! ${P} loses the turn`, bonk: `Bonk! ${P} loses ${m.n ? `${fmt(m.n)} points` : 'the turn'}`, solved: `${P} solved it for ${fmt(m.pay)}${m.hot ? ', treasure and all' : ''}!`, last: `${P} finished it with <strong>${m.l}</strong>${m.pay ? ` and earns ${fmt(m.pay)}` : ''}${plus}!`, gone: 'That’s the answer', shook: m.c ? shakeSays(m, nameOf)[1] : '' };
+  const plus = `${m.hot ? `, plus the treasure: <strong>${fmt(m.hot)}</strong>` : ''}`;
+  const T = { hit: `<strong>${m.n} ${m.l}${m.n > 1 ? '’s' : ''}</strong> ${m.pay ? `${P} earns ${fmt(m.pay)}` : m.cost ? `${P} paid ${fmt(m.cost)}` : `free for ${P}`}${plus}`, miss: `There’s no <strong>${m.l}</strong>. ${m.cost ? `${P} paid ${fmt(m.cost)}. ` : ''}Turn passes`, slow: `${P} ran out of time`, fake: `It’s a fake! ${P} loses the turn`, bonk: `Bonk! ${P} loses ${m.n ? `${fmt(m.n)} points` : 'the turn'}`, solved: `${P} solved it for ${fmt(m.pay)}${m.hot ? ', treasure and all' : ''}!`, last: `${P} finished it with <strong>${m.l}</strong>${m.pay ? ` and earns ${fmt(m.pay)}` : ''}${plus}!`, gone: 'That’s the answer', shook: m.c ? shakeSays(m)[1] : '' };
   const X = Object.entries(points[cur().key] || {}).filter(([p, v]) => v > 0 && players[p]).sort((a, b) => b[1] - a[1]).slice(0, 4);
   if (st.phase === 'shake') talk(''); else if (st.phase === 'said' || st.phase === 'done') talk(T[m.k] || '', { hit: 'good', solved: 'good', last: 'good', shook: 'good', miss: 'bad', fake: 'bad', bonk: 'bad' }[m.k]);
   else if (st.phase === 'toss') talk('Know it? Type it on your phone. <b>First one wins</b>');
@@ -590,9 +588,9 @@ function liveWheel() {
   if (fresh) {
     if (st.phase === 'spin' && st.sp === 1) sfx.play('lead');
     if (st.phase === 'letter') sfx.play('open');
-    if (m.k === 'slow') sfx.play('time'); if (m.k === 'miss') { sfx.play('nope'); slam($('stage'), notThere(m.l, m.lost), m.lost ? 2000 : 1500, 'absent'); later(300, () => nudge($('discs'))); } if (m.k === 'fake') { sfx.play('nope'); slam($('stage'), w.f, 1300); } if (m.k === 'bonk') { sfx.play('bonk'); slam($('stage'), w.f, 1300); }
+    if (m.k === 'slow') sfx.play('time'); if (m.k === 'miss') { sfx.play('nope'); slam($('stage'), notThere(m.l), 1500, 'absent'); later(300, () => nudge($('discs'))); } if (m.k === 'fake') { sfx.play('nope'); slam($('stage'), w.f, 1300); } if (m.k === 'bonk') { sfx.play('bonk'); slam($('stage'), w.f, 1300); }
     if (m.k === 'hit') shine($('wheel'), 34);
-    if (m.hot && m.k !== 'solved') later(900, () => { sfx.play('bells'); slam($('stage'), `${WEDGES[9].f}<em>+${fmt(m.hot)}</em>`, 1700, 'cbhot'); later(150, () => boom('.slam.cbhot b', 90, 2)); }); if (m.took) later(500, () => { sfx.play('till'); });
+    if (m.hot && m.k !== 'solved') later(900, () => { sfx.play('bells'); slam($('stage'), `${WEDGES[9].f}<em>+${fmt(m.hot)}</em>`, 1700, 'cbhot'); later(150, () => boom('.slam.cbhot b', 90, 2)); });
     if (m.k === 'solved' || m.k === 'last') { shine($('discs'), 90); sfx.play('toot'); later(700, () => sfx.play('bells')); boom('#discs', 120, 2.2); later(350, () => boom('#wheel', 70, 1.8)); }
   }
   // A new turn fills the screen for a moment. Playing alone it's always yours, so nobody needs telling.
