@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game shows · Big Screen</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=f967ebbc6c">
-<link rel="stylesheet" href="quick.css?v=f967ebbc6c">
-<link rel="stylesheet" href="doodle.css?v=f967ebbc6c">
-<link rel="stylesheet" href="bingo.css?v=f967ebbc6c">
-<link rel="stylesheet" href="ruse.css?v=f967ebbc6c">
-<link rel="stylesheet" href="differ.css?v=f967ebbc6c">
-<link rel="stylesheet" href="seek.css?v=f967ebbc6c">
-<link rel="stylesheet" href="tide.css?v=f967ebbc6c">
-<link rel="stylesheet" href="simmer.css?v=f967ebbc6c">
-<link rel="stylesheet" href="turn-sign.css?v=f967ebbc6c">
-<link rel="stylesheet" href="carat.css?v=f967ebbc6c">
+<link rel="stylesheet" href="theme.css?v=6aa1b343fc">
+<link rel="stylesheet" href="quick.css?v=6aa1b343fc">
+<link rel="stylesheet" href="doodle.css?v=6aa1b343fc">
+<link rel="stylesheet" href="bingo.css?v=6aa1b343fc">
+<link rel="stylesheet" href="ruse.css?v=6aa1b343fc">
+<link rel="stylesheet" href="differ.css?v=6aa1b343fc">
+<link rel="stylesheet" href="seek.css?v=6aa1b343fc">
+<link rel="stylesheet" href="tide.css?v=6aa1b343fc">
+<link rel="stylesheet" href="simmer.css?v=6aa1b343fc">
+<link rel="stylesheet" href="turn-sign.css?v=6aa1b343fc">
+<link rel="stylesheet" href="carat.css?v=6aa1b343fc">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    The dock at the bottom is for the host. It fades away when the mouse rests, and comes back when it moves. */
@@ -106,7 +106,7 @@ h1{font-size:calc(var(--u)*6.2)}
 /* Trouble (feud-chaos.js) */
 .ffly{position:fixed;left:0;top:0;z-index:30;font-size:calc(var(--u)*10);line-height:1;pointer-events:none;will-change:transform}.ffly b{color:#FFD84D;font-weight:800;-webkit-text-stroke:.12em #5A0A2E;paint-order:stroke fill}.fmark{position:absolute;left:12%;top:2%;width:76%;z-index:5}.fmark svg{position:static;width:100%;height:auto;display:block;overflow:visible}
 .fnote{position:absolute;z-index:8;left:58%;bottom:calc(var(--u)*2.6 + 60px);translate:-50% 0;max-width:80%;padding:.35em 1em .4em;border-radius:2em;background:#fff;color:var(--ink);font-size:calc(var(--u)*2.7);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 12px 40px rgba(0,0,0,.35);animation:in .45s var(--pop) backwards;pointer-events:none}.fnote:has(+.fnote){display:none}.fnote b{font-weight:750}
-.fflash.bang{--c:#fff;background:radial-gradient(#fff,#FFC23D 45%,#E8351F);mix-blend-mode:normal}.slot.bomb{background:#FF6B3D;color:#2A0B12}.slot.bomb em{font-size:1.5em;line-height:1}.ff .q.gone{opacity:.6;font-style:italic}
+.ff .q.gone{opacity:.6;font-style:italic}
 .foot{display:flex;align-items:center;gap:2em}.foot .talk{flex:1;min-width:0;max-height:2.7em;overflow:hidden}.bank{flex:none;min-width:calc(var(--u)*11);height:calc(var(--u)*5.6);padding:0 .9em;border-radius:3em;display:grid;place-items:center;background:var(--glass2);box-shadow:var(--edge)}.bank b{font-weight:600;font-size:calc(var(--u)*2.9);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
 .choose{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);text-align:center}.choose>div{background:rgba(44,44,52,.86);box-shadow:var(--edge),var(--lift);border-radius:36px;padding:40px 48px;animation:in .6s var(--soft-spring)}.choose h2{font-size:32px;margin-bottom:26px}.choose .row{margin-bottom:22px}.choose .row button{width:74px;height:74px;padding:0;border-radius:50%;background:#fff;color:var(--ink);font-weight:600;font-size:30px}.choose>div>button{background:none;font-weight:500;font-size:17px;color:var(--soft)}
 /* Each game's own scenery, on the calm screens only: gems that drift past, or speech bubbles that pop up. */
@@ -274,9 +274,9 @@ document.write(`<body data-theme="${(/[?&]game=([a-z]+)/.exec(location.search) |
   <button id="next" type="button" title="Next (→ or Space)">Next ›</button>
 </div>
 <div id="gate" class="wait"><div><h1>Game Night</h1><p id="gateMsg">Check the internet, then try again.</p><button id="retry" type="button">Try again</button></div></div>
-<script src="content.js?v=f967ebbc6c"></script>
-<script src="decks.js?v=f967ebbc6c"></script>
-<script src="config.js?v=f967ebbc6c"></script>
-<script src="js/host.js?v=f967ebbc6c"></script>
+<script src="content.js?v=6aa1b343fc"></script>
+<script src="decks.js?v=6aa1b343fc"></script>
+<script src="config.js?v=6aa1b343fc"></script>
+<script src="js/host.js?v=6aa1b343fc"></script>
 </body>
 </html>

@@ -303,12 +303,12 @@ function bindFlick() {
 // When the host is on a phone too, there's no big screen to look at, so the phones show what's on the board.
 const solo = () => alone() && Object.keys(players).length === 1;
 const watch = () => ''; // the line at the bottom sends them to the big screen (guide.js)
-const mini = () => (alone() ? `<ol class="mini">${Array.from({ length: st.slots || 0 }, (_, i) => { const o = (st.open || {})[`s${i}`]; return `<li class="${o ? 'on' : ''}">${o ? `<span>${esc(o.text)}</span><b>${o.bomb ? '💣' : esc(o.pts)}</b>` : ''}</li>`; }).join('')}</ol>` : '');
+const mini = () => (alone() ? `<ol class="mini">${Array.from({ length: st.slots || 0 }, (_, i) => { const o = (st.open || {})[`s${i}`]; return `<li class="${o ? 'on' : ''}">${o ? `<span>${esc(o.text)}</span><b>${esc(o.pts)}</b>` : ''}</li>`; }).join('')}</ol>` : '');
 // What just happened, with a big picture on top.
 const told = (m) => {
   const em = { face: m.team < 0 ? '🙈' : '🙌', choice: m.pass ? '🫲' : '💪', hit: '🎉', nope: '🙈', stole: '🫣', kept: '💪' }[m.k];
   const x = m.text ? `“${esc(m.text)}”` : '', who = m.pid ? nameOf(m.pid) : '';
-  const says = { face: () => (m.team < 0 ? 'Not on the board. Next two!' : `${TEAM(m.team)} wins the face-off!`), choice: () => (m.pass ? `${who} passes! ${TEAM(m.team)} has to play` : `${who} wants to play!`), hit: () => (m.boom ? `${x} was the bomb! The bank is gone` : `${m.votes ? TEAM(st.team) : who}: ${x} is on the board!`), nope: () => `${x ? `${who}: ${x} is not on the board` : `${who || TEAM(m.to === undefined ? st.team : 1 - m.to)} ran out of time`}${m.to !== undefined ? `. ${TEAM(m.to)} ${m.end ? 'keeps the bank' : 'gets the board'}!` : ''}`, stole: () => (m.boom ? `${x} was the bomb! Nobody gets the bank` : `${TEAM(m.team)} steals it with ${x}!`), kept: () => (st.bank ? `${TEAM(m.team)} keeps the points` : 'No points this round') }[m.k]?.(); return says ? `<span class="shake">${m.boom ? '💣' : em}</span> ${says}` : '';
+  const says = { face: () => (m.team < 0 ? 'Not on the board. Next two!' : `${TEAM(m.team)} wins the face-off!`), choice: () => (m.pass ? `${who} passes! ${TEAM(m.team)} has to play` : `${who} wants to play!`), hit: () => `${m.votes ? TEAM(st.team) : who}: ${x} is on the board!`, nope: () => `${x ? `${who}: ${x} is not on the board` : `${who || TEAM(st.team)} ran out of time`}`, stole: () => `${TEAM(m.team)} steals it with ${x}!`, kept: () => (st.bank ? `${TEAM(m.team)} keeps the points` : 'No points this round') }[m.k]?.(); return says ? `<span class="shake">${em}</span> ${says}` : '';
 };
 // The final round (feud-fast.js). The questions come one after the other in the same box, so the keyboard stays up.
 function fast() {

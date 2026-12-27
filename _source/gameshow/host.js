@@ -244,14 +244,14 @@ const tooFew = () => { if (joined().length >= least || (GAME === 'feud' && solo(
 const slots = () => Object.values((meta.now || {}).b || boardFor(cur().q, st.tw));
 const openOf = (x) => x.open || {};
 const allOpen = (o) => slots().every((_, i) => o[`s${i}`]);
-const found = (o, i, pid) => Object.assign({}, o, { [`s${i}`]: Object.assign({ text: slots()[i].text, pts: slots()[i].pts }, slots()[i].bomb ? { bomb: true } : {}, pid ? { pid } : { late: true }) });
+const found = (o, i, pid) => Object.assign({}, o, { [`s${i}`]: Object.assign({ text: slots()[i].text, pts: slots()[i].pts }, pid ? { pid } : { late: true }) });
 // Boards change size from round to round: whichever size was shown longest ago. A question somebody wrote for this party keeps all of its answers.
 function boardSize(q) {
   const all = boardFor(q).length; if (!q.ours || all <= F.fewest) return all; const was = meta.sizes || {}, L = Array.from({ length: all - F.fewest + 1 }, (_, i) => F.fewest + i).sort(() => Math.random() - .5).sort((a, b) => (was[`n${a}`] || 0) - (was[`n${b}`] || 0));
   setMeta('sizes', Object.assign({}, was, { [`n${L[0]}`]: Math.max(0, ...Object.values(was)) + 1 })); return L[0];
 }
-// Some twists need somebody to play against, or to agree with.
-const fitting = (tw) => (tw === 'hot' && !(side(0).length && side(1).length) ? 'bomb' : tw === 'all' && (side(0).length < 2 || side(1).length < 2) ? 'lucky' : tw);
+// All together needs somebody to agree with.
+const fitting = (tw) => (tw === 'all' && (side(0).length < 2 || side(1).length < 2) ? 'lucky' : tw);
 function startFeud(s, base) { fillTeams(); evenOut(); if (base.tw) base.tw = fitting(base.tw); const B = boardFor(s.q, base.tw, boardSize(s.q)); setMeta('now', { b: B }); st = Object.assign({}, st, { tw: undefined }, base); put(announce(Object.assign(base, { q: s.q.q, slots: B.length, open: {}, bank: 0, x: 0, ft: 0 }, solo() ? alonePlay() : faceOff())), true); }
 const secs = (s) => (st.tw === 'rush' ? F.quickSeconds : s) * 1000;
 const faceOff = () => ({ phase: 'face', face: [0, 1].map((t) => takeTurn(side(t)) || ''), tk: tk(), t0: net.now(), limit: secs(F.faceSeconds), msg: null });
@@ -270,26 +270,24 @@ const typed = (pid) => { const v = (ans[cur().key] || {})[pid]; return v && v.tk
 const faceAnswers = () => st.face.map((pid) => typed(pid) || { pid, text: '', t: 9e15 }).map((a) => Object.assign(a, { i: match(a.text, slots()) }));
 function judgeFace(prev = st, A = faceAnswers()) {
   st = prev; const B = slots(); undo = A.some((a) => a.text && a.i < 0) ? { st: prev, face: A } : null;
-  let open = openOf(st), bank = st.bank; A.forEach((a) => { if (a.i >= 0 && !open[`s${a.i}`]) { open = found(open, a.i, a.pid); bank += B[a.i].pts; } }); const boom = A.some((a) => a.i >= 0 && B[a.i].bomb && !openOf(prev)[`s${a.i}`]) || undefined; if (boom) bank = 0;
+  let open = openOf(st), bank = st.bank; A.forEach((a) => { if (a.i >= 0 && !open[`s${a.i}`]) { open = found(open, a.i, a.pid); bank += B[a.i].pts; } });
   const got = A.map((a, t) => ({ t, i: a.i, at: a.t })).filter((a) => a.i >= 0).sort((a, b) => B[b.i].pts - B[a.i].pts || a.at - b.at)[0], ft = st.ft + 1;
   const team = got ? got.t : ft >= 3 ? (side(0).length && side(1).length ? Math.floor(Math.random() * 2) : side(0).length ? 0 : 1) : null;
-  const msg = { k: 'face', a: A.map((a) => ({ pid: a.pid, text: a.text, i: a.i })), team: team === null ? -1 : team, boom, luck: !got && team !== null };
+  const msg = { k: 'face', a: A.map((a) => ({ pid: a.pid, text: a.text, i: a.i })), team: team === null ? -1 : team, luck: !got && team !== null };
   say({ open, bank, ft, team: team === null ? undefined : team, turn: got ? A[team].pid : undefined }, msg, team === null ? 'face' : allOpen(open) ? 'win' : got && side(0).length && side(1).length ? 'choice' : 'play', 4200);
 }
-const misses = (s) => (s.tw === 'one' ? 1 : s.tw === 'hot' ? F.potato : 3);
+const misses = (s) => (s.tw === 'one' ? 1 : 3);
 function judge(prev, a, forced) {
   const i = forced === undefined ? match(a.text, slots()) : forced, o = openOf(prev), steal = prev.phase === 'steal';
   if (forced !== undefined) st = prev;
   if (!steal && i >= 0 && o[`s${i}`]) { undo = null; return put({ tk: tk(), t0: net.now(), limit: secs(F.answerSeconds), msg: { k: 'dup', pid: a.pid, text: a.text } }); }
   if (i >= 0 && !o[`s${i}`]) {
-    undo = null; const open = found(o, i, a.pid), boom = slots()[i].bomb, bank = boom ? 0 : prev.bank + slots()[i].pts, x = prev.x;
-    if (steal) return say({ open, bank, x, won: 1 - prev.team }, { k: 'stole', pid: a.pid, text: a.text, i, team: 1 - prev.team, votes: a.votes || 1, boom }, 'win', 4200);
-    return say({ open, bank, x, won: allOpen(open) ? prev.team : undefined }, { k: 'hit', pid: a.pid, text: a.text, i, votes: a.votes, boom }, allOpen(open) ? 'win' : 'play', allOpen(open) ? 4000 : 3000);
+    undo = null; const open = found(o, i, a.pid), bank = prev.bank + slots()[i].pts, x = prev.x;
+    if (steal) return say({ open, bank, x, won: 1 - prev.team }, { k: 'stole', pid: a.pid, text: a.text, i, team: 1 - prev.team, votes: a.votes || 1 }, 'win', 4200);
+    return say({ open, bank, x, won: allOpen(open) ? prev.team : undefined }, { k: 'hit', pid: a.pid, text: a.text, i, votes: a.votes }, allOpen(open) ? 'win' : 'play', allOpen(open) ? 4000 : 3000);
   }
   undo = i < 0 ? { st: prev, a } : null;
   if (steal) return say({ won: prev.team }, { k: 'kept', pid: a.pid, text: a.text, team: prev.team, up: i >= 0 || undefined }, 'win', 3800);
-  // Hot potato: the board and the bank change hands, and whoever holds them after the last miss keeps them.
-  if (prev.tw === 'hot' && side(1 - prev.team).length) { const n = prev.x + 1, to = 1 - prev.team, end = n >= misses(prev); return say({ x: n, team: to, won: end ? to : undefined }, { k: 'nope', pid: a.pid, text: a.text, to, end: end || undefined }, end ? 'win' : 'play', 3200); }
   const x = prev.x + 1, cost = prev.tw === 'cost' ? Math.min(prev.bank, F.missCost) : 0; return say({ x, bank: prev.bank - cost }, { k: 'nope', pid: a.pid, text: a.text, cost: cost || undefined }, x >= misses(prev) ? 'steal' : 'play', 3000);
 }
 // A team that answers all at once, in a steal or in All together. What most of them said is the team's answer.
@@ -614,7 +612,7 @@ function liveFeud() {
     const e = $(`s${i}`), v = o[`s${i}`], on = e.classList.contains('open');
     if (!v) { if (on) { e.className = 'slot'; e.children[1].innerHTML = e.children[2].textContent = ''; } continue; } if (on) continue;
     const wait = first ? 0 : m.k === 'face' ? 900 + d++ * 700 : st.phase === 'done' ? 500 + d++ * 550 : 350; e.classList.add('open');
-    const go = () => { e.children[1].textContent = v.text; e.children[2].textContent = v.bomb ? '💣' : v.pts; e.classList.toggle('late', !!v.late); e.classList.toggle('bomb', !!v.bomb); fit(e.children[1]); if (first) return; if (v.late) sfx.play('pop'); else if (v.bomb) blast(i); else yes(i); if (!calm && v.late) e.animate([{ transform: 'rotateX(-80deg) scale(.96)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 950, easing: POP }); };
+    const go = () => { e.children[1].textContent = v.text; e.children[2].textContent = v.pts; e.classList.toggle('late', !!v.late); fit(e.children[1]); if (first) return; if (v.late) sfx.play('pop'); else yes(i); if (!calm && v.late) e.animate([{ transform: 'rotateX(-80deg) scale(.96)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 950, easing: POP }); };
     if (wait) later(wait, go); else go();
   }
   lastOpen = o;
@@ -622,7 +620,7 @@ function liveFeud() {
   const ph = st.phase === 'hold' ? st.hold.was : st.phase, steal = ph === 'steal' || ['stole', 'kept'].includes(m.k), act = st.phase === 'done' ? st.won : ph === 'face' || st.team === undefined ? -1 : steal ? 1 - st.team : st.team;
   // One more miss and the other family gets its chance: the stage goes red and they start creeping in. During a steal it stays red.
   const edge = !solo() && ['play', 'said'].includes(ph) && st.team !== undefined && !['stole', 'kept'].includes(m.k) && st.go !== 'win' && st.x === misses(st) - 1, B = document.querySelector('.ff').classList;
-  B.toggle('hold', st.phase === 'hold'); B.toggle('danger', edge || ph === 'steal'); B.toggle('duel', ph === 'face' || st.phase === 'choice'); B.toggle('joy', !m.boom && ['hit', 'stole', 'won'].includes(m.k) || (m.k === 'face' && m.team >= 0)); middle(ph);
+  B.toggle('hold', st.phase === 'hold'); B.toggle('danger', edge || ph === 'steal'); B.toggle('duel', ph === 'face' || st.phase === 'choice'); B.toggle('joy', ['hit', 'stole', 'won'].includes(m.k) || (m.k === 'face' && m.team >= 0)); middle(ph);
   const me = solo(); document.body.classList.toggle('solo', me); // on your own, it's "you", not a team
   [0, 1].forEach((t) => {
     // Everybody's face, all the time. Out in front: whoever is up, or just was.
@@ -632,18 +630,17 @@ function liveFeud() {
   });
   roll($('bank'), st.bank); troubles(act);
   const short = (t) => ([...t].length > 34 ? `${[...t].slice(0, 32).join('').trim()}…` : t), q = (a) => (a.text ? `“${esc(short(a.text))}”` : 'nothing'), P = m.pid ? `<b>${who(m.pid)}</b>` : '';
-  const T = { face: () => `${m.team < 0 ? 'Not on the board. Next two!' : m.luck ? `Coin toss: ${team(m.team).name} plays!` : `${team(m.team).name} wins the face-off!`} ${m.a.filter((a) => a.pid).map((a) => `<b>${nameOf(a.pid)}</b>: ${q(a)}`).join(' &nbsp; ')}`, hit: () => `${m.votes ? `<b>${team(st.team).name}</b>` : P}: ${q(m)}. ${m.boom ? 'Right, and it’s the bomb! The bank is gone' : 'It’s up there!'}`, nope: () => `${m.text ? `${P}: ${q(m)}. Not on the board` : `${P || team(m.to === undefined ? st.team : 1 - m.to).name} ran out of time`}${m.cost ? `. That costs ${m.cost}` : m.to !== undefined ? `. ${team(m.to).name} ${m.end ? 'keeps the bank!' : 'gets the board and the bank!'}` : ''}`, dup: () => `${q(m)} is already up. ${st.tw === 'all' ? team(st.team).name : P}, try again`, stole: () => (m.boom ? `${q(m)} is right, and it’s the bomb! Nobody gets the bank` : `${team(m.team).name} steals it with ${q(m)}!`), kept: () => `${m.text ? `${q(m)}${m.up ? ' was already up. ' : '. Not on the board. '}` : ''}${st.bank ? `${me ? 'You keep' : `${team(m.team).name} keeps`} the points` : 'No points this round'}`, choice: () => (m.pass ? `<b>${nameOf(m.pid)}</b> passes! ${team(m.team).name} has to play` : `<b>${nameOf(m.pid)}</b> wants to play!`), won: () => (m.team < 0 ? 'Nobody takes this one. Here’s the board' : me ? `You found ${fmt(st.bank)} points!` : `${team(m.team).name} takes ${fmt(st.bank)} points each!`) };
+  const T = { face: () => `${m.team < 0 ? 'Not on the board. Next two!' : m.luck ? `Coin toss: ${team(m.team).name} plays!` : `${team(m.team).name} wins the face-off!`} ${m.a.filter((a) => a.pid).map((a) => `<b>${nameOf(a.pid)}</b>: ${q(a)}`).join(' &nbsp; ')}`, hit: () => `${m.votes ? `<b>${team(st.team).name}</b>` : P}: ${q(m)}. It’s up there!`, nope: () => `${m.text ? `${P}: ${q(m)}. Not on the board` : `${P || team(st.team).name} ran out of time`}${m.cost ? `. That costs ${m.cost}` : ''}`, dup: () => `${q(m)} is already up. ${st.tw === 'all' ? team(st.team).name : P}, try again`, stole: () => `${team(m.team).name} steals it with ${q(m)}!`, kept: () => `${m.text ? `${q(m)}${m.up ? ' was already up. ' : '. Not on the board. '}` : ''}${st.bank ? `${me ? 'You keep' : `${team(m.team).name} keeps`} the points` : 'No points this round'}`, choice: () => (m.pass ? `<b>${nameOf(m.pid)}</b> passes! ${team(m.team).name} has to play` : `<b>${nameOf(m.pid)}</b> wants to play!`), won: () => (m.team < 0 ? 'Nobody takes this one. Here’s the board' : me ? `You found ${fmt(st.bank)} points!` : `${team(m.team).name} takes ${fmt(st.bank)} points each!`) };
   // Whose turn it is. The first one of a round, and the first after the other side takes over, fills the screen.
   const nx = nextUp(); if (nx !== (st.nx || '')) put({ nx: nx || undefined });
   if (st.phase === 'play' && st.tw === 'all') { if (called !== `${st.run}${st.key}${st.at}${st.team}`) { called = `${st.run}${st.key}${st.at}${st.team}`; caller.call({ key: called, face: team(st.team).crew, name: team(st.team).name, line: 'Everybody answers!' }, net.now() - st.t0 > 1500); } } else if (st.phase === 'play' && players[st.turn] && !solo()) { if (called !== `${st.run}${st.key}${st.at}${st.team}`) { called = `${st.run}${st.key}${st.at}${st.team}`; caller.call({ key: called, face: av(players[st.turn]), name: nameOf(st.turn), line: nx ? `You’re up! Then ${nameOf(nx)}` : 'You’re up!' }, net.now() - st.t0 > 1500); } } else caller.clear(true);
-  if (st.phase === 'hold') talk(ph === 'face' ? 'Which one is higher?' : ph === 'steal' ? `${team(act).name} says… is it up there?` : 'Is it up there?'); else if (m.k) talk(T[m.k](), m.boom ? 'bad' : { hit: 'good', stole: 'good', choice: 'good', won: m.team < 0 ? '' : 'good', nope: 'bad', kept: 'bad' }[m.k]);
+  if (st.phase === 'hold') talk(ph === 'face' ? 'Which one is higher?' : ph === 'steal' ? `${team(act).name} says… is it up there?` : 'Is it up there?'); else if (m.k) talk(T[m.k](), { hit: 'good', stole: 'good', choice: 'good', won: m.team < 0 ? '' : 'good', nope: 'bad', kept: 'bad' }[m.k]);
   else talk(st.phase === 'choice' ? `<b>${who(st.turn)}</b>, play the board or pass it?` : st.phase === 'face' ? `Face-off! ${st.tw === 'flip' ? 'The answer worth more' : st.tw === 'lucky' ? 'The luckier answer' : 'Higher answer'} plays the round` : st.phase === 'steal' ? sign({ face: team(act).crew, name: `${team(act).name}, steal it!`, label: 'Everybody types. The most common answer counts' }) : st.tw === 'all' ? sign({ face: team(act).crew, name: `${team(act).name}, all together!`, label: 'Everybody types. The most common answer counts' }) : sign({ face: av(players[st.turn]), name: nameOf(st.turn), label: solo() ? 'Your answer?' : 'Your turn to answer', next: nx ? who(nx) : '' }));
   if (fresh && !first) {
     if (st.phase === 'hold') sfx.roll(st.limit);
     if (m.k === 'nope' || m.k === 'kept' || (m.k === 'face' && m.a.every((a) => a.i < 0))) { sfx.play('nope'); later(650, () => sfx.play('aww')); slam($('stage'), CROSS, 1300, 'no'); nudge($('slots')); }
-    if (m.to !== undefined && !m.end) later(1300, () => { sfx.play('whoosh'); yell('Hot potato!', 1700); coins($(`tm${1 - m.to}`), $(`tm${m.to}`), 14); });
-    if (m.k === 'hit' && st.go === 'win' && !m.boom) later(1500, () => { sfx.play('fanfare5'); yell('Clean sweep!', 2100); fx.rain(true); later(2600, () => fx.rain(false)); });
-    if (m.k === 'stole' && !m.boom) { later(900, () => yell('Stolen!', 1500)); later(1500, () => { sfx.play('till'); coins($(`tm${1 - m.team}`), $(`tm${m.team}`), 26); }); }
+    if (m.k === 'hit' && st.go === 'win') later(1500, () => { sfx.play('fanfare5'); yell('Clean sweep!', 2100); fx.rain(true); later(2600, () => fx.rain(false)); });
+    if (m.k === 'stole') { later(900, () => yell('Stolen!', 1500)); later(1500, () => { sfx.play('till'); coins($(`tm${1 - m.team}`), $(`tm${m.team}`), 26); }); }
     if (m.k === 'dup') sfx.play('time'); if (edge && st.phase === 'play') sfx.play('heart'); else if (st.phase === 'play') sfx.play('step');
     if (st.phase === 'choice') sfx.play('lead'); if (m.k === 'choice') { sfx.play(m.pass ? 'whoosh' : 'toot'); if (m.pass) later(350, () => sfx.play('gasp')); yell(m.pass ? 'Pass!' : 'Play!', 1500); cannons(m.team === 0, m.team === 1, 40); }
     if (st.phase === 'steal') { sfx.play('horn'); yell('Steal!', 1300); } if (st.phase === 'face') sfx.play('lead');
@@ -660,12 +657,6 @@ function yes(i) {
   const f = document.createElement('i'); f.className = 'fflash'; f.style.setProperty('--c', t === 1 ? 'var(--t1)' : 'var(--t0)'); $('stage').append(f); setTimeout(() => f.remove(), 700);
   boom(`#s${i}`, 50, 1.7); cannons(t !== 1, t !== 0, 55); later(450, () => coins(e, $('bank'), 10));
   const best = Math.max(...slots().map((x) => x.pts)); if (((openOf(st)[`s${i}`] || {}).pts === best) && slots().length > 1 && st.go !== 'win') later(850, () => { sfx.play('sparkle'); yell(i ? 'Jackpot!' : 'Top answer!', 1500); });
-}
-// The bomb: a flash, everything shakes, and the bank is empty.
-function blast(i) {
-  sfx.play('crash'); sfx.play('hit'); later(260, () => sfx.play('gasp')); later(900, () => sfx.play('aww')); yell('Boom!', 1900); if (calm) return;
-  const f = document.createElement('i'); f.className = 'fflash bang'; $('stage').append(f); setTimeout(() => f.remove(), 900); [0, 160, 340].forEach((ms) => later(ms, () => boom(`#s${i}`, 70, 2.6)));
-  document.querySelector('.ff').animate(Array.from({ length: 27 }, (_, k) => { const a = 26 * (1 - k / 26) ** 1.5; return { transform: `translate(${(k % 2 ? a : -a).toFixed(1)}px,${((k % 3 - 1) * a * .8).toFixed(1)}px) rotate(${((k % 2 ? a : -a) * .05).toFixed(2)}deg)` }; }), 1200);
 }
 // What the waiting team threw. Every page plays each one once, and a reloaded page leaves the old ones alone.
 const flown = new Set();
@@ -697,11 +688,10 @@ function middle(ph) {
 }
 // How a family feels right now: hush = they're holding their breath, call = it's their turn to shout, cheer = that went their way, oops = it didn't.
 function feel(t, act, m) {
-  if (st.phase === 'said' && m.boom) return 'oops';
   if (st.phase === 'done') return st.won === t ? 'cheer' : 'oops';
   if (st.phase === 'hold') return st.hold.was === 'face' || act === t ? 'hush' : '';
   if (['face', 'choice', 'play', 'steal'].includes(st.phase)) return st.phase === 'face' || act === t ? 'call' : '';
-  return { face: () => (m.team === t ? 'cheer' : 'oops'), hit: () => (st.team === t ? 'cheer' : ''), choice: () => (m.team === t ? 'cheer' : ''), nope: () => (m.to !== undefined ? (m.to === t ? 'cheer' : 'oops') : st.team === t ? 'oops' : ''), stole: () => (m.team === t ? 'cheer' : 'oops'), kept: () => (m.team === t ? 'cheer' : 'oops') }[m.k]?.() || '';
+  return { face: () => (m.team === t ? 'cheer' : 'oops'), hit: () => (st.team === t ? 'cheer' : ''), choice: () => (m.team === t ? 'cheer' : ''), nope: () => (st.team === t ? 'oops' : ''), stole: () => (m.team === t ? 'cheer' : 'oops'), kept: () => (m.team === t ? 'cheer' : 'oops') }[m.k]?.() || '';
 }
 // Long answers shrink until they fit their slot.
 const fit = (e) => { e.style.fontSize = ''; for (let k = 1; k > .5 && e.scrollWidth > e.clientWidth + 1; k -= .06) e.style.fontSize = `${k}em`; };
