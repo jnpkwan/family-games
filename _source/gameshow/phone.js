@@ -18,6 +18,7 @@ import { breakdown } from './scores.js';
 import { YOURS, makeMine } from './turn-sign.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial, faceURL } from './faces.js';
 import { sfx } from './sound.js';
+import { qr, typeIt, share } from './invite.js';
 
 const $ = (id) => document.getElementById(id);
 // seat = this page sits in front of the big screen, on the phone that hosts (seat.js). The big screen then looks after updates and warnings for both.
@@ -164,15 +165,16 @@ setInterval(drawBoard, 200);
 
 /* ---------- where my points came from ---------- */
 // Tap your score, in the top corner or under the board. It closes by itself when your turn starts.
-let wasUp = false;
+let wasUp = false, inviting = false; // inviting = the code for a friend to scan, in place of the points
 function drawSheet() {
   if (sheet.hidden) return; const up = mustAct(), start = up && !wasUp; wasUp = up; if (!myself || !myself.name || start) { sheet.hidden = true; return; }
+  if (inviting) { const h = `<div role="dialog" aria-modal="true" aria-label="Invite a friend"><h2><span>Scan to join</span></h2><div class="qr">${qr()}</div><p class="url">${typeIt()}</p><button type="button" class="ghost" data-send>Send the link</button><button type="button" class="go" data-shut>Close</button></div>`; if (sheet._h !== h) { sheet._h = h; sheet.innerHTML = h; } return; }
   const r = ranking(players, points).find((q) => q.pid === me), going = st && PLAYED.includes(cur().type) && st.phase !== 'done' ? st.key : '', L = breakdown(me, points, log, info, going);
-  const h = `<div role="dialog" aria-modal="true" aria-label="Your points"><h2>${av(myself)} <span>${esc(myself.name)}</span><b>${fmt(r ? r.score : 0)}</b></h2>${r && r.score && !drum() ? `<p class="hint">#${r.place} of ${ranking(players, points).length}</p>` : ''}<div class="book">${L.map((g) => `<section><h3>${esc(NAMES[g.game])}<b>${fmt(g.total)}</b></h3>${g.rounds.map((x) => `<div class="${x.pts ? '' : 'none'}"><span>${x.one} ${x.n}${x.live ? ', still going' : ''}</span><b>${fmt(x.pts)}</b>${x.title ? `<p>${esc(x.title)}</p>` : ''}${x.live ? '' : x.parts.map(([t, n]) => `<small>${t}<i>${n > 0 ? '+' : ''}${fmt(n)}</i></small>`).join('')}</div>`).join('')}</section>`).join('') || '<p class="hint">No points yet. They show up here after your first round.</p>'}</div>${seat ? '' : `<button type="button" class="ghost" data-hush>${sfx.muted ? 'Turn sound on' : 'Turn sound off'}</button>`}<button type="button" class="go" data-shut>Close</button></div>`;
+  const h = `<div role="dialog" aria-modal="true" aria-label="Your points"><h2>${av(myself)} <span>${esc(myself.name)}</span><b>${fmt(r ? r.score : 0)}</b></h2>${r && r.score && !drum() ? `<p class="hint">#${r.place} of ${ranking(players, points).length}</p>` : ''}<div class="book">${L.map((g) => `<section><h3>${esc(NAMES[g.game])}<b>${fmt(g.total)}</b></h3>${g.rounds.map((x) => `<div class="${x.pts ? '' : 'none'}"><span>${x.one} ${x.n}${x.live ? ', still going' : ''}</span><b>${fmt(x.pts)}</b>${x.title ? `<p>${esc(x.title)}</p>` : ''}${x.live ? '' : x.parts.map(([t, n]) => `<small>${t}<i>${n > 0 ? '+' : ''}${fmt(n)}</i></small>`).join('')}</div>`).join('')}</section>`).join('') || '<p class="hint">No points yet. They show up here after your first round.</p>'}</div><div class="two">${seat ? '' : `<button type="button" class="ghost" data-hush>${sfx.muted ? 'Turn sound on' : 'Turn sound off'}</button>`}<button type="button" class="ghost" data-invite>Invite a friend</button></div><button type="button" class="go" data-shut>Close</button></div>`;
   if (sheet._h !== h) { const y = (sheet.querySelector('.book') || {}).scrollTop || 0; sheet._h = h; sheet.innerHTML = h; sheet.querySelector('.book').scrollTop = y; }
 }
 document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-score]')) { if (document.activeElement) document.activeElement.blur(); sheet.hidden = false; wasUp = mustAct(); drawSheet(); } else if (e.target.closest('[data-hush]')) { sfx.set(sfx.vol || .7, !sfx.muted); drawSheet(); } else if (e.target === sheet || e.target.closest('[data-shut]')) sheet.hidden = true;
+  if (e.target.closest('[data-score]')) { if (document.activeElement) document.activeElement.blur(); sheet.hidden = inviting = false; wasUp = mustAct(); drawSheet(); } else if (e.target.closest('[data-hush]')) { sfx.set(sfx.vol || .7, !sfx.muted); drawSheet(); } else if (e.target.closest('[data-invite]')) { inviting = true; drawSheet(); } else if (e.target.closest('[data-send]')) share(e.target.closest('[data-send]'), 'Game Night'); else if (e.target === sheet || e.target.closest('[data-shut]')) sheet.hidden = true;
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet.hidden = true; });
 // This device can stop playing and be the big screen instead. On the device that hosts, the room and everybody in it stay (seat.js).
