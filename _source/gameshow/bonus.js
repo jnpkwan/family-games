@@ -74,9 +74,9 @@ export function makeBonus({ B, NAMES, esc, fmt, hide, solves, calm, st, ans, met
     if (!want) { if (e) { e.classList.add('gone'); setTimeout(() => e.remove(), calm ? 0 : 420); e.removeAttribute('id'); } return false; }
     if (e && e.dataset.pid === s.turn) return true; if (e) e.remove();
     const d = document.createElement('div'); d.id = 'cbmeet'; d.className = 'cbmeet'; d.dataset.pid = s.turn; document.getElementById('stage').append(d);
-    const rival = s.tie && lineup().find((r) => r.pid !== s.turn && r.score === s.had), why = rival ? `${s.tie === 'solved' ? `Level with ${nameOf(rival.pid)}, and solved more puzzles` : `Level with ${nameOf(rival.pid)}, and won the draw`}` : `${fmt(s.had)} points, the highest in ${NAMES.wheel}`;
+    const rival = s.tie && lineup().find((r) => r.pid !== s.turn && r.score === s.had), one = joined().length === 1, why = one ? `${fmt(s.had)} points so far` : rival ? `${s.tie === 'solved' ? `Level with ${nameOf(rival.pid)}, and solved more puzzles` : `Level with ${nameOf(rival.pid)}, and won the draw`}` : `${fmt(s.had)} points, the highest in ${NAMES.wheel}`;
     const show = () => { d.innerHTML = `<div class="cbface">${face(s.turn)}</div><h1>${nameOf(s.turn)} goes to the bonus round</h1><p>${why}</p>`; sfx('fanfare5'); shine(d.querySelector('.cbface'), 80); boom('.cbface', 90, 2); };
-    if (s.gone || calm || (first && now() - s.t0 > 2200)) { show(); return true; }
+    if (s.gone || calm || one || (first && now() - s.t0 > 2200)) { show(); return true; }
     d.innerHTML = '<h1>One last puzzle. Who’s playing it?</h1><p>The highest score goes to the bonus round</p>'; roll(MEET - 300); later(Math.max(200, s.t0 + MEET - now()), () => { if (d.isConnected && st().phase === 'meet') show(); }); return true;
   }
   function live() {
@@ -95,6 +95,7 @@ export function makeBonus({ B, NAMES, esc, fmt, hide, solves, calm, st, ans, met
     if (u._h !== uh) { u._h = uh; u.innerHTML = uh; if (won && !first) countUp(u.querySelectorAll('[data-n]')); }
     if (fresh && !first) {
       if (s.phase === 'letters') sfx('lead'); if (s.phase === 'flip' && !s.n) sfx('nope'); if (s.phase === 'solve') sfx('go');
+      if (s.phase === 'done') document.querySelectorAll('.toast').forEach((e) => e.remove());
       if (won) { sfx('toot'); shine(document.getElementById('discs'), 90); boom('#discs', 120, 2.2); later(600, () => { sfx('bells'); boom('#cbbox', 110, 2); shine(b, 60); }); } if (m.k === 'lost') { sfx('time'); later(600, () => sfx('open')); }
     }
     const o = s.oops; if (o && o.id !== oops) { oops = o.id; if (s.phase !== 'done') { toast(`“${esc(o.text)}”? Nope!`); sfx('nope'); } }

@@ -39,7 +39,7 @@ export function buildSteps(deck, game, draw = {}) {
   if (isQuick(game)) return s.concat({ type: 'intro', key: `i-${game}`, game }, SIDES[game] ? { type: 'teams', key: 'teams', game } : [], quickSteps(game, draw[game]), { type: 'board', key: `b-${game}`, game }, { type: 'final', key: 'final' });
   const P = drawn(deck.puzzles, draw.wheel).filter((p) => !puzzleIssue(p)), Q = drawn(deck.questions, draw.feud).filter((q) => !questionIssue(q));
   s.push({ type: 'intro', key: 'i-wheel', game: 'wheel' });
-  P.forEach((p, i) => s.push({ type: 'wheel', key: `w-${p.id}`, n: i + 1, of: P.length, game: 'wheel', p }));
+  P.forEach((p, i) => s.push({ type: 'wheel', key: `w-${p.id}`, n: i + 1, of: P.length, game: 'wheel', p, x: climbAt(i, P.length).x }));
   // The bonus round counts as one of Carat's rounds, so a game that stops before it carries on there. Its puzzle is picked when it starts (bonus.js).
   if (P.length) s.push({ type: 'wheel', key: 'w-bonus', bonus: true, game: 'wheel' }, { type: 'ending', key: 'e-wheel', game: 'wheel' });
   s.push({ type: 'board', key: 'b-wheel', game: 'wheel' });
@@ -62,6 +62,11 @@ export function ranking(players, points) {
 }
 
 /* ---------- the wheel game ---------- */
+// The plan for puzzle i of n. A party with fewer puzzles than the plan still starts plain and ends big.
+export const climbAt = (i, n) => { const L = G.wheel.climb; return L[n > 1 ? Math.round(i * (L.length - 1) / (n - 1)) : 0] || L[L.length - 1]; };
+export const xText = (x) => ({ 2: 'Double', 3: 'Triple' }[x] || `${x}×`);
+// What a Toss-up pays right now: the more that's still hidden, the more it's worth.
+export const tossWorth = (st) => { const W = G.wheel, all = st.mask.replace(/[^A-Z_]/g, '').length || 1, hid = (st.mask.match(/_/g) || []).length; return Math.round((W.tossLeast + (W.tossMost - W.tossLeast) * hid / all) / 50) * 50 * (st.x || 1); };
 export const VOWELS = 'AEIOU';
 // What a letter costs in this round (st). Vowels are free once only vowels are left, or when that's the twist.
 export const costOf = (l, st) => (VOWELS.includes(l) && !st.free && st.tw !== 'free' ? G.wheel.vowelCost : 0);

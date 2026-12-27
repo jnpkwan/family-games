@@ -25,8 +25,8 @@ const LIST = {
 export const BONUS = Object.entries(LIST).flatMap(([hint, L]) => L.map((text) => ({ hint, text })));
 
 // What's in the box: the gem that goes with a prize.
-const GEMS = { 1000: ['an emerald', 9], 1500: ['a sapphire', 4], 2000: ['a ruby', 0], 3000: ['a diamond', 11] };
-export const gemFor = (n) => { const [name, i] = GEMS[n] || GEMS[3000]; return { name, f: WEDGES[i].f }; };
+const GEMS = { 2000: ['an emerald', 9], 3000: ['a sapphire', 4], 4000: ['a ruby', 0], 5000: ['a diamond', 11] };
+export const gemFor = (n) => { const [name, i] = GEMS[n] || GEMS[5000]; return { name, f: WEDGES[i].f }; };
 
 // The letters somebody has picked so far, in order: never a given one, never one twice, and no more of each kind than the rules say.
 export function picksOf(text, B) {

@@ -1,6 +1,6 @@
 // What a game plays: a new draw every time, from the party's own puzzles or questions and the big pool (bank.js).
 // This device remembers what it has shown, and shows nothing twice until everything has had a turn.
-import { G, bare, puzzleIssue, questionIssue } from './common.js';
+import { G, climbAt, bare, puzzleIssue, questionIssue } from './common.js';
 import { rehearsal } from './net.js';
 import { PUZZLES, QUESTIONS } from './bank.js';
 import { BONUS } from './bonus-rules.js';
@@ -46,8 +46,10 @@ export function makeDraw(deck, game) {
   const all = withBank(deck)[k].filter((x) => !issue(x)), own = mix(all.filter((x) => !stock.has(words(x)) && !when(x)));
   const L = mix(own.concat(oldest(all.filter((x) => !own.includes(x)), when)).slice(0, G.rounds));
   // Twists stay out of the first two rounds, so newcomers learn the plain game first.
-  const kinds = oldest(Object.keys(G[game].twists), (t) => seen(`${game}-twists`)[t]), tw = {};
-  mix(L.slice(2)).slice(0, G.twists).forEach((x, i) => { tw[x.id] = kinds[i % kinds.length]; });
+  const kinds = oldest(Object.keys(G[game].twists).filter((t) => !G[game].climb || !G[game].climb.some((c) => c.kind === t)), (t) => seen(`${game}-twists`)[t]), tw = {};
+  // Carat builds up: every puzzle has its place in the plan (climb in content.js).
+  if (game === 'wheel') { let n = 0; if (G.twists) L.forEach((x, i) => { const { kind } = climbAt(i, L.length); if (kind) tw[x.id] = kind === 'any' ? kinds[n++ % kinds.length] : kind; }); }
+  else mix(L.slice(2)).slice(0, G.twists).forEach((x, i) => { tw[x.id] = kinds[i % kinds.length]; });
   // The questions of Chorus's final round: others than the ones on the boards.
   const fast = game === 'feud' ? oldest(all.filter((x) => !L.includes(x)), when).slice(0, G.feud.finalQuestions).map((x) => x.id) : undefined;
   return Object.assign({ ids: L.map((x) => x.id), tw }, fast ? { fast } : {}, game === 'wheel' ? { bonus: BONUS.indexOf(oldest(BONUS, (x) => seen('wheel-bonus')[mark(x)])[0]) } : {});

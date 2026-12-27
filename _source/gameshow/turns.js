@@ -20,6 +20,6 @@ const SEE = { lobby: 'Invite', wheel: 'See the wheel', feud: 'See the board', bi
 export function other(st, type, now, want, p) {
   if (now === 'board') return (p.label && p.label()) || (want === 'phone' ? 'My turn' : '');
   if (p.joined && !p.joined()) return type === 'lobby' ? SEE.lobby : 'See the game'; // no name yet, or they left: they can still look
-  if (st.key === 'w-bonus') return 'See the board'; // there's no wheel in the bonus round
+  if (st.key === 'w-bonus' || st.phase === 'toss') return 'See the board'; // no wheel in the bonus round or in a Toss-up
   return SEE[type] || (want === 'board' ? 'See the scores' : '');
 }

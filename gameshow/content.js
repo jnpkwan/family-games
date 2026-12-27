@@ -3,7 +3,7 @@
 window.SHOW = {
   most: 20,             // players in one game. The next one hears that it's full
   rounds: 8,            // rounds in one game, drawn at random. The host's screen doesn't repeat one until it has shown them all
-  twists: 1,            // how many of those rounds get a surprise rule. 0 turns them off
+  twists: 1,            // how many of those rounds get a surprise rule. 0 turns them off. Carat has its own plan: wheel.climb
   twistSeconds: 5,      // how long the surprise stays up
   wheel: {
     line: 'Spin, pick a letter, get paid. Know the answer? Anyone can solve it, any time.',
@@ -13,6 +13,15 @@ window.SHOW = {
     spinsPerTurn: 3,    // so nobody hogs the wheel
     vowelCost: 250,     // a vowel is bought with points from this puzzle, and pays nothing. Free once only vowels are left
     solvePerLetter: 100, solveLeast: 300, // solving pays for every letter still hidden
+    // How a game builds up, puzzle by puzzle. x = what every prize is multiplied by. kind = '' plain, 'any' a surprise from the twists, or the name of one twist.
+    climb: [
+      { x: 1, kind: '' }, { x: 1, kind: 'any' }, { x: 1, kind: 'toss' },
+      { x: 2, kind: 'any' }, { x: 2, kind: 'any' }, { x: 2, kind: 'toss' },
+      { x: 3, kind: 'any' }, { x: 3, kind: 'jackpot' }
+    ],
+    tossMost: 1500, tossLeast: 300, tossSeconds: 45, // Toss-up: what it pays with everything hidden, what it pays at the end, and how long the board takes to fill
+    hotPays: 1000,      // the lucky letter
+    stealPays: 100,     // what a right letter takes from the leader in Pickpocket
     lockTurns: 2,       // turns to sit out after a wrong solve
     quickSeconds: 8,    // the clock in Quick hands
     // The bonus round, after the last puzzle: the highest scorer plays it alone, for the gem in the box.
@@ -21,13 +30,16 @@ window.SHOW = {
       consonants: 3, vowels: 1, // how many more they pick
       pickSeconds: 30,          // then the rest is picked for them
       solveSeconds: 20,         // to type the answer, with as many tries as they like
-      prizes: [1000, 1500, 2000, 3000] // points in the box: an emerald, a sapphire, a ruby or a diamond
+      prizes: [2000, 3000, 4000, 5000] // points in the box: an emerald, a sapphire, a ruby or a diamond
     },
     twists: {
       free: ['Free vowels', 'Vowels cost nothing this round.'],
       gems: ['Double gems', 'Every gem pays twice as much.'],
       hint: ['Hidden clue', 'No clue until somebody guesses wrong.'],
       rush: ['Quick hands', 'Eight seconds to spin, eight to pick a letter.'],
+      hot: ['Lucky letter', 'One consonant hides a treasure. Find it, or solve it first.'],
+      steal: ['Pickpocket', 'Every right letter also takes points from the leader.'],
+      toss: ['Toss-up', 'No wheel, no turns. Letters appear one by one. First to type the answer wins.'],
       jackpot: ['Big finish', 'Solving it pays double.']
     }
   },

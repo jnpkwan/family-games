@@ -25,14 +25,14 @@ export const WEDGES = [
   { g: `${gem('brilliant', '#B9BEC9', { dull: 1, lit: .3, dim: .3, top: .1 })}<path d="M-3.4 -9.6L.6 -3.4L-2 .4L2.8 4L1.2 9.8" fill="none" stroke="#3A3F4C" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/>`, fake: true, c: '#4B5060' }, { g: gem('step', '#12C27A', { deep: '#00301F' }), v: 500, c: '#07633F' }, { g: gem('trillion', '#B6E03A', { deep: '#1F3A00' }), v: 250, c: '#567512' }, { g: gem('brilliant', '#CFEFFF', { deep: '#3E6FB0', lit: .85, top: .55 }), v: 800, c: '#5B8FC4' }];
 WEDGES.forEach((w) => { w.f = `<svg class="gem" viewBox="-13 -13 26 26" aria-hidden="true">${w.g}</svg>`; });
 export const DIAMOND = WEDGES[11].f;
-// tw = this round's twist. Double gems doubles what every gem pays.
-export const gemPays = (w, tw) => w.v * (tw === 'gems' ? 2 : 1);
-export const wedgeTag = (w, tw) => (w.bonk ? 'BONK' : w.fake ? 'FAKE' : `${w.twice ? '2×' : ''}${gemPays(w, tw)}`);
+// tw = this round's twist. Double gems doubles what every gem pays. x = how far the prizes have climbed (wheel.climb in content.js).
+export const gemPays = (w, tw, x = 1) => w.v * (tw === 'gems' ? 2 : 1) * x;
+export const wedgeTag = (w, tw, x) => (w.bonk ? 'BONK' : w.fake ? 'FAKE' : `${w.twice ? '2×' : ''}${gemPays(w, tw, x)}`);
 // The wheel, drawn once. Wedge 0 starts at the top, under the pointer.
-export function wheelSVG() {
+export function wheelSVG(tw, x) {
   const P = (r, d) => [Math.sin(d * Math.PI / 180) * r, -Math.cos(d * Math.PI / 180) * r].map((v) => v.toFixed(2)).join(' ');
   const id = `w${uid()}`;
-  return `<svg viewBox="-101 -101 202 202" aria-hidden="true"><defs><radialGradient id="${id}" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient></defs>${WEDGES.map((w, i) => `<path d="M0 0L${P(100, i * 30 - 15)}A100 100 0 0 1 ${P(100, i * 30 + 15)}Z" fill="${w.c}" stroke="#fff" stroke-opacity=".34" stroke-width=".7"/>`).join('')}<circle r="100" fill="url(#${id})"/>${WEDGES.map((w, i) => `<g transform="rotate(${i * 30})"><g transform="translate(0 -79) scale(.95)">${w.g}</g><text y="-53" font-size="${wedgeTag(w).length > 3 ? 9.5 : 12}" class="wv" text-anchor="middle" fill="#fff">${wedgeTag(w)}</text></g>`).join('')}<circle r="99" fill="none" stroke="#F6DFA6" stroke-width="1.8"/><circle r="23.5" fill="#F6DFA6"/><circle r="22" fill="#fff"/><g transform="scale(1.25)">${WEDGES[11].g}</g></svg>`;
+  return `<svg viewBox="-101 -101 202 202" aria-hidden="true"><defs><radialGradient id="${id}" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient></defs>${WEDGES.map((w, i) => `<path d="M0 0L${P(100, i * 30 - 15)}A100 100 0 0 1 ${P(100, i * 30 + 15)}Z" fill="${w.c}" stroke="#fff" stroke-opacity=".34" stroke-width=".7"/>`).join('')}<circle r="100" fill="url(#${id})"/>${WEDGES.map((w, i) => `<g transform="rotate(${i * 30})"><g transform="translate(0 -79) scale(.95)">${w.g}</g><text y="-53" font-size="${wedgeTag(w, tw, x).length > 5 ? 8.2 : wedgeTag(w, tw, x).length > 3 ? 9.5 : 12}" class="wv" text-anchor="middle" fill="#fff">${wedgeTag(w, tw, x)}</text></g>`).join('')}<circle r="99" fill="none" stroke="#F6DFA6" stroke-width="1.8"/><circle r="23.5" fill="#F6DFA6"/><circle r="22" fill="#fff"/><g transform="scale(1.25)">${WEDGES[11].g}</g></svg>`;
 }
 
 /* ---------- the two teams ---------- */
