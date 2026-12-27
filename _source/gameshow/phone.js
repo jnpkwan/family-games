@@ -86,9 +86,17 @@ function clock() {
 }
 setInterval(clock, 250);
 const canSolve = () => !!st && cur().type === 'wheel' && ['spin', 'turning', 'letter', 'said'].includes(st.phase) && !((((st.tries || {})[me] || {}).until || 0) > st.no);
+// What this page has that the board doesn't, for the button that opens it (turns.js). '' = nothing, so there's no button.
+function pageName() {
+  if (!myself || !myself.name) return 'My name'; const { type } = cur(), ph = st ? st.phase : '', r = ranking(players, points).find((q) => q.pid === me);
+  if (type === 'lobby') return 'My selfie'; if (type === 'teams') return 'My team'; if (['board', 'final'].includes(type)) return r && r.score && !drum() ? 'My place' : '';
+  if (ph === 'twist') return ''; if (type === 'ruse') return party.label(); if (type === 'bingo') return card.label(); if (type === 'differ') return look.label();
+  if (type === 'wheel') return mustAct() ? 'My turn' : canSolve() ? 'Solve' : ['spin', 'turning', 'letter', 'said'].includes(ph) ? 'My guess' : ''; // My guess = it was wrong, and the page says when they can try again
+  return type !== 'feud' ? '' : mustAct() ? 'My turn' : solo() ? '' : 'My team';
+}
 window.PLAYER = {
   me, up: () => mustAct(), typing: () => { const e = document.activeElement; return (seat && !sheet.hidden) || (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
-  label: () => (cur().type === 'ruse' ? party.label() : ''), // what the button that brings this page back says
+  joined: () => !!(myself && myself.name), label: () => pageName(), // what the button that brings this page back says
   solve: (ask) => { const can = canSolve() && !mustAct(); if (!ask && can && $('guess')) $('guess').focus(); return can; } // ask = only asking whether they could
 };
 
@@ -111,8 +119,10 @@ function drawBoard() {
   } else if (board && !alone()) { shed(); board = null; boardAt = ''; }
   const B = board && board.contentWindow && board.contentWindow.BOARD, up = on && !!B && B.ready(), want = up ? front(st, s.type, window.PLAYER, true) : 'phone'; // until it has loaded, this page does it all
   const sp = st ? spell(st, want) : ''; if (sp !== auto) { auto = sp; hand = ''; }
-  const now = up ? hand || want : 'phone', h = document.documentElement; h.classList.toggle('seat', seat || up); h.classList.toggle('see', now === 'board'); $('app').inert = now === 'board'; flipBtn.hidden = !up; scoreBtn.hidden = now !== 'board';
-  if (up) { const t = other(s.type, now, window.PLAYER); if (flipBtn.textContent !== t) flipBtn.textContent = t; const r = ranking(players, points).find((q) => q.pid === me), p = `${fmt(r ? r.score : 0)} pts`; if (!drum() && scoreBtn.textContent !== p) scoreBtn.textContent = p; }
+  let now = up ? hand || want : 'phone', t = up ? other(st, s.type, now, want, window.PLAYER) : ''; if (up && !t && now !== want) { hand = ''; now = want; t = other(st, s.type, now, want, window.PLAYER); }
+  const h = document.documentElement; h.classList.toggle('seat', seat || !!t); h.classList.toggle('see', now === 'board'); $('app').inert = now === 'board'; flipBtn.hidden = !t; scoreBtn.hidden = now !== 'board';
+  if (t && flipBtn.textContent !== t) flipBtn.textContent = t;
+  if (up) { const r = ranking(players, points).find((q) => q.pid === me), p = `${fmt(r ? r.score : 0)} pts`; if (!drum() && scoreBtn.textContent !== p) scoreBtn.textContent = p; }
 }
 flipBtn.onclick = () => {
   hand = document.documentElement.classList.contains('see') ? 'phone' : 'board'; if (hand === 'board' && document.activeElement) document.activeElement.blur(); drawBoard();

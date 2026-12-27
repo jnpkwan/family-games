@@ -76,8 +76,9 @@ export function sit(url) { frame = document.createElement('iframe'); frame.id = 
 export function turnSeat(st, s, players) {
   if (!frame) return; const p = page(), want = p && players[p.me] ? front(st, s.type, p, seat.crowd) : 'phone';
   const sp = spell(st, want); if (sp !== auto) { auto = sp; hand = ''; }
-  const now = hand || want; document.body.classList.toggle('see', now === 'board'); frame.inert = now === 'board';
-  const t = other(s.type, now, p || {}); if ($('flip').textContent !== t) $('flip').textContent = t;
+  let now = hand || want, t = other(st, s.type, now, want, p || {}); if (!t && now !== want) { hand = ''; now = want; t = other(st, s.type, now, want, p || {}); }
+  document.body.classList.toggle('see', now === 'board'); frame.inert = now === 'board';
+  $('flip').hidden = !t; if (t && $('flip').textContent !== t) $('flip').textContent = t;
 }
 export const flip = () => {
   hand = document.body.classList.contains('see') ? 'phone' : 'board'; if (hand === 'board') return;

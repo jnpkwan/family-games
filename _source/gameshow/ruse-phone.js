@@ -20,7 +20,7 @@ export function makeParty(P) {
   const locked = () => { const v = P.mine(); return !!v && v.tk === P.st().tk && (P.store.locked() === P.st().tk || (P.st().acted || []).includes(P.me)); };
   // At night this page stays in front for everybody, picked or not, so nobody can tell who's reading something.
   const up = () => { const st = P.st(); if (st && st.phase === 'night') return !!key(); if (!st || locked()) return false; return st.phase === 'cards' ? playing() : st.phase === 'vote' && !!key(); };
-  const label = () => { const p = (P.st() || {}).phase; return !playing() ? '' : p === 'talk' ? (locked() ? 'My card' : 'Vote or card') : p === 'cards' ? 'My card' : ''; };
+  const label = () => { const p = (P.st() || {}).phase; if (p === 'night') return 'My pick'; if (p === 'vote') return locked() ? '' : 'My vote'; if (['keys', 'done'].includes(p)) return ''; return !playing() ? 'What I do now' : p === 'talk' ? (locked() ? 'My card' : 'Vote or card') : p === 'cards' ? 'My card' : ''; };
 
   /* ---------- the card ---------- */
   const names = (L) => L.map((i) => `<b>${name(i)}</b>`).join(' and ');

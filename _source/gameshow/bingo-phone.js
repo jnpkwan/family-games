@@ -12,6 +12,7 @@ export function makeCard(P) {
   const called = () => { const v = P.mine(), st = P.st(); return !!v && v.tk === st.tk && !!v.text; };
   const inIt = () => { const st = P.st(); return (st.cards || []).includes(P.me) && !winnersOf(st).includes(P.me); };
   const up = () => { const st = P.st(); return !!st && ['drum', 'check'].includes(st.phase) && inIt(); };
+  const label = () => { const st = P.st(); return !st || st.phase === 'done' || !(st.cards || []).includes(P.me) ? '' : inIt() ? 'My card' : 'My flowers'; }; // what the button that opens this page says
   const buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
   const togo = () => best(P.st().r.k, (i) => my.d.includes(i));
 
@@ -76,5 +77,5 @@ export function makeCard(P) {
   }
   // The first numbers all come down at once, over the card.
   function shower(st) { const host = $('qc'), w = host.clientWidth, h = host.clientHeight; if (P.now() - st.t0 > 3000) return; st.balls.slice(0, 16).forEach((n, i) => { const o = document.createElement('div'); o.className = 'qfall'; o.innerHTML = bloom(n); host.append(o); const x = Math.random() * (w - 58), r = Math.random() * 500 - 250; o.animate([{ transform: `translate(${x}px,-90px) rotate(0)` }, { transform: `translate(${x + 26}px,${h * .45}px) rotate(${r / 2}deg)`, offset: .5 }, { transform: `translate(${x - 14}px,${h + 60}px) rotate(${r}deg)` }], { duration: 1700 + Math.random() * 700, delay: i * 90, easing: 'cubic-bezier(.4,.2,.8,.8)', fill: 'both' }).onfinish = () => o.remove(); }); }
-  return { up, view: (type, base) => view(base) };
+  return { up, label, view: (type, base) => view(base) };
 }

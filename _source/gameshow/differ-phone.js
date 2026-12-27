@@ -13,6 +13,8 @@ export function makeLook(P) {
   const zero = () => { const st = P.st(), k = `${st.at}|${st.tk}|${st.t0}`; if (zero.k !== k) { zero.k = k; zero.t = performance.now() + st.t0 + D.leadSeconds * 1000 - P.now(); } return zero.t; };
   const since = () => (performance.now() - zero()) / 1000, left = () => { const st = P.st(); return (st.limit || 0) / 1000 - D.leadSeconds - since(); };
   const up = () => { const st = P.st(), v = sent(); return !!st && st.phase === 'look' && !(v && seen(v.text).end); };
+  // The board shows all eight. Only this page shows which ones got away from this player.
+  const label = () => { const st = P.st(), v = sent(); return st && st.phase === 'done' && Object.values(st.res || {}).some((x) => x.pid === P.me) && seen(v && v.text).n < EIGHT ? 'What I missed' : ''; };
   const nth = (n) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
   let kept = null; // the round's pictures, so they're only drawn once
   const pair = () => { const st = P.st(), k = `${st.r.s}.${st.r.seed}.${st.r.lv}`; if (!kept || kept.k !== k) kept = Object.assign({ k }, pairOf(st.r)); return kept; };
@@ -69,5 +71,5 @@ export function makeLook(P) {
       if (found.length < EIGHT) return tell(); over = true; box.classList.add('df8'); setTimeout(() => tell(true), calm ? 300 : 1100); // a moment to enjoy it
     }
   }
-  return { up, view };
+  return { up, label, view };
 }
