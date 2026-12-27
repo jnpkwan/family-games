@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="seek.css?v=4811ca2b0e">
 <link rel="stylesheet" href="tide.css?v=4811ca2b0e">
 <link rel="stylesheet" href="simmer.css?v=4811ca2b0e">
+<link rel="stylesheet" href="turn-sign.css?v=4811ca2b0e">
 <style>
 /* The phones. One thing to do per screen, in big plain letters. The waiting screens wear the game's card color. */
 body::before{transition:opacity 1s}.first,.first :is(body,#card){transition:none!important}body[data-type=lobby],body[data-type=intro]{--soft:rgba(255,255,255,.88);--glass:rgba(255,255,255,.18);--glass2:rgba(255,255,255,.24)}body :is(#card,.w-card){position:fixed;inset:0;z-index:-1;background:var(--card);opacity:0;transition:opacity 1s}body:is([data-type=lobby],[data-type=intro]) :is(#card,.w-card){opacity:1}
@@ -46,6 +47,7 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 .won{text-wrap:balance;text-align:center;font-size:18px;color:var(--soft)}.won b{font-weight:700;font-size:1.4em;color:#fff;letter-spacing:-.03em}
 .keys{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;width:100%;margin:auto}.keys button{height:min(52px,calc((100vh - 330px)/5.6));min-height:38px;border-radius:14px;background:var(--glass2);box-shadow:var(--edge);font-weight:500;font-size:22px;line-height:1;padding:0}.keys .v{color:#FFC1EC}.keys button:disabled{opacity:.22}.keys .on{background:#fff;color:var(--ink);transform:scale(1.08)}
 #clock{margin-left:auto;min-width:2.1em;padding:.22em .5em;border-radius:1em;background:var(--glass2);font-weight:700;text-align:center;font-variant-numeric:tabular-nums}#clock.hurry{background:var(--bad)}header [hidden]{display:none}.now b{font-size:1.35em}:is(#play,.w-play){background:#fff;color:var(--ink);font-weight:600}:is(#play,.w-play)[hidden]{display:none}
+@media (max-aspect-ratio:1/1){.now{font-size:clamp(20px,6.4vw,28px)}}
 /* On the phone that hosts, the big screen's buttons lie over this page. */
 .seat main{padding-bottom:calc(92px + env(safe-area-inset-bottom)*.6)}.ans{color:#fff;font-weight:600}
 .mini{list-style:none;margin:0;padding:0;display:grid;gap:6px;counter-reset:n}.mini li{counter-increment:n;display:flex;gap:10px;min-height:38px;align-items:center;padding:4px 14px;border-radius:14px;background:rgba(0,0,0,.12);font-size:17px;text-align:left}.mini li::before{content:counter(n);opacity:.6;font-weight:600}.mini span{flex:1;font-weight:600}.mini .on{background:rgba(255,255,255,.85);color:var(--ink)}

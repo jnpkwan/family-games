@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { net, rehearsal, roomCode, useRoom, watching } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { fadeFrom, nextScreen, homeward } from './soft.js';
+import { sign, makeCaller } from './turn-sign.js';
 import { makeArena, makeFx, countUp, slam, coins, calm } from './motion.js';
 import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
@@ -67,6 +68,7 @@ const joined = () => Object.entries(players).filter(([, p]) => p && p.name).sort
 // Phones say "still here" every few seconds, so nobody waits for a locked phone or someone who went home.
 const awake = (pid) => pid.startsWith('bot-') || net.now() - ((here[pid] || {}).t || 0) < 30000;
 const around = (L = joined()) => { const up = L.filter(awake); return up.length ? up : L; };
+const caller = makeCaller(calm); // the big sign at the start of somebody's turn (turn-sign.js)
 const who = (pid) => (players[pid] ? `${av(players[pid])} ${esc(players[pid].name)}` : 'Someone');
 const nameOf = (pid) => esc((players[pid] || {}).name || 'Someone');
 const boom = (sel, n = 40, power = 1.5) => { const e = document.querySelector(sel); if (!e) return; const r = e.getBoundingClientRect(); fx.burst(r.left + r.width / 2, r.top + r.height / 2, n, power); };
@@ -177,6 +179,12 @@ function refWheel(now) {
     if (now > st.t0 + st.limit + 700) return put({ phase: 'said', t0: now, limit: 2000, go: 'pass', msg: { k: 'slow', pid: st.turn } });
   }
   if (st.phase === 'said' && over) nextTurn(st.go === 'again');
+}
+
+// Who goes after the one whose turn it is. The phones read it (state.nx), so that player can get ready. '' = nobody, or this game doesn't take turns.
+function nextUp() {
+  if (cur().type !== 'wheel' || !st.turn || ['done', 'twist'].includes(st.phase)) return '';
+  return line(joined().filter((p) => p !== st.turn))[0] || '';
 }
 
 /* ---------- the answers game ---------- */
@@ -362,7 +370,7 @@ let phaseWas = '', crownNow = null, built = '', seenMsg = '', lastSec = -1, last
 function render() {
   if (!user || !ready() || !st) return;
   const s = cur(), key = `${st.run}|${st.key}|${st.at}`;
-  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(!!music(s.type)); crownNow = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; build(s); }
+  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(!!music(s.type)); crownNow = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; build(s); }
   live(s);
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
   const paged = s.type === 'intro' && !!Q.skipPages && Q.skipPages(), skipName = paged ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
@@ -507,11 +515,14 @@ function liveWheel() {
     if (m.k === 'hit') shine($('wheel'), 34);
     if (m.k === 'solved' || m.k === 'last') { shine($('discs'), 90); sfx.play('toot'); later(700, () => sfx.play('bells')); boom('#discs', 120, 2.2); later(350, () => boom('#wheel', 70, 1.8)); }
   }
+  // A new turn fills the screen for a moment. Playing alone it's always yours, so nobody needs telling.
+  if (st.turn && players[st.turn] && st.phase === 'spin' && st.sp === 1 && joined().length > 1) { const n = line(joined().filter((p) => p !== st.turn))[0]; caller.call({ key: `${st.key}|${st.at}|${st.no}`, face: av(players[st.turn]), name: nameOf(st.turn), line: n ? `You’re up! Then ${nameOf(n)}` : 'You’re up!' }, net.now() - st.t0 > 1500); } else if (st.phase !== 'spin') caller.clear(true);
   const o = st.oops; if (o && o.id !== lastOops) { lastOops = o.id; toast(`${who(o.pid)} guessed “${esc(o.text)}”. Nope!`); sfx.play('nope'); }
   const L = st.turn ? line(joined().filter((p) => p !== st.turn)).slice(0, 3) : [];
-  const up = $('up').querySelector('.now b'), had = up ? up._n || 0 : 0;
-  const h = st.phase === 'done' ? `<h3>This puzzle</h3>${X.map(([p, v]) => `<p><span>${who(p)}</span><b>${fmt(v)}</b></p>`).join('') || '<p>Nobody scored</p>'}` : `<div class="now"><span>${st.turn ? who(st.turn) : ''}</span><b>${fmt(got)}</b></div><p class="nx">${L.length ? `Next: ${L.map(who).join(', ')}` : ''}</p>`;
-  if ($('up')._h !== h) { const same = $('up')._who === st.turn; $('up')._h = h; $('up')._who = st.turn; $('up').innerHTML = h; const b = $('up').querySelector('.now b'); if (b && got) { b._n = same ? had : 0; roll(b, got); } else if (b) b._n = 0; if (!same && !calm && st.phase !== 'done') $('up').firstChild.animate([{ transform: 'translateY(40%) scale(.92)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, easing: SETTLE }); }
+  const up = $('up').querySelector('[data-pts]'), had = up ? up._n || 0 : 0;
+  const h = st.phase === 'done' ? `<h3>This puzzle</h3>${X.map(([p, v]) => `<p><span>${who(p)}</span><b>${fmt(v)}</b></p>`).join('') || '<p>Nobody scored</p>'}` : st.turn && players[st.turn] ? sign({ face: av(players[st.turn]), name: nameOf(st.turn), side: '<b class="tsp" data-pts></b>', next: L.length ? L.map(who).join(', ') : '' }) : '';
+  if ($('up')._h !== h) { const same = $('up')._who === st.turn; $('up')._h = h; $('up')._who = st.turn; $('up').innerHTML = h; const b = $('up').querySelector('[data-pts]'); if (b) { b._n = same ? had : 0; b.textContent = fmt(b._n); } if (!same && !calm && $('up').firstChild && st.phase !== 'done') $('up').firstChild.animate([{ transform: 'translateY(40%) scale(.92)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, easing: SETTLE }); }
+  const pts = $('up').querySelector('[data-pts]'); if (pts) roll(pts, got); // the points of this puzzle
 }
 // Winning throws light, the way a cut stone does: rays open behind the spot, turn a little, and fade.
 function shine(at, size) {
@@ -595,6 +606,7 @@ setInterval(() => {
   if (st.ref !== TAB) return;
   if (bots) botTick(now);
   if (s.type === 'wheel') refWheel(now); else if (s.type === 'feud') refFeud(now); else if (Q.is(s.type)) Q.ref(now); else if (s.type === 'teams') { if (joined().some((p) => teamOf(p) === undefined)) fillTeams(); else moveTeams(); }
+  const nx = nextUp(); if (nx !== (st.nx || '')) put({ nx: nx || undefined });
 }, 200);
 
 /* ---------- pretend players, for a rehearsal ---------- */

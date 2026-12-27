@@ -15,6 +15,7 @@ import { makePad } from './tide-phone.js';
 import { makeStove } from './simmer-phone.js';
 import { front, other, spell } from './turns.js';
 import { breakdown } from './scores.js';
+import { YOURS, makeMine } from './turn-sign.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial, faceURL } from './faces.js';
 import { sfx } from './sound.js';
 
@@ -95,13 +96,16 @@ function render() {
   document.body.dataset.type = joined ? s.type : 'lobby';
   if (document.body.dataset.theme !== th) { const c = $('card'), h = document.documentElement; if (!built) { h.classList.add('first'); setTimeout(() => h.classList.remove('first'), 100); } if (th !== 'home') { if (c.dataset.theme && c.dataset.theme !== th) fadeFrom(c, { ms: 700 }); c.dataset.theme = th; } document.body.dataset.theme = th; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim(); }
   if (next) { still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; turn(joined, same, held, v.html); if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else if (!same) scrollTo(0, 0); }
-  hear(); if (joined) head(); if (v.live) v.live(); drawBoard(); drawSheet(); { const up = mustAct(); if (up && !helpUp) help.show(false); helpUp = up; }
+  hear(); if (joined) head(); flash(turnNow(), av(myself)); if (v.live) v.live(); drawBoard(); drawSheet(); { const up = mustAct(); if (up && !helpUp) help.show(false); helpUp = up; }
   const w = drum(); if (w) { clearTimeout(drumT); drumT = setTimeout(render, w + 50); }
 }
+// Your turn, in a game where people take turns: the phone flashes, and the top bar says so until it's over (turn-sign.js). On your own it's always your turn.
+const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), flash = makeMine(calm);
+const turnNow = () => { const f = st && myself && myself.name && !lobbyless && YOURS[cur().game]; return f && isRound(st.key) && Object.keys(players).length > 1 ? f(st, me, teams[me]) : null; };
 function head() {
-  if (drum() && $('head').innerHTML) return;
+  if (drum() && $('head').innerHTML) return; const up = turnNow();
   const r = ranking(players, points).find((q) => q.pid === me), t = cur().game === 'feud' && teams[me] !== undefined ? `<i class="side t${teams[me] ? 1 : 0}"></i>` : '';
-  const h = `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button><span id="clock" hidden></span><button type="button" class="score" data-score aria-label="Your points, round by round">${r && r.score ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>${cur().game === 'ruse' ? '<button type="button" class="score help" data-guide aria-label="How to play">?</button>' : ''}`;
+  const h = `${up ? `<b class="tsyou">${up.word}</b>` : `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button>${st && st.nx === me ? '<b class="tsnx">You’re next</b>' : ''}`}<span id="clock" hidden></span><button type="button" class="score" data-score aria-label="Your points, round by round">${r && r.score ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>${cur().game === 'ruse' ? '<button type="button" class="score help" data-guide aria-label="How to play">?</button>' : ''}`;
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
 // The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
