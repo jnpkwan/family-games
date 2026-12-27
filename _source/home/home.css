@@ -19,8 +19,8 @@ main{flex:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-tem
 main:has(>:nth-child(8)){grid-template-rows:repeat(4,minmax(100px,1fr)) minmax(100px,1fr)}main:has(>:nth-child(8)) .wide{grid-column:span 6}main:has(>:nth-child(9)) .wide{grid-column:span 4}main:has(>:nth-child(10)) .wide{grid-column:span 3}
 /* With a seventh, it shares its row with the mini games, two by two beside it. */
 main:has(>:nth-child(11)){grid-template-rows:repeat(6,minmax(104px,1fr))}main:has(>:nth-child(11)) .wide{grid-column:span 4}
-/* Eight main games stand four in a row, with the four mini games above them. */
-@media (min-aspect-ratio:1/1){main:has(>:nth-child(12)){grid-template-rows:minmax(124px,1fr) repeat(4,minmax(112px,1fr))}main:has(>:nth-child(12)) .card.card{grid-column:span 3}}
+/* Eight main games stand four in a row, with the four mini games between the two rows. The order in page.html keeps like colors apart, beside and above each other, on a computer and on a phone. */
+@media (min-aspect-ratio:1/1){main:has(>:nth-child(12)){grid-template-rows:repeat(2,minmax(112px,1fr)) minmax(124px,1fr) repeat(2,minmax(112px,1fr))}main:has(>:nth-child(12)) .card.card{grid-column:span 3}}
 @keyframes arrive{from{transform:translateY(38vh) rotateX(-18deg) scale(.86);opacity:0}}
 .card:focus-visible{outline:4px solid #0071E3;outline-offset:5px}
 .trail{background:linear-gradient(#0F62B4,#2D8FDD 52%,#8FD4F7);--glow:rgba(20,103,184,.55)}
