@@ -24,5 +24,5 @@ export const HUNT = {
   wrong: 3,     // seconds a look-alike costs
   help: 10,     // seconds without a find before one of them sparkles
   // One map for each try, in this order. The drawings are in draw/, and draw/make.mjs turns them into new-year/pics.
-  maps: [{ id: 'beach', name: 'Pearl Farm', line: 'The family reunion on Samal.' }, { id: 'store', name: 'CitiHardware', line: 'Everybody’s shopping today.' }, { id: 'city', name: 'New Year in the city', line: 'One minute to midnight, and the whole city’s outside.' }]
+  maps: [{ id: 'beach', name: 'Pearl Farm', line: 'The family reunion on Samal.' }, { id: 'store', name: 'The hardware store', line: 'Everybody’s shopping today.' }, { id: 'city', name: 'New Year in the city', line: 'One minute to midnight, and the whole city’s outside.' }]
 };

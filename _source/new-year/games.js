@@ -68,16 +68,17 @@ export function shade(box, run, save, done, me) {
 }
 
 /* ---------- the Coke hunt ---------- */
+/* global PICS -- changes with the maps (build-new-year.mjs), so no phone shows an old map with the new Cokes. */
 const W = 1200, H = 1000, COLS = 4, ROWS = 2, PW = W / COLS, PH = Math.floor(H / ROWS);
 const spriteOf = (k) => { const [art, w, h] = COKES[k]; return `<svg viewBox="${-w / 2 - 2} ${-h - 2} ${w + 4} ${h + 4}" aria-hidden="true">${art}</svg>`; };
 export { spriteOf };
-const picks = (id) => Array.from({ length: COLS * ROWS }, (_, i) => ({ src: `pics/${id}-${i % COLS}-${Math.floor(i / COLS)}.webp`, x: (i % COLS) * PW, y: Math.floor(i / COLS) * PH, w: PW, h: Math.floor(i / COLS) === ROWS - 1 ? H - PH * (ROWS - 1) : PH }));
+const picks = (id) => Array.from({ length: COLS * ROWS }, (_, i) => ({ src: `pics/${id}-${i % COLS}-${Math.floor(i / COLS)}.webp?${PICS}`, x: (i % COLS) * PW, y: Math.floor(i / COLS) * PH, w: PW, h: Math.floor(i / COLS) === ROWS - 1 ? H - PH * (ROWS - 1) : PH }));
 const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}).then(() => ok(i)) : ok(i)); i.onerror = no; i.src = src; });
 // The whole picture first, and only then the clock. Phones that can't show the pieces get it in one.
 export async function fetchPicture(id, tell = () => {}) {
   let n = 0; const L = picks(id);
-  try { await Promise.all(L.map(async (t) => { let i; try { i = await image(t.src); } catch { i = await image(`${t.src}?again`); } t.img = i; tell(++n / L.length); })); return L; }
-  catch { const i = await image(`pics/${id}-all-small.jpg`); tell(1); return [{ x: 0, y: 0, w: W, h: H, img: i }]; }
+  try { await Promise.all(L.map(async (t) => { let i; try { i = await image(t.src); } catch { i = await image(`${t.src}-again`); } t.img = i; tell(++n / L.length); })); return L; }
+  catch { const i = await image(`pics/${id}-all-small.jpg?${PICS}`); tell(1); return [{ x: 0, y: 0, w: W, h: H, img: i }]; }
 }
 // run = { t0, w: seconds of wrong taps, f: which ones were found }.
 export function hunt(box, run, save, done, me, pieces) {

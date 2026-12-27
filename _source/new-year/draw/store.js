@@ -1,4 +1,4 @@
-// CitiHardware on its busiest day: everything's red, and so is what you're looking for.
+// The hardware store on its busiest day: everything's red, and so is what you're looking for.
 import { p, c, e, q, l, at, n1, rng, W, H, D7, DYES, thing, boxOf, cat, CATS, duck, folk, TONES } from './kit.js';
 import { can } from './coke.js';
 import { set, FOOD, cement, drill, toilet, tub, bulb, bucket, paintCan, cart, barrow, ladder, door, chandelier, tileSlab, forklift } from './props.js';
@@ -8,7 +8,6 @@ const FONT = 'font-family="Inter,Arial,sans-serif" font-weight="800"', text = (t
 const land = () => {
   const r = rng(90); let g = q(0, 0, W, 470, 0, '#E9EDF2') + q(0, 0, W, 64, 0, '#B9C2CE'); for (let x = 0; x < W; x += 140) g += l(`M${x} 64L${x + 70} 14L${x + 140} 64`, '#98A3B2', 6); g += q(0, 10, W, 9, 0, '#8D97A8') + q(0, 60, W, 9, 0, '#8D97A8');
   g += q(0, 92, W, 170, 0, '#DC2A2E') + q(0, 92, W, 12, 0, '#F7C62F') + q(0, 250, W, 12, 0, '#A91A20'); for (let i = 0; i < 24; i++) g += p(`M${i * 130 - 40} 262L${i * 130 + 60} 104h26L${i * 130 - 14} 262Z`, '#E8494B', 'opacity=".35"');
-  g += text('CITIHARDWARE', 1400, 222, 132, '#fff', 'letter-spacing="10"');
   // the floor, polished
   g += `<linearGradient id="fl" x2="0" y2="1"><stop stop-color="#CBD2DB"/><stop offset=".4" stop-color="#E3E7EC"/><stop offset="1" stop-color="#F0F2F5"/></linearGradient><rect y="440" width="${W}" height="1600" fill="url(#fl)"/>`; for (let y = 440, k = 0; y < H; y += 60, k++) g += l(`M0 ${y}H${W}`, '#B9C2CE', 2); for (let x = 0; x <= W; x += 100) g += l(`M${x} 440V${H}`, '#C3CBD6', 2); for (let i = 0; i < 60; i++) g += e(n1(r() * W), n1(480 + r() * 1500), n1(50 + r() * 90), n1(8 + r() * 10), '#fff', 'opacity=".4"');
   g += q(0, 1886, W, 160, 0, '#7F8794') + q(0, 1886, W, 10, 0, '#F7C62F'); for (let x = 20; x < W; x += 150) g += q(x, 1952, 80, 9, 0, '#E9EDF2'); return g;
@@ -52,7 +51,7 @@ export function store() {
   // Ladders, with somebody fixing the lights
   [[1010, 1500, 190], [2020, 1330, 230], [900, 1800, 170], [1960, 1500, 180]].forEach(([x, y, h]) => { add(ladder(h), x, y, [56, h], { z: y }); K.one({ top: 'red', hat: ['hard', 'yellow'], up: 1, skin: 2 }, x, y - h * .78, .58, { z: y + .1 }); });
   // Outside: the delivery trucks
-  [[300, 'red'], [1000, 'white'], [1700, 'red'], [2400, 'white']].forEach(([X, d], i) => { const Y = 1994, [a, b] = DYES[d]; for (let k = 0; k < 7; k++) slot(X - 200 + k * 44, Y - 84, .58, Y - 1, 'the delivery trucks', k % 3 === 2 ? 'low' : 'folk', k % 2 ? { staff: 1 } : {}); add(q(-240, -92, 340, 66, 3, a) + q(-240, -44, 340, 18, 0, b) + q(-232, -84, 324, 34, 3, d === 'red' ? '#fff' : '#DC2A2E') + text('CITIHARDWARE', -70, -57, 29, d === 'red' ? '#DC2A2E' : '#fff', 'letter-spacing="3"') + p('M106-26V-128H168Q184-128 192-110L206-78Q218-76 218-64V-26Z', a) + p('M122-116H164Q174-116 180-104L190-80H122Z', '#A9DDF2') + q(206, -52, 14, 12, 3, '#F7C62F') + q(-246, -28, 470, 8, 2, '#2F3038') + [-180, -116, 160].map((v) => c(v, -14, 23, '#2F3038') + c(v, -14, 10, '#D9DEE8')).join(''), X, Y, [480, 134, 10], { z: Y, own: 1 });  });
+  [[300, 'red'], [1000, 'white'], [1700, 'red'], [2400, 'white']].forEach(([X, d], i) => { const Y = 1994, [a, b] = DYES[d]; for (let k = 0; k < 7; k++) slot(X - 200 + k * 44, Y - 84, .58, Y - 1, 'the delivery trucks', k % 3 === 2 ? 'low' : 'folk', k % 2 ? { staff: 1 } : {}); add(q(-240, -92, 340, 66, 3, a) + q(-240, -44, 340, 18, 0, b) + q(-232, -84, 324, 34, 3, d === 'red' ? '#fff' : '#DC2A2E') + p('M106-26V-128H168Q184-128 192-110L206-78Q218-76 218-64V-26Z', a) + p('M122-116H164Q174-116 180-104L190-80H122Z', '#A9DDF2') + q(206, -52, 14, 12, 3, '#F7C62F') + q(-246, -28, 470, 8, 2, '#2F3038') + [-180, -116, 160].map((v) => c(v, -14, 23, '#2F3038') + c(v, -14, 10, '#D9DEE8')).join(''), X, Y, [480, 134, 10], { z: Y, own: 1 });  });
   for (let i = 0; i < 26; i++) { const x = 60 + i * 106 + r() * 30; slot(x, 1884 + (i % 2) * 12, .58, 1884 + (i % 2) * 12, 'the front door', r() < .14 ? 'low' : 'folk'); }
   const inside = (x, y, B) => B.some(([a, b, d, f]) => x > a && x < d && y > b && y < f), walk = (x, y) => inside(x, y, [[20, 800, 2780, 876], [980, 880, 1040, 1560], [1000, 1220, 2040, 1262], [1960, 1080, 2060, 1420], [1010, 1440, 1960, 1560], [1620, 1262, 1960, 1440], [2060, 1262, 2780, 1370], [20, 1572, 640, 1600], [640, 1560, 1010, 1870], [2000, 1700, 2780, 1770], [1960, 1520, 2060, 1870], [2560, 1380, 2780, 1540], [1010, 1800, 1990, 1868], [2060, 900, 2780, 930]]);
   for (let i = 0, k = 0; k < 400 && i < 30; k++) { const x = 40 + r() * 2720, y = 800 + r() * 1060; if (!walk(x, y) || K.spots.some(([a, b, d]) => Math.hypot(a - x, (b - y) * 1.400) < d + 22)) continue; i++; K.spots.push([x, y, 50]); const [art, w, h] = pick([[cart(), 80, 64], [cart(), 80, 64], [thing('drum', 'yellow') && bucket(pick(D7)) + at(24, 4, .9, bucket(pick(D7))), 70, 50], [q(-26, -34, 52, 34, 2, '#C98A4B') + q(-26, -34, 52, 8, 0, '#E3B47C') + at(-4, -34, .8, q(-20, -30, 40, 30, 2, '#C98A4B') + q(-20, -30, 40, 7, 0, '#E3B47C')), 56, 64]]); add(art, x, y, [w, h], { z: y }); slot(x - 26, y - 5, .58, y - 5, 'the store'); }
@@ -66,13 +65,13 @@ export function store() {
   K.coke('bottle', 1974, 1008, { s: 1.05, z: 1009.7 }); // taking a shower
   K.coke('can', 1930, 644, { s: .95, z: 2001 }); // on top of a door
   K.coke('can', 1300, 567, { s: 1, z: 789.3 }); // high on the builders' rack
-  K.coke('bottle', 948, 672, { s: .85, z: 789.17 }); // with the cement
-  K.coke('can', 1070, 776, { s: .9, z: 1000 }); // on the boxes
+  K.coke('bottle', 1760, 1256, { s: 1, z: 1258 }); // out shopping
+  K.coke('can', 1150, 1210, { s: .95, z: 1421 }); // on top of the fridge
   K.coke('can', 1255, 1062, { s: .85, z: 1100 }); // on a toilet
   K.coke('can', 1120, 394, { s: .9, z: 2000 }); // on top of the sign
   K.coke('bottle', 1622, 862, { s: 1, z: 868 }); // shopping for a door
   K.coke('goldcan', 1690, 935, { s: .85, z: 989.8 }); // in the yellow tub
-  [['paint', 1000, 850, 852], ['paint', 1230, 856, 857], ['extinguisher', 1960, 862, 863], ['blue', 1590, 1062, 1100], ['thermos', 1440, 1056, 1100]].forEach(([k, x, y, z]) => K.fake(k, x, y, { z, s: .75 }));
+  [['paint', 1000, 850, 852], ['paint', 1230, 856, 857], ['extinguisher', 1030, 1244, 1245], ['blue', 1590, 1062, 1100], ['thermos', 1440, 1056, 1100]].forEach(([k, x, y, z]) => K.fake(k, x, y, { z, s: .75 }));
   const glow = K.L.filter((it) => it.glow).map((it) => `<circle cx="${it.x}" cy="${it.y - it.glow}" r="${it.glow < 0 ? 110 : 70}" fill="url(#gs)"/>`).join(''), over = [[`<radialGradient id="gs"><stop stop-color="#FFE0A0" stop-opacity=".9"/><stop offset=".45" stop-color="#E9A24A" stop-opacity=".35"/><stop offset="1" stop-color="#B0702A" stop-opacity="0"/></radialGradient>${glow}`, 'mix-blend-mode:screen;opacity:.6']];
   return { K, land: land(), w: 'store', over };
 }

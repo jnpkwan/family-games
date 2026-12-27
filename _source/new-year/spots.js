@@ -23,23 +23,23 @@ export const SPOTS = {
  },
  "store": {
   "cokes": [
-   { x: 503, y: 819, w: 21, h: 45, k: "bottle" },
-   { x: 1164, y: 870, w: 24, h: 72, k: "bottle" },
-   { x: 1120, y: 521, w: 25, h: 45, k: "can" },
-   { x: 490, y: 443, w: 26, h: 48, k: "can" },
-   { x: 138, y: 542, w: 19, h: 60, k: "bottle" },
-   { x: 260, y: 654, w: 24, h: 43, k: "can" },
-   { x: 445, y: 942, w: 23, h: 40, k: "can" },
-   { x: 310, y: 272, w: 24, h: 43, k: "can" },
-   { x: 812, y: 726, w: 22, h: 71, k: "bottle" },
-   { x: 880, y: 815, w: 23, h: 40, k: "goldcan" }
+   { x: 503, y: 584, w: 21, h: 45, k: "bottle" },
+   { x: 1164, y: 635, w: 24, h: 72, k: "bottle" },
+   { x: 1120, y: 286, w: 25, h: 45, k: "can" },
+   { x: 490, y: 208, w: 26, h: 48, k: "can" },
+   { x: 949, y: 885, w: 21, h: 71, k: "bottle" },
+   { x: 340, y: 852, w: 25, h: 45, k: "can" },
+   { x: 445, y: 707, w: 23, h: 40, k: "can" },
+   { x: 310, y: 37, w: 24, h: 43, k: "can" },
+   { x: 812, y: 491, w: 22, h: 71, k: "bottle" },
+   { x: 880, y: 580, w: 23, h: 40, k: "goldcan" }
   ],
   "fakes": [
-   { x: 190, y: 732, w: 27, h: 35, k: "paint", say: "That’s red paint!" },
-   { x: 420, y: 736, w: 27, h: 30, k: "paint", say: "That’s red paint!" },
-   { x: 1153, y: 737, w: 23, h: 40, k: "extinguisher", say: "That’s a fire extinguisher!" },
-   { x: 780, y: 944, w: 20, h: 36, k: "blue", say: "That’s the blue one!" },
-   { x: 630, y: 931, w: 15, h: 49, k: "thermos", say: "That’s a thermos!" }
+   { x: 190, y: 497, w: 27, h: 35, k: "paint", say: "That’s red paint!" },
+   { x: 420, y: 501, w: 27, h: 30, k: "paint", say: "That’s red paint!" },
+   { x: 223, y: 886, w: 23, h: 45, k: "extinguisher", say: "That’s a fire extinguisher!" },
+   { x: 780, y: 709, w: 20, h: 36, k: "blue", say: "That’s the blue one!" },
+   { x: 630, y: 696, w: 15, h: 49, k: "thermos", say: "That’s a thermos!" }
   ]
  },
  "city": {
