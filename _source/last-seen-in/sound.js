@@ -1,13 +1,16 @@
 // Everything you hear is made here in code: a sneaky little walking tune, and the effects.
+const LOUD = 1.8;      // loud enough for a living room with everybody talking; the limiter keeps it from cracking
 let ctx, out, muted = false, timer, step = 0, next = 0;
-try { muted = localStorage.getItem('last-seen-in-muted') === '1'; } catch { /* no storage */ }
+// Always on when somebody opens the game. Turned off, it stays off in this tab, so a refresh doesn't wake the room.
+try { muted = sessionStorage.getItem('last-seen-in-muted') === '1'; } catch { /* no storage */ }
 
 /** quiet = no music, only the effects: that's a phone. */
 function start(quiet) {
   if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return; }      // an iPhone says 'interrupted' after a call or a lock
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return;
-  ctx = new AC(); out = ctx.createGain(); out.gain.value = muted ? 0 : .6; out.connect(ctx.destination);
+  ctx = new AC(); const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 8; lim.connect(ctx.destination);
+  out = ctx.createGain(); out.gain.value = muted ? 0 : LOUD; out.connect(lim);
   ctx.onstatechange = () => document.dispatchEvent(new Event('soundstate'));
   next = ctx.currentTime + .1; if (!quiet) timer = setInterval(tune, 60);
 }
@@ -87,4 +90,4 @@ export const sfx = {
 };
 export const music = { wake: start, asleep: () => !ctx || ctx.state !== 'running' };
 export const isMuted = () => muted;
-export function setMuted(v) { muted = v; if (out) out.gain.value = v ? 0 : .6; try { localStorage.setItem('last-seen-in-muted', v ? '1' : '0'); } catch { /* no storage */ } }
+export function setMuted(v) { muted = v; if (out) out.gain.value = v ? 0 : LOUD; try { sessionStorage.setItem('last-seen-in-muted', v ? '1' : '0'); } catch { /* no storage */ } }

@@ -282,7 +282,7 @@ function refFeud(now) {
 const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), level: () => levelName(st.lv), boom, sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${levelName(st.lv)}${badge()}`; },
   // Tide and Simmer keep their teams in meta, and talk to the phones themselves (tide-link.js).
-  meta: () => meta, setMeta, rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, faceURL, band: (on, tune) => { if (!watching) sfx.band(on, tune); }, write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),
+  meta: () => meta, setMeta, rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, faceURL, band: (on, tune) => { if (!watching) sfx.band(on, tune); }, pen: (c, y) => { if (!watching) sfx.ink(c, y); }, write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),
   // Without a big screen, or on somebody else's phone, this page only runs the battle or stays out of the way: the player pages draw it.
   get seated() { return seat.on || !!watching; }, watching: !!watching,
   // Ruse deals again when this device has lost the cards.
@@ -362,7 +362,7 @@ let phaseWas = '', crownNow = null, built = '', seenMsg = '', lastSec = -1, last
 function render() {
   if (!user || !ready() || !st) return;
   const s = cur(), key = `${st.run}|${st.key}|${st.at}`;
-  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(); crownNow = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; build(s); }
+  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(!!music(s.type)); crownNow = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; build(s); }
   live(s);
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
   const paged = s.type === 'intro' && !!Q.skipPages && Q.skipPages(), skipName = paged ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
@@ -575,12 +575,23 @@ function feel(t, act, m) {
 const fit = (e) => { e.style.fontSize = ''; for (let k = 1; k > .5 && e.scrollWidth > e.clientWidth + 1; k -= .06) e.style.fontSize = `${k}em`; };
 addEventListener('resize', () => { if (!st) return; if (cur().type === 'wheel' && $('discs')) discs(st.mask); document.querySelectorAll('.slot b').forEach(fit); });
 
+/* ---------- the music ---------- */
+// Every game has music from the lobby on, unless somebody mutes it: light between rounds and while people talk (Ruse), the whole band during one, faster when a long clock runs out. The numbers are in sound.js (band).
+// null = the game plays its own right now. The finale has its own fanfare.
+function music(type, now = 0) {
+  if (type === 'final') return 0; if (['tide', 'simmer'].includes(type)) return null;
+  if (!PLAYED.includes(type) || ['pick', 'done', 'twist', 'cards', 'night', 'dawn', 'talk', 'vote', 'verdict'].includes(st.phase)) return .5;
+  if (type === 'tempo') return .25; // a beat would count the seconds for everybody
+  return st.limit >= 40000 && now > st.t0 + st.limit - 15000 ? 2 : 1;
+}
+
 /* ---------- the clock ---------- */
 setInterval(() => {
   if (!st || !ready() || !user) return;
   turnSeat(st, cur(), players); const s = cur(), now = net.now(), timed = ['spin', 'letter', 'face', 'play', 'steal'].includes(st.phase) || Q.racing(st, now), leftMs = st.limit ? Math.max(0, st.t0 + st.limit - now) : 0, sec = Math.ceil(leftMs / 1000);
   $('timerWrap').hidden = !timed || !st.limit; $('timerWrap').classList.toggle('hurry', timed && sec <= 5);
   if (timed && st.limit) { $('timer').textContent = sec; $('ring').style.strokeDashoffset = 100 - 100 * Math.min(1, leftMs / st.limit); if (sec !== lastSec) { if (sec > 0 && sec <= 5) sfx.play('tick'); lastSec = sec; } }
+  const band = music(s.type, now); if (band !== null && !watching) sfx.band(band, GAME);
   if (st.ref !== TAB) return;
   if (bots) botTick(now);
   if (s.type === 'wheel') refWheel(now); else if (s.type === 'feud') refFeud(now); else if (Q.is(s.type)) Q.ref(now); else if (s.type === 'teams') { if (joined().some((p) => teamOf(p) === undefined)) fillTeams(); else moveTeams(); }

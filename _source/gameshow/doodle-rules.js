@@ -27,8 +27,9 @@ export const pieces = (s) => s.match(new RegExp(`[^]{1,${PIECE}}`, 'g')) || [];
 export const inkText = (v, tk) => Object.keys(v || {}).sort().filter((k) => v[k] && v[k].tk === tk).map((k) => String(v[k].text || '')).join('');
 
 /* ---------- the paper ---------- */
-// Paints a drawing on a canvas and keeps it sharp at any size. add() takes text as it comes; slow = let it flow out instead of appearing in jumps.
-export function makePaper(canvas, { blind } = {}) {
+// Paints a drawing on a canvas and keeps it sharp at any size. add() takes text as it comes, and lets it flow out instead of appearing in jumps, unless now is set.
+// drawn(what, line, x, y) follows along: 'down' and 'to' as a line grows, 'undo' and 'clear'. It stays quiet about what's painted at once.
+export function makePaper(canvas, { blind, drawn = () => {} } = {}) {
   const g = canvas.getContext('2d'), base = document.createElement('canvas'), b = base.getContext('2d');
   let lines = [], wait = '', baked = 0, dirty = true, had = '', raf = 0;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -39,11 +40,12 @@ export function makePaper(canvas, { blind } = {}) {
     c.lineTo(p[p.length - 2] * k, p[p.length - 1] * k); c.stroke();
   };
   // One sign off the front, or false when the rest of it hasn't arrived yet.
-  const bite = () => {
+  const bite = (quiet) => {
     const c = wait[0], n = c === '!' ? 7 : c === '(' || c === ')' ? 1 : 2; if (wait.length < n) return false; const s = wait.slice(0, n); wait = wait.slice(n); dirty = true;
     if (c === '!') lines.push({ c: V[s[1]] || 0, w: V[s[2]] || 0, p: [(V[s[3]] << 6) + V[s[4]], (V[s[5]] << 6) + V[s[6]]] });
-    else if (c === '(') { lines.pop(); baked = Math.min(baked, -1); } else if (c === ')') { lines = []; baked = -1; }
+    else if (c === '(') { lines.pop(); baked = -1; } else if (c === ')') { lines = []; baked = -1; }
     else { const l = lines[lines.length - 1]; if (l) { const q = l.p.length; l.p.push(l.p[q - 2] + (V[s[0]] || 0) - 32, l.p[q - 1] + (V[s[1]] || 0) - 32); } }
+    if (!quiet) { const l = lines[lines.length - 1]; if (c === '(' || c === ')') drawn(c === '(' ? 'undo' : 'clear'); else if (l) drawn(c === '!' ? 'down' : 'to', l, l.p[l.p.length - 2], l.p[l.p.length - 1]); }
     return true;
   };
   function paint() {
@@ -57,7 +59,7 @@ export function makePaper(canvas, { blind } = {}) {
   const size = () => { const n = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (n && n !== canvas.width) { canvas.width = canvas.height = n; baked = -1; paint(); } };
   const ro = new ResizeObserver(size); ro.observe(canvas); size();
   return {
-    add(s, now) { wait += s; if (now) { while (wait && bite()); } go(); },
+    add(s, now) { wait += s; if (now) { while (wait && bite(true)); } go(); },
     // Everything so far. Only what's new is added; if the start is different it's another drawing, and it begins again.
     all(s, now) { if (s === had) return; if (!s.startsWith(had)) { lines = []; wait = ''; baked = -1; dirty = true; had = ''; } const more = s.slice(had.length); had = s; this.add(more, now); },
     count: () => lines.length, stop: () => { ro.disconnect(); cancelAnimationFrame(raf); }
@@ -66,6 +68,22 @@ export function makePaper(canvas, { blind } = {}) {
 
 /* ---------- guesses ---------- */
 const flat = (t) => norm(t).replace(/ /g, '');
+// Puts what somebody typed on the blanks. mask = the word as everybody sees it, with "_" for every letter nobody knows yet. A letter that's already there can be typed or
+// left out, and a space goes on to the next word. at[i] = what stands in place i, more = letters there's no room for, next = the blank that's up (-1 = none left),
+// text = the whole guess, with the letters that were already there.
+export function onBlanks(mask, typed) {
+  const M = [...mask], at = M.map((c) => (c === '_' ? '' : c)); let i = 0, more = '';
+  for (const c of String(typed).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase()) {
+    if (c === ' ') { const n = M.indexOf(' ', i); if (i && M[i - 1] !== ' ' && n >= 0) i = n + 1; continue; }
+    if (!/[A-Z0-9]/.test(c)) continue;
+    let j = i; while (j < M.length && M[j] !== '_' && M[j] !== c) j++;
+    if (j === M.length || more) { more += c; continue; } at[j] = c; i = j + 1;
+  }
+  const full = at.every(Boolean), next = M.findIndex((c, j) => j >= i && c === '_');
+  return { at, more, full, next: more ? -1 : next, text: ((full ? at : at.slice(0, i)).join('').trim() + more).toLowerCase() };
+}
+// Letter for letter one of the answers.
+export const spotOn = (text, word) => !!flat(text) && [word.text, ...word.also].some((a) => flat(a) === flat(text));
 // 2 = that's it, 1 = close, 0 = no. Small typos in long words are fine, but a house is not a horse.
 export function judgeGuess(text, word) {
   const g = norm(text), gf = flat(text), said = g.split(' '); if (!gf) return 0; let close = 0;

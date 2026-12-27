@@ -1,8 +1,9 @@
 // Phone sound, made in code (no files, no recordings). Browsers keep it off until the first tap.
 // Nothing here may ever stop a game: if sound isn't available, every call does nothing.
-const KEY = 'ny-sound';
-let muted = false, ctx = null, out = null, hiss = null; const last = {}, LOUD = .6;
-try { muted = localStorage.getItem(KEY) === 'off'; } catch { /* private mode */ }
+// It's always on when the page opens. The speaker turns it off for this visit.
+import { playAlong } from '../small/band.js';
+let muted = false, ctx = null, out = null, hiss = null; const last = {}, LOUD = 1.5;
+let song = null, hold = 0;      // song = what the music asks (see band), hold = the music waits until then, for a tune of its own
 
 function unlock() {
   try {
@@ -12,6 +13,7 @@ function unlock() {
       const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 8; lim.connect(ctx.destination);
       out = ctx.createGain(); out.gain.value = muted ? 0 : LOUD; out.connect(lim);
       hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const m = ctx.createGain(); m.gain.value = .6; m.connect(out); playAlong(ctx, m, () => (song ? song().tune : 'party'), () => (muted || !song || ctx.currentTime < hold ? 0 : song().level));
     }
     if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
   } catch { ctx = null; }
@@ -60,8 +62,11 @@ const kinds = {
   boom: () => { note(120, 0, .35, .5, 'sine', 40); puff(0, .5, .22, 'lowpass', 900, 200); for (let i = 0; i < 7; i++) puff(.18 + Math.random() * .5, .06, .07, 'highpass', 5000); },
   auld: () => { const end = tune([[C, 1], [F, 1.5], [F, .5], [F, 1], [A, 1], [G, 1.5], [F, .5], [G, 1], [A, 1], [F, 1.5], [F, .5], [A, 1], [C2, 1], [D2, 3], [D2, 1], [C2, 1.5], [A, .5], [A, 1], [F, 1], [G, 1.5], [F, .5], [G, 1], [A, 1], [F, 1.5], [D, .5], [D, 1], [C, 1], [F, 3]], .3); jingle(end); }
 };
-const run = (name, x) => { const t = ctx.currentTime; if (t - (last[name] === undefined ? -1 : last[name]) < .045) return; last[name] = t; kinds[name](x); };
+const HOLD = { auld: 12.5, best: 2 };
+const run = (name, x) => { const t = ctx.currentTime; if (t - (last[name] === undefined ? -1 : last[name]) < .045) return; last[name] = t; if (HOLD[name]) hold = t + HOLD[name]; kinds[name](x); };
 export const sfx = {
+  /** Background music. ask() is called all the time and says { tune, level }. */
+  band(ask) { song = ask; },
   play(name, x) {
     try {
       if (muted || !ctx || !kinds[name] || document.hidden) return;
@@ -72,5 +77,5 @@ export const sfx = {
   },
   buzz(ms) { try { if (!muted && navigator.vibrate) navigator.vibrate(ms); } catch { /* fine */ } },
   get muted() { return muted; },
-  mute(m) { muted = m; try { localStorage.setItem(KEY, m ? 'off' : 'on'); } catch { /* private mode */ } try { if (out) out.gain.setTargetAtTime(m ? 0 : LOUD, ctx.currentTime, .02); } catch { /* fine */ } }
+  mute(m) { muted = m; try { if (out) out.gain.setTargetAtTime(m ? 0 : LOUD, ctx.currentTime, .02); } catch { /* fine */ } }
 };

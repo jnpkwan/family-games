@@ -1,14 +1,15 @@
 // Every sound in the game shows, made in code (no files, no songs). Browsers keep it off until somebody taps, clicks or presses a key.
 // Nothing here may ever stop the game: if sound isn't available, every call does nothing.
-const KEY = 'gameshow-sound';
+import { makeTunes } from './music.js';
+const KEY = 'gameshow-sound', PAGE = new URLSearchParams(location.search).get('game') || '';
 // The host's own player page lies over the big screen (seat.js). It plays through that page, so there's one volume and one mute button.
 const boss = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('seat') && window.parent.SOUND || null; } catch { return null; } })();
-let vol = .7, muted = false, ctx = null, out = null, hiss = null, onChange = () => {}, last = {};
-try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s.vol >= 0 && s.vol <= 1) vol = s.vol; } catch { /* private mode */ }
-// Muting lasts until this tab closes, so the next party doesn't start silent.
-try { muted = sessionStorage.getItem(KEY) === 'muted'; } catch { /* private mode */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vol })); sessionStorage.setItem(KEY, muted ? 'muted' : 'on'); } catch { /* private mode */ } };
-const level = () => (muted ? 0 : vol * vol * 1.1);
+let vol = .7, muted = false, ctx = null, out = null, under = null, aim = null, hiss = null, onChange = () => {}, last = {};
+try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s.vol >= .1 && s.vol <= 1) vol = s.vol; } catch { /* private mode */ }
+// Sound is always on when a game opens. Muting lasts for that one game in this tab, also when the page is reloaded, and a volume turned all the way down isn't kept either.
+try { muted = sessionStorage.getItem(KEY) === `muted ${PAGE}`; } catch { /* private mode */ }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ vol })); sessionStorage.setItem(KEY, muted ? `muted ${PAGE}` : 'on'); } catch { /* private mode */ } };
+const level = () => (muted ? 0 : vol * vol * 3.2);
 
 function unlock() {
   if (boss) return boss.unlock();
@@ -18,6 +19,7 @@ function unlock() {
       ctx = new AC();
       const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -14; lim.ratio.value = 8; lim.connect(ctx.destination);
       out = ctx.createGain(); out.gain.value = level(); out.connect(lim);
+      under = ctx.createGain(); under.gain.value = .8; under.connect(out); // the music has its own volume, under the effects
       hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       ctx.onstatechange = () => { late(); onChange(); };
     }
@@ -37,14 +39,14 @@ function note(f, at, len, g = .3, type = 'sine', to = 0, cut = 0) {
   o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
   a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(g, t + .008); a.gain.exponentialRampToValueAtTime(.0001, t + len);
   let end = o; if (cut) { const l = ctx.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = cut; o.connect(l); end = l; }
-  end.connect(a); a.connect(out); o.start(t); o.stop(t + len + .05);
+  end.connect(a); a.connect(aim || out); o.start(t); o.stop(t + len + .05);
 }
 // A puff of noise through a filter: whooshes, drums, bells, cymbals.
 function puff(at, len, g, type, f, to = 0, q = 1, soft = 0) {
   const s = ctx.createBufferSource(), l = ctx.createBiquadFilter(), a = ctx.createGain(), t = ctx.currentTime + at;
   s.buffer = hiss; s.loop = true; l.type = type; l.Q.value = q; l.frequency.setValueAtTime(f, t); if (to) l.frequency.exponentialRampToValueAtTime(to, t + len);
   a.gain.setValueAtTime(.0001, t); a.gain.exponentialRampToValueAtTime(g, t + (soft || .005)); a.gain.exponentialRampToValueAtTime(.0001, t + len);
-  s.connect(l); l.connect(a); a.connect(out); s.start(t, Math.random()); s.stop(t + len + .05);
+  s.connect(l); l.connect(a); a.connect(aim || out); s.start(t, Math.random()); s.stop(t + len + .05);
 }
 const SCALE = [523, 587, 659, 784, 880, 1047, 1175];
 const jingle = (at, g = .12) => { [4100, 5300, 6700].forEach((f) => note(f * (1 + Math.random() * .02), at, .16, g * .3)); puff(at, .09, g, 'highpass', 6500); };
@@ -119,7 +121,7 @@ Object.assign(kinds, {
   send: () => { note(520, 0, .2, .18, 'sine', 1250); puff(0, .16, .1, 'bandpass', 900, 3200, 1.4, .04); },
   good: () => { [659, 784, 1047].forEach((f, i) => note(f, i * .08, .35, .2, 'triangle')); }
 });
-let rolling = null;
+let rolling = null, rollEnd = 0, inked = 0;
 // Drums and bass for Tide, written a moment ahead so they never stumble. fast = the last stretch.
 const RIFF = [41, 0, 41, 49, 0, 41, 55, 0, 41, 0, 41, 62, 0, 55, 49, 0]; let band = null;
 function strike(n, at, fast) {
@@ -132,6 +134,18 @@ function strum(n, at, fast) {
   const s = n % 16, r = ROOTS[(n / 16 | 0) % 4], minor = r === 110; if (s % 8 === 0 || s === 6) note(120, at, .13, .36, 'sine', 45); if (s % 4 === 0) note(s % 8 ? r * .75 : r, at, .2, .26, 'triangle', 0, 700); if (s % 4 === 2) { puff(at, .05, .13, 'bandpass', 3300, 0, 4); [0, minor ? 3 : 4, 7].forEach((k) => note(UP(r * 2, k), at, .09, .05, 'square', 0, 1700)); } if (fast || s % 2) puff(at, .025, .06, 'highpass', 8000);
   const m = TUNE[(s + (n / 16 | 0) % 2 * 5) % 16]; if (m && (n / 16 | 0) % 8 > 1) note(UP(r * 4, minor && m === 4 ? 3 : m), at, .14, .075, 'triangle'); if (fast && s % 2 === 0) note(UP(r * 4, [0, 7, 12, 7][s / 2 % 4]), at, .07, .045, 'square', 0, 2600);
 }
+const TUNES = Object.assign(makeTunes(note, puff), { tide: { step: .113, fast: .098, play: (n, at, on) => strike(n, at, on > 1) }, simmer: { step: .128, fast: .098, play: (n, at, on) => strum(n, at, on > 1) } });
+// What a line sounds like in Easel: one for each color on the palette, and the eraser.
+const PENS = [
+  (f, at, g) => { note(f, at, .26, g, 'sine'); note(f * 4, at, .05, g * .3, 'sine'); }, (f, at, g) => note(f, at, .2, g * .7, 'sawtooth', 0, 1900), (f, at, g) => note(f, at, .16, g * .45, 'square', 0, 2200),
+  (f, at, g) => { note(f * 2, at, .5, g * .5, 'sine'); note(f * 5.5, at, .2, g * .12, 'sine'); }, (f, at, g) => note(f * .75, at, .14, g, 'triangle', f * 1.5), (f, at, g) => note(f * 1.5, at, .16, g, 'sine', f * .75),
+  (f, at, g) => { note(f, at, .34, g * .6, 'sine'); note(f * 1.012, at, .34, g * .6, 'sine'); }, (f, at, g) => { note(f * 2, at, .22, g * .7, 'triangle'); note(f * 3, at + .02, .12, g * .2, 'sine'); }, (f, at, g) => note(f / 2, at, .16, g * 1.3, 'triangle', 0, 900),
+  (f, at, g) => puff(at, .1, g * 1.1, 'bandpass', 900 + f, 600, 1.5, .02)
+];
+Object.assign(kinds, {
+  undo: () => { note(880, 0, .16, .16, 'triangle', 330); puff(0, .1, .08, 'bandpass', 2600, 900, 2); },
+  crumple: () => { for (let i = 0; i < 9; i++) puff(i * .045 + Math.random() * .03, .05, .1 + Math.random() * .16, 'bandpass', 1500 + Math.random() * 3500, 0, 1.5); note(300, .42, .14, .2, 'sine', 120); }
+});
 // The caller's voice, for Petal: the device's own, as loud as the rest. iPhones only let it talk once it has spoken during a tap.
 const talker = window.speechSynthesis; let woken = false;
 const wakeVoice = () => { if (woken || boss || !talker || !document.getElementById('stage')) return; woken = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; talker.speak(u); } catch { /* no voice */ } };
@@ -150,22 +164,32 @@ const own = {
   touch() { if (performance.now() - heard > 80 && !owed) own.play('touch'); },
   say(text) { try { if (!talker || muted || !vol || document.hidden) return; if (talker.speaking || talker.pending) talker.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .92; u.pitch = 1.05; u.volume = Math.min(1, vol * 1.3); talker.speak(u); } catch { /* never stop the game */ } },
   // A drumroll that gets louder for this many milliseconds.
+  // The music makes room for it.
   roll(ms) {
     try {
-      this.stop(); if (!ok() || ms < 250) return;
+      this.stop(true); if (!ok() || ms < 250) return;
       const g = ctx.createGain(), t = ctx.currentTime, len = ms / 1000, s = ctx.createBufferSource(), l = ctx.createBiquadFilter(), trem = ctx.createGain(), lfo = ctx.createOscillator(), depth = ctx.createGain();
       s.buffer = hiss; s.loop = true; l.type = 'lowpass'; l.frequency.setValueAtTime(420, t); l.frequency.linearRampToValueAtTime(1300, t + len);
       trem.gain.value = .5; lfo.type = 'sawtooth'; lfo.frequency.value = 23; depth.gain.value = -.5; lfo.connect(depth); depth.connect(trem.gain);
       g.gain.setValueAtTime(.12, t); g.gain.linearRampToValueAtTime(.75, t + len); g.gain.linearRampToValueAtTime(.0001, t + len + .05);
-      s.connect(l); l.connect(trem); trem.connect(g); g.connect(out); s.start(t); lfo.start(t); s.stop(t + len + .1); lfo.stop(t + len + .1); rolling = { s, lfo };
+      s.connect(l); l.connect(trem); trem.connect(g); g.connect(out); s.start(t); lfo.start(t); s.stop(t + len + .1); lfo.stop(t + len + .1); rolling = { s, lfo }; rollEnd = t + len;
     } catch { /* never stop the game */ }
   },
-  // on = 0 quiet, 1 the beat, 2 the last stretch. tune = whose: Simmer has its own, everything else gets Tide's drums.
-  band(on, tune) {
-    if (!on) { if (band) clearInterval(band.t); band = null; return; } if (band) { band.fast = on > 1; return; }
-    const play = tune === 'simmer' ? strum : strike; band = { fast: on > 1, n: 0, next: 0 }; band.t = setInterval(() => { try { if (!ok()) { band.next = 0; return; } const now = ctx.currentTime; if (band.next < now) band.next = now + .05; while (band.next < now + .25) { play(band.n++, band.next - now, band.fast); band.next += band.fast ? .098 : tune === 'simmer' ? .128 : .113; } } catch { /* never stop the game */ } }, 90);
+  // on = 0 quiet, .25 chords without a beat, .5 light, 1 the whole band, 2 the last stretch, 3 a party. tune = whose: a game's id. Tide and Simmer have theirs here, the others in music.js.
+  band(on, tune = 'tide') {
+    if (!on) { if (band) clearInterval(band.t); band = null; return; } if (band && band.tune === tune) { band.level = on; return; } if (band) clearInterval(band.t);
+    const T = TUNES[tune] || TUNES.feud, b = band = { tune, level: on, n: 0, next: 0, step: T.step };
+    b.t = setInterval(() => { try { if (!ok() || document.hidden) { b.next = 0; return; } const now = ctx.currentTime; if (b.next < now) b.next = now + .05; while (b.next < now + .25) { if (b.next > rollEnd) { aim = under; try { T.play(b.n, b.next - now, b.level); } finally { aim = null; } } b.n++; b.step = b.level > 1 ? T.fast : T.step; b.next += b.step; } } catch { /* never stop the game */ } }, 90);
   },
-  stop() { this.band(0); if (rolling) { try { rolling.s.stop(); rolling.lfo.stop(); } catch { /* already over */ } rolling = null; } },
+  // One stroke of a drawing, in Easel: a note on the music's own beat. y = how far down the paper (0 to 1024), so higher up is a higher note. Every color is another instrument.
+  ink(c, y, g = 1) {
+    sound(() => {
+      const t = ctx.currentTime; if (t < inked) return; const S = band ? band.step : .125; let at = 0; if (band && band.next > t) { at = (band.next - t) % S; } inked = t + at + S * .55;
+      const k = Math.max(0, Math.min(11, Math.round((1 - y / 1024) * 11))), f = 262 * 2 ** ((k / 5 | 0) + [0, 2, 4, 7, 9][k % 5] / 12); puff(at, .07, .05 * g, 'bandpass', 2300 + k * 160, 0, 2); (PENS[c] || PENS[0])(f, at, .13 * g);
+    });
+  },
+  // keep = only what's over with this screen, and let the music go on.
+  stop(keep) { if (!keep) this.band(0); rollEnd = 0; if (rolling) { try { rolling.s.stop(); rolling.lfo.stop(); } catch { /* already over */ } rolling = null; } },
   get muted() { return muted; }, get vol() { return vol; }, get waiting() { return !ctx || ctx.state !== 'running'; },
   set(v, m) { vol = Math.max(0, Math.min(1, v)); muted = m; save(); try { if (out) out.gain.setTargetAtTime(level(), ctx.currentTime, .02); } catch { /* fine */ } if (m) this.stop(); onChange(); },
   onChange(f) { onChange = f; }
