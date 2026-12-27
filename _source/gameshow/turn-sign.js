@@ -17,7 +17,8 @@ export const YOURS = {
     if (st.phase === 'play') return mine ? turn('Your turn!', 'Give your answer') : null;
     return st.phase === 'steal' && team === 1 - st.team ? turn('Steal it!', 'Your whole team answers') : null;
   },
-  wheel: (st, me) => (st.turn === me && (['spin', 'turning', 'letter'].includes(st.phase) || (st.phase === 'said' && st.go === 'again')) ? { key: `${st.key}|${st.at}|${st.no}`, word: 'Your turn!', line: 'Spin the wheel' } : null)
+  wheel: (st, me) => (st.turn === me && (['spin', 'turning', 'letter'].includes(st.phase) || (st.phase === 'said' && st.go === 'again')) ? { key: `${st.key}|${st.at}|${st.no}`, word: 'Your turn!', line: 'Spin the wheel' } : null),
+  doodle: (st, me) => (st.turn === me && ['pick', 'draw'].includes(st.phase) ? { key: `${st.tk}|${st.leg || 0}`, word: 'You’re drawing!', line: st.phase === 'pick' ? 'Pick a word. Don’t say it out loud.' : 'The pencil is yours. Go!' } : null)
 };
 
 export const sign = ({ face, name, label = 'Up now', side = '', next = '' }) => `<div class="ts"><i class="tsf">${face}</i><span class="tsn"><small>${label}</small><b class="${name.replace(/&\w+;/g, '.').length > 11 ? 'long' : ''}">${name}</b></span>${side}</div>${next ? `<p class="tsx"><span>Next</span> ${next}</p>` : ''}`;

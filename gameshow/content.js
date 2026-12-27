@@ -89,8 +89,18 @@ window.SHOW = {
     twists: {
       one: ['One line', 'The artist gets a single line. Lift the finger and it’s over.'],
       blind: ['Eyes closed', 'The artist can’t see what they’re drawing.'],
-      rush: ['Quick draw', 'Half the time to draw it.']
-    }
+      rush: ['Quick draw', 'Half the time to draw it.'],
+      mirror: ['Through the mirror', 'Whatever the artist draws comes out the other way round.'],
+      shaky: ['Shaky hands', 'The artist’s pencil won’t hold still.'],
+      fade: ['Vanishing ink', 'Every line disappears after a few seconds. Guess fast.'],
+      spin: ['Merry-go-round', 'The drawing never stops turning.'],
+      relay: ['Pass the pencil', 'Several artists, one drawing. The pencil keeps moving on.'],
+      giant: ['Giant crayon', 'Only the fattest brush. No details.'],
+      shrink: ['Shrinking paper', 'The artist’s paper gets smaller and smaller.'],
+      mayhem: ['Total mayhem', 'The last drawing. Anything can happen, and it will.'] // always the last one
+    },
+    relaySeconds: 12, relayArtists: 3, // Pass the pencil: how long everybody draws, and how many take turns. It needs four players
+    mayhemSeconds: 6    // Total mayhem: something happens this often
   },
   // Petal is bingo with a card on every phone. Three rounds: five in a row, a shape, and the whole card.
   bingo: {

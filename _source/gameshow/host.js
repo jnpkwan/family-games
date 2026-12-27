@@ -187,6 +187,10 @@ function refWheel(now) {
 // Who goes after the one whose turn it is. The phones read it (state.nx), so that player can get ready. '' = nobody, or this game doesn't take turns.
 function nextUp() {
   if (cur().type === 'feud') { if (cur().fast) return !st.h && st.duo.length > 1 && ['ready', 'quick', 'tally'].includes(st.phase) ? st.duo[1] : ''; return st.phase === 'play' ? line(side(st.team).filter((p) => p !== st.turn))[0] || '' : ''; }
+  if (GAME === 'doodle' && cur().type === 'doodle') { // the next drawing, or in Pass the pencil the next artist
+    if (!st.turn) return ''; if (st.crew && st.phase === 'draw') { const C = Object.values(st.crew); return C[((st.leg || 0) + 1) % C.length]; }
+    const L = mine().rounds; return L[L.length - 1].key === st.key ? '' : line(joined().filter((p) => p !== st.turn))[0] || '';
+  }
   if (cur().type !== 'wheel' || !st.turn || ['done', 'twist'].includes(st.phase)) return '';
   return line(joined().filter((p) => p !== st.turn))[0] || '';
 }
@@ -306,7 +310,7 @@ function refFeud(now) {
 }
 
 /* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Petal: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js. Tide: tide.js. Simmer: simmer.js ---------- */
-const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), level: () => levelName(st.lv), boom, sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
+const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), level: () => levelName(st.lv), boom, sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${levelName(st.lv)}${badge()}`; },
   // Tide and Simmer keep their teams in meta, and talk to the phones themselves (tide-link.js).
   meta: () => meta, setMeta, rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, faceURL, band: (on, tune) => { if (!watching) sfx.band(on, tune); }, pen: (c, y) => { if (!watching) sfx.ink(c, y); }, write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),

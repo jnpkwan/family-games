@@ -3,12 +3,18 @@
 import { WORDS, COLORS, WIDTHS, RUBBER, SIDE, makePaper, makePen, pieces, inkAt, inkText, judgeGuess, onBlanks, spotOn } from './doodle-rules.js';
 import { PENCIL } from './common.js';
 import { makePaint } from './doodle-paint.js';
+import { HAVOC, KINDS, messOf, jolt, havoc } from './doodle-havoc.js';
 
 export function makeSketch(P) {
   const { big, esc, fmt } = P, $ = (id) => document.getElementById(id), buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
   let color = 0, width = 0, tries = [], triesTk = '', word = ''; // tries = my own guesses in this drawing; word = the one I'm typing
   const mine = () => P.st().turn === P.me, sent = () => { const v = P.mine(); return v && v.tk === P.st().tk ? v : null; }, got = () => (P.st().got || {})[P.me];
-  const up = () => { const st = P.st(); return st.phase === 'pick' ? mine() && !sent() : st.phase === 'draw' ? mine() || !got() : false; };
+  // Pass the pencil: the other artists know the word, so they don't guess. They wait for the pencil.
+  const crew = () => Object.values(P.st().crew || {}), waits = () => !mine() && crew().includes(P.me);
+  // Whoever got it has one thing to throw at the drawing. With no big screen the page goes back to the drawing after that, or after ten seconds.
+  let since = 0, sinceTk = '', shot = ''; const armed = () => { const st = P.st(); if (st.phase !== 'draw' || !got() || shot === st.tk || messOf(st).some((m) => m.p === P.me)) return false; if (sinceTk !== st.tk) { sinceTk = st.tk; since = P.now(); } return !P.alone() || P.now() < since + 10000; };
+  const up = () => { const st = P.st(); return st.phase === 'pick' ? mine() && !sent() : st.phase === 'draw' ? mine() || (waits() ? P.now() < st.t0 + 5000 : !got() || armed()) : false; };
+  const names = (L) => L.map((p) => P.nameOf(p)).join(', ').replace(/, ([^,]*)$/, ' and $1');
   const pay = () => (P.points()[P.st().key] || {})[P.me] || 0;
   // The blanks. data-i = the place in the word, counting the spaces.
   const maskHTML = () => { const m = String(P.st().mask || ''); let at = 0; return m.split(' ').map((w) => { const from = at; at += w.length + 1; return `<span>${[...w].map((c, k) => `<i data-i="${from + k}" class="${c === '_' ? 'off' : /[A-Z0-9]/.test(c) ? '' : 'mark'}">${c === '_' ? '' : esc(c)}</i>`).join('')}</span>`; }).join(''); };
@@ -39,16 +45,22 @@ export function makeSketch(P) {
     }
     if (st.phase === 'done') {
       const p = pay(), n = Object.keys(st.got || {}).length; if (!st.word) return { key: `${base}|done`, html: big(PENCIL, 'On to the next one') };
-      if (mine()) return { key: `${base}|done${p}`, html: big(n ? '🎉' : '🙈', n ? (n === st.of ? 'Everybody got it!' : `${n} of ${st.of} got it`) : 'Nobody got it', p ? `+${fmt(p)} points for your drawing` : ''), bind: () => idle(n ? 16 : 0) };
+      if (mine() || waits()) return { key: `${base}|done${p}`, html: big(n ? '🎉' : '🙈', n ? (n === st.of ? 'Everybody got it!' : `${n} of ${st.of} got it`) : 'Nobody got it', p ? `+${fmt(p)} points for your drawing` : ''), bind: () => idle(n ? 16 : 0) };
       return { key: `${base}|done${p}`, html: big(got() ? '🎉' : PENCIL, `It was ${esc(st.word)}`, p ? `+${fmt(p)} points` : ''), bind: () => idle(got() ? 12 : 0) };
     }
     if (mine()) return artist(base);
-    if (got()) return { key: `${base}|got`, html: big('🎉', 'You got it!', `+${fmt(got())} points. Don’t tell anyone.`), bind: () => { idle(18); const e = document.querySelector('.wait'); if (e && !alone) splashes(e); } };
+    if (waits()) return { key: `${base}|crew${st.tk}`, html: `<div class="wait"><div class="em">${PENCIL}</div><p>You’re all drawing</p><h1>${esc(WORDS[st.w].text)}</h1><p id="dnext"></p></div>`, live: () => { const L = crew(), n = L.indexOf(P.me) - st.leg % L.length, t = (n + L.length) % L.length === 1 ? 'You’re next. Get ready!' : `${P.nameOf(P.st().turn)} has the pencil`, e = $('dnext'); if (e && e.textContent !== t) e.textContent = t; }, bind: () => idle(0) };
+    if (got()) {
+      const can = armed(), m = messOf(st).find((x) => x.p === P.me) || (shot === st.tk ? {} : null), yes = `+${fmt(got())} points. Don’t tell anyone.`, still = () => { const e = document.querySelector('.wait'); if (e && !alone) splashes(e); };
+      if (!can) return { key: `${base}|got`, html: big(m ? '😈' : '🎉', m ? 'Take that!' : 'You got it!', yes), bind: () => { idle(m ? 6 : 18); still(); } };
+      return { key: `${base}|arm`, html: `<div class="wait darm"><h1>You got it!</h1><p>${yes}</p><p class="dwhat">Now make it harder for the rest. You get one.</p><div class="dmesses">${KINDS.map((k) => `<button type="button" data-mess="${k}"><b>${HAVOC[k].name}</b><span>${HAVOC[k].does}</span></button>`).join('')}</div></div>`,
+        bind: () => { wet().burst(box('.wait h1'), 18, 1.2); still(); document.querySelectorAll('[data-mess]').forEach((b) => { b.onclick = () => { if (shot === st.tk) return; shot = st.tk; buzz([60, 40, 120]); P.sfx.play(HAVOC[b.dataset.mess].sound); P.send({ tk: st.tk, text: `*${b.dataset.mess}`, t: P.now() }); }; }); } };
+    }
     if (triesTk !== st.tk) { triesTk = st.tk; tries = []; word = ''; }
     return {
       key: `${base}|guess${st.tk}`,
-      html: `<div class="dg${alone ? ' own' : ''}" id="dg">${alone ? '' : `<div class="dface" id="dface" aria-hidden="true">${P.av(st.turn)}${PENCIL}</div>`}<p class="hint">${P.badge()}What is ${who} drawing?</p><form id="dform"><div class="dfill"><div class="dmask" id="dmask" aria-hidden="true"></div><input id="dguess" maxlength="60" aria-label="Type your guess" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send"></div><button><span>Guess</span><span class="tap">Tap to type</span></button></form><p class="dnote" id="dnote" aria-live="polite"></p>${alone ? '<div class="dcell"><div class="dpaper"><canvas id="paper"></canvas></div></div>' : '<div class="dtries" id="dtries"></div>'}</div>`,
-      live: () => { const m = maskHTML(), e = $('dmask'); if (e && e._h !== m) { e._h = m; e.innerHTML = m; e.classList.toggle('long', st.mask.length > 17); e.classList.toggle('longer', st.mask.length > 28); e.style.setProperty('--n', Math.max(...st.mask.split(' ').map((w) => w.length))); } fill(); },
+      html: `<div class="dg${alone ? ' own' : ''}" id="dg">${alone ? '' : `<div class="dface" id="dface" aria-hidden="true">${P.av(st.turn)}${PENCIL}</div>`}<p class="hint">${P.badge()}${crew().length ? `What are ${names(crew())} drawing?` : `What is ${who} drawing?`}</p><form id="dform"><div class="dfill"><div class="dmask" id="dmask" aria-hidden="true"></div><input id="dguess" maxlength="60" aria-label="Type your guess" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send"></div><button><span>Guess</span><span class="tap">Tap to type</span></button></form><p class="dnote" id="dnote" aria-live="polite"></p>${alone ? '<div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas></div></div>' : '<div class="dtries" id="dtries"></div>'}</div>`,
+      live: () => { const m = maskHTML(), e = $('dmask'); if (e && e._h !== m) { e._h = m; e.innerHTML = m; e.classList.toggle('long', st.mask.length > 17); e.classList.toggle('longer', st.mask.length > 28); e.style.setProperty('--n', Math.max(...st.mask.split(' ').map((w) => w.length))); } fill(); const s = P.st(), p = alone && $('dpaper'); if (p) { p.classList.toggle('turning', s.tw === 'spin'); havoc(p, s, P.now(), { calm: matchMedia('(prefers-reduced-motion:reduce)').matches, told: (x, h) => { if (!P.seat) P.sfx.play(h.sound); } }); } },
       bind: () => {
         const box = $('dguess'), note = $('dnote'), list = $('dtries'); let clear = 0, last = 0; box.value = word;
         const show = () => { if (list) list.innerHTML = tries.slice(-6).reverse().map(([t, k]) => `<span class="${k ? 'near' : ''}">${esc(t)}</span>`).join(''); }; show();
@@ -69,32 +81,46 @@ export function makeSketch(P) {
         box.onfocus = () => { fill(); setTimeout(end); }; box.onblur = fill; box.onselect = box.onkeyup = box.onclick = end;
         $('dform').onsubmit = (e) => { e.preventDefault(); box.focus(); if (word.trim()) guess(); };
         $('dg').onclick = (e) => { if (!e.target.closest('button,.dcell')) box.focus(); }; if (matchMedia('(hover:hover) and (pointer:fine)').matches) box.focus();
-        if (!alone) splashes($('dface')); if (alone) { const paper = makePaper($('paper')); let first = true; watch($('paper'), (v) => { paper.all(inkText(v, st.tk), first); first = false; }); }
+        if (!alone) splashes($('dface')); if (alone) { const paper = makePaper($('paper')); paper.fade(st.tw === 'fade'); let first = true; watch($('paper'), (v) => { paper.all(inkText(v, st.tk), first); first = false; }); }
       }
     };
   }
 
   function artist(base) {
-    const st = P.st(), one = st.tw === 'one', blind = st.tw === 'blind';
+    const st = P.st(), one = st.tw === 'one', blind = st.tw === 'blind', mirror = st.tw === 'mirror', giant = st.tw === 'giant'; if (giant) width = 2;
     return {
-      key: `${base}|draw${st.tk}`,
-      html: `<div class="da"><p class="hint dyours">${P.badge()}Draw <b>${esc(WORDS[st.w].text)}</b></p><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas>${blind ? '<p class="dblind">You can’t see your lines.<br>Everybody else can.</p>' : ''}</div></div><div class="dtools"><div class="dcolors">${COLORS.map((c, i) => (i === RUBBER ? '' : `<button type="button" data-c="${i}" style="--c:${c}" aria-label="Color ${i + 1}"></button>`)).join('')}<button type="button" data-c="${RUBBER}" class="rub" aria-label="Eraser">Erase</button></div><div class="dacts">${WIDTHS.map((w, i) => `<button type="button" data-s="${i}" aria-label="${['Thin', 'Medium', 'Thick'][i]}"><i style="--d:${[6, 13, 24][i]}px"></i></button>`).join('')}<button type="button" class="txt" id="dundo">Undo</button><button type="button" class="txt" id="dclear">Clear</button></div></div><p class="dgot" id="dgot"></p></div>`,
-      live: () => { const L = Object.keys(P.st().got || {}), n = L.length, e = $('dgot'); if (!e || (e._n || 0) === n) return; e._n = n; e.innerHTML = n ? `<span class="dhave">${L.slice(-6).map((p) => P.av(p)).join('')}</span> ${n > 1 ? `${n} people have` : `${P.nameOf(L[0])} has`} it!` : ''; if (n) { buzz(30); P.tone([659, 880]); wet().burst(box('#dgot'), 8, .9); } },
+      key: `${base}|draw${st.tk}|${st.leg || 0}`,
+      html: `<div class="da"><p class="hint dyours">${P.badge()}Draw <b>${esc(WORDS[st.w].text)}</b></p><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas>${blind ? '<p class="dblind">You can’t see your lines.<br>Everybody else can.</p>' : ''}</div></div><div class="dtools"><div class="dcolors">${COLORS.map((c, i) => (i === RUBBER ? '' : `<button type="button" data-c="${i}" style="--c:${c}" aria-label="Color ${i + 1}"></button>`)).join('')}<button type="button" data-c="${RUBBER}" class="rub" aria-label="Eraser">Erase</button></div><div class="dacts">${giant ? '' : WIDTHS.map((w, i) => `<button type="button" data-s="${i}" aria-label="${['Thin', 'Medium', 'Thick'][i]}"><i style="--d:${[6, 13, 24][i]}px"></i></button>`).join('')}<button type="button" class="txt" id="dundo">Undo</button><button type="button" class="txt" id="dclear">Clear</button></div></div><p class="dgot" id="dgot"></p></div>`,
+      live: () => {
+        const e = $('dgot'); if (!e) return;
+        // The artist hears about it when somebody makes trouble. The paper here stays as it is, except for a shaking hand.
+        const seen = e._m || (e._m = new Set()); messOf(P.st()).forEach((m) => {
+          if (seen.has(m.t)) return; seen.add(m.t); if (P.now() > m.t + 2500) return; const h = HAVOC[m.k]; e.innerHTML = `<b class="dhey">${m.p ? P.nameOf(m.p) : 'Somebody'} ${h.did.replace('the artist', 'your hand')}</b>`;
+          P.sfx.play(h.sound); buzz(m.k === 'quake' ? [90, 40, 90, 40, 160, 40, 90] : [60, 40, 60]); if (m.k === 'quake') $('dpaper').animate([0, -7, 8, -6, 7, -4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 420, iterations: 3, composite: 'add' });
+          e._till = P.now() + 2500; setTimeout(have, 2600);
+        });
+        // Who has it, under the drawing.
+        function have() { const L = Object.keys(P.st().got || {}), n = L.length; if (!e.isConnected || P.now() < (e._till || 0)) return; const more = n > (e._n || 0); if (!more && !e._till) return; e._till = 0; e._n = n; e.innerHTML = n ? `<span class="dhave">${L.slice(-6).map((p) => P.av(p)).join('')}</span> ${n > 1 ? `${n} people have` : `${P.nameOf(L[0])} has`} it!` : ''; if (more) { buzz(30); P.tone([659, 880]); wet().burst(box('#dgot'), 8, .9); } }
+        have();
+      },
       bind: () => {
         buzz([40, 60, 40]); const c = $('paper'), paper = makePaper(c, { blind }), pen = makePen(), path = `ans/${inkAt(st.key)}`; let n = -1, out = '', down = null, lx = 0, ly = 0, lines = 0;
         const pick = () => { document.querySelectorAll('[data-c]').forEach((b) => b.classList.toggle('on', +b.dataset.c === color)); document.querySelectorAll('[data-s]').forEach((b) => b.classList.toggle('on', +b.dataset.s === width)); };
         if (color === RUBBER) color = 0; pick();
         document.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { color = +b.dataset.c; pick(); P.sfx.ink(color, 420, 1); }; }); document.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { width = +b.dataset.s; pick(); }; });
         // What was drawn before this page was reloaded comes back first. From then on this phone is ahead of the room.
-        watch(c, (v) => { if (n >= 0) return; const old = inkText(v, st.tk); n = Object.keys(v || {}).filter((k) => v[k] && v[k].tk === st.tk).length; paper.all(old, true); lines = paper.count(); });
+        watch(c, (v) => { if (n >= 0) return; const old = inkText(v, st.tk); n = Math.max((st.leg || 0) * 400, Object.keys(v || {}).filter((k) => v[k] && v[k].tk === st.tk).length); // the next artist leaves room for what the last one was still sending
+          paper.all(old, true); lines = paper.count(); });
         let far = 0, px = 0, py = 0; const put = (s) => { out += s; paper.add(s, true); };
         // Every color has its own sound, and higher up is a higher note. The host's own phone hears it from the page behind.
         const hum = (y, x) => { $('dpaper').style.setProperty('--ink', COLORS[color]); far += Math.hypot(x - px, y - py); px = x; py = y; if (far > 120) { far = 0; const r = c.getBoundingClientRect(); wet().fling(r.left + x / SIDE * r.width, r.top + y / SIDE * r.height, color, { big: .8 }); } if (!P.seat) P.sfx.ink(color, y, P.alone() ? 1 : .5); };
         const flush = () => { if (!out || n < 0) return; const now = P.now(), up = {}; pieces(out).forEach((t) => { up[`a${String(n++).padStart(4, '0')}`] = { tk: st.tk, t: now, text: t }; }); out = ''; P.update(path, up); };
         const timer = setInterval(() => { if (!c.isConnected) { clearInterval(timer); paper.stop(); return; } flush(); }, 200);
-        const at = (e) => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * SIDE, (e.clientY - r.top) / r.height * SIDE]; };
+        const at = (e) => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * SIDE, y = (e.clientY - r.top) / r.height * SIDE, [a, b] = jolt(P.st(), P.now()); return [(mirror ? SIDE - x : x) + a, y + b]; };
+        if (st.tw === 'shrink') $('dpaper').animate([{ transform: 'none' }, { transform: 'scale(.24)' }], { duration: st.limit, fill: 'both' }).currentTime = P.now() - st.t0;
+        if (st.crew) P.sfx.play('turn'); if (st.tw === 'fade') paper.fade(true);
         c.onpointerdown = (e) => {
-          e.preventDefault(); if (down !== null || n < 0 || n > 2500) return; if (one && lines) { $('dgot')._n = 0; $('dgot').textContent = 'One line only. Clear it to start over.'; return; }
+          e.preventDefault(); if (down !== null || n < 0 || n > (st.crew ? 9900 : 2500)) return; if (one && lines) { $('dgot')._till = 1; $('dgot').textContent = 'One line only. Clear it to start over.'; return; }
           down = e.pointerId; try { c.setPointerCapture(e.pointerId); } catch { /* fine */ } [lx, ly] = at(e); put(pen.down(color, color === RUBBER ? Math.max(1, width) : width, lx, ly)); px = lx; py = ly; far += 50; hum(ly, lx); lines++; const b = $('dpaper').querySelector('.dblind'); if (b) b.remove();
         };
         const move = (e) => { if (e.pointerId !== down) return; e.preventDefault(); const L = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (L.length ? L : [e]).forEach((q) => { const [x, y] = at(q); if (Math.hypot(x - lx, y - ly) < 5) return; lx = x; ly = y; put(pen.to(x, y)); hum(y, x); }); };

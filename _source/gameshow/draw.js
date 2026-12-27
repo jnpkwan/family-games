@@ -27,10 +27,10 @@ const seen = (k) => (past[k] = past[k] || {});
 export function remember(game, x, tw) { seen(game)[mark(x)] = Date.now(); if (tw) seen(`${game}-twists`)[tw] = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(past)); } catch { /* same */ } }
 
 /* ---------- the draw ---------- */
-// Easel (doodle in the code): how many drawings (rounds, or by how many are playing), three words a round to pick from, all of the level somebody chose, and which round has the twist (never one of the first two).
+// Easel (doodle in the code): how many drawings (rounds, or by how many are playing), three words a round to pick from, all of the level somebody chose, and the twists: every round after the first has one, never the same twice, and the last one is always Total mayhem.
 export function drawDoodle(players, level = 'medium', rounds = 0) {
   const D = G.doodle, n = rounds || Math.max(D.fewest, Math.min(D.rounds, players > 4 ? players : players * 2)), L = oldest(WORDS.map((w, i) => i).filter((i) => WORDS[i].level === level), (i) => seen('doodle')[mark(WORDS[i])]);
-  const list = Array.from({ length: n }, (_, i) => ({ w: L.slice(i * 3, i * 3 + 3) })); if (G.twists) { const kinds = oldest(Object.keys(D.twists), (t) => seen('doodle-twists')[t]), r = list[2 + Math.floor(Math.random() * (n - 2))]; r.tw = kinds[0]; seen('doodle-twists')[kinds[0]] = Date.now(); }
+  const list = Array.from({ length: n }, (_, i) => ({ w: L.slice(i * 3, i * 3 + 3) })); if (G.twists) { const kinds = oldest(Object.keys(D.twists).filter((t) => t !== 'mayhem' && (t !== 'relay' || players > 3)), (t) => seen('doodle-twists')[t]); list.slice(1).forEach((r, i) => { r.tw = i === n - 2 && D.twists.mayhem ? 'mayhem' : kinds[i % kinds.length]; seen('doodle-twists')[r.tw] = Date.now() + i; }); }
   return { rounds: list };
 }
 export const drawRuse = (players) => ruseRounds(G, oldest(Object.keys(G.ruse.twists), (t) => seen('ruse-twists')[t]), players);

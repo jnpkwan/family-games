@@ -29,9 +29,10 @@ export const inkText = (v, tk) => Object.keys(v || {}).sort().filter((k) => v[k]
 /* ---------- the paper ---------- */
 // Paints a drawing on a canvas and keeps it sharp at any size. add() takes text as it comes, and lets it flow out instead of appearing in jumps, unless now is set.
 // drawn(what, line, x, y) follows along: 'down' and 'to' as a line grows, 'undo' and 'clear'. It stays quiet about what's painted at once.
+const FADE = 6000; // Vanishing ink: milliseconds a line lasts
 export function makePaper(canvas, { blind, drawn = () => {} } = {}) {
   const g = canvas.getContext('2d'), base = document.createElement('canvas'), b = base.getContext('2d');
-  let lines = [], wait = '', baked = 0, dirty = true, had = '', raf = 0;
+  let lines = [], wait = '', baked = 0, dirty = true, had = '', raf = 0, fades = false; // fades = Vanishing ink
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const stroke = (c, l) => {
     const p = l.p, k = canvas.width / SIDE; c.strokeStyle = c.fillStyle = COLORS[l.c] || COLORS[0]; c.lineWidth = (WIDTHS[l.w] || WIDTHS[0]) * k; c.lineCap = c.lineJoin = 'round'; c.beginPath();
@@ -45,16 +46,21 @@ export function makePaper(canvas, { blind, drawn = () => {} } = {}) {
     if (c === '!') lines.push({ c: V[s[1]] || 0, w: V[s[2]] || 0, p: [(V[s[3]] << 6) + V[s[4]], (V[s[5]] << 6) + V[s[6]]] });
     else if (c === '(') { lines.pop(); baked = -1; } else if (c === ')') { lines = []; baked = -1; }
     else { const l = lines[lines.length - 1]; if (l) { const q = l.p.length; l.p.push(l.p[q - 2] + (V[s[0]] || 0) - 32, l.p[q - 1] + (V[s[1]] || 0) - 32); } }
+    if (lines.length) lines[lines.length - 1].z = performance.now();
     if (!quiet) { const l = lines[lines.length - 1]; if (c === '(' || c === ')') drawn(c === '(' ? 'undo' : 'clear'); else if (l) drawn(c === '!' ? 'down' : 'to', l, l.p[l.p.length - 2], l.p[l.p.length - 1]); }
     return true;
   };
   function paint() {
     dirty = false; const { width: w, height: h } = canvas; if (!w) return;
+    if (fades) {
+      const now = performance.now(); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
+      lines.forEach((l) => { const a = Math.min(1, (FADE - now + l.z) / 1500); if (a <= 0) return; dirty = true; g.globalAlpha = a; stroke(g, l); g.globalAlpha = 1; }); return;
+    }
     if (baked < 0 || base.width !== w) { base.width = w; base.height = h; b.fillStyle = '#fff'; b.fillRect(0, 0, w, h); baked = 0; }
     while (baked < lines.length - 1) stroke(b, lines[baked++]); // finished lines are painted once
     g.drawImage(base, 0, 0); if (lines.length && !blind) stroke(g, lines[lines.length - 1]); if (blind) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
   }
-  const loop = () => { raf = 0; if (!canvas.isConnected) return; if (wait) { const n = calm ? 1e9 : Math.max(2, Math.ceil(wait.length / 2 / 14)); for (let i = 0; i < n && wait; i++) if (!bite()) break; } if (dirty) paint(); if (wait.length > 1) raf = requestAnimationFrame(loop); };
+  const loop = () => { raf = 0; if (!canvas.isConnected) return; if (wait) { const n = calm ? 1e9 : Math.max(2, Math.ceil(wait.length / 2 / 14)); for (let i = 0; i < n && wait; i++) if (!bite()) break; } if (dirty) paint(); if (wait.length > 1 || (fades && dirty)) raf = requestAnimationFrame(loop); };
   const go = () => { if (!raf) raf = requestAnimationFrame(loop); };
   const size = () => { const n = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (n && n !== canvas.width) { canvas.width = canvas.height = n; baked = -1; paint(); } };
   const ro = new ResizeObserver(size); ro.observe(canvas); size();
@@ -62,6 +68,8 @@ export function makePaper(canvas, { blind, drawn = () => {} } = {}) {
     add(s, now) { wait += s; if (now) { while (wait && bite(true)); } go(); },
     // Everything so far. Only what's new is added; if the start is different it's another drawing, and it begins again.
     all(s, now) { if (s === had) return; if (!s.startsWith(had)) { lines = []; wait = ''; baked = -1; dirty = true; had = ''; } const more = s.slice(had.length); had = s; this.add(more, now); },
+    // on = every line is gone a few seconds after it was drawn. Off brings them all back.
+    fade(on) { if (fades === !!on) return; fades = !!on; baked = -1; dirty = true; go(); },
     count: () => lines.length, stop: () => { ro.disconnect(); cancelAnimationFrame(raf); }
   };
 }

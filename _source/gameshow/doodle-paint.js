@@ -4,7 +4,7 @@ import { COLORS, RUBBER } from './doodle-rules.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), HOLD = 7, DRY = 5, MOST = 34; // seconds a splash stays, seconds it takes to fade, how many at once
 /** One splash, drawn once: a lump with fingers, drops around it, and a bit of shine. Everything in units of its radius. */
-function splashOf(color, r) {
+export function splashOf(color, r) {
   const c = document.createElement('canvas'), s = c.width = c.height = Math.ceil(r * 5), g = c.getContext('2d'); g.translate(s / 2, s / 2); g.scale(r, r); g.fillStyle = color;
   const n = 9 + Math.floor(rnd(0, 5)), turn = rnd(0, 6.3); g.beginPath();
   for (let i = 0; i <= n; i++) { const a = turn + i / n * 6.283, b = a - 3.1416 / n, out = i % n ? .92 : 1, k = i === n ? .92 : out; if (!i) g.moveTo(Math.cos(a) * k, Math.sin(a) * k); else { const far = rnd(.55, 1.5); g.bezierCurveTo(Math.cos(b - .12) * far, Math.sin(b - .12) * far, Math.cos(b + .12) * far, Math.sin(b + .12) * far, Math.cos(a) * .92, Math.sin(a) * .92); } }
