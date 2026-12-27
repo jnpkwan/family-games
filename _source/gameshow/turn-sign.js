@@ -14,6 +14,7 @@ export const YOURS = {
     if (st.key === 'f-fast') return mine && ['ready', 'quick'].includes(st.phase) ? turn('You’re up!', 'Quick questions. Type fast!', `h${st.h}`) : null;
     if (st.phase === 'face') return (st.face || []).includes(me) ? turn('Face-off!', 'Be higher on the board') : null;
     if (st.phase === 'choice') return mine ? turn('Your call!', 'Play or pass?') : null;
+    if (st.phase === 'play' && st.tw === 'all') return team === st.team ? turn('All together!', 'Your whole team answers') : null;
     if (st.phase === 'play') return mine ? turn('Your turn!', 'Give your answer') : null;
     return st.phase === 'steal' && team === 1 - st.team ? turn('Steal it!', 'Your whole team answers') : null;
   },

@@ -17,6 +17,7 @@ import { front, other, spell } from './turns.js';
 import { breakdown } from './scores.js';
 import { makeFinale } from './bonus-phone.js';
 import { YOURS, makeMine } from './turn-sign.js';
+import { TRICKS, questionOf, allAnswer, armed, makeBother } from './feud-chaos.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial, faceURL } from './faces.js';
 import { sfx } from './sound.js';
 import { qr, typeIt, share } from './invite.js';
@@ -107,7 +108,7 @@ const line = document.createElement('div'); line.className = 'gd'; line.hidden =
 function guide(s, joined) {
   // Without a big screen the phone shows the whole game, in the sizes it always had.
   const css = $('guidecss'), off = alone() || seat; if (css && css.disabled !== off) css.disabled = off;
-  const v = st && mine && mine.tk === st.tk, up = !!st && mustAct(), g = !joined || alone() || seat ? '' : guideFor({ st: st || {}, type: s.type, ph: (st || {}).phase, mine: !!turnNow() || (s.type === 'doodle' && st.turn === me), next: !!st && st.nx === me, up, sent: s.type === 'ruse' ? party.sent() : isQuick(s.type) && s.type !== 'tempo' ? !up : !!v, did: !!v, team: teams[me], out: !!st && s.type === 'ruse' && party.idle(), plays: !!$('pad') || !!$('stove'), name: nameOf, me, now: net.now() });
+  const v = st && mine && mine.tk === st.tk, up = !!st && mustAct(), g = !joined || alone() || seat ? '' : guideFor({ st: st || {}, type: s.type, ph: (st || {}).phase, mine: !!turnNow() || (s.type === 'doodle' && st.turn === me), next: !!st && st.nx === me, up, arms: s.type === 'feud' && ['play', 'steal'].includes((st || {}).phase) && arsenal(teams[me]).key === 'arm', sent: s.type === 'ruse' ? party.sent() : isQuick(s.type) && s.type !== 'tempo' ? !up : !!v, did: !!v, team: teams[me], out: !!st && s.type === 'ruse' && party.idle(), plays: !!$('pad') || !!$('stove'), name: nameOf, me, now: net.now() });
   if (line.parentNode !== $('app')) $('app').append(line); const h = g ? guideHTML(g) : ''; line.hidden = !g; if (line._h === h) return; line._h = h; line.innerHTML = h; line.className = `gd g-${g ? g[0] : ''}`; void line.offsetWidth; line.classList.add('new');
 }
 addEventListener('resize', () => fit());
@@ -121,7 +122,7 @@ function head() {
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
 // The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
-const mustAct = () => { const s = cur(), t = teams[me]; if (st && st.key === 'f-fast') return !!st.limit && ((st.phase === 'quick' && st.turn === me) || (st.phase === 'pick' && t === st.team && !st.full && !(st.duo || []).includes(me))); return !!st && !!st.limit && (isQuick(s.type) ? together().up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter', 'letters', 'solve'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (['choice', 'play'].includes(st.phase) && st.turn === me) || (st.phase === 'steal' && t === 1 - st.team)) && !(mine && mine.tk === st.tk)); };
+const mustAct = () => { const s = cur(), t = teams[me]; if (st && st.key === 'f-fast') return !!st.limit && ((st.phase === 'quick' && st.turn === me) || (st.phase === 'pick' && t === st.team && !st.full && !(st.duo || []).includes(me))); return !!st && !!st.limit && (isQuick(s.type) ? together().up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter', 'letters', 'solve'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (['choice', 'play'].includes(st.phase) && st.turn === me) || (allAnswer(st) && t === (st.phase === 'steal' ? 1 - st.team : st.team))) && !(mine && mine.tk === st.tk)); };
 function clock() {
   const e = $('clock'); if (!e) return; const on = mustAct() && !['tempo', 'shade', 'bingo', 'differ', 'tide', 'simmer'].includes(cur().type) && (cur().type !== 'seek' || hunt.hunting()), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
   e.hidden = !on; if (e.textContent !== String(n)) { e.textContent = n; if (on && n > 0 && n <= 5) near('tick'); } e.classList.toggle('hurry', on && n <= 5);
@@ -135,7 +136,7 @@ function pageName() {
   if (ph === 'twist') return ''; if (type === 'ruse') return party.label(); if (type === 'bingo') return card.label(); if (type === 'differ') return look.label();
   if (cur().key === 'w-bonus') return finale.up() ? 'My turn' : '';
   if (type === 'wheel') return mustAct() ? 'My turn' : canSolve() ? 'Solve' : ['toss', 'spin', 'turning', 'letter', 'said'].includes(ph) ? 'My guess' : ''; // My guess = it was wrong, and the page says when they can try again
-  return type !== 'feud' ? '' : mustAct() ? 'My turn' : solo() ? '' : 'My team';
+  return type !== 'feud' ? '' : mustAct() ? 'My turn' : solo() ? '' : arsenal(teams[me]).key === 'arm' ? 'Make trouble' : 'My team';
 }
 window.PLAYER = {
   me, up: () => mustAct() || (!!st && st.phase === 'toss' && canSolve()) || (!!st && st.key === 'w-bonus' && finale.up()), typing: () => { const e = document.activeElement; return (seat && (!sheet.hidden || help.open())) || (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
@@ -250,7 +251,7 @@ function view(s) {
 /* ---------- the wheel game ---------- */
 // A round with a twist opens with it, and keeps its name up next to the clue.
 const twist = (g) => { const t = twistOf(g, st.tw); return { key: `${st.run}|${st.key}|${st.at}|twist`, html: big('🎲', esc(t[0]), `${st.x ? `<b class="ans">${xText(st.x)} prizes.</b> ` : ''}${esc(t[1])}`) }; };
-const badge = (g) => { const t = twistOf(g, st.tw); return `${st.x ? `<b class="tw cbx">${xText(st.x)}</b> ` : ''}${t ? `<b class="tw">${esc(t[0])}</b> ` : ''}`; };
+const badge = (g) => { const t = twistOf(g, st.tw); return `${g === 'wheel' && st.x ? `<b class="tw cbx">${xText(st.x)}</b> ` : ''}${t ? `<b class="tw">${esc(t[0])}</b> ` : ''}`; };
 let wheelTk = '', solving = false, wasMine = false; // solving = typing the answer on your own turn, in place of the wheel or the letters
 const maskHTML = () => st.mask.split(' ').map((w) => `<span>${[...w].map((c) => `<i class="${c === '_' ? 'off' : ''}">${c === '_' ? '' : esc(c)}</i>`).join('')}</span>`).join('');
 const solveBox = '<form id="solve" class="solve"><input id="guess" maxlength="60" placeholder="Know it? Type it all" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button>Solve</button><p id="note"></p></form>';
@@ -298,12 +299,12 @@ function bindFlick() {
 // When the host is on a phone too, there's no big screen to look at, so the phones show what's on the board.
 const solo = () => alone() && Object.keys(players).length === 1;
 const watch = () => ''; // the line at the bottom sends them to the big screen (guide.js)
-const mini = () => (alone() ? `<ol class="mini">${Array.from({ length: st.slots || 0 }, (_, i) => { const o = (st.open || {})[`s${i}`]; return `<li class="${o ? 'on' : ''}">${o ? `<span>${esc(o.text)}</span><b>${esc(o.pts)}</b>` : ''}</li>`; }).join('')}</ol>` : '');
+const mini = () => (alone() ? `<ol class="mini">${Array.from({ length: st.slots || 0 }, (_, i) => { const o = (st.open || {})[`s${i}`]; return `<li class="${o ? 'on' : ''}">${o ? `<span>${esc(o.text)}</span><b>${o.bomb ? '💣' : esc(o.pts)}</b>` : ''}</li>`; }).join('')}</ol>` : '');
 // What just happened, with a big picture on top.
 const told = (m) => {
   const em = { face: m.team < 0 ? '🙈' : '🙌', choice: m.pass ? '🫲' : '💪', hit: '🎉', nope: '🙈', stole: '🫣', kept: '💪' }[m.k];
   const x = m.text ? `“${esc(m.text)}”` : '', who = m.pid ? nameOf(m.pid) : '';
-  const says = { face: () => (m.team < 0 ? 'Not on the board. Next two!' : `${TEAM(m.team)} wins the face-off!`), choice: () => (m.pass ? `${who} passes! ${TEAM(m.team)} has to play` : `${who} wants to play!`), hit: () => `${who}: ${x} is on the board!`, nope: () => (x ? `${who}: ${x} is not on the board` : `${who} ran out of time`), stole: () => `${TEAM(m.team)} steals it with ${x}!`, kept: () => (st.bank ? `${TEAM(m.team)} keeps the points` : 'No points this round') }[m.k]?.(); return says ? `<span class="shake">${em}</span> ${says}` : '';
+  const says = { face: () => (m.team < 0 ? 'Not on the board. Next two!' : `${TEAM(m.team)} wins the face-off!`), choice: () => (m.pass ? `${who} passes! ${TEAM(m.team)} has to play` : `${who} wants to play!`), hit: () => (m.boom ? `${x} was the bomb! The bank is gone` : `${m.votes ? TEAM(st.team) : who}: ${x} is on the board!`), nope: () => `${x ? `${who}: ${x} is not on the board` : `${who || TEAM(m.to === undefined ? st.team : 1 - m.to)} ran out of time`}${m.to !== undefined ? `. ${TEAM(m.to)} ${m.end ? 'keeps the bank' : 'gets the board'}!` : ''}`, stole: () => (m.boom ? `${x} was the bomb! Nobody gets the bank` : `${TEAM(m.team)} steals it with ${x}!`), kept: () => (st.bank ? `${TEAM(m.team)} keeps the points` : 'No points this round') }[m.k]?.(); return says ? `<span class="shake">${m.boom ? '💣' : em}</span> ${says}` : '';
 };
 // The final round (feud-fast.js). The questions come one after the other in the same box, so the keyboard stays up.
 function fast() {
@@ -321,6 +322,18 @@ function fast() {
   const p = st.turn, say = ph === 'pick' ? big(crew(st.team), `${TEAM(st.team)} plays the final!`, ours ? 'Here they come' : 'Watch who they send in') : ph === 'ready' ? (p === me ? big('🫣', 'You’re next!', st.h ? 'Same questions, but you can’t repeat an answer' : `${G.feud.finalQuestions} questions, ${G.feud.fastFirst} seconds. Type fast!`) : big(av(players[p]), `${nameOf(p)} is next`, watch())) : big(av(players[p]), ph === 'tally' ? `How did ${p === me ? 'you' : nameOf(p)} do?` : `${nameOf(p)} is answering`, ph === 'quick' && ours ? 'No helping!' : watch());
   return { key: `${base}|${ph}${st.h}${st.turn}`, html: `<div class="myteam t${t}">${say}</div>` };
 }
+// While the other team answers, everybody on this one can throw something at them: once a round, and once a turn in Total chaos (feud-chaos.js).
+const bother = makeBother({ calm: matchMedia('(prefers-reduced-motion:reduce)').matches, sfx: (n) => sfx.play(n), name: (p) => nameOf(p) });
+function arsenal(t) {
+  const none = { key: '', html: '', bind: undefined, live: () => {} }; if (solo() || t === undefined || st.team === undefined) return none;
+  const now = st.phase === 'hold' ? st.hold.was : st.phase === 'said' && st.go !== 'win' && (st.msg || {}).to === undefined ? st.go : st.phase, foe = now === 'play' ? 1 - st.team : now === 'steal' ? st.team : -1; if (t !== foe) return none;
+  const open = ['play', 'steal'].includes(st.phase) && !!st.limit, sent = !!mine && mine.tk === st.tk && String(mine.text).charAt(0) === '*' ? mine.text.slice(1) : '', used = !armed(st, me), last = Object.values(st.mess || {}).filter((m) => m.p === me).pop();
+  if (used) { const h = last && TRICKS[last.k]; return { key: `used${last ? last.t : ''}`, html: `<p class="fdone"><b>${h ? h.e : '🎯'} Got them!</b>${st.tw === 'chaos' ? 'You get another one next turn' : 'You get another one next round'}</p>`, bind: undefined, live: () => {} }; }
+  if (sent && TRICKS[sent] && open) return { key: `sent${st.tk}`, html: `<p class="fdone"><b>${TRICKS[sent].e} On its way…</b>${TRICKS[sent].name}</p>`, bind: undefined, live: () => {} };
+  return { key: 'arm', html: `<div class="farm"><p>${alone() ? 'Make trouble! ' : ''}${st.tw === 'chaos' ? 'One throw every turn' : 'You get one a round'}</p><div>${Object.entries(TRICKS).map(([k, h]) => `<button type="button" data-trick="${k}"><i>${h.e}</i><b>${h.name}</b><small>${h.does}</small></button>`).join('')}</div></div>`,
+    bind: () => { document.querySelectorAll('[data-trick]').forEach((b) => { b.onclick = () => { if (!['play', 'steal'].includes(st.phase)) return; sfx.play('send'); if (navigator.vibrate) navigator.vibrate(40); mine = { tk: st.tk, text: `*${b.dataset.trick}`, t: net.now() }; net.set(`ans/${st.key}/${me}`, mine); render(); }; }); },
+    live: () => { const left = st.t0 + st.limit - net.now(), full = Object.values(st.mess || {}).filter((m) => m.tk === st.tk); document.querySelectorAll('[data-trick]').forEach((b) => { b.disabled = !open || left < 5000 || full.length >= 4 || (b.dataset.trick === 'time' && (left < 12000 || full.some((m) => m.k === 'time'))); }); } };
+}
 function feud() {
   if (st.key === 'f-fast') return fast();
   if (st.phase === 'twist') return twist('feud');
@@ -330,18 +343,20 @@ function feud() {
     return { key: `${base}|choose${st.tk}${t}`, html: `<p class="hint">You won the face-off!</p><h1 class="q">Play or pass?</h1><div class="choice"><button type="button" class="go" data-pick="play"><b>Play</b><small>Your team finds the rest</small></button><button type="button" class="go" data-pick="pass"><b>Pass</b><small>${TEAM(1 - t)} has to do it</small></button></div>${mini()}`,
       bind: () => { if (navigator.vibrate) navigator.vibrate([40, 60, 40]); document.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { sfx.play('send'); mine = { tk: st.tk, text: b.dataset.pick, t: net.now() }; net.set(`ans/${st.key}/${me}`, mine); render(); }; }); } };
   }
-  const up = (ph === 'face' && (st.face || []).includes(me)) || (ph === 'play' && st.turn === me) || (ph === 'steal' && t === steal);
+  const up = (ph === 'face' && (st.face || []).includes(me)) || (ph === 'play' && st.turn === me) || (allAnswer(st) && t === (ph === 'steal' ? steal : st.team)), every = allAnswer(st), Q = questionOf(st), ask = `<h1 class="q${Q.gone ? ' gone' : ''}">${esc(Q.text)}</h1>`;
+  bother(st, net.now(), up);
   if (ph === 'done') { const p = (points[st.key] || {})[me] || 0, won = st.won === t; return { key: `${base}|done${p}`, html: `<div class="myteam t${t}">${big(won ? '🎉' : crew(t || 0), solo() ? (won ? 'Nice round!' : 'Not this round') : won ? 'Your team takes it!' : 'Not this round', p ? `+${fmt(p)} points` : watch())}${mini()}</div>` }; }
   if (up) {
-    const sent = mine && mine.tk === st.tk, title = ph === 'face' ? (st.tw === 'flip' ? 'Face-off! Go for the rarest answer' : 'Face-off! Go for the top answer') : ph === 'steal' ? 'Steal it! One answer' : m.k === 'dup' ? 'Already up. Try another' : alone() && ph === 'play' && st.x ? `You’re up! ${st.x} miss${st.x > 1 ? 'es' : ''} so far` : 'You’re up!';
-    if (sent) return { key: `${base}|sent${st.tk}`, html: big('🤞', `“${esc(mine.text)}”`, ph === 'steal' ? 'Your team’s most common answer counts' : watch()) };
+    const sent = mine && mine.tk === st.tk, title = ph === 'face' ? (st.tw === 'flip' ? 'Face-off! Go for the rarest answer' : st.tw === 'lucky' ? 'Face-off! Any answer could win' : 'Face-off! Go for the top answer') : ph === 'steal' ? 'Steal it! One answer' : m.k === 'dup' ? 'Already up. Try another' : every ? 'All together! Say what your team will say' : alone() && ph === 'play' && st.x ? `You’re up! ${st.x} miss${st.x > 1 ? 'es' : ''} so far` : 'You’re up!';
+    if (sent) return { key: `${base}|sent${st.tk}`, html: big('🤞', `“${esc(mine.text)}”`, every ? 'Your team’s most common answer counts' : watch()) };
     return {
-      key: `${base}|up${st.tk}`, html: `<p class="hint">${badge('feud')}${title}</p><h1 class="q">${esc(st.q)}</h1><form id="say"><input id="answer" maxlength="50" placeholder="Your answer" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="go">Send</button></form>${mini()}`,
+      key: `${base}|up${st.tk}`, html: `<p class="hint">${badge('feud')}${title}</p>${ask}<form id="say"><input id="answer" maxlength="50" placeholder="Your answer" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="go">Send</button></form>${mini()}`,
       bind: () => { if (navigator.vibrate) navigator.vibrate([40, 60, 40]); $('say').onsubmit = (e) => { e.preventDefault(); const x = $('answer').value.trim(); if (!x) return; $('answer').blur(); sfx.play('send'); mine = { tk: st.tk, text: x, t: net.now() }; net.set(`ans/${st.key}/${me}`, mine); render(); }; }
     };
   }
-  const line = ph === 'face' ? `<span class="duel">${(st.face || []).filter(Boolean).map((p) => `<span>${av(players[p])} ${nameOf(p)}</span>`).join(' <i>vs</i> ')}</span>` : ph === 'choice' ? `${av(players[st.turn])} ${nameOf(st.turn)} decides: play or pass?` : ph === 'steal' ? `${TEAM(steal)} can steal` : ph === 'play' ? `${av(players[st.turn])} ${nameOf(st.turn)} is answering` : ph === 'hold' ? `<span class="shake">🥁</span> ${st.hold.a ? `“${esc(st.hold.a.text)}”. Is it up there?` : 'Which one is higher?'}` : ph === 'said' ? told(m) : '';
-  return { key: `${base}|see${t}|${alone() ? Object.keys(st.open || {}).length : ''}`, html: `<div class="myteam t${t}"><p class="hint">${badge('feud')}${t === undefined || solo() ? '' : `${TEAM(t)}`}</p><h1 class="q">${esc(st.q)}</h1><p class="now" id="now"></p>${mini()}</div>`, live: () => { const n = $('now'); if (n._h !== line) { n._h = line; n.innerHTML = line; } } };
+  const line = ph === 'face' ? `<span class="duel">${(st.face || []).filter(Boolean).map((p) => `<span>${av(players[p])} ${nameOf(p)}</span>`).join(' <i>vs</i> ')}</span>` : ph === 'choice' ? `${av(players[st.turn])} ${nameOf(st.turn)} decides: play or pass?` : ph === 'steal' ? `${TEAM(steal)} can steal` : ph === 'play' ? (every ? `${TEAM(st.team)} answers all together` : `${av(players[st.turn])} ${nameOf(st.turn)} is answering`) : ph === 'hold' ? `<span class="shake">🥁</span> ${st.hold.a ? `“${esc(st.hold.a.text)}”. Is it up there?` : 'Which one is higher?'}` : ph === 'said' ? told(m) : '';
+  const T = arsenal(t);
+  return { key: `${base}|see${t}|${alone() ? Object.keys(st.open || {}).length : ''}|${Q.gone ? 1 : 0}|${T.key}`, still: `see${base}${t}`, bind: T.bind, html: `<div class="myteam t${t}"><p class="hint">${badge('feud')}${t === undefined || solo() ? '' : `${TEAM(t)}`}</p>${ask}<p class="now" id="now"></p>${T.html}${T.key === 'arm' ? '' : mini()}</div>`, live: () => { T.live(); const n = $('now'); if (n._h !== line) { n._h = line; n.innerHTML = line; } } };
 }
 
 /* ---------- joining ---------- */

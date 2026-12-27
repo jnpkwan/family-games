@@ -6,17 +6,17 @@
 <meta name="theme-color" content="#090B18">
 <title>Game Night</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=7c913d9afb">
-<link rel="stylesheet" href="quick.css?v=7c913d9afb">
-<link rel="stylesheet" href="doodle.css?v=7c913d9afb">
-<link rel="stylesheet" href="bingo.css?v=7c913d9afb">
-<link rel="stylesheet" href="ruse.css?v=7c913d9afb">
-<link rel="stylesheet" href="differ.css?v=7c913d9afb">
-<link rel="stylesheet" href="seek.css?v=7c913d9afb">
-<link rel="stylesheet" href="tide.css?v=7c913d9afb">
-<link rel="stylesheet" href="simmer.css?v=7c913d9afb">
-<link rel="stylesheet" href="turn-sign.css?v=7c913d9afb">
-<link rel="stylesheet" href="carat.css?v=7c913d9afb">
+<link rel="stylesheet" href="theme.css?v=220f32d569">
+<link rel="stylesheet" href="quick.css?v=220f32d569">
+<link rel="stylesheet" href="doodle.css?v=220f32d569">
+<link rel="stylesheet" href="bingo.css?v=220f32d569">
+<link rel="stylesheet" href="ruse.css?v=220f32d569">
+<link rel="stylesheet" href="differ.css?v=220f32d569">
+<link rel="stylesheet" href="seek.css?v=220f32d569">
+<link rel="stylesheet" href="tide.css?v=220f32d569">
+<link rel="stylesheet" href="simmer.css?v=220f32d569">
+<link rel="stylesheet" href="turn-sign.css?v=220f32d569">
+<link rel="stylesheet" href="carat.css?v=220f32d569">
 <style>
 /* The phones. One thing to do per screen, in big plain letters. The waiting screens wear the game's card color. */
 body::before{transition:opacity 1s}.first,.first :is(body,#card){transition:none!important}body[data-type=lobby],body[data-type=intro]{--soft:rgba(255,255,255,.88);--glass:rgba(255,255,255,.18);--glass2:rgba(255,255,255,.24)}body :is(#card,.w-card){position:fixed;inset:0;z-index:-1;background:var(--card);opacity:0;transition:opacity 1s}body:is([data-type=lobby],[data-type=intro]) :is(#card,.w-card){opacity:1}
@@ -76,6 +76,10 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 .side{display:inline-block;width:.62em;height:.62em;margin-left:.45em;border-radius:50%;background:var(--t0)}.side.t1{background:var(--t1)}.wait .em .crew{width:min(300px,72vw);line-height:0}
 :is(#say,.w-say){display:flex;flex-direction:column;gap:12px}
 .myteam{flex:1;display:flex;flex-direction:column;gap:18px;border-radius:34px;padding:26px 20px;text-align:center;background:var(--glass);box-shadow:var(--edge)}.myteam.t0,.myteam:not(.t1){border-bottom-left-radius:8px}.myteam.t1{border-bottom-right-radius:8px}.myteam.t0{background:linear-gradient(170deg,#FFCB70,var(--t0));color:var(--ink)}.myteam.t1{background:linear-gradient(170deg,#74E8C0,var(--t1));color:var(--ink)}.myteam.t0 :is(.hint,.wait p),.myteam.t1 :is(.hint,.wait p){color:rgba(29,29,31,.76)}
+.farm{width:100%}.farm>p{font-weight:650;font-size:18px;margin-bottom:8px}.farm>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}.farm button{min-height:104px;padding:10px 8px 12px;border-radius:24px;background:#2A0B12;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:opacity .25s,transform .15s}.farm button:active{transform:scale(.95)}.farm button:disabled{opacity:.38}.farm i{font-style:normal;font-size:32px;line-height:1.1}.farm b{font-size:21px;letter-spacing:-.03em;line-height:1.1}.farm small{font-size:18px;line-height:1.1;letter-spacing:-.02em;opacity:.85;text-wrap:balance}.myteam:has(.farm){gap:12px;padding:18px 14px}.myteam:has(.farm) h1.q{font-size:27px}.myteam.myteam:has(.farm) .now{font-size:22px}.myteam.myteam:has(.farm) .now>:is(.av,.shake):first-child{display:inline-block;vertical-align:middle;margin:0 .3em 0 0;font-size:32px}
+.go.slick{width:168px;min-width:0;align-self:center}.fdone{font-size:20px;padding:16px;border-radius:24px;background:rgba(29,29,31,.1)}.fdone b{display:block;font-size:26px;letter-spacing:-.03em}h1.q.gone{opacity:.55;font-style:italic}
+.fsplat,.fbig,.fhey{position:fixed;z-index:60;pointer-events:none}.fsplat{transform:translate(-50%,-50%)}.fsplat svg{display:block;width:100%;height:auto;overflow:visible}.fbig{left:0;right:0;top:calc(var(--vv,100vh)*.36);translate:0 -50%;text-align:center;font-size:44vmin;line-height:1;font-weight:800;letter-spacing:-.06em;color:#FFD84D;-webkit-text-stroke:.08em #5A0A2E;paint-order:stroke fill;animation:fbig 1.3s ease-out both}@keyframes fbig{0%{transform:scale(.3);opacity:0}14%{transform:scale(1.15);opacity:1}70%{transform:none;opacity:1}100%{transform:scale(1.2);opacity:0}}
+.fhey{left:0;right:0;width:fit-content;margin:auto;top:calc(env(safe-area-inset-top) + 64px);max-width:92vw;padding:9px 18px 10px;border-radius:24px;background:#fff;color:var(--ink);font-size:20px;font-weight:650;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:61}
 .choice{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}.choice .go{display:grid;gap:4px;align-content:center;min-height:140px;padding:14px}.choice .go+.go{background:var(--gold)}.choice b{font-size:34px;letter-spacing:-.04em;line-height:1}.choice small{font-size:15px;font-weight:500;line-height:1.2}.rename{min-height:44px;padding:0 22px;border-radius:22px;background:var(--glass2);color:#fff;font-weight:600;font-size:17px;align-self:center}.taken{color:var(--gold)!important;font-weight:700}#teamname{display:flex;flex-direction:column;gap:12px;width:100%}
 .pickteam{display:flex;align-items:center;gap:14px;width:100%;padding:16px 18px;border-radius:30px;text-align:left;background:var(--glass);box-shadow:var(--edge);color:#fff;transition:background .35s,color .35s}.pickteam.t0{border-bottom-left-radius:8px}.pickteam.t1{border-bottom-right-radius:8px}.pickteam:disabled{opacity:1}.pickteam .crew{width:92px;flex:none;line-height:0}.pickteam span{flex:1;min-width:0;display:grid;gap:3px}.pickteam strong{font-size:22px;letter-spacing:-.025em;line-height:1.1}.pickteam small{font-size:16px;font-weight:400;line-height:1.25;overflow-wrap:anywhere}.pickteam em{flex:none;font-style:normal;font-size:15px;font-weight:600;padding:8px 13px;border-radius:18px;background:rgba(255,255,255,.22)}
 .pickteam[aria-pressed=true]{color:var(--ink)}.pickteam.t0[aria-pressed=true]{background:linear-gradient(170deg,#FFCB70,var(--t0))}.pickteam.t1[aria-pressed=true]{background:linear-gradient(170deg,#74E8C0,var(--t1))}.pickteam[aria-pressed=true] em{background:none;padding:0}
@@ -93,7 +97,7 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 /*---------- iPhone, sideways: the clue on the left, the thing to do on the right ----------*/
 @media (max-height:500px) and (min-aspect-ratio:1/1){
   #app{max-width:none;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}header{padding:calc(4px + env(safe-area-inset-top)) 6px 0;font-size:15px}header button{padding:5px 0}main{padding:4px 6px calc(10px + env(safe-area-inset-bottom)*.6);gap:8px;justify-content:center}
-  h1{font-size:32px}h1.q{font-size:27px}.wait{gap:6px}.wait .em{font-size:64px}.wait .em .crew{width:190px}.wait p{font-size:17px;max-width:30em}.go{min-height:48px;padding:8px 20px;font-size:18px}.ghost{padding:9px 18px;font-size:16px}input{padding:12px 18px;font-size:18px}.hint{font-size:16px}.myteam{padding:12px 20px;gap:8px;border-radius:26px;justify-content:center}.myteam .wait{flex:none}
+  h1{font-size:32px}h1.q{font-size:27px}.wait{gap:6px}.wait .em{font-size:64px}.wait .em .crew{width:190px}.wait p{font-size:17px;max-width:30em}.go{min-height:48px;padding:8px 20px;font-size:18px}.ghost{padding:9px 18px;font-size:16px}input{padding:12px 18px;font-size:18px}.hint{font-size:16px}.myteam{padding:12px 20px;gap:8px;border-radius:26px;justify-content:center}.farm>p{font-size:18px;margin-bottom:4px}.farm>div{grid-template-columns:repeat(4,1fr)}.farm button{min-height:92px;border-radius:18px;padding:6px}.farm i{font-size:26px}.farm b{font-size:19px}.myteam:has(.farm) h1.q{font-size:24px}.myteam:has(.farm){gap:4px;padding:8px 14px}.myteam .wait{flex:none}
   .join{display:grid;grid-template-columns:minmax(0,440px);justify-content:center;gap:10px}.join:has(.shot){grid-template-columns:auto minmax(0,300px);align-items:center;column-gap:36px}.join:has(.shot) .shot{grid-row:1/9;width:min(200px,58vh)}.join p.hint{margin:0}.join h1{font-size:30px}.join .ghost{margin:0}
   main:has(>.mask){display:grid;grid-template:auto 1fr auto/minmax(0,1fr) minmax(0,1.1fr);column-gap:24px;row-gap:8px;align-items:center}main:has(>.mask)>.hint{grid-area:1/1;align-self:end}main:has(>.mask)>.mask{grid-area:2/1;align-self:start;--m:clamp(19px,3.3vw,28px)}
   main>.flick{grid-area:1/2/3/3;width:min(100%,calc(100vh - 118px))}main>.flick+.go{grid-area:3/2}main>.mask~.wait{grid-area:1/2/4/3}
@@ -103,12 +107,12 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 }
 @supports(height:1dvh){.flick{width:min(100%,46dvh,340px)}@media (min-width:700px) and (min-height:600px){.flick{width:min(100%,46dvh,480px)}}@media (max-height:500px) and (min-aspect-ratio:1/1){main>.flick{width:min(100%,calc(100dvh - 118px))}.keys button{height:calc((100dvh - 150px)/4)}}}
 </style>
-<link rel="stylesheet" id="guidecss" href="guide.css?v=7c913d9afb">
+<link rel="stylesheet" id="guidecss" href="guide.css?v=220f32d569">
 </head>
 <body data-theme="home">
 <div id="card"></div><div id="app"></div>
-<script src="content.js?v=7c913d9afb"></script>
-<script src="config.js?v=7c913d9afb"></script>
-<script src="js/phone.js?v=7c913d9afb"></script>
+<script src="content.js?v=220f32d569"></script>
+<script src="config.js?v=220f32d569"></script>
+<script src="js/phone.js?v=220f32d569"></script>
 </body>
 </html>

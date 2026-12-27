@@ -105,10 +105,11 @@ export function match(text, slots) {
   }));
   return best;
 }
-// The board for one question, best answer first. Two twists change what the answers are worth.
+// The board for one question, best answer first. Some twists change what the answers are worth, and one of them hides a bomb.
 export const boardFor = (q, tw, n = G.feud.points.length) => {
-  const B = readBoard(q.answers).slice(0, n), pts = G.feud.points.slice(0, B.length); if (tw === 'flip') pts.reverse();
-  return B.map((a, i) => Object.assign(a, { pts: pts[i] * (tw === 'double' ? 2 : 1) }));
+  const B = readBoard(q.answers).slice(0, n), pts = G.feud.points.slice(0, B.length); if (tw === 'flip') pts.reverse(); if (tw === 'lucky') pts.sort(() => Math.random() - .5);
+  const bomb = tw === 'bomb' ? Math.floor(Math.random() * Math.min(4, B.length)) : -1;
+  return B.map((a, i) => Object.assign(a, { pts: pts[i] * (['double', 'chaos'].includes(tw) ? 2 : 1) }, i === bomb ? { bomb: true } : {}));
 };
 // This round's surprise rule, as [name, line], or null.
 export const twistOf = (game, tw) => ((G[game] || {}).twists || {})[tw] || null;

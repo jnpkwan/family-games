@@ -13,11 +13,11 @@ const LINES = {
     if (ph === 'toss') return (((st.tries || {})[me] || {}).until || 0) > st.no ? ['wait', 'Wait for the next letter'] : ['do', 'Know it? Type it fast!'];
     return ['spin', 'turning', 'letter', 'said'].includes(ph) ? (mine && ph === 'turning' ? LOOK : mine && (ph !== 'said' || st.go === 'again') ? '' : next ? NEXT : ['wait', 'Wait for your turn']) : undefined;
   },
-  feud: ({ st, ph, mine, next, team, up, name, did }) => {
+  feud: ({ st, ph, mine, next, team, up, name, did, arms }) => {
     if (st.key === 'f-fast') { if (ph === 'pick') return team !== st.team ? LOOK : up ? (did ? OTHERS : ['do', 'Tap I’ll go, or wait']) : OTHERS; if (mine) return ''; if (next) return NEXT; return ph === 'quick' && team === st.team ? ['wait', 'Wait. No helping!'] : LOOK; }
-    if (did && ['face', 'choice', 'play', 'steal'].includes(ph)) return LOOK; if (up) return ''; if (ph === 'choice') return LOOK; if (ph === 'hold' || ph === 'said') return LOOK;
+    if (did && ['face', 'choice', 'play', 'steal'].includes(ph)) return LOOK; if (up) return ''; if (arms) return ['do', 'Throw something at them!']; if (ph === 'choice') return LOOK; if (ph === 'hold' || ph === 'said') return LOOK;
     if (ph === 'face') return ['look', 'Watch the face-off']; if (ph === 'steal') return ['wait', team === st.team ? 'Wait. They’re trying to steal' : 'Wait for your team'];
-    return ph === 'play' ? (next ? NEXT : team === st.team ? ['wait', 'Wait for your turn'] : ['wait', `Wait. ${name(st.turn)}’s team is playing`]) : undefined;
+    return ph === 'play' ? (next ? NEXT : team === st.team ? ['wait', 'Wait for your turn'] : ['wait', st.turn ? `Wait. ${name(st.turn)}’s team is playing` : 'Wait. The other team is playing']) : undefined;
   },
   tempo: ({ ph, sent }) => (ph === 'clock' ? (sent ? OTHERS : '') : undefined),
   shade: ({ ph, up }) => (ph === 'race' ? (up ? '' : OTHERS) : undefined),
@@ -39,7 +39,7 @@ const LINES = {
 };
 
 // What the line says right now. c: st, type (the kind of screen), ph = phase, mine = it's this player's turn, next = they're after that, up = this phone has something to do,
-// did = this phone has answered what was asked (sent = the same, for the games where everybody plays at once), team, out = they left the round, plays = they're in this round, name(player), me, now.
+// did = this phone has answered what was asked (sent = the same, for the games where everybody plays at once), arms = they can throw something at the other team (Chorus), team, out = they left the round, plays = they're in this round, name(player), me, now.
 export function guideFor(c) {
   const { type, ph, more } = c;
   if (type === 'lobby') return ['wait', 'Wait here. We start soon']; if (type === 'intro') return LOOK;

@@ -49,6 +49,8 @@ export function makeDraw(deck, game) {
   const kinds = oldest(Object.keys(G[game].twists).filter((t) => !G[game].climb || !G[game].climb.some((c) => c.kind === t)), (t) => seen(`${game}-twists`)[t]), tw = {};
   // Carat builds up: every puzzle has its place in the plan (climb in content.js).
   if (game === 'wheel') { let n = 0; if (G.twists) L.forEach((x, i) => { const { kind } = climbAt(i, L.length); if (kind) tw[x.id] = kind === 'any' ? kinds[n++ % kinds.length] : kind; }); }
+  // Chorus has one in every round but the first, and always ends in Total chaos.
+  else if (game === 'feud' && G.twists) { const K = kinds.filter((k) => k !== 'chaos'); L.slice(1).forEach((x, i, all) => { tw[x.id] = i === all.length - 1 ? 'chaos' : K[i % K.length]; }); }
   else mix(L.slice(2)).slice(0, G.twists).forEach((x, i) => { tw[x.id] = kinds[i % kinds.length]; });
   // The questions of Chorus's final round: others than the ones on the boards.
   const fast = game === 'feud' ? oldest(all.filter((x) => !L.includes(x)), when).slice(0, G.feud.finalQuestions).map((x) => x.id) : undefined;
