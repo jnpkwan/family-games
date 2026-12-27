@@ -150,18 +150,40 @@ over(finds[spied = 0]); lens(finds[0]);
 const stove = $('.card.simmer'); let boiling = false;
 async function boil() { if (boiling) return; boiling = true; stove.classList.add('boil'); await wait(1100); stove.classList.remove('boil'); boiling = false; }
 
+/* ---------- The two waves: they pull back, crash into each other, and the paint flies ---------- */
+const sea = $('.tidal svg'), swells = all('.tide .swell'); let crashing = false;
+async function crash() {
+  if (crashing) return; crashing = true;
+  swells.forEach(w => w.animate([{ translate: '0 0', easing: 'ease-out' }, { translate: '-34px 16px', offset: .22, easing: 'cubic-bezier(.5,0,.3,1)' }, { translate: '74px -34px', offset: .5, easing: 'ease-in-out' }, { translate: '0 0' }], { duration: 1500 }));
+  all('.tide .rider').forEach(r => r.animate([{ translate: '0 0' }, { translate: '0 6px', offset: .25 }, { translate: '10px -46px', offset: .55, easing: 'ease-in' }, { translate: '0 0' }], { duration: 1500, easing: 'ease-out' }));
+  await wait(560);
+  for (let i = 0; i < 22; i++) {
+    const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'), x = (i - 10.5) * 17 + Math.random() * 24 - 12, up = 90 + Math.random() * 150;
+    c.setAttribute('cx', 6); c.setAttribute('cy', -190); c.setAttribute('r', 5 + Math.random() * 11); c.setAttribute('fill', ['#FF5340', '#3A66FF', '#FF8B79', '#86A3FF'][i % 4]); sea.append(c);
+    c.animate([{ translate: '0 0', opacity: 1, easing: 'cubic-bezier(.2,.7,.4,1)' }, { translate: `${x * .7}px ${-up}px`, opacity: 1, offset: .42, easing: 'cubic-bezier(.5,0,.9,.6)' }, { translate: `${x * 1.5}px 260px`, opacity: 1 }], { duration: 1100 + Math.random() * 400, fill: 'forwards' }).onfinish = () => c.remove();
+  }
+  await wait(1100); crashing = false;
+}
+
+/* ---------- Somebody is looking: whoever is on the card jumps, at once, whatever the card was in the middle of ---------- */
+// How high: a share of itself for a picture of its own, px (units of its drawing) for a part of one.
+const CAST = { carat: ['.ride', '-9%'], chorus: ['.p', '-30px'], easel: ['.crayon', '-9%'], quint: ['.bloom', '-11%'], ruse: ['.guest', '-7%'], simmer: ['.bob6', '-30px'], deadon: ['.boss,.egg,.glass', '-16%'], shade: ['.tiles b', '-34%'], differ: ['.purr', '-30px'], seek: ['.who', '-26px'] };
+const casts = cards.map(c => { const k = Object.keys(CAST).find(n => c.classList.contains(n)); return k ? all(CAST[k][0], c).map(e => [e, CAST[k][1]]) : []; });
+const hop = i => casts[i].forEach(([e, up], n) => e.animate([{ translate: '0 0', easing: 'cubic-bezier(.2,.7,.4,1)' }, { translate: `0 ${up}`, offset: .38, easing: 'cubic-bezier(.6,0,.8,.5)' }, { translate: '0 0', offset: .74, easing: 'ease-out' }, { translate: `0 calc(${up}*.18)`, offset: .86, easing: 'ease-in' }, { translate: '0 0' }], { duration: 640, delay: Math.min(n * 60, 60 * (n % 7)) }));
+
 /* ---------- which card has the room's attention ---------- */
-// By name, so the cards can stand in any order: what each one does when somebody looks, and the color it gives the room. Tide never stops moving, so it has no trick.
-const LOOKED = { deadon: [stopClock, '#E4F5EE'], shade: [find, '#E9EDF1'], differ: [change, '#FBF0DC'], seek: [spy, '#EFF5DF'], trail: [startle, '#E6F1FB'], carat: [flick, '#F2EAFA'], chorus: [answer, '#FCEBE4'], easel: [doodle, '#FCE8F0'], quint: [pop, '#E2F4F4'], ruse: [slip, '#EFEAF6'], tide: [null, '#E6EAFB'], simmer: [boil, '#FBEBDD'] };
+// By name, so the cards can stand in any order: what each one does when somebody looks, and the color it gives the room.
+const LOOKED = { deadon: [stopClock, '#E4F5EE'], shade: [find, '#E9EDF1'], differ: [change, '#FBF0DC'], seek: [spy, '#EFF5DF'], trail: [startle, '#E6F1FB'], carat: [flick, '#F2EAFA'], chorus: [answer, '#FCEBE4'], easel: [doodle, '#FCE8F0'], quint: [pop, '#E2F4F4'], ruse: [slip, '#EFEAF6'], tide: [crash, '#E6EAFB'], simmer: [boil, '#FBEBDD'] };
 const [TRICK, ROOM] = [0, 1].map(n => cards.map(c => LOOKED[Object.keys(LOOKED).find(k => c.classList.contains(k))][n]));
-let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0);
+let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0), lastHop = cards.map(() => 0);
 function focus(i) {
   if (i === active) return; active = i;
   cards.forEach((c, n) => { c.classList.toggle('on', n === i); tilt[n].ts = n === i && mouse && !calm ? 1.025 : 1; if (n !== i) tilt[n].tx = tilt[n].ty = 0; });
   document.body.style.backgroundColor = i < 0 ? '' : ROOM[i];
   clearTimeout(trickTimer);
+  if (i >= 0 && !calm && Date.now() - lastHop[i] > 700) { lastHop[i] = Date.now(); hop(i); }
   // Only for somebody who stays, and not again and again when the mouse slips in and out.
-  if (i >= 0 && !calm) trickTimer = setTimeout(() => { if (Date.now() - lastTrick[i] < 1600) return; lastTrick[i] = Date.now(); TRICK[i]?.(); }, mouse ? 90 : 0);
+  if (i >= 0 && !calm) trickTimer = setTimeout(() => { if (Date.now() - lastTrick[i] < 1600) return; lastTrick[i] = Date.now(); TRICK[i](); }, mouse ? 90 : 0);
 }
 if (mouse) {
   // Where the cards lie flat. A tilted card moves its own edge, so asking the card itself makes it flicker under the mouse.
@@ -189,7 +211,7 @@ else {
   requestAnimationFrame(frame);
   // Nobody touching anything? The cards take turns showing off.
   let n = 0; setTimeout(flick, 900);
-  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (n % 4 === 1) slip(); if (n % 4 === 3) change(); if (n % 3 === 0) spy(); if (n % 4 === 2) boil(); if (++n % 4 === 0) n % 8 ? cards[active] === trail || swap() : flick(); }, 2100);
+  setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (n % 4 === 1) slip(); if (n % 4 === 3) change(); if (n % 3 === 0) spy(); if (n % 4 === 2) boil(); if (n % 4 === 0) crash(); if (++n % 4 === 0) n % 8 ? cards[active] === trail || swap() : flick(); }, 2100);
 }
 
 /* ---------- picking one ---------- */
