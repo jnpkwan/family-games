@@ -210,12 +210,20 @@ window.SHOW = {
     first: 100,         // extra for the best of the round
     bluff: 100,         // extra for the first to call the bluff in No-show
     callSeconds: 5, wrongCall: 100,      // what a wrong call costs there
+    troubleSeconds: 8, troubleAfter: 18,  // how long trouble lasts, and how long you can search before it comes by itself. 0 = only once somebody else has found it
     levels: {           // the names and lines on the How hard? screen, and what's different from the numbers above. hintSeconds 0 = no hints. ask = which of the things in the picture: the ones that show the most, any, or the ones that show the least
-      easy: { name: 'In plain sight', note: 'Easier to spot, hints and extra time', seconds: 110, hintSeconds: 12, moreSeconds: 25, wrong: 1, ask: 'most' },
+      easy: { name: 'In plain sight', note: 'Easier to spot, hints and extra time', seconds: 110, hintSeconds: 12, moreSeconds: 25, wrong: 1, troubleAfter: 0, ask: 'most' },
       medium: { name: 'Lost in the crowd', note: 'Well hidden, with a hint if stuck' },
-      hard: { name: 'Without a trace', note: 'Barely showing, no hints, less time', seconds: 45, hintSeconds: 0, moreSeconds: 10, wrong: 3, ask: 'least' }
+      hard: { name: 'Without a trace', note: 'Barely showing, no hints, less time', seconds: 45, hintSeconds: 0, moreSeconds: 10, wrong: 3, troubleAfter: 9, ask: 'least' }
     },
-    twists: {           // one a game, never in the first round
+    trouble: {          // what can happen to whoever is still searching, and what their phone says
+      splat: 'Cream pies! Tap them away', parade: 'Make way for the penguins!', storm: 'Balloons! Pop them', turn: 'Whoa, upside down!', quake: 'Earthquake!', grey: 'Who took the color?'
+    },
+    twists: {           // one in every round but the first
+      rush: ['Rush hour', 'Nobody stands still. Not even what you’re looking for.'],
+      copy: ['Copycats', 'Dozens of lookalikes just walked in. Only one is right.'],
+      grey: ['Out of color', 'The color drains away. It comes back only in flashes.'],
+      storm: ['Balloon storm', 'Balloons all over the picture. Pop them to see.'],
       dark: ['Lights out', 'It’s pitch dark. Your finger is the flashlight.'],
       run: ['Runaway', 'Get close and it runs off to a new hiding place. Only once.'],
       gone: ['No-show', 'One of the five isn’t there at all. Call the bluff, but a wrong call costs 100.'],

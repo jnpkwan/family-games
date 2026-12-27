@@ -21,8 +21,14 @@ export function layout(w, n, spots = [], miss = '') {
   spots.forEach((at, i) => { if (at >= 0 && P.finds[i] !== miss) { const s = K.slots[at], id = P.finds[i]; FINDS[id].put(s); s.find = id; } });
   K.slots.forEach((s, i) => { s.no = i; }); K.L.sort((a, b) => a.z - b.z); K.L.forEach((it, i) => { it.i = i; }); return K;
 }
-const kept = new Map(), numberOf = (seed) => Math.floor(seed / 1000);
-export function sceneFor(w, seed, miss = '') { const n = numberOf(seed), id = `${w}|${n}|${miss}`; if (!kept.has(id)) { if (kept.size > 1) kept.clear(); const K = layout(w, n, SPOTS[w][n], miss); K.place = w; K.no = n; dress(w, K.L); kept.set(id, K); } return kept.get(id); }
+// Lookalikes take the place of others in the crowd, well away from everything that's asked for, so they never stand in front of it.
+function copycats(K, n, ids) {
+  const r = rng(n ^ 0x2C0B), F = K.slots.filter((s) => s.find), pool = mixBy(K.slots.filter((s) => !s.find && !s.near && !s.want && !s.make && F.every((f) => Math.abs(f.x - s.x) > 130 || Math.abs(f.y - s.y) > 170)), r), used = new Set();
+  ids.forEach((id) => { const like = FINDS[id].like; for (let k = 0; k < COPIES; k++) { const put = like[k % like.length][1](r), who = kindOf(put), s = pool.find((q) => !used.has(q) && goesIn(who, q.slot.kind)); if (!s) return; used.add(s); put(s); s.near = id; } });
+}
+const COPIES = 18, kept = new Map(), numberOf = (seed) => Math.floor(seed / 1000);
+// more = the finds that dozens of lookalikes come in for, in Copycats.
+export function sceneFor(w, seed, miss = '', more = []) { const n = numberOf(seed), id = `${w}|${n}|${miss}|${more}`; if (!kept.has(id)) { if (kept.size > 1) kept.clear(); const K = layout(w, n, SPOTS[w][n], miss); if (more.length) copycats(K, n, more); K.place = w; K.no = n; dress(w, K.L); kept.set(id, K); } return kept.get(id); }
 
 /* ---------- what's asked for ---------- */
 export const fits = (it, c) => it.find === c, clueText = (c) => FINDS[c].say;
@@ -42,7 +48,7 @@ function pickClues(w, seed, n, tw, ask) {
   return out;
 }
 // The scene as this round has it.
-export const sceneOf = (w, seed, n, tw, ask) => sceneFor(w, seed, tw === 'gone' ? (cluesFor(w, seed, n, tw, ask).find((q) => q.gone) || {}).c : '');
+export const sceneOf = (w, seed, n, tw, ask) => { const C = ['gone', 'copy'].includes(tw) ? cluesFor(w, seed, n, tw, ask) : []; return sceneFor(w, seed, tw === 'gone' ? (C.find((q) => q.gone) || {}).c : '', tw === 'copy' ? C.map((q) => q.c) : []); };
 // Where to look, for when nobody has it: 'Try the maze, top left'.
 export function hintFor(S, at, flip) { const it = S.L[at], y = it.y < 900 ? 'top' : it.y < 1400 ? '' : 'bottom', x = it.x < 930 ? 'left' : it.x < 1870 ? 'middle' : 'right', where = !y && x === 'middle' ? 'right in the middle' : !y ? `on the ${x}` : `${y} ${x}`; return `Try ${it.slot.area}${flip ? '' : `, ${where}`}`; }
 
@@ -51,13 +57,13 @@ export function hintFor(S, at, flip) { const it = S.L[at], y = it.y < 900 ? 'top
 const byLevel = {};
 export const rulesAt = (T, st) => { const lv = (st && T.levels[st.lv] && st.lv) || 'medium'; return byLevel[lv] || (byLevel[lv] = Object.assign({}, T, T.levels[lv])); };
 const mix = (L) => mixBy(L, Math.random), SEEN = 'gameshow-seek-worlds', DONE = 'gameshow-seek-scenes', TRICKS = 'gameshow-seek-twists', read = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
-// One surprise a game, and never in the first round. No surprise comes back before the others have had a turn, and the ones at the top of the list come up sooner.
+// Every round but the first has a surprise. No surprise comes back before the others have had a turn, and the ones at the top of the list come up sooner.
 function trick(all) { let had = read(TRICKS).filter((t) => all.includes(t)); if (had.length >= all.length) had = had.slice(-1); const t = mix(all.filter((x) => !had.includes(x)).slice(0, 3))[0]; write(TRICKS, had.concat(t)); return t; }
 // Three places a game. This screen remembers which ones it had, and starts with the ones it hasn't had for the longest.
 export function drawSeek(G) {
   const old = read(SEEN).filter((w) => WORLDS6.includes(w)), L = mix(WORLDS6.filter((w) => !old.includes(w))).concat(old).slice(0, G.seek.rounds); write(SEEN, old.filter((w) => !L.includes(w)).concat(L)); let had = read(DONE);
   const rounds = mix(L).map((w) => { const all = SPOTS[w].map((_, i) => i); let can = all.filter((i) => !had.includes(w + i)); if (!can.length) { can = all; had = had.filter((x) => !x.startsWith(w)); } const n = mix(can)[0]; had.push(w + n); return { w, seed: n * 1000 + Math.floor(Math.random() * 1000) }; }); write(DONE, had);
-  if (G.twists && rounds.length > 1) rounds[1 + Math.floor(Math.random() * (rounds.length - 1))].tw = trick(Object.keys(G.seek.twists));
+  if (G.twists) rounds.slice(1).forEach((x) => { x.tw = trick(Object.keys(G.seek.twists)); });
   return { rounds };
 }
 // What a phone sent: the seconds each clue took, with - for one it didn't find. '3.4,-,7.1'. An x behind one is a wrong call in No-show: '3.4,-x,7.1x'

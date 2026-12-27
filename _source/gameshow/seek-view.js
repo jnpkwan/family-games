@@ -30,26 +30,29 @@ export function pose(it, t) {
     case 'turn': return [it.x, it.y, t * .1]; case 'orbit': { const a = t * .1 + it.k * TAU; return [it.x + Math.cos(a) * it.R, it.y + S(a) * it.R, S(q) * .05]; }
     case 'swing': return [it.x, it.y, S(q * 1.3) * (it.h > 100 ? .16 : .05)]; case 'float': return [it.x + S(q * .4) * 5, it.y + S(q * .9) * 2.5, S(q * .7) * .025]; case 'bob': return [it.x, it.y + S(t * 1.6 + it.ph) * 11, 0]; case 'sway': return [it.x, it.y, S(q * .9) * .014];
   }
+  // Rush hour: back and forth past where they'd stand, with a little hop at every step.
+  if (it.rush) return [it.x + rushX(it, t), it.y - Math.abs(S(t * 7 + it.ph)) * 5 * it.s, S(t * 7 + it.ph) * .06];
   return it.slot ? [it.x, it.y, S(q * 1.4) * .03] : [it.x, it.y, 0];
 }
+const PACE = 58, rushX = (it, t) => PACE * S(t * it.rush + it.ph * 5);
 export function put(g, it, t, B, big = 1, up = 0) { const s = B.at.get(it.a); if (!s) return; const [x, y, a] = pose(it, t), f = it.f * it.s * big; g.save(); g.translate(x, y - up); if (a) g.rotate(a); g.scale(f, it.s * big); g.drawImage(s.cv, s.x, s.y, s.pw, s.ph, -s.bw / 2, -s.up, s.bw, s.bh); g.restore(); }
 export const meets = (o, x0, y0, x1, y1) => o.x + o.w * o.s / 2 > x0 && o.x - o.w * o.s / 2 < x1 && o.y + o.d * o.s > y0 && o.y - o.h * o.s < y1;
 const INSIDE = /hotel|barn|lodge|museum|house|attic|loft|roof|seats|stall|stage|train|wagons|cable|castle/;
 export function paint(g, L, t, B, land, x0, y0, x1, y1, not = -1, near = null) {
   if (land) land.forEach((q, i) => g.drawImage(q, i * W / 2, 0, W / 2 + .5, H)); if (near) g.drawImage(near.land, near.x, near.y, near.w, near.h); if (!B) return;
-  g.fillStyle = 'rgba(50,40,30,.16)'; g.beginPath(); for (const it of L) if (it.slot && it.a && !it.m && it.z - it.y < 40 && it.y - it.z < 40 && !INSIDE.test(it.slot.area) && meets(it, x0, y0, x1, y1)) { const w = Math.min(34, it.w * it.s * .36); g.moveTo(it.x + w + 3, it.y); g.ellipse(it.x + 3, it.y, w, 4.5, 0, 0, TAU); } g.fill();
-  for (const it of L) { const m = it.m === 'orbit' ? 200 : 14; if (it.a && it.i !== not && meets(it, x0 - m, y0 - m, x1 + m, y1 + m)) put(g, it, t, B); }
+  g.fillStyle = 'rgba(50,40,30,.16)'; g.beginPath(); for (const it of L) if (it.slot && it.a && !it.m && it.z - it.y < 40 && it.y - it.z < 40 && !INSIDE.test(it.slot.area) && meets(it, x0, y0, x1, y1)) { const w = Math.min(34, it.w * it.s * .36), x = it.x + (it.rush ? rushX(it, t) : 0); g.moveTo(x + w + 3, it.y); g.ellipse(x + 3, it.y, w, 4.5, 0, 0, TAU); } g.fill();
+  for (const it of L) { const m = it.m === 'orbit' ? 200 : it.rush ? PACE + 14 : 14; if (it.a && it.i !== not && meets(it, x0 - m, y0 - m, x1 + m, y1 + m)) put(g, it, t, B); }
 }
 
 /* ---------- the view ---------- */
 // o = { now, calm, seen: is anybody looking, wide: shows the whole width and wanders (the big screen), lid, foot and side: how much of the top, the bottom and the right something lies over, tap(list, x, y) }
 const MOST = 3.2; // how far in you can go, from the size it starts at
 export function makeView(cv, o) {
-  const c = cv.getContext('2d', { alpha: false }), cam = { x: W / 2, y: 1100, z: 1 }; let w = 0, h = 0, dpr = 1, z0 = 1, sc = null, want = null, B = null, land = null, tw = '', raf = 0, dead = false, ask = 0, busy = false, gone = 0;
+  const c = cv.getContext('2d', { alpha: false }), cam = { x: W / 2, y: 1100, z: 1 }; let w = 0, h = 0, dpr = 1, z0 = 1, sc = null, want = null, B = null, land = null, tw = '', turned = false, raf = 0, dead = false, ask = 0, busy = false, gone = 0;
   let close = null, closing = false, still = 0, kept = 0; // close = the sharper pictures of what's zoomed in on. kept = how far this player had zoomed
   let light = null, held = null, up = 0, ran = [], runner = null; const WHAT = ['a', 'w', 'h', 'd', 'o', 'who', 'find', 'near'];
   let vx = 0, vy = 0, flight = null, spot = -1, spotAt = 0, puffs = [], last = 0, drawn = 0, wander = 0; const mine = new Set(), fingers = new Map();
-  const lid = () => (o.lid ? o.lid() : 0), foot = () => (o.foot ? o.foot() : 0), side = () => (o.side ? o.side() : 0), flipped = () => tw === 'flip', least = () => (w > h ? w / W : Math.max(w / W, Math.min(.36, h / H)));
+  const lid = () => (o.lid ? o.lid() : 0), foot = () => (o.foot ? o.foot() : 0), side = () => (o.side ? o.side() : 0), flipped = () => (tw === 'flip') !== turned, least = () => (w > h ? w / W : Math.max(w / W, Math.min(.36, h / H)));
   const mid = (v, a, b) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v)));
   function clamp() { cam.z = Math.max(least(), Math.min(o.wide ? z0 * 2.1 : z0 * MOST, cam.z)); const hw = w / 2 / cam.z, hh = h / 2 / cam.z, [a, b] = flipped() ? [foot(), lid()] : [lid(), foot()], e = side() / cam.z, [l, q] = flipped() ? [e, 0] : [0, e]; cam.x = mid(cam.x, hw - l, W - hw + q); cam.y = mid(cam.y, hh - a / cam.z, H - hh + b / cam.z); }
   function size() {
@@ -122,16 +125,18 @@ export function makeView(cv, o) {
   let pinch = 1; cv.addEventListener('gesturestart', (e) => { e.preventDefault(); pinch = 1; }); cv.addEventListener('gesturechange', (e) => { e.preventDefault(); if (o.wide || !sc || spot >= 0 || fingers.size) return; zoom(cam.z * e.scale / pinch, local(e)); pinch = e.scale; });
   const go = (x, y, z, ms) => { const a = Object.assign({}, cam); vx = vy = 0; Object.assign(cam, { x, y, z }); clamp(); const b = Object.assign({}, cam); if (o.calm || !ms) { flight = null; return; } Object.assign(cam, a); flight = { a, b, at: performance.now(), ms }; };
   // Puts back whoever ran off, so the scene is as it was the next time it's shown.
-  function back() { ran.splice(0).reverse().forEach(([it, was]) => WHAT.forEach((k, i) => { it[k] = was[i]; })); runner = null; }
+  function back() { ran.splice(0).reverse().forEach(([it, was]) => WHAT.forEach((k, i) => { it[k] = was[i]; })); runner = null; if (sc) sc.L.forEach((it) => { it.rush = 0; }); }
   function stop() { dead = true; back(); cancelAnimationFrame(raf); ro.disconnect(); free(); }
   size(); raf = requestAnimationFrame(loop);
   return {
     stop, move: (dx, dy) => { const s = flipped() ? -1 : 1; go(cam.x + s * dx / cam.z, cam.y + s * dy / cam.z, cam.z, 260); },
     // Puts up a scene. first = where the first clue is, so nobody starts on top of it. from = comes in from high up, so everybody sees what there is.
-    show(scene, twist, first, from) { const name = scene.place, seed = scene.no; ask++; back(); tw = twist || ''; light = held = null; up = from && tw === 'dark' ? performance.now() + (o.calm ? 1500 : 3000) : 0; free(); kept = 0; sc = scene; want = { name, sc }; spot = -1; mine.clear(); if (!w) size(); if (!o.wide && w) { const f = sc.L[first] || { x: 0, y: 0 }, s = [[520, 800], [1400, 1150], [2300, 1150], [600, 1500], [2200, 1550], [1400, 1650]].map((a) => [Math.hypot(a[0] - f.x, a[1] - f.y), a]).filter((a) => a[0] > 900), [x, y] = s[seed % s.length][1]; go(x, y, z0, 0); if (from && !o.calm) { const b = Object.assign({}, cam); cam.z = least(); clamp(); flight = { a: Object.assign({}, cam), b, at: performance.now() + 1500, ms: 1700 }; } } load(); },
+    show(scene, twist, first, from) { const name = scene.place, seed = scene.no; ask++; back(); tw = twist || ''; turned = false; if (tw === 'rush') scene.L.forEach((it) => { if (it.slot && it.a && !it.m && !INSIDE.test(it.slot.area)) it.rush = .55 + (it.ph % 1) * .5; }); light = held = null; up = from && tw === 'dark' ? performance.now() + (o.calm ? 1500 : 3000) : 0; free(); kept = 0; sc = scene; want = { name, sc }; spot = -1; mine.clear(); if (!w) size(); if (!o.wide && w) { const f = sc.L[first] || { x: 0, y: 0 }, s = [[520, 800], [1400, 1150], [2300, 1150], [600, 1500], [2200, 1550], [1400, 1650]].map((a) => [Math.hypot(a[0] - f.x, a[1] - f.y), a]).filter((a) => a[0] > 900), [x, y] = s[seed % s.length][1]; go(x, y, z0, 0); if (from && !o.calm) { const b = Object.assign({}, cam); cam.z = least(); clamp(); flight = { a: Object.assign({}, cam), b, at: performance.now() + 1500, ms: 1700 }; } } load(); },
     spot(i, ms = 750) { if (i === spot) return; spot = i; if (i < 0) { if (o.wide) wander = 0; else go(cam.x, cam.y, kept || z0, 500); return; } spotAt = performance.now(); const it = sc.L[i], z = o.wide ? Math.min(2, z0 * 1.7) : z0 * 1.35; go(it.x + (flipped() ? -1 : 1) * side() / 2 / z, it.y - it.h * it.s / 2 + (flipped() ? -1 : 1) * (foot() - lid()) / 2 / z, z, ms); },
     // Runs from one hiding place to the other. then = it's there.
     run(i, j, then, now_) { const A = sc.L[i], C = sc.L[j], keep = (it) => WHAT.map((k) => it[k]), a = keep(A), far = Math.hypot(C.x - A.x, C.y - A.y); ran.push([A, a], [C, keep(C)]); const me = Object.assign({}, A); A.a = ''; A.find = undefined; const land_ = () => { WHAT.forEach((k, n) => { C[k] = a[n]; }); runner = null; if (then) then(); }; if (now_ || o.calm) return land_(); const ms = Math.max(850, far * 1.25), hops = Math.round(far / 85); runner = Object.assign(me, { x0: A.x, y0: A.y, x1: C.x, y1: C.y, at: performance.now(), ms, hops, f: C.x < A.x ? -1 : 1 }); const s0 = sc; for (let k = 0; k < hops; k++) puffs.push({ dust: 1, x: A.x + (C.x - A.x) * k / hops, y: A.y + (C.y - A.y) * k / hops, at: performance.now() + ms * k / hops }); setTimeout(() => { if (!dead && sc === s0 && runner) land_(); }, ms); },
+    // Turns the whole picture on its head, or back, around the middle of the screen.
+    turn(on) { if (on === turned || !sc) return; turned = on; vx = vy = 0; clamp(); draw(); if (!o.calm) cv.animate([{ transform: 'rotate(180deg)' }, { transform: 'rotate(20deg) scale(.94)', offset: .7 }, { transform: 'none' }], { duration: 700, easing: 'ease-in-out' }); },
     near: (i, X, Y) => { const it = sc.L[i], [x, y] = pose(it, now()); return Math.hypot(X - x, Y - (y - it.h * it.s / 2)) * Math.min(cam.z, z0) < 78; },
     mark(i) { if (i < 0) mine.clear(); else mine.add(i); }, puff: (x, y, good) => puffs.push({ x, y, good, at: performance.now() }), get scene() { return sc; }, at: (i) => { const it = sc.L[i], [x, y] = pose(it, now()), s = flipped() ? -1 : 1; return [w / 2 + s * (x - cam.x) * cam.z, h / 2 + s * (y - it.h * it.s / 2 - cam.y) * cam.z]; }, ready: () => !!B, zoomed: () => kept > 0, sharp: () => !!close, cam
   };

@@ -4,6 +4,7 @@ import { QUICK, isQuick } from './quick-rules.js';
 import { makeRows } from './quick.js';
 import { PLACES, cluesFor, clueText, pictureOf, hintFor, sceneOf, foundIn, wrongIn, seekPoints, rulesAt } from './seek-rules.js';
 import { makeView } from './seek-view.js';
+import { troubleFor } from './seek-chaos.js';
 
 export function makeSeek(H) {
   const rows = makeRows(H), { G, fmt } = H, $ = (id) => document.getElementById(id);
@@ -53,14 +54,15 @@ export function makeSeek(H) {
   const names = (L) => (L.length > 3 ? `${L.length} people` : L.map((p) => H.nameOf(p)).join(' & '));
   function live(s) {
     const st = H.st(), box = $('skq'); set(st); if (st.phase === 'done') { if (was.phase !== 'done') { was.phase = 'done'; results(s); } return; } if (!box || !view || !st.r) return;
-    if (!was.up) { was.up = 1; view.show(sceneOf(st.r.w, st.r.seed, T.clues, st.tw, T.ask), ['flip', 'dark'].includes(st.tw) ? st.tw : '', 0, !st.n && H.now() - st.t0 < 1500); }
+    if (!was.up) { was.up = 1; view.show(sceneOf(st.r.w, st.r.seed, T.clues, st.tw, T.ask), ['flip', 'dark', 'rush'].includes(st.tw) ? st.tw : '', 0, !st.n && H.now() - st.t0 < 1500); }
     const C = clues(st), q = C[st.n], F = H.joined().map((pid) => ({ pid, s: got(pid, st.n) })).filter((x) => x.s !== null).sort((a, b) => a.s - b.s), t = H.now() - st.t0 - lead(st), glance = st.tw === 'peek' && st.phase === 'look' ? (t < T.peekSeconds * 1000 ? 2 : 1) : 0, sig = `${st.n}|${st.phase}|${glance}`;
     if (was.sig !== sig) {
       was.sig = sig; const text = clueText(q.c), out = st.phase === 'show'; box.innerHTML = glance ? (glance === 2 ? pictureOf(q.c, st.r.w) : 'I spy <b>what you just saw</b>') : out && q.gone ? `<b>${text[0].toUpperCase() + text.slice(1)}</b> was never there` : `${out ? '' : 'I spy '}<b>${out ? text[0].toUpperCase() + text.slice(1) : text}</b>`;
       if (out) { if (q.to >= 0 && F.length) view.run(q.at, q.to, null, true); view.spot(q.to >= 0 && F.length ? q.to : q.at); H.sfx(F.length ? 'toot' : 'time'); } else if (glance !== 1) { view.spot(-1); H.sfx('ding'); }
       if (!H.calm) box.animate([{ transform: 'translateY(.4em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: H.SETTLE });
     }
-    const d = C.map((_, i) => `<i class="${i < st.n ? 'was' : i === st.n ? 'on' : ''}"></i>`).join('') + (st.phase === 'show' ? `<span>${F.length ? `${names(F.slice(0, 1).map((x) => x.pid))} ${q.gone ? 'called the bluff' : st.tw === 'run' ? 'caught it' : 'found it'} first` : q.gone ? 'Nobody called it' : st.tw === 'run' ? 'It got away' : 'Nobody found it'}</span>` : F.length ? `<span>${names(F.slice(0, 1).map((x) => x.pid))} ${st.tw === 'gone' ? 'has it' : st.tw === 'run' ? 'caught it' : 'found it'}! Who’s next?</span>` : `<span>${T.hintSeconds && t > T.hintSeconds * 1000 ? bluffing(st, C) ? 'Is it even there?' : hintFor(sceneOf(st.r.w, st.r.seed, T.clues, st.tw, T.ask), q.at, st.tw === 'flip') : PLACES[st.r.w].name}</span>`);
+    $('skv').classList.toggle('flashes', st.tw === 'grey' && st.phase === 'look');
+    const d = C.map((_, i) => `<i class="${i < st.n ? 'was' : i === st.n ? 'on' : ''}"></i>`).join('') + (st.phase === 'show' ? `<span>${F.length ? `${names(F.slice(0, 1).map((x) => x.pid))} ${q.gone ? 'called the bluff' : st.tw === 'run' ? 'caught it' : 'found it'} first` : q.gone ? 'Nobody called it' : st.tw === 'run' ? 'It got away' : 'Nobody found it'}</span>` : F.length ? `<span>${names(F.slice(0, 1).map((x) => x.pid))} ${st.tw === 'gone' ? 'has it' : st.tw === 'run' ? 'caught it' : 'found it'}! ${H.joined().length > F.length && troubleFor(st, T) ? 'Trouble for the rest!' : 'Who’s next?'}</span>` : `<span>${T.hintSeconds && t > T.hintSeconds * 1000 ? bluffing(st, C) ? 'Is it even there?' : hintFor(sceneOf(st.r.w, st.r.seed, T.clues, st.tw, T.ask), q.at, st.tw === 'flip') : PLACES[st.r.w].name}</span>`);
     if ($('skd')._h !== d) { $('skd')._h = d; $('skd').innerHTML = d; }
     const h = F.map((x) => `<span>${H.who(x.pid)}<b>${x.s.toFixed(1)}</b></span>`).join(''), e = $('skw'); if (e._h !== h) { if (F.length > (was.f || 0) && st.phase === 'look') H.sfx('pop'); e._h = h; e.innerHTML = h; e.classList.toggle('many', F.length > 8); } was.f = F.length;
   }
