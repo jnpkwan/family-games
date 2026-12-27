@@ -3,7 +3,7 @@ import { fadeFrom, onward } from './soft.js';
 import { net, isCode, useRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { STEPS, LAST, guide } from './ruse-how.js';
-import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, ART, PLAYED, gameAt, isRound } from './common.js';
+import { G, NAMES, SIDES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, ART, PLAYED, gameAt, isRound } from './common.js';
 import { goOutside } from './outside.js';
 import { makePlay } from './quick-phone.js';
 import { makeCard } from './bingo-phone.js';
@@ -30,8 +30,8 @@ const me = forced ? 'p' + forced : store.get('gameshow-me') || (() => { const id
 let st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, log = {}, won = null, mine = null, mineOff = null, mineKey = '';
 let joinName = null, shot = '', camNote = '', noCam = false, pick = '', draft = '', built = '';
 // The step on screen, worked out from the projector's key. Phones never learn the puzzles or the answers.
-const cur = () => { const k = (st && st.key) || 'lobby', g = gameAt(k) || (k === 'teams' ? 'feud' : k === 'lobby' ? (st && st.game) || '' : ''); return { key: k, game: g, type: isRound(k) ? g : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
-const TEAM = (t) => esc((((info || {}).teams || [])[t] || {}).name || TEAMS0[t]);
+const cur = () => { const k = (st && st.key) || 'lobby', g = gameAt(k) || (k === 'teams' ? (st && SIDES[st.game] ? st.game : 'feud') : k === 'lobby' ? (st && st.game) || '' : ''); return { key: k, game: g, type: isRound(k) ? g : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
+const TEAM = (t) => SIDES[cur().game] ? SIDES[cur().game].team(t).name : esc((((info || {}).teams || [])[t] || {}).name || TEAMS0[t]);
 const alone = () => !!(st && typeof st.alone === 'boolean' ? st.alone : info && info.alone); // the host plays along on their own device: nobody has a big screen. Passage says so in the state (party.js)
 // The last selfie stays on this phone, so a new room doesn't ask for another one. Somebody who comes over from Passage was in the game already, so they walk right in.
 const kept = () => (forced ? '' : store.get('gameshow-face')), keepFace = (d) => { if (!forced) store.set('gameshow-face', d); };
@@ -52,7 +52,7 @@ const party = makeParty({ G, me, esc, fmt, big: (...a) => big(...a), st: () => s
 const look = makeLook({ G, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), tone: (L) => quick.tone(L) }); // Differ
 const hunt = makeHunt({ G, me, fmt, art: ART.seek, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), tone: (L) => quick.tone(L), near: (n) => near(n) }); // Seek
 const pad = makePad({ G, me, fmt, art: ART.tide, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, now: () => net.now(), nameOf: (p) => nameOf(p), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, tone: (L) => quick.tone(L), redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Tide
-const stove = makeStove({ G, me, fmt, art: ART.simmer, big: (...a) => big(...a), st: () => st, now: () => net.now(), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Simmer
+const stove = makeStove({ G, me, fmt, art: ART.simmer, big: (...a) => big(...a), st: () => st, now: () => net.now(), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Simmer
 const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look, seek: hunt, tide: pad, simmer: stove }[cur().type] || quick);
 
 /* ---------- sound ---------- */
@@ -199,13 +199,13 @@ document.addEventListener('click', (e) => {
 // Both teams, with everybody in them. Tap the other one to switch; the big screen makes the move (moveTeams in host.js).
 let moving = null;
 function pickTeam(t) {
-  const side = (n) => Object.keys(players).filter((p) => players[p] && players[p].name && teams[p] === n), stuck = side(t).length < 2, to = moving && moving.at === st.at && moving.to !== t && net.now() - moving.t < 3000;
-  const card = (n) => { const L = side(n).map((p) => (p === me ? '<b>You</b>' : esc(players[p].name))), on = n === t; return `<button type="button" class="pickteam t${n}" data-team="${n}" aria-pressed="${on}"${on || stuck || to ? ' disabled' : ''}>${crew(n)}<span><strong>${TEAM(n)}</strong><small>${L.join(', ') || 'Nobody yet'}</small></span>${on ? '<em>Your team</em>' : stuck ? '' : `<em>${to ? 'Switching…' : 'Switch'}</em>`}</button>`; };
-  const html = `<h1>Pick your team</h1>${card(0)}${card(1)}<p class="hint">${stuck ? `You’re the only one on ${TEAM(t)}, so you can’t switch yet` : alone() ? 'Tap the other team to switch' : 'Tap the other team to switch, then sit with your team'}</p>`;
+  const side = (n) => Object.keys(players).filter((p) => players[p] && players[p].name && teams[p] === n), free = SIDES[cur().game], stuck = !free && side(t).length < 2, to = moving && moving.at === st.at && moving.to !== t && net.now() - moving.t < 3000;
+  const card = (n) => { const L = side(n).map((p) => (p === me ? '<b>You</b>' : esc(players[p].name))), on = n === t; return `<button type="button" class="pickteam t${n}" data-team="${n}" aria-pressed="${on}"${on || stuck || to ? ' disabled' : ''}>${free ? free.team(n).crew : crew(n)}<span><strong>${TEAM(n)}</strong><small>${L.join(', ') || 'Nobody yet'}</small></span>${on ? '<em>Your team</em>' : stuck ? '' : `<em>${to ? 'Switching…' : 'Switch'}</em>`}</button>`; };
+  const html = `<h1>Pick your team</h1>${card(0)}${card(1)}<p class="hint">${stuck ? `You’re the only one on ${TEAM(t)}, so you can’t switch yet` : free ? free.hint : alone() ? 'Tap the other team to switch' : 'Tap the other team to switch, then sit with your team'}</p>`;
   return { key: `teams${html}`, still: 'teams', html };
 }
 document.addEventListener('click', (e) => {
-  const b = e.target.closest && e.target.closest('[data-team]'); if (!b || cur().type !== 'teams') return;
+  const b = e.target.closest && e.target.closest('[data-team]'); if (!b || (cur().type !== 'teams' && !(SIDES[cur().type] && st.phase === 'done'))) return; // between two rounds too, where a game has a side of its own
   const to = +b.dataset.team; moving = { to, t: net.now(), at: st.at }; sfx.play('send'); net.set(`ans/teams/${me}`, { tk: String(st.at), t: net.now(), text: String(to) }); render(); setTimeout(render, 3100);
 });
 

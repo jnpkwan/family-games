@@ -40,8 +40,10 @@ export function makeStove(P) {
   function done(base) {
     const st = P.st(), left = P.alone() ? 0 : st.t0 + 1900 - P.now(); clearTimeout(wait); if (left > 0) { wait = setTimeout(P.redraw, left + 30); return { key: `${base}|time`, html: big(P.art, 'Time!', 'Look up. Who made more?') }; }
     const r = Object.values(st.res || {}).find((x) => x.pid === P.me); if (!r) return { key: `${base}|done`, html: big(P.art, 'Next round!') };
-    return { key: `${base}|done`, html: `<div class="myteam simmer t${r.team}">${big(P.art, headline(st, r.team), `${r.p ? `+${fmt(r.p)} points. ` : ''}${tally(r)}`)}</div>` };
+    return { still: 'done', key: `${base}|done${P.side()}`, html: `<div class="myteam simmer t${r.team}">${big(P.art, headline(st, r.team), `${r.p ? `+${fmt(r.p)} points. ` : ''}${tally(r)}`)}${swap(st)}</div>` };
   }
+  // Between two rounds you can go and cook for the others (data-team: phone.js sends it).
+  const swap = (st) => { const t = P.side(), n = st.teams && st.teams[P.me]; if (over(st) || last(st) || t === undefined || Object.keys(st.teams || {}).length < 2) return ''; return `<button type="button" class="smside" data-team="${1 - t}">${t === n ? `Switch to ${TEAMS[1 - t].name}` : `You’re ${TEAMS[t].name} next round. Undo`}</button>`; };
   const over = (st) => Math.max(...st.won) >= T.wins, headline = (st, t) => (st.win < 0 ? 'Dead even!' : st.win === t ? (over(st) ? `${TEAMS[t].name} wins it all!` : `${TEAMS[t].name} takes it!`) : over(st) ? 'They won this time' : 'They got this one');
   const some = (n, one, many) => (n ? `${n} ${n === 1 ? one : many}` : ''), tally = (r) => { const L = [some(r.s, 'dish served', 'dishes served'), some(r.c, 'thing chopped', 'things chopped'), some(r.f, 'fire put out', 'fires put out')].filter(Boolean); return L.length ? `${L.join(', ')}.` : ''; };
 
@@ -49,7 +51,7 @@ export function makeStove(P) {
   function bind() {
     pad.m = 0; pad.on = false; was = {}; halt(); mine = { verb: 0, held: '' }; const Z = $('smzone'), D = $('smdot'), B = $('smbtn'), box = $('stove'); let id = null, x0 = 0, y0 = 0;
     // iPhones would zoom, scroll, or swipe back to the last page.
-    const still = (e) => { if (!e.target.closest('.smbrief')) e.preventDefault(); }; box.addEventListener('touchstart', still, { passive: false }); box.addEventListener('touchmove', still, { passive: false }); box.oncontextmenu = (e) => e.preventDefault();
+    const still = (e) => { if (!e.target.closest('.smbrief,[data-team]')) e.preventDefault(); }; box.addEventListener('touchstart', still, { passive: false }); box.addEventListener('touchmove', still, { passive: false }); box.oncontextmenu = (e) => e.preventDefault();
     const grab = (e, x) => { try { x.setPointerCapture(e.pointerId); } catch { /* fine */ } };
     if (Z) {
     // The whole screen is a trackpad. The cook walks while the finger moves, as far as the finger went, and stops when it stops. Lift and slide again to go on, from anywhere.
@@ -133,7 +135,7 @@ export function makeStove(P) {
     const k = K, t = k.t, a = st.tips || [0, 0], old = P.now() - st.t0 > 5000, L = Object.values(st.res || {}), r = L.find((x) => x.pid === P.me), b = boss(); if (b) b.band(0); pad.m = 0; pad.on = false; $('stove').classList.add('over'); $('smx').textContent = ''; $('smout').innerHTML = ''; money(a[t], a[1 - t]); if (!old) { shout('Time!', -1, 1300); play('horn'); }
     const show = () => {
       if (K !== k || !$('smz')) return; [t, 1 - t].forEach((q, i) => { $(`smw${i}`).innerHTML = pips(q, st.won); }); const row = (h, f) => { const q = Math.max(0, ...L.map((x) => x[f])), x = q && L.find((y) => y[f] === q); return x ? `<p><small>${h}</small><span>${P.who(x.pid)}</span><b>${q}</b></p>` : ''; };
-      $('smz').innerHTML = `<div class="smq ${st.win < 0 ? '' : `t${st.win}`}"><h1>${headline(st, t)}</h1><p>₱${fmt(a[t])} to ₱${fmt(a[1 - t])}. ${over(st) ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p>${r && r.p ? `<p class="yours"><b>+${fmt(r.p)}</b>${tally(r)}</p>` : ''}${L.length > 1 ? `<div class="smb3">${row('Most served', 's')}${row('Most chopped', 'c')}</div>` : ''}</div>`; if (!old) { buzz(st.win === t ? [40, 60, 40, 60, 120] : 60); play(st.win === t || P.seat ? (over(st) ? 'fanfare' : 'toot') : 'time'); }
+      $('smz').innerHTML = `<div class="smq ${st.win < 0 ? '' : `t${st.win}`}"><h1>${headline(st, t)}</h1><p>₱${fmt(a[t])} to ₱${fmt(a[1 - t])}. ${over(st) ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p>${r && r.p ? `<p class="yours"><b>+${fmt(r.p)}</b>${tally(r)}</p>` : ''}${L.length > 1 ? `<div class="smb3">${row('Most served', 's')}${row('Most chopped', 'c')}</div>` : ''}<div id="smswap"></div></div>`; if (!old) { buzz(st.win === t ? [40, 60, 40, 60, 120] : 60); play(st.win === t || P.seat ? (over(st) ? 'fanfare' : 'toot') : 'time'); }
     }; if (old || calm) show(); else setTimeout(show, 1500);
   }
 
@@ -149,7 +151,7 @@ export function makeStove(P) {
     const b = e.querySelector('button'); if (!b || got !== `${st.at}`) return; const ok = Object.values(st.ok || {}), L = Object.values(st.who || {}).map((w) => w[0]).filter((p) => p !== P.me && !/^(cpu|bot)-/.test(p) && !ok.includes(p)), text = L.length ? `Waiting for ${L.length > 2 ? `${L.length} more cooks` : L.map(P.plain).join(' and ')}` : 'Here we go'; if (b.textContent !== text) b.textContent = text; b.classList.add('off');
   }
   function live() {
-    const st = P.st(), e = $('smout'); if (!e || !st || !up()) return; brief(); if (!P.alone()) button(); const g = since(), t = team(); if (t === undefined) return;
+    const st = P.st(), e = $('smout'), w = $('smswap'); if (w) { const h = swap(st); if (w._h !== h) { w._h = h; w.innerHTML = h; } } if (!e || !st || !up()) return; brief(); if (!P.alone()) button(); const g = since(), t = team(); if (t === undefined) return;
     const h = P.alone() || g >= 0 || reading() ? '' : `<h1>You’re ${TEAMS[t].name}</h1><p>Your kitchen is on the ${t ? 'right' : 'left'}. Look for your neckerchief!</p><h2>${Math.ceil(-g)}</h2>`; if (e._h !== h) { e._h = h; e.innerHTML = h; }
   }
   return { up, view };

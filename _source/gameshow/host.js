@@ -8,7 +8,7 @@ import { makeArena, makeFx, countUp, slam, coins, calm } from './motion.js';
 import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
-import { G, NAMES, WEDGES, VOWELS, costOf, FINALE, crew, family, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask } from './common.js';
+import { G, NAMES, SIDES, WEDGES, VOWELS, costOf, FINALE, crew, family, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask } from './common.js';
 import { makeDraw, drawDoodle, drawRuse, drawDiffer, remember, withBank } from './draw.js';
 import { av, tag, watchFaces, dropFace, initial, faceURL } from './faces.js';
 import { makeQuick } from './quick.js';
@@ -189,7 +189,7 @@ function nextUp() {
 
 /* ---------- the answers game ---------- */
 const teamOf = (pid) => (meta.teams || {})[pid];
-const team = (t) => ({ name: esc(deck.teams[t].name), crew: crew(t) });
+const team = (t) => (SIDES[GAME] ? SIDES[GAME].team(t) : { name: esc(deck.teams[t].name), crew: crew(t) });
 const side = (t) => joined().filter((pid) => teamOf(pid) === t);
 let picking = false; // the host is choosing a number for "that counts", so the round waits
 let undo = null; // the moment before the last miss, so the host can say "that counts"
@@ -199,10 +199,10 @@ function fillTeams(shuffle) {
   L.forEach((p) => { const k = n[0] <= n[1] ? 0 : 1; t[p] = k; n[k]++; changed = true; });
   if (changed) setMeta('teams', t);
 }
-// Players pick their own side while the teams are up (phone.js). First come, first served, and the last one on a side stays, because both teams need somebody.
+// Players pick their own side while the teams are up (phone.js). First come, first served. In Chorus the last one on a side stays, because both teams need somebody.
 function moveTeams() {
   const A = ans.teams || {}, L = joined().filter((p) => A[p] && A[p].tk === String(st.at)).sort((a, b) => A[a].t - A[b].t), t = Object.assign({}, meta.teams); let changed = false;
-  L.forEach((p) => { const to = A[p].text === '1' ? 1 : 0; if (t[p] === 1 - to && joined().filter((q) => t[q] === t[p]).length > 1) { t[p] = to; changed = true; } net.remove(`ans/teams/${p}`); });
+  L.forEach((p) => { const to = A[p].text === '1' ? 1 : 0; if (t[p] === 1 - to && (SIDES[GAME] || joined().filter((q) => t[q] === t[p]).length > 1)) { t[p] = to; changed = true; } net.remove(`ans/teams/${p}`); });
   if (changed) { setMeta('teams', t); sfx.play('pop'); }
 }
 // Both teams need somebody. If everyone on one side has left, one player crosses over before the next round.
@@ -287,7 +287,7 @@ function refFeud(now) {
 }
 
 /* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Petal: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js. Tide: tide.js. Simmer: simmer.js ---------- */
-const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), level: () => levelName(st.lv), boom, sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
+const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), level: () => levelName(st.lv), boom, sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${levelName(st.lv)}${badge()}`; },
   // Tide and Simmer keep their teams in meta, and talk to the phones themselves (tide-link.js).
   meta: () => meta, setMeta, rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, faceURL, band: (on, tune) => { if (!watching) sfx.band(on, tune); }, pen: (c, y) => { if (!watching) sfx.ink(c, y); }, write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),
@@ -401,7 +401,7 @@ function build(s) {
   } else if (s.type === 'intro' && Q.intro) { el.innerHTML = Q.intro(); sfx.play('start'); } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro ${s.game}"><div class="art">${ART[s.game] || (s.game === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`)}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc((solo() && G[s.game].solo) || G[s.game].line)}</p></div></div>`;
     sfx.play('start');
-  } else if (s.type === 'teams') el.innerHTML = '<div class="teams"><h1>Meet the teams</h1><div class="two" id="two"></div><div class="row"><button type="button" id="shuffle">Shuffle the teams</button></div></div>';
+  } else if (s.type === 'teams') el.innerHTML = `<div class="teams${SIDES[GAME] ? ' sided' : ''}"><h1>${SIDES[GAME] ? 'Pick your team' : 'Meet the teams'}</h1><div class="two" id="two"></div>${SIDES[GAME] ? `<p class="lede">Choose on your phone. ${SIDES[GAME].hint}</p>` : ''}<div class="row"><button type="button" id="shuffle">Shuffle the teams</button></div></div>`;
   else if (Q.is(s.type)) Q.build(el, s);
   else if (s.type === 'wheel') {
     el.innerHTML = `<div class="wof"><div class="left"><p class="eyebrow"><b>${NAMES.wheel}</b> Puzzle ${s.n} of ${s.of}${badge()}</p><h2 id="hint"></h2><div class="discs" id="discs"></div><p class="talk" id="talk"></p><div class="used" id="used"></div></div>

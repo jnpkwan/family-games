@@ -18,15 +18,9 @@ export function makeSimmer(H) {
   const lead = (st) => (st.lead || G.simmer.leadSeconds) * 1000, gone = () => { const st = H.st(); return (H.now() - st.t0 - lead(st)) / 1000; };
 
   /* ---------- the teams ---------- */
-  // They stay together for the whole game. Whoever comes in later goes to the smaller side.
+  // Everybody picks a side before the first round, and can change between rounds (sides.js). Whoever comes in later goes to the smaller side.
   const book = () => H.meta().simmer || {}, wins = () => book().won || [0, 0];
-  function sides(anew, late) {
-    const b = anew ? {} : book(), t = Object.assign({}, b.t), L = H.joined(), n = [0, 1].map((k) => L.filter((p) => t[p] === k).length), add = L.filter((p) => t[p] !== 0 && t[p] !== 1); if (anew) add.sort(() => Math.random() - .5);
-    add.forEach((p) => { const k = n[0] < n[1] || (n[0] === n[1] && Math.random() < .5) ? 0 : 1; t[p] = k; n[k]++; });
-    // Somebody left and it's lopsided: the last one in crosses over.
-    while (!late && Math.abs(n[0] - n[1]) > 1) { const k = n[0] > n[1] ? 0 : 1, p = L.filter((q) => t[q] === k).pop(); t[p] = 1 - k; n[k]--; n[1 - k]++; }
-    if (anew || add.length || JSON.stringify(t) !== JSON.stringify(b.t)) H.setMeta('simmer', { t, won: b.won || [0, 0], n: b.n || {} }); return t;
-  }
+  function sides(anew) { if (anew) H.setMeta('simmer', { won: [0, 0], n: {} }); return H.teams(); }
   // Five cook in a kitchen at the most. With more on a team, whoever has cooked least goes first and the others watch.
   // The computer fills up both kitchens, so one person can play too.
   function lineup(t) {
@@ -39,10 +33,10 @@ export function makeSimmer(H) {
   // z = how many cook in each kitchen, which decides how big it is. It stays the same for the whole round.
   function start(s, base) { const teams = sides(s.n === 1), who = lineup(teams), seconds = who.some(([p]) => human(p) && H.awake(p)) ? G.simmer.briefSeconds : G.simmer.leadSeconds, n = Object.assign({}, book().n); who.forEach(([p]) => { if (!cpu(p)) n[p] = (n[p] || 0) + 1; }); H.setMeta('simmer', Object.assign({}, book(), { n })); H.put(H.announce(Object.assign(base, { phase: 'cook', r: s.r, tk: H.tk(), lead: seconds, ok: [], go: 0, teams, who, z: who.filter((w) => !w[1]).length, limit: (seconds + G.simmer.seconds) * 1000 })), true); }
   function ref(now) {
-    const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; } if (st.phase !== 'cook') return;
+    const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; } if (st.phase === 'done') H.moveTeams(); if (st.phase !== 'cook') return;
     if (over) return finish();
     if (!kits) return; const L = H.joined(), before = all().join(';');
-    if (L.some((p) => st.teams[p] === undefined)) { const t = sides(false, true); return void H.put({ teams: t }); }
+    if (L.some((p) => st.teams[p] === undefined)) { const t = sides(); return void H.put({ teams: t }); }
     // Somebody came in, or is watching, and takes over from a computer cook, or from somebody whose phone is gone. Somebody left, and one takes over from them.
     L.forEach((p) => { if (whose(p)) return; const k = kits[st.teams[p]], c = k.P.find((q) => cpu(q.id)) || (H.awake(p) && k.P.length >= G.simmer.cooks && k.P.find((q) => q.id !== self && !bot(q.id) && !H.awake(q.id))); if (c) k.remove(c.id); else if (k.P.length >= G.simmer.cooks) return; k.add({ id: p, bot: bot(p) }); });
     kits.forEach((k) => k.P.filter((p) => !cpu(p.id) && !L.includes(p.id)).forEach((p) => { k.remove(p.id); k.add({ id: `cpu-${k.team}x${++fresh}`, bot: true }); }));
