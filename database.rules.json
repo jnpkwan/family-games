@@ -215,6 +215,70 @@
           }
         }
       }
+    },
+    "ny": {
+      ".read": true,
+      ".write": "auth != null && auth.token.email == 'HOST_EMAIL@gmail.com'",
+      "settings": {
+        "open": {
+          ".validate": "newData.isNumber()"
+        },
+        "close": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
+      "out": {
+        "$p": {
+          ".validate": "newData.isNumber()"
+        }
+      },
+      "players": {
+        "$p": {
+          ".write": "newData.exists() && $p.matches(/^p[a-z0-9]{8,20}$/) && now < (root.child('ny/settings/close').isNumber() ? root.child('ny/settings/close').val() : 1798819140000) && now >= (root.child('ny/settings/open').isNumber() ? root.child('ny/settings/open').val() : 1798329600000) && (!data.exists() || !root.child('ny/plays/' + $p).exists())",
+          ".validate": "newData.hasChildren(['name', 'gen', 'at'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "gen": {
+            ".validate": "newData.val() === 2 || newData.val() === 3 || newData.val() === 4 || newData.val() === 5"
+          },
+          "at": {
+            ".validate": "newData.val() === now || (auth != null && auth.token.email == 'HOST_EMAIL@gmail.com')"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "plays": {
+        "$p": {
+          "$s": {
+            ".write": "newData.exists() && root.child('ny/players/' + $p).exists() && $s.matches(/^(t|h|k)[1-3]$/) && !data.child('p').exists() && ((!newData.child('p').exists() && newData.child('s').val() === now && now < (root.child('ny/settings/close').isNumber() ? root.child('ny/settings/close').val() : 1798819140000) && now >= (root.child('ny/settings/open').isNumber() ? root.child('ny/settings/open').val() : 1798329600000) && (!data.exists() || now > data.child('s').val() + 300000)) || (data.exists() && newData.child('p').exists() && newData.child('s').val() === data.child('s').val() && newData.child('k').val() === data.child('k').val() && now - 1800000 < (root.child('ny/settings/close').isNumber() ? root.child('ny/settings/close').val() : 1798819140000)))",
+            ".validate": "newData.hasChildren(['s', 'k'])",
+            "s": {
+              ".validate": "newData.isNumber()"
+            },
+            "k": {
+              ".validate": "newData.isString() && newData.val().length <= 20"
+            },
+            "p": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000 && newData.parent().hasChildren(['d', 'f'])"
+            },
+            "d": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "f": {
+              ".validate": "newData.val() === now || (auth != null && auth.token.email == 'HOST_EMAIL@gmail.com')"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
     }
   }
 }
