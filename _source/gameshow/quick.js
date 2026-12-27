@@ -1,6 +1,7 @@
 // Tempo and Shade on the big screen. Everybody plays at the same time on their own phone; this runs the round, shows who's in, and hands out the points.
 // host.js owns the room and the run of show. It passes in what this needs as H.
-import { QUICK, isQuick, offBy, tempoPoints, raced, halfOf } from './quick-rules.js';
+import { QUICK, isQuick, offBy, tempoPoints, raced, behind, shadePoints, halfOf } from './quick-rules.js';
+import { GOAL, clocked, timed } from './shade-rules.js';
 
 // Rows that glide to their new place when the order changes.
 export const makeRows = (H) => function rows(box, L) {
@@ -31,18 +32,20 @@ export function makeQuick(H) {
   }
   function finish() {
     const st = H.st(), tempo = H.type() === 'tempo', L = H.joined(), pts = {};
-    const rows = L.map((pid) => { const v = mine(pid); if (!v) return { pid, none: 1 }; if (tempo) { const off = offBy(v.text, st); return off === null ? { pid, none: 1 } : { pid, off, said: String(v.text).slice(0, 12), p: tempoPoints(off, T) }; } const { n } = raced(v.text); return { pid, n, p: n * S.each }; });
-    const good = rows.filter((r) => !r.none), top = tempo ? Math.min(...good.map((r) => r.off)) : Math.max(...good.map((r) => r.n));
+    const rows = L.map((pid) => { const v = mine(pid); if (!v) return { pid, none: 1 }; if (tempo) { const off = offBy(v.text, st); return off === null ? { pid, none: 1 } : { pid, off, said: String(v.text).slice(0, 12), p: tempoPoints(off, T) }; } const { n, time } = raced(v.text); return Object.assign({ pid, n, p: shadePoints({ n, time }, S) }, time ? { time } : {}); });
+    const good = rows.filter((r) => !r.none), rank = tempo ? (r) => r.off : behind, top = Math.min(...good.map(rank));
     // The best one gets a bit extra, shared by a tie. Not when somebody plays alone.
-    if (good.length > 1) good.forEach((r) => { if (tempo ? r.off === top : top && r.n === top) { r.p += G[H.type()].first; r.top = 1; } });
+    if (good.length > 1) good.forEach((r) => { if (rank(r) === top && (tempo || r.n)) { r.p += G[H.type()].first; r.top = 1; } });
     good.forEach((r) => { if (r.p) pts[r.pid] = r.p; });
-    good.sort((a, b) => (tempo ? a.off - b.off : b.n - a.n)); good.forEach((r, i) => { const q = good[i - 1]; r.place = q && (tempo ? q.off === r.off : q.n === r.n) ? q.place : i + 1; });
+    good.sort((a, b) => rank(a) - rank(b)); good.forEach((r, i) => { const q = good[i - 1]; r.place = q && rank(q) === rank(r) ? q.place : i + 1; });
     H.setPts(st.key, pts); const best = good.filter((r) => r.top).map((r) => r.pid); H.finished(st.key, Object.assign(tempo ? { t: `${askLine(st)} ${target(st)}` } : {}, best.length ? { b: G[H.type()].first, to: best } : {})); H.put({ phase: 'done', res: good.concat(rows.filter((r) => r.none)), limit: 0, t0: H.now() });
   }
   function ref(now) {
     const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; }
     if (!['clock', 'race'].includes(st.phase)) return;
     const L = H.around(), done = (p) => { const v = mine(p); return v && (H.type() === 'tempo' || raced(v.text).end); };
+    // Somebody has all of Shade's tiles: the others get a last stretch, so nobody waits long.
+    if (st.phase === 'race' && !st.last && L.some((p) => raced((mine(p) || {}).text).time)) { const soon = now - st.t0 + S.lastSeconds * 1000; H.put({ last: 1, limit: Math.min(st.limit, soon) }); return; }
     if (now > st.t0 + st.limit + 1200) finish(); // the last answers need a moment to arrive
     else if (L.length && L.every(done)) { allIn = allIn || now; if (now > allIn + 900) finish(); } else allIn = 0;
   }
@@ -69,22 +72,22 @@ export function makeQuick(H) {
     if (was.phase !== st.phase) {
       was.phase = st.phase;
       if (st.phase === 'done') return results(box, tempo);
-      box.innerHTML = tempo ? `<div class="qask"><p>${askLine(st)}</p><h1>${target(st)}</h1></div><div class="qnum" id="qnum"></div><div class="qin${H.joined().length > 9 ? ' many' : ''}" id="qin"></div>` : '<h1 class="qh">Tap the odd tile</h1><div class="qrows" id="qrows"></div><div class="qnum over" id="qnum"></div>';
+      box.innerHTML = tempo ? `<div class="qask"><p>${askLine(st)}</p><h1>${target(st)}</h1></div><div class="qnum" id="qnum"></div><div class="qin${H.joined().length > 9 ? ' many' : ''}" id="qin"></div>` : `<h1 class="qh">First to ${GOAL}</h1><div class="qrows" id="qrows"></div><div class="qnum over" id="qnum"></div>`;
     }
     if (st.phase === 'clock') {
       const L = H.joined(), h = L.map((p) => `<span class="${mine(p) ? 'in' : ''}">${H.who(p)}</span>`).join(''), n = L.filter(mine).length, e = $('qin'); if (e._h !== h) { if (e._n !== undefined && n > e._n) H.sfx('pop'); e._n = n; e._h = h; e.innerHTML = h; }
     }
     if (st.phase === 'race') {
-      const L = H.joined().map((pid) => { const v = mine(pid); return Object.assign({ pid }, raced(v && v.text)); }).sort((a, b) => b.n - a.n), top = Math.max(12, ...L.map((r) => r.n)), sig = L.map((r) => `${r.pid}${r.n}${r.end}`).join();
-      if ($('qrows')._s !== sig) { $('qrows')._s = sig; rows($('qrows'), L.map((r) => ({ pid: r.pid, val: r.n, sub: r.end ? 'Time’s up' : '', w: r.n / top * 100, top: r.n && r.n === L[0].n }))); }
+      const L = H.joined().map((pid) => { const v = mine(pid); return Object.assign({ pid }, raced(v && v.text)); }).sort((a, b) => behind(a) - behind(b)), sig = L.map((r) => `${r.pid}${r.n}${r.end}`).join();
+      if ($('qrows')._s !== sig) { $('qrows')._s = sig; rows($('qrows'), L.map((r) => ({ pid: r.pid, val: r.time ? timed(r.time) : r.n, sub: r.end && !r.time ? 'Time’s up' : '', w: r.n / GOAL * 100, top: r.n && behind(r) === behind(L[0]) }))); }
     }
   }
   function results(box, tempo) {
     const st = H.st(), L = Object.values(st.res || {}), good = L.filter((r) => !r.none), win = good.filter((r) => r.place === 1 && (tempo || r.n)), names = win.map((r) => H.nameOf(r.pid)), who = names.length > 3 ? `${names.length} people` : names.join(' & ');
-    const head = !win.length ? (tempo ? 'Nobody stopped the clock' : 'Nobody found one') : good.length === 1 ? (tempo ? `${win[0].off.toFixed(2)} seconds off` : `${win[0].n} tiles`) : tempo ? (win[0].off === 0 ? `Dead on! ${who}` : `${who} ${names.length > 1 ? 'were' : 'was'} closest`) : `${who} found the most`;
+    const head = !win.length ? (tempo ? 'Nobody stopped the clock' : 'Nobody found one') : good.length === 1 ? (tempo ? `${win[0].off.toFixed(2)} seconds off` : win[0].time ? `${clocked(win[0].time)}${win[0].time < 59.95 ? ' seconds' : ''}` : `${win[0].n} of ${GOAL}`) : tempo ? (win[0].off === 0 ? `Dead on! ${who}` : `${who} ${names.length > 1 ? 'were' : 'was'} closest`) : win[0].time ? `${who} ${names.length > 1 ? 'were' : 'was'} fastest` : `${who} got furthest`;
     box.innerHTML = `<h1 class="qh">${head}</h1>${tempo ? `<p class="qwas">The time was <b>${target(st)}</b></p>` : ''}<div class="qrows" id="qrows"></div>`;
     const most = Math.max(1, ...good.map((r) => r.p));
-    rows($('qrows'), L.map((r) => (r.none ? { pid: r.pid, none: 1, val: '0', sub: tempo ? 'No stop' : 'Didn’t play' } : { pid: r.pid, place: r.place, top: r.place === 1, w: r.p / most * 100, val: `+${fmt(r.p)}`, sub: tempo ? r.said.split('+').map((x) => (+x).toFixed(2)).join(' + ') : `${r.n} tile${r.n === 1 ? '' : 's'}` })));
+    rows($('qrows'), L.map((r) => (r.none ? { pid: r.pid, none: 1, val: '0', sub: tempo ? 'No stop' : 'Didn’t play' } : { pid: r.pid, place: r.place, top: r.place === 1, w: r.p / most * 100, val: `+${fmt(r.p)}`, sub: tempo ? r.said.split('+').map((x) => (+x).toFixed(2)).join(' + ') : r.time ? timed(r.time) : `${r.n} of ${GOAL}` })));
     if (win.length && H.now() - st.t0 < 3000) { H.sfx('toot'); H.boom('.qrow.top', 90, 2); } else if (!win.length) H.sfx('time');
   }
 
@@ -92,8 +95,8 @@ export function makeQuick(H) {
   function bot(p, now, due) {
     const st = H.st(); if (!['clock', 'race'].includes(st.phase)) return null; const gone = (now - st.t0 - lead(H.type())) / 1000; if (gone < 0) return null; const v = mine(p), near = (s) => Math.max(0, s + (Math.random() + Math.random() - 1) * 1.6).toFixed(2);
     if (st.phase === 'clock') return !v && due(st.tk + p, (st.r.s - 1) * 1000, (st.r.s + 1.4) * 1000) ? { tk: st.tk, t: now, text: st.tw === 'twice' ? `${near(halfOf(st.r.s))}+${near(st.r.s)}` : near(st.r.s) } : null;
-    if (st.phase !== 'race') return null; const r = raced(v && v.text), end = gone >= S.seconds - 1; if (r.end || (!end && !due(st.tk + p + r.n, 900, 2600))) return null;
-    return { tk: st.tk, t: now, text: `${r.n + (end ? 0 : 1)},0${end ? ',1' : ''}` };
+    if (st.phase !== 'race') return null; const r = raced(v && v.text), end = gone >= (st.limit - lead('shade')) / 1000 - 1; if (r.end || (!end && !due(st.tk + p + r.n, 900, 2600))) return null;
+    return { tk: st.tk, t: now, text: r.n + 1 >= GOAL && !end ? `${GOAL},0,1,${gone.toFixed(1)}` : `${r.n + (end ? 0 : 1)},0${end ? ',1' : ''}` };
   }
   return { is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: (st, now) => st.phase === 'race' && now >= st.t0 + lead('shade') };
 }

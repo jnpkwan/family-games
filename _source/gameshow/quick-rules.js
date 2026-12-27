@@ -3,6 +3,7 @@
 // Playing alone is a page of its own (spark/ and shade/), with the same rounds and no room.
 import { PENCIL, MASK } from './art.js';
 import { drawBingo, FIVE } from './bingo-rules.js';
+import { GOAL } from './shade-rules.js';
 import { TWINS } from './differ-rules.js';
 import { drawSeek } from './seek-rules.js';
 import { GLASS } from './seek-art.js';
@@ -42,17 +43,11 @@ export function offBy(text, st) {
 }
 export const tempoPoints = (off, T) => (off === null ? 0 : off <= .05 ? T.best : Math.round(T.best * Math.pow(Math.max(0, 1 - off / T.gone), 1.5) / 10) * 10);
 
-/* ---------- Shade's tiles ---------- */
-const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const hash = (t) => [...String(t)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
-// The nth set of tiles for this player. Everybody gets the same kinds in the same order, equally hard, but the odd one sits somewhere else on every phone.
-export function tilesFor(seed, n, me, still) {
-  const bag = ['shade', 'shade', 'shade', 'shape', 'shape', 'move'], b = rng(seed + Math.floor(n / 6) * 7919); for (let i = 5; i > 0; i--) { const j = Math.floor(b() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
-  const r = rng((seed ^ hash(me)) + n * 104729), k = Math.min(7, 2 + Math.floor(Math.sqrt(n * 1.3))), kind = still && bag[n % 6] === 'move' ? 'shape' : bag[n % 6], L = 44 + r() * 12;
-  return { k, kind, odd: Math.floor(r() * k * k), hue: Math.round(r() * 360), sat: Math.round(55 + r() * 25), L, up: L + (r() < .5 ? -1 : 1) * Math.max(3.2, 24 * Math.pow(.9, n)), round: 22 + Math.max(9, 28 * Math.pow(.93, n)), way: Math.max(4, 12 * Math.pow(.94, n)) };
-}
-// What a phone sent: how many tiles it found, how many wrong taps, and whether its time is up.
-export const raced = (text) => { const [n, w, end] = String(text || '').split(',').map((x) => Math.max(0, Math.min(999, +x || 0))); return { n: n || 0, w: w || 0, end: !!end }; };
+/* ---------- Shade's scoring (its boards are in shade-rules.js) ---------- */
+// What a phone sent: how many tiles it found, how many wrong taps, 1 once it stopped, and its time in seconds if it found them all.
+export const raced = (text) => { const [n, w, end, time] = String(text || '').split(',').map((x) => Math.max(0, Math.min(999, +x || 0))); return { n: Math.min(GOAL, n || 0), w: w || 0, end: !!end, time: n >= GOAL && time ? time : 0 }; };
+export const behind = (r) => (r.time ? r.time : 1000 + GOAL - r.n); // the lowest wins: first the times, then whoever got furthest
+export const shadePoints = (r, S) => r.n * S.each + (r.time ? Math.max(0, Math.round(S.seconds - r.time)) * S.second : 0);
 
 /* ---------- the pictures ---------- */
 export const ALARM = '<svg class="alarm" viewBox="-50 -110 100 110" aria-hidden="true"><path d="M-11-26V-3h7M11-26V-3h7" fill="none" stroke="#1D3B33" stroke-width="6" stroke-linecap="round"/><path d="M-27-79a15 15 0 0 1 24-13zM27-79a15 15 0 0 0-24-13z" fill="#FFD15C"/><path d="M0-90v-9" stroke="#1D3B33" stroke-width="5"/><circle cy="-101" r="5" fill="#1D3B33"/><circle cy="-53" r="35" fill="#F0533A"/><circle cy="-53" r="27" fill="#FFF6E3"/><path d="M0-76v5M0-35v5M-23-53h5M18-53h5" stroke="#D9C9A8" stroke-width="3" stroke-linecap="round"/><g fill="#1D1D1F"><circle cx="-10" cy="-56" r="4.6"/><circle cx="10" cy="-56" r="4.6"/></g><path d="M-6-46q6 7 12 0" fill="none" stroke="#1D1D1F" stroke-width="3.4" stroke-linecap="round"/></svg>';

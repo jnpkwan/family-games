@@ -55,12 +55,14 @@ window.SHOW = {
     }
   },
   shade: {
-    line: 'One tile is odd: its shade, its shape, or it moves. Find as many as you can.',
-    rounds: 3,
-    seconds: 30,
-    each: 40,           // for every odd tile
-    first: 100,         // extra for whoever found the most
-    wrong: 3,           // seconds a wrong tap costs
+    line: 'One tile is odd. Tap it, thirty times. The fastest wins.',
+    rounds: 2,
+    seconds: 180,       // the longest a round can take
+    lastSeconds: 30,    // and what the others still get once somebody has all thirty
+    each: 30,           // for every odd tile
+    second: 3,          // for every second under the longest, for whoever finds them all
+    first: 100,         // extra for the fastest
+    wrong: 3,           // seconds a wrong tap adds
     leadSeconds: 4
   },
   // Easel (doodle in the code): one player draws, everybody else types guesses. Its words are in _source/gameshow/doodle-words.js.

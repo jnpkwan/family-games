@@ -23,8 +23,10 @@ const world = { spark: `<div class="world">${WORLDS.TEMPO.sky}${WORLDS.TEMPO.tow
 const small = f => read('../small/' + f), PARTS = [
   [/(<!-- opening screen: [^>]*-->)<style>[\s\S]*?<\/style>/, `<style>\n${small('opening.css')}</style>`],
   [/(<!-- opening choices: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${small('opening.js')}</script>`]];
+// How hard Shade gets is the same alone and in the shared room (gameshow/shade-rules.js).
+const HARD = [/(<!-- how hard it is: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${read('../gameshow/shade-rules.js').replace(/^export /gm, '')}</script>`];
 for (const g of ['spark', 'shade']) {
   const f = new URL(`../${g}/index.html`, import.meta.url); let t = fs.readFileSync(f, 'utf8');
-  for (const [mark, part] of [...PARTS, [/(<!-- opening world: [^>]*-->)[\s\S]*?(?=<div class="moon">)/, world[g]]]) { if (!mark.test(t)) throw new Error(`${g} has lost a line that _source/build-home.mjs fills in: ${mark}`); t = t.replace(mark, (_, m) => m + part); }
+  for (const [mark, part] of [...PARTS, ...(g === 'shade' ? [HARD] : []), [/(<!-- opening world: [^>]*-->)[\s\S]*?(?=<div class="moon">)/, world[g]]]) { if (!mark.test(t)) throw new Error(`${g} has lost a line that _source/build-home.mjs fills in: ${mark}`); t = t.replace(mark, (_, m) => m + part); }
   fs.writeFileSync(f, t);
 }

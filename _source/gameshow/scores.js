@@ -6,7 +6,7 @@ export const BOOK = {
   wheel: { pre: 'w-', one: 'Puzzle', bonus: 'Solving it', rest: 'Letters' },
   feud: { pre: 'f-', one: 'Round', bonus: 'Winning the round', rest: 'Answers you found' },
   tempo: { pre: 't-', one: 'Round', bonus: 'The closest', rest: 'How close you were' },
-  shade: { pre: 'h-', one: 'Round', bonus: 'The most tiles', rest: 'Tiles you found' },
+  shade: { pre: 'h-', one: 'Round', bonus: 'First place', rest: 'Tiles and time' },
   doodle: { pre: 'd-', one: 'Drawing', bonus: 'First to get it', rest: 'Guessing or drawing' },
   bingo: { pre: 'n-', one: 'Card', bonus: 'First to call it', rest: 'Your card' },
   ruse: { pre: 'm-', one: 'Party', bonus: 'Your side won', rest: 'Good votes and secret jobs' },
