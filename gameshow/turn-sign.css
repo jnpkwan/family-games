@@ -21,3 +21,4 @@
 #head .tsnx{flex:none;margin-left:auto;padding:.3em .8em;border-radius:1em;background:#fff;color:var(--ink);font-weight:700;font-size:.94em;white-space:nowrap}
 @media (max-height:500px) and (min-aspect-ratio:1/1){.tsy{flex-direction:row;flex-wrap:wrap;gap:0 24px;align-content:center}.tsy p{width:100%}.tson #head{border-radius:0 0 20px 20px;padding-left:16px;padding-right:16px}}
 @media (prefers-reduced-motion:reduce){.ts,.tsc,.tsc *,.tsy,.tsy *,.tson #app::after{animation:none!important}}
+@media (max-width:340px){header#head .tsnx{font-size:16px;padding:.35em .6em}}

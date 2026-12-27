@@ -16,8 +16,8 @@ window.SHOW = {
     // How a game builds up, puzzle by puzzle. x = what every prize is multiplied by. kind = '' plain, 'any' a surprise from the twists, or the name of one twist.
     climb: [
       { x: 1, kind: '' }, { x: 1, kind: 'any', shakes: 1 }, { x: 1, kind: 'toss' },
-      { x: 2, kind: 'any', shakes: 1 }, { x: 2, kind: 'any', shakes: 2 }, { x: 2, kind: 'toss' },
-      { x: 3, kind: 'any', shakes: 2 }, { x: 3, kind: 'jackpot', shakes: 3 }
+      { x: 2, kind: 'any', shakes: 2 }, { x: 2, kind: 'any', shakes: 2 }, { x: 2, kind: 'toss' },
+      { x: 3, kind: 'any', shakes: 3 }, { x: 3, kind: 'jackpot', shakes: 3 }
     ],
     // Surprises that strike between two turns. shakes in the plan above = the most a puzzle gets. Take a line out and that one never comes.
     shakes: {
@@ -28,7 +28,7 @@ window.SHOW = {
       rain: 'Gem shower',   // something for everybody
       hike: 'Price hike'    // prizes go up one more step
     },
-    shakeOdds: .55, shakeSeconds: 4.2, // how likely one is when the wheel moves on, and how long its card stays up
+    shakeOdds: .7, shakeSeconds: 4.2, // how likely one is when the wheel moves on, and how long its card stays up
     hoodPays: 300, rainPays: 100,      // what Robin Hood takes; a shower gives one to five times this
     tossMost: 1500, tossLeast: 300, tossSeconds: 45, // Toss-up: what it pays with everything hidden, what it pays at the end, and how long the board takes to fill
     hotPays: 1000,      // the lucky letter
