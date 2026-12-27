@@ -536,6 +536,39 @@ dialog.lounge{width:min(1500px,calc(100vw - 24px));background:#12183A;color:#fff
 @media(max-width:400px){.phone .top p b.long{font-size:23px}.phone .top p:has(.speaker) b.long{font-size:20px;letter-spacing:-.04em}.phone .top p:has(.speaker){gap:8px}}@media(max-width:359px){.phone .top p b.long{font-size:20px}.phone .top p:has(.speaker) b.long{font-size:17px}.phone .top p:has(.speaker) span{font-size:15px}}
 .phone .pickrow .votes{color:inherit;flex:none}.phone .fits .pickrow .votes{margin-left:auto;max-width:76px}.phone .pickrow:has(.hrs){flex-wrap:wrap;row-gap:7px}.phone .pickrow:has(.hrs)>span:first-child{flex:1;min-width:0}.phone .hrs~.votes{flex:0 0 100%}
 .phone .card>.tally{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2;background:var(--card);border-radius:18px;padding:9px 0}.phone .card>.tally p{font-weight:600}
+
+/* ---------- The phone as a guide ----------
+   The same rules as gameshow/guide.css: nothing anybody has to read is under 18px, what to do is 24px or more, and a card with only a few words says them big.
+   .gd = the bar along the bottom that says what to do now (guide in phone.js). --gb is its height; what sticks to the bottom sits on top of it. */
+.phone{--gb:0px;font-size:20px}.phone:has(.gd){--gb:74px}
+.gd{position:fixed;left:0;right:0;bottom:0;z-index:4;min-height:calc(var(--gb) + env(safe-area-inset-bottom,0px)*.7);display:flex;align-items:center;justify-content:center;gap:.5em;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px)*.7);border-radius:26px 26px 0 0;background:#15131F;color:#fff;font-size:clamp(24px,6.7vw,36px);line-height:1.1;letter-spacing:-.03em}
+.gd b{font-weight:700;text-wrap:balance}.gd i{flex:none;font-style:normal;font-size:1.35em;line-height:1}.gd.g-do{background:var(--go,var(--tint))}
+.phone:has(.gd) main{padding-bottom:calc(var(--gb) + 24px + env(safe-area-inset-bottom,0px))}.phone:has(.tabs) main{padding-bottom:calc(var(--gb) + 100px + env(safe-area-inset-bottom,0px))}
+.phone .tabs{bottom:calc(var(--gb) + 10px + env(safe-area-inset-bottom,0px)*.7)}.phone:has(.tabs) .confirm,.phone .card>.tally{bottom:calc(var(--gb) + 84px + env(safe-area-inset-bottom,0px)*.7)}
+.phone .say{justify-items:center;text-align:center;gap:10px;padding:26px 18px 28px}.phone .say i{font-style:normal;font-size:min(30vw,17vh,170px);line-height:1.1}.phone .say h2{font-size:clamp(38px,11.4vw,64px);line-height:1.02;letter-spacing:-.045em;text-wrap:balance}.phone .say p{font-size:clamp(23px,6.2vw,34px);line-height:1.2;color:var(--ink);text-wrap:balance}
+:where(.phone) button{font-size:19px}.phone button.wide{font-size:20px;min-height:58px}.phone .go{font-size:21px;font-weight:700}.phone button.quiet{font-size:18px}.phone .tabs button{font-size:20px}
+.phone .card h3{font-size:25px}.phone .card h3 small,.squadcard h3 small{font-size:18px}
+.phone .spot b,.phone .pickrow b{font-size:22px}.phone .spot b small,.phone .pickrow span,.phone .pickrow .hrs,.phone .pickrow u{font-size:18px}.phone .spot .face{width:66px}.phone .spot{gap:10px}.phone .spot b{white-space:nowrap;letter-spacing:-.03em}.phone .spot>span:last-child{font-size:18px;text-align:right}
+.phone .card>.tally p{font-size:21px}.phone:has(.gd) .card>.tally:not(:has(button)){position:static}.phone .fits .pickrow{line-height:1.25}
+.phone .noticed{gap:12px;margin:0}.phone .noticed div{grid-template-columns:1fr 1fr;gap:7px}.phone .noticed button{font-size:20px;min-height:48px}
+.phone .role p,.phone .chip{font-size:18px}.phone .squad .wall b,.phone .squad .wall span:not(.pal),.phone .boss :is(p,span,small):not(.pal){font-size:18px}
+.phone .ev h2{font-size:clamp(34px,10vw,56px)}.phone .ev>p{font-size:clamp(21px,5.8vw,30px);line-height:1.22;color:var(--ink)}.phone .ev .eyes{font-size:clamp(25px,7vw,38px)}.phone .wires button{font-size:23px;min-height:64px}
+.phone .ev .pile button{font-size:30px}.phone .ev .post button{font-size:22px}
+.phone .lastcall .brief-me p,.phone .lastcall .clues{font-size:18px;line-height:1.25}.phone .lastcall .name{font-size:19px}.phone .lastcall .tally{display:none}.phone .lastcall em{font-size:17px}
+.phone .lastcall .deed{position:sticky;bottom:calc(var(--gb) + 10px + env(safe-area-inset-bottom,0px)*.7);z-index:3}.phone .lastcall .brief-me{gap:4px}.phone:has(.lastcall) main{padding-bottom:calc(var(--gb) + 12px + env(safe-area-inset-bottom,0px))}
+@media(max-width:639px){.phone .lastcall .facts{font-size:16px;line-height:1.2}}
+@media(min-height:700px) and (max-width:639px){.phone .lastcall .facts{font-size:17px;line-height:1.2}.phone .lastcall .hall{--bird:min(12.5vh,30vw)}}
+@media(max-width:374px){.phone .noticed button{font-size:18px}.phone .tabs button{font-size:18px}}
+@media(max-height:600px){.phone:has(.tabs) .confirm{bottom:calc(var(--gb) + 14px + env(safe-area-inset-bottom,0px)*.7)}}
+@media(max-height:520px){.phone:has(.gd){--gb:52px}.gd{font-size:23px;padding-block:6px;border-radius:20px 20px 0 0}.phone .say{grid-template-columns:auto auto;justify-content:center;align-items:center;gap:0 22px;padding:14px 20px}.phone .say i{font-size:22vh;grid-row:1/3}.phone .say h2{font-size:36px;align-self:end;grid-column:2}.phone .say h2:last-child{grid-row:1/3;align-self:center}.phone .say p{font-size:22px;grid-column:2;align-self:start}
+  .phone .ev h2{font-size:27px}.phone .ev>p{font-size:19px}.phone .card>.tally{position:static}.phone .lastcall .facts{font-size:16px;line-height:1.15}}
+/* Sideways, the pages sit inside the bar, on the right, and the top line is only one line. */
+@media(min-width:640px) and (max-height:520px){.phone:has(.gd):has(.tabs) .top p+p:not(:last-child){display:none}.phone:has(.gd) .tabs{left:auto;right:max(8px,env(safe-area-inset-right,0px));margin:0;bottom:calc(4px + env(safe-area-inset-bottom,0px)*.7);padding:3px;width:300px;z-index:5}.phone:has(.gd) .tabs button{min-height:38px;padding:4px;font-size:18px}.phone:has(.tabs) .gd{padding-right:324px;border-radius:0}.phone:has(.gd):has(.tabs) main{padding-bottom:calc(var(--gb) + 20px + env(safe-area-inset-bottom,0px))}.phone:has(.gd) .confirm{bottom:calc(var(--gb) + 8px + env(safe-area-inset-bottom,0px)*.7)!important}}
+/* The newer emergencies: everything on one screen, so nobody has to scroll while the clock runs. */
+.phone .talker .chat{font-size:18px}.phone .talker .clue{font-size:22px}
+.phone .lamps-on:has(span){flex-wrap:wrap;gap:10px 5px}.phone .lamps-on:has(span) i{flex:0 0 60px;font-size:18px;letter-spacing:-.04em}
+@media(max-width:639px){.phone .ev-creep{gap:10px}.phone .ev-creep .guard{height:min(16vh,150px)}.phone .ev-creep .guard svg{height:min(15.5vh,146px)}.phone .ev-creep .mash{width:min(48vw,26vh);margin-bottom:16px}.phone .ev-creep .force{height:26px;min-height:0}}
+@media(min-width:640px) and (max-height:520px){.phone .ev-lamps:has(.wires) .eyes{grid-column:2!important;grid-row:1/4;align-self:center}.phone .ev-lamps .wires{grid-column:2!important;grid-row:4/9;align-self:start}}
 </style>
 </head>
 <body class="phone">
@@ -4808,7 +4841,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
-const VERSION = 'cf41736bdf';
+const VERSION = '00bc7dcd77';
 const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
 if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
 /** The same page of the same release, whatever this browser has kept. */
@@ -5230,6 +5263,28 @@ function controls() {
   return `<section class="card"><h3>${s.atEnd ? 'The end of the trail' : 'Ask around'}</h3>${s.spots.map(([n, done, by], i) => btn('ask', `<span class="face">${witness(castOf(n))}</span><b>${esc(castOf(n).name)}<small>${esc(n)}</small></b><span>${done === 'gone' ? 'Flew off' : done ? (by ? `${esc(by)} asked` : 'Hear again') : '2 hours'}</span>`, `spot ${done ? 'done' : ''}`, `data-i="${i}" ${done === 'gone' ? 'disabled' : ''}`)).join('')}
     ${s.atEnd ? `<p>${s.warrant ? `On the warrant: <b>${esc(BIRDS.find(b => b.id === s.warrant).name)}</b>.` : 'No warrant yet. Go over the suspects first, or decide at the gate.'}</p>${L ? btn('gate', 'Go to the gate', 'go wide') : `<p>${esc(leadName())} takes everybody to the gate.</p>`}` : btn('board', L ? flyLabel(votesIn()) : 'Departures', 'go wide')}</section>`;
 }
+/** Beside a big screen, one bar along the bottom always says what this player should do now, the same bar as in Carat and the other games (_source/gameshow/guide.js). [kind, words] */
+const GUIDE = { wait: '✋', look: '👀', do: '👉' };
+function guide() {
+  if (!me.in || s?.own) return null;
+  if (!s || !s.folk.some(f => f[0] === me.id)) return ['wait', s?.full ? 'Wait for a free spot' : 'Wait. Letting you in'];
+  const L = lead(), boss = leadName(), LOOK = ['look', 'Look at the big screen'];
+  if (s.ev) return s.ev.who[me.id] ? null : ['do', 'Help them! Shout ideas'];
+  if (s.view === 'title') return L ? ['do', 'Pick one, then tap Start'] : ['wait', 'Wait here. We start soon'];
+  if (s.view === 'end') return L ? ['do', 'Tap Play again'] : LOOK;
+  if (s.view === 'brief') return L ? ['do', 'Tap Start asking around'] : LOOK;
+  if (s.view === 'flight') return LOOK;
+  if (s.lounge) { const pick = s.poll?.pick, voted = Object.values(s.poll?.by || {}).flat().includes(me.id); return pick && L ? ['do', 'Tap Arrest'] : pick ? ['wait', `Wait. ${boss} makes the arrest`] : voted ? ['wait', 'Wait for the others'] : ['do', 'Who did it? Tap a bird']; }
+  if (tab === 'suspects') return mine(s.wants) ? ['do', 'You voted. Tap Play'] : ['do', 'Vote. Tap a bird'];
+  if (tab === 'team') return ['do', 'Tap Play to go on'];
+  if (boarding()) { const to = s.ways.pick; return to && L ? ['do', `Tap Fly to ${cityOf(to)}`] : to ? ['wait', `Wait. ${boss} takes you there`] : mine(s.ways.by) ? ['wait', 'Wait for the others'] : ['do', 'Vote. Tap a city']; }
+  if (Date.now() < talkEnds) { clearTimeout(guide.t); guide.t = setTimeout(draw, talkEnds - Date.now() + 50); return s.ears?.[me.id]?.said && s.said?.open !== 'Psst…' ? ['do', 'Read it, then tell the others'] : ['look', 'Look up and listen']; }
+  if (s.atEnd) return L ? ['do', 'Tap Go to the gate'] : mine(s.wants) ? ['wait', `Wait. ${boss} goes to the gate`] : ['do', 'Tap Suspects and vote'];
+  return s.spots.some(x => !x[1]) ? ['do', 'Tap somebody to ask'] : ['do', `Tap ${L ? flyLabel(votesIn()) : 'Departures'}`];
+}
+const guideBar = () => { const g = guide(); return g ? `<div class="gd g-${g[0]}" role="status"><i aria-hidden="true">${GUIDE[g[0]]}</i><b>${esc(g[1])}</b></div>` : ''; };
+/** A card with only a few words on it says them big. */
+const say = (em, h, p = '') => `<section class="card say"><i aria-hidden="true">${em}</i><h2>${h}</h2>${p ? `<p>${p}</p>` : ''}</section>`;
 const votesIn = () => Object.values(s.ways?.by || {}).flat().length;
 
 const leadCard = () => `<section class="card"><h3>${s.view === 'end' ? 'Next case' : 'You are the lead detective. How hard?'}</h3>${s.view === 'title' && s.open ? btn('resume', 'Pick up the open case', 'go wide') : ''}
@@ -5263,14 +5318,14 @@ function draw() {
   else if (!s || !s.folk.some(f => f[0] === me.id)) {
     html = s?.full ? `<main class="door"><h2>This game is full</h2><p>It has ${MOST} players. A spot opens when somebody leaves.</p><p>Keep this page open and you go in by yourself.</p>${btn('leave', 'Change name or code', 'go wide')}</main>` : `<main><h2>Joining as ${esc(me.name)}…</h2><p>${Date.now() - joinedAt > 6500 ? `The game is not answering. Check that it is still open on the other screen, and that the code is ${esc(me.code)}.` : 'One moment.'}</p>${btn('leave', 'Change name or code')}</main>`;
   } else {
-    const L = lead(), wait = t => `<section class="card"><p>${t}</p></section>`;
+    const L = lead();
     let top = `<b>${pal(MYSELF, myName())}${esc(myName())}</b><span>${L ? 'Lead detective' : 'Detective'}</span>`, body = '', under = '', foot = '';
     if (s.view === 'title' || s.view === 'end') {
       const t = BIRDS.find(b => b.id === s.thief);
-      if (s.view === 'end') body += `<section class="card"><h2>${s.result === 'caught' ? 'Case closed!' : 'They got away.'}</h2><p>${s.result === 'caught' ? `${esc(s.names || t.name)} ${/ and /.test(s.names) ? 'are' : 'is'} under arrest.` : `It was ${esc(s.names || t.name)}.`}</p></section>`;
-      body += L ? leadCard() : wait(`${esc(leadName())} is the lead detective and will start the game. ${s.own ? 'Hang tight.' : 'Watch the big screen.'}`);
+      if (s.view === 'end') body += say(s.result === 'caught' ? '🎉' : '💨', s.result === 'caught' ? 'Case closed!' : 'They got away.', s.result === 'caught' ? `${esc(s.names || t.name)} ${/ and /.test(s.names) ? 'are' : 'is'} under arrest.` : `It was ${esc(s.names || t.name)}.`);
+      body += L ? leadCard() : s.view === 'title' ? say('🕵️', 'You’re in!', `${esc(leadName())} starts the game.`) : '';
     } else if (s.view === 'brief') body += `<section class="card"><h2>Someone has stolen ${esc(s.loot)}.</h2>${s.twist ? `<p class="twist"><b>${s.twist[0]}</b>${s.twist[1]}</p>` : ''}${L ? btn('go', 'Start asking around', 'go wide') : `<p>Your gadget turns on as soon as you hit the streets.</p>`}</section>`;
-    else if (s.view === 'flight') { top = `<b>In the air</b><span>${plural(s.left, 'hour')} left</span>`; body += wait(`Next stop, ${esc(s.city)}.`); }
+    else if (s.view === 'flight') { top = `<b>In the air</b><span>${plural(s.left, 'hour')} left</span>`; body += say('✈️', `Next stop, ${esc(s.city)}`); }
     else {
       top = `<b ${s.city.length > 8 ? 'class="long"' : ''}>${esc(s.city)} ${s.flag}</b><span>${plural(s.left, 'hour')} left</span>`; under = `<p><span>Stop ${s.stop[0]} of ${s.stop[1]}</span><span>${esc(s.look[2])}</span></p>`;
       if (tab === 'suspects' || s.lounge) read = s.about.length;
@@ -5281,15 +5336,15 @@ function draw() {
       else body += ((s.own || s.ears?.[me.id]) && !boarding() ? talker() : '') + controls() + gadgets() + `<section class="card">${s.twist ? `<p class="twist"><b>${s.twist[2]}</b></p>` : ''}<h3>Where next</h3>${list(s.next, s.atEnd ? 'Nowhere. They are at the airport, waiting for a flight out.' : 'No clues yet.')}</section>`;
       foot = s.lounge ? '' : tabs();
     }
-    if (s.ev) { body = s.ev.who[me.id] ? `<section class="card">${eventCard(s.ev.type, s.ev.who[me.id])}</section>` : wait('An emergency! Shout ideas at the others.'); under = foot = ''; }
-    html = `<header class="top r${s.risk || 0}"><p>${top}${s.ev || s.lounge ? '' : soundButton()}</p>${under}${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${quietCard()}${body}${s.ev || s.view === 'city' ? '' : teamCard()}</main>${foot}`;
+    if (s.ev) { body = s.ev.who[me.id] ? `<section class="card">${eventCard(s.ev.type, s.ev.who[me.id])}</section>` : say('🚨', esc(EVENTS[s.ev.type].name)); under = foot = ''; }
+    html = `<header class="top r${s.risk || 0}"><p>${top}${s.ev || s.lounge ? '' : soundButton()}</p>${under}${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${quietCard()}${body}${s.ev || s.view === 'city' ? '' : teamCard()}</main>${foot}${guideBar()}`;
   }
   const st = document.body.style, l = me.in && s?.view !== 'title' && s?.look;
   for (const [k, v] of [['--tint', l?.[0]], ['--go', l?.[0]], ['--b', l?.[1]]]) v ? st.setProperty(k, v) : st.removeProperty(k);
   document.body.dataset.risk = (l && s.risk) || 0;
   // While somebody is hammering, only the bar moves.
   const bare = h => h.replace(/(class="force"><span style="width:)\d+/, '$1');
-  if (HAMMER.includes(s?.ev?.type) && bare(html) === bare(last)) { app.querySelector('.force span').style.width = `${s.ev.who[me.id].p}%`; last = html; return; }
+  if (HAMMER.includes(s?.ev?.type) && s.ev.who[me.id] && bare(html) === bare(last)) { app.querySelector('.force span').style.width = `${s.ev.who[me.id].p}%`; last = html; return; }
   const dressed = () => { if (s?.lounge) { dress(app, '', s.votes || {}, myName(), s.poll && loungeVote()); } };
   if (html === last) return dressed();
   const key = !me.in ? 'join' : s ? s.view + s.city + !!s.ev + !!s.cornered + (s.view === 'city' ? tab + (tab === 'play' ? boarding() : '') : '') : 'wait';

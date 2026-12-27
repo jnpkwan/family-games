@@ -95,3 +95,36 @@
 @media(max-width:400px){.phone .top p b.long{font-size:23px}.phone .top p:has(.speaker) b.long{font-size:20px;letter-spacing:-.04em}.phone .top p:has(.speaker){gap:8px}}@media(max-width:359px){.phone .top p b.long{font-size:20px}.phone .top p:has(.speaker) b.long{font-size:17px}.phone .top p:has(.speaker) span{font-size:15px}}
 .phone .pickrow .votes{color:inherit;flex:none}.phone .fits .pickrow .votes{margin-left:auto;max-width:76px}.phone .pickrow:has(.hrs){flex-wrap:wrap;row-gap:7px}.phone .pickrow:has(.hrs)>span:first-child{flex:1;min-width:0}.phone .hrs~.votes{flex:0 0 100%}
 .phone .card>.tally{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:2;background:var(--card);border-radius:18px;padding:9px 0}.phone .card>.tally p{font-weight:600}
+
+/* ---------- The phone as a guide ----------
+   The same rules as gameshow/guide.css: nothing anybody has to read is under 18px, what to do is 24px or more, and a card with only a few words says them big.
+   .gd = the bar along the bottom that says what to do now (guide in phone.js). --gb is its height; what sticks to the bottom sits on top of it. */
+.phone{--gb:0px;font-size:20px}.phone:has(.gd){--gb:74px}
+.gd{position:fixed;left:0;right:0;bottom:0;z-index:4;min-height:calc(var(--gb) + env(safe-area-inset-bottom,0px)*.7);display:flex;align-items:center;justify-content:center;gap:.5em;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px)*.7);border-radius:26px 26px 0 0;background:#15131F;color:#fff;font-size:clamp(24px,6.7vw,36px);line-height:1.1;letter-spacing:-.03em}
+.gd b{font-weight:700;text-wrap:balance}.gd i{flex:none;font-style:normal;font-size:1.35em;line-height:1}.gd.g-do{background:var(--go,var(--tint))}
+.phone:has(.gd) main{padding-bottom:calc(var(--gb) + 24px + env(safe-area-inset-bottom,0px))}.phone:has(.tabs) main{padding-bottom:calc(var(--gb) + 100px + env(safe-area-inset-bottom,0px))}
+.phone .tabs{bottom:calc(var(--gb) + 10px + env(safe-area-inset-bottom,0px)*.7)}.phone:has(.tabs) .confirm,.phone .card>.tally{bottom:calc(var(--gb) + 84px + env(safe-area-inset-bottom,0px)*.7)}
+.phone .say{justify-items:center;text-align:center;gap:10px;padding:26px 18px 28px}.phone .say i{font-style:normal;font-size:min(30vw,17vh,170px);line-height:1.1}.phone .say h2{font-size:clamp(38px,11.4vw,64px);line-height:1.02;letter-spacing:-.045em;text-wrap:balance}.phone .say p{font-size:clamp(23px,6.2vw,34px);line-height:1.2;color:var(--ink);text-wrap:balance}
+:where(.phone) button{font-size:19px}.phone button.wide{font-size:20px;min-height:58px}.phone .go{font-size:21px;font-weight:700}.phone button.quiet{font-size:18px}.phone .tabs button{font-size:20px}
+.phone .card h3{font-size:25px}.phone .card h3 small,.squadcard h3 small{font-size:18px}
+.phone .spot b,.phone .pickrow b{font-size:22px}.phone .spot b small,.phone .pickrow span,.phone .pickrow .hrs,.phone .pickrow u{font-size:18px}.phone .spot .face{width:66px}.phone .spot{gap:10px}.phone .spot b{white-space:nowrap;letter-spacing:-.03em}.phone .spot>span:last-child{font-size:18px;text-align:right}
+.phone .card>.tally p{font-size:21px}.phone:has(.gd) .card>.tally:not(:has(button)){position:static}.phone .fits .pickrow{line-height:1.25}
+.phone .noticed{gap:12px;margin:0}.phone .noticed div{grid-template-columns:1fr 1fr;gap:7px}.phone .noticed button{font-size:20px;min-height:48px}
+.phone .role p,.phone .chip{font-size:18px}.phone .squad .wall b,.phone .squad .wall span:not(.pal),.phone .boss :is(p,span,small):not(.pal){font-size:18px}
+.phone .ev h2{font-size:clamp(34px,10vw,56px)}.phone .ev>p{font-size:clamp(21px,5.8vw,30px);line-height:1.22;color:var(--ink)}.phone .ev .eyes{font-size:clamp(25px,7vw,38px)}.phone .wires button{font-size:23px;min-height:64px}
+.phone .ev .pile button{font-size:30px}.phone .ev .post button{font-size:22px}
+.phone .lastcall .brief-me p,.phone .lastcall .clues{font-size:18px;line-height:1.25}.phone .lastcall .name{font-size:19px}.phone .lastcall .tally{display:none}.phone .lastcall em{font-size:17px}
+.phone .lastcall .deed{position:sticky;bottom:calc(var(--gb) + 10px + env(safe-area-inset-bottom,0px)*.7);z-index:3}.phone .lastcall .brief-me{gap:4px}.phone:has(.lastcall) main{padding-bottom:calc(var(--gb) + 12px + env(safe-area-inset-bottom,0px))}
+@media(max-width:639px){.phone .lastcall .facts{font-size:16px;line-height:1.2}}
+@media(min-height:700px) and (max-width:639px){.phone .lastcall .facts{font-size:17px;line-height:1.2}.phone .lastcall .hall{--bird:min(12.5vh,30vw)}}
+@media(max-width:374px){.phone .noticed button{font-size:18px}.phone .tabs button{font-size:18px}}
+@media(max-height:600px){.phone:has(.tabs) .confirm{bottom:calc(var(--gb) + 14px + env(safe-area-inset-bottom,0px)*.7)}}
+@media(max-height:520px){.phone:has(.gd){--gb:52px}.gd{font-size:23px;padding-block:6px;border-radius:20px 20px 0 0}.phone .say{grid-template-columns:auto auto;justify-content:center;align-items:center;gap:0 22px;padding:14px 20px}.phone .say i{font-size:22vh;grid-row:1/3}.phone .say h2{font-size:36px;align-self:end;grid-column:2}.phone .say h2:last-child{grid-row:1/3;align-self:center}.phone .say p{font-size:22px;grid-column:2;align-self:start}
+  .phone .ev h2{font-size:27px}.phone .ev>p{font-size:19px}.phone .card>.tally{position:static}.phone .lastcall .facts{font-size:16px;line-height:1.15}}
+/* Sideways, the pages sit inside the bar, on the right, and the top line is only one line. */
+@media(min-width:640px) and (max-height:520px){.phone:has(.gd):has(.tabs) .top p+p:not(:last-child){display:none}.phone:has(.gd) .tabs{left:auto;right:max(8px,env(safe-area-inset-right,0px));margin:0;bottom:calc(4px + env(safe-area-inset-bottom,0px)*.7);padding:3px;width:300px;z-index:5}.phone:has(.gd) .tabs button{min-height:38px;padding:4px;font-size:18px}.phone:has(.tabs) .gd{padding-right:324px;border-radius:0}.phone:has(.gd):has(.tabs) main{padding-bottom:calc(var(--gb) + 20px + env(safe-area-inset-bottom,0px))}.phone:has(.gd) .confirm{bottom:calc(var(--gb) + 8px + env(safe-area-inset-bottom,0px)*.7)!important}}
+/* The newer emergencies: everything on one screen, so nobody has to scroll while the clock runs. */
+.phone .talker .chat{font-size:18px}.phone .talker .clue{font-size:22px}
+.phone .lamps-on:has(span){flex-wrap:wrap;gap:10px 5px}.phone .lamps-on:has(span) i{flex:0 0 60px;font-size:18px;letter-spacing:-.04em}
+@media(max-width:639px){.phone .ev-creep{gap:10px}.phone .ev-creep .guard{height:min(16vh,150px)}.phone .ev-creep .guard svg{height:min(15.5vh,146px)}.phone .ev-creep .mash{width:min(48vw,26vh);margin-bottom:16px}.phone .ev-creep .force{height:26px;min-height:0}}
+@media(min-width:640px) and (max-height:520px){.phone .ev-lamps:has(.wires) .eyes{grid-column:2!important;grid-row:1/4;align-self:center}.phone .ev-lamps .wires{grid-column:2!important;grid-row:4/9;align-self:start}}

@@ -4713,7 +4713,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
-const VERSION = 'cf41736bdf';
+const VERSION = '00bc7dcd77';
 const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
 if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
 /** The same page of the same release, whatever this browser has kept. */

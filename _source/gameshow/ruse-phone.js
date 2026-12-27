@@ -60,7 +60,7 @@ export function makeParty(P) {
 
   /* ---------- the screens ---------- */
   function view(base) {
-    const st = P.st(), m = own(), me = seat(), o = out(), look = P.alone() ? '' : 'Look at the big screen.', M = st.msg || {}; hello(); document.body.classList.toggle('dark', st.phase === 'night');
+    const st = P.st(), m = own(), me = seat(), o = out(), look = '', M = st.msg || {}; hello(); document.body.classList.toggle('dark', st.phase === 'night');
     if (st.phase === 'done') {
       const p = (st.pts || {})[P.me] || 0, r = me >= 0 && st.roles[me], win = r && (r === 'imp') === (st.won === 'imp');
       return { key: `${base}|done${p}`, html: big(`<span class="ruseart">${mask(Math.max(0, me))}</span>`, !r ? (st.won === 'imp' ? 'The impostors take over' : 'Every impostor is caught') : win ? 'Your side wins!' : 'Your side loses', p ? `+${fmt(p)} points` : look) };
@@ -80,5 +80,5 @@ export function makeParty(P) {
     if (st.phase === 'talk') { const ok = locked(); return { key: `${base}|talk${st.tk}${ok}${!!m}`, html: `<div class="rday"><h1>Talk it over</h1><p class="hint">${ok ? 'Waiting for the others.' : 'Who’s lying?'}</p>${card(m)}<button type="button" class="go" id="rok" ${ok ? 'disabled' : ''}>${ok ? 'Ready' : 'Ready to vote'}</button></div>`, bind: () => { bindCard(); $('rok').onclick = () => say(0, true); } }; }
     return { key: `${base}|up${st.phase}${M.k}`, html: big(`<span class="ruseart">${mask(me)}</span>`, st.phase === 'dawn' ? 'The lights are on' : 'The votes are in', look) };
   }
-  return { up, view, label };
+  return { up, view, label, idle: () => !playing(), sent: () => locked() };
 }

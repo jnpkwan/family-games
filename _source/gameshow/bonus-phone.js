@@ -14,13 +14,13 @@ export function makeFinale({ B, NAMES, me, esc, fmt, big, st, mine, now, send, a
     const s = st(), base = `${s.run}|${s.key}|${s.at}|${s.turn}`, name = nameOf(s.turn), ph = s.phase, m = s.msg || {}; if (at !== base) { at = base; draft = ''; }
     if (ph === 'meet') {
       const w = drum(); clearTimeout(T); if (w) { T = setTimeout(redraw, w + 40); return { key: `${base}|drum`, html: big('<span class="shake">🥁</span>', 'Who goes to the bonus round?') }; }
-      return { key: `${base}|meet`, html: my() ? big(DIAMOND, 'You’re in the bonus round!', `You get ${[...B.given].join(' ')}. Pick ${B.consonants} more consonants and ${B.vowels > 1 ? `${B.vowels} vowels` : 'a vowel'}, then solve it in ${B.solveSeconds} seconds.`) : big(face(s.turn), `${name} goes to the bonus round`, alone() ? '' : 'Watch the big screen'), bind: () => { if (my() && navigator.vibrate) navigator.vibrate([60, 60, 60, 60, 120]); } };
+      return { key: `${base}|meet`, html: my() ? big(DIAMOND, 'You’re in the bonus round!', `You get ${[...B.given].join(' ')}. Pick ${B.consonants} more consonants and ${B.vowels > 1 ? `${B.vowels} vowels` : 'a vowel'}, then solve it in ${B.solveSeconds} seconds.`) : big(face(s.turn), `${name} goes to the bonus round`, ''), bind: () => { if (my() && navigator.vibrate) navigator.vibrate([60, 60, 60, 60, 120]); } };
     }
     if (ph === 'done') {
       const won = m.k === 'won', g = gemFor(m.pay), ans = alone() ? `<b class="ans">${esc(s.mask)}</b><br>` : '';
-      return { key: `${base}|done`, html: my() ? big(won ? g.f : '⏰', won ? 'You got it!' : 'So close!', `${won ? `You win ${g.name}, worth ${fmt(m.pay)} points` : `It was <b class="ans">${esc(s.mask)}</b>`}`) : big(won ? g.f : '⏰', won ? `${name} got it!` : 'Out of time', `${ans}${won ? `${fmt(m.pay)} points for ${name}` : alone() ? `${name} didn’t get it` : 'Watch the big screen'}`) };
+      return { key: `${base}|done`, html: my() ? big(won ? g.f : '⏰', won ? 'You got it!' : 'So close!', `${won ? `You win ${g.name}, worth ${fmt(m.pay)} points` : `It was <b class="ans">${esc(s.mask)}</b>`}`) : big(won ? g.f : '⏰', won ? `${name} got it!` : 'Out of time', `${ans}${won ? `${fmt(m.pay)} points for ${name}` : `${name} didn’t get it`}`) };
     }
-    if (!my()) return { key: `${base}|see|${ph === 'letters'}`, html: `${top()}<p class="now">${face(s.turn)} ${name} ${ph === 'letters' ? 'is picking letters' : 'is solving it'}<br><b>Shhh. Don’t say it!</b></p>`, live };
+    if (!my()) return { key: `${base}|see|${ph === 'letters'}`, html: `${top()}<p class="now">${face(s.turn)} ${name} ${ph === 'letters' ? 'is picking letters' : 'is solving it'}${alone() ? '<br><b>Shhh. Don’t say it!</b>' : ''}</p>`, live };
     if (ph === 'letters') {
       const p = picksOf(got().text || '', B), sent = got().spin === s.tk, c = B.consonants - p.con.length, v = B.vowels - p.vow.length;
       const off = (l) => B.given.includes(l) || sent || (!p.all.includes(l) && (VOWELS.includes(l) ? !v && B.vowels > 1 : !c)); picks = p.all;

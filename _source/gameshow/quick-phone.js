@@ -25,7 +25,7 @@ export function makePlay(P) {
     const ask = tw === 'twice' ? `${halfOf(s)}.00, then ${s}.00` : `${s}.00`;
     return {
       key: `${base}|clock${st.tk}`,
-      html: `<div class="tp" id="tp"><p class="hint">${P.badge()}<span id="task">${tw === 'twice' ? 'Stop twice, at' : tw === 'down' ? 'Stop at zero, from' : 'Stop at'}</span></p><h1 class="tgoal" id="tgoal">${ask}</h1><div class="tdig" id="tdig"></div><p class="tnote" id="tnote"></p><div class="stop off" id="stop">STOP</div></div>`,
+      html: `<div class="tp" id="tp"><p class="hint">${P.badge()}<span id="task">${tw === 'twice' ? 'Stop twice, at' : tw === 'down' ? 'Stop at zero, from' : 'Stop at'}</span></p><h1 class="tgoal" id="tgoal" style="--n:${ask.length}">${ask}</h1><div class="tdig" id="tdig"></div><p class="tnote" id="tnote"></p><div class="stop off" id="stop">STOP</div></div>`,
       bind: () => {
         const box = $('tp'); let last = '';
         const loop = () => {
@@ -33,7 +33,7 @@ export function makePlay(P) {
           const show = t < 0 ? (n <= 3 ? String(n) : '') : t < 2 && tw !== 'blind' ? (tw === 'down' ? s - t : t).toFixed(2) : '?';
           if (show !== last) { if (t < 0 && show) { buzz(20); P.near('beep'); } else if (last && t >= 0 && t < 1 && /^\d$/.test(last)) P.near('go'); last = show; $('tdig').textContent = show; $('tdig').classList.toggle('dark', show === '?'); }
           $('stop').classList.toggle('off', t < 0);
-          const note = t < 0 ? (n > 3 ? 'Get your thumb ready' : '') : t > s + G.tempo.lateSeconds ? 'Out of time' : first !== null ? `Got it. Now stop at ${s}.00` : show === '?' ? 'Keep counting…' : ''; if ($('tnote').textContent !== note) $('tnote').textContent = note;
+          const note = t < 0 ? (n > 3 ? 'Get your thumb ready' : '') : t > s + G.tempo.lateSeconds ? 'Out of time' : first !== null ? `Got it. Now stop at ${s}.00` : show === '?' ? `Keep counting. Tap at ${tw === 'down' ? 'zero' : tw === 'twice' && first === null ? `${halfOf(s)}.00` : `${s}.00`}` : ''; if ($('tnote').textContent !== note) $('tnote').textContent = note;
         }; loop();
         box.onpointerdown = (e) => {
           e.preventDefault(); if (e.isPrimary === false) return; const t = Math.round(since('tempo') * 100) / 100; if (t < .3 || t > s + G.tempo.lateSeconds || sent()) return;
@@ -62,7 +62,7 @@ export function makePlay(P) {
         const loop = () => {
           if (!box.isConnected) { clearTimeout(wait); return; } requestAnimationFrame(loop); const t = since('shade'), l = left(); if (over) return;
           const show = t < 0 ? (-t <= 3 ? String(Math.ceil(-t)) : 'Ready?') : ''; if ($('tdig').textContent !== show) { $('tdig').textContent = show; $('tdig').classList.toggle('word', show === 'Ready?'); if (show) buzz(20); if (/\d/.test(show)) P.near('beep'); else if (!show && t < 1) P.near('go'); }
-          if (t >= 0 && !T) { fit(); deal(); } const c = String(Math.floor(Math.max(0, t < 0 ? 0 : spent()))), s = Math.ceil(l); if ($('st').textContent !== c) $('st').textContent = c; if (t >= 0 && s <= 10 && s > 0 && s !== last) { last = s; $('sk').textContent = `${s} left`; if (s <= 5) P.near('tick'); } box.classList.toggle('late', t >= 0 && l <= 10); if (T && performance.now() - dealt > STUCK * 1000) g.children[T.odd].classList.add('tell');
+          if (t >= 0 && !T) { fit(); deal(); } else if (t < 0 && !$('sk').textContent) $('sk').textContent = 'Tap the odd tile'; const c = String(Math.floor(Math.max(0, t < 0 ? 0 : spent()))), s = Math.ceil(l); if ($('st').textContent !== c) $('st').textContent = c; if (t >= 0 && s <= 10 && s > 0 && s !== last) { last = s; $('sk').textContent = `${s} left`; if (s <= 5) P.near('tick'); } box.classList.toggle('late', t >= 0 && l <= 10); if (T && performance.now() - dealt > STUCK * 1000) g.children[T.odd].classList.add('tell');
           if (t >= 0 && l <= 0) { over = true; buzz(120); tone([523, 392]); tell(true); }
         }; loop(); addEventListener('resize', () => { if (g.isConnected) fit(); });
         g.onpointerdown = (e) => {
