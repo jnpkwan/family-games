@@ -161,6 +161,8 @@ html.asking,html.asking body{height:auto;overflow:visible}html.asking{background
 #invite h2{font-size:calc(var(--u)*2.2);max-width:calc(var(--u)*20);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.2}#invite .qr{width:calc(var(--u)*20);padding:calc(var(--u)*.7);border-radius:calc(var(--u)*1.8)}#invite .url{margin:0;font-size:calc(var(--u)*1.25)}#invite .row{gap:8px}#invite .row button{font-size:max(14px,calc(var(--u)*1.3))}
 /* Touch and small screens: the dock keeps only what's needed mid-game, and ••• opens the rest. It never hides, because there's no mouse to bring it back. */
 #extra{display:contents}#menu{display:none}
+/* A laptop or a projector: everything still fits on one line. If it ever doesn't, the others give way and Next stays whole. */
+.dock #next{flex:none}@media (min-width:1200px) and (max-width:1500px){.dock{gap:2px;font-size:13px}.dock button,.dock select,.dock a{font-size:13px;padding:0 9px}.dock select{max-width:130px}.dock #vol{width:56px;min-width:30px}#extra>*{min-width:0;overflow:hidden;text-overflow:ellipsis}}
 @supports(height:1dvh){html,body{height:100dvh}body{--u:min(1vw,1.72dvh)}}
 @media (max-width:1199px),(max-height:560px),(hover:none){
   .idle .dock:not(:focus-within){opacity:1;transform:translateX(-50%)}
