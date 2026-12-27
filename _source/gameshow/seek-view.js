@@ -1,7 +1,6 @@
 // The picture in Seek: draws a scene on a canvas, moves what moves in it, and lets you drag it around and tap things.
 // Everything's place comes from the room's clock, so it's the same on every phone.
-import { PLACES } from './seek-rules.js';
-import { landOf } from './seek-scenes.js';
+import { landOf, baseOf } from './seek-scenes.js';
 import { W, H } from './seek-kit.js';
 
 const S = Math.sin, TAU = Math.PI * 2, PAD = 4, SIDE = 2048;
@@ -61,7 +60,7 @@ export function makeView(cv, o) {
   const now = () => (o.calm ? 0 : (o.now() / 1000) % 864000);
   function world() { c.setTransform(dpr, 0, 0, dpr, 0, 0); if (flipped()) { c.translate(w, h); c.scale(-1, -1); } c.translate(w / 2, h / 2); c.scale(cam.z, cam.z); c.translate(-cam.x, -cam.y); }
   function draw() {
-    if (!w) return; const [top, low] = sc ? PLACES[sc.place].base : ['#A6D672', '#A6D672']; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = low; c.fillRect(0, 0, w, h); if (!sc) return; const t = now(), hw = w / 2 / cam.z, hh = h / 2 / cam.z; world(); c.fillStyle = top; c.fillRect(-900, -3000, W + 1800, 3020);
+    if (!w) return; const [top, low] = sc ? baseOf(sc.place) : ['#A6D672', '#A6D672']; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = low; c.fillRect(0, 0, w, h); if (!sc) return; const t = now(), hw = w / 2 / cam.z, hh = h / 2 / cam.z; world(); c.fillStyle = top; c.fillRect(-900, -3000, W + 1800, 3020);
     const D = close || B; paint(c, sc.L, t, D, land, cam.x - hw, cam.y - hh, cam.x + hw, cam.y + hh, spot, close);
     // Beside the scene, where the bar stands when an iPhone is held sideways, the ground and the sky go on.
     if (land && side()) land.forEach((q, i) => c.drawImage(q, i ? q.width - 2 : 0, 0, 2, q.height, i ? W - 1 : -399, 0, 400, H)); if (!B) return;

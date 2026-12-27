@@ -56,7 +56,7 @@ export function makeSeek(H) {
     if (!was.up) { was.up = 1; view.show(sceneOf(st.r.w, st.r.seed, T.clues, st.tw, T.ask), ['flip', 'dark'].includes(st.tw) ? st.tw : '', 0, !st.n && H.now() - st.t0 < 1500); }
     const C = clues(st), q = C[st.n], F = H.joined().map((pid) => ({ pid, s: got(pid, st.n) })).filter((x) => x.s !== null).sort((a, b) => a.s - b.s), t = H.now() - st.t0 - lead(st), glance = st.tw === 'peek' && st.phase === 'look' ? (t < T.peekSeconds * 1000 ? 2 : 1) : 0, sig = `${st.n}|${st.phase}|${glance}`;
     if (was.sig !== sig) {
-      was.sig = sig; const text = clueText(q.c), out = st.phase === 'show'; box.innerHTML = glance ? (glance === 2 ? pictureOf(q.c) : 'I spy <b>what you just saw</b>') : out && q.gone ? `<b>${text[0].toUpperCase() + text.slice(1)}</b> was never there` : `${out ? '' : 'I spy '}<b>${out ? text[0].toUpperCase() + text.slice(1) : text}</b>`;
+      was.sig = sig; const text = clueText(q.c), out = st.phase === 'show'; box.innerHTML = glance ? (glance === 2 ? pictureOf(q.c, st.r.w) : 'I spy <b>what you just saw</b>') : out && q.gone ? `<b>${text[0].toUpperCase() + text.slice(1)}</b> was never there` : `${out ? '' : 'I spy '}<b>${out ? text[0].toUpperCase() + text.slice(1) : text}</b>`;
       if (out) { if (q.to >= 0 && F.length) view.run(q.at, q.to, null, true); view.spot(q.to >= 0 && F.length ? q.to : q.at); H.sfx(F.length ? 'toot' : 'time'); } else if (glance !== 1) { view.spot(-1); H.sfx('ding'); }
       if (!H.calm) box.animate([{ transform: 'translateY(.4em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: H.SETTLE });
     }

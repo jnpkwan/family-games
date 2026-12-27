@@ -1,6 +1,7 @@
 // The six places in Seek, each one a crowded picture of 2800 by 2024: the ground, what stands where, and who's in it.
 // seek-kit.js has the pieces. Where somebody can walk is a list of boxes: left, top, right, bottom.
 import { DYES, thing } from './seek-art.js';
+import { named, toned } from './seek-tones.js';
 import { stage, W, H, rng, p, c, e, q, l, at, n1, leafy, GREEN, D7, cat, CATS, gift, teddy, monkey, penguin, duck, robot, boxOf, flower } from './seek-kit.js';
 
 const free = (...B) => (x, y) => B.some(([a, b, d, f]) => x > a && x < d && y > b && y < f), but = (dye, L = D7) => L.filter((d) => !dye.includes(d));
@@ -98,7 +99,7 @@ const snowLand = () => {
   g += p('M900 850Q1500 800 2800 890V1290Q1800 1330 900 1280Z', '#D5E4F2') + slabs(r, 170, [930, 900, 2780, 1290], ['#C6D9EB', '#E6F0F9']) + p('M0 1900H2800V2060H0Z', '#B9CDE0'); return g;
 };
 const fir = (R, i) => { const [a, b] = [['#1E7A55', '#17694A'], ['#2B8F63', '#1E7450'], ['#23805C', '#186347']][i % 3]; return p('M-8 0V-24H8V0Z', '#7A4A24') + [[0, 48, 60], [-34, 40, 54], [-66, 32, 50]].map(([y, w, h]) => p(`M${-w} ${y - 18}Q0 ${y - 4} ${w} ${y - 18}L0 ${y - 18 - h}Z`, a) + p(`M8 ${y - 11}Q${w * .6} ${y - 11} ${w} ${y - 18}L0 ${y - 18 - h}Z`, b) + p(`M${-w} ${y - 18}q9-13 18-3q8-12 17-2q9-13 17-3L0 ${y - 18 - h}Z`, '#fff', `opacity="${n1(.9)}"`)).join('') + (R() < .3 ? c(-12, -40, 5, '#E5342B') + c(12, -62, 5, '#FFD333') + c(6, -30, 5, '#2C74E8') : ''); };
-export const SNOWMAN = (d, bare) => (bare ? thing('snowman', d).replace('<path d="M0-64L17-60L0-58Z" fill="#FF8F1F" />', '') : thing('snowman', d));
+export const SNOWMAN = (d, bare) => named((bare ? thing('snowman', d).replace('<path d="M0-64L17-60L0-58Z" fill="#FF8F1F" />', '') : thing('snowman', d)));
 export const YETI = l('M-13-30V-7M13-30V-7', '#C9D9EA', 19) + e(-14, -5, 14, 6, '#8FB6D6') + e(14, -5, 14, 6, '#8FB6D6') + l('M-20-62Q-38-50-34-28M20-62Q38-50 34-28', '#DCE8F4', 15) + p('M-27-24Q-34-70-22-92Q0-118 22-92Q34-70 27-24l-9 6-9-7-9 8-9-8-9 7Z', '#F6FAFF') + p('M-15-88Q0-100 15-88Q20-66 0-62Q-20-66-15-88Z', '#8FB6D6') + c(-6, -80, 3, '#26202B') + c(6, -80, 3, '#26202B') + p('M-8-72H8Q6-65 0-65T-8-72Z', '#26202B') + p('M-6-72l2 4 2-4ZM2-72l2 4 2-4Z', '#fff');
 function snow(seed) {
   const K = stage(seed, { snow: 1, goods: { hats: () => { const [a, b] = DYES[pick0(K0, D7)]; return at(0, 0, .5, p('M-16 0C-18-26 18-26 16 0Z', a) + q(-18, -7, 36, 9, 4, b) + c(0, -23, 6, '#fff')); }, cocoa: () => at(0, 0, .62, p('M-10-20H10V0H-10Z', '#E5342B') + l('M10-15q9 0 0 10', '#E5342B', 4) + e(0, -20, 10, 3, '#5F3519')), trees: () => at(0, 0, .3, thing('pine')) }, big: [] }), K0 = K, { r, slot, add, pick } = K;
@@ -121,7 +122,7 @@ function snow(seed) {
   const walk = free([890, 420, 960, 1300], [1770, 400, 1850, 1010], [900, 905, 2790, 955], [960, 1095, 2790, 1330], [900, 1330, 985, 1880], [985, 1620, 1960, 1890], [30, 430, 880, 520], [30, 1185, 960, 1236], [30, 1590, 960, 1650], [20, 1880, 2780, 1950], [1890, 1330, 1970, 1880], [1960, 400, 2780, 510]);
   K.props({ n: [6, 12, 9, 14, 0, 10, 4, 3], free: walk }); for (let i = 0, k = 0; k < 200 && i < 16; k++) { const x = 40 + r() * 2720, y = 460 + r() * 1480; if (!walk(x, y)) continue; i++; K.put('sled', pick(D7), x, y, .85); K.spots.push([x, y, 46]); slot(x + 6, y - 8, .56, y - 8, 'the sleds'); }
   K.crowd({ free: walk, crowd: 700, area: 'the snow' }); K.flags([[960, 1140, 1700], [1700, 1160, 2400], [2300, 1140, 2780], [1000, 1700, 1900]]);
-  K.fill({ low: [[22, peng], [14, dogOne], [10, catOne], [12, giftOne], [8, tint('snowman', but(['purple']))], [10, teddyOne], [8, birdOne], [6, A('hen')], [6, duckOne]], water: [[8, peng], [2, duckOne]], shelf: [[1, teddyOne]], tree: PETS, mix: {}, dress: (o, R, pk) => { if (R() < .55) { o.hat = ['woolly', pk(but(['yellow', 'red'], Object.keys(DYES)))]; } if (R() < .4) o.scarf = pk(D7); if (o.hold && o.hold[0] === 'ice') o.hold = 0; return o; } }); K.mirror(); return K;
+  K.fill({ low: [[22, peng], [14, dogOne], [10, catOne], [12, giftOne], [8, (r, pick) => [SNOWMAN(pick(but(['purple']))), ...box('snowman'), 'snowman']], [10, teddyOne], [8, birdOne], [6, A('hen')], [6, duckOne]], water: [[8, peng], [2, duckOne]], shelf: [[1, teddyOne]], tree: PETS, mix: {}, dress: (o, R, pk) => { if (R() < .55) { o.hat = ['woolly', pk(but(['yellow', 'red'], Object.keys(DYES)))]; } if (R() < .4) o.scarf = pk(D7); if (o.hold && o.hold[0] === 'ice') o.hold = 0; return o; } }); K.mirror(); return K;
 }
 let pickN = 0; const pick0 = (K, L) => (K ? K.pick(L) : L[pickN++ % L.length]);
 
@@ -135,7 +136,7 @@ const safariLand = () => {
   const river = (d, col) => p(`M0 ${1216 - d}Q700 ${1140 - d} 1300 ${1250 - d}T2800 ${1220 - d}V${1430 + d}Q2100 ${1400 + d} 1400 ${1470 + d}T0 ${1440 + d}Z`, col); g += river(18, '#D3B56C') + river(0, '#4FA7C9') + river(-16, '#67BCD8'); for (let i = 0; i < 90; i++) { const x = r() * W, y = 1250 + r() * 160; g += l(`M${n1(x)} ${n1(y)}q8-5 16 0t16 0`, '#A2DDEA', 3); }
   g += p('M0 1560Q500 1500 1030 1560L1010 1900H0Z', '#8FB45A') + p('M0 1890H2800V2060H0Z', '#C99F62'); return g;
 };
-export const ZEBRA = (dye) => (dye ? thing('zebra').replaceAll('stroke="#26202B"', `stroke="${DYES[dye][0]}"`) : thing('zebra')), FLAMINGO = (s) => thing('flamingo') + (s ? p('M7-96H22V-91Q19-86 15-88Q10-86 7-90Z', '#1D1D28') : ''), LION = (b) => thing('lion') + (b ? p('M24-32L8-40V-24ZM24-32L40-40V-24Z', DYES[b][0]) + c(24, -32, 4, DYES[b][1]) : '');
+export const ZEBRA = (dye) => (dye ? thing('zebra').replaceAll('stroke="#26202B"', `stroke="${DYES[dye][0]}"`) : thing('zebra')), FLAMINGO = (s) => named(thing('flamingo')) + (s ? p('M7-96H22V-91Q19-86 15-88Q10-86 7-90Z', '#1D1D28') : ''), LION = (b) => thing('lion') + (b ? p('M24-32L8-40V-24ZM24-32L40-40V-24Z', DYES[b][0]) + c(24, -32, 4, DYES[b][1]) : '');
 function safari(seed) {
   const K = stage(seed, { goods: { hats: () => { const [a, b] = DYES[K0.pick(['yellow', 'white', 'orange', 'green'])]; return at(0, 0, .5, e(0, -3, 26, 6, b) + p('M-15-4C-15-22 15-22 15-4Z', a)); }, melons: () => c(0, -9, 10, '#3E9E55') + l('M-5-17Q-8-9-5-2M4-17Q8-9 4-2', '#257A42', 2.500), masks: () => { const [a, b] = DYES[K0.pick(D7)]; return at(0, 0, .55, p('M-13-30Q0-38 13-30Q16-10 0 0Q-16-10-13-30Z', '#8A5A33') + p('M-9-24h7v5h-7ZM2-24h7v5h-7Z', '#fff') + l('M-6-10H6M0-32V-18', a, 3.500) + c(0, -13, 2, b)); } }, big: [] }), K0 = K, { r, slot, add, pick } = K;
   const cane = (f, d) => q(-62, -92, 124, 92, 0, f) + Array.from({ length: 11 }, (_, i) => l(`M${-54 + i * 11}-92V0`, d, 2)).join('');
@@ -204,7 +205,7 @@ const toyLand = () => {
   g += e(2280, 1590, 500, 290, '#E88CA6') + e(2280, 1590, 478, 272, '#FBD5DF') + e(2280, 1590, 400, 222, '#F6A9BE') + e(2280, 1590, 230, 124, '#FBD5DF') + q(20, 1650, 960, 250, 30, '#7FB6D0') + q(36, 1664, 928, 222, 24, '#A9DDF2') + e(480, 1410, 452, 200, '#8446DB') + e(480, 1402, 452, 192, '#A06BE8') + e(480, 1400, 430, 176, '#5C2BA8') + q(0, 1890, W, 200, 0, '#8FCB74'); return g;
 };
 const shelfWall = (P) => (w, R) => { let g = q(0, -46, w, 48, 4, '#B87A43') + q(0, -46, w, 7, 2, '#E3B47C') + q(5, -36, w - 10, 32, 2, '#8E5D31'); const n = Math.floor((w - 8) / 23); for (let i = 0; i < n; i++) { const x = n1(16 + i * (w - 32) / Math.max(1, n - 1)); g += at(x, -5, .34, P(R)) + at(n1(x + 3), -45, .4, P(R)); } return g; };
-const BLOCK = (l0, d) => thing('block', d, l0), LETTERS = [...'OCGDOCGUO'];
+const BLOCK = (l0, d) => named(thing('block', d, l0)), LETTERS = [...'OCGDOCGUO'];
 export const ROBOT1 = (d, one) => (one ? robot(d).replace(/<circle cx="-8" cy="-79" r="6"[^>]*\/><circle cx="8" cy="-79" r="6"[^>]*\/><circle cx="-8" cy="-79" r="3"[^>]*\/><circle cx="8" cy="-79" r="3"[^>]*\/>/, c(0, -80, 9, '#fff') + c(0, -80, 4.500, '#26202B')) : robot(d));
 export const SOLDIER = (blue) => l('M-6-34V-6M6-34V-6', '#2B3A67', 10) + e(-8, -3, 8, 4, '#26202B') + e(8, -3, 8, 4, '#26202B') + (([a, b]) => q(-14, -62, 28, 34, 5, a) + q(5, -62, 9, 34, 4, b) + l('M-15-56L-19-34M15-56L19-34', b, 8))(DYES[blue ? 'blue' : 'red']) + l('M-13-60L13-32M13-60L-13-32', '#fff', 4) + c(-19, -31, 4, '#fff') + c(19, -31, 4, '#fff') + q(-12, -84, 24, 24, 9, '#F2C9A4') + c(-5, -74, 2, '#26202B') + c(5, -74, 2, '#26202B') + c(-8, -69, 3, '#FF9CB5') + c(8, -69, 3, '#FF9CB5') + p('M-15-82Q-18-116 0-118T15-82Q0-77-15-82Z', '#2B2833') + l('M-12-80Q0-68 12-80', '#FFD333', 2.500);
 function toys(seed) {
@@ -238,4 +239,5 @@ export const PLACES = {
   dinos: { name: 'Dinosaur park', make: dinos, back: 1, land: dinoLand, base: ['#69C3E4', '#B59C70'], finds: [...COMMON, 'hatch', 'caveman', 'party', 'cake', 'monkey', 'teddy', 'astro', 'robot'] },
   toys: { name: 'The toy shop', make: toys, land: toyLand, base: ['#FBE3C0', '#8FCB74'], finds: [...COMMON, 'soldier', 'eye', 'letter', 'teddy', 'robot', 'astro', 'penguin', 'cake'] }
 };
-export const landOf = (w) => (PLACES[w].back ? `<g transform="translate(${W} 0) scale(-1 1)">${PLACES[w].land()}</g>` : PLACES[w].land());
+export const landOf = (w) => toned(w, (PLACES[w].back ? `<g transform="translate(${W} 0) scale(-1 1)">${PLACES[w].land()}</g>` : PLACES[w].land()));
+export const baseOf = (w) => PLACES[w].base.map((h) => toned(w, h));

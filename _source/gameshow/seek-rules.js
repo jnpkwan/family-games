@@ -3,6 +3,7 @@
 import { PLACES } from './seek-scenes.js';
 import { rng } from './seek-kit.js';
 import { FINDS } from './seek-finds.js';
+import { dress, toned } from './seek-tones.js';
 import { SPOTS, RUNS, SHOWS } from './seek-spots.js';
 export { PLACES };
 export const WORLDS6 = Object.keys(PLACES);
@@ -21,12 +22,12 @@ export function layout(w, n, spots = [], miss = '') {
   K.slots.forEach((s, i) => { s.no = i; }); K.L.sort((a, b) => a.z - b.z); K.L.forEach((it, i) => { it.i = i; }); return K;
 }
 const kept = new Map(), numberOf = (seed) => Math.floor(seed / 1000);
-export function sceneFor(w, seed, miss = '') { const n = numberOf(seed), id = `${w}|${n}|${miss}`; if (!kept.has(id)) { if (kept.size > 1) kept.clear(); const K = layout(w, n, SPOTS[w][n], miss); K.place = w; K.no = n; kept.set(id, K); } return kept.get(id); }
+export function sceneFor(w, seed, miss = '') { const n = numberOf(seed), id = `${w}|${n}|${miss}`; if (!kept.has(id)) { if (kept.size > 1) kept.clear(); const K = layout(w, n, SPOTS[w][n], miss); K.place = w; K.no = n; dress(w, K.L); kept.set(id, K); } return kept.get(id); }
 
 /* ---------- what's asked for ---------- */
 export const fits = (it, c) => it.find === c, clueText = (c) => FINDS[c].say;
 // What it looks like, for the round where you get one look.
-export const pictureOf = (c) => { const s = {}; FINDS[c].put(s); return `<svg viewBox="${-s.w / 2} ${-s.h} ${s.w} ${s.h + s.d}" aria-hidden="true">${s.a}</svg>`; };
+export const pictureOf = (c, w) => { const s = {}; FINDS[c].put(s); return `<svg viewBox="${-s.w / 2} ${-s.h} ${s.w} ${s.h + s.d}" aria-hidden="true">${toned(w, s.a, true)}</svg>`; };
 // Five of the things hidden in this scene. Each one is a good way from the one before.
 // In Runaway, to = where it hides once it has run off. In No-show, one of them has gone: it's nowhere, and never the first.
 const asked = new Map();
