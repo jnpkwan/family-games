@@ -1,5 +1,5 @@
 // The battle of Tide: who is where, what's painted, who gets splatted. No page and no network in here, so it can be tested on its own (and is: it runs in Node).
-// The big screen steps it 60 times a second. Phones only send their stick and buttons.
+// The big screen steps it once for every picture, so nothing judders. Phones only send their stick and buttons.
 import { W, H, CELL, BASE, BASE_R, wallsOf } from './tide-rules.js';
 export const CW = W / CELL, CH = H / CELL, N = CW * CH;
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), turnTo = (a, b) => ((b - a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI;
@@ -7,7 +7,7 @@ const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), turnT
 // people = [{ id, team, bot, kit }]. kit = which weapon (T.kits in content.js), by number. T = the settings in content.js. tw = this round's surprise. skill = how good the computer's players are.
 export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { speed: .92, brave: .75 } }) {
   const walls = wallsOf(map), tex = new Uint8Array(N * 4), solid = new Uint8Array(N), home = new Int8Array(N).fill(-1); // tex: how much of either color, how fresh, and walls
-  const count = [0, 0], P = [], shots = [], waves = [], drops = []; let events = [], t = 0, open = 0, scan = 0, nextDrop = 0;
+  const count = [0, 0], P = [], shots = [], waves = [], drops = []; let events = [], t = 0, open = 0, scan = 0, fade = 0, nextDrop = 0;
   const R = people.length <= 8 ? 3.2 : people.length <= 14 ? 2.8 : 2.45, giant = tw === 'giant', KITS = T.kits.map((k) => Object.assign({ trail: 1.15, run: 1, shotEvery: T.shotEvery, shotSpeed: T.shotSpeed, range: T.range, shotInk: T.shotInk, shotHurt: T.shotHurt, aimHelp: T.aimHelp, fan: 1, spread: 0, loose: .1, boom: 0, near: 0, line: 0, load: 1 }, k)), kit = (p) => KITS[p.kit] || KITS[0];
   const inWall = (x, y, r) => walls.some(([a, b, w, h]) => { const dx = x - clamp(x, a, a + w), dy = y - clamp(y, b, b + h); return dx * dx + dy * dy < r * r; });
   for (let y = 0, i = 0; y < CH; y++) for (let x = 0; x < CW; x++, i++) {
@@ -56,9 +56,9 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { 
   // Only the running, the walls and the edge. A phone does this for its own player right away, without waiting for the referee (tide-mirror.js).
   function run(p, dt, on, firing) {
     const c = p.in, mine = on === p.team, theirs = on === 1 - p.team;
-    const v = T.speed * kit(p).run * c.m * (mine ? T.fast : theirs && !p.big ? T.slow : 1) * (firing ? .8 : 1), grip = Math.min(1, dt * (tw === 'ice' ? 1.3 : 13));
+    const v = T.speed * kit(p).run * c.m * (mine ? T.fast : theirs && !p.big ? T.slow : 1) * (firing ? .8 : 1), grip = 1 - Math.exp(-dt * (tw === 'ice' ? T.iceGrip : c.m > .05 ? T.grip : T.stop));
     p.vx += (Math.cos(c.a) * v - p.vx) * grip; p.vy += (Math.sin(c.a) * v - p.vy) * grip;
-    if (c.m > .12) p.dir += turnTo(p.dir, c.a) * Math.min(1, dt * 18);
+    if (c.m > .12) p.dir += turnTo(p.dir, c.a) * (1 - Math.exp(-dt * 30));
     p.x += p.vx * dt; p.y += p.vy * dt;
     walls.forEach(([a, b, w, h]) => {
       const qx = clamp(p.x, a, a + w), qy = clamp(p.y, b, b + h); let dx = p.x - qx, dy = p.y - qy, d = Math.hypot(dx, dy); if (d >= p.r) return;
@@ -161,7 +161,7 @@ export function makeSim({ people, map, tw = '', T, rnd = Math.random, skill = { 
     t += dt; drops_(dt, left);
     P.forEach((p) => { if (p.dead > 0) { p.dead -= dt; p.want = false; if (p.dead <= 0) { start(p); events.push({ k: 'back', id: p.id, team: p.team }); } return; } if (p.bot || p.away) think(p, dt); move(p, dt); });
     shove(); fly(dt); scan += dt; if (scan > .25) { scan -= .25; enclosed(mark % 2); }
-    if (((t * 60) | 0) % 4 === 0) for (let i = 2; i < tex.length; i += 4) if (tex[i]) tex[i] = tex[i] > 9 ? tex[i] - 9 : 0; // paint dries
+    fade += dt; if (fade > 1 / 15) { fade -= 1 / 15; for (let i = 2; i < tex.length; i += 4) if (tex[i]) tex[i] = tex[i] > 9 ? tex[i] - 9 : 0; } // paint dries
   }
   const share = () => [count[0] / open, count[1] / open];
   return { tex, solid, walls, run, aim, launch, kit, wide, under, inWall, owner, P, shots, waves, drops, R, get, add, remove, step, share, map, tw, take: () => { const e = events; events = []; return e; }, paint, get t() { return t; }, open, count };

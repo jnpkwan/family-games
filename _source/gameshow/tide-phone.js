@@ -1,4 +1,4 @@
-// Tide on a phone. Two ways, with the same thumbs: a stick on the left, Splat and Wave on the right.
+// Tide on a phone. Two ways, with the same thumbs: a trackpad on the left, Splat and Wave on the right.
 // With a big screen, the phone is only the controls, one big patch of your team's color. With no big screen it's the whole battle, seen from right behind you.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
 import { TEAMS, MAPS, KITS, packPad, readMe } from './tide-rules.js';
@@ -42,8 +42,8 @@ export function makePad(P) {
   // Pick a weapon: while everybody waits for the start, and while I'm out.
   function choose(k) { if (k === pick || !T.kits[k]) return; pick = k; try { localStorage.setItem('tide-kit', k); } catch { /* private window */ } buzz(20); P.tone([523 + k * 88]); send(); live(); }
   const shelf = () => `<div role="group" aria-label="Your weapon">${T.kits.map((k, i) => `<button type="button" data-kit="${i}" aria-pressed="${i === pick}">${KITS[i]}<b>${k.name}</b></button>`).join('')}</div><p>${T.kits[pick].note}</p>`;
-  const RUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3.4 4H8.6zM12 22l3.4-4H8.6zM2 12l4-3.4v6.8zM22 12l-4-3.4v6.8z"/></svg>', SURF = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 25C6 12 13 5 21 5c6 0 9 4 9 8 0 3-2 5-4.5 5-2 0-3.5-1.3-3.5-3-3 1-4 5 0 10z"/></svg>';
-  const thumbs = () => `<div class="pzone" id="pzone"><div class="pstick" id="pstick"><i>${RUN}</i></div></div><div class="pbtn"><button type="button" class="pwave" id="pwave" aria-label="Wave"><i></i><b>${SURF}Wave</b></button><button type="button" class="pfire" id="pfire" aria-label="Splat"><i></i><b><span id="pnow">${KITS[pick]}</span>Splat</b></button></div><div class="pkit" id="pkit"></div>`;
+  const RUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>', SLIDE = '<svg viewBox="0 0 64 28" aria-hidden="true"><path d="M20 5L10 14l10 9M44 5l10 9-10 9M12 14h40"/></svg>', SURF = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 25C6 12 13 5 21 5c6 0 9 4 9 8 0 3-2 5-4.5 5-2 0-3.5-1.3-3.5-3-3 1-4 5 0 10z"/></svg>';
+  const thumbs = () => `<div class="pzone" id="pzone"><div class="pstick" id="pstick"><i>${RUN}</i></div><span class="pslide" id="pslide"${slid ? ' hidden' : ''}>${SLIDE}Slide to run</span></div><div class="pbtn"><button type="button" class="pwave" id="pwave" aria-label="Wave"><i></i><b>${SURF}Wave</b></button><button type="button" class="pfire" id="pfire" aria-label="Splat"><i></i><b><span id="pnow">${KITS[pick]}</span>Splat</b></button></div><div class="pkit" id="pkit"></div>`;
   const buttons = (t) => `<div class="pad only t${t}" id="pad"><div class="pside" id="pside"></div>${thumbs()}<div class="pout" id="pout"></div></div>`;
   // The result on a phone that only had the controls. It waits until the big screen has told it.
   function done(base) {
@@ -55,18 +55,20 @@ export function makePad(P) {
   const tally = (r) => `${r.k ? `You splatted ${r.k}` : 'No splats'}${r.d ? ` and got splatted ${r.d === 1 ? 'once' : r.d === 2 ? 'twice' : `${r.d} times`}.` : '.'}`;
 
   /* ---------- the thumbs ---------- */
+  const LEASH = 20; let slid = false;
   function bind() {
-    pad.m = 0; pad.fire = false; was = {}; me = {}; const Z = $('pzone'), S = $('pstick'), K = S.firstChild; let id = null, x0 = 0, y0 = 0; const far = () => Math.min(74, Z.clientWidth * .3);
+    pad.m = 0; pad.fire = false; was = {}; me = {}; const Z = $('pzone'), S = $('pstick'), K = S.firstChild; let id = null, x0 = 0, y0 = 0;
     // iPhones would zoom, scroll, or swipe back to the last page.
     $('pad').addEventListener('touchstart', (e) => { if (!e.target.closest('a,[data-ok]')) e.preventDefault(); }, { passive: false }); $('pad').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false }); $('pad').oncontextmenu = (e) => e.preventDefault();
-    const put = () => { S.style.transform = `translate(${x0}px,${y0}px)`; }, grab = (e, x) => { try { x.setPointerCapture(e.pointerId); } catch { /* fine */ } };
-    Z.onpointerdown = (e) => { if (id !== null) return; id = e.pointerId; grab(e, Z); const r = Z.getBoundingClientRect(); x0 = e.clientX - r.left; y0 = e.clientY - r.top; S.classList.add('on'); put(); K.style.transform = ''; };
-    // The stick starts wherever the thumb lands, and comes along when it goes too far.
+    // The left side is a trackpad. It doesn't matter where the thumb lands, only which way it slides: the player runs that way until the thumb slides another way, and stops when it lifts.
+    // The point it slides away from follows close behind, so turning around takes a flick, not a trip back across a circle.
+    const grab = (e, x) => { try { x.setPointerCapture(e.pointerId); } catch { /* fine */ } }, put = (e) => { const r = Z.getBoundingClientRect(); S.style.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px)`; };
+    Z.onpointerdown = (e) => { if (id !== null) return; id = e.pointerId; grab(e, Z); x0 = e.clientX; y0 = e.clientY; S.classList.add('on'); S.classList.remove('dash'); put(e); };
     Z.onpointermove = (e) => {
-      if (e.pointerId !== id) return; const r = Z.getBoundingClientRect(), m = far(); let dx = e.clientX - r.left - x0, dy = e.clientY - r.top - y0; const d = Math.hypot(dx, dy); if (d > m * 1.25) { const k = 1 - m * 1.25 / d; x0 += dx * k; y0 += dy * k; dx *= 1 - k; dy *= 1 - k; put(); }
-      const n = Math.min(1, m / (d || 1)); K.style.transform = `translate(${dx * n}px,${dy * n}px)`; if (d >= 7) steer(Math.atan2(dy, dx)); pad.m = d < 7 ? 0 : Math.min(1, Math.max(.35, d / (m * .72))); if (performance.now() - sent > 15) send();
+      if (e.pointerId !== id) return; put(e); (e.getCoalescedEvents ? [...e.getCoalescedEvents(), e] : [e]).forEach((q) => { const dx = q.clientX - x0, dy = q.clientY - y0, d = Math.hypot(dx, dy); if (d >= 5) { steer(Math.atan2(dy, dx)); pad.m = Math.min(1, .5 + d / 32); } if (d > LEASH) { x0 += dx * (1 - LEASH / d); y0 += dy * (1 - LEASH / d); } });
+      if (pad.m) { K.style.transform = `rotate(${stick}rad)`; S.classList.add('dash'); if (!slid) { slid = true; $('pslide').hidden = true; } } if (performance.now() - sent > 15) send();
     };
-    Z.onpointerup = Z.onpointercancel = (e) => { if (e.pointerId !== id) return; id = null; pad.m = 0; S.classList.remove('on'); K.style.transform = ''; S.style.transform = ''; send(); };
+    Z.onpointerup = Z.onpointercancel = (e) => { if (e.pointerId !== id) return; id = null; pad.m = 0; S.classList.remove('on', 'dash'); send(); };
     const F = $('pfire'), V = $('pwave'); F.onpointerdown = (e) => { grab(e, F); shoot(true); }; F.onpointerup = F.onpointercancel = () => shoot(false); V.onpointerdown = surf;
     $('pkit').onpointerdown = (e) => { const b = e.target.closest('[data-kit]'); if (b) choose(+b.dataset.kit); };
     const box = $('pad'), tick = setInterval(() => { if (box.isConnected) live(); else clearInterval(tick); }, 200); if ($('tfield')) enter();
@@ -154,7 +156,7 @@ export function makePad(P) {
     e.classList.toggle('dead', me.dead > 0); e.classList.toggle('big', !!me.big); $('pfire').style.setProperty('--ink', `${me.ink === undefined ? 100 : me.ink}%`); $('pfire').classList.toggle('dry', me.ink < (T.kits[holding()].shotInk || T.shotInk));
     // The shelf is up until just before the start, and while I'm out.
     const early = g < (arena ? -2.4 : -1.2), K = $('pkit'); set('pnow', KITS[early ? pick : holding()]); set('pkit', shelf()); K.classList.toggle('on', early || (g > 0 && me.dead > 0)); K.classList.toggle('mid', !early); if (!arena) e.classList.toggle('far', early); $('pwave').style.setProperty('--ink', `${me.wave || 0}%`); $('pwave').classList.toggle('full', me.wave >= 100);
-    if (arena) { const first = +String(st.key).split('-')[1] === 1; return set('pout', g < -3 ? `<div class="aside"><p>Round ${esc(String(st.key).split('-')[1])}, ${it}</p><h1>You’re ${TEAMS[t].name}</h1><p>${first ? (document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Arrow keys to run and paint. Space to splat, Shift for a wave.' : 'Run to paint. Hold Splat to shoot. Let the wave go when it glows.') : P.badge() || 'Most color wins'}</p></div>` : g > 0 && me.dead ? `<h1>Splatted${me.by ? ` by ${who}` : ''}!</h1><h2>${me.dead}</h2>` : ''); }
+    if (arena) { const first = +String(st.key).split('-')[1] === 1; return set('pout', g < -3 ? `<div class="aside"><p>Round ${esc(String(st.key).split('-')[1])}, ${it}</p><h1>You’re ${TEAMS[t].name}</h1><p>${first ? (document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Arrow keys to run and paint. Space to splat, Shift for a wave.' : 'Slide your thumb to run and paint. Hold Splat to shoot. Tap Wave when it glows.') : P.badge() || 'Most color wins'}</p></div>` : g > 0 && me.dead ? `<h1>Splatted${me.by ? ` by ${who}` : ''}!</h1><h2>${me.dead}</h2>` : ''); }
     set('pside', `<b>${TEAMS[t].name}</b>${me.big ? 'You have the giant brush!' : P.badge() || it}`);
     set('pout', g < 0 ? `<h1>You’re ${TEAMS[t].name}</h1><p>You start on the ${t ? 'right' : 'left'}. Find your face!</p><h2>${n}</h2>` : me.dead ? `<h1>Splatted${me.by ? ` by ${who}` : ''}!</h1><h2>${me.dead}</h2>` : '');
   }

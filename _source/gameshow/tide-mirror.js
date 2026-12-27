@@ -20,10 +20,11 @@ export function makeMirror({ who, crew, map, tw, T, me, at }) {
     m.L.forEach((s, i) => { const w = list[m.from + i], p = w && base.get(w[0]); if (!p) return; s.t = m.t; const L = B[p.id] = B[p.id] || []; L.push(s); if (L.length > 8) L.shift(); if (p.id === me) correct(p, s); });
   }
   // Where was I when the leader last heard from me? The difference is worked in a little at a time, so it never shows.
+  // A small difference stays, most of all while I stand still: nothing should move that I didn't move.
   let lag = .06; function correct(p, s) {
     p.ink = s.ink; p.wave = s.wave; if (s.dead || p.dead > 0) { const born = p.dead > 0 && !s.dead; p.dead = s.dead; if (s.dead || born) { p.x = s.x; p.y = s.y; p.vx = p.vy = 0; past = []; if (born) p.dir = s.dir; } return; }
     let q = past[0]; for (const h of past) if (h.t <= now - lag) q = h; else break; if (!q) { p.x = s.x; p.y = s.y; return; }
-    const ex = s.x - q.x, ey = s.y - q.y, d = Math.hypot(ex, ey), k = d > 10 ? 1 : d > 4 ? .35 : .14; p.x += ex * k; p.y += ey * k; past.forEach((h) => { h.x += ex * k; h.y += ey * k; });
+    const ex = s.x - q.x, ey = s.y - q.y, d = Math.hypot(ex, ey); if (d < (p.in.m > .05 ? .7 : 2)) return; const k = d > 10 ? 1 : d > 4 ? .35 : .14; p.x += ex * k; p.y += ey * k; past.forEach((h) => { h.x += ex * k; h.y += ey * k; });
   }
   function news(s) { readNews(s, list).forEach((e) => { if (e.k === 'wave') waves.push({ x: e.x, y: e.y, a: e.a, gone: 0, team: e.team, by: base.get(e.id) || {} }); events.push(e); }); }
   // From a straight line: bytes, or a text.

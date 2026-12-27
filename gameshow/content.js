@@ -224,6 +224,7 @@ window.SHOW = {
       medium: { name: 'High tide', note: 'The computer keeps up with you' },
       hard: { name: 'Riptide', note: 'A fast computer that hunts you', speed: 1, brave: .97, slow: .6 }
     },
+    grip: 26, stop: 42, iceGrip: 2.4,    // how sharply players turn and how dead they stop. Higher is less slippery
     speed: 21, fast: 1.3, slow: .5,      // on bare floor. Faster on your own color, slower on theirs
     shotEvery: .14, shotSpeed: 72, range: 24, shotInk: 4.5, shotHurt: 34, aimHelp: .42, // three hits splat somebody
     refill: 11, refillHome: 34,          // ink per second, and on your own color

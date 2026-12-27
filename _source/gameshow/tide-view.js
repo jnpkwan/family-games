@@ -35,13 +35,13 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
     c.far = hi; if (at) { c.sx = (x0 + x1 - at[0] - at[1]) / 2; c.sy = (y0 + y1 - at[2] - at[3]) / 2; } return (fitted = c);
   }
   function follow() {
-    const p = sim.get(me); if (!p) return fit(); const a = wide / tall, span = long() ? 58 : clamp(52 * a, 66, 112), far = span / (2 * FOV * a), up = north(), f = [Math.cos(up), Math.sin(up)], half = span / 2 - 5, deep = span / a / 2;
-    const m = Math.hypot(p.vx || 0, p.vy || 0), L = lean[me] = lean[me] || [0, 0], go = p.dead > 0 ? 0 : clamp(m / 21, 0, 1.3) * 5.5; L[0] += (Math.cos(p.dir) * go - L[0]) * .045; L[1] += (Math.sin(p.dir) * go - L[1]) * .045;
+    const p = sim.get(me); if (!p) return fit(); const a = wide / tall, span = long() ? 58 : clamp(52 * a, 66, 112), far = span / (2 * FOV * a), up = north(), f = [Math.cos(up), Math.sin(up)], half = span / 2 - (long() ? 21 : 15), deep = span / a / 2;
+    const m = Math.hypot(p.vx || 0, p.vy || 0), L = lean[me] = lean[me] || [0, 0], go = p.dead > 0 ? 0 : clamp(m / 21, 0, 1.3) * 2.5; L[0] += (Math.cos(p.dir) * go - L[0]) * .045; L[1] += (Math.sin(p.dir) * go - L[1]) * .045;
     let cx = p.x + L[0], cy = p.y + L[1]; if (long()) { cy = clamp(cy, Math.min(half, H / 2), Math.max(H - half, H / 2)); cx = clamp(cx, deep * .42, W - deep * .42); } else { cx = clamp(cx, Math.min(half, W / 2), Math.max(W - half, W / 2)); cy = clamp(cy, deep * .62, H - deep * .62); }
     const [t, , b] = box, mid = (t + (tall - t - b) * (long() ? .5 : .52)) / tall; return { x: cx, y: cy, up, pitch: 1.0, far, sx: 0, sy: 1 - 2 * mid };
   }
   function aim(dt) {
-    const g = whole || !me ? fit() : follow(); if (!cam || calm) { cam = Object.assign({}, g); return; } const near = !whole && cam.near, k = 1 - Math.exp(-dt * (near ? 12 : 3.4)); ['x', 'y', 'pitch', 'sx', 'sy'].forEach((n) => { cam[n] += (g[n] - cam[n]) * k; }); cam.far *= (g.far / cam.far) ** (1 - Math.exp(-dt * 3.4)); cam.up += (((g.up - cam.up + Math.PI * 3) % TAU + TAU) % TAU - Math.PI) * k; if (!whole && Math.abs(cam.far / g.far - 1) < .03) cam.near = true; if (whole) cam.near = false;
+    const g = whole || !me ? fit() : follow(); if (!cam || calm) { cam = Object.assign({}, g); return; } const near = !whole && cam.near, k = 1 - Math.exp(-dt * (near ? 22 : 3.4)); ['x', 'y', 'pitch', 'sx', 'sy'].forEach((n) => { cam[n] += (g[n] - cam[n]) * k; }); cam.far *= (g.far / cam.far) ** (1 - Math.exp(-dt * 3.4)); cam.up += (((g.up - cam.up + Math.PI * 3) % TAU + TAU) % TAU - Math.PI) * k; if (!whole && Math.abs(cam.far / g.far - 1) < .03) cam.near = true; if (whole) cam.near = false;
   }
 
   /* ---------- what just happened (sim.take()) ---------- */
