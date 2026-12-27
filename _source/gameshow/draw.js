@@ -3,6 +3,7 @@
 import { G, bare, puzzleIssue, questionIssue } from './common.js';
 import { rehearsal } from './net.js';
 import { PUZZLES, QUESTIONS } from './bank.js';
+import { BONUS } from './bonus-rules.js';
 import { WORDS } from './doodle-words.js';
 import { ruseRounds } from './ruse-rules.js';
 import { differRounds } from './differ-rules.js';
@@ -49,5 +50,5 @@ export function makeDraw(deck, game) {
   mix(L.slice(2)).slice(0, G.twists).forEach((x, i) => { tw[x.id] = kinds[i % kinds.length]; });
   // The questions of Chorus's final round: others than the ones on the boards.
   const fast = game === 'feud' ? oldest(all.filter((x) => !L.includes(x)), when).slice(0, G.feud.finalQuestions).map((x) => x.id) : undefined;
-  return Object.assign({ ids: L.map((x) => x.id), tw }, fast ? { fast } : {});
+  return Object.assign({ ids: L.map((x) => x.id), tw }, fast ? { fast } : {}, game === 'wheel' ? { bonus: BONUS.indexOf(oldest(BONUS, (x) => seen('wheel-bonus')[mark(x)])[0]) } : {});
 }

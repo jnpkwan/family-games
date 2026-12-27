@@ -49,5 +49,5 @@ export function makeFinale({ B, NAMES, me, esc, fmt, big, st, mine, now, send, a
     return { key: k, html: big(r && r.score && r.place <= 3 ? ['🥈', '🥉'][r.place - 2] : '🎉', !w.length ? `That’s ${NAMES.wheel}!` : w.length > 3 ? `${w.length} people share it` : `${names} ${w.length > 1 ? 'share' : 'wins'} ${NAMES.wheel}!`, r && r.score ? `You finished #${r.place} with ${pts}` : 'Thanks for playing') };
   }
   // up() = this player has something to do. The clock only runs while they pick and while they solve.
-  return { view, ending, drum, acting: () => my() && ['letters', 'solve'].includes(st().phase), up: () => my() && ['letters', 'flip', 'solve'].includes(st().phase) };
+  return { view, ending, place: () => { const r = carat().find((q) => q.pid === me); return r && r.score ? r.place : 0; }, up: () => my() && ['letters', 'flip', 'solve'].includes(st().phase) };
 }

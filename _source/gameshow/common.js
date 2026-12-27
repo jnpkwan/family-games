@@ -40,6 +40,8 @@ export function buildSteps(deck, game, draw = {}) {
   const P = drawn(deck.puzzles, draw.wheel).filter((p) => !puzzleIssue(p)), Q = drawn(deck.questions, draw.feud).filter((q) => !questionIssue(q));
   s.push({ type: 'intro', key: 'i-wheel', game: 'wheel' });
   P.forEach((p, i) => s.push({ type: 'wheel', key: `w-${p.id}`, n: i + 1, of: P.length, game: 'wheel', p }));
+  // The bonus round counts as one of Carat's rounds, so a game that stops before it carries on there. Its puzzle is picked when it starts (bonus.js).
+  if (P.length) s.push({ type: 'wheel', key: 'w-bonus', bonus: true, game: 'wheel' }, { type: 'ending', key: 'e-wheel', game: 'wheel' });
   s.push({ type: 'board', key: 'b-wheel', game: 'wheel' });
   s.push({ type: 'intro', key: 'i-feud', game: 'feud' }, { type: 'teams', key: 'teams', game: 'feud' });
   Q.forEach((q, i) => s.push({ type: 'feud', key: `f-${q.id}`, n: i + 1, of: Q.length, game: 'feud', q }));

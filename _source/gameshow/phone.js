@@ -15,6 +15,7 @@ import { makePad } from './tide-phone.js';
 import { makeStove } from './simmer-phone.js';
 import { front, other, spell } from './turns.js';
 import { breakdown } from './scores.js';
+import { makeFinale } from './bonus-phone.js';
 import { YOURS, makeMine } from './turn-sign.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial, faceURL } from './faces.js';
 import { sfx } from './sound.js';
@@ -30,7 +31,7 @@ const me = forced ? 'p' + forced : store.get('gameshow-me') || (() => { const id
 let st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, log = {}, won = null, mine = null, mineOff = null, mineKey = '';
 let joinName = null, shot = '', camNote = '', noCam = false, pick = '', draft = '', built = '';
 // The step on screen, worked out from the projector's key. Phones never learn the puzzles or the answers.
-const cur = () => { const k = (st && st.key) || 'lobby', g = gameAt(k) || (k === 'teams' ? (st && SIDES[st.game] ? st.game : 'feud') : k === 'lobby' ? (st && st.game) || '' : ''); return { key: k, game: g, type: isRound(k) ? g : k.startsWith('i-') ? 'intro' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
+const cur = () => { const k = (st && st.key) || 'lobby', g = gameAt(k) || (k === 'teams' ? (st && SIDES[st.game] ? st.game : 'feud') : k === 'lobby' ? (st && st.game) || '' : ''); return { key: k, game: g, type: isRound(k) ? g : k.startsWith('i-') ? 'intro' : k.startsWith('e-') ? 'ending' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
 const TEAM = (t) => SIDES[cur().game] ? SIDES[cur().game].team(t).name : esc((((info || {}).teams || [])[t] || {}).name || TEAMS0[t]);
 const alone = () => !!(st && typeof st.alone === 'boolean' ? st.alone : info && info.alone); // the host plays along on their own device: nobody has a big screen. Passage says so in the state (party.js)
 // The last selfie stays on this phone, so a new room doesn't ask for another one. Somebody who comes over from Passage was in the game already, so they walk right in.
@@ -53,6 +54,7 @@ const look = makeLook({ G, me, esc, fmt, big: (...a) => big(...a), st: () => st,
 const hunt = makeHunt({ G, me, fmt, art: ART.seek, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), tone: (L) => quick.tone(L), near: (n) => near(n) }); // Seek
 const pad = makePad({ G, me, fmt, art: ART.tide, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, now: () => net.now(), nameOf: (p) => nameOf(p), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, tone: (L) => quick.tone(L), redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Tide
 const stove = makeStove({ G, me, fmt, art: ART.simmer, big: (...a) => big(...a), st: () => st, now: () => net.now(), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Simmer
+const finale = makeFinale({ B: G.wheel.bonus, NAMES, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), face: (p) => av(players[p]), uid, mask: () => maskHTML(), carat: () => ranking(players, Object.fromEntries(Object.entries(points).filter(([k]) => k.startsWith('w-')))), sfx, redraw: () => render() }); // Carat's bonus round
 const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look, seek: hunt, tide: pad, simmer: stove }[cur().type] || quick);
 
 /* ---------- sound ---------- */
@@ -64,7 +66,7 @@ function hear() {
   const s = cur(), inn = !lobbyless && !!(myself && myself.name); if (!st || !inn) { ear = null; return; }
   const M = st.msg || {}, act = s.type === 'feud' || s.type === 'wheel' ? mustAct() && !solo() : s.type === 'doodle' && st.phase === 'pick' && together().up();
   const now = { key: `${st.run}|${s.key}|${st.at}`, phase: st.phase, act: act ? st.tk : '', msg: `${st.key}|${st.at}|${st.tk}|${st.phase}|${M.k}`, crown: s.type === 'final' && !drum(), oops: (st.oops || {}).id || '' }, was = ear; ear = now; if (!was) return;
-  if (now.key !== was.key) { if (s.type === 'intro' || s.type === 'teams') near('start'); else if (s.type === 'board') near('climb'); else if (['doodle', 'bingo', 'ruse'].includes(s.type) && st.phase !== 'twist') near('lead'); }
+  if (now.key !== was.key) { if (s.type === 'intro' || s.type === 'teams') near('start'); else if (s.type === 'board') near('climb'); else if (s.type === 'ending') { const r = finale.place(); near(r === 1 ? 'fanfare' : 'toot'); } else if (['doodle', 'bingo', 'ruse'].includes(s.type) && st.phase !== 'twist') near('lead'); }
   if (now.phase !== was.phase && st.phase === 'twist') near('start');
   if (now.phase !== was.phase && now.key === was.key) { const x = { doodle: { draw: 'go' }, ruse: { cards: 'climb', night: 'night', dawn: 'start', talk: 'lead', vote: 'go' } }[s.type]; if (x && x[st.phase]) near(x[st.phase]); }
   if (now.crown && !was.crown) { const r = ranking(players, points).find((q) => q.pid === me); near(r && r.score && r.place === 1 ? 'fanfare' : 'toot'); }
@@ -110,7 +112,7 @@ function head() {
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
 // The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
-const mustAct = () => { const s = cur(), t = teams[me]; if (st && st.key === 'f-fast') return !!st.limit && ((st.phase === 'quick' && st.turn === me) || (st.phase === 'pick' && t === st.team && !st.full && !(st.duo || []).includes(me))); return !!st && !!st.limit && (isQuick(s.type) ? together().up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (['choice', 'play'].includes(st.phase) && st.turn === me) || (st.phase === 'steal' && t === 1 - st.team)) && !(mine && mine.tk === st.tk)); };
+const mustAct = () => { const s = cur(), t = teams[me]; if (st && st.key === 'f-fast') return !!st.limit && ((st.phase === 'quick' && st.turn === me) || (st.phase === 'pick' && t === st.team && !st.full && !(st.duo || []).includes(me))); return !!st && !!st.limit && (isQuick(s.type) ? together().up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter', 'letters', 'solve'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (['choice', 'play'].includes(st.phase) && st.turn === me) || (st.phase === 'steal' && t === 1 - st.team)) && !(mine && mine.tk === st.tk)); };
 function clock() {
   const e = $('clock'); if (!e) return; const on = mustAct() && !['tempo', 'shade', 'bingo', 'differ', 'tide', 'simmer'].includes(cur().type) && (cur().type !== 'seek' || hunt.hunting()), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
   e.hidden = !on; if (e.textContent !== String(n)) { e.textContent = n; if (on && n > 0 && n <= 5) near('tick'); } e.classList.toggle('hurry', on && n <= 5);
@@ -120,13 +122,14 @@ const canSolve = () => !!st && cur().type === 'wheel' && ['spin', 'turning', 'le
 // What this page has that the board doesn't, for the button that opens it (turns.js). '' = nothing, so there's no button.
 function pageName() {
   if (!myself || !myself.name) return 'My name'; const { type } = cur(), ph = st ? st.phase : '', r = ranking(players, points).find((q) => q.pid === me);
-  if (type === 'lobby') return 'My selfie'; if (type === 'teams') return 'My team'; if (['board', 'final'].includes(type)) return r && r.score && !drum() ? 'My place' : '';
+  if (type === 'lobby') return 'My selfie'; if (type === 'teams') return 'My team'; if (['board', 'final', 'ending'].includes(type)) return r && r.score && !drum() ? 'My place' : '';
   if (ph === 'twist') return ''; if (type === 'ruse') return party.label(); if (type === 'bingo') return card.label(); if (type === 'differ') return look.label();
+  if (cur().key === 'w-bonus') return finale.up() ? 'My turn' : '';
   if (type === 'wheel') return mustAct() ? 'My turn' : canSolve() ? 'Solve' : ['spin', 'turning', 'letter', 'said'].includes(ph) ? 'My guess' : ''; // My guess = it was wrong, and the page says when they can try again
   return type !== 'feud' ? '' : mustAct() ? 'My turn' : solo() ? '' : 'My team';
 }
 window.PLAYER = {
-  me, up: () => mustAct(), typing: () => { const e = document.activeElement; return (seat && (!sheet.hidden || help.open())) || (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
+  me, up: () => mustAct() || (!!st && st.key === 'w-bonus' && finale.up()), typing: () => { const e = document.activeElement; return (seat && (!sheet.hidden || help.open())) || (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
   joined: () => !!(myself && myself.name), label: () => pageName(), // what the button that brings this page back says
   solve: (ask) => { const can = canSolve() && !mustAct(); if (!ask && can && $('guess')) $('guess').focus(); return can; } // ask = only asking whether they could
 };
@@ -144,7 +147,7 @@ const help = guide(); let helpUp = false; // how Ruse works. Like the points, it
 const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.hidden = true; document.body.append(sheet);
 const shed = () => { const b = board; b.removeAttribute('id'); b.className = 'board0'; if (document.documentElement.classList.contains('see')) b.classList.add('up'); void b.offsetWidth; b.classList.remove('up'); setTimeout(() => b.remove(), 400); }; // the last game's board fades away
 function drawBoard() {
-  const s = cur(), on = !seat && !lobbyless && !!(myself && myself.name) && alone() && !!st.game && ['lobby', 'intro', 'teams', ...PLAYED, 'board', 'final'].includes(s.type);
+  const s = cur(), on = !seat && !lobbyless && !!(myself && myself.name) && alone() && !!st.game && ['lobby', 'intro', 'teams', ...PLAYED, 'board', 'final', 'ending'].includes(s.type);
   if (on && boardAt !== `${code}${st.game}`) {
     if (board) shed(); boardAt = `${code}${st.game}`; auto = hand = '';
     board = document.createElement('iframe'); board.id = 'board'; board.title = 'The game'; board.inert = true; board.tabIndex = -1;
@@ -217,6 +220,7 @@ document.addEventListener('click', (e) => {
 });
 
 function view(s) {
+  if (s.key === 'w-bonus' && st.phase !== 'twist') return finale.view(); if (s.type === 'ending') return finale.ending();
   if (s.type === 'wheel') return wheel();
   if (s.type === 'feud') return feud();
   if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse', 'differ', 'seek', 'tide', 'simmer'].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);

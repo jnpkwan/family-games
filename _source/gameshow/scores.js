@@ -23,7 +23,7 @@ export function breakdown(pid, points, log, order, now) {
     const B = BOOK[game], L = (order || {})[game] || [], place = (k) => (L.indexOf(k) < 0 ? 999 : L.indexOf(k));
     const rounds = keys.filter((k) => gameOf(k) === game).sort((a, b) => place(a) - place(b)).map((k, i) => {
       const e = (log || {})[k] || {}, pts = (points[k] || {})[pid] || 0, bonus = (e.to || []).includes(pid) ? e.b || 0 : 0, rest = pts - bonus;
-      return { key: k, n: place(k) < 999 ? place(k) + 1 : i + 1, one: B.one, title: e.t || '', pts, live: k === now, parts: [[B.bonus, bonus], [B.rest, rest]].filter((x) => x[1]) };
+      return { key: k, n: k === 'w-bonus' ? '' : place(k) < 999 ? place(k) + 1 : i + 1, one: k === 'w-bonus' ? 'Bonus round' : B.one, title: e.t || '', pts, live: k === now, parts: [[k === 'w-bonus' ? 'The gem in the box' : B.bonus, bonus], [B.rest, rest]].filter((x) => x[1]) };
     });
     return { game, rounds, total: rounds.reduce((t, r) => t + r.pts, 0) };
   }).filter((g) => g.rounds.length);

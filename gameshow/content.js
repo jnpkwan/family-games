@@ -15,6 +15,14 @@ window.SHOW = {
     solvePerLetter: 100, solveLeast: 300, // solving pays for every letter still hidden
     lockTurns: 2,       // turns to sit out after a wrong solve
     quickSeconds: 8,    // the clock in Quick hands
+    // The bonus round, after the last puzzle: the highest scorer plays it alone, for the gem in the box.
+    bonus: {
+      given: 'RSTLNE',          // letters everybody gets for free
+      consonants: 3, vowels: 1, // how many more they pick
+      pickSeconds: 30,          // then the rest is picked for them
+      solveSeconds: 20,         // to type the answer, with as many tries as they like
+      prizes: [1000, 1500, 2000, 3000] // points in the box: an emerald, a sapphire, a ruby or a diamond
+    },
     twists: {
       free: ['Free vowels', 'Vowels cost nothing this round.'],
       gems: ['Double gems', 'Every gem pays twice as much.'],

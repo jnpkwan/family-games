@@ -17,7 +17,7 @@ export const YOURS = {
     if (st.phase === 'play') return mine ? turn('Your turn!', 'Give your answer') : null;
     return st.phase === 'steal' && team === 1 - st.team ? turn('Steal it!', 'Your whole team answers') : null;
   },
-  wheel: (st, me) => (st.turn === me && (['spin', 'turning', 'letter'].includes(st.phase) || (st.phase === 'said' && st.go === 'again')) ? { key: `${st.key}|${st.at}|${st.no}`, word: 'Your turn!', line: 'Spin the wheel' } : null),
+  wheel: (st, me) => (st.key === 'w-bonus' ? (st.turn === me && ['letters', 'flip', 'solve'].includes(st.phase) ? { key: `${st.key}|${st.at}`, word: 'Your turn!', line: 'Pick your letters' } : null) : (st.turn === me && (['spin', 'turning', 'letter'].includes(st.phase) || (st.phase === 'said' && st.go === 'again')) ? { key: `${st.key}|${st.at}|${st.no}`, word: 'Your turn!', line: 'Spin the wheel' } : null)),
   doodle: (st, me) => (st.turn === me && ['pick', 'draw'].includes(st.phase) ? { key: `${st.tk}|${st.leg || 0}`, word: 'You’re drawing!', line: st.phase === 'pick' ? 'Pick a word. Don’t say it out loud.' : 'The pencil is yours. Go!' } : null)
 };
 

@@ -1,12 +1,13 @@
 // Carat's bonus round and its ending, on the big screen. The top scorer gets six letters free, picks four more, and solves a short puzzle against the clock for what's in the box.
 // The phone's side is bonus-phone.js, the puzzles and the rules are in bonus-rules.js, the look is gameshow/carat.css.
 import { ranking } from './common.js';
+import { sign } from './turn-sign.js';
 import { BONUS, BONUS_KEY, MEET, gemFor, picksOf, fillPicks, lineUp } from './bonus-rules.js';
 
 // The jeweller's box. The gem comes up from behind the front once it opens.
 const BOX = '<svg viewBox="0 0 200 200" aria-hidden="true"><g class="cblid"><path d="M22 104V72q0-26 26-26h104q26 0 26 26v32z" fill="#4A1478"/><path d="M30 104V74q0-20 20-20h100q20 0 20 20v30z" fill="#6A23A0"/><path d="M42 74q0-10 10-10h52" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/><path d="M22 97h156v8H22z" fill="#FFD15C"/></g></svg><div class="cbgem"></div><svg viewBox="0 0 200 200" aria-hidden="true"><path d="M22 104h156v40q0 22-22 22H44q-22 0-22-22z" fill="#5B1B90"/><path d="M22 104h156v9H22z" fill="#FFE08F"/><path d="M34 126v16q0 12 12 12" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="112" r="11" fill="#FFD15C"/><circle cx="100" cy="112" r="5" fill="#8A5200"/></svg>';
 
-export function makeBonus({ B, NAMES, esc, fmt, hide, solves, calm, st, ans, meta, players, points, joined, awake, who, nameOf, face, put, pay, setMeta, finished, tk, now, random, forget, sfx, roll, later, slam, boom, shine, rain, talk, toast, discs, countUp }) {
+export function makeBonus({ B, NAMES, esc, fmt, hide, solves, calm, st, ans, meta, players, points, joined, awake, who, nameOf, face, put, pay, setMeta, finished, tk, now, random, remember, sfx, roll, later, boom, shine, rain, talk, toast, countUp, tiles }) {
   const left = (mask) => (mask.match(/_/g) || []).length, NOW = () => (meta().now || {}), text = () => NOW().p.text.toUpperCase();
   const carat = () => ranking(players(), Object.fromEntries(Object.entries(points()).filter(([k]) => k.startsWith('w-')))); // Carat's own table: other games played tonight don't count
   // Everybody who could go, best first. gone = who has been passed over.
@@ -20,7 +21,7 @@ export function makeBonus({ B, NAMES, esc, fmt, hide, solves, calm, st, ans, met
   /* ---------- the referee ---------- */
   function start(s, base) {
     const L = lineup(); if (!L.length) return false;
-    const d = (meta().draw || {}).wheel || {}, p = BONUS[d.bonus] || BONUS[random(BONUS.length)], prize = B.prizes[random(B.prizes.length)]; forget(p);
+    const d = (meta().draw || {}).wheel || {}, p = BONUS[d.bonus] || BONUS[random(BONUS.length)], prize = B.prizes[random(B.prizes.length)]; remember(p);
     setMeta('now', { p, prize });
     put(Object.assign(base, meet(L[0]), { hint: p.hint, mask: hide(p.text, ''), used: '' }), true); return true;
   }
@@ -78,9 +79,9 @@ export function makeBonus({ B, NAMES, esc, fmt, hide, solves, calm, st, ans, met
     if (s.gone || calm || (first && now() - s.t0 > 2200)) { show(); return true; }
     d.innerHTML = '<h1>One last puzzle. Who’s playing it?</h1><p>The highest score goes to the bonus round</p>'; roll(MEET - 300); later(Math.max(200, s.t0 + MEET - now()), () => { if (d.isConnected && st().phase === 'meet') show(); }); return true;
   }
-  function live(drawMask) {
+  function live() {
     const s = st(), m = s.msg || {}, first = !seen, fresh = `${s.tk}${s.phase}` !== seen; seen = `${s.tk}${s.phase}`; const on = intro(first);
-    document.getElementById('hint').textContent = s.hint; document.getElementById('stage').classList.toggle('cbhush', on); drawMask();
+    document.getElementById('hint').textContent = s.hint; document.getElementById('stage').classList.toggle('cbhush', on); tiles();
     const P = `<b>${who(s.turn)}</b>`, p = s.phase === 'letters' ? said() : picksOf(s.picks, B), need = [B.consonants - p.con.length, B.vowels - p.vow.length], next = s.phase === 'letters' && !awake(s.turn) && heir();
     const ask = p.full ? `${P} has four letters` : `${P}, pick ${[need[0] ? `${need[0]} consonant${need[0] > 1 ? 's' : ''}` : '', need[1] ? `${need[1] > 1 ? need[1] : 'a'} vowel${need[1] > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ')}`;
     talk({ letters: next ? `${P}’s phone is asleep. Skip player gives it to ${nameOf(next.pid)}` : ask, flip: s.n ? `<strong>${s.n}</strong> more letter${s.n > 1 ? 's' : ''}!` : 'None of them are in there!', solve: `${P}, what is it? Guess as often as you like`, done: m.k === 'won' ? `${P} got it!` : 'Out of time. That’s the answer' }[s.phase] || '', s.phase === 'done' ? (m.k === 'won' ? 'good' : 'bad') : '');
@@ -90,7 +91,7 @@ export function makeBonus({ B, NAMES, esc, fmt, hide, solves, calm, st, ans, met
     // The box
     const b = document.getElementById('cbbox'), won = m.k === 'won', G = gemFor(m.pay); b.classList.toggle('hot', s.phase === 'solve'); b.classList.toggle('open', s.phase === 'done'); b.classList.toggle('lost', m.k === 'lost');
     if (s.phase === 'done' && !b.querySelector('.cbgem').innerHTML) b.querySelector('.cbgem').innerHTML = G.f;
-    const u = document.getElementById('up'), uh = s.phase === 'done' ? `<p class="cbwas">${won ? '<b>' : 'It was '}${won ? `${G.name[0].toUpperCase()}${G.name.slice(1)}` : G.name}${won ? `</b> <b data-n="${m.pay}">${fmt(m.pay)}</b>` : ` worth ${fmt(m.pay)}`}</p>` : `<div class="now"><span>${who(s.turn)}</span><b>${fmt(s.had)}</b></div><p class="nx">There’s a gem in the box</p>`;
+    const u = document.getElementById('up'), uh = s.phase === 'done' ? `<p class="cbwas">${won ? '<b>' : 'It was '}${won ? `${G.name[0].toUpperCase()}${G.name.slice(1)}` : G.name}${won ? `</b> <b data-n="${m.pay}">${fmt(m.pay)}</b>` : ` worth ${fmt(m.pay)}`}</p>` : sign({ face: face(s.turn), name: nameOf(s.turn), label: 'Up now', next: '' });
     if (u._h !== uh) { u._h = uh; u.innerHTML = uh; if (won && !first) countUp(u.querySelectorAll('[data-n]')); }
     if (fresh && !first) {
       if (s.phase === 'letters') sfx('lead'); if (s.phase === 'flip' && !s.n) sfx('nope'); if (s.phase === 'solve') sfx('go');
