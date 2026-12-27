@@ -8,12 +8,14 @@ import { makeArena, makeFx, countUp, slam, coins, calm } from './motion.js';
 import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
-import { G, NAMES, SIDES, WEDGES, VOWELS, costOf, FINALE, crew, family, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask } from './common.js';
+import { G, NAMES, SIDES, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask } from './common.js';
 import { makeDraw, drawDoodle, drawRuse, drawDiffer, remember, withBank } from './draw.js';
 import { av, tag, watchFaces, dropFace, initial, faceURL } from './faces.js';
 import { makeQuick } from './quick.js';
 import { makeDoodle } from './doodle.js';
 import { makeBingo } from './bingo.js';
+import { makeFast } from './feud-fast.js';
+import { drawCrowd, hooray, lineUp } from './feud-stage.js';
 import { flower, drift, PETALS } from './quint-flowers.js';
 import { makeRuse } from './ruse.js';
 import { guide } from './ruse-how.js';
@@ -36,7 +38,7 @@ const at = (key) => steps.findIndex((s) => s.key === key);
 function useDeck() {
   if (arrived.has('decks') && !Object.keys(decks).length) decks = starters();
   active = [picked, usual, ...Object.keys(decks)].find((k) => decks[k]) || '';
-  deck = readDeck(decks[active]); pool = withBank(deck); const D = meta.draw || {}, ids = { wheel: (D.wheel || {}).ids, feud: (D.feud || {}).ids }; if (QK) ids[GAME] = (D[GAME] || {}).rounds;
+  deck = readDeck(decks[active]); pool = withBank(deck); const D = meta.draw || {}, ids = { wheel: (D.wheel || {}).ids, feud: (D.feud || {}).ids, fast: (D.feud || {}).fast }; if (QK) ids[GAME] = (D[GAME] || {}).rounds;
   steps = buildSteps(pool, GAME, ids);
   GAMES = ['wheel', 'feud'].map((id) => ({ id, rounds: buildSteps(pool, '', ids).filter((s) => s.type === id) }));
   if (QK) GAMES.push({ id: GAME, rounds: steps.filter((s) => s.type === GAME) });
@@ -94,8 +96,9 @@ function open(key) {
   undo = null;
   if (Q.is(s.type)) { net.remove(`ans/${s.key}`); ans = Object.assign({}, ans, { [s.key]: null }); setPts(s.key, null); setMeta('done', Object.assign({}, meta.done, { [s.key]: null })); return Q.start(s, base); }
   if (s.type === 'wheel' || s.type === 'feud') {
-    const tw = (((meta.draw || {})[GAME] || {}).tw || {})[(s.p || s.q).id]; if (twistOf(GAME, tw)) base.tw = tw; remember(GAME, s.p || s.q, base.tw);
+    const tw = s.fast ? '' : (((meta.draw || {})[GAME] || {}).tw || {})[(s.p || s.q).id]; if (twistOf(GAME, tw)) base.tw = tw; if (s.fast) s.qs.forEach((q) => remember(GAME, q)); else remember(GAME, s.p || s.q, base.tw);
     net.remove(`ans/${s.key}`); ans = Object.assign({}, ans, { [s.key]: null }); setPts(s.key, null); setMeta('done', Object.assign({}, meta.done, { [s.key]: null }));
+    if (s.fast) { fillTeams(); return Fast.start(s, base); }
     return s.type === 'wheel' ? startWheel(s, base) : startFeud(s, base);
   }
   if (s.type === 'teams') fillTeams();
@@ -183,13 +186,17 @@ function refWheel(now) {
 
 // Who goes after the one whose turn it is. The phones read it (state.nx), so that player can get ready. '' = nobody, or this game doesn't take turns.
 function nextUp() {
+  if (cur().type === 'feud') { if (cur().fast) return !st.h && st.duo.length > 1 && ['ready', 'quick', 'tally'].includes(st.phase) ? st.duo[1] : ''; return st.phase === 'play' ? line(side(st.team).filter((p) => p !== st.turn))[0] || '' : ''; }
   if (cur().type !== 'wheel' || !st.turn || ['done', 'twist'].includes(st.phase)) return '';
   return line(joined().filter((p) => p !== st.turn))[0] || '';
 }
 
 /* ---------- the answers game ---------- */
 const teamOf = (pid) => (meta.teams || {})[pid];
-const team = (t) => (SIDES[GAME] ? SIDES[GAME].team(t) : { name: esc(deck.teams[t].name), crew: crew(t) });
+// A team can give itself another name on Meet the teams. It lasts as long as this room does; the party keeps its own.
+const teamNames = () => [0, 1].map((t) => (meta.names || {})[`t${t}`] || deck.teams[t].name);
+function rename(t, text) { const n = String(text).replace(/\s+/g, ' ').trim().slice(0, 22); if (!n || n === teamNames()[t] || n.toLowerCase() === teamNames()[1 - t].toLowerCase()) return false; setMeta('names', Object.assign({}, meta.names, { [`t${t}`]: n })); tellPhones(); schedule(); return true; }
+const team = (t) => (SIDES[GAME] ? SIDES[GAME].team(t) : { name: esc(teamNames()[t]), crew: crew(t) });
 const side = (t) => joined().filter((pid) => teamOf(pid) === t);
 let picking = false; // the host is choosing a number for "that counts", so the round waits
 let undo = null; // the moment before the last miss, so the host can say "that counts"
@@ -202,7 +209,7 @@ function fillTeams(shuffle) {
 // Players pick their own side while the teams are up (phone.js). First come, first served. In Chorus the last one on a side stays, because both teams need somebody.
 function moveTeams() {
   const A = ans.teams || {}, L = joined().filter((p) => A[p] && A[p].tk === String(st.at)).sort((a, b) => A[a].t - A[b].t), t = Object.assign({}, meta.teams); let changed = false;
-  L.forEach((p) => { const to = A[p].text === '1' ? 1 : 0; if (t[p] === 1 - to && (SIDES[GAME] || joined().filter((q) => t[q] === t[p]).length > 1)) { t[p] = to; changed = true; } net.remove(`ans/teams/${p}`); });
+  L.forEach((p) => { const said = String(A[p].text || ''); if (!SIDES[GAME] && said.startsWith('name:')) { if (teamOf(p) !== undefined && rename(teamOf(p), said.slice(5))) sfx.play('pop'); net.remove(`ans/teams/${p}`); return; } const to = said === '1' ? 1 : 0; if (t[p] === 1 - to && (SIDES[GAME] || joined().filter((q) => t[q] === t[p]).length > 1)) { t[p] = to; changed = true; } net.remove(`ans/teams/${p}`); });
   if (changed) { setMeta('teams', t); sfx.play('pop'); }
 }
 // Both teams need somebody. If everyone on one side has left, one player crosses over before the next round.
@@ -215,10 +222,18 @@ const slots = () => Object.values((meta.now || {}).b || boardFor(cur().q, st.tw)
 const openOf = (x) => x.open || {};
 const allOpen = (o) => slots().every((_, i) => o[`s${i}`]);
 const found = (o, i, pid) => Object.assign({}, o, { [`s${i}`]: Object.assign({ text: slots()[i].text, pts: slots()[i].pts }, pid ? { pid } : { late: true }) });
-function startFeud(s, base) { fillTeams(); evenOut(); setMeta('now', { b: boardFor(s.q, base.tw) }); st = Object.assign({}, st, { tw: undefined }, base); put(announce(Object.assign(base, { q: s.q.q, slots: boardFor(s.q).length, open: {}, bank: 0, x: 0, ft: 0 }, solo() ? alonePlay() : faceOff())), true); }
+// Boards change size from round to round: whichever size was shown longest ago. A question somebody wrote for this party keeps all of its answers.
+function boardSize(q) {
+  const all = boardFor(q).length; if (!q.ours || all <= F.fewest) return all; const was = meta.sizes || {}, L = Array.from({ length: all - F.fewest + 1 }, (_, i) => F.fewest + i).sort(() => Math.random() - .5).sort((a, b) => (was[`n${a}`] || 0) - (was[`n${b}`] || 0));
+  setMeta('sizes', Object.assign({}, was, { [`n${L[0]}`]: Math.max(0, ...Object.values(was)) + 1 })); return L[0];
+}
+function startFeud(s, base) { fillTeams(); evenOut(); const B = boardFor(s.q, base.tw, boardSize(s.q)); setMeta('now', { b: B }); st = Object.assign({}, st, { tw: undefined }, base); put(announce(Object.assign(base, { q: s.q.q, slots: B.length, open: {}, bank: 0, x: 0, ft: 0 }, solo() ? alonePlay() : faceOff())), true); }
 const secs = (s) => (st.tw === 'rush' ? F.quickSeconds : s) * 1000;
 const faceOff = () => ({ phase: 'face', face: [0, 1].map((t) => takeTurn(side(t)) || ''), tk: tk(), t0: net.now(), limit: secs(F.faceSeconds), msg: null });
 const goPlay = (x) => ({ phase: 'play', turn: takeTurn(side(x.team)), tk: tk(), t0: net.now(), limit: secs(F.answerSeconds), msg: null });
+// Whoever wins the face-off decides for their team: play the board, or make the others play it.
+const goChoose = () => ({ phase: 'choice', tk: tk(), t0: net.now(), limit: F.chooseSeconds * 1000, msg: null });
+const choose = (pass) => { if (st.phase !== 'choice') return; const to = pass ? 1 - st.team : st.team; say({ team: to }, { k: 'choice', pid: st.turn, pass: !!pass, team: to }, 'play', 2100); };
 const alonePlay = () => { const team = teamOf(joined()[0]) || 0; return Object.assign({ team }, goPlay({ team })); };
 const goSteal = () => ({ phase: 'steal', turn: null, tk: tk(), t0: net.now(), limit: secs(F.stealSeconds), msg: null });
 const say = (patch, msg, go, ms = 2800) => put(Object.assign(patch, { phase: 'said', msg, go, t0: net.now(), limit: ms }));
@@ -234,7 +249,7 @@ function judgeFace(prev = st, A = faceAnswers()) {
   const got = A.map((a, t) => ({ t, i: a.i, at: a.t })).filter((a) => a.i >= 0).sort((a, b) => B[b.i].pts - B[a.i].pts || a.at - b.at)[0], ft = st.ft + 1;
   const team = got ? got.t : ft >= 3 ? (side(0).length && side(1).length ? Math.floor(Math.random() * 2) : side(0).length ? 0 : 1) : null;
   const msg = { k: 'face', a: A.map((a) => ({ pid: a.pid, text: a.text, i: a.i })), team: team === null ? -1 : team, luck: !got && team !== null };
-  say({ open, bank, ft, team: team === null ? undefined : team }, msg, team === null ? 'face' : allOpen(open) ? 'win' : 'play', 4600);
+  say({ open, bank, ft, team: team === null ? undefined : team, turn: got ? A[team].pid : undefined }, msg, team === null ? 'face' : allOpen(open) ? 'win' : got && side(0).length && side(1).length ? 'choice' : 'play', 4200);
 }
 const misses = (s) => (s.tw === 'one' ? 1 : 3);
 function judge(prev, a, forced) {
@@ -243,8 +258,8 @@ function judge(prev, a, forced) {
   if (!steal && i >= 0 && o[`s${i}`]) { undo = null; return put({ tk: tk(), t0: net.now(), limit: secs(F.answerSeconds), msg: { k: 'dup', pid: a.pid, text: a.text } }); }
   if (i >= 0 && !o[`s${i}`]) {
     undo = null; const open = found(o, i, a.pid), bank = prev.bank + slots()[i].pts, x = prev.x;
-    if (steal) return say({ open, bank, x, won: 1 - prev.team }, { k: 'stole', pid: a.pid, text: a.text, i, team: 1 - prev.team, votes: a.votes || 1 }, 'win', 3800);
-    return say({ open, bank, x, won: allOpen(open) ? prev.team : undefined }, { k: 'hit', pid: a.pid, text: a.text, i }, allOpen(open) ? 'win' : 'play');
+    if (steal) return say({ open, bank, x, won: 1 - prev.team }, { k: 'stole', pid: a.pid, text: a.text, i, team: 1 - prev.team, votes: a.votes || 1 }, 'win', 4200);
+    return say({ open, bank, x, won: allOpen(open) ? prev.team : undefined }, { k: 'hit', pid: a.pid, text: a.text, i }, allOpen(open) ? 'win' : 'play', allOpen(open) ? 4000 : 3000);
   }
   undo = i < 0 ? { st: prev, a } : null;
   if (steal) return say({ won: prev.team }, { k: 'kept', pid: a.pid, text: a.text, team: prev.team, up: i >= 0 || undefined }, 'win', 3800);
@@ -264,16 +279,20 @@ function win() {
   side(t).forEach((pid) => { pts[pid] = st.bank; });
   Object.values(open).forEach((s) => { if (s.pid && players[s.pid]) pts[s.pid] = (pts[s.pid] || 0) + F.foundIt; });
   slots().forEach((_, i) => { if (!open[`s${i}`]) open = found(open, i); });
-  setPts(k, pts); finished(k, Object.assign({ t: st.q }, t < 0 ? {} : { b: st.bank, to: side(t) })); put({ phase: 'done', hold: undefined, open, won: t, limit: 0, t0: net.now(), msg: { k: 'won', team: t } });
+  setPts(k, pts); finished(k, Object.assign({ t: st.q }, t < 0 ? {} : { b: st.bank, to: side(t), w: t })); put({ phase: 'done', hold: undefined, open, won: t, limit: 0, t0: net.now(), msg: { k: 'won', team: t } });
 }
+// The final round, and the trophy.
+const Fast = makeFast({ F, NAME: NAMES.feud, st: () => st, cur, put, tk, now: () => net.now(), side: (t) => side(t), line: (L) => line(L), typed: (p) => typed(p), players: () => players, nameOf, team: (t) => team(t).name, log: () => meta.log || {}, rounds: () => GAMES[1].rounds.map((r) => r.key).filter((k) => k !== 'f-fast'), setPts, finished, later, roll: (e, n) => roll(e, n), talk: (h, c) => talk(h, c), sfx: (n) => sfx.play(n), drum: (ms) => sfx.roll(ms), coins, cannons: (...a) => cannons(...a), yell: (t, ms) => yell(t, ms), fit: (e) => fit(e), rain: (on) => fx.rain(on), answer: (p, v) => net.set(`ans/${cur().key}/${p}`, v) });
 function refFeud(now) {
   const over = st.limit && now > st.t0 + st.limit, late = now > st.t0 + st.limit + 700; // the last answers need a moment to arrive
-  if (joined().some((p) => teamOf(p) === undefined)) fillTeams();
+  if (joined().some((p) => teamOf(p) === undefined)) fillTeams(); if (cur().fast) return Fast.ref(now);
   if (st.phase === 'twist') { if (over) begin(); return; }
   if (picking || (!joined().length && st.phase !== 'said')) return;
   if (st.phase === 'face') {
     const f = st.face.map((p, t) => (players[p] ? p : takeTurn(side(t)) || '')); if (f.join() !== st.face.join()) { if (f.some(Boolean)) put({ face: f, tk: tk(), t0: now }); return; }
     if (late || f.every((p) => !p || typed(p))) { const A = faceAnswers(); if (A.some((a) => a.text)) suspense({ was: 'face', A }); else judgeFace(); }
+  } else if (st.phase === 'choice') {
+    const a = typed(st.turn); if (a || late || !players[st.turn]) choose(!!a && a.text === 'pass');
   } else if (st.phase === 'play') {
     if (!players[st.turn]) { put(side(st.team).length ? goPlay(st) : goSteal()); return; }
     const a = typed(st.turn); if (!a && !late) return;
@@ -282,7 +301,7 @@ function refFeud(now) {
     const L = around(side(1 - st.team)); if (late || (L.length && L.every(typed))) judgeSteal();
   } else if (st.phase === 'hold') { if (over) settle();
   } else if (st.phase === 'said' && over) {
-    if (st.go === 'win' || (st.go === 'steal' && !side(1 - st.team).length)) win(); else put(st.go === 'face' ? faceOff() : st.go === 'steal' ? goSteal() : goPlay(st));
+    if (st.go === 'win' || (st.go === 'steal' && !side(1 - st.team).length)) win(); else put(st.go === 'face' ? faceOff() : st.go === 'steal' ? goSteal() : st.go === 'choice' ? goChoose() : goPlay(st));
   }
 }
 
@@ -323,8 +342,10 @@ const label = () => { ask('next', sure && st && sure === st.at ? (Q.asks && Q.as
 function skip() {
   const s = cur(); if (!st || twice('skip')) return; if (s.type === 'intro' && Q.skipPages && Q.skipPages()) return open(after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
   if (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) nextTurn();
+  if (s.fast) return Fast.skip();
   if (s.type === 'feud' && st.phase === 'play') put(goPlay(st));
   if (s.type === 'feud' && st.phase === 'face') put(faceOff());
+  if (s.type === 'feud' && st.phase === 'choice') choose(false);
 }
 const progress = (g) => g.rounds.filter((r) => played(r.key)).length;
 const mine = () => GAMES.find((g) => g.id === GAME);
@@ -364,25 +385,26 @@ function arrive() {
 }
 
 /* ---------- screens ---------- */
+let called = ''; // the last Chorus turn that filled the screen
 // Ruse has a page that explains it all, in the menu of the dock. It closes by itself when the party moves on.
 const HELP = GAME === 'ruse' && !watching ? guide() : null; let helpAt = ''; $('how2').hidden = !HELP;
 let phaseWas = '', crownNow = null, built = '', seenMsg = '', lastSec = -1, lastOops = '';
 function render() {
   if (!user || !ready() || !st) return;
   const s = cur(), key = `${st.run}|${st.key}|${st.at}`;
-  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(!!music(s.type)); crownNow = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; build(s); }
+  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(!!music(s.type)); crownNow = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); bowing = false; caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; build(s); }
   live(s);
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
   const paged = s.type === 'intro' && !!Q.skipPages && Q.skipPages(), skipName = paged ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
-  $('skip').hidden = !(paged || (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'play'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
+  $('skip').hidden = !(paged || (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'choice', 'play', 'pick', 'quick'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
   $('counts').hidden = !(s.type === 'feud' && undo && (undo.face || undo.a.text) && st.phase !== 'done');
   ['reset', 'edit', 'set'].forEach((id) => { $(id).hidden = s.type !== 'lobby' || (QK && id !== 'reset'); }); $('back').hidden = $('invite0').hidden = s.type === 'lobby'; if (s.type === 'lobby') invite.show(false); else invite.look(); $('close').hidden = !['lobby', 'board', 'final'].includes(s.type);
   $('scores').hidden = midRound(st) || ['board', 'final'].includes(s.type);
-  $('more').hidden = !['spin', 'letter', 'face', 'play', 'steal', 'draw'].includes(st.phase) && !(Q.more && Q.more(st));
+  $('more').hidden = !['spin', 'letter', 'face', 'choice', 'quick', 'play', 'steal', 'draw'].includes(st.phase) && !(Q.more && Q.more(st));
   $('hold').hidden = !(Q.holds && Q.holds()); $('hold').textContent = st.hold ? 'Go on' : 'Pause'; $('pace').hidden = !Q.speed;
   label(); turnSeat(st, s, players); const now = `${st.key}|${st.phase}|${st.no}`; if (HELP && helpAt !== now) { helpAt = now; HELP.show(false); }
 }
-const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
+const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.fast ? 'Final round' : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
 // The old screen moves toward you and out of focus while the new one arrives from behind it. The wheel game rolls in, the answers game pops in.
 function leave() {
   const old = $('stage'); if (!old.children.length) return; old.querySelectorAll('.slam').forEach((e) => e.remove());
@@ -406,8 +428,8 @@ function build(s) {
   else if (s.type === 'wheel') {
     el.innerHTML = `<div class="wof"><div class="left"><p class="eyebrow"><b>${NAMES.wheel}</b> Puzzle ${s.n} of ${s.of}${badge()}</p><h2 id="hint"></h2><div class="discs" id="discs"></div><p class="talk" id="talk"></p><div class="used" id="used"></div></div>
       <div class="right"><div class="wheelbox"><i class="pin"></i><div class="wheel" id="wheel">${wheelSVG()}</div></div><div class="up" id="up"></div></div></div>`;
-  } else if (s.type === 'feud') {
-    el.innerHTML = `<div class="ff"><p class="eyebrow"><b>${NAMES.feud}</b> Round ${s.n} of ${s.of}${badge()}</p><h1 class="q">${esc(st.q)}</h1><div class="field"><div class="tm t0" id="tm0"><div class="finfo"></div><div class="fam">${family(0)}</div></div><div class="bb"><div class="slots" id="slots">${Array.from({ length: st.slots }, (_, i) => `<div class="slot" id="s${i}" style="--r:${i};--n:${st.slots}"><i>${i + 1}</i><b></b><em></em></div>`).join('')}</div><div class="fmid" id="mid"></div></div><div class="tm t1" id="tm1"><div class="finfo"></div><div class="fam">${family(1)}</div></div></div><div class="foot"><p class="talk" id="talk"></p><div class="bank"><b id="bank">0</b></div></div></div>`;
+  } else if (s.fast) Fast.build(el); else if (s.type === 'feud') {
+    el.innerHTML = `<div class="ff"><p class="eyebrow"><b>${NAMES.feud}</b> Round ${s.n} of ${s.of}${badge()}</p><h1 class="q">${esc(st.q)}</h1><div class="field"><i class="fbeam b0"></i><i class="fbeam b1"></i><div class="tm t0" id="tm0"><div class="finfo"></div><div class="fam" id="fam0"></div><i class="fdesk"></i></div><div class="bb"><svg class="bulbs" aria-hidden="true"><rect/><rect class="o"/></svg><div class="slots" id="slots" style="--n:${st.slots}">${Array.from({ length: st.slots }, (_, i) => `<div class="slot" id="s${i}" style="--r:${i}"><i>${i + 1}</i><b></b><em></em></div>`).join('')}</div><div class="fmid" id="mid"></div></div><div class="tm t1" id="tm1"><div class="finfo"></div><div class="fam" id="fam1"></div><i class="fdesk"></i></div></div><div class="foot"><p class="talk" id="talk"></p><div class="bank"><b id="bank">0</b></div></div></div>`;
   } else if (s.type === 'board') { el.innerHTML = `<div class="board"><p class="eyebrow">${s.game ? `After ${NAMES[s.game]}` : 'So far'}</p><h1>Leaderboard</h1><div class="bars" id="bars"></div><div class="row"><button type="button" data-home>Pick another game</button><button type="button" data-go="final">Crown the winner</button></div></div>`; bars($('bars')); } else if (s.type === 'final') finale(el);
 }
 function bars(box) {
@@ -422,7 +444,7 @@ function finale(el) {
   const pod = [2, 1, 3].map((p) => { const L = rk.filter((r) => r.score && r.place === p); return `<div class="pod p${p}">${L.length ? `<div class="wn${L.length > 3 ? ' many' : ''}">${L.slice(0, 8).map((r) => `<span><i>${av(r.p)}</i>${esc(r.p.name)}</span>`).join('')}</div>` : ''}<div class="step"><b>${p}</b>${L.length ? `<small>${fmt(L[0].score)}</small>` : ''}</div></div>`; }).join('');
   el.innerHTML = `<div class="final"><h1 id="champ">${w.length ? 'And the winner is…' : 'No scores yet'}</h1><div class="pods">${pod}</div></div>`;
   if (!w.length) return;
-  const show = (p) => { const e = document.querySelector(`.p${p}`); if (e) e.classList.add('on'); }, crown = () => { [3, 2, 1].forEach(show); $('champ').innerHTML = w.length > 3 ? `${w.length} people tie for first!` : `${w.map((r) => esc(r.p.name)).join(' & ')} ${w.length > 1 ? 'share it' : 'wins the night'}!`; sfx.play('fanfare'); fx.rain(true); [300, 1000, 1700].forEach((m) => later(m, () => boom('.p1 .wn', 90, 2))); };
+  const show = (p) => { const e = document.querySelector(`.p${p}`); if (e) e.classList.add('on'); }, crown = () => { [3, 2, 1].forEach(show); $('champ').innerHTML = GAME === 'feud' && w.length > 1 && w.every((r) => teamOf(r.pid) !== undefined && teamOf(r.pid) === teamOf(w[0].pid)) ? `${team(teamOf(w[0].pid)).name} wins the night!` : w.length > 3 ? `${w.length} people tie for first!` : `${w.map((r) => esc(r.p.name)).join(' & ')} ${w.length > 1 ? 'share it' : 'wins the night'}!`; sfx.play('fanfare'); fx.rain(true); [300, 1000, 1700].forEach((m) => later(m, () => boom('.p1 .wn', 90, 2))); };
   crownNow = () => { waits.forEach(clearTimeout); waits = []; crownNow = null; crown(); };
   const gone = net.now() - st.t0; if (st.cut || calm || gone > FINALE - 1000) return crownNow();
   sfx.roll(1900); later(2000, () => { show(3); sfx.play('hit'); }); later(2900, () => sfx.roll(1500)); later(4500, () => { show(2); sfx.play('hit'); }); later(5200, () => sfx.roll(2300)); later(FINALE, crownNow);
@@ -443,6 +465,12 @@ $('deco').innerHTML = GAME === 'bingo' ? [[-5, 66, 17, 0], [92, 76, 18, 1], [95,
     + [[8, 12], [31, 90], [47, 18], [58, 70], [72, 8], [83, 46], [94, 82], [40, 52]].map(([x, y], i) => `<i class="glint" style="--x:${x}%;--y:${y}%;--s:${2.4 + i % 3};--t:${4 + i % 4}s;--d:${-i * 1.3}s"></i>`).join('')
   : [[2, 78, 9], [90, 6, 11, 1], [44, 3, 6], [36, 82, 7, 1], [86, 74, 10, 1], [57, 88, 5], [50, 44, 5, 1], [95, 42, 6, 1]].map(([x, y, s, r], i) => `<i class="bub${r ? ' r' : ''}" style="--x:${x - (r ? 6 : 0)}%;--y:${y}%;--s:${s};--t:${9 + i % 3 * 2}s;--d:${-i * 2.7}s"></i>`).join('');
 
+// The host renames a team right on its card. Players do it on their phones (phone.js).
+function nameTeam(t) {
+  const h = document.querySelector(`.tcard.t${t} h2`), box = h && h.querySelector('span'); if (!box || h.querySelector('input')) return; const i = document.createElement('input'); i.maxLength = 22; i.value = teamNames()[t]; i.setAttribute('aria-label', 'Team name'); box.replaceChildren(i); i.focus(); i.select(); let over = false;
+  const end = (keep) => { if (over) return; over = true; if (keep) { if (rename(t, i.value)) sfx.play('pop'); } i.remove(); $('two')._h = ''; schedule(); }; i.onblur = () => end(true); i.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') end(true); if (e.key === 'Escape') end(false); };
+}
+
 /* the parts that move */
 let lastMask = '', lastRot = null, lastOpen = null, out = '', guests = null;
 function live(s) {
@@ -458,9 +486,9 @@ function live(s) {
     $('joinCount').textContent = L.length ? `${L.length} in` : 'Waiting for the first player';
     arena.set($('arena'), L.map((pid) => ({ id: pid, cls: 'pill', html: out === pid ? `<b>Click again to remove ${nameOf(pid)}</b>` : `<i>${av(players[pid])}</i><b>${nameOf(pid)}</b>` })));
   }
-  if (s.type === 'teams') { const h = [0, 1].map(team).map((t, i) => `<div class="tcard t${i}"><h2>${t.crew}<span>${t.name}</span><small>${side(i).length}</small></h2><div>${side(i).map((p) => `<button type="button" data-swap="${esc(p)}" title="Click to switch sides">${who(p)}</button>`).join('')}</div></div>`).join(''), b = $('two'); if (b._h !== h) { b._h = h; b.innerHTML = h; } }
+  if (s.type === 'teams') { const h = [0, 1].map(team).map((t, i) => `<div class="tcard t${i}"><h2>${t.crew}<span>${t.name}</span>${SIDES[GAME] ? '' : `<button type="button" class="ren" data-name="${i}" aria-label="Rename ${t.name}" title="Rename"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19ZM14 6.500l3.500 3.500"/></svg></button>`}<small>${side(i).length}</small></h2><div>${side(i).map((p) => `<button type="button" data-swap="${esc(p)}" title="Click to switch sides">${who(p)}</button>`).join('')}</div></div>`).join(''), b = $('two'); if (b._h !== h && !b.querySelector('input')) { b._h = h; b.innerHTML = h; } }
   if (s.type === 'wheel') liveWheel();
-  if (s.type === 'feud') liveFeud();
+  if (s.fast) Fast.live(); else if (s.type === 'feud') liveFeud();
   if (Q.is(s.type)) Q.live(s); if (s.type === 'intro' && Q.pages) Q.pages();
 }
 const talk = (h, cls = '') => { const e = $('talk'); if (!e || e._h === h) return; e._h = h; e.innerHTML = h; e.className = `talk ${cls}`; if (!calm) e.animate([{ transform: 'translateY(.5em)', opacity: 0, filter: 'blur(6px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 600, easing: SETTLE }); };
@@ -534,31 +562,55 @@ function liveFeud() {
     const e = $(`s${i}`), v = o[`s${i}`], on = e.classList.contains('open');
     if (!v) { if (on) { e.className = 'slot'; e.children[1].innerHTML = e.children[2].textContent = ''; } continue; } if (on) continue;
     const wait = first ? 0 : m.k === 'face' ? 900 + d++ * 700 : st.phase === 'done' ? 500 + d++ * 550 : 350; e.classList.add('open');
-    const go = () => { e.children[1].textContent = v.text; e.children[2].textContent = v.pts; e.classList.toggle('late', !!v.late); fit(e.children[1]); if (first || calm) return; e.animate([{ transform: 'rotateX(-80deg) scale(.96)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 950, easing: POP }); sfx.play(v.late ? 'pop' : 'ding'); if (!v.late) boom(`#s${i}`, 26, 1.1); };
+    const go = () => { e.children[1].textContent = v.text; e.children[2].textContent = v.pts; e.classList.toggle('late', !!v.late); fit(e.children[1]); if (first) return; if (v.late) sfx.play('pop'); else yes(i); if (!calm && v.late) e.animate([{ transform: 'rotateX(-80deg) scale(.96)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 950, easing: POP }); };
     if (wait) later(wait, go); else go();
   }
   lastOpen = o;
   const ph = st.phase === 'hold' ? st.hold.was : st.phase, steal = ph === 'steal' || ['stole', 'kept'].includes(m.k), act = st.phase === 'done' ? st.won : ph === 'face' || st.team === undefined ? -1 : steal ? 1 - st.team : st.team;
   // One more miss and the other family gets its chance: the stage goes red and they start creeping in. During a steal it stays red.
   const edge = !solo() && ['play', 'said'].includes(ph) && st.team !== undefined && !['stole', 'kept'].includes(m.k) && st.go !== 'win' && st.x === misses(st) - 1, B = document.querySelector('.ff').classList;
-  B.toggle('hold', st.phase === 'hold'); B.toggle('danger', edge || ph === 'steal'); B.toggle('duel', ph === 'face'); middle(ph);
+  B.toggle('hold', st.phase === 'hold'); B.toggle('danger', edge || ph === 'steal'); B.toggle('duel', ph === 'face' || st.phase === 'choice'); B.toggle('joy', ['hit', 'stole', 'won'].includes(m.k) || (m.k === 'face' && m.team >= 0)); middle(ph);
   const me = solo(); document.body.classList.toggle('solo', me); // on your own, it's "you", not a team
   [0, 1].forEach((t) => {
-    const p = me ? side(t)[0] || '' : t === act && ph === 'play' ? st.turn : '', L = side(t), sent = ph === 'steal' && t === act ? L.filter(typed).length : 0;
-    const h = `<h3>${team(t).name}</h3>${p ? `<div class="one"><i>${av(players[p])}</i><b>${nameOf(p)}</b></div>` : `<p>${ph === 'steal' && t === act ? `${sent} of ${around(L).length} answered` : `${L.length} player${L.length === 1 ? '' : 's'}`}</p>`}${st.team === t && st.phase !== 'done' ? `<div class="xs">${[0, 1, 2].slice(0, misses(st)).map((k) => `<u>${k < st.x ? CROSS : ''}</u>`).join('')}</div>` : ''}`, e = $(`tm${t}`);
-    if (e._h !== h) { e._h = h; e.firstChild.innerHTML = h; } const f = feel(t, act, m); if (e.dataset.feel !== f) e.dataset.feel = f; e.classList.toggle('on', act === t || ph === 'face'); e.classList.toggle('creep', edge && t !== st.team); e.classList.toggle('raid', ph === 'steal' && act === t); e.classList.toggle('won', st.phase === 'done' && st.won === t);
+    // Everybody's face, all the time. Out in front: whoever is up, or just was.
+    const L = side(t), lead = me ? L[0] : ph === 'face' ? (st.face || [])[t] : m.k === 'face' && m.a ? (m.a[t] || {}).pid : m.k === 'choice' ? (teamOf(m.pid) === t ? m.pid : '') : t === act && !steal && st.phase !== 'done' ? st.turn : '', ok = ph === 'steal' && t === act && st.phase === 'steal' ? L.filter(typed) : [];
+    const h = `<h3>${team(t).name}</h3>${ph === 'steal' && t === act && st.phase === 'steal' ? `<p>${ok.length} of ${around(L).length} answered</p>` : ''}${st.team === t && !['done', 'choice'].includes(st.phase) && m.k !== 'choice' && ph !== 'face' ? `<div class="xs">${[0, 1, 2].slice(0, misses(st)).map((k) => `<u>${k < st.x ? CROSS : ''}</u>`).join('')}</div>` : ''}`, e = $(`tm${t}`);
+    if (e._h !== h) { e._h = h; e.firstChild.innerHTML = h; } drawCrowd($(`fam${t}`), L, players, t, { lead, ok }); const f = feel(t, act, m); if (e.dataset.feel !== f) e.dataset.feel = f; e.classList.toggle('on', act === t || ph === 'face'); e.classList.toggle('creep', edge && t !== st.team); e.classList.toggle('raid', ph === 'steal' && act === t); e.classList.toggle('won', st.phase === 'done' && st.won === t);
   });
   roll($('bank'), st.bank);
   const short = (t) => ([...t].length > 34 ? `${[...t].slice(0, 32).join('').trim()}…` : t), q = (a) => (a.text ? `“${esc(short(a.text))}”` : 'nothing'), P = m.pid ? `<b>${who(m.pid)}</b>` : '';
-  const T = { face: () => `${m.team < 0 ? 'Not on the board. Next two!' : m.luck ? `Coin toss: ${team(m.team).name} plays!` : `${team(m.team).name} plays!`} ${m.a.filter((a) => a.pid).map((a) => `<b>${nameOf(a.pid)}</b>: ${q(a)}`).join(' &nbsp; ')}`, hit: () => `${P}: ${q(m)}. It’s up there!`, nope: () => `${m.text ? `${P}: ${q(m)}. Not on the board` : `${P} ran out of time`}${m.cost ? `. That costs ${m.cost}` : ''}`, dup: () => `${q(m)} is already up. ${P}, try again`, stole: () => `${team(m.team).name} steals it with ${q(m)}!`, kept: () => `${m.text ? `${q(m)}${m.up ? ' was already up. ' : '. Not on the board. '}` : ''}${st.bank ? `${me ? 'You keep' : `${team(m.team).name} keeps`} the points` : 'No points this round'}`, won: () => (m.team < 0 ? 'Nobody takes this one. Here’s the board' : me ? `You found ${fmt(st.bank)} points!` : `${team(m.team).name} takes ${fmt(st.bank)} points each!`) };
-  if (st.phase === 'hold') talk(ph === 'face' ? 'Which one is higher?' : ph === 'steal' ? `${team(act).name} says… is it up there?` : 'Is it up there?'); else if (m.k) talk(T[m.k](), { hit: 'good', stole: 'good', won: m.team < 0 ? '' : 'good', nope: 'bad', kept: 'bad' }[m.k]);
-  else talk(st.phase === 'face' ? `Face-off! ${st.tw === 'flip' ? 'The answer worth more' : 'Higher answer'} plays the round` : st.phase === 'steal' ? `${team(act).name}, type your steal. Most common answer counts` : `<b>${who(st.turn)}</b>, your answer?`);
+  const T = { face: () => `${m.team < 0 ? 'Not on the board. Next two!' : m.luck ? `Coin toss: ${team(m.team).name} plays!` : `${team(m.team).name} wins the face-off!`} ${m.a.filter((a) => a.pid).map((a) => `<b>${nameOf(a.pid)}</b>: ${q(a)}`).join(' &nbsp; ')}`, hit: () => `${P}: ${q(m)}. It’s up there!`, nope: () => `${m.text ? `${P}: ${q(m)}. Not on the board` : `${P} ran out of time`}${m.cost ? `. That costs ${m.cost}` : ''}`, dup: () => `${q(m)} is already up. ${P}, try again`, stole: () => `${team(m.team).name} steals it with ${q(m)}!`, kept: () => `${m.text ? `${q(m)}${m.up ? ' was already up. ' : '. Not on the board. '}` : ''}${st.bank ? `${me ? 'You keep' : `${team(m.team).name} keeps`} the points` : 'No points this round'}`, choice: () => (m.pass ? `<b>${nameOf(m.pid)}</b> passes! ${team(m.team).name} has to play` : `<b>${nameOf(m.pid)}</b> wants to play!`), won: () => (m.team < 0 ? 'Nobody takes this one. Here’s the board' : me ? `You found ${fmt(st.bank)} points!` : `${team(m.team).name} takes ${fmt(st.bank)} points each!`) };
+  // Whose turn it is. The first one of a round, and the first after the other side takes over, fills the screen.
+  const nx = nextUp(); if (nx !== (st.nx || '')) put({ nx: nx || undefined });
+  if (st.phase === 'play' && players[st.turn] && !solo()) { if (called !== `${st.run}${st.key}${st.at}${st.team}`) { called = `${st.run}${st.key}${st.at}${st.team}`; caller.call({ key: called, face: av(players[st.turn]), name: nameOf(st.turn), line: nx ? `You’re up! Then ${nameOf(nx)}` : 'You’re up!' }, net.now() - st.t0 > 1500); } } else caller.clear(true);
+  if (st.phase === 'hold') talk(ph === 'face' ? 'Which one is higher?' : ph === 'steal' ? `${team(act).name} says… is it up there?` : 'Is it up there?'); else if (m.k) talk(T[m.k](), { hit: 'good', stole: 'good', choice: 'good', won: m.team < 0 ? '' : 'good', nope: 'bad', kept: 'bad' }[m.k]);
+  else talk(st.phase === 'choice' ? `<b>${who(st.turn)}</b>, play the board or pass it?` : st.phase === 'face' ? `Face-off! ${st.tw === 'flip' ? 'The answer worth more' : 'Higher answer'} plays the round` : st.phase === 'steal' ? sign({ face: team(act).crew, name: `${team(act).name}, steal it!`, label: 'Everybody types. The most common answer counts' }) : sign({ face: av(players[st.turn]), name: nameOf(st.turn), label: solo() ? 'Your answer?' : 'Your turn to answer', next: nx ? who(nx) : '' }));
   if (fresh && !first) {
     if (st.phase === 'hold') sfx.roll(st.limit);
-    if (m.k === 'nope' || m.k === 'kept') { sfx.play('nope'); slam($('stage'), CROSS, 1300, 'no'); nudge($('slots')); } if (m.k === 'stole') { sfx.play('toot'); boom(`#tm${m.team}`, 100, 2); later(1300, () => { sfx.play('till'); coins($(`tm${1 - m.team}`), $(`tm${m.team}`), 22); }); }
-    if (m.k === 'dup') sfx.play('time'); if (m.k === 'face' && m.a.every((a) => a.i < 0)) { sfx.play('nope'); slam($('stage'), CROSS, 1300, 'no'); } if (edge && st.phase === 'play') sfx.play('heart');
-    if (m.k === 'won' && m.team >= 0) { sfx.play('toot'); boom(`#tm${m.team}`, 90, 2); if (st.won === st.team) coins($('bank'), $(`tm${m.team}`), 14); } if (st.phase === 'steal') sfx.play('go'); if (st.phase === 'face') sfx.play('lead');
+    if (m.k === 'nope' || m.k === 'kept' || (m.k === 'face' && m.a.every((a) => a.i < 0))) { sfx.play('nope'); later(650, () => sfx.play('aww')); slam($('stage'), CROSS, 1300, 'no'); nudge($('slots')); }
+    if (m.k === 'hit' && st.go === 'win') later(1500, () => { sfx.play('fanfare5'); yell('Clean sweep!', 2100); fx.rain(true); later(2600, () => fx.rain(false)); });
+    if (m.k === 'stole') { later(900, () => yell('Stolen!', 1500)); later(1500, () => { sfx.play('till'); coins($(`tm${1 - m.team}`), $(`tm${m.team}`), 26); }); }
+    if (m.k === 'dup') sfx.play('time'); if (edge && st.phase === 'play') sfx.play('heart'); else if (st.phase === 'play') sfx.play('step');
+    if (st.phase === 'choice') sfx.play('lead'); if (m.k === 'choice') { sfx.play(m.pass ? 'whoosh' : 'toot'); if (m.pass) later(350, () => sfx.play('gasp')); yell(m.pass ? 'Pass!' : 'Play!', 1500); cannons(m.team === 0, m.team === 1, 40); }
+    if (st.phase === 'steal') { sfx.play('horn'); yell('Steal!', 1300); } if (st.phase === 'face') sfx.play('lead');
+    // The round is won: whatever nobody found opens first, then the winners take the stage, and then the board comes back.
+    if (m.k === 'won') { if (m.team < 0) later(500, () => sfx.play('aww')); else later(d ? 900 + d * 550 : 300, bow); }
   } else if (first && st.phase === 'face' && net.now() - st.t0 < 2000) sfx.play('lead');
+}
+// Good answers: the row jumps out of the board, the room cheers, and the points fly to the bank.
+const cannons = (l, r, n = 60) => { if (calm) return; if (l) fx.cannon(0, n); if (r) fx.cannon(1, n); };
+const yell = (t, ms) => slam($('stage'), t, ms, 'yell');
+function yes(i) {
+  const e = $(`s${i}`), t = st.phase === 'done' ? st.won : st.msg && st.msg.k === 'stole' ? st.msg.team : st.team; sfx.play('yes'); if (calm || !e) return;
+  e.style.zIndex = 3; e.animate([{ transform: 'rotateX(-80deg) scale(.96)', filter: 'brightness(1)' }, { transform: 'scale(1.13)', filter: 'brightness(1.5) drop-shadow(0 0 30px #FFD15C)', offset: .24 }, { transform: 'scale(1.1)', filter: 'brightness(1) drop-shadow(0 0 24px #FFD15C)', offset: .7 }, { transform: 'none', filter: 'brightness(1) drop-shadow(0 0 0 transparent)' }], { duration: 1500, easing: 'ease-out' }).onfinish = () => { e.style.zIndex = ''; };
+  const f = document.createElement('i'); f.className = 'fflash'; f.style.setProperty('--c', t === 1 ? 'var(--t1)' : 'var(--t0)'); $('stage').append(f); setTimeout(() => f.remove(), 700);
+  boom(`#s${i}`, 50, 1.7); cannons(t !== 1, t !== 0, 55); later(450, () => coins(e, $('bank'), 10));
+  if (i === 0 && slots().length > 1 && st.tw !== 'flip' && st.go !== 'win') later(850, () => { sfx.play('sparkle'); yell('Top answer!', 1500); });
+}
+let bowing = false;
+function bow() {
+  if (!st || st.phase !== 'done' || !(st.won >= 0) || !$('mid')) return; bowing = true; sfx.play('fanfare5'); sfx.play('cheer'); cannons(true, true, 110); fx.rain(true); middle('done'); if (st.won === st.team) coins($('bank'), $(`tm${st.won}`), 18);
+  [1300, 2600, 4000, 5400].forEach((ms, k) => later(ms, () => { cannons(k % 2 === 0, k % 2 === 1, 70); sfx.play(k % 2 ? 'cheer' : 'pop'); })); later(5600, () => fx.rain(false)); later(7200, () => { bowing = false; middle('done'); });
 }
 // What stands in front of the board: the two who face off, or the answer everybody is waiting on.
 function middle(ph) {
@@ -567,7 +619,9 @@ function middle(ph) {
     k = `duel${st.face.join()}`;
     h = `<div class="duo">${[0, 1].map((t) => { const p = st.face[t]; return `<div class="du t${t}"><q></q><i>${p ? av(players[p]) : '…'}</i><div class="fstand"><b>${p ? nameOf(p) : 'Nobody'}</b><small></small></div></div>`; }).join('<strong>VS</strong>')}</div>`;
   } else if (hold) { const a = st.hold.a; k = `ask${st.tk}`; h = `<div class="fask"><i>${av(players[a.pid])}</i><b>“${short(a.text)}”</b></div>`; }
-  if (e._k !== k) { e._k = k; if (h) { e.innerHTML = h; e.classList.add('up'); } else e.classList.remove('up'); }
+  else if (st.phase === 'choice') { const p = st.turn; k = `pick${p}`; h = `<div class="fpick t${st.team}"><i>${av(players[p])}</i><h2>${nameOf(p)}, play or pass?</h2><div><button type="button" data-choose="play"><b>Play</b><small>Your team finds the rest</small></button><button type="button" data-choose="pass"><b>Pass</b><small>${team(1 - st.team).name} has to do it</small></button></div></div>`; }
+  else if (bowing && st.phase === 'done') { k = 'bow'; h = hooray(side(st.won), players, st.won, solo() ? 'Nice round!' : `${team(st.won).name} wins!`, `+${fmt(st.bank)} points${side(st.won).length > 1 ? ' each' : ''}`); }
+  if (e._k !== k) { e._k = k; e.classList.toggle('bow', k === 'bow'); document.querySelector('.ff').classList.toggle('bows', k === 'bow'); if (h) { e.innerHTML = h; e.classList.add('fup'); if (k === 'bow') lineUp(e); } else e.classList.remove('fup'); }
   if (ph === 'face') [0, 1].forEach((t) => {
     const d = e.querySelectorAll('.du')[t], p = st.face[t], a = hold ? st.hold.A[t] : null, set = a ? !!a.text : !!(p && typed(p)), says = a ? (a.text ? `“${short(a.text, 26)}”` : 'No answer') : '';
     if (set && !d.classList.contains('set') && !hold) sfx.play('pop'); d.classList.toggle('set', set); if (d._q !== says) { d._q = says; d.children[0].innerHTML = says; } const w = set && !hold ? 'Locked in' : ''; if (d.querySelector('small').textContent !== w) d.querySelector('small').textContent = w;
@@ -577,17 +631,24 @@ function middle(ph) {
 function feel(t, act, m) {
   if (st.phase === 'done') return st.won === t ? 'cheer' : 'oops';
   if (st.phase === 'hold') return st.hold.was === 'face' || act === t ? 'hush' : '';
-  if (['face', 'play', 'steal'].includes(st.phase)) return st.phase === 'face' || act === t ? 'call' : '';
-  return { face: () => (m.team === t ? 'cheer' : 'oops'), hit: () => (st.team === t ? 'cheer' : ''), nope: () => (st.team === t ? 'oops' : ''), stole: () => (m.team === t ? 'cheer' : 'oops'), kept: () => (m.team === t ? 'cheer' : 'oops') }[m.k]?.() || '';
+  if (['face', 'choice', 'play', 'steal'].includes(st.phase)) return st.phase === 'face' || act === t ? 'call' : '';
+  return { face: () => (m.team === t ? 'cheer' : 'oops'), hit: () => (st.team === t ? 'cheer' : ''), choice: () => (m.team === t ? 'cheer' : ''), nope: () => (st.team === t ? 'oops' : ''), stole: () => (m.team === t ? 'cheer' : 'oops'), kept: () => (m.team === t ? 'cheer' : 'oops') }[m.k]?.() || '';
 }
 // Long answers shrink until they fit their slot.
 const fit = (e) => { e.style.fontSize = ''; for (let k = 1; k > .5 && e.scrollWidth > e.clientWidth + 1; k -= .06) e.style.fontSize = `${k}em`; };
-addEventListener('resize', () => { if (!st) return; if (cur().type === 'wheel' && $('discs')) discs(st.mask); document.querySelectorAll('.slot b').forEach(fit); });
+addEventListener('resize', () => { if (!st) return; if (cur().type === 'feud') schedule(); if (cur().type === 'wheel' && $('discs')) discs(st.mask); document.querySelectorAll('.slot b').forEach(fit); });
 
 /* ---------- the music ---------- */
+// Chorus: the whole band all the time, tense when something's at stake, and a party after a win.
+function feudMusic(now) {
+  const ph = st.phase; if (ph === 'twist') return .5;
+  if (ph === 'done') return st.won >= 0 && now < st.t0 + (cur().fast ? 40000 : 11000) ? 3 : 1;
+  return ['choice', 'steal', 'ready', 'quick'].includes(ph) || (ph === 'play' && st.x === 2) ? 2 : 1;
+}
 // Every game has music from the lobby on, unless somebody mutes it: light between rounds and while people talk (Ruse), the whole band during one, faster when a long clock runs out. The numbers are in sound.js (band).
 // null = the game plays its own right now. The finale has its own fanfare.
 function music(type, now = 0) {
+  if (type === 'feud') return feudMusic(now);
   if (type === 'final') return 0; if (['tide', 'simmer'].includes(type)) return null;
   if (!PLAYED.includes(type) || ['pick', 'done', 'twist', 'cards', 'night', 'dawn', 'talk', 'vote', 'verdict'].includes(st.phase)) return .5;
   if (type === 'tempo') return .25; // a beat would count the seconds for everybody
@@ -597,7 +658,7 @@ function music(type, now = 0) {
 /* ---------- the clock ---------- */
 setInterval(() => {
   if (!st || !ready() || !user) return;
-  turnSeat(st, cur(), players); const s = cur(), now = net.now(), timed = ['spin', 'letter', 'face', 'play', 'steal'].includes(st.phase) || Q.racing(st, now), leftMs = st.limit ? Math.max(0, st.t0 + st.limit - now) : 0, sec = Math.ceil(leftMs / 1000);
+  turnSeat(st, cur(), players); const s = cur(), now = net.now(), timed = ['spin', 'letter', 'face', 'choice', 'quick', ...(cur().fast ? ['pick'] : []), 'play', 'steal'].includes(st.phase) || Q.racing(st, now), leftMs = st.limit ? Math.max(0, st.t0 + st.limit - now) : 0, sec = Math.ceil(leftMs / 1000);
   $('timerWrap').hidden = !timed || !st.limit; $('timerWrap').classList.toggle('hurry', timed && sec <= 5);
   if (timed && st.limit) { $('timer').textContent = sec; $('ring').style.strokeDashoffset = 100 - 100 * Math.min(1, leftMs / st.limit); if (sec !== lastSec) { if (sec > 0 && sec <= 5) sfx.play('tick'); lastSec = sec; } }
   const band = music(s.type, now); if (band !== null && !watching) sfx.band(band, GAME);
@@ -618,6 +679,8 @@ function botTick(now) {
     if (st.phase === 'letter' && bot(st.turn) && due(st.tk, 900, 2600)) { const pool = [...'ETAONRISHLDUPMGCFWYBKVJXZQ'].filter((l) => !st.used.includes(l) && affords(st.turn, l)); net.set(`ans/${k}/${st.turn}/letter`, { tk: st.tk, l: pool[Math.floor(Math.random() * Math.min(4, pool.length))] }); }
     if (st.phase === 'spin' && left(st.mask) < 6 && due(`s${st.no}`, 800, 3000)) { const L = joined().filter((p) => bot(p) && !(((st.tries || {})[p] || {}).until > st.no)), p = L[Math.floor(Math.random() * L.length)]; if (p) net.set(`ans/${k}/${p}/solve`, { id: tk(), t: now, text: Math.random() < .5 ? puzzle().text : 'Jingle all the way' }); }
   }
+  if (cur().fast) return Fast.bot(now, bot, due);
+  if (cur().type === 'feud' && st.phase === 'choice' && bot(st.turn) && due(st.tk, 1500, 3500)) net.set(`ans/${k}/${st.turn}`, { tk: st.tk, t: now, text: Math.random() < .3 ? 'pass' : 'play' });
   if (cur().type === 'feud' && ['face', 'play', 'steal'].includes(st.phase)) (st.phase === 'face' ? st.face : st.phase === 'play' ? [st.turn] : side(1 - st.team)).filter(bot).forEach((p) => {
     if (typed(p) || !due(st.tk + p, 1200, 5000)) return; const B = slots(), b = B[Math.floor(Math.random() * B.length)], L = [b.text, ...b.also];
     net.set(`ans/${k}/${p}`, { tk: st.tk, t: now, text: Math.random() < .66 ? L[Math.floor(Math.random() * L.length)] : ['Karaoke', 'My cousin', 'A giraffe', 'Homework'][Math.floor(Math.random() * 4)] });
@@ -659,6 +722,10 @@ document.addEventListener('click', (e) => {
   if ((b = q('#share'))) return share(b, NAMES[GAME]);
   if ((b = q('[data-go]'))) return open(b.dataset.go);
   if (q('#shuffle')) return fillTeams(true);
+  if ((b = q('[data-choose]')) && !watching) return choose(b.dataset.choose === 'pass');
+  if ((b = q('[data-duo]')) && !watching) return Fast.pick(b.dataset.duo);
+  if ((b = q('[data-fix]')) && !watching) return Fast.fix(...b.dataset.fix.split('.').map(Number));
+  if ((b = q('[data-name]'))) return nameTeam(+b.dataset.name);
   if ((b = q('[data-swap]'))) { const p = b.dataset.swap; setMeta('teams', Object.assign({}, meta.teams, { [p]: 1 - teamOf(p) })); return schedule(); }
   if ((b = q('.crowd .float'))) { const p = b.dataset.id; if (out === p) { out = ''; net.remove(`players/${p}`); dropFace(net, p); } else { out = p; setTimeout(() => { out = ''; schedule(); }, 4000); } schedule(); }
 });
@@ -695,7 +762,7 @@ $('mode').textContent = net.live ? '' : 'Rehearsal';
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 noZoom(); if (!watching) { goOutside(NAMES[GAME]); keepAwake(); watchConnection(net); stayFresh(() => !!st && ['wheel', 'feud', ...Q.all].includes(cur().type) && st.phase !== 'done'); }
 // Phones only learn the party's title, its teams and which rounds exist. Never the answers.
-function tellPhones() { if (!user || !claimed) return; const i = { title: deck.title, alone: seat.on || undefined, teams: deck.teams, wheel: GAMES[0].rounds.map((r) => r.key), feud: GAMES[1].rounds.map((r) => r.key) }, j = JSON.stringify(i); if (j !== told) { told = j; net.set('info', i); } }
+function tellPhones() { if (!user || !claimed) return; const i = { title: deck.title, alone: seat.on || undefined, teams: teamNames().map((name) => ({ name })), wheel: GAMES[0].rounds.map((r) => r.key), feud: GAMES[1].rounds.map((r) => r.key) }, j = JSON.stringify(i); if (j !== told) { told = j; net.set('info', i); } }
 let claimed = false, told = '';
 const got = (k) => { arrived.add(k); if (ready() && user && !claimed && !watching) { claimed = true;
   if (!dealt()) deal(); else relevel(); arrive();

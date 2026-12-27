@@ -1,6 +1,7 @@
 // The music under every game on the big screen, made in code like the effects (sound.js plays it, host.js says when). No recordings and nobody's songs.
 // A tune is { step, fast, play(n, at, level) }: play() writes one sixteenth note, number n, "at" seconds from now. step and fast = seconds from one to the next.
 // level: .25 = slow bells without any beat, .5 = light, 1 = the whole band, 2 = the last stretch.
+import { feudTune } from './music-feud.js';
 const UP = (f, n) => f * 2 ** (n / 12), C3 = 130.81, C5 = 523.25;
 // Melodies: one sign for every sixteenth. 0 is the C in the middle of the staff, then up by half steps to z. A G F E D B are the notes just under it, a dot is a rest.
 const LOW = { D: -10, E: -8, F: -7, G: -5, A: -3, B: -1 }, pitch = (c) => (c === '.' ? null : c in LOW ? LOW[c] : parseInt(c, 36));
@@ -41,9 +42,8 @@ export function makeTunes(ring, blow) {
     // Carat: a hotel lounge with a chandelier.
     wheel: tune({ step: .14, swing: .1, key: 3, lead: 'bell', other: 'marimba', drums: .6, chords: [I, vi, ii, V, iii, vi, ii, V],
       lines: ['7.....4...7...b.', '9.......4.......', '5.....9...c.....', 'b.....7...5.....', '7.....b...e.....', 'c.......9.......', '9...5...2...5...', '4...2...B.......'] }),
-    // Chorus: a studio band before the show.
-    feud: tune({ step: .118, swing: .16, key: 5, lead: 'horn', other: 'marimba', chords: [I, I, IV, IV, ii, V, I, V],
-      lines: ['0..0..4.7.......', '7..4..7.9.......', '5..5..9.c.......', 'c..9..5.9.......', '2..5..9.5..2....', '7..5..2.B.......', '0..4..7.c..7....', '7.7.7...........'] }),
+    // Chorus: a disco band, in a file of its own.
+    feud: feudTune({ note, puff }),
     // Tempo has no beat while its clock runs, because it would count the seconds for you.
     tempo: tune({ step: .127, swing: .08, key: 7, lead: 'pluck', other: 'marimba', chords: [vi, IV, I, V], lines: ['9..9..c.9..7....', '5..5..9.5..4....', '4..7..c.7..4....', '2..7..b.7.......'] }),
     shade: tune({ step: .121, key: 2, lead: 'pluck', other: 'bell', chords: [vi, vi, IV, V, vi, vi, ii, iii], lines: ['9..c..9...4.....', '9..c..e...c.....', '9...5..9...c....', 'b...7..b...e....', '9..c..9...4.....', 'g..e..c...9.....', '5..9..e...9.....', '8...4...B.......'] }),

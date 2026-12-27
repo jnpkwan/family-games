@@ -8,6 +8,15 @@
 
 // When it's your turn, by game. st = the state, me = this player, team = their team. key = one per turn, word = what the phone says, line = what to do.
 export const YOURS = {
+  // Chorus: the face-off, play or pass, your own answer, a steal (the whole team at once) and the two in the final round, whose key stays the same for all their questions.
+  feud: (st, me, team) => {
+    const turn = (word, line, key = st.tk) => ({ key: `${st.key}|${st.at}|${key}`, word, line }), mine = st.turn === me;
+    if (st.key === 'f-fast') return mine && ['ready', 'quick'].includes(st.phase) ? turn('You’re up!', 'Quick questions. Type fast!', `h${st.h}`) : null;
+    if (st.phase === 'face') return (st.face || []).includes(me) ? turn('Face-off!', 'Be higher on the board') : null;
+    if (st.phase === 'choice') return mine ? turn('Your call!', 'Play or pass?') : null;
+    if (st.phase === 'play') return mine ? turn('Your turn!', 'Give your answer') : null;
+    return st.phase === 'steal' && team === 1 - st.team ? turn('Steal it!', 'Your whole team answers') : null;
+  },
   wheel: (st, me) => (st.turn === me && (['spin', 'turning', 'letter'].includes(st.phase) || (st.phase === 'said' && st.go === 'again')) ? { key: `${st.key}|${st.at}|${st.no}`, word: 'Your turn!', line: 'Spin the wheel' } : null)
 };
 

@@ -108,6 +108,14 @@ Object.assign(kinds, {
   crash: () => { puff(0, .3, .5, 'highpass', 3000); [2489, 3136, 1865].forEach((f, i) => note(f, i * .04, .2, .1, 'triangle')); },
   slide: () => { puff(0, 1.1, .3, 'lowpass', 420, 240, 1, .15); note(72, 0, 1, .3, 'sine', 58); }
 });
+// The room, for Chorus: a crowd that cheers, claps and sighs, made of noise and a few made-up voices.
+const voice = (f, at, len, g, to, cut = 1500) => { note(f, at, len, g, 'sawtooth', to, cut); note(f * 1.007, at + .01, len, g * .7, 'triangle', to * 1.007); };
+const claps = (n, len, g = .2, at = 0) => { for (let i = 0; i < n; i++) { const t = at + len * Math.random() ** 1.25; puff(t, .03, g * (.5 + Math.random() * .6), 'bandpass', 1200 + Math.random() * 1500, 0, 1.3); } };
+Object.assign(kinds, {
+  yes: () => { note(140, 0, .4, .7, 'sine', 45); [[523, 0], [659, 0], [784, 0], [1047, .12]].forEach(([f, t]) => brass(f, t, t ? .7 : .14, .11)); [1568, 2093, 2637].forEach((f, i) => note(f, .14 + i * .05, .45, .09, 'triangle')); puff(.1, 1.3, .3, 'bandpass', 1000, 1900, .6, .12); claps(22, 1.4, .2, .12); for (let i = 0; i < 4; i++) voice(330 + Math.random() * 280, .1 + Math.random() * .2, .6 + Math.random() * .4, .035, 620 + Math.random() * 320); },
+  cheer: () => { puff(0, 2.4, .4, 'bandpass', 900, 1700, .6, .25); puff(.1, 2.2, .16, 'bandpass', 2600, 3300, .8, .4); claps(60, 2.4, .2); for (let i = 0; i < 9; i++) { const f = 300 + Math.random() * 420; voice(f, Math.random() * .9, .6 + Math.random() * .7, .035, f * (1.4 + Math.random() * .6)); } },
+  aww: () => { [[392, 0], [330, .03], [294, .05], [494, .02], [247, 0]].forEach(([f, t]) => voice(f, t, 1.05, .055, f * .68, 900)); puff(0, 1, .1, 'bandpass', 700, 380, 1, .15); }
+});
 // Joining, and everything small that happens on a phone.
 Object.assign(kinds, {
   touch: () => { note(520, 0, .07, .13, 'sine', 380); puff(0, .02, .05, 'bandpass', 2200, 0, 1.5); },

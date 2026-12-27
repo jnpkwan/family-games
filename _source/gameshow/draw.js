@@ -7,12 +7,16 @@ import { WORDS } from './doodle-words.js';
 import { ruseRounds } from './ruse-rules.js';
 import { differRounds } from './differ-rules.js';
 
+// The answers a question came with, by its words. A party that was saved before a question got more answers gets the new ones too, unless somebody changed them.
 const BANK = { puzzles: PUZZLES.map(([hint, text], i) => ({ id: `bank${i}`, hint, text })), questions: QUESTIONS.map(([q, answers], i) => ({ id: `bank${i}`, q, answers })) };
+const starter = (window.STARTERS || []).flatMap((s) => s.questions), full = new Map(QUESTIONS.concat(starter).map(([q, a]) => [bare(q), a]));
+// ours = it came with the game and nobody changed it, so the board may show fewer of its answers (host.js).
+const fresh = (x) => { const a = full.get(bare(x.q || '')), had = String(x.answers || '').trim(); return a && had.split('\n').length >= 6 && a.startsWith(had) ? Object.assign({}, x, { answers: a, ours: true }) : x; };
 const LIST = { wheel: 'puzzles', feud: 'questions' }, words = (x) => bare(x.text || x.q || '');
 // The party with the pool behind it. Its own version wins when both have the same one.
 export function withBank(deck) {
   const add = (k) => { const have = new Set(deck[k].map(words)); return deck[k].concat(BANK[k].filter((x) => !have.has(words(x)))); };
-  return Object.assign({}, deck, { puzzles: add('puzzles'), questions: add('questions') });
+  return Object.assign({}, deck, { puzzles: add('puzzles'), questions: add('questions').map(fresh) });
 }
 
 /* ---------- what this device has shown ---------- */
@@ -43,5 +47,7 @@ export function makeDraw(deck, game) {
   // Twists stay out of the first two rounds, so newcomers learn the plain game first.
   const kinds = oldest(Object.keys(G[game].twists), (t) => seen(`${game}-twists`)[t]), tw = {};
   mix(L.slice(2)).slice(0, G.twists).forEach((x, i) => { tw[x.id] = kinds[i % kinds.length]; });
-  return { ids: L.map((x) => x.id), tw };
+  // The questions of Chorus's final round: others than the ones on the boards.
+  const fast = game === 'feud' ? oldest(all.filter((x) => !L.includes(x)), when).slice(0, G.feud.finalQuestions).map((x) => x.id) : undefined;
+  return Object.assign({ ids: L.map((x) => x.id), tw }, fast ? { fast } : {});
 }

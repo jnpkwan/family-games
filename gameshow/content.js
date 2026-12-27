@@ -26,9 +26,13 @@ window.SHOW = {
   feud: {
     line: 'Two teams. One question. Find the top answers.',
     solo: 'One question. Find the top answers before you run out of misses.', // for one person on one phone
-    points: [500, 400, 300, 200, 150, 100], // top answer first. This also sets the most answers on a board
+    points: [500, 400, 300, 200, 150, 100, 75, 50], // top answer first. This also sets the most answers on a board
+    fewest: 4,          // boards change size from round to round, from this many answers up. A question you wrote yourself always shows all of its answers
     foundIt: 100,       // extra for the person who found an answer
-    faceSeconds: 20, answerSeconds: 25, stealSeconds: 30,
+    faceSeconds: 20, answerSeconds: 25, stealSeconds: 30, chooseSeconds: 12, // choose = play or pass
+    // The final round: the team that's ahead sends two players in. Each gets the same questions and a clock for all of them together.
+    finalQuestions: 6, pickSeconds: 25, fastFirst: 60, fastSecond: 70,
+    goal: 2000, goalBonus: 1000, // what the two need together, and what the whole team gets on top
     holdSeconds: 1, holdLong: 1.5, // the drumroll before the board shows. The long one is for the last miss and for a steal
     quickSeconds: 10,   // the clock in Ten seconds
     missCost: 100,      // what a miss takes from the bank in Costly misses

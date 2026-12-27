@@ -2,6 +2,7 @@
 import { isQuick, quickSteps } from './quick-rules.js';
 import { SIDES } from './sides.js';
 export { SIDES };
+import { sameMeaning, learn } from './tagalog.js';
 export * from './art.js';
 export * from './quick-rules.js';
 export const G = window.SHOW;
@@ -42,6 +43,7 @@ export function buildSteps(deck, game, draw = {}) {
   s.push({ type: 'board', key: 'b-wheel', game: 'wheel' });
   s.push({ type: 'intro', key: 'i-feud', game: 'feud' }, { type: 'teams', key: 'teams', game: 'feud' });
   Q.forEach((q, i) => s.push({ type: 'feud', key: `f-${q.id}`, n: i + 1, of: Q.length, game: 'feud', q }));
+  const last = drawn(deck.questions, draw.fast).filter((q) => !questionIssue(q)); if (last.length >= 3) s.push({ type: 'feud', key: 'f-fast', game: 'feud', fast: true, qs: last });
   s.push({ type: 'board', key: 'b-feud', game: 'feud' }, { type: 'final', key: 'final' });
   return game ? s.filter((x) => !x.game || x.game === game) : s;
 }
@@ -80,10 +82,11 @@ export function norm(t) {
   const k = w.filter((x) => !SMALL.has(x)), one = (x) => (x.length > 3 && /[^s]s$/.test(x) ? x.slice(0, -1) : x);
   return (k.length ? k : w).map(one).join(' ').slice(0, 60);
 }
+learn(norm);
 // The same word in another form: sleeping and sleep, candies and candy, dressed and dressing.
 const forms = (w) => { const L = [w.replace(/ies?$/, 'y')], m = /^(.*[aeiouy].*)(?:ing|ed)$/.exec(w); if (m && m[1].length >= 3) L.push(m[1], `${m[1]}e`, m[1].replace(/([bdgmnprt])\1$/, '$1')); return L.concat(w); };
 const sameWord = (a, b) => a.length > 2 && b.length > 2 && !/ /.test(a + b) && forms(a).some((x) => forms(b).includes(x));
-const near = (a, b) => a === b || sameWord(a, b) || (Math.min(a.length, b.length) >= 5 && lev(a, b) <= (Math.min(a.length, b.length) >= 9 ? 2 : 1));
+const near = (a, b) => a === b || sameMeaning(a, b) || sameWord(a, b) || (Math.min(a.length, b.length) >= 5 && lev(a, b) <= (Math.min(a.length, b.length) >= 9 ? 2 : 1));
 // The slot a typed answer belongs to, or -1. An exact match beats a close one, and a close one beats a shared word.
 export function match(text, slots) {
   const g = norm(text); if (!g) return -1;
@@ -96,8 +99,8 @@ export function match(text, slots) {
   return best;
 }
 // The board for one question, best answer first. Two twists change what the answers are worth.
-export const boardFor = (q, tw) => {
-  const B = readBoard(q.answers).slice(0, G.feud.points.length), pts = G.feud.points.slice(0, B.length); if (tw === 'flip') pts.reverse();
+export const boardFor = (q, tw, n = G.feud.points.length) => {
+  const B = readBoard(q.answers).slice(0, n), pts = G.feud.points.slice(0, B.length); if (tw === 'flip') pts.reverse();
   return B.map((a, i) => Object.assign(a, { pts: pts[i] * (tw === 'double' ? 2 : 1) }));
 };
 // This round's surprise rule, as [name, line], or null.

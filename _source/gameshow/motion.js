@@ -124,6 +124,8 @@ export function makeFx(c, petals) { // petals = colours, for a burst of those in
   const add = (o) => { if (P.length < 460) P.push(Object.assign({ w: rnd(6, 12), h: rnd(8, 16), r: rnd(0, TAU), vr: rnd(-7, 7), p: rnd(0, TAU), c: (petals || PAPER)[Math.floor(rnd(0, (petals || PAPER).length))] }, o)); };
   function go() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(loop); } }
   function burst(px, py, n = 14, power = 1) { for (let i = 0; i < n; i++) { const a = rnd(0, TAU), v = rnd(120, 420) * power; add({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120 * power, g: 620, life: rnd(.6, 1.2) * Math.max(1, power) }); } go(); }
+  // Paper shot up out of a bottom corner: side 0 = left, 1 = right.
+  function cannon(side, n = 60) { const W = c.width, H = c.height; for (let i = 0; i < n; i++) { const a = rnd(.95, 1.5), v = rnd(.55, 1.5) * H; add({ x: side ? W + 10 : -10, y: H + 10, vx: Math.cos(a) * v * (side ? -1.5 : 1.5), vy: -Math.sin(a) * v, g: H * .95, w: rnd(8, 16), h: rnd(10, 22), life: rnd(1.6, 2.8) }); } go(); }
   function loop(t) {
     raf = 0; const dt = Math.min(.04, (t - last) / 1000); last = t;
     x.clearRect(0, 0, c.width, c.height);
@@ -140,7 +142,7 @@ export function makeFx(c, petals) { // petals = colours, for a burst of those in
   function spray(px, py, n = 3) { if (calm || P.length > 260) return; for (let i = 0; i < n; i++) add({ dot: true, w: rnd(1.5, 4.5), x: px, y: py, vx: -rnd(60, 240), vy: -rnd(20, 150), g: 420, life: rnd(.3, .65) }); go(); }
   // A gust of snow blowing across the whole screen.
   function gust(n = 60) { if (calm) return; for (let i = 0; i < n; i++) add({ dot: true, w: rnd(2, 6), x: -rnd(0, c.width * .5), y: rnd(-40, c.height), vx: rnd(1.3, 2.3) * c.width, vy: rnd(-40, 120), g: 0, life: 1.1 }); go(); }
-  return { burst, flakes, shower, spray, gust, rain(on) { rain = on ? 1 : 0; if (on) go(); else P = P.filter((q) => q.g); } };
+  return { burst, cannon, flakes, shower, spray, gust, rain(on) { rain = on ? 1 : 0; if (on) go(); else P = P.filter((q) => q.g); } };
 }
 // Quiet snow behind everything.
 export function snow(c) {

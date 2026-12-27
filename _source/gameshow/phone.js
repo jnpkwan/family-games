@@ -102,7 +102,7 @@ function render() {
 }
 // Your turn, in a game where people take turns: the phone flashes, and the top bar says so until it's over (turn-sign.js). On your own it's always your turn.
 const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), flash = makeMine(calm);
-const turnNow = () => { const f = st && myself && myself.name && !lobbyless && YOURS[cur().game]; return f && isRound(st.key) && Object.keys(players).length > 1 ? f(st, me, teams[me]) : null; };
+const turnNow = () => { const f = st && myself && myself.name && !lobbyless && YOURS[cur().game]; return f && isRound(st.key) && Object.keys(players).length > 1 && !(st.key.startsWith('f-') && st.key !== 'f-fast' && mine && mine.tk === st.tk) ? f(st, me, teams[me]) : null; };
 function head() {
   if (drum() && $('head').innerHTML) return; const up = turnNow();
   const r = ranking(players, points).find((q) => q.pid === me), t = cur().game === 'feud' && teams[me] !== undefined ? `<i class="side t${teams[me] ? 1 : 0}"></i>` : '';
@@ -110,7 +110,7 @@ function head() {
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
 // The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
-const mustAct = () => { const s = cur(), t = teams[me]; return !!st && !!st.limit && (isQuick(s.type) ? together().up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (st.phase === 'play' && st.turn === me) || (st.phase === 'steal' && t === 1 - st.team)) && !(mine && mine.tk === st.tk)); };
+const mustAct = () => { const s = cur(), t = teams[me]; if (st && st.key === 'f-fast') return !!st.limit && ((st.phase === 'quick' && st.turn === me) || (st.phase === 'pick' && t === st.team && !st.full && !(st.duo || []).includes(me))); return !!st && !!st.limit && (isQuick(s.type) ? together().up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (['choice', 'play'].includes(st.phase) && st.turn === me) || (st.phase === 'steal' && t === 1 - st.team)) && !(mine && mine.tk === st.tk)); };
 function clock() {
   const e = $('clock'); if (!e) return; const on = mustAct() && !['tempo', 'shade', 'bingo', 'differ', 'tide', 'simmer'].includes(cur().type) && (cur().type !== 'seek' || hunt.hunting()), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
   e.hidden = !on; if (e.textContent !== String(n)) { e.textContent = n; if (on && n > 0 && n <= 5) near('tick'); } e.classList.toggle('hurry', on && n <= 5);
@@ -201,9 +201,16 @@ let moving = null;
 function pickTeam(t) {
   const side = (n) => Object.keys(players).filter((p) => players[p] && players[p].name && teams[p] === n), free = SIDES[cur().game], stuck = !free && side(t).length < 2, to = moving && moving.at === st.at && moving.to !== t && net.now() - moving.t < 3000;
   const card = (n) => { const L = side(n).map((p) => (p === me ? '<b>You</b>' : esc(players[p].name))), on = n === t; return `<button type="button" class="pickteam t${n}" data-team="${n}" aria-pressed="${on}"${on || stuck || to ? ' disabled' : ''}>${free ? free.team(n).crew : crew(n)}<span><strong>${TEAM(n)}</strong><small>${L.join(', ') || 'Nobody yet'}</small></span>${on ? '<em>Your team</em>' : stuck ? '' : `<em>${to ? 'Switching…' : 'Switch'}</em>`}</button>`; };
-  const html = `<h1>Pick your team</h1>${card(0)}${card(1)}<p class="hint">${stuck ? `You’re the only one on ${TEAM(t)}, so you can’t switch yet` : free ? free.hint : alone() ? 'Tap the other team to switch' : 'Tap the other team to switch, then sit with your team'}</p>`;
+  if (!free && naming === st.at) { const now = (((info || {}).teams || [])[t] || {}).name || TEAMS0[t]; return { key: `name${t}`, html: `<h1>Name your team</h1><form id="teamname"><input maxlength="22" value="${esc(now)}" aria-label="Team name" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="go">Save</button></form><p class="hint">Everyone sees it right away</p>`, bind: bindName }; }
+  const html = `<h1>Pick your team</h1>${card(0)}${card(1)}${free ? '' : `<button type="button" class="rename" data-rename>Rename ${TEAM(t)}</button>`}<p class="hint">${stuck ? `You’re the only one on ${TEAM(t)}, so you can’t switch yet` : free ? free.hint : alone() ? 'Tap the other team to switch' : 'Tap the other team to switch, then sit with your team'}</p>`;
   return { key: `teams${html}`, still: 'teams', html };
 }
+let naming = 0; // when this player opened the name of their team, on this list of teams (st.at)
+function bindName() {
+  const f = $('teamname'); if (!f) return; const i = f.querySelector('input'); if (i !== document.activeElement) { i.focus(); i.select(); }
+  f.onsubmit = (e) => { e.preventDefault(); const x = i.value.trim(); naming = 0; i.blur(); if (x && x !== i.defaultValue) { sfx.play('send'); net.set(`ans/teams/${me}`, { tk: String(st.at), t: net.now(), text: `name:${x.slice(0, 22)}` }); } render(); };
+}
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-rename]') && cur().type === 'teams') { naming = st.at; render(); } });
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-team]'); if (!b || (cur().type !== 'teams' && !(SIDES[cur().type] && st.phase === 'done'))) return; // between two rounds too, where a game has a side of its own
   const to = +b.dataset.team; moving = { to, t: net.now(), at: st.at }; sfx.play('send'); net.set(`ans/teams/${me}`, { tk: String(st.at), t: net.now(), text: String(to) }); render(); setTimeout(render, 3100);
@@ -282,11 +289,33 @@ const mini = () => (alone() ? `<ol class="mini">${Array.from({ length: st.slots 
 // What just happened, for phones with no big screen to hear it from.
 const told = (m) => {
   const x = m.text ? `“${esc(m.text)}”` : '', who = m.pid ? nameOf(m.pid) : '';
-  return { face: () => (m.team < 0 ? 'Not on the board. Next two!' : `${TEAM(m.team)} plays!`), hit: () => `${who}: ${x} is on the board!`, nope: () => (x ? `${who}: ${x} is not on the board` : `${who} ran out of time`), stole: () => `${TEAM(m.team)} steals it with ${x}!`, kept: () => (st.bank ? `${TEAM(m.team)} keeps the points` : 'No points this round') }[m.k]?.() || '';
+  return { face: () => (m.team < 0 ? 'Not on the board. Next two!' : `${TEAM(m.team)} wins the face-off!`), choice: () => (m.pass ? `${who} passes! ${TEAM(m.team)} has to play` : `${who} wants to play!`), hit: () => `${who}: ${x} is on the board!`, nope: () => (x ? `${who}: ${x} is not on the board` : `${who} ran out of time`), stole: () => `${TEAM(m.team)} steals it with ${x}!`, kept: () => (st.bank ? `${TEAM(m.team)} keeps the points` : 'No points this round') }[m.k]?.() || '';
 };
+// The final round (feud-fast.js). The questions come one after the other in the same box, so the keyboard stays up.
+function fast() {
+  const ph = st.phase, t = teams[me], base = `${st.run}|${st.key}|${st.at}`, ours = t === st.team, m = st.msg || {}, tell = (text) => { mine = { tk: st.tk, text, t: net.now() }; net.set(`ans/${st.key}/${me}`, mine); };
+  if (ph === 'done') { const p = (points[st.key] || {})[me] || 0; return { key: `${base}|done${p}`, html: `<div class="myteam t${t}">${ours ? big('🏆', alone() ? 'You did it!' : 'You’re the champions!', `+${fmt(p)} points`) : big('👏', `${TEAM(st.team)} wins!`, 'What a game. Rematch?')}</div>` }; }
+  if (ph === 'pick' && ours && !st.full) {
+    if ((st.duo || []).includes(me)) return { key: `${base}|in`, html: big('💪', 'You’re in!', 'Waiting for one more') };
+    return { key: `${base}|pick`, html: `<p class="hint">${TEAM(t)} plays the final round!</p><h1 class="q">Two of you answer ${G.feud.finalQuestions} quick questions for the whole team</h1><button type="button" class="go" id="illgo">I’ll go!</button>`, bind: () => { $('illgo').onclick = () => { sfx.play('send'); tell('go'); $('illgo').disabled = true; $('illgo').textContent = 'You’re in the running…'; }; } };
+  }
+  if (ph === 'quick' && st.turn === me) {
+    return { key: `${base}|quick${st.h}`, html: `<p class="hint" id="fno"></p><h1 class="q" id="fq"></h1><form id="say"><input id="answer" maxlength="50" placeholder="First thing you think of" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="go">Send</button></form><button type="button" class="rename" id="fpass">Skip this one</button>`,
+      bind: () => { $('answer').focus(); const out = (x) => { if (mine && mine.tk === st.tk) return; sfx.play('send'); tell(x); $('answer').value = ''; $('answer').focus(); }; $('say').onsubmit = (e) => { e.preventDefault(); const x = $('answer').value.trim(); if (x) out(x); }; $('fpass').onclick = () => out(''); },
+      live: () => { const n = m.k === 'dup' ? `“${esc(m.text)}” is taken. Say something else!` : `Question ${st.i + 1} of ${G.feud.finalQuestions}`, q = $('fq'); if ($('fno')._h !== n) { $('fno')._h = n; $('fno').innerHTML = n; $('fno').classList.toggle('taken', m.k === 'dup'); if (m.k === 'dup') sfx.play('oops'); } if (q.textContent !== st.q) { q.textContent = st.q; if (navigator.vibrate) navigator.vibrate(30); } } };
+  }
+  const p = st.turn, say = ph === 'pick' ? big(crew(st.team), `${TEAM(st.team)} plays the final!`, ours ? 'Here they come' : 'Watch who they send in') : ph === 'ready' ? (p === me ? big('🫣', 'You’re next!', st.h ? 'Same questions, but you can’t repeat an answer' : `${G.feud.finalQuestions} questions, ${G.feud.fastFirst} seconds. Type fast!`) : big(av(players[p]), `${nameOf(p)} is next`, watch())) : big(av(players[p]), ph === 'tally' ? `How did ${p === me ? 'you' : nameOf(p)} do?` : `${nameOf(p)} is answering`, ph === 'quick' && ours ? 'No helping!' : watch());
+  return { key: `${base}|${ph}${st.h}${st.turn}`, html: `<div class="myteam t${t}">${say}</div>` };
+}
 function feud() {
+  if (st.key === 'f-fast') return fast();
   if (st.phase === 'twist') return twist('feud');
   const ph = st.phase, t = teams[me], base = `${st.run}|${st.key}|${st.at}`, steal = 1 - st.team, m = st.msg || {};
+  if (ph === 'choice' && st.turn === me) {
+    if (mine && mine.tk === st.tk) return { key: `${base}|chose${st.tk}`, html: big(mine.text === 'pass' ? '🫲' : '💪', mine.text === 'pass' ? 'You pass!' : 'You play!', watch()) };
+    return { key: `${base}|choose${st.tk}`, html: `<p class="hint">You won the face-off!</p><h1 class="q">Play or pass?</h1><div class="choice"><button type="button" class="go" data-pick="play"><b>Play</b><small>Your team finds the rest</small></button><button type="button" class="go" data-pick="pass"><b>Pass</b><small>${TEAM(1 - t)} has to do it</small></button></div>${mini()}`,
+      bind: () => { if (navigator.vibrate) navigator.vibrate([40, 60, 40]); document.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => { sfx.play('send'); mine = { tk: st.tk, text: b.dataset.pick, t: net.now() }; net.set(`ans/${st.key}/${me}`, mine); render(); }; }); } };
+  }
   const up = (ph === 'face' && (st.face || []).includes(me)) || (ph === 'play' && st.turn === me) || (ph === 'steal' && t === steal);
   if (ph === 'done') { const p = (points[st.key] || {})[me] || 0, won = st.won === t; return { key: `${base}|done${p}`, html: `<div class="myteam t${t}">${big(won ? '🎉' : crew(t || 0), solo() ? (won ? 'Nice round!' : 'Not this round') : won ? 'Your team takes it!' : 'Not this round', p ? `+${fmt(p)} points` : watch())}${mini()}</div>` }; }
   if (up) {
@@ -297,7 +326,7 @@ function feud() {
       bind: () => { if (navigator.vibrate) navigator.vibrate([40, 60, 40]); $('say').onsubmit = (e) => { e.preventDefault(); const x = $('answer').value.trim(); if (!x) return; $('answer').blur(); sfx.play('send'); mine = { tk: st.tk, text: x, t: net.now() }; net.set(`ans/${st.key}/${me}`, mine); render(); }; }
     };
   }
-  const line = ph === 'face' ? `${(st.face || []).filter(Boolean).map(nameOf).join(' vs ')}` : ph === 'steal' ? `${TEAM(steal)} can steal` : ph === 'play' ? `${av(players[st.turn])} ${nameOf(st.turn)} is answering` : ph === 'hold' ? `<span class="shake">🥁</span> ${st.hold.a ? `“${esc(st.hold.a.text)}”. Is it up there?` : 'Which one is higher?'}` : ph === 'said' && alone() ? told(m) : watch();
+  const line = ph === 'face' ? `${(st.face || []).filter(Boolean).map(nameOf).join(' vs ')}` : ph === 'choice' ? `${av(players[st.turn])} ${nameOf(st.turn)} decides: play or pass?` : ph === 'steal' ? `${TEAM(steal)} can steal` : ph === 'play' ? `${av(players[st.turn])} ${nameOf(st.turn)} is answering` : ph === 'hold' ? `<span class="shake">🥁</span> ${st.hold.a ? `“${esc(st.hold.a.text)}”. Is it up there?` : 'Which one is higher?'}` : ph === 'said' && alone() ? told(m) : watch();
   return { key: `${base}|see${t}|${alone() ? Object.keys(st.open || {}).length : ''}`, html: `<div class="myteam t${t}"><p class="hint">${badge('feud')}${t === undefined || solo() ? '' : `${TEAM(t)}`}</p><h1 class="q">${esc(st.q)}</h1><p class="now" id="now"></p>${mini()}</div>`, live: () => { const n = $('now'); if (n._h !== line) { n._h = line; n.innerHTML = line; } } };
 }
 
