@@ -46,8 +46,8 @@ const drawSpeaker = () => { speaker.setAttribute('aria-label', sfx.muted ? 'Soun
 speaker.onclick = () => { sfx.mute(!sfx.muted); drawSpeaker(); sfx.play('sparkle'); }; drawSpeaker();
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && b !== speaker && screen !== 'play') sfx.play('tap'); });
 const wear = (g) => { const c = GENS[g] || { color: '#1D333E', deep: '#13252E', ink: '#FFFAF0' }; ['color', 'deep', 'ink'].forEach((k) => app.style.setProperty(`--${k}`, c[k])); };
-// The street party, and in a game the tune of that game. Tempo has no beat, because it would count the seconds for you.
-sfx.band(() => (screen === 'play' && run ? { tune: { tempo: 'tempo', shade: 'shade', hunt: 'seek' }[run.g], level: run.g === 'tempo' ? .25 : 1 } : { tune: 'party', level: 1 }));
+// The street party, and in a game the tune of that game. Tempo's changes speed every round (bump.js).
+sfx.band(() => (screen === 'play' && run ? { tune: { tempo: 'bump', shade: 'shade', hunt: 'seek' }[run.g], level: 1, round: (run.v || []).length } : { tune: 'party', level: 1 }));
 let skies = [];
 // Screens in FULL have the sky behind them, all the way down.
 const FULL = ['gate', 'home', 'gens', 'same', 'load', 'selfie'];

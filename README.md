@@ -43,7 +43,7 @@ Every game plays the same band, made in code from `_source/sound/`: no recording
 - `scores.js` is the music of each game: its chords, its tune and who plays what. `loud` holds the measured trims that make every game equally loud, so measure again after changing a score. Flight's music is made up along the way by `roam.js`, in the style of the country.
 - `kits.js` is the effects. Every game plays the same effects on its own instruments, in the key of its own music.
 - **What ties them together** is one call of five notes (steps 1, 5, 3, 6 and 8 of the scale). It opens every tune, plays note by note as people join, and comes back when somebody wins.
-- Tempo's music has no beat while the hidden clock runs, because a beat could be counted. Keep it that way (`air` in `player.js`).
+- Tempo's music has no beat while the hidden clock runs, because a beat could be counted. Keep it that way (`air` in `player.js`). The one exception is the New Year game, where Tempo has a bouncy tune that changes speed every round (`new-year/bump.js`).
 - Music is always on when a page opens. Browsers hold it until the first tap.
 
 ## Carat and Chorus

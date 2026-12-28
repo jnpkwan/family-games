@@ -2,6 +2,8 @@
 // Browsers keep it off until the first tap. Nothing here may ever stop a game: if sound isn't available, every call does nothing.
 // It's always on when the page opens. The speaker turns it off for this visit.
 import { makePlayer } from '../sound/player.js';
+import { SCORES } from '../sound/scores.js';
+import { SPEEDS } from './bump.js';
 const LOUD = 1.57, HOLD = { auld: 12.5, best: 1.6 }, OWN = { pop: 'cork', horn: 'horns' };
 let muted = false, ctx = null, P = null, song = null;      // song = what the music asks (see band)
 
@@ -11,7 +13,7 @@ function unlock() {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       if (navigator.audioSession) navigator.audioSession.type = 'playback'; // so an iPhone plays it with the ring switch off too
       ctx = new AC(); P = makePlayer(ctx, ctx.destination, muted ? 0 : LOUD, 'party'); P.desk.room(1.2, .4);
-      setInterval(() => { try { const on = ctx.state === 'running' && !muted && !document.hidden && song, s = on && song(); P.band(on ? s.level : 0, on && s.tune); if (on) P.tick(); } catch { /* never stop the game */ } }, 80);
+      setInterval(() => { try { const on = ctx.state === 'running' && !muted && !document.hidden && song, s = on && song(); if (on && s.tune === 'bump') SCORES.bump.bpm = SPEEDS[s.round % SPEEDS.length]; P.band(on ? s.level : 0, on && s.tune); if (on) P.tick(); } catch { /* never stop the game */ } }, 80);
     }
     if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
   } catch (e) { console.warn('No sound', e); ctx = P = null; }
