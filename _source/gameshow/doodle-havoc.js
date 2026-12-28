@@ -32,13 +32,14 @@ export function havoc(paper, st, now, { calm, told = () => {} } = {}) {
     // The same spots on every screen: they come out of the time it was thrown.
     let s = Math.floor(m.t) % 9973; const rnd = (a, b) => { s = (s * 1103 + 377) % 9973; return a + s / 9973 * (b - a); };
     if (m.k === 'splat') {
-      const e = layer('paint'), size = paper.clientWidth;
-      for (let i = 0; i < 4; i++) { const c = splashOf(COLORS[1 + Math.floor(rnd(0, 7))], size * rnd(.1, .15)); c.style.cssText = `left:${rnd(16, 84)}%;top:${rnd(18, 78)}%;width:${c.width / size * 100}%`; e.append(c); if (!calm) { const a = c.animate([{ transform: 'translate(-50%,-50%) scale(.1)' }, { transform: 'translate(-50%,-50%) scale(1.15)', offset: .7 }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 260, delay: i * 110, fill: 'backwards' }); a.currentTime = gone; } }
+      const e = layer('paint'), size = paper.clientHeight;
+      for (let i = 0; i < 4; i++) { const c = splashOf(COLORS[1 + Math.floor(rnd(0, 7))], size * rnd(.1, .15)); c.style.cssText = `left:${rnd(16, 84)}%;top:${rnd(18, 78)}%;width:${c.width / paper.clientWidth * 100}%`; e.append(c); if (!calm) { const a = c.animate([{ transform: 'translate(-50%,-50%) scale(.1)' }, { transform: 'translate(-50%,-50%) scale(1.15)', offset: .7 }, { transform: 'translate(-50%,-50%) scale(1)' }], { duration: 260, delay: i * 110, fill: 'backwards' }); a.currentTime = gone; } }
       run(e, [{ opacity: 1, transform: 'none' }, { opacity: 1, transform: 'translateY(3%)', offset: .75 }, { opacity: 0, transform: 'translateY(22%)' }]);
     }
     if (m.k === 'dark') run(layer('night'), [{ transform: 'translate(-20%,12%)', opacity: 0 }, { transform: 'translate(-12%,-8%)', opacity: 1, offset: .03 }, { transform: 'translate(16%,-14%)', offset: .3 }, { transform: 'translate(10%,15%)', offset: .52 }, { transform: 'translate(-16%,10%)', offset: .74 }, { transform: 'translate(4%,-4%)', opacity: 1, offset: .93 }, { transform: 'none', opacity: 0 }], { easing: 'ease-in-out' });
     if (calm) return;
     if (m.k === 'quake') { const n = 46, c = paper.querySelector('canvas'); run(c, Array.from({ length: n + 1 }, (_, i) => { const k = i === 0 || i === n ? 0 : 1 - i / n * .6; return { transform: `translate(${rnd(-3.4, 3.4) * k}%,${rnd(-3.4, 3.4) * k}%) rotate(${rnd(-4, 4) * k}deg)` }; })); }
-    if (m.k === 'spin') run(paper, [{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(120deg) scale(.68)', offset: .15 }, { transform: 'rotate(960deg) scale(.68)', offset: .85 }, { transform: 'rotate(1080deg) scale(1)' }], { easing: 'cubic-bezier(.4,0,.5,1)' });
+    const far = paper.classList.contains('wide') ? .58 : .68; // a wide one needs more room to turn
+    if (m.k === 'spin') run(paper, [{ transform: 'rotate(0) scale(1)' }, { transform: `rotate(120deg) scale(${far})`, offset: .15 }, { transform: `rotate(960deg) scale(${far})`, offset: .85 }, { transform: 'rotate(1080deg) scale(1)' }], { easing: 'cubic-bezier(.4,0,.5,1)' });
   });
 }

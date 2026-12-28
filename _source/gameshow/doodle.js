@@ -2,7 +2,7 @@
 // and hands out the points. host.js owns the room and the run of show. It passes in what this needs as H.
 import { fadeFrom } from './soft.js';
 import { QUICK, isQuick, PENCIL, PENCIL_MAN, DOODLES } from './common.js';
-import { WORDS, makePaper, makePen, pieces, inkAt, inkText, judgeGuess, guessPays, artistPays, SIDE, COLORS, RUBBER } from './doodle-rules.js';
+import { WORDS, makePaper, makePen, pieces, inkAt, inkText, judgeGuess, guessPays, artistPays, SIDE, across, COLORS, RUBBER } from './doodle-rules.js';
 import { makePaint } from './doodle-paint.js';
 import { makeWall } from './doodle-wall.js';
 import { sign } from './turn-sign.js';
@@ -76,7 +76,7 @@ export function makeDoodle(H) {
   /* ---------- the screen ---------- */
   let paper = null, was = {}, idle = 0, far = 0, px = 0, py = 0;
   const box = (q) => { const e = document.querySelector(q); return e && e.getBoundingClientRect(); }, inner = (r) => r && r.width && { left: r.left + r.width * .04, right: r.right - r.width * .04, top: r.top + r.height * .04, bottom: r.bottom - r.height * .04 };
-  const paint = makePaint({ after: $('deco'), calm: H.calm, size: () => Math.min(innerWidth, innerHeight) * .034, keep: () => [inner(box('#dpaper')), box('#dtop'), box('.dd .eyebrow'), box('.dfeed.done')] });
+  const paint = makePaint({ after: $('deco'), calm: H.calm, size: () => Math.min(innerWidth, innerHeight) * .034, keep: () => [inner(box('#dpaper')), box('#dtop'), box('.dd .eyebrow'), box('#dcap'), box('.dfeed.done')] });
   const wall = makeWall(H, paint); // the gallery after the last drawing
   const any = () => 1 + Math.floor(Math.random() * 7); // a color that isn't black, brown or white
   // The pencil that follows the line, and a sound for every stroke.
@@ -84,13 +84,13 @@ export function makeDoodle(H) {
     const p = $('dpen'); if (what === 'undo' || what === 'clear') { H.sfx(what === 'undo' ? 'undo' : 'crumple'); return; }
     H.pen(l.c, y); if (!p) return; $('dpaper').style.setProperty('--ink', COLORS[l.c]);
     // The longer the line, the more paint flies off it.
-    far += what === 'down' ? 60 : Math.hypot(x - px, y - py); px = x; py = y; if (far > 130) { far = 0; const r = box('#dpaper'); paint.fling(r.left + x / SIDE * r.width, r.top + y / SIDE * r.height, l.c); }
-    p.style.setProperty('--ink', COLORS[l.c]); p.classList.toggle('rub', l.c === RUBBER); p.style.transform = `translate(${x / SIDE * 100}%,${y / SIDE * 100}%)`; p.classList.add('on'); clearTimeout(idle); idle = setTimeout(() => p.classList.remove('on'), 900);
+    far += what === 'down' ? 60 : Math.hypot(x - px, y - py); px = x; py = y; if (far > 130) { far = 0; const r = box('#dpaper'); paint.fling(r.left + across(x, paper.wide()) * r.width, r.top + y / SIDE * r.height, l.c); }
+    p.style.setProperty('--ink', COLORS[l.c]); p.classList.toggle('rub', l.c === RUBBER); p.style.transform = `translate(${across(x, paper.wide()) * 100}%,${y / SIDE * 100}%)`; p.classList.add('on'); clearTimeout(idle); idle = setTimeout(() => p.classList.remove('on'), 900);
   }
   function build(el, s) {
     if (paper) paper.stop(); was = {}; far = 0; paint.clear();
-    el.innerHTML = `<div class="dd"><p class="eyebrow"><b>${H.NAMES.doodle}</b> Drawing ${s.n} of ${s.of}${H.level()}${H.badge()}</p><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas><div class="dpen" id="dpen"><svg viewBox="0 0 100 100"><g transform="scale(.3)">${PENCIL_MAN}</g></svg></div><div class="dwait" id="dwait">${PENCIL}</div></div></div><div class="dside" id="dside"><div class="dtop" id="dtop"></div><div class="dfeed" id="dfeed"></div><div class="dcrowd" id="dcrowd" aria-hidden="true"></div></div></div>`;
-    paper = makePaper($('paper'), { drawn });
+    el.innerHTML = `<div class="dd"><p class="eyebrow"><b>${H.NAMES.doodle}</b> Drawing ${s.n} of ${s.of}${H.level()}${H.badge()}</p><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas><div class="dpen" id="dpen"><svg viewBox="0 0 100 100"><g transform="scale(.3)">${PENCIL_MAN}</g></svg></div><div class="dwait" id="dwait">${PENCIL}</div></div></div><div class="dcap" id="dcap"></div><div class="dside" id="dside"><div class="dtop" id="dtop"></div><div class="dfeed" id="dfeed"></div><div class="dcrowd" id="dcrowd" aria-hidden="true"></div></div></div>`;
+    const sheet = $('dpaper'); paper = makePaper($('paper'), { drawn, turned: (wide) => sheet.classList.toggle('wide', wide) }); // wide when it's drawn on a phone held sideways
     // Paint keeps flying while somebody picks a word. In the last 15 seconds everything moves faster.
     const me = $('dpaper'), tick = setInterval(() => { if (!me.isConnected) { clearInterval(tick); return; } const st = H.st(), r = me.getBoundingClientRect(); me.closest('.dd').classList.toggle('hot', st.phase === 'draw' && !!st.limit && H.now() > st.t0 + st.limit - 15000); if (st.phase === 'pick') paint.fling(r.left + r.width / 2, r.top + r.height / 2, any()); }, 700);
   }
@@ -136,6 +136,9 @@ export function makeDoodle(H) {
       // Who draws after this, where the players stood. A long list of points goes first: then it's a small one beside the count. (offsetTop, because the rows are still sliding in.)
       const c = $('dcrowd'); feed.className = `dfeed done${rows.length > 9 ? ' lots' : ''}`; if (c._n !== nx) { c._n = nx; c._s = null; c.innerHTML = nx ? sign({ face: H.face(nx), name: H.nameOf(nx), label: 'Draws next' }) : ''; c.hidden = false; if (nx) { rise(c, 6); H.later(80, () => { if (!c.isConnected || !c._n) return; const d = $('dside'), low = (e) => e.offsetTop + e.offsetHeight; c.hidden = false; c.hidden = low(feed.lastElementChild || feed) > low(feed) + 2 || low(c) > low(d) + 2; $('dnx').innerHTML = c.hidden ? `Next ${H.who(nx)}` : ''; }); } }
     }
+    // Beside a wide paper there's little room, so the word goes under it, like the name of a painting (doodle.css shows one or the other).
+    const t = st.phase === 'draw' ? st.mask : st.phase === 'done' ? st.word || '' : '', cap = $('dcap'), m = Math.max(...t.split(' ').map((w) => w.length), t.length > 18 ? Math.ceil(t.length / 2) + 3 : t.length); cap.closest('.dd').classList.toggle('lengthy', t.length > 18); cap.style.setProperty('--m', Math.max(m, 5)); cap.style.setProperty('--t', t.length || 1);
+    set(cap, !t ? '' : st.phase === 'draw' ? tiles(t) : `<h1>${esc(t)}</h1>`);
     feed.className = `dfeed ${st.phase}${feed.children.length > 9 ? ' lots' : ''}`; $('dpaper').classList.toggle('won', st.phase === 'done' && n > 0);
   }
 

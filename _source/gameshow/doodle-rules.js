@@ -4,19 +4,27 @@ import { WORDS } from './doodle-words.js';
 export { WORDS };
 
 /* ---------- the drawing, as text ---------- */
-// The paper is 1024 by 1024. A line starts with "!", its color, its thickness and where it begins; after that every two letters are one small step.
+// The paper is 1024 by 1024. Drawn on a phone held sideways it's wide: 256 more on the left and on the right, so what was already there stays where it is. "<" makes it wide
+// and ">" square again. A line starts with "!", its color, its thickness and where it begins; after that every two letters are one small step.
 // "(" takes the last line away and ")" clears the paper. It goes up in pieces of 80 letters, under ans/ink-<round>, a few times a second.
 const A = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_', V = Object.fromEntries([...A].map((c, i) => [c, i]));
 export const SIDE = 1024, COLORS = ['#1D1D1F', '#E5342B', '#F58A1F', '#F7C61E', '#2FA84F', '#2478D8', '#8A3FC7', '#F27BB0', '#8B5A33', '#FFFFFF'], WIDTHS = [8, 22, 60], RUBBER = 9;
+export const WIDE = 1.5, MORE = 256;
+// Where something on the paper is, from 0 (left) to 1 (right), and the other way round.
+export const across = (x, wide) => (wide ? (x + MORE) / (SIDE * WIDE) : x / SIDE), along = (f, wide) => (wide ? f * SIDE * WIDE - MORE : f * SIDE);
+export const isWide = (text) => text.lastIndexOf('<') > text.lastIndexOf('>');
+// How a drawing lies on a canvas of w by h: k = the size of one step, x and y = where its corner is. It's always in the middle.
+export const lay = (w, h, wide) => { const k = Math.min(h / SIDE, w / (wide ? SIDE * WIDE : SIDE)); return { k, x: (w - SIDE * k) / 2, y: (h - SIDE * k) / 2 }; };
 export const inkAt = (key) => `ink-${key}`, PIECE = 80;
-const at = (n) => A[n >> 6] + A[n & 63], cap = (n) => Math.max(0, Math.min(SIDE - 1, Math.round(n)));
+const at = (n) => A[(n & 4095) >> 6] + A[n & 63], from = (a, b) => { const n = (V[a] << 6) + V[b]; return n > 2047 ? n - 4096 : n; }, cap = (n, more = 0) => Math.max(-more, Math.min(SIDE - 1 + more, Math.round(n)));
 // Turns a moving finger into text.
 export function makePen() {
-  let x = 0, y = 0;
+  let x = 0, y = 0, more = 0;
   return {
-    down(c, w, px, py) { x = cap(px); y = cap(py); return `!${A[c]}${A[w]}${at(x)}${at(y)}`; },
+    wide(on) { more = on ? MORE : 0; },
+    down(c, w, px, py) { x = cap(px, more); y = cap(py); return `!${A[c]}${A[w]}${at(x)}${at(y)}`; },
     to(px, py) {
-      const tx = cap(px), ty = cap(py), n = Math.ceil(Math.max(Math.abs(tx - x), Math.abs(ty - y)) / 31); let s = '';
+      const tx = cap(px, more), ty = cap(py), n = Math.ceil(Math.max(Math.abs(tx - x), Math.abs(ty - y)) / 31); let s = '';
       for (let i = n; i > 0; i--) { const dx = Math.round((tx - x) / i), dy = Math.round((ty - y) / i); x += dx; y += dy; s += A[dx + 32] + A[dy + 32]; }
       return s;
     }
@@ -28,22 +36,24 @@ export const inkText = (v, tk) => Object.keys(v || {}).sort().filter((k) => v[k]
 
 /* ---------- the paper ---------- */
 // Paints a drawing on a canvas and keeps it sharp at any size. add() takes text as it comes, and lets it flow out instead of appearing in jumps, unless now is set.
-// drawn(what, line, x, y) follows along: 'down' and 'to' as a line grows, 'undo' and 'clear'. It stays quiet about what's painted at once.
+// drawn(what, line, x, y) follows along: 'down' and 'to' as a line grows, 'undo' and 'clear'. turned(wide) hears about it when the paper gets another shape. It stays quiet about what's painted at once.
 const FADE = 6000; // Vanishing ink: milliseconds a line lasts
-export function makePaper(canvas, { blind, drawn = () => {} } = {}) {
+export function makePaper(canvas, { blind, drawn = () => {}, turned = () => {} } = {}) {
   const g = canvas.getContext('2d'), base = document.createElement('canvas'), b = base.getContext('2d');
-  let lines = [], wait = '', baked = 0, dirty = true, had = '', raf = 0, fades = false; // fades = Vanishing ink
+  let lines = [], wait = '', baked = 0, dirty = true, had = '', raf = 0, fades = false, wide = false, at0 = lay(1, 1); // fades = Vanishing ink
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const shape = (on) => { if (wide === on) return; wide = on; turned(on); size(); baked = -1; dirty = true; };
   const stroke = (c, l) => {
-    const p = l.p, k = canvas.width / SIDE; c.strokeStyle = c.fillStyle = COLORS[l.c] || COLORS[0]; c.lineWidth = (WIDTHS[l.w] || WIDTHS[0]) * k; c.lineCap = c.lineJoin = 'round'; c.beginPath();
+    const { k, x: X, y: Y } = at0, p = l.p.map((v, i) => v + (i % 2 ? Y : X) / k); c.strokeStyle = c.fillStyle = COLORS[l.c] || COLORS[0]; c.lineWidth = (WIDTHS[l.w] || WIDTHS[0]) * k; c.lineCap = c.lineJoin = 'round'; c.beginPath();
     if (p.length < 4) { c.arc(p[0] * k, p[1] * k, c.lineWidth / 2, 0, 7); c.fill(); return; }
     c.moveTo(p[0] * k, p[1] * k); for (let i = 2; i < p.length - 2; i += 2) c.quadraticCurveTo(p[i] * k, p[i + 1] * k, (p[i] + p[i + 2]) / 2 * k, (p[i + 1] + p[i + 3]) / 2 * k);
     c.lineTo(p[p.length - 2] * k, p[p.length - 1] * k); c.stroke();
   };
   // One sign off the front, or false when the rest of it hasn't arrived yet.
   const bite = (quiet) => {
-    const c = wait[0], n = c === '!' ? 7 : c === '(' || c === ')' ? 1 : 2; if (wait.length < n) return false; const s = wait.slice(0, n); wait = wait.slice(n); dirty = true;
-    if (c === '!') lines.push({ c: V[s[1]] || 0, w: V[s[2]] || 0, p: [(V[s[3]] << 6) + V[s[4]], (V[s[5]] << 6) + V[s[6]]] });
+    const c = wait[0], n = c === '!' ? 7 : '()<>'.includes(c) ? 1 : 2; if (wait.length < n) return false; const s = wait.slice(0, n); wait = wait.slice(n); dirty = true;
+    if (c === '<' || c === '>') { shape(c === '<'); return true; }
+    if (c === '!') lines.push({ c: V[s[1]] || 0, w: V[s[2]] || 0, p: [from(s[3], s[4]), from(s[5], s[6])] });
     else if (c === '(') { lines.pop(); baked = -1; } else if (c === ')') { lines = []; baked = -1; }
     else { const l = lines[lines.length - 1]; if (l) { const q = l.p.length; l.p.push(l.p[q - 2] + (V[s[0]] || 0) - 32, l.p[q - 1] + (V[s[1]] || 0) - 32); } }
     if (lines.length) lines[lines.length - 1].z = performance.now();
@@ -56,20 +66,25 @@ export function makePaper(canvas, { blind, drawn = () => {} } = {}) {
       const now = performance.now(); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h);
       lines.forEach((l) => { const a = Math.min(1, (FADE - now + l.z) / 1500); if (a <= 0) return; dirty = true; g.globalAlpha = a; stroke(g, l); g.globalAlpha = 1; }); return;
     }
-    if (baked < 0 || base.width !== w) { base.width = w; base.height = h; b.fillStyle = '#fff'; b.fillRect(0, 0, w, h); baked = 0; }
+    if (baked < 0 || base.width !== w || base.height !== h) { base.width = w; base.height = h; b.fillStyle = '#fff'; b.fillRect(0, 0, w, h); baked = 0; }
     while (baked < lines.length - 1) stroke(b, lines[baked++]); // finished lines are painted once
     g.drawImage(base, 0, 0); if (lines.length && !blind) stroke(g, lines[lines.length - 1]); if (blind) { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
   }
   const loop = () => { raf = 0; if (!canvas.isConnected) return; if (wait) { const n = calm ? 1e9 : Math.max(2, Math.ceil(wait.length / 2 / 14)); for (let i = 0; i < n && wait; i++) if (!bite()) break; } if (dirty) paint(); if (wait.length > 1 || (fades && dirty)) raf = requestAnimationFrame(loop); };
   const go = () => { if (!raf) raf = requestAnimationFrame(loop); };
-  const size = () => { const n = Math.round(canvas.clientWidth * Math.min(2, devicePixelRatio || 1)); if (n && n !== canvas.width) { canvas.width = canvas.height = n; baked = -1; paint(); } };
+  function size() {
+    const d = Math.min(2, devicePixelRatio || 1), w = Math.round(canvas.clientWidth * d), h = Math.round(canvas.clientHeight * d); if (!w || !h) return; at0 = lay(w, h, wide);
+    if (w !== canvas.width || h !== canvas.height) { canvas.width = w; canvas.height = h; baked = -1; paint(); }
+  }
   const ro = new ResizeObserver(size); ro.observe(canvas); size();
   return {
     add(s, now) { wait += s; if (now) { while (wait && bite(true)); } go(); },
     // Everything so far. Only what's new is added; if the start is different it's another drawing, and it begins again.
-    all(s, now) { if (s === had) return; if (!s.startsWith(had)) { lines = []; wait = ''; baked = -1; dirty = true; had = ''; } const more = s.slice(had.length); had = s; this.add(more, now); },
+    all(s, now) { if (s === had) return; if (!s.startsWith(had)) { shape(false); lines = []; wait = ''; baked = -1; dirty = true; had = ''; } const more = s.slice(had.length); had = s; this.add(more, now); },
     // on = every line is gone a few seconds after it was drawn. Off brings them all back.
     fade(on) { if (fades === !!on) return; fades = !!on; baked = -1; dirty = true; go(); },
+    // wide(on) changes the shape, wide() asks for it.
+    wide(on) { if (on !== undefined) { shape(on); go(); } return wide; },
     count: () => lines.length, stop: () => { ro.disconnect(); cancelAnimationFrame(raf); }
   };
 }
@@ -117,8 +132,8 @@ export const countGap = (n) => Math.min(520, 5200 / n), countMs = (n) => (n ? 15
 export function linesOf(text) {
   let L = [], i = 0; const n = (a) => V[a] || 0;
   while (i < text.length) {
-    const c = text[i]; if (c === '(') { L.pop(); i++; continue; } if (c === ')') { L = []; i++; continue; }
-    if (c === '!') { if (i + 7 > text.length) break; L.push({ c: n(text[i + 1]), w: n(text[i + 2]), p: [(n(text[i + 3]) << 6) + n(text[i + 4]), (n(text[i + 5]) << 6) + n(text[i + 6])] }); i += 7; continue; }
+    const c = text[i]; if (c === '<' || c === '>') { i++; continue; } if (c === '(') { L.pop(); i++; continue; } if (c === ')') { L = []; i++; continue; }
+    if (c === '!') { if (i + 7 > text.length) break; L.push({ c: n(text[i + 1]), w: n(text[i + 2]), p: [from(text[i + 3], text[i + 4]), from(text[i + 5], text[i + 6])] }); i += 7; continue; }
     if (i + 2 > text.length) break; const l = L[L.length - 1]; if (l) { const q = l.p.length; l.p.push(l.p[q - 2] + n(text[i]) - 32, l.p[q - 1] + n(text[i + 1]) - 32); } i += 2;
   }
   return L;

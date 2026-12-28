@@ -1,7 +1,8 @@
 // Easel (doodle in the code) on a phone in the shared room: three words to pick from, the paper to draw on, or the blanks to guess on.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
-import { WORDS, COLORS, WIDTHS, RUBBER, SIDE, makePaper, makePen, pieces, inkAt, inkText, judgeGuess, onBlanks, spotOn } from './doodle-rules.js';
+import { WORDS, COLORS, WIDTHS, RUBBER, SIDE, across, along, makePaper, makePen, pieces, inkAt, inkText, judgeGuess, onBlanks, spotOn } from './doodle-rules.js';
 import { PENCIL } from './common.js';
+import { turnNote } from './turn-note.js';
 import { makePaint } from './doodle-paint.js';
 import { HAVOC, KINDS, DUEL, messOf, jolt, havoc } from './doodle-havoc.js';
 
@@ -41,7 +42,7 @@ export function makeSketch(P) {
     const st = P.st(), who = P.nameOf(st.turn), alone = P.alone();
     if (st.phase === 'pick') {
       if (!mine() || sent()) return { key: `${base}|wait${st.turn}${sent() ? 1 : 0}`, html: big(mine() ? PENCIL : P.av(st.turn), mine() ? 'Get ready…' : `${who} is picking what to draw`, mine() ? '' : 'Guess it as soon as you see it.'), bind: () => idle(0) };
-      return { key: `${base}|pick${st.tk}`, html: `<div class="dpick"><p class="hint">${P.badge()}You’re the artist</p><h1>Pick what to draw</h1>${Object.values(st.offer).map((w, i) => `<button type="button" class="word" data-w="${i}">${esc(WORDS[w].text)}</button>`).join('')}<p class="hint">Don’t say it out loud.</p></div>`, bind: () => { buzz([40, 60, 40]); document.querySelectorAll('[data-w]').forEach((b) => { b.onclick = () => P.send({ tk: st.tk, text: b.dataset.w, t: P.now() }); }); } };
+      return { key: `${base}|pick${st.tk}`, html: `<div class="dpick"><p class="hint">${P.badge()}You’re the artist</p><h1>Pick what to draw</h1>${Object.values(st.offer).map((w, i) => `<button type="button" class="word" data-w="${i}">${esc(WORDS[w].text)}</button>`).join('')}<p class="hint">Don’t say it out loud.</p>${alone ? '' : turnNote('Turn your phone sideways for wider paper')}</div>`, bind: () => { buzz([40, 60, 40]); document.querySelectorAll('[data-w]').forEach((b) => { b.onclick = () => P.send({ tk: st.tk, text: b.dataset.w, t: P.now() }); }); } };
     }
     if (st.phase === 'done') {
       const p = pay(), n = Object.keys(st.got || {}).length; if (!st.word) return { key: `${base}|done`, html: big(PENCIL, 'On to the next one') };
@@ -92,11 +93,13 @@ export function makeSketch(P) {
   function duel() {
     const e = $('dduel'); if (!e) return; const st = P.st(), gone = shot === st.tk || messOf(st).some((m) => m.p === P.me), who = P.rival(), t = gone ? 'Thrown!' : `Throw one at ${who}`; if (e._h === t) return; e._h = t; e.firstChild.innerHTML = t; e.classList.toggle('gone', gone); e.querySelectorAll('button').forEach((b) => { b.disabled = gone; });
   }
+  // With a big screen the paper is as wide as the phone when it's held sideways, and so it is on the big screen. The same question as in doodle.css.
+  const side = matchMedia('(max-height:500px) and (min-width:520px) and (min-aspect-ratio:1/1)');
   function artist(base) {
     const st = P.st(), one = st.tw === 'one', blind = st.tw === 'blind', mirror = st.tw === 'mirror', giant = st.tw === 'giant'; if (giant) width = 2;
     return {
       key: `${base}|draw${st.tk}|${st.leg || 0}`,
-      html: `<div class="da"><p class="hint dyours">${P.badge()}Draw <b>${esc(WORDS[st.w].text)}</b></p><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas>${blind ? '<p class="dblind">You can’t see your lines.<br>Everybody else can.</p>' : ''}</div></div><div class="dtools"><div class="dcolors">${COLORS.map((c, i) => (i === RUBBER ? '' : `<button type="button" data-c="${i}" style="--c:${c}" aria-label="Color ${i + 1}"></button>`)).join('')}<button type="button" data-c="${RUBBER}" class="rub" aria-label="Eraser">Erase</button></div><div class="dacts">${giant ? '' : WIDTHS.map((w, i) => `<button type="button" data-s="${i}" aria-label="${['Thin', 'Medium', 'Thick'][i]}"><i style="--d:${[6, 13, 24][i]}px"></i></button>`).join('')}<button type="button" class="txt" id="dundo">Undo</button><button type="button" class="txt" id="dclear">Clear</button></div>${st.duel ? `<div class="dduel" id="dduel"><span></span>${DUEL.map((k) => `<button type="button" data-mess="${k}">${HAVOC[k].name}</button>`).join('')}</div>` : ''}</div>${st.try ? '<button type="button" class="go dgot" id="dtried">I’m done</button>' : '<p class="dgot" id="dgot"></p>'}</div>`,
+      html: `<div class="da${P.alone() ? '' : ' far'}" style="--n:${Math.max(4, ...WORDS[st.w].text.split(/[ -]/).map((x) => x.length))};--t:${WORDS[st.w].text.length}"><p class="hint dyours">${P.badge()}Draw <b>${esc(WORDS[st.w].text)}</b></p><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas>${blind ? '<p class="dblind">You can’t see your lines.<br>Everybody else can.</p>' : ''}</div></div><div class="dtools"><div class="dcolors">${COLORS.map((c, i) => (i === RUBBER ? '' : `<button type="button" data-c="${i}" style="--c:${c}" aria-label="Color ${i + 1}"></button>`)).join('')}<button type="button" data-c="${RUBBER}" class="rub" aria-label="Eraser">Erase</button></div><div class="dacts">${giant ? '' : WIDTHS.map((w, i) => `<button type="button" data-s="${i}" aria-label="${['Thin', 'Medium', 'Thick'][i]}"><i style="--d:${[6, 13, 24][i]}px"></i></button>`).join('')}<button type="button" class="txt" id="dundo">Undo</button><button type="button" class="txt" id="dclear">Clear</button></div>${st.duel ? `<div class="dduel" id="dduel"><span></span>${DUEL.map((k) => `<button type="button" data-mess="${k}">${HAVOC[k].name}</button>`).join('')}</div>` : ''}</div>${st.try ? '<button type="button" class="go dgot" id="dtried">I’m done</button>' : '<p class="dgot" id="dgot"></p>'}</div>`,
       live: () => {
         const e = $('dgot'); if (!e) return; duel();
         // The artist hears about it when somebody makes trouble. The paper here stays as it is, except for a shaking hand.
@@ -110,22 +113,25 @@ export function makeSketch(P) {
         have();
       },
       bind: () => {
-        buzz([40, 60, 40]); const c = $('paper'), paper = makePaper(c, { blind }), pen = makePen(), path = `ans/${inkAt(st.key)}`; let n = -1, out = '', down = null, lx = 0, ly = 0, lines = 0;
+        buzz([40, 60, 40]); const c = $('paper'), sheet = $('dpaper'), pen = makePen(), paper = makePaper(c, { blind, turned: (wide) => { sheet.classList.toggle('wide', wide); pen.wide(wide); } }), path = `ans/${inkAt(st.key)}`; let n = -1, out = '', down = null, lx = 0, ly = 0, lines = 0;
         const pick = () => { document.querySelectorAll('[data-c]').forEach((b) => b.classList.toggle('on', +b.dataset.c === color)); document.querySelectorAll('[data-s]').forEach((b) => b.classList.toggle('on', +b.dataset.s === width)); };
         if (color === RUBBER) color = 0; pick();
         document.querySelectorAll('#dduel [data-mess]').forEach((b) => { b.onclick = () => { if (shot === st.tk || P.st().phase !== 'draw') return; shot = st.tk; buzz([60, 40, 120]); P.sfx.play(HAVOC[b.dataset.mess].sound); P.send({ tk: st.tk, text: `*${b.dataset.mess}`, t: P.now() }); b.classList.add('on'); duel(); }; });
         document.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { color = +b.dataset.c; pick(); P.sfx.ink(color, 420, 1); }; }); document.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { width = +b.dataset.s; pick(); }; });
-        // What was drawn before this page was reloaded comes back first. From then on this phone is ahead of the room.
-        watch(c, (v) => { if (n >= 0) return; const old = inkText(v, st.tk); n = Math.max((st.leg || 0) * 400, Object.keys(v || {}).filter((k) => v[k] && v[k].tk === st.tk).length); // the next artist leaves room for what the last one was still sending
-          paper.all(old, true); lines = paper.count(); });
         let far = 0, px = 0, py = 0; const put = (s) => { out += s; paper.add(s, true); };
+        // Turned sideways the paper gets wider. Turned back it stays that way as long as there's something on it, so nothing falls off.
+        function turn() { if (n < 0 || !c.isConnected || P.alone()) return; const want = side.matches; if (want === paper.wide() || (!want && lines)) return; down = null; put(want ? '<' : '>'); }
+        const turned = () => { if (c.isConnected) { down = null; turn(); } else side.removeEventListener('change', turned); }; side.addEventListener('change', turned);
         // Every color has its own sound, and higher up is a higher note. The host's own phone hears it from the page behind.
-        const hum = (y, x) => { $('dpaper').style.setProperty('--ink', COLORS[color]); far += Math.hypot(x - px, y - py); px = x; py = y; if (far > 120) { far = 0; const r = c.getBoundingClientRect(); wet().fling(r.left + x / SIDE * r.width, r.top + y / SIDE * r.height, color, { big: .8 }); } if (!P.seat) P.sfx.ink(color, y, P.alone() ? 1 : .5); };
+        const hum = (y, x) => { $('dpaper').style.setProperty('--ink', COLORS[color]); far += Math.hypot(x - px, y - py); px = x; py = y; if (far > 120) { far = 0; const r = c.getBoundingClientRect(); wet().fling(r.left + across(x, paper.wide()) * r.width, r.top + y / SIDE * r.height, color, { big: .8 }); } if (!P.seat) P.sfx.ink(color, y, P.alone() ? 1 : .5); };
         const flush = () => { if (!out || n < 0) return; const now = P.now(), up = {}; pieces(out).forEach((t) => { up[`a${String(n++).padStart(4, '0')}`] = { tk: st.tk, t: now, text: t }; }); out = ''; P.update(path, up); };
         const timer = setInterval(() => { if (!c.isConnected) { clearInterval(timer); paper.stop(); return; } flush(); }, 200);
-        const at = (e) => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * SIDE, y = (e.clientY - r.top) / r.height * SIDE, [a, b] = jolt(P.st(), P.now()); return [(mirror ? SIDE - x : x) + a, y + b]; };
+        const at = (e) => { const r = c.getBoundingClientRect(), x = along((e.clientX - r.left) / r.width, paper.wide()), y = (e.clientY - r.top) / r.height * SIDE, [a, b] = jolt(P.st(), P.now()); return [(mirror ? SIDE - x : x) + a, y + b]; };
         if (st.tw === 'shrink') $('dpaper').animate([{ transform: 'none' }, { transform: 'scale(.24)' }], { duration: st.limit, fill: 'both' }).currentTime = P.now() - st.t0;
         if (st.crew) P.sfx.play('turn'); if (st.tw === 'fade') paper.fade(true);
+        // What was drawn before this page was reloaded comes back first. From then on this phone is ahead of the room.
+        watch(c, (v) => { if (n >= 0) return; const old = inkText(v, st.tk); n = Math.max((st.leg || 0) * 400, Object.keys(v || {}).filter((k) => v[k] && v[k].tk === st.tk).length); // the next artist leaves room for what the last one was still sending
+          paper.all(old, true); lines = paper.count(); turn(); });
         c.onpointerdown = (e) => {
           e.preventDefault(); if (down !== null || n < 0 || n > (st.crew ? 9900 : 2500)) return; if (one && lines) { $('dgot')._till = 1; $('dgot').textContent = 'One line only. Clear it to start over.'; return; }
           down = e.pointerId; try { c.setPointerCapture(e.pointerId); } catch { /* fine */ } [lx, ly] = at(e); put(pen.down(color, color === RUBBER ? Math.max(1, width) : width, lx, ly)); px = lx; py = ly; far += 50; hum(ly, lx); lines++; const b = $('dpaper').querySelector('.dblind'); if (b) b.remove();
@@ -134,7 +140,7 @@ export function makeSketch(P) {
         c.onpointermove = move; c.onpointerup = c.onpointercancel = (e) => { if (e.pointerId === down) { down = null; flush(); } };
         ['touchstart', 'touchmove'].forEach((k) => c.addEventListener(k, (e) => e.preventDefault(), { passive: false })); // iPhones: no scrolling, no magnifier
         if (st.try) $('dtried').onclick = () => P.send({ tk: st.tk, t: P.now(), text: 'done' });
-        $('dundo').onclick = () => { if (down === null && lines) { lines--; put('('); P.sfx.play('undo'); } }; $('dclear').onclick = () => { if (down === null && lines) { lines = 0; put(')'); P.sfx.play('crumple'); } };
+        $('dundo').onclick = () => { if (down === null && lines) { lines--; put('('); P.sfx.play('undo'); turn(); } }; $('dclear').onclick = () => { if (down === null && lines) { lines = 0; put(')'); P.sfx.play('crumple'); turn(); } };
       }
     };
   }

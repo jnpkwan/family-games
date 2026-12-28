@@ -1,6 +1,6 @@
 // The end of Easel on the big screen: a gallery. Every drawing hangs on one wall and draws itself again and again, the players walk past underneath, and everybody votes for the funniest.
 // The votes jump up onto the pictures one by one, and the winner comes off the wall. With two players it's the wall without the vote. It's an honor, not points.
-import { WALL, hung, countGap, countMs, inkAt, inkText, linesOf, COLORS, SIDE, RUBBER } from './doodle-rules.js';
+import { WALL, hung, countGap, countMs, inkAt, inkText, linesOf, isWide, across, WIDE, COLORS, SIDE, RUBBER } from './doodle-rules.js';
 import { makeReplay } from './doodle-replay.js';
 import { PENCIL_MAN } from './common.js';
 
@@ -45,19 +45,23 @@ export function makeWall(H, paint) {
   // How many letters wide a word is under its picture: a long one goes on two lines.
   const wide = (w) => (w.length < 16 ? w.length : Math.max(Math.ceil(w.length / 2) + 2, ...w.split(' ').map((x) => x.length)));
   let was = '', shown = '', L = [], first = true;
-  const frame = (d, cls) => `<div class="wfr ${cls}"><div class="wpaper"><canvas></canvas><div class="dpen"><svg viewBox="0 0 100 100"><g transform="scale(.3)">${PENCIL_MAN}</g></svg></div></div></div>`;
+  const broad = (d) => isWide(ink(d));
+  const frame = (d, cls) => `<div class="wfr ${cls}"><div class="wpaper${broad(d) ? ' wide' : ''}"><canvas></canvas><div class="dpen"><svg viewBox="0 0 100 100"><g transform="scale(.3)">${PENCIL_MAN}</g></svg></div></div></div>`;
   // The picture draws itself, with the pencil on it. While it does, its light is on.
   function replay(e, d, o) {
-    const pen = e.querySelector('.dpen'); return makeReplay(e.querySelector('canvas'), ink(d), Object.assign({ calm: H.calm, pen: (l, x, y) => { e.classList.toggle('on', !!l); pen.classList.toggle('on', !!l); if (!l) return; pen.style.setProperty('--ink', COLORS[l.c]); pen.classList.toggle('rub', l.c === RUBBER); pen.style.transform = `translate(${x / SIDE * 100}%,${y / SIDE * 100}%)`; } }, o));
+    const pen = e.querySelector('.dpen'); return makeReplay(e.querySelector('canvas'), ink(d), Object.assign({ calm: H.calm, pen: (l, x, y) => { e.classList.toggle('on', !!l); pen.classList.toggle('on', !!l); if (!l) return; pen.style.setProperty('--ink', COLORS[l.c]); pen.classList.toggle('rub', l.c === RUBBER); pen.style.transform = `translate(${across(x, broad(d)) * 100}%,${y / SIDE * 100}%)`; } }, o));
   }
   function build(el) {
     const st = H.st(), gone = H.now() - st.t0, fresh = st.phase === 'hang' && gone < 2500 && !H.calm; L = art(); was = shown = ''; first = !fresh; paint.clear();
-    el.innerHTML = `<div class="expo" id="wall"><div class="wtop" id="wtop"></div><div class="whang${L.some((d) => d.word.length > 15) ? ' long' : ''}" id="whang">${L.map((d, i) => `<figure class="wart" data-k="${d.k}" style="--i:${i};--r:${[-1.2, .8, -.5, 1.3, -.9, .6, 1.1, -.7][i % 8]}deg;--n:${wide(d.word)}"><svg class="wstr" viewBox="0 0 100 22" aria-hidden="true"><path d="M14 22L50 4L86 22"/><circle cx="50" cy="4" r="3"/></svg>${frame(d, `f${i % 6}`)}<div class="wgot"></div><figcaption><b>${esc(d.word)}</b><span>${by(d)}</span></figcaption></figure>`).join('')}</div><div class="wfloor" id="wfloor" aria-hidden="true"></div></div>`;
+    el.innerHTML = `<div class="expo" id="wall"><div class="wtop" id="wtop"></div><div class="whang${L.some((d) => d.word.length > 15) ? ' long' : ''}" id="whang">${L.map((d, i) => `<figure class="wart" data-k="${d.k}" style="--i:${i};--r:${[-1.2, .8, -.5, 1.3, -.9, .6, 1.1, -.7][i % 8]}deg;--n:${wide(d.word)};--s:${broad(d) ? WIDE : 1}"><svg class="wstr" viewBox="0 0 100 22" aria-hidden="true"><path d="M14 22L50 4L86 22"/><circle cx="50" cy="4" r="3"/></svg>${frame(d, `f${i % 6}`)}<div class="wgot"></div><figcaption><b>${esc(d.word)}</b><span>${by(d)}</span></figcaption></figure>`).join('')}</div><div class="wfloor" id="wfloor" aria-hidden="true"></div></div>`;
     const box = $('whang'), fit = () => {
-      // As big as they can be: try every number of columns.
-      const W = box.clientWidth, T = box.clientHeight, n = L.length, cap = box.querySelector('figcaption').offsetHeight, u = cap / 6; if (!W || !T) return; let best = [0, 1];
-      for (let c = 1; c <= n; c++) { const r = Math.ceil(n / c), a = Math.min((W / c - u * 1.4) / 1.16, (T / r - cap - u * .6) / 1.32); if (a > best[0]) best = [a, c]; }
-      box.style.setProperty('--a', `${Math.floor(best[0])}px`); box.style.setProperty('--cols', best[1]); const spare = T - Math.ceil(n / best[1]) * (best[0] * 1.32 + cap); box.style.setProperty('--dy', n > 2 && best[1] === n ? `${Math.max(0, Math.min(spare * .5, best[0] * .26))}px` : '0px'); // one row with room to spare: up, down, up, down
+      // As big as they can be: try every number in a row. A wide drawing takes more room, so every one gets its share of its own row.
+      const W = box.clientWidth, T = box.clientHeight, n = L.length, S = L.map((d) => (broad(d) ? WIDE : 1) + .16), cap = box.querySelector('figcaption').offsetHeight, u = cap / 6; if (!W || !T) return; let best = [0, 1];
+      const rows = (c) => S.reduce((R, x, i) => { if (i % c) R[R.length - 1].push(x); else R.push([x]); return R; }, []), sum = (r) => r.reduce((t, x) => t + x, 0);
+      for (let c = 1; c <= n; c++) { const R = rows(c), a = Math.min(...R.map((r) => (W - r.length * u * 1.4) / sum(r)), (T / R.length - cap - u * .6) / 1.32); if (a > best[0]) best = [a, c]; }
+      const [a, c] = best, R = rows(c); box.style.setProperty('--a', `${Math.floor(a)}px`);
+      R.forEach((r, k) => { const full = k ? Math.max(sum(r), sum(R[0]) * r.length / c) : sum(r), gap = (W - 1 - a * full) / (r.length * 2); r.forEach((x, i) => { box.children[k * c + i].style.margin = `0 ${gap.toFixed(1)}px`; box.children[k * c + i].style.width = `${(a * x).toFixed(1)}px`; }); });
+      const spare = T - R.length * (a * 1.32 + cap); box.style.setProperty('--dy', n > 2 && R.length === 1 ? `${Math.max(0, Math.min(spare * .5, a * .26))}px` : '0px'); // one row with room to spare: up, down, up, down
     };
     const ro = new ResizeObserver(() => { if (box.isConnected) fit(); else ro.disconnect(); }); ro.observe(box); fit();
     [...box.children].forEach((e, i) => {
@@ -97,8 +101,8 @@ export function makeWall(H, paint) {
   function crown(st, loud) {
     const wall = $('wall'); if (!wall || wall.querySelector('.wwin')) return; const W = Object.values(st.win).map((k) => L.find((d) => d.k === k)).filter(Boolean), n = Object.values(st.votes).filter((k) => k === W[0].k).length, one = W.length === 1;
     const who = (d) => { const by = d.by.filter((p) => H.joined().includes(p)); return by.length ? `<p class="wby">${by.slice(0, 3).map((p) => H.face(p)).join('')} <b>${names(by)}</b></p>` : ''; }, votesText = `${n} vote${n > 1 ? 's' : ''}${one ? '' : ' each'}`;
-    const e = document.createElement('div'); e.className = `wwin${one ? '' : ' even'}`; e.style.setProperty('--k', W.length);
-    e.innerHTML = `<div class="wrow">${W.slice(0, 4).map((d) => `<div class="wbig" data-k="${d.k}">${frame(d, 'f0')}${ROSE}${one ? '' : `<p class="wword">${esc(d.word)}</p>${who(d)}`}</div>`).join('')}</div><div class="wtell"><p class="eyebrow">${one ? 'The funniest drawing' : `${votesText}`}</p>${one ? `<h1 style="--n:${Math.max(...W[0].word.split(' ').map((w) => w.length))}">${esc(W[0].word)}</h1>${who(W[0])}<p class="wsum">${votesText}</p>` : `<h1>${W.length > 4 ? `${W.length} drawings share it!` : 'They share it!'}</h1>`}</div>`;
+    const e = document.createElement('div'); e.className = `wwin${one ? '' : ' even'}${W.some(broad) ? ' broad' : ''}`; e.style.setProperty('--k', W.length);
+    e.innerHTML = `<div class="wrow">${W.slice(0, 4).map((d) => `<div class="wbig${broad(d) ? ' wide' : ''}" data-k="${d.k}">${frame(d, 'f0')}${ROSE}${one ? '' : `<p class="wword">${esc(d.word)}</p>${who(d)}`}</div>`).join('')}</div><div class="wtell"><p class="eyebrow">${one ? 'The funniest drawing' : `${votesText}`}</p>${one ? `<h1 style="--n:${Math.max(...W[0].word.split(' ').map((w) => w.length))}">${esc(W[0].word)}</h1>${who(W[0])}<p class="wsum">${votesText}</p>` : `<h1>${W.length > 4 ? `${W.length} drawings share it!` : 'They share it!'}</h1>`}</div>`;
     wall.append(e); wall.classList.add('over');
     [...e.querySelectorAll('.wbig')].forEach((b, i) => {
       const f = b.querySelector('.wfr'), a = document.querySelector(`.wart[data-k="${b.dataset.k}"] .wfr`); replay(b, W[i], { wait: loud ? 1100 : 0, rest: 4000, ms: [2600, 5200] }); if (!a) return; const x = a.getBoundingClientRect(), y = f.getBoundingClientRect(); a.closest('.wart').classList.add('off');

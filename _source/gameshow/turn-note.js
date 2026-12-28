@@ -1,0 +1,2 @@
+// "Turn your phone sideways": a web page can't turn an iPhone, so it asks. tide.css shows it only on a phone that's held upright. Upright always works too.
+export const turnNote = (words = 'Turn your phone sideways') => `<div class="pturn"><svg viewBox="0 0 64 52" aria-hidden="true"><rect x="20" y="3" width="24" height="46" rx="6"/></svg><p><b>${words}</b><small>It won’t turn? Switch off rotation lock.</small></p></div>`;

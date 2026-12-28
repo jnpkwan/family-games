@@ -1,13 +1,14 @@
 // Tide on a phone. Two ways, with the same thumbs: a trackpad on the left, Splat and Wave on the right.
 // With a big screen, the phone is only the controls, one big patch of your team's color. With no big screen it's the whole battle, seen from right behind you.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
+import { turnNote } from './turn-note.js';
 import { TEAMS, GOALS, RING, KITS, mapOf, packPad, readMe } from './tide-rules.js';
 import { callScreen } from './tide-link.js';
 import { makeMirror } from './tide-mirror.js';
 import { makeView } from './tide-view.js';
 
 // With a big screen the phone is a gamepad, and that's best sideways. A web page can't turn an iPhone, so it asks (tide.css shows this only on a phone held upright). Upright works too.
-export const TURN = '<div class="pturn"><svg viewBox="0 0 64 52" aria-hidden="true"><rect x="20" y="3" width="24" height="46" rx="6"/></svg><p><b>Turn your phone sideways</b><small>It won’t turn? Switch off rotation lock.</small></p></div>';
+export const TURN = turnNote();
 
 export function makePad(P) {
   const { G, fmt, big } = P, T = G.tide, $ = (id) => document.getElementById(id), pad = { a: 0, m: 0, fire: false, waves: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
