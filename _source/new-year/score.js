@@ -8,8 +8,9 @@ export const tempoRound = (off) => (off <= .05 ? 200 : Math.round(200 * Math.pow
 export const EACH_LEFT = 5; // seconds for every tile not found when time's up
 export const raceTime = (n, s) => (n >= GOAL ? Math.min(s, LONGEST) : LONGEST + (GOAL - n) * EACH_LEFT);
 export const racePoints = (t) => Math.round(1000 * clamp((LONGEST + GOAL * EACH_LEFT - t) / (LONGEST + GOAL * EACH_LEFT - SHADE.fast)));
-/* The Coke hunt: 75 for every red one, 125 for the golden one, and up to 200 for being quick once all 10 are found. */
-export const huntPoints = (red, gold, s) => red * 75 + (gold ? 125 : 0) + (red >= 9 && gold ? Math.round(200 * clamp((HUNT.seconds - s) / (HUNT.seconds - 40))) : 0);
+/* The Coke hunt: so much for every red one, more for the golden one, and a bonus for being quick once all 10 are found. */
+export const COKE = { red: 75, gold: 125, quick: 200, fast: 40 }; // fast: seconds for all 10 that earn the whole bonus
+export const huntPoints = (red, gold, s) => red * COKE.red + (gold ? COKE.gold : 0) + (red >= 9 && gold ? Math.round(COKE.quick * clamp((HUNT.seconds - s) / (HUNT.seconds - COKE.fast))) : 0);
 
 // Names start with a capital, however they were typed: "tita baby" is Tita Baby.
 export const proper = (s) => String(s).replace(/(^|[\s-])(\p{L})/gu, (all, gap, c) => { const C = c.toLocaleUpperCase(); return gap + (C.length === c.length ? C : c); });

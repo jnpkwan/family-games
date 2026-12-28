@@ -78,6 +78,10 @@ body[data-screen=hi] h1,body[data-screen=same] h1{font-size:2.6rem}
 .past{margin-bottom:1.4rem}.past li{display:flex;align-items:baseline;padding:.7rem 0;border-top:1px solid var(--line);font-weight:600;font-size:1.1rem}.past small{margin-left:auto;font-size:1rem;color:var(--soft);white-space:nowrap}.past b{font:750 1.4rem/1 var(--type);letter-spacing:-.035em;min-width:4.6rem;text-align:right}.past .now b,.past .best b{color:var(--gold)}
 .how+.past{margin-top:-.4rem}
 
+/* how the points work */
+body[data-screen=rules] h1{margin:.4rem 0 .8rem;font-size:2.6rem;line-height:1.05;letter-spacing:-.045em}.rule{margin-top:1rem;padding:1.35rem 1.25rem 1.2rem;border-radius:1.6rem;background:var(--panel)}.rule h2{margin-bottom:.4rem}.rule p{font-size:1.1rem;line-height:1.42}.rule p+p,.rule .hint{margin-top:.7rem}.pay{margin-top:.7rem}.pay li{display:flex;align-items:baseline;justify-content:space-between;padding:.62rem 0;border-top:1px solid var(--line);font-size:1.1rem}.pay b{font-weight:750;font-size:1.25rem;letter-spacing:-.03em;font-variant-numeric:tabular-nums;padding-left:1rem}body[data-screen=rules] .cta{margin-top:1.4rem}
+.two{display:flex;flex-wrap:wrap;justify-content:center}.two .plain{margin:.2rem 0 0;padding:0 .7rem}.pts-link{align-self:flex-start;margin:-.6rem 0 1.2rem}
+
 /* playing */
 body[data-screen=play]{overflow:hidden;position:fixed;top:0;left:0;width:100%;height:var(--H);overscroll-behavior:none;-webkit-user-select:none;user-select:none}body[data-screen=play] #app{padding:0;max-width:none;height:var(--H)}body[data-screen=play] .speaker{display:none}.box{height:100%}
 .count{flex:1;display:flex;align-items:center;justify-content:center;background:var(--sky);position:relative}.count b{position:relative;font:750 14rem/1 var(--type);letter-spacing:-.035em;color:#fff;display:block}

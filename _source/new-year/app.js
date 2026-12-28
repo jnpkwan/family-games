@@ -1,8 +1,8 @@
 // The screens: sign up, menu, before a game, playing, the score, the board, and the picture to share.
-import { TITLE, CLAN, SITE, GENS, HUNT, MIDNIGHT, SHADE, YEAR } from './content.js';
+import { TITLE, CLAN, CLOSE, SITE, GENS, HUNT, MIDNIGHT, SHADE, YEAR } from './content.js';
 import { timed } from '../gameshow/shade-rules.js';
 import * as net from './net.js';
-import { SLOTS, tally, standings, ranked, proper } from './score.js';
+import { SLOTS, tally, standings, ranked, proper, tempoRound, raceTime, racePoints, huntPoints, COKE as WORTH, EACH_LEFT } from './score.js';
 import { tempo, shade, hunt, fetchPicture, spriteOf } from './games.js';
 import { sfx } from './sound.js';
 import { calm, countUp, shell, show as fireworks, endShow, jump, launch, sky } from './fx.js';
@@ -74,7 +74,7 @@ const top = (l, t = '') => `<header class="top">${l ? `<button class="back" data
 const swatch = (g) => `--c:${G(g).color};--d:${G(g).deep};--i:${G(g).ink}`;
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-go]'); if (!b || b.disabled) return; say(''); const [to, x] = b.dataset.go.split(':');
-  if (to === 'menu') menu(); else if (to === 'home') home(); else if (to === 'board') { board(); refresh().then(() => { if (screen === 'board') board(true); }).catch(() => {}); } else if (to === 'intro') intro(x); else if (to === 'start') start(x, b); else if (to === 'card') card(); else if (to === 'gens') pickGen(mine().name, true);
+  if (to === 'menu') menu(); else if (to === 'home') home(); else if (to === 'board') { board(); refresh().then(() => { if (screen === 'board') board(true); }).catch(() => {}); } else if (to === 'intro') intro(x); else if (to === 'start') start(x, b); else if (to === 'card') card(); else if (to === 'rules') rules(x); else if (to === 'gens') pickGen(mine().name, true);
   else if (to === 'switch') { const n = mine() ? mine().name : ''; leave(); home(); say(`${n}’s scores are saved. The same name and generation brings them back.`); }
 });
 
@@ -118,7 +118,7 @@ const CREWS = `<div class="crews" aria-hidden="true">${TOWN}${Object.keys(GENS).
 let draft = '';
 function home() {
   const closed = over(); show('home', `<div class="home"><p class="cdn" data-tag="until ${YEAR}"></p><h1><span>Battle of the</span> <span>Generations</span></h1>
-    ${closed ? '<p class="lead">The games are closed.</p><button class="cta" data-go="board">See who won</button>' : `<p class="lead">The ${CLAN}’s New Year battle. Three games, and every point is for your generation.</p><form id="f"><input id="nm" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(draft)}"><button class="cta" id="go">Join the battle</button></form>${net.demo ? '' : `<p class="hint">${until()}</p>`}<button class="plain" data-go="board">See the scores</button>`}</div>${CREWS}`, { gen: 0 });
+    ${closed ? '<p class="lead">The games are closed.</p><button class="cta" data-go="board">See who won</button>' : `<p class="lead">The ${CLAN}’s New Year battle. Three games, and every point is for your generation.</p><form id="f"><input id="nm" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(draft)}"><button class="cta" id="go">Join the battle</button></form>${net.demo ? '' : `<p class="hint">${until()}</p>`}<p class="two"><button class="plain" data-go="rules">How the points work</button><button class="plain" data-go="board">See the scores</button></p>`}</div>${CREWS}`, { gen: 0 });
   if (closed) return; $('nm').oninput = (e) => { const i = $('nm'), v = proper(i.value); if (v !== i.value && !e.isComposing) { const at = i.selectionStart; i.value = v; i.setSelectionRange(at, at); } draft = i.value; };
   $('f').onsubmit = (e) => { e.preventDefault(); draft = proper($('nm').value.trim().replace(/\s+/g, ' ')).slice(0, 24); if (!draft) { say('Type your name first.'); $('nm').focus(); return; } $('nm').blur(); pickGen(draft); };
 }
@@ -165,7 +165,7 @@ function menu(keep) {
   if (!mine()) { home(); return; } if (!faced() && !over()) { selfie(); return; } const R = rows(), E = ranked(R), t = T(), i = E.find((x) => x.pid === me), g = myGen(), N = news().slice(0, 4), todo = IDS.filter((x) => !t.did[x]);
   const rank = i ? `You’re #${i.place} of ${E.length} in the family.` : over() ? 'You didn’t play this time.' : early() ? `You’re in for ${th(g)}. One game opens every day.` : `Play today’s game to score for ${th(g)}.`, first = IDS.find((x) => todo.includes(x) && !shut(x));
   show('menu', `<section class="hero">${top('', `${esc(mine().name)}, ${G(g).name}`)}<p class="cdn"></p><h2>${over() ? 'It’s over! See who won' : talk(R)}</h2><button class="race" data-go="board" aria-label="See every score">${race(R)}</button></section>${tallies(R)}
-    <section class="mine"><p>${rank} <button class="more" data-go="board">See every score</button></p><p class="total"><b>${fmt(t.total)}</b> points</p></section>
+    <section class="mine"><p>${rank} <button class="more" data-go="board">See every score</button><br><button class="more" data-go="rules">How the points work</button></p><p class="total"><b>${fmt(t.total)}</b> points</p></section>
     <section class="games">${IDS.map((x, k) => { const off = over() || shut(x), has = t[x] || t.did[x]; return `<button class="game ${x}${off ? ' off' : ''}" data-go="intro:${x}"${off ? ' disabled' : ''}>${ART[x]}<span class="tx">${k === 2 ? '<small class="fin">The finale</small>' : ''}<b>${NAMES[x].replace('The ', '')}</b><span>${LINE[x]}</span><small>${status(x)}</small></span>${has ? `<strong>${fmt(t[x])}</strong>` : x === first && !off ? '<em><svg viewBox="0 0 20 22" role="img" aria-label="Play"><path d="M2 2.500v17L18 11Z" fill="currentColor" stroke="currentColor" stroke-width="2.500" stroke-linejoin="round"/></svg></em>' : ''}</button>`; }).join('')}</section>
     ${N.length ? `<section class="news"><h2>Just now in the family</h2><ul>${N.map((n) => { const P = data.players[n.pid]; return `<li>${face(n.pid)}<span><b>${esc(P.name)}</b> got ${fmt(n.p)} in ${NAMES[gameOf(n.slot)].replace('The', 'the')}</span><small>${ago(n.f)}</small></li>`; }).join('')}</ul></section>` : ''}
     <div class="foot">${t.any ? '<button class="second" data-go="card">Dare the family</button>' : ''}<p class="hint">${over() ? '' : until()}</p>${!t.any && !Object.keys(plays()).length && !over() ? '<button class="plain" data-go="gens">Change my generation</button>' : ''}<button class="plain" data-go="switch">Not ${esc(mine().name)}? Switch player</button></div>`, { keep });
@@ -183,7 +183,7 @@ const tryName = (g, i) => (g === 'hunt' ? HUNT.maps[i].name : `Try ${i + 1}`);
 function intro(g) {
   if (!mine()) { home(); return; } if (shut(g) || !faced()) { menu(); return; } const s = next(g), n = SLOTS[g].indexOf(s), all = SLOTS[g].length, some = SLOTS[g].filter((x) => done(plays()[x])), map = g === 'hunt' && s ? HUNT.maps[n] : null, best = T()[g];
   show('intro', `${top('menu')}<div class="intro"><div class="stage ${g}">${map ? `<img src="pics/${map.id}-small.jpg?${PICS}" alt="">` : ''}${ART[g]}</div><h1>${NAMES[g]}</h1>${map ? `<p class="lead"><b>${map.name}.</b> ${map.line}</p>` : ''}
-    ${some.length ? '' : `<ul class="how">${HOW[g]().map((x) => `<li>${x}</li>`).join('')}</ul>`}${some.length || g === 'hunt' ? `<ol class="past">${SLOTS[g].map((x, i) => { const v = plays()[x]; return `<li class="${done(v) ? (v.p === best ? 'best' : '') : i === n ? 'now' : ''}"><span>${tryName(g, i)}</span><small>${done(v) ? did(g, x) : ''}</small><b>${done(v) ? fmt(v.p) : i === n ? 'Next' : '–'}</b></li>`; }).join('')}</ol>` : ''}
+    ${some.length ? '' : `<ul class="how">${HOW[g]().map((x) => `<li>${x}</li>`).join('')}</ul><button class="more pts-link" data-go="rules:${g}">How the points work</button>`}${some.length || g === 'hunt' ? `<ol class="past">${SLOTS[g].map((x, i) => { const v = plays()[x]; return `<li class="${done(v) ? (v.p === best ? 'best' : '') : i === n ? 'now' : ''}"><span>${tryName(g, i)}</span><small>${done(v) ? did(g, x) : ''}</small><b>${done(v) ? fmt(v.p) : i === n ? 'Next' : '–'}</b></li>`; }).join('')}</ol>` : ''}
     ${over() ? '<p class="hint">The games are closed.</p>' : s ? `<button class="cta" data-go="start:${g}">Start ${g === 'hunt' ? 'map' : 'try'} ${n + 1} of ${all}</button><p class="hint">Only your best ${g === 'hunt' ? 'map' : 'try'} counts. ${g === 'tempo' ? 'Once you start, this try is used.' : 'Once you start, the clock doesn’t stop, even if you close this.'}</p>` : `<p class="hint">All done. Your best one counts.</p><button class="cta" data-go="menu">Back to the games</button>`}</div>`);
 }
 let starting = false, pieces = null;
@@ -219,6 +219,20 @@ function play() {
   }, me, pieces);
 }
 
+/* ---------- how the points work ---------- */
+// Every number here comes from the scoring itself (score.js), so this page can't say something else than the game does.
+function rules(at) {
+  const from = ['home', 'board'].includes(screen) ? screen : mine() ? 'menu' : 'home', len = (s) => (s < 60 ? `${s} seconds` : `${plural(Math.floor(s / 60), 'minute')}${s % 60 ? ` ${s % 60}` : ''}`);
+  const table = (L) => `<ul class="pay">${L.map(([a, b]) => `<li><span>${a}</span><b>${typeof b === 'number' ? fmt(b) : b}</b></li>`).join('')}</ul>`, part = (g, say, L, end) => `<section class="rule" id="rule-${g}"><h2>${NAMES[g]}</h2><p>${say}</p>${table(L)}${end ? `<p class="hint">${end}</p>` : ''}</section>`, all = 9 * WORTH.red + WORTH.gold;
+  show('rules', `${top(from)}<h1>How the points work</h1><p class="lead">There are three games, and each one is worth up to 1,000 points. You get 3 tries at each, and only your best try counts. So the most anyone can have is 3,000.</p>
+    <section class="rule"><h2>Your generation’s score</h2><p>For each game, we take the average of everyone in your generation who played it. The three averages added up are your generation’s score.</p><p>So a big generation has no head start. The highest score on ${day(net.demo ? CLOSE : data.close)}, Philippine time, wins.</p></section>
+    ${part('tempo', '5 rounds, up to 200 points each. The closer you stop to the time, the more you get.', [['Almost exact', tempoRound(0)], ...[.5, 1, 2].map((s) => [`${s === .5 ? 'Half a second' : plural(s, 'second')} off`, tempoRound(s)]), ['4 seconds off or more', tempoRound(4)]])}
+    ${part('shade', `Find ${GOAL} odd tiles. The faster you finish, the more you get.`, [[`${len(SHADE.fast)} or faster`, racePoints(SHADE.fast)], ...[45, 60, 90, SHADE.longest].map((s) => [len(s), racePoints(s)])], `Every wrong tap adds 3 seconds. At ${len(SHADE.longest)} the race stops, and each tile you didn’t find counts as ${EACH_LEFT} more seconds.`)}
+    ${part('hunt', '10 Cokes on every map. Find them all, and you get a bonus for being quick.', [['Each red Coke', WORTH.red], ['The golden Coke', WORTH.gold], ['All 10', all], [`All 10 in ${len(90)}`, huntPoints(9, 1, 90)], [`All 10 in ${len(WORTH.fast)} or faster`, huntPoints(9, 1, WORTH.fast)]], `Falling for a look-alike costs ${HUNT.wrong} seconds.`)}
+    <button class="cta" data-go="${from}">${from === 'board' ? 'Back to the scores' : from === 'menu' ? 'Back to the games' : 'Got it'}</button>`, { gen: mine() ? myGen() : 0 });
+  if (at && $(`rule-${at}`)) $(`rule-${at}`).scrollIntoView();
+}
+
 /* ---------- the score ---------- */
 function result(r, p, x, before) {
   const { g, n } = r, t = T(), R = rows(), gen = myGen(), mineNow = R.find((q) => q.gen === String(gen)), old = before.R.find((q) => q.gen === String(gen)), s = next(g), had = before.me.did[g], bestT = had && p > before.me[g], just = t.all && !before.me.all, found = x.red + (x.gold ? 1 : 0);
@@ -238,7 +252,7 @@ function board(keep) {
   const head = closed ? (fin ? 'The last games are finishing…' : 'Nobody played this time') : talk(R);
   show('board', `<section class="hero">${mine() ? top('menu') : top('home')}${won ? `<div class="won"><h1>${win.length > 1 ? 'It’s a tie!' : `The ${G(win[0].gen).name} wins!`}</h1><p class="lead">${fmt(win[0].score)} points. Happy New Year, ${CLAN}!</p></div>` : `<h1>${head}</h1>`}<div class="race">${race(R)}</div></section>
     <div class="bands">${R.map((r) => `<button class="band" data-open="${r.gen}" aria-expanded="${open === r.gen}" style="${swatch(r.gen)}">${crew(r.gen)}<span class="nm">${G(r.gen).short}</span><span class="sc"><b>${r.played ? fmt(r.score) : '–'}</b><small>${r.all.length ? `${r.played} of ${r.all.length} played` : 'Nobody yet'}</small></span></button><ol class="list" ${open === r.gen ? '' : 'hidden'}>${r.all.length ? [...r.all].sort((a, b) => b.total - a.total).map((x) => person(x)).join('') : `<li class="none">No players yet. Send ${th(r.gen)} the link!</li>`}</ol>`).join('')}</div>
-    <p class="hint">A generation’s score is its average in each game, added up. Tap one to see who’s playing.</p>
+    <p class="hint">A generation’s score is its average in each game, added up. Tap one to see who’s playing. <button class="more" data-go="rules">How the points work</button></p>
     ${mine() && T().any ? `<button class="cta" data-go="card">${won ? 'Get your picture to post' : 'Dare the family'}</button>` : ''}
     ${E.length ? `<h2>Everyone</h2><ol class="list all">${E.map((x) => person(x, true)).join('')}</ol>` : ''}`, { keep, gen: won ? +win[0].gen : undefined });
   app.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => { open = open === b.dataset.open ? '' : b.dataset.open; app.querySelectorAll('[data-open]').forEach((q) => { const y = q.dataset.open === open; q.setAttribute('aria-expanded', y); q.nextElementSibling.hidden = !y; }); }));
