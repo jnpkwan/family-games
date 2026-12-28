@@ -29,9 +29,9 @@ const LINES = {
     return up ? '' : OTHERS;
   },
   // The same words for everybody at the same moment, or the phone would give somebody's card away.
-  ruse: ({ ph, sent, up, out }) => ({
+  ruse: ({ st, ph, sent, up, out }) => ({
     keys: ['wait', 'Wait. Your card is coming'], cards: sent ? OTHERS : '', night: sent ? ['wait', 'Keep looking down and wait'] : '', dawn: LOOK, verdict: LOOK,
-    talk: out ? ['wait', 'Listen, and say nothing'] : ['do', sent ? 'Keep talking. The vote is next' : 'Talk! Tap Ready to vote'], vote: sent ? OTHERS : ''
+    talk: out ? ['wait', 'Listen, and say nothing'] : ['do', sent ? 'Keep talking. The vote is next' : 'Talk! Tap Ready to vote'], vote: sent ? OTHERS : '', done: st.log && st.log.length ? LOOK : undefined // it all gets played back
   }[ph]),
   differ: ({ ph, up }) => (ph === 'look' ? (up ? '' : OTHERS) : undefined), // up is also: all eight found, and somebody to send trouble to
   seek: ({ ph }) => (ph === 'look' ? '' : ph === 'show' ? ['wait', 'Wait a moment'] : undefined),

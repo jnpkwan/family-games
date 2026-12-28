@@ -365,6 +365,7 @@ let leapt = -1e4; // when the game last moved on by itself. Whoever pressed Next
 function next() { if (!ready() || !st || twice('next') || performance.now() - leapt < 1500) return; onNext(); }
 function onNext() {
   const s = cur(); if (st.phase === 'twist') return begin();
+  if (st.phase === 'done' && Q.page && Q.page()) return; // Ruse plays back what really happened, a page at a time
   if (st.phase === 'done' || !['wheel', 'feud', ...Q.all].includes(s.type)) {
     if (s.type === 'lobby') return joined().length ? startGame() : seat.on ? toast('Type your name first') : nudge($('joinCount'));
     if (s.type === 'board') return progress(mine()) < mine().rounds.length ? startGame() : goHome();
@@ -383,18 +384,20 @@ const upNext = () => { const s = cur(), k = (Q.leap && Q.is(s.type) && Q.leap())
 // Screens that only have something to read move on by themselves (auto.js). Everybody sees the seconds: in the Next button, or in the same place when the dock is out of sight.
 const Auto = makeAuto({ A: G.auto, st: () => st, put, now: () => net.now(), type: () => cur().type, typeAt: () => (cur().fast ? 'fast' : cur().bonus ? 'bonus' : cur().type), crowd: () => joined().length,
   page: () => cur().type === 'intro' && !!Q.pages, busy: () => document.body.classList.contains('menu') || !!document.querySelector('.choose,.tcard h2 input,#invite:not([hidden])'),
+  stay: () => (Q.stay ? Q.stay(st) : 0),
   // Nobody sent an answer all round, or every phone has gone quiet. Tide and Simmer talk to the phones directly, so there only the second one counts.
   idle: () => !joined().some(awake) || (!['tide', 'simmer'].includes(cur().type) && !Object.values(ans[st.key] || {}).some(Boolean)),
   moved: () => (cur().type === 'teams' ? JSON.stringify([meta.teams, meta.names, joined()]) : ''), go: () => { leapt = performance.now(); onNext(); } });
 const soon = () => {
-  const s = cur(); if (s.type === 'intro') return Q.pages ? (Q.skipPages() ? 'Next page' : 'We deal the cards') : 'We start'; if (s.type === 'teams') return 'We start';
+  const s = cur(); if (s.type === 'intro') return Q.pages ? (Q.skipPages() ? 'Next page' : 'We deal the cards') : 'We start'; if (s.type === 'teams') return 'We start'; const own = Q.soon && Q.soon(st); if (own) return own;
   const n = steps[at(upNext())] || {}; return n.fast ? 'Final round' : n.bonus ? 'Bonus round' : n.type === 'ending' ? 'The winner' : n.type === 'board' ? 'Scores' : 'Next round';
 };
 const count = () => { const n = Auto.left(), e = $('auto'), p = Auto.paused(); e.hidden = n === null && !p; const t = p ? 'Paused' : n === null ? '' : `${soon()} in <b>${Math.max(1, n)}</b>`; if (e._h !== t) { e._h = t; e.innerHTML = t; } };
 const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || plain)) { b.textContent = t || plain; b.classList.toggle('ask', !!t); } };
 const label = () => { ask('next', sure && st && sure === st.at ? (Q.asks && Q.asks(st)) || 'End this round?' : armed ? 'Play again and clear its scores?' : '', seat.on && st && cur().type === 'lobby' ? 'Start ›' : `${(st && Q.nextIs && Q.nextIs(st)) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); ask('back', quitLobby ? 'Leave this round?' : '', 'Lobby'); };
+const paged = (s) => (s.type === 'intro' || st.phase === 'done') && !!Q.skipPages && Q.skipPages(); // pages to read that can be skipped
 function skip() {
-  const s = cur(); if (!st || twice('skip')) return; if (s.type === 'intro' && Q.skipPages && Q.skipPages()) return open(after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
+  const s = cur(); if (!st || twice('skip')) return; if (paged(s)) return open(after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
   if (s.bonus) { if (X.skips()) X.pass(); return; }
   if (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) nextTurn();
   if (s.fast) return Fast.skip();
@@ -450,8 +453,8 @@ function render() {
   if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(!!music(s.type)); crownNow = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); bowing = false; caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; document.body.dataset.stake = s.x || (s.bonus ? 3 : ''); build(s); }
   live(s);
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
-  const paged = s.type === 'intro' && !!Q.skipPages && Q.skipPages(), skipName = paged ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
-  $('skip').hidden = !(paged || (s.bonus && X.skips()) || (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'choice', 'play', 'pick', 'quick'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
+  const pages = paged(s), skipName = pages ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
+  $('skip').hidden = !(pages || (s.bonus && X.skips()) || (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'choice', 'play', 'pick', 'quick'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
   $('counts').hidden = !(s.type === 'feud' && undo && (undo.face || undo.a.text) && st.phase !== 'done');
   ['reset', 'edit', 'set'].forEach((id) => { $(id).hidden = s.type !== 'lobby' || (QK && id !== 'reset'); }); $('back').hidden = $('invite0').hidden = s.type === 'lobby'; if (s.type === 'lobby') invite.show(false); else invite.look(); $('close').hidden = !['lobby', 'board', 'final', 'ending'].includes(s.type);
   $('scores').hidden = midRound(st) || ['board', 'final', 'ending'].includes(s.type);
@@ -823,7 +826,7 @@ $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchang
 document.addEventListener('keydown', (e) => {
   if (st && ((window.TIDE && st.phase === 'fight') || (window.SIMMER && st.phase === 'cook'))) return; // the same keys steer
   if (e.repeat || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose')) return;
-  if (e.key === 'p' && st && !$('hold').hidden) return $('hold').click(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && cur().type === 'intro' && Q.pageBack && Q.pageBack())) back(); } else if (e.key === 'g') goHome(); else if (e.key === 'i' && !$('invite0').hidden) invite.flip(); else if (e.key === 'Escape') invite.show(false); else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  if (e.key === 'p' && st && !$('hold').hidden) return $('hold').click(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && (cur().type === 'intro' || st.phase === 'done') && Q.pageBack && Q.pageBack())) back(); } else if (e.key === 'g') goHome(); else if (e.key === 'i' && !$('invite0').hidden) invite.flip(); else if (e.key === 'Escape') invite.show(false); else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
 });
 // A new party: names, photos and scores go. The saved parties stay. Only offered in the lobby, and it takes two clicks.
 const blank = () => ({ key: 'lobby', game: GAME, run: newRun(), phase: 'show', t0: net.now(), at: net.now(), limit: 0 });

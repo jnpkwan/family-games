@@ -3,13 +3,14 @@
 //
 // Only the screen that referees counts for real; everybody else's just shows it. The moment a screen came up is in the state already (t0), so nothing extra is sent,
 // unless the count is stopped or gets a new end: st.au = { k: which screen, till: when it's over } or { k, rest: what was left when it was paused }.
-export function makeAuto({ A, st, put, now, type, typeAt, crowd, page, busy, idle, moved, go }) {
+export function makeAuto({ A, st, put, now, type, typeAt, crowd, page, stay, busy, idle, moved, go }) {
   const key = (s) => `${s.at}|${s.phase}|${s.pg || 0}`, mark = () => { const s = st(); return s.au && s.au.k === key(s) ? s.au : null; };
   // How long this screen stays up. 0 = it waits for the host.
   function span() {
     const s = st(); if (!s || !A || !A.on) return 0; const t = type();
     if (t === 'intro') return (page() ? A.page : A.intro) * 1000;
     if (t === 'teams') return A.teams * 1000; if (t === 'ending') return A.ending * 1000;
+    const own = stay && stay(); if (own) return own * 1000; // a page of Ruse's replay
     return s.phase === 'done' ? ((A.done[typeAt()] || A.done.any) + (crowd() > A.many ? A.manyMore : 0)) * 1000 : 0;
   }
   const paused = () => { const m = mark(); return !!span() && !!m && m.rest !== undefined; };
@@ -24,7 +25,7 @@ export function makeAuto({ A, st, put, now, type, typeAt, crowd, page, busy, idl
   function ref() {
     const t = now(), gap = t - last > 4000; last = t; if (!span()) { seen = ''; return; }
     const s = st(), k = key(s), m = moved();
-    if (s.phase === 'done' && counted !== k) { counted = k; dull = idle() ? dull + 1 : 0; }
+    if (s.phase === 'done' && !s.pg && counted !== k) { counted = k; dull = idle() ? dull + 1 : 0; }
     if (paused()) { seen = k; was = m; return; }
     // This page was reloaded, or the device slept: everybody gets the whole time again, instead of a screen that's gone at once.
     if (gap) { seen = k; was = m; return till(span()); }

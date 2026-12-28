@@ -13,7 +13,7 @@ window.SHOW = {
     teams: 25, moved: 10, // to pick a side. Whenever somebody switches, there's at least this long left
     ending: 20,         // Carat's champion, before the scores
     many: 8, manyMore: 4, // more players than this: this much longer, because there's more to read
-    done: { any: 12, wheel: 10, bonus: 14, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 25, tide: 15, simmer: 16 } // how a round went, by game
+    done: { any: 12, wheel: 10, bonus: 14, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16 } // how a round went, by game
   },
   wheel: {
     line: 'Spin, pick a letter, get paid. Know the answer? Anyone can solve it, any time.',
@@ -184,6 +184,7 @@ window.SHOW = {
     dawnSeconds: 9, verdictSeconds: 9, // how long what happened stays up
     talkSeconds: 120, shortSeconds: 60, // to argue. shortSeconds is for Hurry up
     voteSeconds: 30,
+    taleSeconds: 3.2,   // at the end every night is played back. How long each line of it stays
     townWin: 600, impWin: 900, // for everybody on the winning side
     right: 100,         // every vote for an impostor, also from people who are out
     missed: 100,        // for an impostor, every vote that didn't send them away
