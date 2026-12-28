@@ -158,6 +158,8 @@ window.SHOW = {
     solo: 'Five in a row makes a bouquet.\nHow few numbers do you need?',
     seconds: 5.5,       // from one number to the next. The host can pick Slow or Fast in the bar
     pairSeconds: 7.5,   // the same, for the full house, where they come two at a time
+    pickSeconds: 16,    // to pick one of three cards. It's over sooner when everybody has one
+    sureSeconds: 3,     // to change your mind, once the last one has picked
     openSeconds: 14,    // to mark the numbers that drop at the start
     checkSeconds: 3,    // while a card is checked, somebody else with the same number can call it too, and share
     wonSeconds: 8,      // how long the winning card stays up

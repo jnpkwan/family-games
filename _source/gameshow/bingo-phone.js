@@ -1,6 +1,6 @@
 // Petal on a phone in the shared room: this player's card, the numbers as they come, and the button to call it.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
-import { COLS5, HUES, SHAPES, FREE, bloom, bunch, best, shapeSVG, turnShapes, cardFor, cardState, callText, step, lastDraw, winnersOf, prizes, colOf } from './bingo-rules.js';
+import { COLS5, HUES, SHAPES, FREE, bloom, bunch, best, shapeSVG, turnShapes, cardsFor, cardState, callText, step, lastDraw, winnersOf, prizes, colOf, pickOf, pickText, picked, isCall, miniCard, timeLeft } from './bingo-rules.js';
 import { flower, drift, PETALS, BUTTERFLY } from './quint-flowers.js';
 
 const KEY = 'gameshow-quint';
@@ -9,10 +9,12 @@ export function makeCard(P) {
   let my = { tk: '', d: [], w: -1 }; // what's marked in this round, and the free square if that's the twist. Kept on the phone, so a reload doesn't lose it
   const load = (tk) => { if (my.tk === tk) return; my = { tk, d: [], w: -1 }; try { const o = JSON.parse(sessionStorage.getItem(KEY) || '{}'); if (o.tk === tk && o.me === P.me && Array.isArray(o.d)) my = { tk, d: o.d, w: o.w }; } catch { /* a fresh card */ } };
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(Object.assign({ me: P.me }, my))); } catch { /* until the page closes */ } };
-  const called = () => { const v = P.mine(), st = P.st(); return !!v && v.tk === st.tk && !!v.text; };
+  const called = () => { const v = P.mine(), st = P.st(); return !!v && v.tk === st.tk && isCall(v.text); };
+  // The card they've picked so far, while everybody's picking.
+  let kept = { tk: '', c: -1 }; const choice = () => { const v = P.mine(), st = P.st(); return kept.tk === st.tk ? kept.c : v && v.tk === st.tk ? picked(v.text) : -1; };
   const inIt = () => { const st = P.st(); return (st.cards || []).includes(P.me) && !winnersOf(st).includes(P.me); };
-  const up = () => { const st = P.st(); return !!st && ['drum', 'check'].includes(st.phase) && inIt(); };
-  const label = () => { const st = P.st(); return !st || st.phase === 'done' || !(st.cards || []).includes(P.me) ? '' : inIt() ? 'My card' : 'My flowers'; }; // what the button that opens this page says
+  const up = () => { const st = P.st(); return !!st && (st.phase === 'pick' || (['drum', 'check'].includes(st.phase) && inIt())); };
+  const label = () => { const st = P.st(); return st && st.phase === 'pick' ? 'My cards' : !st || st.phase === 'done' || !(st.cards || []).includes(P.me) ? '' : inIt() ? 'My card' : 'My flowers'; }; // what the button that opens this page says
   const buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
   const togo = () => best(P.st().r.k, (i) => my.d.includes(i));
 
@@ -24,15 +26,42 @@ export function makeCard(P) {
     return { key: `${base}|done`, html: big(flower(r.need % 5), r.need ? `${r.need} to go` : 'You had it!', `${r.p ? `So close: +${fmt(r.p)} points` : 'Next round!'}`) };
   }
   function view(base) {
-    const st = P.st(); if (st.phase === 'done') return done(base); load(st.tk);
+    const st = P.st(); if (st.phase === 'done') return done(base); if (st.phase === 'pick') return picks(base); load(st.tk);
     if (!(st.cards || []).includes(P.me)) return { key: `${base}|wait`, html: big(flower(1), 'You’re in for the next round', 'This one had already started.') };
     if (!inIt()) { const i = st.wins.findIndex((g) => g.p.some((x) => x.pid === P.me)), left = prizes(st, G.bingo) - st.wins.length; return { key: `${base}|won${left}`, html: big(mine(st), `${P.NAMES.bingo}!`, `${['First', 'Second', 'Third'][i]} to call it. ${left > 0 ? `${left} more prize${left > 1 ? 's' : ''} to go.` : ''}`) }; }
-    const S = SHAPES[st.r.k], card = cardFor(st.r.seed, P.me);
+    const S = SHAPES[st.r.k], card = cardsFor(st, P.me)[pickOf(st, P.me)];
     return {
       key: `${base}|card${st.tk}`,
       html: `<div class="qc" id="qc"><div class="qtop${P.alone() ? ' own' : ''}"><div class="qnow" id="qnow"></div><div class="qside"><p id="qsay"></p><div class="qlast" id="qlast"></div></div><div class="qshape">${shapeSVG(st.r.k)}<span>${S.name}</span></div></div><div class="qbox" id="qbox"><div class="qcard" id="qcard">${COLS5.map((l, k) => `<b style="--c:${HUES[k]}" data-k="${k}">${l}</b>`).join('')}${card.map((n, i) => `<button type="button" data-i="${i}" style="--c:${HUES[i % 5]};--r:${i * 23}deg"${n ? '' : ' class="free" aria-label="Free square"'}>${n ? flower(i % 5, n) : BUTTERFLY}</button>`).join('')}</div></div><button type="button" class="go qcall" id="qcall" disabled></button>${drift(7, true)}</div>`,
       bind: () => bind(card), live: () => live(card)
     };
+  }
+  // Three cards, with the first numbers already in flower. Which one is closest?
+  function picks(base) {
+    const st = P.st(), S = SHAPES[st.r.k];
+    return {
+      key: `${base}|pick${st.tk}`,
+      html: `<div class="qc qpick"><div class="qtop3">${shapeSVG(st.r.k)}<div><h1>Pick a card</h1><p><b>${S.name}.</b> ${S.how}.</p></div><i class="tline" id="qline"></i></div><div class="qtrio" id="qtrio">${cardsFor(st, P.me).map((card, c) => `<button type="button" class="qmini" data-c="${c}" style="--i:${c}" aria-label="Card ${c + 1}">${miniCard(card, st.r.k, st.balls)}</button>`).join('')}</div><p class="qhint" id="qhint"></p>${drift(7, true)}</div>`,
+      bind: bindPicks, live: livePicks
+    };
+  }
+  // As big as they fit: next to each other, two above one, or one above the other.
+  function bindPicks() {
+    const box = $('qtrio'), gap = 14, fit = () => {
+      const w = box.clientWidth - 12, h = box.clientHeight - 12, [s, n] = [[Math.min((w - 2 * gap) / 3, h), 3], [Math.min((w - gap) / 2, (h - gap) / 2), 2], [Math.min(w, (h - 2 * gap) / 3), 1]].sort((a, b) => b[0] - a[0])[0];
+      box.style.setProperty('--s', `${Math.floor(s)}px`); box.style.setProperty('--n', n);
+    };
+    fit(); new ResizeObserver(fit).observe(box);
+    box.onclick = (e) => {
+      const b = e.target.closest('.qmini'), st = P.st(); if (!b || st.phase !== 'pick') return; const c = +b.dataset.c; if (c === choice()) return;
+      kept = { tk: st.tk, c }; buzz(18); P.tone([523, 784]); P.send({ tk: st.tk, t: P.now(), text: pickText(c) }); livePicks();
+      if (!calm) b.animate([{ transform: 'scale(.94)' }, { transform: 'scale(1.09) rotate(2deg)', offset: .5 }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
+    };
+  }
+  function livePicks() {
+    const st = P.st(), box = $('qtrio'); if (!box) return; const c = choice(); timeLeft($('qline'), st, P.now());
+    box.classList.toggle('kept', c >= 0); [...box.children].forEach((b, i) => { b.classList.toggle('mine', i === c); b.setAttribute('aria-pressed', i === c); });
+    const say = st.hold ? 'Paused' : c >= 0 ? 'This one’s yours. You can still change it.' : 'Flowers are numbers already called. Which card is closest?'; if ($('qhint').textContent !== say) $('qhint').textContent = say;
   }
   turnShapes();
   let seen = '';
@@ -63,7 +92,7 @@ export function makeCard(P) {
       } else if (!L.length && !calm) shower(st);
       if (fresh) { buzz(12); P.near('bloom'); }
     }
-    box.style.setProperty('--wait', `${st.limit}ms`); const run = `${st.t0}|${st.limit}|${st.phase}`; if (box._r !== run) { box._r = run; box.classList.remove('run'); box.style.setProperty('--gone', `${Math.min(0, st.t0 - P.now())}ms`); if (st.phase === 'drum' && st.limit) { void box.offsetWidth; box.classList.add('run'); } }
+    timeLeft(box, st.phase === 'drum' ? st : { limit: 0 }, P.now());
     // A number that's been up for two draws lights up on the card, so nobody loses because they looked away. The ones that dropped at the start light up at once.
     const old = new Set(st.balls.slice(0, Math.max(st.open, st.balls.length - 2 * step(st)))), t = togo(), near = t.need === 1 && !calm;
     document.querySelectorAll('#qcard button').forEach((b, i) => { const on = i === FREE || my.d.includes(i), cls = `${i === FREE ? 'free ' : ''}${on ? 'in ' : ''}${i === my.w ? 'wild ' : ''}${!on && old.has(card[i]) ? 'miss ' : ''}${!t.need && t.way.includes(i) ? 'made' : near && !on && t.way.includes(i) ? 'near' : ''}`.trim(); if (b.className.replace(' bloom', '') !== cls) b.className = cls; });

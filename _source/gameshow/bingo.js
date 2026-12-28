@@ -1,10 +1,10 @@
 // Petal on the big screen: the number that's up, the bed of 75, the bouquet, and the referee. The cards are on the phones (bingo-phone.js).
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for Tempo and Shade.
 import { fadeFrom } from './soft.js';
-import { COLS5, SHAPES, FREE, bloom, bunch, shapeSVG, turnShapes, cardState, wildOf, step, lastDraw, winnersOf, prizes, prizeFor, firstFor, colOf } from './bingo-rules.js';
+import { COLS5, SHAPES, FREE, bloom, bunch, shapeSVG, turnShapes, cardState, wildOf, step, lastDraw, winnersOf, prizes, prizeFor, firstFor, colOf, cardsFor, best, pickText, picked, isCall, timeLeft } from './bingo-rules.js';
 import { makeRows } from './quick.js';
 import { QUICK, isQuick } from './quick-rules.js';
-import { drift } from './quint-flowers.js';
+import { drift, flower } from './quint-flowers.js';
 
 const PACE = 'gameshow-quint-pace', SPEEDS = { slow: 1.5, normal: 1, fast: .7 };
 export function makeBingo(H) {
@@ -19,16 +19,26 @@ export function makeBingo(H) {
   const take = (out, n) => { const L = bag(out), got = []; while (n-- > 0 && L.length) got.push(L.splice(Math.floor(Math.random() * L.length), 1)[0]); return out.concat(got); };
   function start(s, base) {
     if (s.r.tw) base.tw = s.r.tw; const open = SHAPES[s.r.k].open;
-    H.put(H.announce(Object.assign(base, { phase: 'drum', r: s.r, tk: H.tk(), cards: H.joined(), open, balls: take([], open), wins: [], limit: B.openSeconds * 1000 })), true);
+    H.put(H.announce(Object.assign(base, { phase: 'pick', r: s.r, tk: H.tk(), cards: H.joined(), open, balls: take([], open), wins: [], limit: B.pickSeconds * 1000 })), true);
   }
+  // The first numbers are out, and everybody keeps one of three cards. It's over a moment after the last one has picked, so they can still change their mind.
+  const choice = (p) => { const v = mine(p); return v ? picked(v.text) : -1; };
+  function picking(st, now, up) {
+    const L = playing(st), late = H.joined().filter((p) => !st.cards.includes(p)), left = st.t0 + st.limit - now;
+    if (late.length) return void H.put({ cards: st.cards.concat(late), t0: now, limit: Math.max(left, B.pickSeconds * 500) });
+    if (!L.length) return; if (up) return deal(st, now); const here = H.around(L);
+    if (here.length && here.every((p) => choice(p) >= 0) && left > B.sureSeconds * 1000) H.put({ t0: now, limit: B.sureSeconds * 1000 });
+  }
+  function deal(st, now) { const picks = {}; st.cards.forEach((p) => { picks[p] = Math.max(0, choice(p)); }); H.put({ phase: 'drum', picks, tk: H.tk(), t0: now, limit: B.openSeconds * 1000, hold: undefined }); }
   function draw(st, now) { const balls = take(st.balls, step(st)); H.put({ phase: 'drum', balls, t0: now, limit: balls.length < 75 ? pace(st) : B.lastSeconds * 1000 }); }
   // Everybody whose call holds up against the numbers so far.
-  const callers = (st) => still(st).filter((p) => { const v = mine(p); return v && cardState(st, p, wildOf(v.text, st)).need === 0; }).map((pid) => { const w = wildOf(mine(pid).text, st); return w >= 0 ? { pid, w } : { pid }; });
+  const callers = (st) => still(st).filter((p) => { const v = mine(p); return v && isCall(v.text) && cardState(st, p, wildOf(v.text, st)).need === 0; }).map((pid) => { const w = wildOf(mine(pid).text, st); return w >= 0 ? { pid, w } : { pid }; });
   const over = (st) => st.wins.length >= prizes(st, B) || !H.around(still(st)).length || !still(st).length;
   const paid = (st) => { const pts = {}; st.wins.forEach((g, i) => g.p.forEach(({ pid }) => { pts[pid] = prizeFor(st, B, i) + (i ? 0 : firstFor(st, B)); })); return pts; };
   function ref(now) {
     const st = H.st(), up = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (up) H.begin(); return; }
     if (st.phase === 'done' || st.hold) return;
+    if (st.phase === 'pick') return picking(st, now, up);
     if (st.phase === 'drum') {
       // Whoever comes in while the round is young still gets a card.
       const late = H.joined().filter((p) => !st.cards.includes(p)); if (late.length && st.balls.length <= st.open + 3 * step(st)) return void H.put({ cards: st.cards.concat(late) });
@@ -51,10 +61,10 @@ export function makeBingo(H) {
     H.put({ phase: 'done', res: rows, limit: 0, t0: H.now(), by: undefined, hold: undefined });
   }
   // The host's own two controls: pause, and how fast the numbers come.
-  const holds = () => { const st = H.st(); return !!st && st.phase === 'drum'; };
+  const holds = () => { const st = H.st(); return !!st && ['pick', 'drum'].includes(st.phase); };
   function pause() { const st = H.st(); if (!holds()) return; if (st.hold) H.put({ hold: undefined, t0: H.now(), limit: st.hold }); else H.put({ hold: Math.max(1200, st.t0 + st.limit - H.now()), limit: 0 }); }
   function setSpeed(v) { if (!SPEEDS[v]) return; speed = v; try { localStorage.setItem(PACE, v); } catch { /* until the page closes */ } }
-  const next = () => { if (H.st().phase !== 'won') return false; onward(); return true; };
+  const next = () => { if (H.st().phase === 'pick') { deal(H.st(), H.now()); return true; } if (H.st().phase !== 'won') return false; onward(); return true; };
 
   /* ---------- the screen ---------- */
   let was = {}; turnShapes();
@@ -64,6 +74,8 @@ export function makeBingo(H) {
       <div class="bsky" id="bsky"><div class="bnow" id="bnow"></div></div><div class="bside"><p class="talk" id="btalk"></p><div class="brail" id="brail"></div><div class="bprize" id="bprize"></div></div>
       <div class="bbed"><div class="bgrid" id="bgrid">${COLS5.map((l, k) => `<b><span>${l}</span></b>${Array.from({ length: 15 }, (_, i) => `<i>${bloom(k * 15 + i + 1, 'shut').replace('<i ', `<i data-n="${k * 15 + i + 1}" `)}</i>`).join('')}`).join('')}</div></div>${drift(8)}<div class="bwin" id="bwin" hidden></div></div>`;
   }
+  // While they pick: three cards on the breeze, and the time that's left.
+  const FAN = `<div class="bfan"><div>${[1, 4, 3].map((k, i) => `<span style="--i:${i}">${flower(k)}</span>`).join('')}</div><p>Pick a card</p><i class="tline"></i></div>`;
   const say = (n) => H.say(`${COLS5[colOf(n)]}. ${n}.`);
   // The number's flower comes out in the bed.
   function light(n, i, wait) { const e = document.querySelector(`#bgrid [data-n="${n}"]`); if (!e || !e.classList.contains('shut')) return; const on = () => e.classList.remove('shut'); if (H.calm || i === undefined) return on(); H.later(wait + i * 45, () => { on(); e.animate([{ transform: 'scale(.1) rotate(-200deg)' }, { transform: 'scale(1.45) rotate(14deg)', offset: .55 }, { transform: 'none' }], { duration: 760, easing: 'ease-out' }); }); }
@@ -79,7 +91,8 @@ export function makeBingo(H) {
   const names = (L) => (L.length > 3 ? `${L.length} people` : L.map((p) => `<b>${H.who(p)}</b>`).join(L.length === 2 ? ' and ' : ', '));
   // The room likes to know who's close. Somebody who has it and hasn't noticed is only hinted at.
   function chatter(st) {
-    if (st.hold) return ['Paused']; if (st.phase === 'check') return [`<b>${H.who(st.by)}</b> calls it! Checking the card…`, 'good'];
+    if (st.hold) return ['Paused'];
+    if (st.phase === 'pick') { const L = H.around(playing(st)), wait = L.filter((p) => choice(p) < 0); return !wait.length ? ['Everybody has a card!', 'good'] : L.length > 1 && wait.length < 3 ? [`Waiting for ${names(wait)}`] : L.length > 1 && wait.length < L.length ? [`<b>${L.length - wait.length} of ${L.length}</b> have a card`] : ['Which card is closest?']; } if (st.phase === 'check') return [`<b>${H.who(st.by)}</b> calls it! Checking the card…`, 'good'];
     if (st.balls.length === st.open) return [`${st.open} numbers to start. Mark yours!`]; const L = H.around(still(st)), now = L.map((p) => ({ p, need: cardState(st, p).need - (st.tw === 'wild' ? 1 : 0) }));
     const before = Object.assign({}, st, { balls: st.balls.slice(0, Math.max(st.open, st.balls.length - 2 * step(st))) });
     if (now.some((x) => x.need <= 0 && cardState(before, x.p).need - (st.tw === 'wild' ? 1 : 0) <= 0)) return ['Somebody has it and hasn’t noticed!', 'good'];
@@ -91,13 +104,14 @@ export function makeBingo(H) {
     if (st.phase === 'done') { if (was.phase !== 'done') { was.phase = 'done'; results(st); } return; }
     if (first || fresh) {
       const opening = st.balls.length === st.open; st.balls.forEach((n, i) => { if (first && opening && H.now() - st.at < 9000) light(n, i, 500); else if (fresh && i >= was.n) light(n, i - was.n, 900 + (i - was.n) * 380); else light(n); });
-      if (opening) { $('bnow').className = 'bnow n0'; $('bnow').innerHTML = ''; if (!H.calm) for (let i = 0; i < Math.min(12, st.open); i++) H.later(500 + i * 90, () => H.sfx('pop')); }
+      if (opening) { $('bnow').className = 'bnow n0'; $('bnow').innerHTML = st.phase === 'pick' ? FAN : ''; if (!H.calm) for (let i = 0; i < Math.min(12, st.open); i++) H.later(500 + i * 90, () => H.sfx('pop')); }
       else if (fresh) { H.sfx('breeze'); reveal(st); lastDraw(st).forEach((n, i) => H.later(620 + i * 900, () => { if (!i) H.sfx('bloom'); say(n); })); } else { $('bnow').className = `bnow n${lastDraw(st).length}`; $('bnow').innerHTML = lastDraw(st).map((n) => bloom(n, 'lf', true)).join(''); }
       was.n = st.balls.length; rail(st);
     }
+    const bar = document.querySelector('.bfan .tline'); if (bar) timeLeft(bar, st, H.now());
     const [t, cls = ''] = chatter(st), e = $('btalk'); if (e._h !== t) { e._h = t; e.innerHTML = t; e.className = `talk ${cls}`; if (!H.calm) e.animate([{ transform: 'translateY(.5em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: H.SETTLE }); }
     const left = prizes(st, B), p = Array.from({ length: left }, (_, i) => { const g = st.wins[i]; return `<span class="${g ? 'won' : i === st.wins.length ? 'up' : ''}">${g ? (g.p.length > 1 ? `${g.p.length} winners` : H.who(g.p[0].pid)) : `${['1st', '2nd', '3rd'][i]}`}<b>${fmt(prizeFor(st, B, i) + (i ? 0 : firstFor(st, B)))}</b></span>`; }).join(''); if ($('bprize')._h !== p) { $('bprize')._h = p; $('bprize').innerHTML = p; }
-    if (was.phase !== st.phase) { was.phase = st.phase; const box = $('bwin'); if (st.phase === 'check' && !first) H.roll(B.checkSeconds * 1000 - 300); if (st.phase === 'won') won(box, st); else { if (!box.hidden) fadeFrom(box, { ms: 360 }); box.hidden = true; } }
+    if (was.phase !== st.phase) { was.phase = st.phase; const box = $('bwin'), fan = document.querySelector('.bfan'); if (fan && st.phase !== 'pick') { fadeFrom(fan, { ms: 420 }); fan.remove(); } if (st.phase === 'check' && !first) H.roll(B.checkSeconds * 1000 - 300); if (st.phase === 'won') won(box, st); else { if (!box.hidden) fadeFrom(box, { ms: 360 }); box.hidden = true; } }
   }
   // What they won: the flowers of their row with the numbers in them, so everybody can check.
   const prizeOf = (st, x) => { const c = cardState(st, x.pid, x.w === undefined ? -1 : x.w); return bunch(c.card, c.way); };
@@ -116,7 +130,9 @@ export function makeBingo(H) {
 
   /* ---------- pretend players, for a rehearsal ---------- */
   function bot(p, now, due) {
-    const st = H.st(); if (st.phase !== 'drum' && st.phase !== 'check') return null; if (mine(p) || !still(st).includes(p)) return null;
+    const st = H.st();
+    if (st.phase === 'pick') { if (mine(p) || !due(st.tk + p, 2500, 9000)) return null; const L = cardsFor(st, p).map((c) => best(st.r.k, (q) => st.balls.includes(c[q])).need); return { tk: st.tk, t: now, text: pickText(L.indexOf(Math.min(...L))) }; }
+    if (st.phase !== 'drum' && st.phase !== 'check') return null; if (mine(p) || !still(st).includes(p)) return null;
     let w = -1; const c = cardState(st, p); if (c.need === 1 && st.tw === 'wild') w = c.way.find((i) => i !== FREE && !c.called.has(c.card[i])); else if (c.need) return null;
     return due(st.tk + p, 900, 4200) ? { tk: st.tk, t: now, text: w >= 0 ? `Q${w}` : 'Q' } : null;
   }
