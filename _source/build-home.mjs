@@ -7,8 +7,12 @@ const { BIRDS, bird } = await load('./last-seen-in/birds.js'), { PLANET } = awai
 const NAMES = JSON.parse(fs.readFileSync(new URL('./names.json', import.meta.url), 'utf8'));
 const read = f => fs.readFileSync(new URL('./home/' + f, import.meta.url), 'utf8');
 
+// One file with everything it imports, each in a room of its own, so a tune that moves to another file still comes along.
+const inline = (url) => fs.readFileSync(url, 'utf8').replace(/^import (\{[^}]*\}) from '([^']*)';.*\n/gm, (_, names, from) => `const ${names} = (() => {\n${inline(new URL(from, url))}return ${names}; })();\n`).replace(/^export /gm, '');
+const BAND = `const sound = (() => {\n${inline(new URL('./small/band.js', import.meta.url))}\nreturn sound; })();`;
+
 const icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#fff"/><rect x="9" y="16" width="13" height="32" rx="5" fill="#1F7CCB"/><rect x="25.5" y="16" width="13" height="32" rx="5" fill="#7B2BB0"/><rect x="42" y="16" width="13" height="32" rx="5" fill="#E2552A"/></svg>');
-const js = `{const BIRDS=${JSON.stringify(BIRDS.map(b => bird(b)))},GEMS=${JSON.stringify(WEDGES.map(w => w.f))},DOODLES=${JSON.stringify(DOODLES)};\n${read('../outside.js').replace(/^export /gm, '')}\ngoOutside();\n${read('../gameshow/sketch.js').replace(/^export /gm, '')}\n${read('home.js')}}`;
+const js = `{const BIRDS=${JSON.stringify(BIRDS.map(b => bird(b)))},GEMS=${JSON.stringify(WEDGES.map(w => w.f))},DOODLES=${JSON.stringify(DOODLES)};\n${read('../outside.js').replace(/^export /gm, '')}\ngoOutside();\n${BAND}\n${read('../gameshow/sketch.js').replace(/^export /gm, '')}\n${read('home.js')}}`;
 if (js.includes('</script')) throw new Error('The script contains a closing script tag.');
 const WORLDS = worlds({ PEOPLE, WEDGES, masked, K: Object.fromEntries([...'QUINT'].map((l, i) => [l, () => petals(i)])), DEFS: `<svg width="0" height="0" style="position:absolute"><defs>${GRADS}</defs></svg>` });
 WORLDS.TIDE = tideWorld(); WORLDS.SIMMER = simmerWorld(); WORLDS.SEEK = seekCard();
@@ -23,12 +27,7 @@ const world = { spark: `<div class="world">${WORLDS.TEMPO.sky}${WORLDS.TEMPO.tow
 const small = f => read('../small/' + f), PARTS = [
   [/(<!-- opening screen: [^>]*-->)<style>[\s\S]*?<\/style>/, `<style>\n${small('opening.css')}</style>`],
   [/(<!-- opening choices: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${small('opening.js')}</script>`]];
-// One file with everything it imports, each in a room of its own, so a tune that moves to another file still comes along.
-const inline = (url) => fs.readFileSync(url, 'utf8').replace(/^import (\{[^}]*\}) from '([^']*)';.*\n/gm, (_, names, from) => `const ${names} = (() => {\n${inline(new URL(from, url))}return ${names}; })();\n`).replace(/^export /gm, '');
-const SOUND = [/(<!-- the sound: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>
-const sound = (() => {
-${inline(new URL('./small/band.js', import.meta.url))}
-return sound; })();</script>`];
+const SOUND = [/(<!-- the sound: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${BAND}</script>`];
 // Shade's boards and Tempo's twists are the same alone and in the shared room (gameshow/).
 const rules = (f) => read(`../gameshow/${f}`).replace(/^import .*\n/gm, '').replace(/^export /gm, '');
 const HARD = [/(<!-- how hard it is: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${rules('shade-rules.js')}${rules('chaos.js')}</script>`], TWISTS = [/(<!-- the twists: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${rules('tempo-twists.js')}</script>`];

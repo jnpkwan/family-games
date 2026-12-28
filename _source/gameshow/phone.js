@@ -93,7 +93,7 @@ function turn(joined, same, held, html) {
   if (old) old.replaceWith(m); else app.insertBefore(m, line.parentNode === app ? line : null);
 }
 let drumT = 0, round = '', still = ''; // still = redrawing the same screen after a tap, so it shouldn't animate in again
-function render() {
+function render() { if (cur().game) sfx.game(cur().game);
   if (!loaded && !lobbyless) return;
   const s = cur(), joined = !lobbyless && !!(myself && myself.name), th = themeOf(s);
   const v = lobbyless ? askCode() : !joined ? join() : view(s), typing = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement.id : '';

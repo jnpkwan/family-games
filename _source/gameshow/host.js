@@ -720,7 +720,7 @@ setInterval(() => {
   turnSeat(st, cur(), players); const s = cur(), now = net.now(), timed = ['spin', 'letter', 'letters', 'solve', 'face', 'choice', 'quick', ...(cur().fast ? ['pick'] : []), 'play', 'steal'].includes(st.phase) || Q.racing(st, now), leftMs = st.limit ? Math.max(0, st.t0 + st.limit - now) : 0, sec = Math.ceil(leftMs / 1000);
   $('timerWrap').hidden = !timed || !st.limit; $('timerWrap').classList.toggle('hurry', timed && sec <= 5);
   if (timed && st.limit) { $('timer').textContent = sec; $('ring').style.strokeDashoffset = 100 - 100 * Math.min(1, leftMs / st.limit); if (sec !== lastSec) { if (sec > 0 && sec <= 5) sfx.play('tick'); lastSec = sec; } }
-  const band = music(s.type, now); if (band !== null && !watching) sfx.band(band, GAME);
+  const band = music(s.type, now); if (band !== null && !watching) sfx.band(band, GAME, GAME === 'seek' && st.r ? st.r.w : undefined);
   if (st.ref !== TAB) return;
   if (bots) botTick(now);
   if (s.type === 'wheel') refWheel(now); else if (s.type === 'feud') refFeud(now); else if (Q.is(s.type)) Q.ref(now); else if (s.type === 'teams') { if (joined().some((p) => teamOf(p) === undefined)) fillTeams(); else moveTeams(); }

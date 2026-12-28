@@ -106,3 +106,8 @@ WORLDS
 /* A phone on its side: the first three fill the screen, the rest are one swipe down. */
 @media (max-height:520px) and (min-aspect-ratio:1/1){body{--side:18px;--gap:12px;padding-block:14px calc(12px + env(safe-area-inset-bottom))}main,main:has(>:nth-child(8)){grid-template-rows:repeat(4,129px);grid-auto-rows:130px}main:has(>:nth-child(10)) .card.wide{grid-column:span 6}main:has(>:nth-child(11)) .card.wide.wide{grid-column:span 4}main:has(>:nth-child(12)) .card.wide.wide{grid-column:span 6}.card{border-radius:28px}.words{padding:18px 18px 0}h2{font-size:clamp(28px,12cqw,36px)}.wide h2{font-size:27px}.card p{font-size:16px;margin-top:.3em}.wide p{font-size:14.5px}.wide .words{padding:14px 0 0 16px;width:56%}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.cloud.a{left:8%}.cloud.b{left:66%}.cloud.c{left:40%}}
+
+/* The music's switch. Until the browser lets the sound start, it breathes. */
+#mu{position:fixed;z-index:5;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.86);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1),0 8px 24px -8px rgba(0,0,0,.35);cursor:pointer;touch-action:manipulation}
+#mu:focus-visible{outline:4px solid #0071E3;outline-offset:3px}
+@media (prefers-reduced-motion:no-preference){#mu.asleep svg{animation:breathe 2.4s ease-in-out infinite}@keyframes breathe{50%{transform:scale(1.16)}}}

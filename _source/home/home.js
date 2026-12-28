@@ -216,11 +216,15 @@ else {
   setInterval(() => { if (document.hidden) return; answer(); if (n % 2) find(); if (n % 3 === 2) doodle(); if (n % 3 === 1) pop(); if (n % 4 === 1) slip(); if (n % 4 === 3) change(); if (n % 3 === 0) spy(); if (n % 4 === 2) boil(); if (n % 4 === 0) crash(); if (++n % 4 === 0) n % 8 ? cards[active] === trail || swap() : flick(); }, 2100);
 }
 
+/* ---------- the music: soft, from the first moment the browser allows it. Whoever picks a game hears its band strike up ---------- */
+const S = sound('home', () => 1); S.wake(); addEventListener('pageshow', e => { if (e.persisted) S.wake(); });
+const strike = c => S.as(c === trail ? 'trail' : new URL(c.href).searchParams.get('game'), 'welcome');
+
 /* ---------- picking one ---------- */
 let going = false, picked = null;
 cards.forEach(c => c.addEventListener('click', e => {
   if (calm || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
-  e.preventDefault(); if (going) return; going = true; picked = c;
+  e.preventDefault(); if (going) return; going = true; picked = c; strike(c);
   const r = c.getBoundingClientRect(), cover = document.createElement('div'), name = document.createElement('span');
   cover.className = 'cover'; cover.style.background = getComputedStyle(c).backgroundImage; name.textContent = $('h2', c).textContent; cover.append(name); document.body.append(cover);
   const from = `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px round 40px)`;

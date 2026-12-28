@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 const here = (p) => new URL(p, import.meta.url), PAGES = ['../gameshow/host.html', '../gameshow/index.html', '../gameshow/edit.html'];
 const plain = (t) => t.replace(/\?v=\w+/g, '?v=0');
 const h = createHash('sha256');
-readdirSync(here('./gameshow/')).sort().forEach((f) => h.update(readFileSync(here(`./gameshow/${f}`))));
+['gameshow', 'sound'].forEach((dir) => readdirSync(here(`./${dir}/`)).sort().forEach((f) => h.update(readFileSync(here(`./${dir}/${f}`)))));
 ['../gameshow/content.js', '../gameshow/decks.js', '../gameshow/config.js', '../gameshow/theme.css', '../gameshow/quick.css', '../gameshow/doodle.css', '../gameshow/bingo.css', '../gameshow/ruse.css', '../gameshow/differ.css', '../gameshow/seek.css', '../gameshow/tide.css', '../gameshow/simmer.css', '../gameshow/turn-sign.css', '../gameshow/carat.css', '../gameshow/guide.css', './package.json', './names.json'].forEach((f) => h.update(readFileSync(here(f))));
 PAGES.forEach((f) => h.update(plain(readFileSync(here(f), 'utf8'))));
 const v = h.digest('hex').slice(0, 10);
