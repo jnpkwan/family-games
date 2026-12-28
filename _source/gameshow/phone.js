@@ -24,7 +24,8 @@ import { YOURS, makeMine } from './turn-sign.js';
 import { TRICKS, SAVED, questionOf, allAnswer, armed, owed, makeBother } from './feud-chaos.js';
 import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial, faceURL } from './faces.js';
 import { sfx } from './sound.js';
-import { qr, typeIt, share } from './invite.js';
+import { share, PLUS } from './invite.js';
+import { sending, stopSending } from './send.js';
 import { makePractice } from './practice.js';
 import { big, fit, guideFor, guideHTML } from './guide.js';
 
@@ -125,7 +126,7 @@ function render() { remember(); if (cur().game) sfx.game(cur().game);
   document.body.dataset.type = joined ? s.type : 'lobby'; document.body.dataset.cz = joined && st && st.phase === 'shake' ? (st.msg || {}).c : ''; document.body.dataset.stake = joined && s.type === 'wheel' ? (s.key === 'w-bonus' ? 3 : st.x ? Math.min(3, st.x) : '') : '';
   if (document.body.dataset.theme !== th) { const c = $('card'), h = document.documentElement; if (!built) { h.classList.add('first'); setTimeout(() => h.classList.remove('first'), 100); } if (th !== 'home') { if (c.dataset.theme && c.dataset.theme !== th) fadeFrom(c, { ms: 700 }); c.dataset.theme = th; } document.body.dataset.theme = th; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim(); }
   if (next) { still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; turn(joined, same, held, v.html); if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else if (!same) scrollTo(0, 0); }
-  guide(s, joined); hear(); if (joined) head(); flash(turnNow(), av(myself)); if (v.live) v.live(); fit(); drawBoard(); drawSheet(); { const up = mustAct(); if (up && !helpUp) help.show(false); helpUp = up; }
+  guide(s, joined); hear(); if (joined) head(); flash(turnNow(), av(myself)); if (v.live) v.live(); fit(); drawBoard(); drawSheet(); { const up = mustAct(); if (up && !helpUp) { help.show(false); stopSending(); } helpUp = up; }
   const w = drum(); if (w) { clearTimeout(drumT); drumT = setTimeout(render, w + 50); }
 }
 // The line at the bottom that says what to do now (guide.js). Only with a big screen: without one the board takes this page's place whenever there's nothing to do.
@@ -140,11 +141,12 @@ addEventListener('resize', () => fit());
 // Your turn, in a game where people take turns: the phone flashes, and the top bar says so until it's over (turn-sign.js). On your own it's always your turn.
 const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), flash = makeMine(calm);
 const turnNow = () => { const f = st && !st.try && myself && myself.name && !lobbyless && YOURS[cur().game]; return f && isRound(st.key) && Object.keys(players).length > 1 && !(st.key.startsWith('f-') && st.key !== 'f-fast' && mine && mine.tk === st.tk) ? f(st, me, teams[me]) : null; };
+const ADD = `<button type="button" class="score add" data-invite aria-label="Invite a friend">${PLUS}<span>Invite</span></button>`; // in sight all the time, except when they're up or next
 function head() {
   if (drum() && $('head').innerHTML) return; const up = turnNow();
   if (st && (st.try || /-try$/.test(st.key))) { const h = '<b class="tryon">Practice</b><span id="clock" hidden></span><b class="tryon no">Nothing counts yet</b>'; if ($('head')._h !== h) { $('head')._h = h; $('head').innerHTML = h; clock(); } return; }
   const r = standing(), cup = night().cup ? '🏆 ' : '', t = cur().game === 'feud' && teams[me] !== undefined ? `<i class="side t${teams[me] ? 1 : 0}"></i>` : '';
-  const h = `${up ? `<b class="tsyou">${up.word}</b>` : `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button>${st && st.nx === me ? '<b class="tsnx">You’re next</b>' : ''}`}<span id="clock" hidden></span><button type="button" class="score" data-score aria-label="Your points, round by round">${cup}${r && r.score && !up && !(st && st.nx === me) ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>${cur().game === 'ruse' ? '<button type="button" class="score help" data-guide aria-label="How to play">?</button>' : ''}`;
+  const h = `${up ? `<b class="tsyou">${up.word}</b>` : `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button>${st && st.nx === me ? '<b class="tsnx">You’re next</b>' : ''}`}<span id="clock" hidden></span>${up || (st && st.nx === me) ? '' : ADD}<button type="button" class="score" data-score aria-label="Your points, round by round">${cup}${r && r.score && !up && !(st && st.nx === me) ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>${cur().game === 'ruse' ? '<button type="button" class="score help" data-guide aria-label="How to play">?</button>' : ''}`;
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
 // The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
@@ -185,7 +187,7 @@ const arms = () => {
 };
 window.PLAYER = {
   arms: () => arms(),
-  me, up: () => mustAct() || (!!st && st.phase === 'toss' && canSolve()) || (!!st && st.key === 'w-bonus' && finale.up()), typing: () => { const e = document.activeElement; return (seat && (!sheet.hidden || help.open())) || (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
+  me, up: () => mustAct() || (!!st && st.phase === 'toss' && canSolve()) || (!!st && st.key === 'w-bonus' && finale.up()), typing: () => { const e = document.activeElement; return (seat && (!sheet.hidden || help.open() || sending())) || (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
   joined: () => !!(myself && myself.name), label: () => pageName(), // what the button that brings this page back says
   solve: (ask) => { const can = canSolve() && !mustAct(); if (!ask && can && !(canGuess() && !Hunch.picked(st, mine))) { if (!$('guess') && $('know')) $('know').onclick(); else if ($('guess')) $('guess').focus(); } return can; } // ask = only asking whether they could
 };
@@ -199,6 +201,7 @@ let board = null, boardAt = '', auto = '', hand = '';
 const flipBtn = document.createElement('button'); flipBtn.type = 'button'; flipBtn.id = 'flip'; flipBtn.hidden = true;
 const scoreBtn = document.createElement('button'); scoreBtn.type = 'button'; scoreBtn.id = 'mypts'; scoreBtn.hidden = true; scoreBtn.dataset.score = ''; scoreBtn.setAttribute('aria-label', 'Your points, round by round');
 const helpBtn = document.createElement('button'); helpBtn.type = 'button'; helpBtn.id = 'myhelp'; helpBtn.hidden = true; helpBtn.dataset.guide = ''; helpBtn.textContent = '?'; helpBtn.setAttribute('aria-label', 'How to play');
+const addBtn = document.createElement('button'); addBtn.type = 'button'; addBtn.id = 'myadd'; addBtn.hidden = true; addBtn.dataset.invite = ''; addBtn.innerHTML = PLUS; addBtn.setAttribute('aria-label', 'Invite a friend');
 const help = howTo(); let helpUp = false; // how Ruse works. Like the points, it closes when your turn starts
 const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.hidden = true; document.body.append(sheet);
 const shed = () => { const b = board; b.removeAttribute('id'); b.className = 'board0'; if (document.documentElement.classList.contains('see')) b.classList.add('up'); void b.offsetWidth; b.classList.remove('up'); setTimeout(() => b.remove(), 400); }; // the last game's board fades away
@@ -207,12 +210,12 @@ function drawBoard() {
   if (on && boardAt !== `${code}${st.game}`) {
     if (board) shed(); boardAt = `${code}${st.game}`; auto = hand = '';
     board = document.createElement('iframe'); board.id = 'board'; board.title = 'The game'; board.inert = true; board.tabIndex = -1;
-    board.src = `./host.html?${net.live ? '' : 'demo&'}game=${st.game}&watch=${code || 'DEMO'}&v=${VERSION}`; document.body.append(board, flipBtn, scoreBtn, helpBtn);
+    board.src = `./host.html?${net.live ? '' : 'demo&'}game=${st.game}&watch=${code || 'DEMO'}&v=${VERSION}`; document.body.append(board, flipBtn, scoreBtn, helpBtn, addBtn);
   } else if (board && !alone()) { shed(); board = null; boardAt = ''; }
   const B = board && board.contentWindow && board.contentWindow.BOARD, up = on && !!B && B.ready(), mine_ = !!st && !!st.try, want = up && !mine_ ? front(st, s.type, window.PLAYER, true) : 'phone'; // until it has loaded, this page does it all
   const sp = st ? spell(st, want) : ''; if (sp !== auto) { auto = sp; hand = ''; }
   let now = up ? hand || want : 'phone', t = up && !mine_ ? other(st, s.type, now, want, window.PLAYER) : ''; if (up && !t && now !== want) { hand = ''; now = want; t = other(st, s.type, now, want, window.PLAYER); }
-  const h = document.documentElement; h.classList.toggle('seat', seat || !!t); h.classList.toggle('see', now === 'board'); $('app').inert = now === 'board'; flipBtn.hidden = !t; scoreBtn.hidden = now !== 'board'; helpBtn.hidden = now !== 'board' || s.game !== 'ruse';
+  const h = document.documentElement; h.classList.toggle('seat', seat || !!t); h.classList.toggle('see', now === 'board'); $('app').inert = now === 'board'; flipBtn.hidden = !t; scoreBtn.hidden = addBtn.hidden = now !== 'board'; helpBtn.hidden = now !== 'board' || s.game !== 'ruse';
   if (t && flipBtn.textContent !== t) flipBtn.textContent = t;
   if (up) { const r = standing(), p = `${night().cup ? '🏆 ' : ''}${fmt(r ? r.score : 0)} pts`; if (!drum() && scoreBtn.textContent !== p) scoreBtn.textContent = p; }
 }
@@ -224,10 +227,9 @@ setInterval(drawBoard, 200);
 
 /* ---------- where my points came from ---------- */
 // Tap your score, in the top corner or under the board. It closes by itself when your turn starts.
-let wasUp = false, inviting = false; // inviting = the code for a friend to scan, in place of the points
+let wasUp = false;
 function drawSheet() {
   if (sheet.hidden) return; const up = mustAct(), start = up && !wasUp; wasUp = up; if (!myself || !myself.name || start) { sheet.hidden = true; return; }
-  if (inviting) { const h = `<div role="dialog" aria-modal="true" aria-label="Invite a friend"><h2><span>Scan to join</span></h2><div class="qr">${qr()}</div><p class="url">${typeIt()}</p><button type="button" class="ghost" data-send>Send the link</button><button type="button" class="go" data-shut>Close</button></div>`; if (sheet._h !== h) { sheet._h = h; sheet.innerHTML = h; } return; }
   const N = night(), r = onTable(), going = st && PLAYED.includes(cur().type) && st.phase !== 'done' ? st.key : '', L = breakdown(me, points, log, info, going), n = N.table.length;
   // The heading of a game: what it paid on the leaderboard, and what that was for. A game that's still going, or that doesn't count, shows its own points.
   const top = (g) => {
@@ -239,7 +241,7 @@ function drawSheet() {
   if (sheet._h !== h) { const y = (sheet.querySelector('.book') || {}).scrollTop || 0; sheet._h = h; sheet.innerHTML = h; sheet.querySelector('.book').scrollTop = y; }
 }
 document.addEventListener('click', (e) => {
-  if (e.target.closest('[data-score]')) { if (document.activeElement) document.activeElement.blur(); sheet.hidden = inviting = false; wasUp = mustAct(); drawSheet(); } else if (e.target.closest('[data-hush]')) { sfx.set(sfx.vol || .7, !sfx.muted); drawSheet(); } else if (e.target.closest('[data-invite]')) { inviting = true; drawSheet(); } else if (e.target.closest('[data-send]')) share(e.target.closest('[data-send]'), 'Game Night'); else if (e.target === sheet || e.target.closest('[data-shut]')) sheet.hidden = true;
+  if (e.target.closest('[data-score]')) { if (document.activeElement) document.activeElement.blur(); sheet.hidden = false; wasUp = mustAct(); drawSheet(); } else if (e.target.closest('[data-hush]')) { sfx.set(sfx.vol || .7, !sfx.muted); drawSheet(); } else if (e.target.closest('[data-invite]')) { sheet.hidden = true; share(true); } else if (e.target === sheet || e.target.closest('[data-shut]')) sheet.hidden = true;
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') sheet.hidden = true; });
 // This device can stop playing and be the big screen instead. On the device that hosts, the room and everybody in it stay (seat.js).
@@ -288,7 +290,7 @@ function view(s) {
   if (s.type === 'feud') return feud();
   if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse', 'differ', 'seek', 'tide', 'simmer'].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);
   const r = onTable(), t = teams[me], score = r && r.score ? (night().on ? `You’re #${r.place} on the leaderboard with ${fmt(r.score)} points` : `${fmt(r.score)} points so far`) : '';
-  if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : '') + (s.game === 'ruse' ? '<button type="button" class="ghost" data-guide>How to play</button>' : '') + '<button type="button" class="ghost" data-cam>Change my selfie</button>' + bigScreen() };
+  if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : '') + (s.game === 'ruse' ? '<button type="button" class="ghost" data-guide>How to play</button>' : '') + '<button type="button" class="ghost" data-invite>Invite a friend</button><button type="button" class="ghost" data-cam>Change my selfie</button>' + bigScreen() };
   if (s.type === 'rule') { const n = Object.values(players).filter((p) => p && p.name).length, two = twoTeams(st.game); return { key: `rule${n}`, html: big('🏆', 'Every game counts the same', `${cap(ladder(two ? 2 : n, G.night, fmt))}.${!two && n > 3 ? ' Everybody who plays gets points.' : ''}`) }; }
   if (s.type === 'intro' && s.game === 'ruse') { const k = Math.min(LAST, st.pg || 0), n = Object.values(players).filter((p) => p && p.name).length; return { key: `${s.key}${k}|${n}`, html: big(ART.ruse, STEPS[k].t, STEPS[k].p(n)) }; }
   if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (s.game === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc(G[s.game].line)) };

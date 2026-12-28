@@ -17,6 +17,7 @@ import { VERSION, pinned, keepFresh } from './fresh.js';
 import { MYSELF, mySelfie, playerIn, pal, voters, crew, wall, teamList, gallery, bring, takeSelfie } from './faces.js';
 import { gadgetCards, rolePicker } from './gadgets.js';
 import { qrcode } from './qr.js';
+import { sendLink } from '../gameshow/send.js';
 import { sfx, music, setMood, setMuted, isMuted } from './sound.js';
 
 /* ---------- settings ---------- */
@@ -474,7 +475,7 @@ const SCREENS = {
         <div class="row">${btn('start', 'Start', 'go')}${btn('back', 'Back')}</div>`,
       own: () => (G.me ? `<h2>${G.lead === 'me' ? `${esc(G.me)}, you are the lead detective` : `${esc(nameOf(G.lead))} is the lead detective`}</h2><p>The others scan this with their phone camera${party ? ', once for all the games' : ' and type their name'}.</p>
         <div class="join">${partyWait ? '<div class="qr wait" role="status" aria-label="Getting the code"></div>' : qr(joinUrl())}<p class="hand">${partyWait ? 'Getting the code…' : `Or open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\/?\?.*/, ''))} and type <b>${party || G.room}</b>`}</p></div>
-        ${wall(roll(), G.lead)}${party && !mySelfie() ? btn('selfie', 'Take your selfie', 'wide') : ''}${team().length > 1 ? '' : '<p>Waiting for the others…</p>'}
+        ${linkButton()}${wall(roll(), G.lead)}${party && !mySelfie() ? btn('selfie', 'Take your selfie', 'wide') : ''}${team().length > 1 ? '' : '<p>Waiting for the others…</p>'}
         ${rolesCard()}${levels()}
         <div class="row">${btn('start', 'Start', 'go')}${btn('nophones', 'Back')}${btn('screen', 'Make this the big screen', 'quiet')}</div>` : `<h2>What is your name?</h2><form class="named" id="mine"><label>You lead to begin with. You can hand it over later.<input id="myname" maxlength="16" autocomplete="given-name" value="${esc(G.myName)}"></label><div class="row"><button class="go">Next</button>${btn('back', 'Back')}</div></form>`),
       phones: () => teamPanel(false),
@@ -656,6 +657,7 @@ function closeRoom() {
 function kick(id) { del(G.room, id).catch(() => note('Could not remove them. Check the Wi-Fi.')); }
 
 const joinUrl = () => { if (shared()) return new URL(`../gameshow/?c=${party}`, location.href).href; const u = new URL('phone.html', location.href); if (new URLSearchParams(location.search).get('db')) u.search = location.search; u.searchParams.set('r', G.room); u.hash = ''; return u.href; };
+const linkButton = () => (partyWait ? '' : btn('sendlink', 'Send the link', 'wide')); // for whoever can't scan: Messenger, Viber, text, AirDrop and the rest
 function qr(text) {
   const q = qrcode(0, 'M'); q.addData(text); q.make();
   const n = q.getModuleCount(); let d = '';
@@ -679,7 +681,7 @@ let rolesOpen = null;
 function teamPanel(all) {
   const t = team();
   return `<h2>${all ? 'The detectives' : 'Scan to join'}</h2><div class="join">${partyWait ? '<div class="qr wait" role="status" aria-label="Getting the code"></div>' : qr(joinUrl())}<ol><li>Point your phone camera at the code.</li><li>Type your name${shared() ? ' and take a selfie' : ''}.</li><li>${all ? 'You are in.' : 'The first to join leads, until you pick someone else.'}</li></ol></div>
-    <p class="hand">${partyWait ? 'Getting the code…' : `No camera? Open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\/?\?.*/, ''))} and type <b>${shared() ? party : G.room}</b>`}</p>
+    <p class="hand">${partyWait ? 'Getting the code…' : `No camera? Open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\/?\?.*/, ''))} and type <b>${shared() ? party : G.room}</b>`}</p>${linkButton()}
     ${!all ? wall(roll(), G.lead, 'Waiting for the first player…') : t.length ? teamList(roll(), G.lead, jobs(), id => (id === 'me' ? '' : btn('kick', 'Remove', 'quiet', `data-id="${id}"`))) : '<p>Waiting for the first player…</p>'}
     ${all ? rolesCard() : t.length ? `<p class="ready"><b>${esc(nameOf(G.lead))}</b>, pick who does what on your phone, then start the game when everyone is in.</p>` : ''}
     <div class="row">${G.me && t.length > 1 ? btn('going', 'I have to leave') : btn('nophones', all ? 'Carry on without phones' : 'Back')}${G.me && !G.k?.ev && !G.k?.cornered ? btn('screen', 'Make this the big screen', 'quiet') : ''}</div>`;
@@ -890,6 +892,7 @@ const ACT = {
   own() { if (!canPair) return note('Phones are not set up here yet. Play on this device for now.'); carried(way = 'own'); draw(); $('#myname')?.focus(); },
   nav() { gadget('me', 'nav', {}); }, inf() { gadget('me', 'inf', {}); }, time() { gadget('me', 'time', {}); }, answer(d) { gadget('me', 'time', d); },
   back() { carried(way = ''); draw(); },
+  sendlink() { sendLink({ url: joinUrl() }); },
   nophones() { if (G.me && team().length > 1) return ACT.going(); ACT.endall(); },
   going() { modal = 'going'; draw(); }, handto(d) { handTo(d.id); },
   endall() { closeRoom(); way = view === 'title' ? '' : 'one'; carried(way); modal = null; draw(); },

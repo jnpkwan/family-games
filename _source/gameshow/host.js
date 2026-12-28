@@ -1,5 +1,6 @@
 // Projector screen. The host is the referee: it moves the game along, judges the answers and writes the scores.
-import { qr, typeIt, share, makeInvite } from './invite.js';
+import { qr, typeIt, share, makeInvite, PLUS } from './invite.js';
+import { sending } from './send.js';
 import { net, rehearsal, roomCode, useRoom, watching } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { fadeFrom, nextScreen, homeward } from './soft.js';
@@ -436,7 +437,7 @@ const ok = (k) => (k === tryKey(GAME) && !needTry() ? (steps[at(k) + 1] || {}).k
 const upNext = () => { const s = cur(), k = (Q.leap && Q.is(s.type) && Q.leap()) || after(); return ok(k === 'teams' && solo() ? (steps[at(k) + 1] || {}).key : k); };
 // Screens that only have something to read move on by themselves (auto.js). Everybody sees the seconds: in the Next button, or in the same place when the dock is out of sight.
 const Auto = makeAuto({ A: G.auto, st: () => st, put, now: () => net.now(), type: () => cur().type, typeAt: () => (cur().fast ? 'fast' : cur().bonus ? 'bonus' : cur().type), crowd: () => joined().length,
-  page: () => cur().type === 'intro' && !!Q.pages, busy: () => document.body.classList.contains('menu') || !!document.querySelector('.choose,.tcard h2 input,#invite:not([hidden])'),
+  page: () => cur().type === 'intro' && !!Q.pages, busy: () => document.body.classList.contains('menu') || sending() || !!document.querySelector('.choose,.tcard h2 input,#invite:not([hidden])'),
   stay: () => (Q.stay ? Q.stay(st) : 0),
   // Nobody sent an answer all round, or every phone has gone quiet. Tide and Simmer talk to the phones directly, so there only the second one counts.
   idle: () => !joined().some(awake) || (!['tide', 'simmer'].includes(cur().type) && !Object.values(ans[st.key] || {}).some(Boolean)),
@@ -533,7 +534,7 @@ const badge = () => { const t = twistOf(GAME, st.tw); return t ? `<span class="t
 function build(s) {
   const el = $('stage');
   if (s.type === 'lobby') {
-    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${packTag() ? packTag().slice(3) : esc(deck.title)}</p><h1>${watching ? 'You’re in!' : seat.on ? 'Invite friends' : 'Grab your phone'}</h1>${watching ? '<p class="lede">We start soon. Friends can scan this too.</p>' : ''}<div class="qr" id="qr">${qr()}</div><p class="url">${typeIt()}</p><div class="row">${seat.on ? '<button type="button" id="share">Send the link</button><button type="button" id="tobig">Make this the big screen</button>' : ''}<button type="button" id="ways">Change how we play</button></div>${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
+    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${packTag() ? packTag().slice(3) : esc(deck.title)}</p><h1>${watching ? 'You’re in!' : seat.on ? 'Invite friends' : 'Grab your phone'}</h1>${watching ? '<p class="lede">We start soon. Friends can scan this too.</p>' : ''}<div class="qr" id="qr">${qr()}</div><p class="url">${typeIt()}</p><div class="row"><button type="button" id="share">Send the link</button>${seat.on ? '<button type="button" id="tobig">Make this the big screen</button>' : ''}<button type="button" id="ways">Change how we play</button></div>${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
   } else if (s.type === 'rule') rules(el); else if (s.type === 'try') buildTry(el);
   else if (s.type === 'intro' && Q.intro) { el.innerHTML = Q.intro(); sfx.play('start'); } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro ${s.game}"><div class="art">${ART[s.game] || (s.game === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`)}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc((solo() && G[s.game].solo) || G[s.game].line)}</p></div></div>`;
@@ -868,8 +869,8 @@ $('bots').onclick = () => { const up = {}; BOTS.forEach((name, i) => { up[`bot-$
 
 /* ---------- controls ---------- */
 // The code to scan, in the middle of a game. The lobby has its own.
-const invite = makeInvite({ button: $('invite0'), title: NAMES[GAME], count: () => joined().length, newest: () => nameOf(joined().pop()) });
-$('invite0').onclick = () => { invite.flip(); $('invite0').blur(); };
+const invite = makeInvite({ button: $('invite0'), count: () => joined().length, newest: () => nameOf(joined().pop()) });
+$('invite0').innerHTML = `${PLUS}<span>Invite</span>`; $('invite0').onclick = () => { invite.flip(); $('invite0').blur(); };
 // On iPad and iPhone the less-used controls sit behind •••. Picking one closes it, except the ones you press twice or slide.
 const menu = (on) => { document.body.classList.toggle('menu', on); $('menu').setAttribute('aria-expanded', String(on)); };
 $('menu').onclick = () => menu(!document.body.classList.contains('menu'));
@@ -896,7 +897,7 @@ document.addEventListener('click', (e) => {
   if (q('#ways')) return askAgain();
   if (q('#tobig')) return toBig();
   if (q('[data-home]')) return goHome();
-  if ((b = q('#share'))) return share(b, NAMES[GAME]);
+  if (q('#share')) return share();
   if ((b = q('[data-go]'))) return open(b.dataset.go);
   if (q('[data-table]')) return void (!watching && put({ cut: true }));
   if (q('#shuffle')) return fillTeams(true);
@@ -921,7 +922,7 @@ $('snd').onclick = () => { if (asleep && !sfx.muted) { asleep = false; setTimeou
 $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchange = (e) => { sfx.play('pop'); e.target.blur(); }; sfx.onChange(sound); sound();
 document.addEventListener('keydown', (e) => {
   if (st && ((window.TIDE && st.phase === 'fight') || (window.SIMMER && st.phase === 'cook'))) return; // the same keys steer
-  if (e.repeat || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose')) return;
+  if (e.repeat || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose') || sending()) return;
   if (e.key === 'p' && st && !$('hold').hidden) return $('hold').click(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && (cur().type === 'intro' || st.phase === 'done') && Q.pageBack && Q.pageBack())) back(); } else if (e.key === 'g') goHome(); else if (e.key === 'i' && !$('invite0').hidden) invite.flip(); else if (e.key === 'Escape') invite.show(false); else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
 });
 // A new party: names, photos and scores go. The saved parties stay. Only offered in the lobby, and it takes two clicks.
