@@ -3,13 +3,15 @@ export const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: re
 const can = () => !calm && !!document.body.animate, HUES = ['#F0D68A', '#E3A79E', '#FFFFFF', '#B5CFBD', '#F7E8BF'];
 // The color past the edges of the page: behind the clock at the top and the browser's own buttons at the bottom.
 export const edge = (c = '#0D1A22') => { document.documentElement.style.setProperty('--edge', c); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c; };
-let cv = null, g = null, bits = [], raf = 0, last = 0;
+let cv = null, g = null, bits = [], raf = 0, last = 0, lag = 0;
+export const slow = () => lag > 5; // this phone can't keep up, so it gets less of everything
 function frame(t) {
+  if (t - last < 900) lag = lag * .96 + (t - last > 45 ? 1 : 0);
   const d = Math.min(.04, (t - last) / 1000 || .016), R = cv.width / innerWidth; last = t; g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
-  bits = bits.filter((b) => (b.l -= d) > 0); bits.forEach((b) => { b.v += b.g * d; b.u *= 1 - b.k * d; b.v *= 1 - b.k * d; const x = b.x, y = b.y; b.x += b.u * d; b.y += b.v * d; g.globalAlpha = Math.min(1, b.l * 1.6); g.strokeStyle = g.fillStyle = b.c; if (b.puff) { const q = b.l / b.puff; g.globalAlpha = .17 * q; g.beginPath(); g.arc(b.x, b.y, b.s * (2.6 - 1.6 * q), 0, 6.3); g.fill(); } else if (b.line) { g.lineWidth = b.s; g.beginPath(); g.moveTo(x - (b.x - x) * 2.5, y - (b.y - y) * 2.5); g.lineTo(b.x, b.y); g.stroke(); } else { g.beginPath(); g.arc(b.x, b.y, b.s * Math.min(1, .3 + b.l), 0, 6.3); g.fill(); } });
+  bits = bits.filter((b) => (b.l -= d) > 0); bits.forEach((b) => { b.v += b.g * d; b.u *= 1 - b.k * d; b.v *= 1 - b.k * d; const x = b.x, y = b.y; b.x += b.u * d; b.y += b.v * d; g.globalAlpha = Math.min(1, b.l * 1.6); g.strokeStyle = g.fillStyle = b.c; if (b.paper) { const q = b.l * b.paper, co = Math.cos(q * .7) * R, si = Math.sin(q * .7) * R; b.x += Math.sin(q) * 22 * d; g.setTransform(co, si, -si, co, b.x * R, b.y * R); g.fillRect(-b.s / 2, -b.s * .8 * Math.cos(q * 1.9), b.s, b.s * 1.6 * Math.cos(q * 1.9)); g.setTransform(R, 0, 0, R, 0, 0); } else if (b.puff) { const q = b.l / b.puff; g.globalAlpha = .17 * q; g.beginPath(); g.arc(b.x, b.y, b.s * (2.6 - 1.6 * q), 0, 6.3); g.fill(); } else if (b.line) { g.lineWidth = b.s; g.beginPath(); g.moveTo(x - (b.x - x) * 2.5, y - (b.y - y) * 2.5); g.lineTo(b.x, b.y); g.stroke(); } else { g.beginPath(); g.arc(b.x, b.y, b.s * Math.min(1, .3 + b.l), 0, 6.3); g.fill(); } });
   g.globalAlpha = 1; if (bits.length) raf = requestAnimationFrame(frame); else { raf = 0; g.clearRect(0, 0, innerWidth, innerHeight); }
 }
-function spray(list) {
+export function spray(list) {
   if (calm) return; if (!cv) { cv = document.createElement('canvas'); cv.className = 'sparks'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv); g = cv.getContext('2d'); }
   const R = Math.min(2, devicePixelRatio || 1); if (cv.width !== Math.round(innerWidth * R) || cv.height !== Math.round(innerHeight * R)) { cv.width = Math.round(innerWidth * R); cv.height = Math.round(innerHeight * R); }
   bits = bits.concat(list).slice(-900); if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
@@ -36,7 +38,13 @@ export function launch(pad, color, wait = 0) {
   return nap(wait + LONG - 60).then(() => { shell(x, innerHeight * .2, 96, color); });
 }
 let due = [];
-export const endShow = () => { due.forEach(clearTimeout); due = []; };
+export const endShow = () => { due.forEach(clearTimeout); due = []; bits.forEach((b) => { if (b.paper) b.l = Math.min(b.l, .7); }); };
+// Something that happens a bit later, or again and again, and never after its screen is gone.
+export const later = (f, ms, again) => { due.push(again ? setInterval(f, ms) : setTimeout(f, ms)); };
+const PAPER = ['#D98C82', '#8FAF9A', '#E8C94A', '#FFFAF0', '#FFFAF0', '#14262F'], bit = (o) => ({ paper: 2 + Math.random() * 3, s: 6 + Math.random() * 5, c: PAPER[Math.floor(Math.random() * PAPER.length)], ...o });
+// Confetti that keeps coming down, and two cannons of it from the corners.
+export const rain = () => later(() => { if (!document.hidden && !slow()) spray(Array.from({ length: innerWidth > 700 ? 4 : 2 }, () => bit({ x: Math.random() * innerWidth, y: -14, u: (Math.random() - .5) * 40, v: 60 + Math.random() * 40, l: innerHeight / 75, g: 90, k: 1.1 }))); }, 240, true);
+export const cannon = () => spray([0, 1].flatMap((right) => Array.from({ length: 70 }, () => { const a = (right ? 1.82 : 1.32) + (Math.random() - .5) * .8, v = innerHeight * (1.1 + Math.random() * 1.5); return bit({ x: right ? innerWidth + 8 : -8, y: innerHeight * .92, u: Math.cos(a) * v * .7, v: -Math.sin(a) * v, l: 3.4 + Math.random() * 2.4, g: 240, k: 1.7 }); })));
 export function show(n, each = () => {}) { if (calm) return; for (let i = 0; i < n; i++) due.push(setTimeout(() => { if (document.hidden) return; shell(); each(); }, i * 420 + Math.random() * 160)); }
 // Foam, out of a bottle that has just been opened.
 export const foam = (x, y, gold) => spray(Array.from({ length: gold ? 60 : 26 }, (_, i) => { const a = -1.57 + (Math.random() - .5) * (gold ? 4 : 1.7), v = 120 + Math.random() * 260; return { x, y, u: Math.cos(a) * v, v: Math.sin(a) * v, l: .45 + Math.random() * .5, g: 620, k: .8, s: 2 + Math.random() * 4, c: gold && i % 2 ? '#F0D68A' : ['#FFF6E6', '#FFFFFF', '#D9A876'][i % 3] }; }));

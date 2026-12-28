@@ -4,7 +4,8 @@
 import { makePlayer } from '../sound/player.js';
 import { SCORES } from '../sound/scores.js';
 import { SPEEDS } from './bump.js';
-const LOUD = 1.57, HOLD = { auld: 12.5, best: 1.6 }, OWN = { pop: 'cork', horn: 'horns' };
+import './win.js';
+const LOUD = 1.57, HOLD = { best: 1.6 }, OWN = { pop: 'cork', horn: 'horns' };
 let muted = false, ctx = null, P = null, song = null;      // song = what the music asks (see band)
 
 function unlock() {
