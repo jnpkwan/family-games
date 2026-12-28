@@ -22,7 +22,7 @@ body[data-screen=play] .demo{display:none}
 .cta,.second{display:block;width:100%;min-height:3.6rem;padding:.7rem 1.2rem;border-radius:1.8rem;font-weight:650;font-size:1.2rem;letter-spacing:-.02em;line-height:1.2;transition:transform .35s var(--out),opacity .2s}
 .cta{background:#FFFAF0;color:var(--dark)}.second{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5)}.cta:active,.second:active{transform:scale(.965);opacity:.88}.cta:disabled{opacity:.7}
 .plain{display:block;margin:.35rem auto 0;min-height:3rem;padding:0 1rem;font-weight:600;text-decoration:underline;text-decoration-color:rgba(255,255,255,.4);text-underline-offset:.3em;text-decoration-thickness:1px}
-.lead{font-size:1.15rem;line-height:1.42}.hint{font-size:1rem;color:var(--soft)}.hint b{color:#FFFAF0;white-space:nowrap}
+.lead{font-size:1.15rem;line-height:1.42}.hint{font-size:1rem;color:var(--soft)}.hint b{color:#FFFAF0;white-space:nowrap}.hint>span{display:block;text-wrap:balance}.nb{white-space:nowrap}
 
 /* the sky: behind the whole screen, or at the top of the menu and the scores */
 .sky:before{content:"";position:absolute;z-index:1;left:0;right:0;bottom:0;height:4px;background:var(--night)}.sky:after{content:"";position:absolute;top:0;left:0;right:0;bottom:0;background:linear-gradient(rgba(20,38,47,0) 58%,rgba(38,42,56,.62));opacity:0;transition:opacity .6s}[data-screen=home] .sky:after{opacity:1}
