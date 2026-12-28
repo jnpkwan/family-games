@@ -4,8 +4,9 @@
 import * as trivia from './pack-trivia.js';
 import * as songs from './pack-songs.js';
 import * as church from './pack-church.js';
+import * as nineties from './pack-nineties.js';
 import { BONUS as USUAL } from './bonus-rules.js';
-const FILES = { trivia, songs, church };
+const FILES = { trivia, songs, church, nineties };
 
 // '' is what the games play without a pack: the party's own rounds and the big pool (bank.js).
 export const PACKS = Object.assign({ '': { name: 'The usual', note: 'Family life, food and everyday things' } }, ...Object.entries(FILES).map(([id, f]) => ({ [id]: f.ABOUT })));

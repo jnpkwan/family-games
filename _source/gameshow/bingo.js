@@ -103,7 +103,7 @@ export function makeBingo(H) {
   }
   const FREEBIES = (st) => `<div class="cfree"><p>${st.open} answers for free</p><small>Tap the ones that light up on your phone</small></div>`;
   // A clue with its column in front of it, so everybody knows where to look. The answer comes up in the same place.
-  const asked = (st) => `<div class="cq c${st.q.length}">${st.q.map(([col, q], i) => { const n = lastDraw(st)[i]; return `<div data-q="${n}" style="--l:${q.length}">${flower(colOf(n), COLS5[colOf(n)], 'lf')}<div><small>${H.esc(col)}</small><p>${H.esc(q)}</p><b class="ca" hidden>${H.esc(st.a[n - 1])}</b></div></div>`; }).join('')}</div>`;
+  const asked = (st) => `<div class="cq c${st.q.length}">${st.q.map(([col, q], i) => { const n = lastDraw(st)[i]; return `<div data-q="${n}" style="--l:${q.length}">${flower(colOf(n), COLS5[colOf(n)], 'lf')}<div><small>${H.esc(col)}</small><p>${H.esc(q)}</p><b class="ca" style="--a:${st.a[n - 1].length}" hidden>${H.esc(st.a[n - 1])}</b></div></div>`; }).join('')}</div>`;
   // Shortly before the next clue the answer is told. told = how many numbers were out when that happened.
   let told = 0, timer = '';
   function tell(st, quiet) {

@@ -4,6 +4,7 @@
 import { WORDS as trivia } from './pack-trivia.js';
 import { WORDS as songs } from './pack-songs.js';
 import { WORDS as church } from './pack-church.js';
+import { WORDS as nineties } from './pack-nineties.js';
 const EASY = `Cat|kitten,pusa
 Dog|puppy,aso
 Fish|isda
@@ -703,5 +704,5 @@ Lost in translation
 Rome wasn't built in a day`;
 const read = (list, level, pack = '') => list.split('\n').map((l) => { const [text, also] = l.split('|'); return { text, also: also ? also.split(',') : [], level, pack }; });
 // The packs' own words (packs.js). A new pack goes last here too, for the same reason.
-const PACKED = { trivia, songs, church };
+const PACKED = { trivia, songs, church, nineties };
 export const WORDS = [...read(EASY, 'easy'), ...read(MEDIUM, 'medium'), ...read(HARD, 'hard'), ...read(SAYINGS, 'medium'), ...read(HARD_SAYINGS, 'hard'), ...Object.entries(PACKED).flatMap(([pack, W]) => Object.entries(W).flatMap(([level, list]) => read(list, level, pack)))];

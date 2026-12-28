@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game shows · Big Screen</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=095e7c412b">
-<link rel="stylesheet" href="quick.css?v=095e7c412b">
-<link rel="stylesheet" href="doodle.css?v=095e7c412b">
-<link rel="stylesheet" href="bingo.css?v=095e7c412b">
-<link rel="stylesheet" href="ruse.css?v=095e7c412b">
-<link rel="stylesheet" href="differ.css?v=095e7c412b">
-<link rel="stylesheet" href="seek.css?v=095e7c412b">
-<link rel="stylesheet" href="tide.css?v=095e7c412b">
-<link rel="stylesheet" href="simmer.css?v=095e7c412b">
-<link rel="stylesheet" href="turn-sign.css?v=095e7c412b">
-<link rel="stylesheet" href="carat.css?v=095e7c412b">
+<link rel="stylesheet" href="theme.css?v=d0e07a450a">
+<link rel="stylesheet" href="quick.css?v=d0e07a450a">
+<link rel="stylesheet" href="doodle.css?v=d0e07a450a">
+<link rel="stylesheet" href="bingo.css?v=d0e07a450a">
+<link rel="stylesheet" href="ruse.css?v=d0e07a450a">
+<link rel="stylesheet" href="differ.css?v=d0e07a450a">
+<link rel="stylesheet" href="seek.css?v=d0e07a450a">
+<link rel="stylesheet" href="tide.css?v=d0e07a450a">
+<link rel="stylesheet" href="simmer.css?v=d0e07a450a">
+<link rel="stylesheet" href="turn-sign.css?v=d0e07a450a">
+<link rel="stylesheet" href="carat.css?v=d0e07a450a">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    The dock at the bottom is for the host. It fades away when the mouse rests, and comes back when it moves. */
@@ -149,7 +149,9 @@ html.asking,html.asking body{height:auto;overflow:visible}html.asking{background
 .hello{grid-area:1/1;padding:clamp(76px,6.6vw,116px) clamp(24px,4vw,72px) 0;min-width:0}.hello h1{font-size:clamp(68px,10vw,176px);letter-spacing:-.05em;line-height:.95;margin:0}.hello .lede{font-size:clamp(18px,1.5vw,25px);max-width:29em;margin:0;color:rgba(255,255,255,.92);text-wrap:pretty}
 .play{margin:clamp(14px,1.6vw,26px) 0;font-size:clamp(25px,3vw,54px);font-weight:600;letter-spacing:-.03em;height:1.25em;display:flex;align-items:center;gap:.14em;white-space:nowrap}.play>i{font-style:normal;width:1.2em;height:1.2em;border-radius:50%;background:rgba(255,255,255,.2);display:grid;place-items:center}.play>i b{font-size:.62em;line-height:1;letter-spacing:0;font-weight:700;color:var(--ink);opacity:0}.play>i.on{background:#fff;animation:tile .6s var(--pop)}.play>i.on b{opacity:1}@keyframes tile{from{transform:scale(.5)}}.play span{animation:up .6s var(--soft-spring)}@keyframes up{from{transform:translateY(.5em);opacity:0}}
 .pick{grid-area:1/2;position:relative;margin:clamp(12px,1.6vw,28px);padding:clamp(24px,2.6vw,48px);border-radius:clamp(28px,2.6vw,48px);background:#F5F5F7;color:#1D1D1F;box-shadow:0 30px 80px rgba(0,0,0,.32);display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,1.5vw,24px);min-width:0}.pick h2{font-size:clamp(25px,2.7vw,48px);letter-spacing:-.035em;line-height:1.08;margin:0 0 .1em;text-wrap:balance}
-#how .way{display:grid;gap:4px;text-align:left;border-radius:24px;padding:clamp(15px,1.6vw,26px) clamp(18px,1.8vw,28px);background:#fff;color:#1D1D1F;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);font-size:clamp(17px,1.25vw,20px);white-space:normal;height:auto;line-height:1.3;transition:background .2s,transform .3s var(--soft-spring)}#how .way b{font-size:1.25em;font-weight:700;letter-spacing:-.025em}#how .way span{color:#5F5F65;font-weight:400}#how .way:active{transform:scale(.98)}@media(hover:hover){#how .way:hover{background:var(--tap)}}[data-theme=wheel]{--tap:#F4E8FD}[data-theme=feud]{--tap:#FFEDE5}[data-theme=doodle]{--tap:#FFE9F1}[data-theme=ruse]{--tap:#FFF1E2}
+#how .way{display:grid;gap:4px;text-align:left;border-radius:24px;padding:clamp(15px,1.6vw,26px) clamp(18px,1.8vw,28px);background:#fff;color:#1D1D1F;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);font-size:clamp(17px,1.25vw,20px);white-space:normal;height:auto;line-height:1.3;transition:background .2s,transform .3s var(--soft-spring)}#how .way b{font-size:1.25em;font-weight:700;letter-spacing:-.025em}#how .way span{color:#5F5F65;font-weight:400}#how .way:active{transform:scale(.98)}@media(hover:hover){#how .way:hover{background:var(--tap)}}
+/* What a game can be about: two next to each other, and the usual one on top if that leaves one over. */
+.packs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(7px,.9vw,14px)}#how .packs .way{align-content:start;padding:clamp(11px,1.1vw,20px) clamp(13px,1.2vw,22px);font-size:clamp(15px,1.05vw,18px);line-height:1.25}.packs .way:first-child:nth-last-child(odd){grid-column:1/-1}[data-theme=wheel]{--tap:#F4E8FD}[data-theme=feud]{--tap:#FFEDE5}[data-theme=doodle]{--tap:#FFE9F1}[data-theme=ruse]{--tap:#FFF1E2}
 .pick .code{align-self:center;padding:8px 12px;font-size:17px;color:inherit;text-underline-offset:4px}
 /* How hard? The same list as in Passage: three rows on one card, a check on the one that's picked. */
 .pick{--tint:#1D1D1F}#how[data-game=differ] .pick{--tint:#9A6500}#how[data-game=seek] .pick{--tint:#3F7A12}#how[data-game=doodle] .pick{--tint:#C2186B}
@@ -289,9 +291,9 @@ document.write(`<body data-theme="${(/[?&]game=([a-z]+)/.exec(location.search) |
 </div>
 <p id="auto" class="auto" hidden></p>
 <div id="gate" class="wait"><div><h1>Game Night</h1><p id="gateMsg">Check the internet, then try again.</p><button id="retry" type="button">Try again</button></div></div>
-<script src="content.js?v=095e7c412b"></script>
-<script src="decks.js?v=095e7c412b"></script>
-<script src="config.js?v=095e7c412b"></script>
-<script src="js/host.js?v=095e7c412b"></script>
+<script src="content.js?v=d0e07a450a"></script>
+<script src="decks.js?v=d0e07a450a"></script>
+<script src="config.js?v=d0e07a450a"></script>
+<script src="js/host.js?v=d0e07a450a"></script>
 </body>
 </html>

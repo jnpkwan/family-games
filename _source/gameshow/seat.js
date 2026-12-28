@@ -38,7 +38,7 @@ export function chooseSeat({ game, home, joinURL, own, together, levels, packs }
     <button type="button" class="way" data-how="phones"><b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span></button>
     <button type="button" class="way" data-how="big"><b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span></button>
     <a class="code" href="${joinURL}">I have a code to join</a>`, hard = () => `<h2>How hard?</h2><fieldset aria-label="How hard?">${listed(levels)}</fieldset><div class="go"><button type="button" data-start>Start</button><button type="button" ${packs ? 'data-abouts' : 'data-ways'}>Back</button></div>`,
-    abouts = () => `<h2>What’s it about?</h2>${Object.entries(packs).map(([id, p]) => `<button type="button" class="way" data-pack="${id}"><b>${p.name}</b><span>${p.note}</span></button>`).join('')}<div class="go"><button type="button" data-ways>Back</button></div>`;
+    abouts = () => `<h2>What’s it about?</h2><div class="packs">${Object.entries(packs).map(([id, p]) => `<button type="button" class="way" data-pack="${id}"><b>${p.name}</b><span>${p.note}</span></button>`).join('')}</div><div class="go"><button type="button" data-ways>Back</button></div>`;
   box.innerHTML = `${opening(game)}<a class="up" href="${home}">‹ Games</a><section class="pick">${!known ? ways : askPack ? abouts() : hard()}</section>`;
   document.body.append(box); asking(true); play(box, game);
   box.onclick = (e) => {
