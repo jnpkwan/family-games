@@ -14,3 +14,31 @@
 .tryers.many>span{font-size:calc(var(--u)*1.7)}.tryers.many{gap:calc(var(--u)*.7)}
 @media (max-aspect-ratio:1/1){.tryers{justify-content:center}.tryers>span{font-size:max(18px,calc(var(--u)*2.6))}.tryers.many>span{font-size:max(15px,calc(var(--u)*2))}.trying .eyebrow{text-align:center}}
 @media (max-width:350px){#head .tryon.no{font-size:17px;padding-left:0}}
+
+/* A full house on a wide screen: past 12 names the words step back a size, so everybody's name stays on the screen. */
+@media (min-aspect-ratio:1/1){
+  .intro.trying:has(.tryers>:nth-child(13)){grid-template-columns:minmax(0,.72fr) minmax(0,1.28fr);gap:calc(var(--u)*4)}
+  .trying:has(.tryers>:nth-child(13)) h1{font-size:calc(var(--u)*6.4)}.trying:has(.tryers>:nth-child(13)) .art{max-width:100%}.trying:has(.tryers>:nth-child(13)) .art>*{max-width:100%}
+  .trying .tryers.many:has(>:nth-child(13)){margin-top:calc(var(--u)*2.2);gap:calc(var(--u)*.6)}.trying .tryers.many:has(>:nth-child(13))>span{font-size:calc(var(--u)*1.55)}
+  /* Meet the teams, when one side is big. */
+  .teams:has(.tcard div>button:nth-child(9)){gap:calc(var(--u)*2)}.teams:has(.tcard div>button:nth-child(9)) h1{font-size:calc(var(--u)*4.6)}
+  .teams:has(.tcard div>button:nth-child(9)) .tcard{padding:calc(var(--u)*1.8) calc(var(--u)*2.2)}.teams:has(.tcard div>button:nth-child(9)) .tcard div{gap:.4em;font-size:calc(var(--u)*1.5)}
+  .teams:has(.tcard div>button:nth-child(13)) .tcard div{font-size:calc(var(--u)*1.32)}
+  /* How a game of two teams finished. */
+  .ends:has(.tcard div>:nth-child(7)) .two{margin-top:calc(var(--u)*1.4)}.ends:has(.tcard div>:nth-child(7)) .tcard{padding:calc(var(--u)*1.7) calc(var(--u)*2.2)}.ends:has(.tcard div>:nth-child(7)) .tcard h2{font-size:calc(var(--u)*2.5);margin-bottom:.35em}
+  .ends:has(.tcard div>:nth-child(7)) .tcard p{font-size:calc(var(--u)*2.4);margin-bottom:.35em}.ends:has(.tcard div>:nth-child(7)) .tcard div{font-size:calc(var(--u)*1.7)}.ends:has(.tcard div>:nth-child(13)) .tcard div{font-size:calc(var(--u)*1.45)}
+}
+/* The leaderboard has no colors of its own, so the two sides bring theirs. */
+.two[data-of=tide]{--t0:#FF5340;--t1:#2F5BFF}.two[data-of=tide] .tcard.tcard h2{color:#fff}.two[data-of=simmer]{--t0:#FFB21E;--t1:#B48CFF}
+/* The podium when more than 8 people share a step, which happens when only a team game was played: everybody is up there. */
+.wn.everyone.everyone{gap:.35em .9em;margin-bottom:.8em}.wn.everyone.everyone span{display:flex;align-items:center;gap:.35em;max-width:100%;font-size:max(12px,calc(var(--u)*1.3));white-space:nowrap}.wn.everyone.everyone i{flex:none;font-size:1.3em;line-height:1.2}
+.p1 .wn.everyone.everyone{width:min(92vw,calc(var(--u)*58));max-width:none}.p1 .wn.everyone.everyone span{font-size:max(14px,calc(var(--u)*1.8))}
+/* The same full house on an upright phone. */
+@media (max-aspect-ratio:1/1){
+  .trying:has(.tryers>:nth-child(10)) .art{display:none}.trying .tryers.many:has(>:nth-child(10)){margin-top:18px;gap:7px}.trying .tryers.many.many:has(>:nth-child(10))>span{font-size:max(14px,calc(var(--u)*1.8))}
+  .teams:has(.tcard div>button:nth-child(7)) .tcard div{gap:5px;max-height:none}.teams:has(.tcard div>button:nth-child(7)) .tcard button:not(.ren){font-size:max(13px,calc(var(--u)*1.7));padding-block:.3em}
+  .ends:has(.tcard div>:nth-child(7)) h1{font-size:calc(var(--u)*4.4)}.ends:has(.tcard div>:nth-child(7)) .tcard{padding:12px 14px}.ends:has(.tcard div>:nth-child(7)) .tcard h2{margin-bottom:.2em}
+  .ends:has(.tcard div>:nth-child(7)) .tcard p{font-size:max(17px,calc(var(--u)*2.2));margin-bottom:.3em}.ends:has(.tcard div>:nth-child(7)) .tcard div{max-height:none;gap:3px 10px;font-size:max(13px,calc(var(--u)*1.7))}
+}
+@media (max-aspect-ratio:1/1) and (max-width:600px){.teams:has(.tcard div>button:nth-child(7)) .tcard div{max-height:30vh}}
+@media (max-aspect-ratio:1/1) and (max-height:700px){.ends:has(.tcard div>:nth-child(7)) .line{display:none}}
