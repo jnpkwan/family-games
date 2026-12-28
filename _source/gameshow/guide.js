@@ -16,7 +16,7 @@ const LINES = {
   },
   feud: ({ st, ph, mine, next, team, up, name, did, arms }) => {
     if (st.key === 'f-fast') { if (ph === 'pick') return team !== st.team ? LOOK : up ? (did ? OTHERS : ['do', 'Tap I’ll go, or wait']) : OTHERS; if (mine) return ''; if (next) return NEXT; return ph === 'quick' && team === st.team ? ['wait', 'Wait. No helping!'] : LOOK; }
-    if (did && ['face', 'choice', 'play', 'steal'].includes(ph)) return LOOK; if (up) return ''; if (arms) return ['do', 'Throw something at them!']; if (ph === 'choice') return LOOK; if (ph === 'hold' || ph === 'said') return LOOK;
+    if (did && ['face', 'choice', 'play', 'steal'].includes(ph)) return LOOK; if (up) return ''; if (arms) return ['do', ph === 'done' ? 'Pick something to throw' : 'Throw something at them!']; if (ph === 'choice') return LOOK; if (ph === 'hold' || ph === 'said') return LOOK;
     if (ph === 'face') return ['look', 'Watch the face-off']; if (ph === 'steal') return ['wait', team === st.team ? 'Wait. They’re trying to steal' : 'Wait for your team'];
     return ph === 'play' ? (next ? NEXT : team === st.team ? ['wait', 'Wait for your turn'] : ['wait', st.turn ? `Wait. ${name(st.turn)}’s team is playing` : 'Wait. The other team is playing']) : undefined;
   },

@@ -18,7 +18,7 @@ import { makeDoodle } from './doodle.js';
 import { makeBingo } from './bingo.js';
 import { makeFast } from './feud-fast.js';
 import { drawCrowd, hooray, lineUp } from './feud-stage.js';
-import { questionOf, allAnswer, landing, messIn, fling, rollName } from './feud-chaos.js';
+import { questionOf, allAnswer, landing, savedUp, payback, messIn, fling, rollName } from './feud-chaos.js';
 import { flower, drift, PETALS } from './quint-flowers.js';
 import { makeRuse } from './ruse.js';
 import { guide } from './ruse-how.js';
@@ -252,15 +252,17 @@ function boardSize(q) {
 }
 // All together needs somebody to agree with.
 const fitting = (tw) => (tw === 'all' && (side(0).length < 2 || side(1).length < 2) ? 'lucky' : tw);
-function startFeud(s, base) { fillTeams(); evenOut(); if (base.tw) base.tw = fitting(base.tw); const B = boardFor(s.q, base.tw, boardSize(s.q)); setMeta('now', { b: B }); st = Object.assign({}, st, { tw: undefined }, base); put(announce(Object.assign(base, { q: s.q.q, slots: B.length, open: {}, bank: 0, x: 0, ft: 0 }, solo() ? alonePlay() : faceOff())), true); }
+function startFeud(s, base) { fillTeams(); evenOut(); if (st && st.phase === 'done' && !solo() && String(st.key).startsWith('f-')) base.save = savedUp(st, side, ans[st.key] || {}); if (base.tw) base.tw = fitting(base.tw); const B = boardFor(s.q, base.tw, boardSize(s.q)); setMeta('now', { b: B }); st = Object.assign({}, st, { tw: undefined, could: undefined }, base); put(announce(Object.assign(base, { end: s.n === s.of || undefined, q: s.q.q, slots: B.length, open: {}, bank: 0, x: 0, ft: 0 }, solo() ? alonePlay() : faceOff())), true); }
 const secs = (s) => (st.tw === 'rush' ? F.quickSeconds : s) * 1000;
 const faceOff = () => ({ phase: 'face', face: [0, 1].map((t) => takeTurn(side(t)) || ''), tk: tk(), t0: net.now(), limit: secs(F.faceSeconds), msg: null });
-const goPlay = (x) => ({ phase: 'play', turn: st.tw === 'all' ? '' : takeTurn(side(x.team)), tk: tk(), t0: net.now(), limit: secs(F.answerSeconds), msg: null });
+// could = the teams that have had their chance to throw something this round (feud-chaos.js)
+const could = (t) => Object.assign({}, st.could, { [`t${t}`]: 1 });
+const goPlay = (x) => ({ could: could(1 - x.team), phase: 'play', turn: st.tw === 'all' ? '' : takeTurn(side(x.team)), tk: tk(), t0: net.now(), limit: secs(F.answerSeconds), msg: null });
 // Whoever wins the face-off decides for their team: play the board, or make the others play it.
 const goChoose = () => ({ phase: 'choice', tk: tk(), t0: net.now(), limit: F.chooseSeconds * 1000, msg: null });
 const choose = (pass) => { if (st.phase !== 'choice') return; const to = pass ? 1 - st.team : st.team; say({ team: to }, { k: 'choice', pid: st.turn, pass: !!pass, team: to }, 'play', 2100); };
 const alonePlay = () => { const team = teamOf(joined()[0]) || 0; return Object.assign({ team }, goPlay({ team })); };
-const goSteal = () => ({ phase: 'steal', turn: null, tk: tk(), t0: net.now(), limit: secs(F.stealSeconds), msg: null });
+const goSteal = () => ({ could: could(st.team), phase: 'steal', turn: null, tk: tk(), t0: net.now(), limit: secs(F.stealSeconds), msg: null });
 const say = (patch, msg, go, ms = 2800) => put(Object.assign(patch, { phase: 'said', msg, go, t0: net.now(), limit: ms }));
 // The whole room waits: lights down, a drumroll, and only then the board or the red X. The answer is kept in the state, so a reloaded page still knows what it was. slow = it could end the turn.
 const suspense = (hold, slow) => put({ phase: 'hold', hold, msg: null, t0: net.now(), limit: (slow ? F.holdLong : F.holdSeconds) * 1000 });
@@ -310,7 +312,7 @@ function win() {
 // The final round, and the trophy.
 const Fast = makeFast({ F, NAME: NAMES.feud, st: () => st, cur, put, tk, now: () => net.now(), side: (t) => side(t), line: (L) => line(L), typed: (p) => typed(p), players: () => players, nameOf, team: (t) => team(t).name, log: () => meta.log || {}, rounds: () => GAMES[1].rounds.map((r) => r.key).filter((k) => k !== 'f-fast'), setPts, finished, later, roll: (e, n) => roll(e, n), talk: (h, c) => talk(h, c), sfx: (n) => sfx.play(n), drum: (ms) => sfx.roll(ms), coins, cannons: (...a) => cannons(...a), yell: (t, ms) => yell(t, ms), fit: (e) => fit(e), rain: (on) => fx.rain(on), answer: (p, v) => net.set(`ans/${cur().key}/${p}`, v) });
 // The waiting team throws things at whoever is answering (feud-chaos.js).
-const trouble = (now, foes) => { const x = landing(st, now, side(foes), ans[cur().key] || {}); if (x) put(x); };
+const trouble = (now, foes) => { const x = payback(st, now, (t) => t === 1 - foes) || landing(st, now, side(foes), ans[cur().key] || {}); if (x) put(x); };
 function refFeud(now) {
   const over = st.limit && now > st.t0 + st.limit, late = now > st.t0 + st.limit + 700; // the last answers need a moment to arrive
   if (joined().some((p) => teamOf(p) === undefined)) fillTeams(); if (cur().fast) return Fast.ref(now);
@@ -319,6 +321,7 @@ function refFeud(now) {
   if (st.phase === 'face') {
     const f = st.face.map((p, t) => (players[p] ? p : takeTurn(side(t)) || '')); if (f.join() !== st.face.join()) { if (f.some(Boolean)) put({ face: f, tk: tk(), t0: now }); return; }
     if (late || f.every((p) => !p || typed(p))) { const A = faceAnswers(); if (A.some((a) => a.text)) suspense({ was: 'face', A }); else judgeFace(); }
+    else { const x = payback(st, now, (t) => players[st.face[t]] && !typed(st.face[t])); if (x) put(x); }
   } else if (st.phase === 'choice') {
     const a = typed(st.turn); if (a || late || !players[st.turn]) choose(!!a && a.text === 'pass');
   } else if (st.phase === 'play' && st.tw === 'all') {
@@ -662,8 +665,8 @@ function yes(i) {
 const flown = new Set();
 function troubles(act) {
   messIn(st).forEach((m) => {
-    const id = `${m.p}${m.t}`; if (flown.has(id)) return; flown.add(id); if (net.now() - m.t > 2500 || act < 0) return; const at = (p) => document.querySelector(`.fam .fp[data-p="${p}"]`), face = st.turn ? at(st.turn) : document.querySelector(`#fam${act} .fp`);
-    fling(m, { from: m.p ? at(m.p) || $(`tm${1 - act}`) : null, to: face || $(`tm${act}`), face, stage: $('stage'), clock: $('timerWrap'), calm, sfx: (n) => sfx.play(n), name: nameOf });
+    const id = `${m.p}${m.t}`; if (flown.has(id)) return; flown.add(id); const foe = m.to === undefined ? act : m.to; if (net.now() - m.t > 2500 || foe < 0) return; const at = (p) => document.querySelector(`.fam .fp[data-p="${p}"]`), up = st.phase === 'face' ? st.face[foe] : st.turn, face = up ? at(up) : document.querySelector(`#fam${foe} .fp`);
+    fling(m, { from: m.p ? at(m.p) || $(`tm${1 - foe}`) : null, to: face || $(`tm${foe}`), face, stage: $('stage'), clock: $('timerWrap'), calm, sfx: (n) => sfx.play(n), name: nameOf });
   });
 }
 let bowing = false;

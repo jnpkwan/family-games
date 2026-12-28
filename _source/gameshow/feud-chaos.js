@@ -19,7 +19,7 @@ export function questionOf(st) {
 }
 /** Everybody on the team answers at once: a steal, or a turn in In chorus. */
 export const allAnswer = (st) => st.phase === 'steal' || (st.phase === 'play' && st.tw === 'all');
-/** Whether this player still has something to throw. Once a round, and in Total chaos once every turn. */
+/** Whether this player still has something to throw. Once a round (a saved one comes on top), and in Total chaos once every turn. */
 export const armed = (st, pid) => { const u = (st.used || {})[pid]; return !u || (st.tw === 'chaos' && u !== st.tk); };
 
 /** The referee: what lands now, as a change to the state, or null. foes = the waiting team, said = what each of them sent. It waits until there's room for it. */
@@ -34,6 +34,25 @@ export function landing(st, now, foes, said) {
   return Object.assign({ mess: L.concat({ p, k, t: now, tk: st.tk }).slice(-6) }, p ? { used: Object.assign({}, st.used, { [p]: st.tk }) } : {}, k === 'time' ? { t0: st.t0 - STOLEN } : {});
 }
 
+// A team that held the board the whole round never got to throw. It gets one for the next round, which lands the moment the others have to answer: in the face-off, or right after.
+/** Whether this team still has a throw coming, once the round is over. Not after the last one (st.end): there's nowhere for it to land. */
+export const owed = (st, t) => st.phase === 'done' && !st.end && !(st.could || {})[`t${t}`];
+/** What can be saved: not Steal time, because in a face-off both of them would lose it. */
+export const SAVED = Object.keys(TRICKS).filter((k) => k !== 'time');
+/** The throws that go with the next round. was = the round that just ended, side(t) = the players, said = what they picked. Nobody picked: somebody on the team throws something anyway. */
+export function savedUp(was, side, said) {
+  const L = []; [0, 1].forEach((t) => {
+    if (!owed(was, t) || !side(t).length || !side(1 - t).length) return;
+    const P = side(t).map((p) => ({ p, v: said[p] })).filter(({ v }) => v && v.tk === was.tk && String(v.text).charAt(0) === '*' && SAVED.includes(String(v.text).slice(1))).sort((a, b) => a.v.t - b.v.t)[0], any = (A) => A[Math.floor(Math.random() * A.length)];
+    L.push({ p: P ? P.p : any(side(t)), k: P ? P.v.text.slice(1) : any(SAVED), to: 1 - t });
+  }); return L.length ? L : undefined;
+}
+/** Lands a saved throw, as a change to the state, or null. up(t) = somebody on that team is answering right now. */
+export function payback(st, now, up) {
+  const S = Object.values(st.save || {}), L = messIn(st), last = L[L.length - 1]; if (!S.length || now < st.t0 + 1500 || st.t0 + st.limit - now < STOLEN || (last && now < last.t + GAP)) return null;
+  const x = S.find((s) => up(s.to)), rest = S.filter((s) => s !== x); return x ? { mess: L.concat({ p: x.p, k: x.k, to: x.to, t: now, tk: st.tk }).slice(-6), save: rest.length ? rest : undefined } : null;
+}
+
 const splat = (n) => `<svg viewBox="-60 -60 120 130" aria-hidden="true"><path d="M0-42C14-58 26-38 38-34 58-30 44-10 50 4 58 22 38 24 32 38 28 50 14 40 6 50L5 64Q0 70-4 64L-5 46C-18 56-30 44-34 32-56 28-46 8-48-6-60-22-38-28-30-38-22-54-10-34 0-42Z" fill="${n % 2 ? '#D92B1C' : '#EF4030'}"/><path d="M-20-16Q-10-30 6-26" fill="none" stroke="#FF9C86" stroke-width="7" stroke-linecap="round"/><g fill="#FFD98A"><ellipse cx="14" cy="4" rx="4" ry="6"/><ellipse cx="-12" cy="12" rx="4" ry="6"/><ellipse cx="6" cy="24" rx="4" ry="5"/></g></svg>`;
 const div = (cls, html = '') => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; return e; };
 
@@ -42,10 +61,10 @@ export function makeBother({ calm, sfx, name }) {
   const seen = new Set(); let on = [], tk = '';
   const clear = () => { on.forEach((e) => (e.cancel ? e.cancel() : e.remove())); on = []; };
   const add = (e, ms) => { document.body.append(e); on.push(e); setTimeout(() => e.remove(), ms); return e; };
-  return (st, now, up) => {
+  return (st, now, up, team) => {
     if (tk !== (up ? st.tk : '')) { clear(); tk = up ? st.tk : ''; } if (!up) return;
     messIn(st).forEach((m) => {
-      const h = TRICKS[m.k], gone = now - m.t; if (!h || m.tk !== st.tk || seen.has(m.t) || gone > h.ms) return; seen.add(m.t); sfx(h.sound); if (navigator.vibrate) navigator.vibrate(m.k === 'horn' ? [200, 60, 300] : [80, 40, 80]);
+      const h = TRICKS[m.k], gone = now - m.t; if (!h || m.tk !== st.tk || (m.to !== undefined && m.to !== team) || seen.has(m.t) || gone > h.ms) return; seen.add(m.t); sfx(h.sound); if (navigator.vibrate) navigator.vibrate(m.k === 'horn' ? [200, 60, 300] : [80, 40, 80]);
       add(div('fhey', `<span>${h.e}</span> ${m.p ? name(m.p) : 'Somebody'} ${h.hit}`), 2600);
       if (m.k === 'tomato') [[24, 26, 46], [66, 40, 58], [34, 58, 40]].forEach(([x, y, s], i) => { const e = add(div('fsplat', splat(i)), h.ms); e.style.cssText = `left:${x}%;top:calc(var(--vv,100vh)*${y / 100});width:${s}vmin`; if (!calm) on.push(e.animate([{ transform: 'translate(-50%,-50%) scale(.1)', opacity: 1 }, { transform: 'translate(-50%,-50%) scale(1.15)', opacity: 1, offset: .03 }, { transform: 'translate(-50%,-50%)', opacity: 1, offset: .06 }, { transform: 'translate(-50%,-30%)', opacity: 1, offset: .7 }, { transform: 'translate(-50%,40%)', opacity: 0 }], { duration: h.ms, delay: i * 130, fill: 'backwards' })); });
       if (calm) return; const b = document.querySelector('#say .go'), page = document.querySelector('main');
