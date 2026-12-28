@@ -4,6 +4,7 @@ import { DB, OPENS, CLOSE } from './content.js';
 import { proper } from './score.js';
 const STAMP = { '.sv': 'timestamp' };
 export const demo = !DB || /[?&]demo\b/.test(location.search);
+const ended = /[?&]end\b/.test(location.search); // ?demo&end shows the ending, with the made-up players
 const base = (typeof window !== 'undefined' && window.NY_DB) || DB; // the tests point it at a database of their own
 let offset = 0;
 export const now = () => Date.now() + offset;
@@ -47,7 +48,7 @@ const db = demo ? pretend : real;
 export async function load() {
   const [players, plays, settings, out, faced] = await Promise.all([db.get('players'), db.get('plays'), db.get('settings'), db.get('out'), db.keys('faces')]), S = settings || {}, gone = out || {}, P = {};
   Object.keys(players || {}).forEach((p) => { if (players[p] && players[p].name && !gone[p]) P[p] = { ...players[p], name: proper(players[p].name) }; });
-  return { players: P, plays: plays || {}, out: gone, faced, opens: demo ? {} : +S.open ? Object.fromEntries(Object.keys(OPENS).map((g) => [g, +S.open])) : OPENS, close: demo ? Date.now() + 9e8 : +S.close || CLOSE };
+  return { players: P, plays: plays || {}, out: gone, faced, opens: demo ? {} : +S.open ? Object.fromEntries(Object.keys(OPENS).map((g) => [g, +S.open])) : OPENS, close: demo ? Date.now() + (ended ? -36e5 : 9e8) : +S.close || CLOSE };
 }
 export async function join(pid, name, gen) { const v = await db.put(`players/${pid}`, { name, gen: +gen, at: STAMP }); learn(v.at); return v; }
 // A selfie: 20 KB at most, saved once. The database only lets players start a game once theirs is there.

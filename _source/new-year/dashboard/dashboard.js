@@ -38,7 +38,7 @@ function people() {
   const L = Object.keys(D.players).map((pid) => {
     const p = D.players[pid], games = {}, look = []; let total = 0;
     IDS.forEach((g) => {
-      const T = SLOTS[g].map((s, i) => { const t = (D.plays[pid] || {})[s]; if (!t) return null; const c = check(g, t, now()); if (c.kind === 'odd' || c.kind === 'lost') look.push(c); return { t, c, s, n: i + 1 }; });
+      const T = SLOTS[g].map((s, i) => { const t = (D.plays[pid] || {})[s]; if (!t) return null; const c = check(g, t, now(), i); if (c.kind === 'odd' || c.kind === 'lost') look.push(c); return { t, c, s, n: i + 1 }; });
       const best = Math.max(-1, ...T.map((x) => (x && x.t.p !== undefined ? x.t.p : -1))), top = T.find((x) => x && x.t.p === best); if (top) top.best = true; games[g] = T; total += Math.max(0, best);
     });
     return { pid, name: proper(p.name), gen: p.gen, at: p.at, out: !!D.out[pid], games, look, total, place: place[pid] || '', playing: IDS.some((g) => games[g].some((x) => x && x.c.kind === 'playing')) };
@@ -67,6 +67,7 @@ function draw() {
   app.innerHTML = `<header><h1>${TITLE}</h1><div class="who">${user ? `<span>${esc(user.email)}${owner ? '' : ' can’t make changes'}</span><button data-act="bye">Sign out</button>` : '<button class="main" data-act="hi">Sign in to make changes</button>'}</div></header>
     <section class="gens">${Object.keys(GENS).map((g) => { const r = by(g); return `<div class="gen" style="${swatch(g)}"><span>${GENS[g].short}${r.place === 1 && r.score ? ', leading' : ''}</span><b>${r.played ? fmt(r.score) : '–'}</b><small>${r.played} of ${r.all.length} played</small></div>`; }).join('')}</section>
     <section class="stats">${stat(inn.length, 'players')}${stat(inn.filter((r) => r.playing).length, 'playing now')}${stat(all.filter((x) => x.t.p !== undefined).length, 'scores saved')}${stat(inn.reduce((n, r) => n + r.look.length, 0), 'tries to look at')}${next ? stat(span(OPENS[next] - now()), `until ${NAMES[next]} opens`) : ''}${stat(left > 0 ? span(left) : 'Closed', left > 0 ? 'until closing' : clock(close()))}</section>
+    ${loaded ? `<p class="doors"><span>${left > 0 ? `<b>The games close ${clock(close())}.</b> Then every phone shows the winner by itself.` : '<b>The games are closed.</b> Every phone shows the winner now.'} <a href="../" target="_blank" rel="noopener">${left > 0 ? 'Open the game' : 'See the victory page'}</a></span>${owner ? `<button data-act="end">${left > 0 ? 'Close them now' : now() < CLOSE ? 'Open them again' : 'Give one more hour'}</button>` : ''}</p>` : ''}
     ${left > 0 && (D.settings.open || next) ? `<p class="doors"><span>${D.settings.open ? '<b>All three games are open for testing.</b>' : 'One game opens a day.'}</span>${owner ? `<button data-act="doors">${D.settings.open ? 'Back to one game a day' : 'Open all three now'}</button>` : ''}</p>` : ''}
     <div class="tools"><input id="find" type="search" placeholder="Find a name" aria-label="Find a name" value="${esc(find)}">${Object.entries(FILTER).map(([k, [t, f]]) => `<button data-only="${k}" aria-pressed="${k === only}">${t} ${P.filter(f).length}</button>`).join('')}</div>
     <p class="key"><i class="t done best">900</i> counts <i class="t done">640</i> saved <i class="t playing">now</i> playing <i class="t lost">none</i> no score came in <i class="t odd">999</i> worth a look</p>
@@ -113,6 +114,10 @@ function ask(title, text, yes, go, red = true) {
 // All three games open at once is for testing. Without it, each one waits for its own day.
 const doors = () => (D.settings.open ? ask('Go back to one game a day?', 'Each game locks again until its own day. Scores that are already in stay in, so clear the test ones too.', 'Lock them', () => change('Went back to one game a day', { 'ny/settings/open': null }), false)
   : ask('Open all three games now?', 'Anybody with the link can play all three right away, and their scores count.', 'Open them', () => change('Opened all three games', { 'ny/settings/open': 1 }), false));
+// The games close by themselves (CLOSE). This does it sooner, takes that back, or gives a bit more time afterward.
+const end = () => (close() > now() ? ask('Close the games now?', 'Nobody can start another game, and every phone shows the winner. Whoever is halfway through a game can still finish it, so the winner can take a few minutes to appear. You can open the games again.', 'Close and show the winner', () => change('Closed the games', { 'ny/settings/close': Math.round(now()) }), true)
+  : now() < CLOSE ? ask('Open the games again?', `Everybody can play again until ${clock(CLOSE)}, and the winner goes away until then.`, 'Open them', () => change('Opened the games again', { 'ny/settings/close': null }), false)
+    : ask('Give everybody one more hour?', 'The games open again for an hour, and the winner goes away until then.', 'Give an hour', () => change('Gave one more hour', { 'ny/settings/close': Math.round(now() + 36e5) }), false));
 const ACTS = {
   edit: (r, N) => ask(`Change ${N}`, `Their scores move with them.</p><label>Name<input id="nn" maxlength="24" value="${N}"></label><label>Generation<select id="ng">${Object.keys(GENS).map((g) => `<option value="${g}"${+g === +r.gen ? ' selected' : ''}>${GENS[g].name}</option>`).join('')}</select></label><p>`, 'Save', () => { const n = proper($('nn').value.trim().replace(/\s+/g, ' ')), g = +$('ng').value; if (!n) { $('nn').focus(); return false; } if (n === r.name && g === +r.gen) return null; return change(`Changed ${r.name}, ${genName(r.gen)}, to ${n}, ${genName(g)}`, { [`ny/players/${r.pid}/name`]: n, [`ny/players/${r.pid}/gen`]: g }); }, false),
   face: (r, N) => ask(`Remove ${N}’s selfie?`, 'The photo is deleted, and the game asks them for a new one before they can play again. This can’t be undone.', 'Remove selfie', () => change(`Removed ${r.name}’s selfie`, { [`ny/faces/${r.pid}`]: null }, false)),
@@ -127,7 +132,7 @@ document.addEventListener('click', async (e) => {
   if (d.only) { only = d.only; draw(); } else if (d.open) { open = open === d.open ? '' : d.open; draw(); }
   else if (d.undo) { b.disabled = true; try { await undo(d.undo); } catch { say('That didn’t go through. Check your connection and try again.'); draw(); } }
   else if (d.act === 'hi') { if (auth) signInWithPopup(auth, new GoogleAuthProvider()).catch((x) => { if (!/closed|cancelled/.test(x.code || '')) say(/blocked/.test(x.code || '') ? 'The sign-in window was blocked. Allow pop-ups for this page and try again.' : `Sign-in didn’t work (${x.code || 'no connection'}).`); }); }
-  else if (d.act === 'doors') doors();
+  else if (d.act === 'doors') doors(); else if (d.act === 'end') end();
   else if (d.act === 'bye') { if (auth) signOut(auth); }
   else if (d.act === 'save') { if (!card) { say('Still drawing it. Try again in a moment.'); return; } const a = document.createElement('a'); a.href = card; a.download = 'battle-of-the-generations.jpg'; document.body.appendChild(a); a.click(); a.remove(); }
   else if (d.act === 'copy') { try { await navigator.clipboard.writeText($('cap').value); say('Copied. Paste it in the group chat.'); } catch { $('cap').select(); say('Press ⌘C to copy.'); } }

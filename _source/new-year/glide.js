@@ -3,7 +3,7 @@
 // and a game's card grows into the top of its page. Phones set to "reduce motion" simply change screens.
 import { calm } from './fx.js';
 const can = !calm && !!Element.prototype.animate, OUT = 'cubic-bezier(.22,1,.36,1)', SOFT = 'cubic-bezier(.4,0,.2,1)';
-const DEEP = ['load', 'gate', 'home', 'gens', 'same', 'selfie', 'hi', 'menu', 'board', 'intro', 'rules', 'result', 'me'], FACE = '.star span,.shutter.has,.total .face span';
+const DEEP = ['load', 'gate', 'home', 'gens', 'same', 'selfie', 'hi', 'menu', 'board', 'intro', 'rules', 'result', 'won', 'me'], FACE = '.star span,.shutter.has,.total .face span';
 const box = (e) => { if (!e) return null; const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight ? r : null; };
 const run = (e, frames, duration, easing = OUT, delay = 0) => { try { return e.animate(frames, { duration, easing, delay, fill: 'both' }); } catch { return null; } };
 let ghost = null, end = 0, timer = 0;
