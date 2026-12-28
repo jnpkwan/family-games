@@ -30,6 +30,8 @@ const mark = (x) => [...words(x)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0)
 const seen = (k) => (past[k] = past[k] || {});
 export function remember(game, x, tw) { seen(game)[mark(x)] = Date.now(); if (tw) seen(`${game}-twists`)[tw] = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(past)); } catch { /* same */ } }
 
+export const shown = (game, x) => seen(game)[mark(x)] || 0; // when it was shown last, 0 = never
+
 /* ---------- the draw ---------- */
 // Easel (doodle in the code): how many drawings (rounds, or by how many are playing), three words a round to pick from, all of the level and the pack somebody chose, and the twists: every round after the first has one, never the same twice, and the last one is always Total mayhem.
 export function drawDoodle(players, level = 'medium', rounds = 0, pack = '') {

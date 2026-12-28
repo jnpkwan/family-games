@@ -17,7 +17,7 @@ export const seat = { on: /^phones?$/.test(asked || ''), crowd: asked === 'phone
 /* How hard? Easy, medium or hard, the same list as Passage. A game that has levels in content.js gets this question after the one above, every time it's opened from the home page.
    seat.level is the answer ('' for a game without levels). A reloaded page keeps it, in its address. */
 const HARD = ['easy', 'medium', 'hard'], LAST = 'party-level', last = (v) => { try { if (v) localStorage.setItem(LAST, v); return localStorage.getItem(LAST); } catch { return v || ''; } };
-const listed = (levels) => HARD.map((id) => `<label class="opt"><input type="radio" name="level" value="${id}"${id === (HARD.includes(last()) ? last() : 'medium') ? ' checked' : ''}><span><b>${levels[id].name}</b>${levels[id].note}</span></label>`).join('');
+const listed = (levels) => HARD.map((id) => `<label class="opt"><input type="radio" name="level" value="${id}"${id === (HARD.includes(last()) ? last() : 'medium') ? ' checked' : ''}><span><b>${levels[id].name}</b>${seat.pack ? levels[id].note.split(',')[0] : levels[id].note}</span></label>`).join('');
 const pickLevel = (id) => { seat.level = id; last(id); const u = new URL(location.href); u.searchParams.set('level', id); history.replaceState(null, '', u); };
 
 /* What's it about? A game that can play packs (packs.js) asks this too, every time it's opened. seat.pack is the answer: '' for the usual rounds, undefined as long as nobody was asked. */

@@ -555,3 +555,81 @@ Sound of Silence|the sound of silence
 Killing Me Softly
 Dust in the Wind`
 };
+// Petal: the clue is on the big screen, the answers are on the cards.
+export const CLUES = [
+  ['OPM', `Anak: Freddie Aguilar’s song for every son and daughter
+El Bimbo: The Eraserheads’ last dance
+Buwan: Juan Karlos sings to the moon
+Tala: Sarah Geronimo’s star, and the dance everybody did
+Kathang Isip: It was all imagination, by Ben and Ben
+Narda: Kamikazee’s song about Darna’s other self
+Nosi Balasi: Sampaguita asks who they are, backwards
+Handog: Florante’s thank-you song
+Otso Otso: Bayani Agbayani’s dance with a number, twice
+Pusong Bato: A heart of stone
+Harana: A serenade by Parokya ni Edgar
+Salamin: BINI asks the mirror
+Gento: SB19’s song about finding gold
+Bahay Kubo: A small hut and a very big vegetable garden
+Leron Leron: Climbing a papaya tree, until the branch breaks`],
+  ['Who sings it?', `Adele: Hello, and Someone Like You
+Beyoncé: Single Ladies, and Halo
+ABBA: Mamma Mia, and Waterloo
+Queen: Bohemian Rhapsody, and We Will Rock You
+Beatles: Hey Jude, and Let It Be
+Blackpink: How You Like That, and Pink Venom
+BTS: Dynamite, and Butter
+Taylor Swift: Shake It Off, and Blank Space
+Bruno Mars: Grenade, and The Lazy Song
+Elvis: Jailhouse Rock, and Hound Dog
+Air Supply: All Out of Love, and Lost in Love
+Westlife: Swear It Again, and Flying Without Wings
+Bee Gees: Stayin’ Alive, and How Deep Is Your Love
+Madonna: Like a Prayer, and Vogue
+Rihanna: Umbrella, and Diamonds`],
+  ['Badly described', `Let It Go: Snow queen stops caring
+Thriller: Zombies who all know the same dance
+Roar: Katy Perry sounds like a big cat
+Happy: Pharrell is in a very good mood
+Firework: Katy Perry says you light up the sky
+Macarena: The arm dance from every nineties party
+YMCA: Four letters, and everybody’s arms go up
+Baby Shark: A whole family with teeth, doo doo doo
+Yellow: Coldplay sees one color everywhere
+Sugar: Maroon 5 walks into other people’s weddings
+Flowers: Miley Cyrus buys her own
+Jolene: Dolly Parton begs her not to take her man
+Imagine: John Lennon asks you to picture a peaceful world
+My Way: Sinatra did everything like this
+Cheap Thrills: Sia dances all night without spending money`],
+  ['Instruments', `Guitar: Six strings, and there’s one at every campfire
+Piano: Eighty-eight keys
+Drums: The neighbors hear this one first
+Violin: Four strings, held under the chin
+Flute: You hold it sideways and blow across it
+Trumpet: Shiny brass, with three buttons on top
+Harp: The big one angels always play
+Saxophone: Lisa Simpson plays it
+Ukulele: Small, four strings, and from Hawaii
+Triangle: Three sides and one little ting
+Xylophone: The instrument that starts with X
+Accordion: You squeeze it, and it breathes
+Cello: Big, with a bow, and you sit down to play it
+Bagpipes: Scotland, a kilt and a lot of air
+Kulintang: A row of small gongs from Mindanao`],
+  ['Music words', `Chorus: The part everybody sings along to
+Duet: Two singers, one song
+Encore: What the crowd shouts when it’s over
+Karaoke: The machine that gives you a score
+Lullaby: A song that wants you to fall asleep
+Conductor: The one with the little stick
+Solo: The part you play all alone
+Tempo: How fast the music goes
+Lyrics: The words of a song
+Falsetto: The very high voice of a man
+Playlist: Songs you put in a row yourself
+Vinyl: A big black disc, and it needs a needle
+Opera: A whole story, and nobody just talks
+Band: Drums, bass, guitars and a singer
+Choir: Sopranos, altos, tenors and basses`]
+];

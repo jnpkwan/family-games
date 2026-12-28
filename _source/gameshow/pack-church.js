@@ -550,3 +550,81 @@ Bible study
 Second Coming
 Judgment Day`
 };
+// Petal: the clue is on the big screen, the answers are on the cards.
+export const CLUES = [
+  ['Long ago', `Adam: The first man
+Eve: She took the first bite of the fruit
+Noah: He built the ark
+Abraham: God promised him as many children as the stars
+Sarah: She laughed, and had a baby at ninety
+Isaac: The son almost given up on a mountain
+Jacob: He dreamed of a ladder up to heaven
+Joseph: His father gave him a coat of many colors
+Moses: He led Israel out of Egypt
+Ruth: She wouldn’t leave Naomi
+David: The shepherd boy who became king
+Goliath: A giant, beaten by one small stone
+Samson: His strength went away with his hair
+Jonah: He spent three days inside a fish
+Daniel: He spent a night with lions`],
+  ['In Jesus’ time', `Mary: The mother of Jesus
+Peter: He walked on water, and then he sank
+Paul: He was blinded by a light on the road to Damascus
+Judas: He sold Jesus for thirty pieces of silver
+Thomas: He wanted to see it before he believed it
+Lazarus: Jesus called him out of his tomb
+Martha: Too busy serving to sit down with her sister
+Zacchaeus: He climbed a tree to see Jesus
+Pilate: He washed his hands in front of the crowd
+Matthew: He left his tax booth to follow Jesus
+Nicodemus: He came to talk to Jesus at night
+Stephen: They stoned him, and he forgave them
+Gabriel: The angel with the news about baby Jesus
+Andrew: The fisherman who brought his brother to Jesus
+Timothy: Two letters in the Bible are for this young man`],
+  ['Places', `Eden: The very first garden
+Egypt: Pharaoh ruled here
+Bethlehem: Jesus was born here
+Nazareth: Jesus grew up here
+Jericho: The walls came down after a lot of marching
+Babel: The tower where the languages got mixed up
+Nineveh: Jonah didn’t want to go here
+Sinai: Moses got the Ten Commandments on this mountain
+Galilee: The sea where Jesus calmed a storm
+Jordan: The river where Jesus was baptized
+Golgotha: The place of a skull
+Cana: The wedding where water became wine
+Ararat: The ark came to rest on these mountains
+Patmos: The island where John saw his visions
+Sodom: Lot ran away from this city`],
+  ['Animals and things', `Manna: The bread God sent in the desert
+Rainbow: God’s sign after the flood
+Sling: David brought this to a sword fight
+Donkey: Jesus rode it into Jerusalem
+Dove: It came back with an olive leaf
+Snake: It talked to Eve
+Camel: It can’t get through the eye of a needle
+Rooster: It crowed after Peter said no three times
+Ravens: They brought Elijah his food
+Manger: The first bed of baby Jesus
+Star: The wise men followed it
+Frogs: The second plague, and it jumped into the beds
+Locusts: John the Baptist ate these with honey
+Thorns: Soldiers made a crown out of these
+Sheep: One got lost, and ninety-nine stayed behind`],
+  ['At church', `Amen: The last word of a prayer
+Pastor: The person who gives the sermon
+Choir: A group that sings on Sunday
+Pulpit: The preacher stands behind it
+Offering: The part when the basket goes around
+Baptism: You come out of this one wet
+Communion: Bread and a cup, to remember Jesus
+Easter: The morning the tomb was empty
+Christmas: The birthday of Jesus
+Genesis: The first book of the Bible
+Psalms: The book of songs in the Bible
+Sabbath: The day of rest
+Pentecost: The day of the wind and the tongues of fire
+Grace: God’s gift that nobody can earn
+Faith: As small as a mustard seed, and it moves mountains`]
+];

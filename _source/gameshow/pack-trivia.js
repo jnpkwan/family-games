@@ -5,6 +5,8 @@
 //           ones there are (or the best known ones). Without it a board can be shorter from round to round.
 // BONUS     Carat's bonus round: [clue, answer], short. At least two letters stay hidden after R S T L N E and the best four picks.
 // WORDS     Easel: easy, medium and hard, one a line. After "|" come other answers that count.
+// CLUES     Petal: five columns of 15, each with a name and "answer: clue" lines. The big screen gives the clue, the answers are on the cards. Short words, or they don't fit a square,
+//           and only one of the 75 may fit a clue.
 // A new pack: copy this file, add it to packs.js and to doodle-words.js (last in the list), run node _source/check-packs.mjs, and build.
 export const ABOUT = { name: 'Trivia', note: 'Facts, places, movies and things from school' };
 export const PUZZLES = [
@@ -517,3 +519,80 @@ Hibernation
 Migration
 Camouflage`
 };
+export const CLUES = [
+  ['Places', `Japan: The Land of the Rising Sun
+Egypt: The Sphinx sits next to the pyramids here
+Paris: The Eiffel Tower stands here
+Rome: The Colosseum is in this city
+Brazil: The biggest country in South America
+Canada: A maple leaf is on its flag
+Italy: This country looks like a boot
+London: The city of Big Ben
+Everest: The highest mountain in the world
+Sahara: The biggest hot desert
+Palawan: It has an underground river
+Bohol: Home of the Chocolate Hills
+Mayon: The volcano with the perfect cone
+Sydney: Its opera house looks like sails
+Cebu: Magellan’s Cross is in this city`],
+  ['Animals', `Giraffe: The tallest animal
+Cheetah: The fastest runner on land
+Blue whale: The biggest animal in the sea
+Octopus: Eight arms and three hearts
+Penguin: It can’t fly, and it’s dressed for a wedding
+Ostrich: It lays the biggest egg
+Bat: The only mammal that really flies
+Kangaroo: She carries her baby in a pocket
+Chameleon: A lizard that changes color
+Spider: Eight legs, and it makes a web
+Sloth: It hangs in a tree and never hurries
+Tarsier: Tiny, with huge eyes, from the Philippines
+Carabao: The rice farmer’s strongest helper
+Elephant: The biggest animal on land
+Bee: It makes honey`],
+  ['Science', `Mars: The red planet
+Jupiter: The biggest planet
+Saturn: The planet with the famous rings
+Moon: It pulls on the sea and makes the tides
+Sun: The closest star to us
+Gravity: The reason things fall down
+Oxygen: The part of the air we need to breathe
+Diamond: The hardest gem
+Skeleton: All 206 of your bones together
+Heart: It pumps your blood
+Volcano: A mountain that spits lava
+Magnet: Iron sticks to it
+Thunder: The sound that lightning makes
+Ice: What water turns into below zero
+Gold: Its letters in chemistry are Au`],
+  ['Famous people', `Rizal: He wrote Noli Me Tangere
+Bonifacio: The father of the Katipunan
+Lapu-Lapu: He beat Magellan at Mactan
+Einstein: E equals m c squared
+Newton: The story with the falling apple
+Da Vinci: He painted the Mona Lisa
+Armstrong: The first person on the moon
+Hidilyn: She lifted the first Olympic gold for the Philippines
+Cleopatra: The last queen of ancient Egypt
+Van Gogh: He painted The Starry Night
+Pacquiao: A boxing champion in eight divisions
+Mozart: A composer who started at five years old
+Gandhi: He led India to freedom without fighting
+Edison: The inventor people thank for the light bulb
+Curie: She won Nobel Prizes in physics and chemistry`],
+  ['Movies and food', `Nemo: The little clownfish everybody is looking for
+Simba: The lion cub who becomes king
+Elsa: She builds a palace out of ice
+Shrek: A green ogre with a very talkative donkey
+Titanic: Jack and Rose meet on this ship
+Jaws: The shark movie that ruined swimming
+Yoda: Small, green, and wise he is
+Batman: Bruce Wayne, after dark
+Hogwarts: Harry Potter’s school
+Chess: The game that ends with checkmate
+Sushi: Rice and raw fish from Japan
+Pizza: Round, cheesy, and born in Naples
+Halo-Halo: Shaved ice, milk, beans and everything else
+Chocolate: It’s made from cacao beans
+Popcorn: Corn that jumps when it’s hot`]
+];

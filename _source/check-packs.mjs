@@ -1,6 +1,6 @@
 // Checks every pack before it goes in: node _source/check-packs.mjs
 // It looks for what goes wrong in a game: puzzles that don't fit the board, answers the game would refuse or put in the wrong place, bonus puzzles that give themselves away, too few
-// rounds for a full game, a pack that's missing from packs.js or doodle-words.js.
+// rounds for a full game, Petal answers that don't fit a square, a pack that's missing from packs.js or doodle-words.js.
 // With BIBLE=<file> it also compares every verse with the text. The file is JSON: { "Psalm 23:1": ["one translation", "another"], ... }.
 import { build } from 'esbuild';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -27,6 +27,11 @@ for (const id of ids) {
   for (const x of Q) {
     if (questionIssue(x)) no(x.q, questionIssue(x)); if (x.q.length > 62) no('long question:', x.q); const S = readBoard(x.answers); if (S.length < G.feud.fewest || S.length > G.feud.points.length) no(x.q, `${S.length} answers`);
     S.forEach((s, i) => { if (s.text.length > 32) no('long answer:', s.text); [s.text, ...s.also].forEach((t) => { const at = match(t, S); if (at !== i) no(`${x.q}: “${t}” counts as “${(S[at] || {}).text}” instead of “${s.text}”`); }); });
+  }
+  const C = P.CLUES[id] || [], low = (t) => norm(t); if (C.length !== 75) no(`Petal needs 75 clues, five columns of 15. There are ${C.length}`); twice(C.map((x) => low(x.a))).forEach((x) => no('Petal answer twice:', x)); twice(C.map((x) => low(x.q))).forEach((x) => no('Petal clue twice:', x));
+  for (const x of C) {
+    if (x.a.split(/[ -]/).some((t) => t.length > 9) || x.a.length > 13) no('too long for a square in Petal:', x.a); if (!x.q || x.q.length > 56) no('Petal clue missing or too long:', x.a, x.q); if (x.col.length > 18) no('long column name:', x.col);
+    C.filter((y) => y.col === x.col && ` ${low(x.q)} `.includes(` ${low(y.a)} `)).forEach((y) => no('Petal clue names an answer of its own column:', `${x.a}: ${x.q}`, y === x ? '' : `(${y.a})`));
   }
   for (const w of W) { if (/[^A-Za-z0-9 .,’'&-]/.test(w.text)) no('odd sign:', w.text); if (w.text.split(/[ -]/).some((t) => t.length > 14) || w.text.length > 36) no('long word:', w.text); [w.text, ...w.also].forEach((t) => { if (judgeGuess(t, w) !== 2) no('Easel refuses', t); }); }
 }
