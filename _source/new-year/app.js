@@ -319,7 +319,7 @@ function victory(keep) {
   const html = `${sign}<h1>${words(W.length > 2 ? 'It’s a three-way tie!' : tie ? `It’s a tie! The ${G(W[0].gen).short} and ${G(W[1].gen).short} Generations` : `The ${G(W[0].gen).name} wins!`)}</h1><p class="pts"><b id="pt">${fmt(W[0].score)}</b><small>points</small></p>
     ${W.map(wall).join('')}
     ${i ? `<button class="cta" data-go="me">See my poster</button>` : ''}<button class="${i ? 'second' : 'cta'}" data-go="board">See every score</button>
-    ${three.length ? `<h2>${three.length === 1 ? 'The top player' : `The top ${three.length} players`}</h2><ol class="top3${three.length === 3 ? ' trio' : ''}">${three.map(hero).join('')}</ol>` : ''}
+    ${three.length ? `<h2>${three.length === 1 ? 'The top player' : `The top ${Math.min(3, three.length)} players`}</h2><ol class="top3${three.length === 3 ? ' trio' : ''}">${three.map(hero).join('')}</ol>` : ''}
     <h2>How it finished</h2><ol class="podium">${[R[1], R[0], R[2]].map(step).join('')}</ol>
     <h2>The champions</h2><ul class="list best">${IDS.map(inGame).join('')}</ul>
     <p class="bye">Happy New Year, ${CLAN}!</p><button class="plain" data-go="replay">Watch it again</button>`;

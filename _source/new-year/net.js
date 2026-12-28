@@ -27,7 +27,7 @@ let mem = null;
 const read = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.getItem('ny-demo2')); } catch { /* fine */ } if (!mem) { mem = { players: {}, plays: {}, faces: {} }; seed(mem); } return mem; };
 function seed(t) {
   // Made-up players, so there's somebody to beat.
-  [['Tita Baby', 3, 820, 640, 720], ['Tito Boy', 3, 760, 590, 800], ['Tita Marissa', 3, 690, 700, 650], ['Kuya Jun', 4, 790, 830, 870], ['Ate Trina', 4, 850, 760, 760], ['Migs', 4, 620, 890, 640], ['Bea', 5, 540, 840, 790], ['Paolo', 5, 610, 870, 700], ['Sofia', 5, 480, 910, 860]].forEach(([name, gen, a, b, c], i) => {
+  [['Tita Baby', 3, 830, 640, 720], ['Tito Boy', 3, 760, 590, 800], ['Tita Marissa', 3, 690, 700, 650], ['Kuya Jun', 4, 790, 830, 870], ['Ate Trina', 4, 850, 760, 760], ['Migs', 4, 620, 890, 640], ['Bea', 5, 540, 840, 790], ['Paolo', 5, 610, 870, 700], ['Sofia', 5, 480, 910, 860]].forEach(([name, gen, a, b, c], i) => {
     const p = `pdemo0000${i}`, s = Date.now() - 9e6 + i * 9e5; t.players[p] = { name, gen, at: s }; t.plays[p] = {}; const put = (k, v, m) => { t.plays[p][k] = { s, k: 'x', p: v, d: '', f: s + m * 6e4 }; };
     put('t1', a, 3); put('h1', b - 60, 6); put('h2', b, 9); if (i % 5 !== 4) put('k1', c, 14);
   });
