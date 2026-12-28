@@ -1,13 +1,13 @@
 // What everything is worth. The game, the host page and the tests all count with this.
 import { TEMPO, SHADE, HUNT } from './content.js';
-import { GOAL, LONGEST } from '../gameshow/shade-rules.js';
+const GOAL = SHADE.find, LONGEST = SHADE.longest;
 const clamp = (x) => Math.max(0, Math.min(1, x));
 /* Tempo: five rounds of 200. Within five hundredths of a second is a full 200, and four seconds off is nothing. */
 export const tempoRound = (off) => (off <= .05 ? 200 : Math.round(200 * Math.pow(clamp(1 - off / 4), 1.5)));
-/* Shade: a race to 30. The faster the more, from 1,000 for 40 seconds down to 0 for one that found nothing. */
+/* Shade: a race to find them all. The faster the more, from 1,000 for a very fast one down to 0 for one that found nothing. */
 export const EACH_LEFT = 5; // seconds for every tile not found when time's up
 export const raceTime = (n, s) => (n >= GOAL ? Math.min(s, LONGEST) : LONGEST + (GOAL - n) * EACH_LEFT);
-export const racePoints = (t) => Math.round(1000 * clamp((LONGEST + GOAL * EACH_LEFT - t) / (LONGEST + GOAL * EACH_LEFT - 40)));
+export const racePoints = (t) => Math.round(1000 * clamp((LONGEST + GOAL * EACH_LEFT - t) / (LONGEST + GOAL * EACH_LEFT - SHADE.fast)));
 /* The Coke hunt: 75 for every red one, 125 for the golden one, and up to 200 for being quick once all 10 are found. */
 export const huntPoints = (red, gold, s) => red * 75 + (gold ? 125 : 0) + (red >= 9 && gold ? Math.round(200 * clamp((HUNT.seconds - s) / (HUNT.seconds - 40))) : 0);
 

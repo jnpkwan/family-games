@@ -1,21 +1,22 @@
 // The screens: sign up, menu, before a game, playing, the score, the board, and the picture to share.
-import { TITLE, CLAN, SITE, GENS, HUNT, MIDNIGHT, YEAR } from './content.js';
-import { GOAL, timed } from '../gameshow/shade-rules.js';
+import { TITLE, CLAN, SITE, GENS, HUNT, MIDNIGHT, SHADE, YEAR } from './content.js';
+import { timed } from '../gameshow/shade-rules.js';
 import * as net from './net.js';
 import { SLOTS, tally, standings, ranked } from './score.js';
 import { tempo, shade, hunt, fetchPicture, spriteOf } from './games.js';
 import { sfx } from './sound.js';
-import { calm, countUp, shell, show as fireworks, endShow, jump, sky } from './fx.js';
+import { calm, countUp, shell, show as fireworks, endShow, jump, launch, sky } from './fx.js';
 import { TOWN, SKY, crew, crewSrc, rocket } from './scenery.js';
 import { picture } from './card.js';
+import { shrink } from './photo.js';
 
 const $ = (id) => document.getElementById(id), app = $('app'), root = document.documentElement;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n) => Math.round(n).toLocaleString('en-US'), plural = (n, w, W = `${w}s`) => `${n} ${n === 1 ? w : W}`;
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode: it lasts until the page closes */ } } };
-const K = net.demo ? 'ny-demo-' : 'ny-', IDS = ['tempo', 'shade', 'hunt'], NAMES = { tempo: 'Tempo', shade: 'Shade', hunt: 'The Coke Hunt' };
+const GOAL = SHADE.find, K = net.demo ? 'ny-demo-' : 'ny-', IDS = ['tempo', 'shade', 'hunt'], NAMES = { tempo: 'Tempo', shade: 'Shade', hunt: 'The Coke Hunt' };
 
-let me = store.get(`${K}me`) || '', data = { players: {}, plays: {}, out: {}, opens: {}, close: 0 }, screen = '', stop = null, run = null;
+let me = store.get(`${K}me`) || '', data = { players: {}, plays: {}, out: {}, faced: [], opens: {}, close: 0 }, screen = '', stop = null, run = null;
 try { run = JSON.parse(store.get(`${K}run`)); } catch { /* fine */ }
 const keepRun = (r) => { run = r; store.set(`${K}run`, r ? JSON.stringify(r) : ''); };
 const mine = () => data.players[me], myGen = () => mine().gen, G = (g) => GENS[g], th = (g) => `the ${G(g).short}`, The = (g) => `The ${G(g).short}`;
@@ -29,7 +30,7 @@ async function refresh() {
   const d = await net.load();
   // Scores still on their way out of this phone count already.
   net.waiting().forEach(({ path, v }) => { const [, p, s] = path.split('/'); if (!done((d.plays[p] || {})[s])) (d.plays[p] = d.plays[p] || {})[s] = { ...v, f: net.now() }; });
-  data = d; if (me && !mine()) { leave(); say('This phone was signed out. Type your name to play.'); if (screen !== 'play') home(); }
+  data = d; getFaces(); if (me && !mine()) { leave(); say('This phone was signed out. Type your name to play.'); if (screen !== 'play') home(); }
 }
 const enter = (p) => { me = p; store.set(`${K}me`, p); }, leave = () => { me = ''; store.set(`${K}me`, ''); keepRun(null); };
 const say = (t) => { const e = $('toast'); e.textContent = t; e.hidden = !t; clearTimeout(say.t); if (t) say.t = setTimeout(() => say(''), 4800); };
@@ -49,9 +50,9 @@ const wear = (g) => { const c = GENS[g] || { color: '#2C1468', deep: '#1B0B4B', 
 sfx.band(() => (screen === 'play' && run ? { tune: { tempo: 'tempo', shade: 'shade', hunt: 'seek' }[run.g], level: run.g === 'tempo' ? .25 : 1 } : { tune: 'party', level: 1 }));
 let skies = [];
 // Screens in FULL have the sky behind them, all the way down.
-const FULL = ['gate', 'home', 'gens', 'hi', 'same', 'result', 'card', 'load'];
+const FULL = ['gate', 'home', 'gens', 'hi', 'same', 'result', 'card', 'load', 'selfie'];
 function show(name, html, { keep, gen } = {}) {
-  if (stop) { stop(); stop = null; } endShow(); skies.forEach((f) => f()); screen = name; document.body.dataset.screen = name; wear(gen === undefined ? (mine() ? myGen() : 0) : gen); app.innerHTML = (FULL.includes(name) ? SKY : '') + html; app.className = keep || name === 'play' ? '' : 'in';
+  if (stop) { stop(); stop = null; } endShow(); skies.forEach((f) => f()); screen = name; document.body.dataset.screen = name; document.body.classList.remove('away'); wear(gen === undefined ? (mine() ? myGen() : 0) : gen); app.innerHTML = (FULL.includes(name) ? SKY : '') + html; app.className = keep || name === 'play' ? '' : 'in';
   const h = app.querySelector('.top'); (h || app).appendChild(speaker); speaker.classList.toggle('solo', !h); room(); if (!keep) scrollTo(0, 0); tickDown();
   skies = [...app.querySelectorAll('[data-sky]')].map((e) => sky(e, { low: e.classList.contains('sky') ? .42 : .5 }));
 }
@@ -66,11 +67,11 @@ addEventListener('resize', room); if (vv) vv.addEventListener('resize', room); d
 ['gesturestart', 'gesturechange'].forEach((n) => document.addEventListener(n, (e) => { if (screen === 'play') e.preventDefault(); }, { passive: false }));
 // The phone's Back button goes back to the menu, and never leaves a game by accident.
 history.replaceState(1, ''); history.pushState(2, '');
-addEventListener('popstate', () => { if (['gate', 'menu', 'home', 'load'].includes(screen)) { history.back(); return; } history.pushState(2, ''); if (screen === 'play') return; if (screen === 'card') board(true); else if (mine()) menu(); else home(); });
+addEventListener('popstate', () => { if (['gate', 'menu', 'home', 'load', 'selfie'].includes(screen)) { history.back(); return; } history.pushState(2, ''); if (screen === 'play') return; if (screen === 'card') board(true); else if (mine()) menu(); else home(); });
 let lock = null; const awake = async () => { try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch { /* fine */ } }, sleep = () => { if (lock) lock.release().catch(() => {}); lock = null; };
 
 const top = (l, t = '') => `<header class="top">${l ? `<button class="back" data-go="${l}">‹ ${l === 'menu' ? 'Games' : l === 'board' ? 'Scores' : 'Home'}</button>` : `<span class="nm">${t}</span>`}</header>`;
-const swatch = (g) => `--c:${G(g).color};--d:${G(g).deep};--i:${G(g).ink}`, badge = (g, t) => `<i style="background:${G(g).color};color:${G(g).ink}">${t}</i>`;
+const swatch = (g) => `--c:${G(g).color};--d:${G(g).deep};--i:${G(g).ink}`;
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-go]'); if (!b || b.disabled) return; say(''); const [to, x] = b.dataset.go.split(':');
   if (to === 'menu') menu(); else if (to === 'home') home(); else if (to === 'board') { board(); refresh().then(() => { if (screen === 'board') board(true); }).catch(() => {}); } else if (to === 'intro') intro(x); else if (to === 'start') start(x, b); else if (to === 'card') card(); else if (to === 'gens') pickGen(mine().name, true);
@@ -89,6 +90,29 @@ const cdn = (tag = '') => { const s = Math.ceil((MIDNIGHT - net.now()) / 1000), 
 let struck = net.now() >= MIDNIGHT; function tickDown() { app.querySelectorAll('.cdn').forEach((e) => { e.innerHTML = cdn(e.dataset.tag); }); if (!struck && net.now() >= MIDNIGHT) { struck = true; if (screen !== 'play') { fireworks(16, () => sfx.play('boom')); sfx.play('auld'); } } }
 setInterval(tickDown, 1000);
 
+/* ---------- faces ---------- */
+const faces = {}, good = (d) => typeof d === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d);
+const inside = (p) => (good(faces[p]) ? `<img src="${faces[p]}" alt="">` : esc(([...String((data.players[p] || {}).name || '')].find((c) => /[\p{L}\p{N}]/u.test(c)) || '').toUpperCase()));
+// A player's selfie in a ring of their generation's color, with their place on it in the ranking.
+const face = (p, place) => { const g = data.players[p].gen; return `<i class="face" style="${swatch(g)}"><span data-face="${p}">${inside(p)}</span>${place ? `<b>${place}</b>` : ''}</i>`; };
+let fetching = false;
+async function getFaces() {
+  if (fetching) return; fetching = true; const todo = data.faced.filter((p) => !(p in faces) && data.players[p]);
+  await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) { const p = todo.shift(); try { faces[p] = await net.face(p); app.querySelectorAll(`[data-face="${p}"]`).forEach((e) => { e.innerHTML = inside(p); }); } catch { /* next time */ } } })); fetching = false;
+}
+const faced = () => good(faces[me]) || data.faced.includes(me);
+// Nobody plays without one. The button opens the front camera, and a photo that's already on the phone works too.
+let shot = ''; const cam = (sel) => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (sel) i.setAttribute('capture', 'user'); i.style.display = 'none'; document.body.appendChild(i); i.onchange = async () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; say('Getting your photo ready…'); try { shot = await shrink(f); say(''); } catch { shot = ''; say('That photo didn’t work. Try another one.'); } if (screen === 'selfie') selfie(); }; i.click(); };
+function selfie() {
+  const g = myGen(), n = esc(mine().name); show('selfie', `${shot ? '' : top('')}<div class="mid"><div class="shutter${shot ? ' has' : ''}" style="${swatch(g)}">${shot ? `<img src="${shot}" alt="Your selfie">` : '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 20h9l4-6h14l4 6h9a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4Z"/><circle cx="32" cy="35" r="10"/></svg>'}</div><h1>${shot ? 'Looking good!' : `Selfie time, ${n}!`}</h1><p class="lead">${shot ? 'The whole family will see this next to your scores.' : 'You need one to play. Everybody with the link can see it.'}</p>${shot ? '<button class="cta" id="use">Use this photo</button><button class="second" id="snap">Take another</button>' : '<button class="cta" id="snap">Take a selfie</button><button class="plain" id="pick">Choose a photo instead</button>'}</div>`);
+  $('snap').onclick = () => cam(true); if ($('pick')) $('pick').onclick = () => cam(false);
+  if ($('use')) $('use').onclick = async () => {
+    const b = $('use'); b.disabled = true; b.textContent = 'Saving…';
+    try { await net.saveFace(me, shot); } catch (x) { if (net.refused(x)) await refresh().catch(() => {}); if (!data.faced.includes(me)) { say(over() ? 'The games have just closed.' : 'No signal. Check your connection and try again.'); if (b.isConnected) { b.disabled = false; b.textContent = 'Use this photo'; } return; } }
+    faces[me] = shot; data.faced.push(me); shot = ''; welcome();
+  };
+}
+
 /* ---------- signing up ---------- */
 const CREWS = `<div class="crews" aria-hidden="true">${TOWN}${Object.keys(GENS).map(crew).join('')}</div>`;
 let draft = '';
@@ -101,19 +125,19 @@ function home() {
 function pickGen(name, change) {
   show('gens', `${top(change ? 'menu' : 'home')}<h1>${change ? 'Which generation are you?' : `Hi ${esc(name)}! Which generation are you?`}</h1><div class="pads">${Object.keys(GENS).map((g) => `<button class="pad" data-g="${g}" style="${swatch(g)}">${rocket(g)}${crew(g)}<span><b>${G(g).short}</b> Generation</span></button>`).join('')}</div>`, { gen: 0 });
   let busy = false; app.querySelectorAll('[data-g]').forEach((b) => (b.onclick = async () => {
-    if (busy) return; busy = true; const g = +b.dataset.g, up = new Promise((ok) => setTimeout(ok, calm ? 0 : 900)); b.classList.add('picked'); b.parentNode.classList.add('gone'); sfx.play('launch');
+    if (busy) return; busy = true; const g = +b.dataset.g, up = launch(b, G(g).color).then(() => new Promise((ok) => setTimeout(ok, calm ? 0 : 260))); b.classList.add('picked'); b.parentNode.classList.add('gone'); document.body.classList.add('away'); setTimeout(() => sfx.play('launch'), 260);
     try {
-      if (change) { const v = await net.join(me, name, g); await up; data.players[me] = v; welcome(); return; }
+      if (change) { const v = await net.join(me, name, g); await up; data.players[me] = v; if (faced()) welcome(); else selfie(); return; }
       await refresh(); const twin = Object.keys(data.players).find((p) => +data.players[p].gen === g && String(data.players[p].name).toLowerCase() === name.toLowerCase()); if (twin) { await up; same(twin); return; }
-      const id = `p${Array.from({ length: 12 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('')}`; data.players[id] = await net.join(id, name, g); enter(id); await up; welcome();
-    } catch (x) { say(net.refused(x) ? (over() ? 'The games have just closed.' : change ? 'You’ve already played, so your generation stays.' : 'That didn’t go through. Try again.') : 'No signal. Check your connection and try again.'); b.classList.remove('picked'); b.parentNode.classList.remove('gone'); busy = false; }
+      const id = `p${Array.from({ length: 12 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('')}`; data.players[id] = await net.join(id, name, g); enter(id); await up; selfie();
+    } catch (x) { say(net.refused(x) ? (over() ? 'The games have just closed.' : change ? 'You’ve already played, so your generation stays.' : 'That didn’t go through. Try again.') : 'No signal. Check your connection and try again.'); pickGen(name, change); }
   }));
 }
 function same(p) {
   const P = data.players[p]; show('same', `${top('home')}<div class="mid">${crew(P.gen)}<h1>Is that you, ${esc(P.name)}?</h1><p class="lead">There’s already ${/^[aeiou]/i.test(P.name) ? 'an' : 'a'} ${esc(P.name)} playing for ${th(P.gen)}.</p><button class="cta" id="yes">Yes, that’s me</button><button class="second" id="no">No, I’ll add an initial</button></div>`, { gen: P.gen });
   $('yes').onclick = () => { enter(p); menu(); }; $('no').onclick = () => { home(); $('nm').focus(); };
 }
-function welcome() { const g = myGen(); show('hi', `<div class="mid">${crew(g)}<h1>You’re in, ${esc(mine().name)}!</h1><p class="lead">The ${G(g).name} is counting on you. Every point you make is theirs.</p><button class="cta" data-go="menu">Let’s play</button></div>`); sfx.play('boom'); shell(innerWidth * .3, innerHeight * .25); setTimeout(shell, 350); setTimeout(() => sfx.play('horn'), 420); }
+function welcome() { const g = myGen(); show('hi', `<div class="mid">${faces[me] ? `<div class="shutter has" style="${swatch(g)}"><img src="${faces[me]}" alt=""></div>` : ''}${crew(g)}<h1>You’re in, ${esc(mine().name)}!</h1><p class="lead">The ${G(g).name} is counting on you. Every point you make is theirs.</p><button class="cta" data-go="menu">Let’s play</button></div>`); sfx.play('boom'); shell(innerWidth * .3, innerHeight * .25); setTimeout(shell, 350); setTimeout(() => sfx.play('horn'), 420); }
 
 /* ---------- where the generations stand ---------- */
 // One line that says how it's going, the way an uncle would.
@@ -138,12 +162,12 @@ function status(g) {
   return n === all ? `${all} tries, the best one counts` : n ? `${plural(n, 'try', 'tries')} left` : 'All tries used';
 }
 function menu(keep) {
-  if (!mine()) { home(); return; } const R = rows(), E = ranked(R), t = T(), i = E.find((x) => x.pid === me), g = myGen(), N = news().slice(0, 4), todo = IDS.filter((x) => !t.did[x]);
+  if (!mine()) { home(); return; } if (!faced() && !over()) { selfie(); return; } const R = rows(), E = ranked(R), t = T(), i = E.find((x) => x.pid === me), g = myGen(), N = news().slice(0, 4), todo = IDS.filter((x) => !t.did[x]);
   const rank = i ? `You’re #${i.place} of ${E.length} in the family.` : over() ? 'You didn’t play this time.' : early() ? `You’re in for ${th(g)}. One game opens every day.` : `Play today’s game to score for ${th(g)}.`, first = IDS.find((x) => todo.includes(x) && !shut(x));
   show('menu', `<section class="hero">${top('', `${esc(mine().name)}, ${G(g).name}`)}<p class="cdn"></p><h2>${over() ? 'It’s over! See who won' : talk(R)}</h2><button class="race" data-go="board" aria-label="See every score">${race(R)}</button></section>${tallies(R)}
     <section class="mine"><p>${rank} <button class="more" data-go="board">See every score</button></p><p class="total"><b>${fmt(t.total)}</b> points</p></section>
     <section class="games">${IDS.map((x, k) => { const off = over() || shut(x), has = t[x] || t.did[x]; return `<button class="game ${x}${off ? ' off' : ''}" data-go="intro:${x}"${off ? ' disabled' : ''}>${ART[x]}<span class="tx">${k === 2 ? '<small class="fin">The finale</small>' : ''}<b>${NAMES[x].replace('The ', '')}</b><span>${LINE[x]}</span><small>${status(x)}</small></span>${has ? `<strong>${fmt(t[x])}</strong>` : x === first && !off ? '<em><svg viewBox="0 0 20 22" role="img" aria-label="Play"><path d="M2 2.500v17L18 11Z" fill="currentColor" stroke="currentColor" stroke-width="2.500" stroke-linejoin="round"/></svg></em>' : ''}</button>`; }).join('')}</section>
-    ${N.length ? `<section class="news"><h2>Just now in the family</h2><ul>${N.map((n) => { const P = data.players[n.pid]; return `<li>${badge(P.gen, P.gen)}<span><b>${esc(P.name)}</b> got ${fmt(n.p)} in ${NAMES[gameOf(n.slot)].replace('The', 'the')}</span><small>${ago(n.f)}</small></li>`; }).join('')}</ul></section>` : ''}
+    ${N.length ? `<section class="news"><h2>Just now in the family</h2><ul>${N.map((n) => { const P = data.players[n.pid]; return `<li>${face(n.pid)}<span><b>${esc(P.name)}</b> got ${fmt(n.p)} in ${NAMES[gameOf(n.slot)].replace('The', 'the')}</span><small>${ago(n.f)}</small></li>`; }).join('')}</ul></section>` : ''}
     <div class="foot">${t.any ? '<button class="second" data-go="card">Dare the family</button>' : ''}<p class="hint">${over() ? '' : until()}</p>${!t.any && !Object.keys(plays()).length && !over() ? '<button class="plain" data-go="gens">Change my generation</button>' : ''}<button class="plain" data-go="switch">Not ${esc(mine().name)}? Switch player</button></div>`, { keep });
   if (!keep && t.total) countUp(app.querySelector('.total b'), t.total, 700);
 }
@@ -210,7 +234,7 @@ let open = '', cheered = false;
 const parts = (x) => IDS.map((g) => `<span>${NAMES[g].replace('The ', '')} <b>${x.did[g] || x[g] ? fmt(x[g]) : '–'}</b></span>`).join('');
 function board(keep) {
   const R = rows(), E = ranked(R), closed = over(), fin = finishing(), win = R.filter((r) => r.place === 1), won = closed && !fin && win.length > 0;
-  const person = (x, pl) => `<li class="${x.pid === me ? 'me' : ''}">${badge(x.gen, pl ? x.place || '–' : x.gen)}<div><b>${esc(x.name)}</b><p>${parts(x)}</p></div><strong>${fmt(x.total)}</strong></li>`;
+  const person = (x, pl) => `<li class="${x.pid === me ? 'me' : ''}">${face(x.pid, pl && x.place)}<div><b>${esc(x.name)}</b><p>${parts(x)}</p></div><strong>${fmt(x.total)}</strong></li>`;
   const head = closed ? (fin ? 'The last games are finishing…' : 'Nobody played this time') : talk(R);
   show('board', `<section class="hero">${mine() ? top('menu') : top('home')}${won ? `<div class="won"><h1>${win.length > 1 ? 'It’s a tie!' : `The ${G(win[0].gen).name} wins!`}</h1><p class="lead">${fmt(win[0].score)} points. Happy New Year, ${CLAN}!</p></div>` : `<h1>${head}</h1>`}<div class="race">${race(R)}</div></section>
     <div class="bands">${R.map((r) => `<button class="band" data-open="${r.gen}" aria-expanded="${open === r.gen}" style="${swatch(r.gen)}">${crew(r.gen)}<span class="nm">${G(r.gen).short}</span><span class="sc"><b>${r.played ? fmt(r.score) : '–'}</b><small>${r.all.length ? `${r.played} of ${r.all.length} played` : 'Nobody yet'}</small></span></button><ol class="list" ${open === r.gen ? '' : 'hidden'}>${r.all.length ? [...r.all].sort((a, b) => b.total - a.total).map((x) => person(x)).join('') : `<li class="none">No players yet. Send ${th(r.gen)} the link!</li>`}</ol>`).join('')}</div>
@@ -241,7 +265,7 @@ let opened = false;
 function gate() {
   const first = fetchAll(); first.catch(() => {}); // so there's nothing left to wait for after the tap
   show('gate', `<div class="home"><p class="cdn" data-tag="until ${YEAR}"></p><h1><span>Battle of the</span> <span>Generations</span></h1><button class="cta" id="in">Tap to start</button><p class="hint">Turn your sound up!</p></div><div class="pads" aria-hidden="true">${Object.keys(GENS).map((g) => `<span class="pad">${rocket(g)}${crew(g)}</span>`).join('')}</div>`, { gen: 0 });
-  app.onclick = (e) => { if (e.target.closest('.speaker')) return; app.onclick = null; opened = true; sfx.play('launch'); app.querySelectorAll('.pad').forEach((p) => p.classList.add('picked')); setTimeout(() => begin(first), calm ? 0 : 950); };
+  app.onclick = (e) => { if (e.target.closest('.speaker')) return; app.onclick = null; opened = true; document.body.classList.add('away'); setTimeout(() => sfx.play('launch'), 260); Promise.all([...app.querySelectorAll('.pad')].map((p, i) => { p.classList.add('picked'); return launch(p, G([3, 4, 5][i]).color, [0, 170, 300][i]); })).then(() => setTimeout(() => begin(first), calm ? 0 : 260)); };
 }
 async function begin(first = fetchAll()) {
   if (screen !== 'gate') show('load', CREWS, { gen: 0 }); const slow = setTimeout(() => show('load', CREWS, { gen: 0 }), 300);

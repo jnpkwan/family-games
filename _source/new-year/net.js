@@ -9,20 +9,20 @@ export const now = () => Date.now() + offset;
 const learn = (t) => { if (typeof t === 'number') offset = t - Date.now(); };
 
 class Refused extends Error {}
-async function ask(path, opt = {}) {
+async function ask(path, opt = {}, more = '') {
   const c = window.AbortController ? new AbortController() : null, t = c && setTimeout(() => c.abort(), 12000);
   try {
-    const r = await fetch(`${base}/${path}.json${window.NY_NS || ''}`, Object.assign({ cache: 'no-store' }, c ? { signal: c.signal } : {}, opt));
+    const r = await fetch(`${base}/${path}.json${window.NY_NS || ''}${more && (window.NY_NS ? '&' : '?') + more}`, Object.assign({ cache: 'no-store' }, c ? { signal: c.signal } : {}, opt));
     if (r.status === 401 || r.status === 403 || r.status === 400) throw new Refused();
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return await r.json();
   } finally { clearTimeout(t); }
 }
-const real = { get: (p) => ask(p), put: (p, v) => ask(p, { method: 'PUT', body: JSON.stringify(v) }) };
+const real = { get: (p) => ask(p), keys: async (p) => Object.keys(await ask(p, {}, 'shallow=true') || {}), put: (p, v) => ask(p, { method: 'PUT', body: JSON.stringify(v) }) };
 
 /* ---------- the pretend one ---------- */
 let mem = null;
-const read = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.getItem('ny-demo2')); } catch { /* fine */ } if (!mem) { mem = { players: {}, plays: {} }; seed(mem); } return mem; };
+const read = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.getItem('ny-demo2')); } catch { /* fine */ } if (!mem) { mem = { players: {}, plays: {}, faces: {} }; seed(mem); } return mem; };
 function seed(t) {
   // Made-up players, so there's somebody to beat.
   [['Tita Baby', 3, 820, 640, 720], ['Tito Boy', 3, 760, 590, 800], ['Tita Marissa', 3, 690, 700, 650], ['Kuya Jun', 4, 790, 830, 870], ['Ate Trina', 4, 850, 760, 760], ['Migs', 4, 620, 890, 640], ['Bea', 5, 540, 840, 790], ['Paolo', 5, 610, 870, 700], ['Sofia', 5, 480, 910, 860]].forEach(([name, gen, a, b, c], i) => {
@@ -32,6 +32,7 @@ function seed(t) {
 }
 const walk = (p) => p.split('/').reduce((n, k) => (n == null ? null : n[k]), read());
 const pretend = {
+  keys: async (p) => Object.keys(walk(p) || {}),
   get: async (p) => JSON.parse(JSON.stringify(walk(p) === undefined ? null : walk(p))),
   put: async (p, v) => {
     const ks = p.split('/'), last = ks.pop(); v = JSON.parse(JSON.stringify(v), (k, x) => (x && x['.sv'] ? Date.now() : x)); const old = walk(p);
@@ -42,11 +43,14 @@ const pretend = {
 const db = demo ? pretend : real;
 
 export async function load() {
-  const [players, plays, settings, out] = await Promise.all([db.get('players'), db.get('plays'), db.get('settings'), db.get('out')]), S = settings || {}, gone = out || {}, P = {};
+  const [players, plays, settings, out, faced] = await Promise.all([db.get('players'), db.get('plays'), db.get('settings'), db.get('out'), db.keys('faces')]), S = settings || {}, gone = out || {}, P = {};
   Object.keys(players || {}).forEach((p) => { if (players[p] && players[p].name && !gone[p]) P[p] = players[p]; });
-  return { players: P, plays: plays || {}, out: gone, opens: demo ? {} : OPENS, close: demo ? Date.now() + 9e8 : +S.close || CLOSE };
+  return { players: P, plays: plays || {}, out: gone, faced, opens: demo ? {} : OPENS, close: demo ? Date.now() + 9e8 : +S.close || CLOSE };
 }
 export async function join(pid, name, gen) { const v = await db.put(`players/${pid}`, { name, gen: +gen, at: STAMP }); learn(v.at); return v; }
+// A selfie: 20 KB at most, saved once. The database only lets players start a game once theirs is there.
+export const saveFace = (pid, d) => db.put(`faces/${pid}`, d);
+export const face = (pid) => db.get(`faces/${pid}`);
 export const refused = (e) => e instanceof Refused;
 
 // Using up a try happens before the game starts, so leaving a bad one halfway doesn't give it back.

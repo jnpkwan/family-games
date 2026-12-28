@@ -1,10 +1,10 @@
 // Fireworks, foam and small movements. Phones set to "reduce motion" get only the quiet ones.
 export const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const can = () => !calm && !!document.body.animate, HUES = ['#FFC42E', '#FF6B8B', '#3FE0D0', '#FFFFFF', '#C79BFF', '#FF9A3D'];
+const can = () => !calm && !!document.body.animate, HUES = ['#FFD27A', '#FF9C8C', '#FFFFFF', '#BFD0FF', '#FFE9B8'];
 let cv = null, g = null, bits = [], raf = 0, last = 0;
 function frame(t) {
   const d = Math.min(.04, (t - last) / 1000 || .016), R = cv.width / innerWidth; last = t; g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
-  bits = bits.filter((b) => (b.l -= d) > 0); bits.forEach((b) => { b.v += b.g * d; b.u *= 1 - b.k * d; b.v *= 1 - b.k * d; const x = b.x, y = b.y; b.x += b.u * d; b.y += b.v * d; g.globalAlpha = Math.min(1, b.l * 1.6); g.strokeStyle = g.fillStyle = b.c; if (b.line) { g.lineWidth = b.s; g.beginPath(); g.moveTo(x - (b.x - x) * 2.5, y - (b.y - y) * 2.5); g.lineTo(b.x, b.y); g.stroke(); } else { g.beginPath(); g.arc(b.x, b.y, b.s * Math.min(1, .3 + b.l), 0, 6.3); g.fill(); } });
+  bits = bits.filter((b) => (b.l -= d) > 0); bits.forEach((b) => { b.v += b.g * d; b.u *= 1 - b.k * d; b.v *= 1 - b.k * d; const x = b.x, y = b.y; b.x += b.u * d; b.y += b.v * d; g.globalAlpha = Math.min(1, b.l * 1.6); g.strokeStyle = g.fillStyle = b.c; if (b.puff) { const q = b.l / b.puff; g.globalAlpha = .17 * q; g.beginPath(); g.arc(b.x, b.y, b.s * (2.6 - 1.6 * q), 0, 6.3); g.fill(); } else if (b.line) { g.lineWidth = b.s; g.beginPath(); g.moveTo(x - (b.x - x) * 2.5, y - (b.y - y) * 2.5); g.lineTo(b.x, b.y); g.stroke(); } else { g.beginPath(); g.arc(b.x, b.y, b.s * Math.min(1, .3 + b.l), 0, 6.3); g.fill(); } });
   g.globalAlpha = 1; if (bits.length) raf = requestAnimationFrame(frame); else { raf = 0; g.clearRect(0, 0, innerWidth, innerHeight); }
 }
 function spray(list) {
@@ -13,9 +13,25 @@ function spray(list) {
   bits = bits.concat(list).slice(-900); if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
 }
 // One shell bursting at x, y.
-export function shell(x = innerWidth * (.15 + Math.random() * .7), y = innerHeight * (.12 + Math.random() * .35), n = 70) {
-  const c = HUES[Math.floor(Math.random() * HUES.length)], c2 = HUES[Math.floor(Math.random() * HUES.length)], v = 190 + Math.random() * 150;
+export function shell(x = innerWidth * (.15 + Math.random() * .7), y = innerHeight * (.12 + Math.random() * .35), n = 70, own) {
+  const c = own || HUES[Math.floor(Math.random() * HUES.length)], c2 = own ? '#FFFFFF' : HUES[Math.floor(Math.random() * HUES.length)], v = 190 + Math.random() * 150;
   spray(Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, k = v * (i % 3 ? 1 : .55) * (.92 + Math.random() * .16); return { x, y, u: Math.cos(a) * k, v: Math.sin(a) * k, l: .9 + Math.random() * .5, g: 90, k: 1.6, s: 2.4, c: i % 3 ? c : c2, line: 1 }; }));
+}
+// A rocket leaves its pad: it shakes, the flame grows, smoke rolls out, and it goes, faster and faster, off the top of the screen, where it bursts in its own color.
+// Phones set to "reduce motion" see it rise and fade. Gives a promise for when it's gone.
+export function launch(pad, color, wait = 0) {
+  const r = pad.querySelector('.rocket'), nap = (ms) => new Promise((ok) => setTimeout(ok, ms)); if (!r || !r.animate) return nap(0);
+  if (calm) { r.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(-9rem)', opacity: 0 }], { duration: 800, easing: 'ease-in', fill: 'forwards' }); return nap(800); }
+  const LONG = 1250, HOLD = .24, box = r.getBoundingClientRect(), far = box.bottom + 40, fl = r.querySelector('.fl'), shake = [[-1.5, 2], [1.8, 4], [-2, 5], [2, 6], [-1.2, 5]];
+  r.animate([{ transform: 'none' }, ...shake.map(([x, y], i) => ({ transform: `translate(${x}px,${y}px)`, offset: HOLD * (i + 1) / 6 })), { transform: 'translateY(4px)', offset: HOLD, easing: 'cubic-bezier(.5,.02,.86,.5)' }, { transform: `translateY(${-far}px)` }], { duration: LONG, delay: wait, fill: 'forwards' });
+  if (fl && fl.animate) { fl.style.animation = 'none'; fl.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35,1.5)', offset: HOLD }, { transform: 'scale(1.1,2.6)' }], { duration: LONG, delay: wait, fill: 'forwards' }); }
+  const t0 = performance.now() + wait, x = box.left + box.width / 2, foot = box.top + box.height * .86; let last = 0;
+  const trail = (t) => {
+    const k = (t - t0) / LONG; if (k >= 1 || !r.isConnected) return; requestAnimationFrame(trail); if (k < 0 || t - last < 26) return; last = t; const now = r.getBoundingClientRect(), y = now.top + now.height * .72;
+    if (k < HOLD + .3) spray(Array.from({ length: 3 }, () => ({ x: x + (Math.random() - .5) * 20, y: foot + 14, u: (Math.random() - .5) * 230, v: -8 - Math.random() * 26, l: 1 + Math.random() * .6, puff: 1.6, g: -14, k: 2.2, s: 9 + Math.random() * 9, c: '#FFE9DA' })));
+    if (k > HOLD) spray(Array.from({ length: 5 }, () => ({ x: x + (Math.random() - .5) * 12, y: y + Math.random() * 16, u: (Math.random() - .5) * 46, v: 70 + Math.random() * 150, l: .35 + Math.random() * .5, g: 120, k: 1.2, s: 1.6 + Math.random() * 1.4, c: ['#FFF3CF', '#FFC66B', color][Math.floor(Math.random() * 3)] })));
+  }; requestAnimationFrame(trail);
+  return nap(wait + LONG - 60).then(() => { shell(x, innerHeight * .2, 96, color); });
 }
 let due = [];
 export const endShow = () => { due.forEach(clearTimeout); due = []; };
@@ -30,7 +46,7 @@ export function countUp(el, to, ms = 900) {
 
 /* ---------- the sky ---------- */
 // Fireworks behind the page, one shell after another, drawn into whatever they're given. They rest when nobody's looking.
-const FIRE = ['#FFC42E', '#FF6B8B', '#3FE0D0', '#FFF3D0', '#FF9A3D', '#C79BFF'];
+const FIRE = ['#FFD27A', '#FF9C8C', '#FFF3D0', '#BFD0FF', '#FFFFFF'];
 export function sky(host, { low = .5 } = {}) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.setAttribute('aria-hidden', 'true'); host.insertBefore(cv, host.firstChild); if (!g) return () => {};
   let W = 0, H = 0, P = [], up = [], glow = [], next = 0, last = 0, raf = 0, slow = 0, on = true;
@@ -54,7 +70,7 @@ export function sky(host, { low = .5 } = {}) {
   function tick(t) {
     if (!on) return; raf = requestAnimationFrame(tick); if (t - last < 30) return; const gap = t - last, d = Math.min(.05, gap / 1000); last = t;
     if (document.hidden || host.getBoundingClientRect().bottom < 0) return; fit(); slow = gap < 900 ? slow * .95 + (gap > 70 ? 1 : 0) : slow; // an old phone that can't keep up gets fewer of them
-    if (t > next && P.length < 190) { const [x, y] = spot(); up.push({ x0: x + (Math.random() - .5) * 60, x1: x, y1: y, t: 0, n: .8 + Math.random() * .3 }); next = t + (slow > 6 ? 4200 : 650 + Math.random() * 950); }
+    if (t > next && P.length < 190) { const [x, y] = spot(); up.push({ x0: x + (Math.random() - .5) * 60, x1: x, y1: y, t: 0, n: .8 + Math.random() * .3 }); next = t + (slow > 6 ? 4200 : 1300 + Math.random() * 1500); }
     paint(d);
   }
   fit(); { const [x, y] = spot(); burst(x, y); } raf = requestAnimationFrame(tick); return () => { on = false; cancelAnimationFrame(raf); };

@@ -1,6 +1,6 @@
 // The three games. Each one gets the box to play in, where it left off (if the page was closed halfway), and a way to say it's done.
 import { TEMPO, SHADE, HUNT } from './content.js';
-import { board, tiles, KINDS, GOAL, LONGEST, STUCK, clocked } from '../gameshow/shade-rules.js';
+import { board, tiles, KINDS, STUCK, clocked } from '../gameshow/shade-rules.js';
 import { tempoRound, raceTime, racePoints, huntPoints } from './score.js';
 import { SPOTS } from './spots.js';
 import { COKES } from './draw/coke.js';
@@ -49,13 +49,14 @@ export function tempo(box, run, save, done) {
 }
 
 /* ---------- Shade ---------- */
+const GOAL = SHADE.find, LONGEST = SHADE.longest;
 // run = { t0: when it started, n: found, w: seconds of wrong taps }. The clock is a real one: it goes on when the page is closed.
 export function shade(box, run, save, done, me) {
   const seed = SHADE.seeds[run.n % SHADE.seeds.length]; run.t0 = run.t0 || Date.now(); run.c = run.c || 0; run.w = run.w || 0; save(); let T = null, since = Date.now(), over = false, tock = 0;
   box.innerHTML = `<div class="sh"><div class="shtop"><b id="shn"></b><span id="shk"></span><b id="sht"></b></div><div class="bar"><i id="shb"></i></div><div class="shbox"><div class="sgrid" id="shg"></div></div><p class="ping" id="shp" aria-live="polite"></p></div>`;
   const $ = (i) => box.querySelector(`#${i}`), G = $('shg'), left = () => (Date.now() - run.t0) / 1000 + run.w;
   const fit = () => { const r = G.parentNode.getBoundingClientRect(); G.style.setProperty('--z', `${Math.floor(Math.min(r.width, r.height, 640))}px`); };
-  function deal() { T = board(seed, run.c, me, calm); G.style.gridTemplateColumns = G.style.gridTemplateRows = `repeat(${T.side},minmax(0,1fr))`; G.innerHTML = tiles(T); $('shn').textContent = `${run.c}/${GOAL}`; $('shk').textContent = KINDS[T.kind]; $('shb').style.width = `${run.c / GOAL * 100}%`; since = Date.now(); }
+  function deal() { T = board(seed, Math.round(run.c * 29 / (GOAL - 1)), me, calm); G.style.gridTemplateColumns = G.style.gridTemplateRows = `repeat(${T.side},minmax(0,1fr))`; G.innerHTML = tiles(T); $('shn').textContent = `${run.c}/${GOAL}`; $('shk').textContent = KINDS[T.kind]; $('shb').style.width = `${run.c / GOAL * 100}%`; since = Date.now(); }
   function end() { if (over) return; over = true; const s = Math.min(LONGEST, left()), t = raceTime(run.c, s); done(racePoints(t), `${run.c},${Math.round(run.w / 3)},${s.toFixed(1)}`, { n: run.c, s, t }); }
   function hit(e) {
     const i = e.target.getAttribute && e.target.getAttribute('data-i'); if (over || i === null || i === undefined) return; e.preventDefault();

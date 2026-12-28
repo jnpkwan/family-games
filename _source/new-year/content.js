@@ -19,7 +19,12 @@ export const TEMPO = {
   // Everybody gets the same times in the same try. They always add up to 42 seconds, and one round is odd: [which, how].
   sets: [{ s: [6, 9, 5, 12, 10], odd: 3, how: 'down' }, { s: [7, 10, 4, 9, 12], odd: 4, how: 'twice' }, { s: [5, 8, 11, 6, 12], odd: 2, how: 'blind' }]
 };
-export const SHADE = { tries: 3, seeds: [270101, 270102, 270103] };
+export const SHADE = {
+  tries: 3, seeds: [270101, 270102, 270103],
+  find: 20,     // tiles in one race. However many there are, it goes from easy to just as hard
+  longest: 120, // seconds. Whoever isn't done by then gets points for how far they got
+  fast: 27      // seconds for all of them that earn the full 1,000
+};
 export const HUNT = {
   seconds: 150, // to find all 10
   wrong: 3,     // seconds a look-alike costs
