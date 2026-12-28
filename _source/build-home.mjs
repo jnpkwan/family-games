@@ -16,7 +16,17 @@ const js = `{const BIRDS=${JSON.stringify(BIRDS.map(b => bird(b)))},GEMS=${JSON.
 if (js.includes('</script')) throw new Error('The script contains a closing script tag.');
 const WORLDS = worlds({ PEOPLE, WEDGES, masked, K: Object.fromEntries([...'QUINT'].map((l, i) => [l, () => petals(i)])), DEFS: `<svg width="0" height="0" style="position:absolute"><defs>${GRADS}</defs></svg>` });
 WORLDS.TIDE = tideWorld(); WORLDS.SIMMER = simmerWorld(); WORLDS.SEEK = seekCard();
-const html = read('page.html').replace('FAVICON', () => icon).replace('STYLE', () => read('home.css').replace('WORLDS\n', () => read('../gameshow/worlds.css'))).replace('PLANET', () => PLANET).replace('WHEEL', () => wheelSVG()).replace('SCRIPT', () => js)
+
+// How many can play, on every card. The most, and what Ruse needs, are the game's own settings (gameshow/content.js), so after a change there run this again.
+// Easel needs two (least in gameshow/host.js). All the others can be played alone.
+await load('../gameshow/content.js');
+const most = window.SHOW.most, LEAST = { ruse: window.SHOW.ruse.least, doodle: 2 };
+if (!(most > 1) || !(LEAST.ruse > 0)) throw new Error('gameshow/content.js has lost most or ruse.least');
+const seats = page => page.replace(/<a class="card[^"]*" href="([^"]*)">[\s\S]*?<\/a>/g, (card, href) => {
+  const least = LEAST[(href.match(/game=(\w+)/) || [])[1]] || 1, range = `<b aria-hidden="true">${least}–${most}</b>`, said = `<span class="said">${least} to ${most} players</span>`;
+  return card.replace('</h2>', `</h2><small class="size"><i class="one"></i>${range}${said}</small>`).replace(/<\/a>$/, `  <div class="seats" style="--least:${least};--most:${most}"><i class="one"></i>${range}${said}<em aria-hidden="true"> players</em><span class="crowd"><i></i></span></div>\n  </a>`);
+});
+const html = seats(read('page.html')).replace('FAVICON', () => icon).replace('STYLE', () => read('home.css').replace('WORLDS\n', () => read('../gameshow/worlds.css'))).replace('PLANET', () => PLANET).replace('WHEEL', () => wheelSVG()).replace('SCRIPT', () => js)
   .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace('NAME-TWINS', NAMES.differ).replace('NAME-SPY', NAMES.seek).replace('NAME-PAINT', NAMES.tide).replace('NAME-COOK', NAMES.simmer).replace(/(CARAT|CHORUS|EASEL|QUINT|RUSE|TEMPO|DIFFER|SEEK|TIDE|SIMMER)\.([a-z]+[0-9]?)/g, (_, world, part) => WORLDS[world][part]);
 fs.writeFileSync(new URL('../index.html', import.meta.url), html);
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);

@@ -86,10 +86,35 @@ WORLDS
 .wide.differ .lay{--k:calc(100cqh/330);left:auto;right:calc(var(--k)*-2);bottom:calc(var(--k)*-84)}
 @container (max-aspect-ratio:4/1){.wide.differ .lay{--k:min(46cqw/440,100cqh/250);right:calc(var(--k)*30);bottom:calc(var(--k)*-120)}}
 /* In a small card there's no room beside the words, so the two cats sit underneath them. */
-@container (max-aspect-ratio:2/1){.wide.differ .lay{--k:calc(100cqw/500);right:calc(var(--k)*50);bottom:calc(var(--k)*-178)}}
+@container (max-aspect-ratio:17/10){.wide.differ .lay{--k:calc(100cqw/500);right:calc(var(--k)*50);bottom:calc(var(--k)*-178)}}
 /* The huddle stands on the right, clear of the words, and in a small card underneath them. --s is one unit of the scene, and the glass is drawn bigger than that. */
 .wide.seek .scene>*{--s:calc(100cqh/286);--k:var(--s)}.seek .lay{left:calc(100cqw - var(--k)*404);bottom:calc(var(--k)*-14)}.wide.seek .scene .spyer{--k:calc(var(--s)*1.2);left:calc(100cqw - var(--s)*204);bottom:calc(var(--s)*112 - var(--k)*138);margin-bottom:0}.seek p span{white-space:nowrap}
 @container (max-aspect-ratio:2/1){.wide.seek .scene>*{--s:calc(100cqh/430)}.seek p{max-width:7em}}
+
+/* How many can play. With a mouse, a bar of little people comes up at the bottom of the card: as many as it needs are solid, and the rest is room for more.
+   Without one there's nothing to hover, so it's always there, and small: beside the name on a tablet, in the bottom corner on a phone held upright. */
+.seats,.size{--person:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24' fill='%23fff'%3E%3Ccircle cx='10' cy='6.500' r='5'/%3E%3Cpath d='M1.500 24v-2.500a8.500 8.500 0 0 1 17 0V24z'/%3E%3C/svg%3E");display:flex;align-items:center;color:#fff;background:rgba(8,10,18,.66);border-radius:99px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1;letter-spacing:-.01em}
+.seats b,.size b{font-weight:600}.seats em{font-style:normal;margin-left:.28em}.one{flex:none;width:.75em;height:.9em;margin-right:.36em;background:var(--person) center/contain no-repeat}
+.said{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.seats{position:absolute;z-index:4;left:clamp(10px,3.4cqw,16px);right:clamp(10px,3.4cqw,16px);bottom:clamp(10px,3.4cqw,16px);height:clamp(32px,9.6cqw,42px);padding:0 clamp(12px,4cqw,18px);font-size:clamp(14px,3.9cqw,17px)}.seats .one{display:none}
+.crowd{position:relative;flex:1;height:46%;margin-left:clamp(10px,3.4cqw,16px)}
+.crowd::before,.crowd i{content:"";position:absolute;left:0;top:0;height:100%;background:var(--person) 0 0/calc(100%/var(--of)) 100% repeat-x}
+.crowd::before{--of:var(--most);width:100%;opacity:.46}.crowd i{--of:var(--least);width:calc(100%*var(--least)/var(--most))}
+.size{display:none}
+@media (hover:hover) and (pointer:fine){.seats{background:rgba(8,10,18,.84);opacity:0;transform:translateY(140%);transition:transform .5s var(--settle),opacity .2s}.on .seats{opacity:1;transform:none}.card p{transition:opacity .2s}}
+/* In a small card the little people need the room more than the word does, and where a card is low the bar takes the place of its line. */
+@container (max-width:330px){.seats em{display:none}}
+@media (hover:hover) and (pointer:fine) and (max-height:940px) and (min-aspect-ratio:1/1){.wide.on p{opacity:0}}
+@media (hover:hover) and (pointer:fine) and (max-aspect-ratio:1/1){.on p{opacity:0}}
+@media not all and (hover:hover) and (pointer:fine){.words{white-space:nowrap}.words p{white-space:normal}.words h2{display:inline-block;vertical-align:middle}.seats{display:none}
+  .size{display:inline-flex;vertical-align:middle;margin-left:.7em;height:1.75em;padding:0 .7em;font-size:15px}}
+/* The small one in the corner */
+@media (max-aspect-ratio:1/1) and (max-width:600px) and (hover:none){.size{display:none}.seats{display:flex;right:auto;left:18px;bottom:9px;height:21px;padding:0 9px;font-size:12.5px}.wide .seats{left:12px}.seats .one{display:block}.seats em,.crowd{display:none}}
+@media (max-width:350px) and (hover:none){.seats{bottom:5px;height:19px}}
+@media (min-aspect-ratio:1/1) and (min-height:521px) and (hover:none){.wide .size{display:none}.wide .seats{display:flex;right:auto;left:clamp(16px,4cqw,40px);bottom:7px;height:21px;padding:0 9px;font-size:12.5px}.wide .seats .one{display:block}.wide .seats em,.wide .crowd{display:none}}
+@media (min-aspect-ratio:1/1) and (min-height:521px) and (max-width:1100px) and (hover:none){.size{font-size:13px;margin-left:.5em;padding:0 .6em}.deadon p{margin-right:-1.6em}}
+@media (max-height:520px) and (min-aspect-ratio:1/1){.card:not(.wide) .size{font-size:12.5px;margin-left:.5em;padding:0 .55em}}
+@media (max-height:520px) and (min-aspect-ratio:1/1) and (max-width:800px) and (hover:none){.card:not(.wide) .size{display:none}.card:not(.wide) .seats{display:flex;right:auto;left:14px;bottom:9px;height:21px;padding:0 9px;font-size:12.5px}.card:not(.wide) .seats .one{display:block}.card:not(.wide) .seats em,.card:not(.wide) .crowd{display:none}}
 
 /* The chosen card opens up and fills the screen. */
 .cover{position:fixed;inset:0;z-index:20;display:grid;place-items:center;color:#fff;font-size:clamp(44px,8vw,140px);font-weight:700;letter-spacing:-.045em;text-align:center}
