@@ -30,6 +30,7 @@ export const HUNT = {
   wrong: 3,     // seconds a look-alike costs
   help: 15,     // seconds without a find before one of them sparkles
   // One map for each try, in this order, and each is about half as big again as the one before (draw/scenes.js). The drawings are in draw/, and
-  // draw/make.mjs turns them into new-year/pics. fast: seconds for all 10 that earn the full 1,000. A bigger map gives more, so all three are worth as much.
-  maps: [{ id: 'beach', name: 'Pearl Farm', fast: 20, line: 'The family reunion on Samal.' }, { id: 'store', name: 'The hardware store', fast: 30, line: 'Everybody’s shopping today.' }, { id: 'city', name: 'New Year in the city', fast: 40, line: 'One minute to midnight, and the whole city’s outside.' }]
+  // draw/make.mjs turns them into new-year/pics. fast: seconds for all 10 that earn everything a map has.
+  // top: the most a map is worth. Only the best map counts, so the bigger ones have to be worth more, or nobody would play on after a good first one.
+  maps: [{ id: 'beach', name: 'Pearl Farm', fast: 20, top: 800, line: 'The family reunion on Samal.' }, { id: 'store', name: 'The hardware store', fast: 30, top: 900, line: 'Everybody’s shopping today.' }, { id: 'city', name: 'New Year in the city', fast: 40, top: 1000, line: 'One minute to midnight, and the whole city’s outside.' }]
 };

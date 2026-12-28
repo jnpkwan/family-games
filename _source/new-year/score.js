@@ -9,9 +9,9 @@ export const EACH_LEFT = 5; // seconds for every tile not found when time's up
 export const raceTime = (n, s) => (n >= GOAL ? Math.min(s, LONGEST) : LONGEST + (GOAL - n) * EACH_LEFT);
 export const racePoints = (t) => Math.round(1000 * clamp((LONGEST + GOAL * EACH_LEFT - t) / (LONGEST + GOAL * EACH_LEFT - SHADE.fast)) ** 1.5);
 /* The Coke hunt: so much for every red one, more for the golden one, and a bonus for being quick once all 10 are found.
-   Every second counts, and the first ones the most. fast: seconds for all 10 on that map that earn the whole bonus. */
+   Every second counts, and the first ones the most. fast: seconds for all 10 on that map that earn the whole bonus. top: the most that map is worth. */
 export const COKE = { red: 60, gold: 110, quick: 350 };
-export const huntPoints = (red, gold, s, fast) => red * COKE.red + (gold ? COKE.gold : 0) + (red >= 9 && gold ? Math.round(COKE.quick * clamp((HUNT.seconds - s) / (HUNT.seconds - fast)) ** 2) : 0);
+export const huntPoints = (red, gold, s, { fast, top }) => Math.round((red * COKE.red + (gold ? COKE.gold : 0) + (red >= 9 && gold ? COKE.quick * clamp((HUNT.seconds - s) / (HUNT.seconds - fast)) ** 2 : 0)) * top / 1000);
 
 // Names start with a capital, however they were typed: "tita baby" is Tita Baby.
 export const proper = (s) => String(s).replace(/(^|[\s-])(\p{L})/gu, (all, gap, c) => { const C = c.toLocaleUpperCase(); return gap + (C.length === c.length ? C : c); });
