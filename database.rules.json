@@ -237,7 +237,7 @@
       },
       "players": {
         "$p": {
-          ".write": "newData.exists() && $p.matches(/^p[a-z0-9]{8,20}$/) && now < (root.child('ny/settings/close').isNumber() ? root.child('ny/settings/close').val() : 1798819140000) && now >= (root.child('ny/settings/open').isNumber() ? root.child('ny/settings/open').val() : 1798329600000) && (!data.exists() || !root.child('ny/plays/' + $p).exists())",
+          ".write": "newData.exists() && $p.matches(/^p[a-z0-9]{8,20}$/) && now < (root.child('ny/settings/close').isNumber() ? root.child('ny/settings/close').val() : 1798732800000) && now >= (root.child('ny/settings/open').isNumber() ? root.child('ny/settings/open').val() : 1798329600000) && (!data.exists() || !root.child('ny/plays/' + $p).exists())",
           ".validate": "newData.hasChildren(['name', 'gen', 'at'])",
           "name": {
             ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
@@ -255,7 +255,7 @@
       },
       "faces": {
         "$p": {
-          ".write": "newData.exists() && root.child('ny/players/' + $p).exists() && now < (root.child('ny/settings/close').isNumber() ? root.child('ny/settings/close').val() : 1798819140000)",
+          ".write": "newData.exists() && root.child('ny/players/' + $p).exists() && now < (root.child('ny/settings/close').isNumber() ? root.child('ny/settings/close').val() : 1798732800000)",
           ".validate": "newData.isString() && newData.val().length <= 20000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/=]+$/)"
         }
       },
@@ -277,7 +277,7 @@
       "plays": {
         "$p": {
           "$s": {
-            ".write": "newData.exists() && root.child('ny/players/' + $p).exists() && $s.matches(/^(t|h|k)[1-3]$/) && !data.child('p').exists() && ((!newData.child('p').exists() && newData.child('s').val() === now && now < (root.child('ny/settings/close').isNumber() ? root.child('ny/settings/close').val() : 1798819140000) && now >= (root.child('ny/settings/open').isNumber() ? root.child('ny/settings/open').val() : $s.beginsWith('t') ? 1798560000000 : $s.beginsWith('h') ? 1798646400000 : 1798732800000) && (!data.exists() || now > data.child('s').val() + 300000) && root.child('ny/faces/' + $p).exists()) || (data.exists() && newData.child('p').exists() && newData.child('s').val() === data.child('s').val() && newData.child('k').val() === data.child('k').val() && now - 1800000 < (root.child('ny/settings/close').isNumber() ? root.child('ny/settings/close').val() : 1798819140000)))",
+            ".write": "newData.exists() && root.child('ny/players/' + $p).exists() && $s.matches(/^(t|h|k)[1-3]$/) && !data.child('p').exists() && ((!newData.child('p').exists() && newData.child('s').val() === now && now < (root.child('ny/settings/close').isNumber() ? root.child('ny/settings/close').val() : 1798732800000) && now >= (root.child('ny/settings/open').isNumber() ? root.child('ny/settings/open').val() : $s.beginsWith('t') ? 1798473600000 : $s.beginsWith('h') ? 1798560000000 : 1798646400000) && (!data.exists() || now > data.child('s').val() + 300000) && root.child('ny/faces/' + $p).exists()) || (data.exists() && newData.child('p').exists() && newData.child('s').val() === data.child('s').val() && newData.child('k').val() === data.child('k').val() && now - 1800000 < (root.child('ny/settings/close').isNumber() ? root.child('ny/settings/close').val() : 1798732800000)))",
             ".validate": "newData.hasChildren(['s', 'k'])",
             "s": {
               ".validate": "newData.isNumber()"

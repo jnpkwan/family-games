@@ -4,9 +4,9 @@ export const DB = 'https://kwan-family-games-default-rtdb.asia-southeast1.fireba
 export const TITLE = 'Battle of the Chiew Generations', TAG = 'The New Year’s Edition', CLAN = 'Chiew Family';
 // One game opens a day, at midnight in Manila (UTC+8), and stays open until the end. Signing up is possible before the first one.
 // These dates are in database.rules.json too, so change both.
-export const OPENS = { tempo: Date.UTC(2026, 11, 29, 16, 0), shade: Date.UTC(2026, 11, 30, 16, 0), hunt: Date.UTC(2026, 11, 31, 16, 0) }, CLOSE = Date.UTC(2027, 0, 1, 15, 59);
-// Midnight, New Year's Eve, in Manila: what everybody is counting down to.
-export const MIDNIGHT = Date.UTC(2026, 11, 31, 16, 0), YEAR = 2027;
+export const OPENS = { tempo: Date.UTC(2026, 11, 28, 16, 0), shade: Date.UTC(2026, 11, 29, 16, 0), hunt: Date.UTC(2026, 11, 30, 16, 0) };
+// Midnight, New Year's Eve, in Manila: what everybody is counting down to. The games close then, and every phone shows the winner.
+export const MIDNIGHT = Date.UTC(2026, 11, 31, 16, 0), CLOSE = MIDNIGHT, YEAR = 2027;
 // The generations, oldest first. The database only accepts these three, so change database.rules.json too.
 export const GENS = {
   3: { name: '3rd Generation', short: '3rd', tag: '3rd Gen', color: '#D98C82', deep: '#B4635B', ink: '#14262F' },

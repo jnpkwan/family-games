@@ -38,11 +38,12 @@ async function refresh() {
 }
 const enter = (p) => { me = p; store.set(`${K}me`, p); }, leave = () => { me = ''; store.set(`${K}me`, ''); keepRun(null); };
 const say = (t) => { const e = $('toast'); e.textContent = t; e.hidden = !t; clearTimeout(say.t); if (t) say.t = setTimeout(() => say(''), 4800); };
-setInterval(async () => {
+async function look() {
   if (document.hidden) return; if (net.unsent()) await net.flush();
   if (!['menu', 'board', 'won'].includes(screen)) return; const was = screen, wasOver = over();
   try { await refresh(); } catch { return; } if (screen !== was) return; if (champs().length && !crowned) { victory(); return; } const y = scrollY; if (was === 'menu') menu(true); else if (was === 'won') victory(true); else board(true); if (wasOver === over()) scrollTo(0, y);
-}, 30000);
+}
+setInterval(look, 30000);
 
 /* ---------- the page ---------- */
 const speaker = document.createElement('button'); speaker.type = 'button'; speaker.className = 'speaker';
@@ -98,12 +99,12 @@ document.addEventListener('click', (e) => {
 const day = (t) => { const o = { timeZone: 'Asia/Manila' }, d = new Date(t), h = d.toLocaleTimeString('en-US', { ...o, hour: 'numeric', minute: '2-digit' }).replace(':00', ''); return `${d.toLocaleDateString('en-US', { ...o, weekday: 'long', month: 'long', day: 'numeric' })}, ${h}`; };
 const togo = () => { const m = Math.ceil((data.close - net.now()) / 60000), h = Math.floor(m / 60); return m <= 0 ? '' : h >= 48 ? `${Math.floor(h / 24)} days left` : h ? `${plural(h, 'hour')} left` : `${plural(m, 'minute')} left`; };
 const opens = (g) => { const d = data.opens[g], s = (t) => new Date(t).toLocaleDateString('en-US', { timeZone: 'Asia/Manila', month: 'long', day: 'numeric' }); return s(d) === s(net.now() + 864e5) ? 'Opens at midnight tonight' : `Opens ${s(d)}`; };
-const until = () => (early() ? 'One new game a day: December\u00a030, December\u00a031 and January\u00a01.' : net.demo ? 'This is the practice copy, so nothing here counts.' : `Open until ${day(data.close)}, Philippine time. <b>${togo()}</b>`);
+const until = () => (early() ? 'One new game a day: December\u00a029, 30 and 31.' : net.demo ? 'This is the practice copy, so nothing here counts.' : `Open until ${data.close === MIDNIGHT ? 'midnight on New Year’s Eve' : day(data.close)}, Philippine time. <b>${togo()}</b>`);
 const ago = (t) => { const m = Math.floor((net.now() - t) / 60000); return m < 2 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${plural(Math.floor(m / 60), 'hour')} ago` : `${plural(Math.floor(m / 1440), 'day')} ago`; };
 
 // The countdown everybody's waiting for: to midnight in Manila.
 const cdn = (tag = '') => { const s = Math.ceil((MIDNIGHT - net.now()) / 1000), d = Math.floor(s / 86400), two = (n) => String(n).padStart(2, '0'); return s <= 0 ? '<b>Happy New Year!</b>' : `<b>${d ? `${plural(d, 'day')} ` : ''}${two(Math.floor(s / 3600) % 24)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}</b> ${tag || `to ${YEAR}`}`; };
-let struck = net.now() >= MIDNIGHT; function tickDown() { app.querySelectorAll('.cdn').forEach((e) => { e.innerHTML = cdn(e.dataset.tag); }); if (!struck && net.now() >= MIDNIGHT) { struck = true; if (screen !== 'play') { fireworks(16, () => sfx.play('boom')); sfx.play('fanfare'); } } }
+let struck = net.now() >= MIDNIGHT; function tickDown() { app.querySelectorAll('.cdn').forEach((e) => { e.innerHTML = cdn(e.dataset.tag); }); if (!struck && net.now() >= MIDNIGHT) { struck = true; setTimeout(look, 4000); if (screen !== 'play') { fireworks(16, () => sfx.play('boom')); sfx.play('fanfare'); } } }
 setInterval(tickDown, 1000);
 
 /* ---------- faces ---------- */
