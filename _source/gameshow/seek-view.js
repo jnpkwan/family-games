@@ -129,6 +129,9 @@ export function makeView(cv, o) {
   function stop() { dead = true; back(); cancelAnimationFrame(raf); ro.disconnect(); free(); }
   size(); raf = requestAnimationFrame(loop);
   return {
+    // The + and − buttons: closer to the middle of what can be seen, or back.
+    step(n) { if (!sc || o.wide || spot >= 0) return; const a = Object.assign({}, cam); if (flight) Object.assign(cam, flight.b); zoom(cam.z * n, [(w - side()) / 2, (lid() + h - foot()) / 2]); const b = Object.assign({}, cam); Object.assign(cam, a); go(b.x, b.y, b.z, 240); },
+    ends: () => { const z = flight ? flight.b.z : cam.z; return [z <= least() * 1.01, z >= z0 * MOST * .99]; },
     stop, move: (dx, dy) => { const s = flipped() ? -1 : 1; go(cam.x + s * dx / cam.z, cam.y + s * dy / cam.z, cam.z, 260); },
     // Puts up a scene. first = where the first clue is, so nobody starts on top of it. from = comes in from high up, so everybody sees what there is.
     show(scene, twist, first, from) { const name = scene.place, seed = scene.no; ask++; back(); tw = twist || ''; turned = false; if (tw === 'rush') scene.L.forEach((it) => { if (it.slot && it.a && !it.m && !INSIDE.test(it.slot.area)) it.rush = .55 + (it.ph % 1) * .5; }); light = held = null; up = from && tw === 'dark' ? performance.now() + (o.calm ? 1500 : 3000) : 0; free(); kept = 0; sc = scene; want = { name, sc }; spot = -1; mine.clear(); if (!w) size(); if (!o.wide && w) { const f = sc.L[first] || { x: 0, y: 0 }, s = [[520, 800], [1400, 1150], [2300, 1150], [600, 1500], [2200, 1550], [1400, 1650]].map((a) => [Math.hypot(a[0] - f.x, a[1] - f.y), a]).filter((a) => a[0] > 900), [x, y] = s[seed % s.length][1]; go(x, y, z0, 0); if (from && !o.calm) { const b = Object.assign({}, cam); cam.z = least(); clamp(); flight = { a: Object.assign({}, cam), b, at: performance.now() + 1500, ms: 1700 }; } } load(); },

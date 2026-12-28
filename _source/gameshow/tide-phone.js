@@ -12,7 +12,7 @@ export function makePad(P) {
   // The weapon I want next. It stays the same until I pick another.
   let pick = 0; try { pick = Math.min(T.kits.length - 1, Math.max(0, +localStorage.getItem('tide-kit') || 0)); } catch { /* private window */ }
   const holding = () => (me.kit === undefined ? pick : me.kit), buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); }, team = () => ((P.st() || {}).teams || {})[P.me], since = () => { const st = P.st(); return (P.now() - st.t0) / 1000 - (st.lead || T.leadSeconds); };
-  const up = () => { const st = P.st(); return !!st && st.phase === 'fight'; };
+  const up = () => { const st = P.st(); return !!st && st.phase === 'fight'; }, long = () => P.st().secs || T.seconds; // the practice battle is a short one
   // The leader's phone has the battle on the page behind this one, so nothing has to travel.
   const boss = () => { try { return P.seat && window.parent.TIDE && window.parent.TIDE.sim ? window.parent.TIDE : null; } catch { return null; } };
   const send = () => { sent = performance.now(); const text = `${packPad(pad)},${link ? Math.round(link.rtt) : 0},${pick}`, b = boss(); if (b) b.pad(P.me, text); else if (link) link.send(text); };
@@ -91,7 +91,7 @@ export function makePad(P) {
   const pips = (k, won) => Array.from({ length: T.wins }, (_, i) => `<i class="${i < won[k] ? 'on' : ''}"></i>`).join('');
   // My own team is always on the left, and my own side of the floor at the bottom.
   const field = (st, t) => `<div class="pad tarena t${t}" id="pad"><div id="tfield"><canvas id="aa"></canvas><canvas id="ab"></canvas></div>
-    <div class="ahud"><div class="tdr m${t}" id="abar"><i></i><i></i><b id="an0"></b><b id="an1"></b><strong id="aclock"></strong></div><div class="aset"><span class="pips" id="ap0">${pips(t, won())}</span><span id="atw">${P.badge()}${st.r.g === 'hold' ? `<b class="tw">${GOALS.hold[0]}</b>` : ''}</span><span class="pips" id="ap1">${pips(1 - t, won())}</span></div></div>
+    <div class="ahud"><div class="tdr m${t}" id="abar"><i></i><i></i><b id="an0"></b><b id="an1"></b><strong id="aclock"></strong></div><div class="aset"><span class="pips" id="ap0">${pips(t, won())}</span><span id="atw">${st.secs ? '<b class="tw">Practice</b>' : ''}${P.badge()}${st.r.g === 'hold' ? `<b class="tw">${GOALS.hold[0]}</b>` : ''}</span><span class="pips" id="ap1">${pips(1 - t, won())}</span></div></div>
     <canvas id="amap" width="80" height="160" aria-hidden="true"></canvas>${thumbs()}<div class="ahint" id="ahint"></div><div class="pout" id="pout"></div><div class="tds" id="tds"></div><div class="tdo" id="tdo"></div></div>`;
   const won = () => { const st = P.st(); return st.won || P.won() || [0, 0]; };
   function enter() {
@@ -103,7 +103,7 @@ export function makePad(P) {
     const A = arena, box = $('tfield'), st = P.st(); if (!A || !box || !st || A.at !== `${st.at}`) { leave(); return; } requestAnimationFrame(loop); const dt = A.last ? Math.min(.1, (ms - A.last) / 1000) : 0; A.last = ms; const g = since(), fight = st.phase === 'fight', b = boss();
     if (!A.view) { if (!b || b.at !== A.at) return; show(b.sim); } if (b && b.at === A.at && b.sim !== A.sim) { A.view.stop(); $('aa').replaceWith(Object.assign(document.createElement('canvas'), { id: 'aa' })); show(b.sim); }
     if (!P.seat) document.documentElement.classList.toggle('tiding', true);
-    const M = A.mirror, on = fight && g > 0 && g < T.seconds; let E = [];
+    const M = A.mirror, on = fight && g > 0 && g < long(); let E = [];
     if (M) {
       if (st.who) M.crew(st.who, st.crew || 0); const straight = link && link.up();
       if (straight) { if (A.off) { A.off(); A.off = null; } if (link.lines !== A.line) { A.line = link.lines; M.again(); } if (!M.full && ms - A.asked > 450) { A.asked = ms; link.ask(`?${M.stamp}`); } } else if (!A.off && ms - (A.since || (A.since = ms)) > 2500) A.off = P.net.on('ans/rtc-all', (v) => { if (!(link && link.up())) M.pieces(v); });
@@ -131,7 +131,7 @@ export function makePad(P) {
   let hinted = 0; function hint(t) { const e = $('ahint'); if (!e) return; clearTimeout(hinted); e.textContent = t; e.classList.add('on'); hinted = setTimeout(() => e.classList.remove('on'), 2600); }
   const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   function clock(g) {
-    const A = arena, left = Math.max(0, Math.ceil(T.seconds - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('aclock'), hide = left <= T.hideSeconds && g > 0, text = mmss(g < 0 ? T.seconds : left); if (c.textContent !== text) c.textContent = text; c.classList.toggle('hurry', left <= 10 && g > 0);
+    const A = arena, left = Math.max(0, Math.ceil(long() - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('aclock'), hide = !P.st().secs && left <= T.hideSeconds && g > 0, text = mmss(g < 0 ? long() : left); if (c.textContent !== text) c.textContent = text; c.classList.toggle('hurry', left <= 10 && g > 0);
     if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); play('beep'); } was.n = n; } else if (!was.go) { was.go = 1; if (g < 2) { shout('Paint!', -1, 900); play('horn'); } }
     const b = boss(); if (b) b.band(g < 0 ? 0 : left <= 20 ? 2 : 1); if (hide && !was.hide) { was.hide = 1; shout(`Last ${T.hideSeconds} seconds!`, -1, 1300); play('go'); }
     const s = A.sim.share(); $('abar').classList.toggle('hide', hide); if (!hide) bar(s[A.t], s[1 - A.t]);
@@ -164,7 +164,7 @@ export function makePad(P) {
     e.classList.toggle('dead', me.dead > 0); e.classList.toggle('big', !!me.big); $('pfire').style.setProperty('--ink', `${me.ink === undefined ? 100 : me.ink}%`); $('pfire').classList.toggle('dry', me.ink < (T.kits[holding()].shotInk || T.shotInk));
     // The shelf is up until just before the start, and while I'm out.
     const early = g < (arena ? -2.4 : -1.2), K = $('pkit'); set('pnow', KITS[early ? pick : holding()]); set('pkit', shelf()); K.classList.toggle('on', early || (g > 0 && me.dead > 0)); K.classList.toggle('mid', !early); if (!arena) e.classList.toggle('far', early); $('pwave').style.setProperty('--ink', `${me.wave || 0}%`); $('pwave').classList.toggle('full', me.wave >= 100);
-    if (arena) { const first = +String(st.key).split('-')[1] === 1; return set('pout', g < -3 ? `<div class="aside"><p>Round ${esc(String(st.key).split('-')[1])}, ${it}</p><h1>You’re ${TEAMS[t].name}</h1><p>${first ? (document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Arrow keys to run and paint. Space to splat, Shift for a wave.' : 'Slide your thumb to run and paint. Hold Splat to shoot. Tap Wave when it glows.') : `<b>${goal[0]}.</b> ${goal[1]}`}</p>${first ? '' : `<p>${mapOf(st.r.m).say}</p>`}${P.badge()}</div>` : g > 0 && me.dead ? `<h1>Splatted${me.by ? ` by ${who}` : ''}!</h1><h2>${me.dead}</h2>` : ''); }
+    if (arena) { const first = !!st.secs || +String(st.key).split('-')[1] === 1; return set('pout', g < -3 ? `<div class="aside"><p>${st.secs ? 'Practice. Nothing counts yet' : `Round ${esc(String(st.key).split('-')[1])}, ${it}`}</p><h1>You’re ${TEAMS[t].name}</h1><p>${first ? (document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Arrow keys to run and paint. Space to splat, Shift for a wave.' : 'Slide your thumb to run and paint. Hold Splat to shoot. Tap Wave when it glows.') : `<b>${goal[0]}.</b> ${goal[1]}`}</p>${first ? '' : `<p>${mapOf(st.r.m).say}</p>`}${P.badge()}</div>` : g > 0 && me.dead ? `<h1>Splatted${me.by ? ` by ${who}` : ''}!</h1><h2>${me.dead}</h2>` : ''); }
     set('pside', `<b>${TEAMS[t].name}</b>${me.big ? 'You have the giant brush!' : P.badge() || (ringy() ? GOALS.hold[0] : it)}`);
     set('pout', g < 0 ? `<h1>You’re ${TEAMS[t].name}</h1><p>You start on the ${t ? 'right' : 'left'}. Find your face!</p><h2>${n}</h2>` : me.dead ? `<h1>Splatted${me.by ? ` by ${who}` : ''}!</h1><h2>${me.dead}</h2>` : '');
   }

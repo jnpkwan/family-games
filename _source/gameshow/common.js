@@ -37,14 +37,15 @@ export const starters = () => Object.fromEntries((window.STARTERS || []).map((s,
 export function buildSteps(deck, game, draw = {}) {
   const drawn = (L, ids) => (ids || []).map((id) => L.find((x) => x.id === id)).filter(Boolean);
   const s = [{ type: 'lobby', key: 'lobby', game }, { type: 'board', key: 'now' }, { type: 'rule', key: 'rule', game }];
-  if (isQuick(game)) return s.concat({ type: 'intro', key: `i-${game}`, game }, SIDES[game] ? { type: 'teams', key: 'teams', game } : [], quickSteps(game, draw[game]), game === 'doodle' ? { type: 'ending', key: 'e-doodle', game } : [], { type: 'board', key: `b-${game}`, game }, { type: 'final', key: 'final' });
+  const go = (g) => (!(G.practice || {}).on || !G.practice.seconds[g] ? [] : g === 'tide' ? { type: 'tide', key: 'a-try', game: g, try: 1, n: 0, of: 0, r: { m: G.practice.floor } } : { type: 'try', key: `y-${g}`, game: g, try: 1 }); // the practice round (practice.js)
+  if (isQuick(game)) return s.concat({ type: 'intro', key: `i-${game}`, game }, SIDES[game] ? { type: 'teams', key: 'teams', game } : [], go(game), quickSteps(game, draw[game]), game === 'doodle' ? { type: 'ending', key: 'e-doodle', game } : [], { type: 'board', key: `b-${game}`, game }, { type: 'final', key: 'final' });
   const P = drawn(deck.puzzles, draw.wheel).filter((p) => !puzzleIssue(p)), Q = drawn(deck.questions, draw.feud).filter((q) => !questionIssue(q));
-  s.push({ type: 'intro', key: 'i-wheel', game: 'wheel' });
+  s.push(...[].concat({ type: 'intro', key: 'i-wheel', game: 'wheel' }, go('wheel')));
   P.forEach((p, i) => s.push({ type: 'wheel', key: `w-${p.id}`, n: i + 1, of: P.length, game: 'wheel', p, x: climbAt(i, P.length).x, sh: climbAt(i, P.length).shakes || 0 }));
   // The bonus round counts as one of Carat's rounds, so a game that stops before it carries on there. Its puzzle is picked when it starts (bonus.js).
   if (P.length) s.push({ type: 'wheel', key: 'w-bonus', bonus: true, game: 'wheel' }, { type: 'ending', key: 'e-wheel', game: 'wheel' });
   s.push({ type: 'board', key: 'b-wheel', game: 'wheel' });
-  s.push({ type: 'intro', key: 'i-feud', game: 'feud' }, { type: 'teams', key: 'teams', game: 'feud' });
+  s.push({ type: 'intro', key: 'i-feud', game: 'feud' }, { type: 'teams', key: 'teams', game: 'feud' }, ...[].concat(go('feud')));
   Q.forEach((q, i) => s.push({ type: 'feud', key: `f-${q.id}`, n: i + 1, of: Q.length, game: 'feud', q }));
   const last = drawn(deck.questions, draw.fast).filter((q) => !questionIssue(q)); if (last.length >= 3) s.push({ type: 'feud', key: 'f-fast', game: 'feud', fast: true, qs: last });
   s.push({ type: 'board', key: 'b-feud', game: 'feud' }, { type: 'final', key: 'final' });

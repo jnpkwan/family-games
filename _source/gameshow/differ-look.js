@@ -41,6 +41,7 @@ export function closer(sides) {
     move(k, tw, dx, dy) { if (cam.z <= 1) return; const r = box(k), [a, b] = turned(k, tw); cam.x -= a * dx / r.width * W / cam.z; cam.y -= b * dy / r.height * H / cam.z; show(); },
     // What's under the fingers stays under them.
     zoom(k, tw, times, X, Y) { const r = box(k), [a, b] = turned(k, tw), fx = a * ((X - r.left) / r.width - .5) * W, fy = b * ((Y - r.top) / r.height - .5) * H, z = Math.max(1, Math.min(MOST, cam.z * times)); cam.x += fx / cam.z - fx / z; cam.y += fy / cam.z - fy / z; cam.z = z; show(); },
+    middle: () => { const r = box(0); return [r.left + r.width / 2, r.top + r.height / 2]; }, most: () => cam.z >= MOST, // for the + and − buttons
     rest() { if (!moving) return; moving = false; Object.assign(drawn, where()); L.forEach((e) => { e.style.cssText = drawn.z === 1 ? '' : `left:${drawn.l * 100}%;top:${drawn.t * 100}%;width:${drawn.z * 100}%;height:${drawn.z * 100}%;--z:${drawn.z}`; }); },
     // From a place in the frame (0 to 1, already turned the right way round) to the picture's own units, and back.
     inside: (x, y) => [cam.x + (x / W - .5) * W / cam.z, cam.y + (y / H - .5) * H / cam.z],

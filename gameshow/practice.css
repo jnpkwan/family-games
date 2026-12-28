@@ -1,0 +1,16 @@
+/* The practice round (practice.js). On the phone: the words at the top, in the place of the name and the points. */
+#head .tryon{flex:none;padding:.32em .8em;border-radius:1em;background:#fff;color:var(--ink);font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+#head .tryon.no{background:none;color:inherit;padding-right:.2em;font-weight:600}
+#head:has(#clock:not([hidden])) .no{display:none}
+.da #dtried{flex:none;width:100%;margin:0;min-height:52px}
+.wait+.hint{text-align:center;text-wrap:balance}
+
+/* On the big screen: who has had a go. */
+.trying .eyebrow{margin-bottom:.4em;font-size:calc(var(--u)*2.2)}.trying h1{font-size:calc(var(--u)*8);margin-bottom:.22em}.trying .lede b{color:#fff}
+.tryers{display:flex;flex-wrap:wrap;gap:calc(var(--u)*1.1);margin-top:calc(var(--u)*3)}
+.tryers>span{position:relative;display:flex;align-items:center;gap:.45em;max-width:100%;padding:.32em .9em .32em .4em;border-radius:2em;background:var(--glass);box-shadow:var(--edge);font-size:calc(var(--u)*2.3);font-weight:600;opacity:.72;transition:opacity .3s,background .3s,color .3s}
+.tryers>span>i{flex:none;font-style:normal}.tryers b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tryers .did{opacity:1;background:#fff;color:var(--ink)}.tryers .did::after{content:'';flex:none;width:.42em;height:.75em;margin:-.15em .15em 0 .1em;border:solid #1E9E55;border-width:0 .16em .16em 0;transform:rotate(42deg)}
+.tryers.many>span{font-size:calc(var(--u)*1.7)}.tryers.many{gap:calc(var(--u)*.7)}
+@media (max-aspect-ratio:1/1){.tryers{justify-content:center}.tryers>span{font-size:max(18px,calc(var(--u)*2.6))}.tryers.many>span{font-size:max(15px,calc(var(--u)*2))}.trying .eyebrow{text-align:center}}
+@media (max-width:350px){#head .tryon.no{font-size:17px;padding-left:0}}

@@ -1,0 +1,28 @@
+/* The board of a game (host.html) on a phone, when there's no big screen: the same rule as sizes.css, nothing people have to read is tiny. Loaded last. Names under faces and long lists give way a little when many play. */
+@media (max-aspect-ratio:1/1) and (max-width:600px){
+  .stage .eyebrow,.eyebrow{font-size:17px}.used i{font-size:17px}.stage .tsx.tsx{font-size:18px}.stage .tsn small{font-size:15px;white-space:nowrap}
+  .qrow{font-size:clamp(14px,calc(40vh/var(--n)),19px);grid-template-columns:1.4em minmax(3.6em,1fr) auto auto}.dfe .lots .qrow{font-size:clamp(13px,calc(20vh/var(--rows)),18px)}.lots .bar{font-size:clamp(13px,calc(var(--u)*30/var(--tall)),16px);column-gap:.3em}.ends .bars.lots .bar{font-size:14px;grid-template-columns:2.1em minmax(0,1fr) auto}
+  .finfo h3{font-size:18px}.finfo p,.one small{font-size:16px}.fstand small{font-size:16px}.teams small{font-size:18px}
+  .dfeed{font-size:17px}.dfeed.done{font-size:16px}.dfeed.done.lots{font-size:14.5px}
+  .bprize span{font-size:15px}.bprize b{font-size:18px}.qshape span{font-size:15px}
+  .rp b{font-size:14px}.rp em{font-size:13px}.rloop.rloop{font-size:16px}.rask{font-size:19px}.hw :is(q,em){font-size:15px}
+  .dfw.dfw{font-size:17px}.dfw.many.many{font-size:14px}
+  .skc .eyebrow{font-size:16px}.skd,.skw span{font-size:17px}
+  .smi li{font-size:17px}.stove .smv small{font-size:15px}
+  .foot .ts+.tsx.tsx,.wof .ts+.tsx.tsx,.up .tsx.tsx.tsx{font-size:18px}.foot .tsn.tsn .long{white-space:normal;font-size:19px;line-height:1.1}.foot .tsn.tsn small{white-space:normal}.fpick button small{font-size:16px}.tryers.many>span{font-size:16px}.bside .lede,.lede{font-size:max(18px,calc(var(--u)*2.5))}
+}
+/* A short phone: a list of twenty is allowed to be small, so that no name is cut in half. */
+@media (max-aspect-ratio:1/1) and (max-width:600px) and (max-height:640px){.qrow{font-size:clamp(12px,calc(38vh/var(--n)),20px)}.dfe .lots .qrow{font-size:clamp(12px,calc(20vh/var(--rows)),18px)}.smi.smi li{font-size:16px}.smi.smi{gap:6px;margin-top:12px}.intro.intro:has(.smi) .art{height:104px;max-height:none}.intro.intro:has(.smi) .art>*{width:auto;height:100%;margin:0 auto}.intro.intro:has(.smi){gap:8px}.intro.intro:has(.smi) h1{font-size:40px}}
+@media (max-width:350px){.dock.dock{max-width:calc(100vw - 10px);padding:0 4px;gap:0}.dock.dock button{padding:0 5px}.dock.dock #menu{padding:0;width:34px}.dock.dock #next{padding:0 10px}}
+/* A phone on its side has room across but not down, so the small words go up to 15 or 16, not 18. */
+@media (max-height:500px) and (min-aspect-ratio:1/1){
+  .stage .eyebrow,.eyebrow{font-size:15px}.used.used i{font-size:15px}.stage .tsn small{font-size:14px}.pop b{font-size:15px}
+  .finfo p,.one small,.teams small,.fstand small{font-size:15px}.dfeed{font-size:15px}.dfeed.done{font-size:14.5px}
+  .bprize span{font-size:14px}.bprize b,.bside .talk,.bside .talk b{font-size:16px}
+  .rp b{font-size:12.5px}.rp em{font-size:11.5px}.rloop.rloop{font-size:15px}.hw :is(q,em),.intro span{font-size:14px}.hpage .lede{font-size:17px}
+  .skc .eyebrow,.skd{font-size:15px}.skw span,.skw b{font-size:15px}.tdq li{font-size:15px}.smi li{font-size:14.5px}.smi{margin-top:8px;gap:5px}.intro:has(.smi,.tdq) h1{font-size:38px}
+}
+/* An iPad, and the big screen itself: only what was still small. */
+@media (min-width:601px) and (min-height:501px){.stage .foot .tsn small{font-size:calc(var(--u)*1.55)}.bprize span{font-size:calc(var(--u)*1.6)}.rp b{font-size:max(17px,calc(var(--u)*1.4))}.rp em{font-size:max(15px,calc(var(--u)*1.2))}.dfw.many.many{font-size:max(16px,calc(var(--u)*1.55))}}
+/* No big screen: this board is on your own phone, so in every list your own line stands out (data-me is set by phone.js). */
+.qrow.me{box-shadow:inset 0 0 0 2.5px #fff;opacity:1}.qrow.me.top{box-shadow:inset 0 0 0 2.5px var(--ink)}.bar.me{position:relative;isolation:isolate}.bar.me::before{content:"";position:absolute;z-index:-1;inset:-.3em -.5em;border-radius:.7em;background:rgba(255,255,255,.2)}.qrow.me .bn,.bar.me .bn{font-weight:750}

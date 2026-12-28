@@ -3,12 +3,13 @@
 import { cluesFor, clueText, pictureOf, hintFor, sceneOf, fits, foundIn, wrongIn, packed, seekPoints, rulesAt } from './seek-rules.js';
 import { makeView } from './seek-view.js';
 import { makeMess, troubleFor } from './seek-chaos.js';
+import { minus, plus, zoomers } from './zoom-buttons.js';
 
 export function makeHunt(P) {
-  const { G, fmt, big } = P, state = () => { const st = P.st(); if (st) T = rulesAt(G.seek, st); return st; }, $ = (id) => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches, touch = matchMedia('(pointer:coarse)').matches;
+  const { G, fmt, big } = P, state = () => { const st = P.st(); if (st) T = rulesAt(G.seek, st); return st; }, $ = (id) => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let T = G.seek; // the numbers for this round's level
   let mess = null, hit_ = '', said = 0; // the mess over the picture, the clue that has had its trouble, and when it came
-  let view = null, zero = {}, off = 0, spotted = {}, was = '', ran = {}, busy = false; // off = when a wrong tap has been sat out. spotted = what this phone found, by clue
+  let ends = null, view = null, zero = {}, off = 0, spotted = {}, was = '', ran = {}, busy = false; // off = when a wrong tap has been sat out. spotted = what this phone found, by clue
   const buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
   const list = () => { const v = P.mine(), st = state(); return v && v.tk === st.tk ? foundIn(v.text) : []; }, mine = (n) => { const s = list()[n]; return typeof s === 'number' ? s : null; };
   const wrong = () => { const v = P.mine(), st = state(); return v && v.tk === st.tk ? wrongIn(v.text) : []; }; // calls that weren't right, in No-show
@@ -25,7 +26,7 @@ export function makeHunt(P) {
     const st = state(); if (st.phase === 'done') { if (mess) { mess.stop(); mess = null; } if (view) { view.stop(); view = null; } return done(base); }
     return {
       key: `${base}|hunt${st.tk}`,
-      html: '<div class="hunt" id="hunt"><div class="hbox" id="hbox"><canvas id="hv"></canvas></div><div class="hq" id="hq"><p id="hs"></p><div class="hdots" id="hd" aria-hidden="true"></div><h1 id="hc"></h1><button type="button" id="hno" hidden></button><p id="hh"></p></div></div>',
+      html: '<div class="hunt" id="hunt"><div class="hbox" id="hbox"><canvas id="hv"></canvas></div><div class="hq" id="hq"><p id="hs"></p><div class="hdots" id="hd" aria-hidden="true"></div><h1 id="hc"></h1><button type="button" id="hno" hidden></button><p id="hh"></p></div><div class="hz" id="hz">' + plus + minus + '</div></div>',
       bind, live
     };
   }
@@ -38,6 +39,7 @@ export function makeHunt(P) {
     const lid = () => { const c = $('hq'); return c ? c.offsetTop + c.offsetHeight + 8 : 0; }, foot = () => (barred() && !low.matches ? 78 : 0), side = () => (barred() && low.matches ? 108 : 0);
     view = makeView($('hv'), { now: P.now, calm, tap, lid, foot, side, seen: () => !document.documentElement.classList.contains('see') }); if (/[?&]demo/.test(location.search)) { window.__seek = view; window.__mess = () => mess; } // a rehearsal can be played by a test
     view.show(sceneOf(st.r.w, st.r.seed, T.clues, st.tw, T.ask), st.tw, clues(st)[st.n].at, st.n === 0 && P.now() - st.t0 < 1500);
+    ends = zoomers($('hz'), (n) => view.step(n), () => view.ends());
     mess = makeMess($('hbox'), { calm, tone: P.tone, buzz, view: () => view, place: () => st.r.w }); if (st.tw === 'storm') mess.storm(true);
     document.onkeydown = document.onkeydown || ((e) => { const d = { ArrowLeft: [-160, 0], ArrowRight: [160, 0], ArrowUp: [0, -160], ArrowDown: [0, 160] }[e.key]; if (d && view && $('hv')) { e.preventDefault(); view.move(...d); } });
   }
@@ -63,14 +65,14 @@ export function makeHunt(P) {
   }
   const set = (id, h) => { const e = $(id); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
   function live() {
-    const st = state(); if (!$('hunt') || !view || !up()) return; const C = clues(st), q = C[st.n], s = mine(st.n), out = st.phase === 'show', text = clueText(q.c), sig = `${st.n}|${st.phase}`; trouble(st, s); $('hbox').classList.toggle('flashes', st.tw === 'grey' && !out && s === null);
+    const st = state(); if (!$('hunt') || !view || !up()) return; ends(); const C = clues(st), q = C[st.n], s = mine(st.n), out = st.phase === 'show', text = clueText(q.c), sig = `${st.n}|${st.phase}`; trouble(st, s); $('hbox').classList.toggle('flashes', st.tw === 'grey' && !out && s === null);
     if (was !== sig) { const fresh = !!was; was = sig; off = 0; $('hbox').classList.remove('off'); if (out && fresh) P.near(mine(st.n) !== null ? 'good' : 'time'); if (out) { if (!busy) view.spot(spotted[st.n] !== undefined ? spotted[st.n] : ran[st.n] ? q.to : q.at); } else { view.mark(-1); view.spot(-1); if (st.n || since() < 1.5) P.tone([659, 880]); } $('hq').classList.toggle('found', false); if (!calm && !out) $('hc').animate([{ transform: 'translateY(.4em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.22,1,.36,1)' }); }
     const Q = text[0].toUpperCase() + text.slice(1), glance = st.tw === 'peek' && !out && s === null ? (since() < T.peekSeconds ? 2 : 1) : 0, stuck = !out && s === null && T.hintSeconds > 0 && since() > T.hintSeconds;
     set('hs', s !== null ? `<b>${q.gone ? 'Bluff called' : ran[st.n] ? 'Caught it' : 'Found it'} in ${s.toFixed(1)} seconds</b> +${fmt(seekPoints(s, T))}` : out ? `<b>${q.gone ? 'It was a bluff!' : 'There it was!'}</b>` : ran[st.n] ? `${P.badge()}<b>It ran off!</b>` : `${P.badge()}I spy`); set('hc', glance ? (glance === 2 ? `this one${pictureOf(q.c, st.r.w)}` : 'what you just saw') : out && q.gone ? `${Q} was never there` : s !== null || out ? Q : text);
     const no = wrong()[st.n], b = $('hno'), can = bluffing(st) && !out && s === null; b.hidden = !can || since() < T.callSeconds; b.disabled = !!no; $('hq').classList.toggle('bluff', can); set('hno', no ? `It’s there! −${T.wrongCall}` : 'Not here!'); $('hq').classList.toggle('found', s !== null);
     set('hd', C.map((_, i) => `<i class="${mine(i) !== null ? 'got' : i < st.n || (i === st.n && out) ? 'miss' : i === st.n ? 'on' : ''}"></i>`).join(''));
     // A line under the clue, only when there's something to say.
-    set('hh', out ? '' : mess.kind && performance.now() - said < 3500 ? T.trouble[mess.kind] : s !== null ? (P.alone() && !st.hurry ? '' : 'Others are still looking') : busy ? 'Hey! It’s running!' : ran[st.n] ? 'Go after it!' : stuck && bluffing(st) ? 'Is it even there?' : stuck ? hintFor(view.scene, q.at, st.tw === 'flip') : st.hurry === st.n + 1 ? 'Somebody has it! Quick!' : !st.n && touch && since() < 12 && !view.zoomed() ? 'Pinch to zoom' : '');
+    set('hh', out ? '' : mess.kind && performance.now() - said < 3500 ? T.trouble[mess.kind] : s !== null ? (P.alone() && !st.hurry ? '' : 'Others are still looking') : busy ? 'Hey! It’s running!' : ran[st.n] ? 'Go after it!' : stuck && bluffing(st) ? 'Is it even there?' : stuck ? hintFor(view.scene, q.at, st.tw === 'flip') : st.hurry === st.n + 1 ? 'Somebody has it! Quick!' : '');
   }
   return { up, hunting, view: view_ };
 }

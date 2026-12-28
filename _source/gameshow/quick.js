@@ -13,7 +13,7 @@ export const makeRows = (H) => function rows(box, L) {
     if (!e) { e = document.createElement('div'); e.className = 'qrow'; e.dataset.pid = r.pid; e.innerHTML = '<span class="pl"></span><span class="bn"></span><em></em><b></b><u><i></i></u>'; }
     if (box.children[i] !== e) box.insertBefore(e, box.children[i] || null);
     const set = (k, h) => { if (e.children[k]._h !== h) { e.children[k]._h = h; e.children[k].innerHTML = h; } }; set(0, r.place || ''); set(1, H.who(r.pid)); set(2, r.sub || ''); set(3, r.val);
-    e.children[4].firstChild.style.width = `${Math.max(0, Math.min(100, r.w || 0))}%`; e.classList.toggle('top', !!r.top); e.classList.toggle('none', !!r.none);
+    e.children[4].firstChild.style.width = `${Math.max(0, Math.min(100, r.w || 0))}%`; e.classList.toggle('top', !!r.top); e.classList.toggle('none', !!r.none); e.classList.toggle('me', document.body.dataset.me === r.pid);
   });
   [...box.children].slice(L.length).forEach((e) => e.remove());
   if (H.calm) return;

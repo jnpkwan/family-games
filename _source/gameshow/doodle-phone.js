@@ -79,6 +79,8 @@ export function makeSketch(P) {
         };
         const end = () => { const n = box.value.length; if (box.selectionStart !== n || box.selectionEnd !== n) box.setSelectionRange(n, n); }; // letters go on at the end, because the blanks don't show where else
         box.onfocus = () => { fill(); setTimeout(end); }; box.onblur = fill; box.onselect = box.onkeyup = box.onclick = end;
+        // Slow typists: just before the time is up, what they have goes in as it is.
+        const bell = setInterval(() => { if (!box.isConnected) { clearInterval(bell); return; } const s = P.st(), left = s.limit ? s.t0 + s.limit - P.now() : 9e9; if (s.phase === 'draw' && s.tk === st.tk && left < 600 && left > -600 && word.trim()) guess(); }, 100);
         $('dform').onsubmit = (e) => { e.preventDefault(); box.focus(); if (word.trim()) guess(); };
         $('dg').onclick = (e) => { if (!e.target.closest('button,.dcell')) box.focus(); }; if (matchMedia('(hover:hover) and (pointer:fine)').matches) box.focus();
         if (!alone) splashes($('dface')); if (alone) { const paper = makePaper($('paper')); paper.fade(st.tw === 'fade'); let first = true; watch($('paper'), (v) => { paper.all(inkText(v, st.tk), first); first = false; }); }
@@ -94,7 +96,7 @@ export function makeSketch(P) {
     const st = P.st(), one = st.tw === 'one', blind = st.tw === 'blind', mirror = st.tw === 'mirror', giant = st.tw === 'giant'; if (giant) width = 2;
     return {
       key: `${base}|draw${st.tk}|${st.leg || 0}`,
-      html: `<div class="da"><p class="hint dyours">${P.badge()}Draw <b>${esc(WORDS[st.w].text)}</b></p><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas>${blind ? '<p class="dblind">You can’t see your lines.<br>Everybody else can.</p>' : ''}</div></div><div class="dtools"><div class="dcolors">${COLORS.map((c, i) => (i === RUBBER ? '' : `<button type="button" data-c="${i}" style="--c:${c}" aria-label="Color ${i + 1}"></button>`)).join('')}<button type="button" data-c="${RUBBER}" class="rub" aria-label="Eraser">Erase</button></div><div class="dacts">${giant ? '' : WIDTHS.map((w, i) => `<button type="button" data-s="${i}" aria-label="${['Thin', 'Medium', 'Thick'][i]}"><i style="--d:${[6, 13, 24][i]}px"></i></button>`).join('')}<button type="button" class="txt" id="dundo">Undo</button><button type="button" class="txt" id="dclear">Clear</button></div>${st.duel ? `<div class="dduel" id="dduel"><span></span>${DUEL.map((k) => `<button type="button" data-mess="${k}">${HAVOC[k].name}</button>`).join('')}</div>` : ''}</div><p class="dgot" id="dgot"></p></div>`,
+      html: `<div class="da"><p class="hint dyours">${P.badge()}Draw <b>${esc(WORDS[st.w].text)}</b></p><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas>${blind ? '<p class="dblind">You can’t see your lines.<br>Everybody else can.</p>' : ''}</div></div><div class="dtools"><div class="dcolors">${COLORS.map((c, i) => (i === RUBBER ? '' : `<button type="button" data-c="${i}" style="--c:${c}" aria-label="Color ${i + 1}"></button>`)).join('')}<button type="button" data-c="${RUBBER}" class="rub" aria-label="Eraser">Erase</button></div><div class="dacts">${giant ? '' : WIDTHS.map((w, i) => `<button type="button" data-s="${i}" aria-label="${['Thin', 'Medium', 'Thick'][i]}"><i style="--d:${[6, 13, 24][i]}px"></i></button>`).join('')}<button type="button" class="txt" id="dundo">Undo</button><button type="button" class="txt" id="dclear">Clear</button></div>${st.duel ? `<div class="dduel" id="dduel"><span></span>${DUEL.map((k) => `<button type="button" data-mess="${k}">${HAVOC[k].name}</button>`).join('')}</div>` : ''}</div>${st.try ? '<button type="button" class="go dgot" id="dtried">I’m done</button>' : '<p class="dgot" id="dgot"></p>'}</div>`,
       live: () => {
         const e = $('dgot'); if (!e) return; duel();
         // The artist hears about it when somebody makes trouble. The paper here stays as it is, except for a shaking hand.
@@ -131,6 +133,7 @@ export function makeSketch(P) {
         const move = (e) => { if (e.pointerId !== down) return; e.preventDefault(); const L = e.getCoalescedEvents ? e.getCoalescedEvents() : []; (L.length ? L : [e]).forEach((q) => { const [x, y] = at(q); if (Math.hypot(x - lx, y - ly) < 5) return; lx = x; ly = y; put(pen.to(x, y)); hum(y, x); }); };
         c.onpointermove = move; c.onpointerup = c.onpointercancel = (e) => { if (e.pointerId === down) { down = null; flush(); } };
         ['touchstart', 'touchmove'].forEach((k) => c.addEventListener(k, (e) => e.preventDefault(), { passive: false })); // iPhones: no scrolling, no magnifier
+        if (st.try) $('dtried').onclick = () => P.send({ tk: st.tk, t: P.now(), text: 'done' });
         $('dundo').onclick = () => { if (down === null && lines) { lines--; put('('); P.sfx.play('undo'); } }; $('dclear').onclick = () => { if (down === null && lines) { lines = 0; put(')'); P.sfx.play('crumple'); } };
       }
     };

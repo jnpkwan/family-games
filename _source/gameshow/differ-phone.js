@@ -3,6 +3,7 @@
 import { EIGHT, W, H, changed, hit, pairOf, pieces, rulesOf, seen, there, unpiece, untwist, wayOf } from './differ-rules.js';
 import { closer, flicker, frame, play, ring } from './differ-look.js';
 import { fingers } from './fingers.js';
+import { minus, plus, zoomers } from './zoom-buttons.js';
 import { SEND, makeMess, sendable, sends, thrown, troubleAt } from './differ-chaos.js';
 
 const NOTES = { mirror: 'The second one is mirrored', upside: 'The second one is upside down', blink: 'What changes when it blinks?', shift: 'They start the same. Catch every change', pieces: 'Every find puts a piece back', search: 'Follow the light', tumble: 'The second one keeps flipping over', fade: 'Every find brings it back', payback: 'Every find is trouble for the others' };
@@ -38,7 +39,7 @@ export function makeLook(P) {
     const v = sent(), had = seen(v && v.text); if (had.end && foes().length) return pest(base); if (had.end) return { key: `${base}|end`, html: had.n === EIGHT ? big('🎉', 'All eight!', 'The others get one last look.') : big('⏰', `${had.n} of eight`, 'Time’s up! Waiting for the others.') };
     return {
       key: `${base}|look${st.tk}`,
-      html: `<div class="dfl" id="dfl"><div class="dft"><div class="dfd" id="dfd">${'<i></i>'.repeat(EIGHT)}</div><b id="dfc"></b></div><p class="dfm" id="dfm"></p><div class="dfb" id="dfb">${frame(pair(), st.tw)}<div class="dfn" id="dfn"></div></div></div>`,
+      html: `<div class="dfl" id="dfl"><div class="dft"><div class="dfd" id="dfd">${'<i></i>'.repeat(EIGHT)}</div><div class="dfr">${minus}<p class="dfm" id="dfm"></p>${plus}</div><b id="dfc"></b></div><div class="dfb" id="dfb">${frame(pair(), st.tw)}<div class="dfn" id="dfn"></div></div></div>`,
       bind: () => bind(had, st.tk)
     };
   }
@@ -82,10 +83,12 @@ export function makeLook(P) {
       if (t >= 0 && lv.helpSeconds && t - last > lv.helpSeconds) { last = t; help(); }
       if (l <= 0) { over = true; buzz(120); P.tone([523, 392]); tell(true); }
     };
-    note = NOTES[tw] || 'Tap what’s different. Pinch to zoom'; loop();
+    note = NOTES[tw] || 'Tap what’s different'; loop();
     // One finger moves both pictures, two zoom them. In a turned picture everything goes the way the finger goes.
     let pic = null, k = 0; const way = () => wayOf(D, tw, since());
-    fingers($('dfb'), { calm, can: (e) => !over && since() >= 0 && left() > 0 && !!e.target.closest('.pic'), start: (e) => { pic = e.target.closest('.pic'); k = +pic.dataset.side; }, move: (dx, dy) => near(k).move(apart ? 0 : k, way(), dx, dy), zoom: (n, x, y) => near(k).zoom(apart ? 0 : k, way(), n, x, y), rest: () => (apart || [one]).forEach((e) => e.rest()), tap });
+    fingers($('dfb'), { calm, can: (e) => !over && since() >= 0 && left() > 0 && !!e.target.closest('.pic'), start: (e) => { pic = e.target.closest('.pic'); k = +pic.dataset.side; }, move: (dx, dy) => near(k).move(apart ? 0 : k, way(), dx, dy), zoom: (n, x, y) => near(k).zoom(apart ? 0 : k, way(), n, x, y), rest: () => { (apart || [one]).forEach((e) => e.rest()); ends(); }, tap });
+    // The buttons go in on the middle of what's on the screen. In pieces the two pictures zoom apart from each other, so there they do both.
+    const each = () => apart || [one], ends = zoomers(box, (n) => { if (over || since() < 0) return; each().forEach((e) => { e.zoom(0, '', n, ...e.middle()); e.rest(); }); }, () => [each().every((e) => e.cam.z <= 1), each().every((e) => e.most())]);
     function tap(X, Y) {
       const t = since(); if (over || t < hold || left() <= 0 || (k && tw === 'tumble' && t > D.tumbleSeconds && t % D.tumbleSeconds < .6)) return; // while it flips over, nobody can aim
       const q = pic.getBoundingClientRect(), r = pic.querySelector('.in').getBoundingClientRect(), at0 = near(k).inside(...untwist(k ? way() : '', (X - r.left) / r.width * W, (Y - r.top) / r.height * H)), [x, y] = apart && k ? unpiece(pieces(pics.seed, found.length), ...at0) : at0, real = there(D, pics, tw, t), j = hit(real.map((i) => spots[i]), x, y, Math.max(16, 14 * W / r.width / near(k).cam.z)), i = j < 0 ? -1 : real[j];

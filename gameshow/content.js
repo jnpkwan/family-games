@@ -17,6 +17,24 @@ window.SHOW = {
     many: 8, manyMore: 4, // more players than this: this much longer, because there's more to read
     done: { any: 12, wheel: 10, bonus: 14, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16 } // how a round went, by game
   },
+  // Before the first round everybody tries the game once, on their own phone. Nothing counts. It's over sooner when everybody has had a go, and Next skips it.
+  // Once a night for each game, and again when somebody new has come in. Ruse and Simmer teach themselves, so they have none. Take a game out of seconds and it has none either.
+  practice: {
+    on: 1,              // 0 = no practice rounds at all
+    seconds: { wheel: 30, feud: 25, tempo: 20, shade: 25, doodle: 30, bingo: 25, differ: 35, seek: 35, tide: 20 }, // at the most
+    floor: 'harbor',    // where Tide's practice battle is
+    say: {              // on the big screen
+      wheel: 'Spin the wheel on your phone, then pick a letter.',
+      feud: 'Type an answer on your phone and send it.',
+      tempo: 'Tap your phone when you think it’s at 5.00 seconds.',
+      shade: 'Tap the tile that doesn’t match, three times.',
+      doodle: 'Draw a sun on your phone.',
+      bingo: 'Tap the numbers on your card. Then tap the big button.',
+      bingoPack: 'Tap the answers on your card. Then tap the big button.', // with a pack
+      differ: 'Find two things that aren’t the same in both pictures.',
+      seek: 'Drag the picture around on your phone and tap what it asks for.'
+    }
+  },
   // The leaderboard that all the games share. Every game counts the same: it pays for the place you finish in, not for how many points the game itself gave.
   night: {
     pay: [1000, 800, 650, 500, 400, 300, 250, 200, 150], // 1st, 2nd, 3rd...

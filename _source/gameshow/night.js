@@ -7,7 +7,7 @@ import { gameAt, isRound, PLAYED } from './quick-rules.js';
 export const nth = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 export const payOf = (place, N) => N.pay[place - 1] || N.least;
 // The game that's being played right now. It isn't on the leaderboard yet, and the phones show its own points. going = a look at the scores in the middle of a game.
-export const liveGame = (st) => (st && st.game && (isRound(st.key) || /^[ie]-/.test(st.key) || st.key === 'teams' || (st.key === 'now' && st.going)) ? st.game : '');
+export const liveGame = (st) => (st && st.game && (isRound(st.key) || /^[iey]-/.test(st.key) || st.key === 'teams' || (st.key === 'now' && st.going)) ? st.game : '');
 
 // win = { game: { p: [place of team 0, place of team 1], s: ['pid,pid', 'pid,pid'] } }, for the games two teams play.
 // Gives { on, games, points }. on = more than one person is playing; alone, there's nobody to beat and the points stay as they are.

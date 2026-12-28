@@ -1,0 +1,54 @@
+/* HOW BIG things are on a phone, in every game, with or without a big screen. A thirteen-year-old and a sixty-year-old hold the same phone:
+   nothing anybody has to read is under 18px, and what to do is 24px or more. The bar along the bottom and the full screens of a few words are in guide.css, for when there's a big screen. */
+#app{--soft:rgba(255,255,255,.9)}
+/* the top line */
+header{font-size:20px}header .score{font-size:18px;padding:8px 14px}#clock{font-size:26px;line-height:1.1;padding:.14em .5em}#head .tsnx{font-size:19px}#head .tsyou{font-size:28px}
+.ghost{font-size:20px}.hint{font-size:21px;line-height:1.25}.go{font-size:23px;min-height:64px;border-radius:32px}
+.solve input,input{font-size:21px}.solve button{font-size:23px;min-height:60px}.solve p{font-size:20px}.keys button{font-size:26px}
+h1.q{font-size:clamp(31px,8.8vw,40px)}
+.pickteam{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 14px}.pickteam>span{display:contents}.pickteam small{grid-area:2/1/3/-1;font-size:19px}.pickteam strong{font-size:25px}.pickteam em{grid-area:1/3;font-size:18px}.rename{font-size:19px}
+.join p:not(.hint){font-size:21px}.choice .go{min-height:min(30vh,230px)}.choice b{font-size:42px}.choice small{font-size:20px}.mask i{font-size:calc(var(--m)*.72)}
+/* Tempo and Shade */
+.tp .hint{font-size:30px;font-weight:600;color:#fff}.tgoal{font-size:min(23vw,88vw/(var(--n,5)*.54),130px);line-height:1}.tnote{font-size:27px;line-height:1.15;font-weight:600;min-height:2.3em;display:grid;align-items:end;text-wrap:balance}.stop{font-size:46px;min-height:120px;border-radius:60px}
+.sbar{font-size:24px;font-weight:600}.sbar b{font-size:31px}
+/* Petal */
+.qside{font-size:21px;line-height:1.15}.qshape{font-size:18px}.qcall{font-size:26px}
+/* Easel */
+.dg.dg:not(.own)>.hint{font-size:clamp(28px,8.4vw,46px);line-height:1.12;font-weight:600;color:#fff;text-wrap:balance}.dpick .hint{font-size:23px}.dyours{font-size:23px}.dcolors .rub{font-size:18px}.dmesses b{font-size:27px}.dmesses span{font-size:18px}.darm .dwhat{--p:25px;margin-top:10px}
+/* Ruse. What to pick stays small enough that the person next to you can't read it, but not smaller. */
+.rpick h1{font-size:29px}.rpick .hint{font-size:19px}.rnames button{font-size:21px}.rnames.many button{font-size:18px;min-height:50px}.rday .hint{font-size:23px}.rback b{font-size:25px}.rfront p{font-size:21px}.rnotes{font-size:20px}.rin.rin h1{font-size:36px}.rin.rin p{font-size:24px}
+/* Echo */
+.dfm{font-size:21px;font-weight:600}.dfo p{font-size:24px}.dfo h1{font-size:min(15vw,72px)}.dfo .dfk{font-size:20px}
+/* Seek */
+#hs.hs,.hq #hs{font-size:19px}.hq #hh{font-size:19px}#hno,#hno:disabled{font-size:18px}
+/* Tide and Simmer */
+.pshelf b{font-size:18px}.pshelf p{font-size:18px}.pslide,.smswipe{font-size:20px}.smbrief{font-size:18px}.smpage>small{font-size:18px}.smpage .smnews,.smyou p{font-size:19px}.smpage h2{font-size:22px}.tdside.tdside{font-size:20px}
+/* a tablet is further away and has room */
+@media (min-width:700px) and (min-height:600px){
+  header{font-size:24px}header .score{font-size:22px}#clock{font-size:32px}.hint{font-size:26px}.go{font-size:28px;min-height:78px}.ghost{font-size:23px}input,.solve input{font-size:26px}.solve button{font-size:26px;min-height:72px}h1.q{font-size:48px}
+  .choice b{font-size:58px}.choice small{font-size:26px}.pickteam strong{font-size:33px}.pickteam small{font-size:24px}.pickteam em,.rename{font-size:23px}.keys button{font-size:33px}
+  .tp .hint,.tnote{font-size:38px}.stop{font-size:62px;min-height:150px;border-radius:75px}.sbar{font-size:31px}.sbar b{font-size:40px}.qside{font-size:27px}.qshape{font-size:19px}.qcall{font-size:32px}.dyours{font-size:30px}
+  .rpick h1,.rday h1{font-size:42px}.rpick .hint,.rday .hint{font-size:26px}.rnames button,.rnames.many button{font-size:25px;min-height:66px}.rback b{font-size:33px}.rfront p,.rnotes{font-size:27px}.rin.rin h1{font-size:52px}.rin.rin p{font-size:32px}
+  .dfm{font-size:27px}.dfo p,.dfo .dfk{font-size:29px}#hs,#hh{font-size:22px}.smbrief,.smpage .smnews,.smyou p{font-size:22px}.smpage h2{font-size:28px}.pshelf b{font-size:19px}.pshelf p{font-size:21px}
+}
+/* small phones */
+@media (max-width:374px){.rnames.many button{font-size:17px;gap:4px}.dfm{font-size:19px}}
+@media (max-height:680px) and (max-aspect-ratio:1/1){.rpick:has(.many){gap:6px}.rnames.many button{min-height:46px}.rpick:has(.many) .go{min-height:54px;font-size:20px}.rpick:has(.many) h1{font-size:26px}.rpick:has(.many) .hint{font-size:18px;line-height:1.15}}
+/* sideways: the height is what's short, so the bar is slim and faces sit next to their words */
+@media (max-height:500px) and (min-aspect-ratio:1/1){
+  header{font-size:18px}header .score{padding:5px 12px}#clock{font-size:23px}#head .tsyou{font-size:24px}.go{font-size:20px;min-height:50px}.hint{font-size:18px}.ghost{font-size:18px}input,.solve input{font-size:19px}.solve button{font-size:19px;min-height:48px}h1.q{font-size:27px}
+  .choice .go{min-height:96px}.choice b{font-size:34px}.myteam{gap:6px;padding-block:8px}
+  main:has(>.pickteam){display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:8px 12px}main:has(>.pickteam)>:is(h1,.hint){grid-column:1/-1}main:has(>.pickteam)>h1{font-size:26px}.rename{justify-self:start;min-height:40px}.pickteam{padding:12px 16px;align-content:start}.pickteam .crew{width:76px}.pickteam small{font-size:18px;line-height:1.2}
+  .tgoal{font-size:min(28vh,100px)}.stop{font-size:36px;min-height:60px;border-radius:40px}.tnote{font-size:25px;min-height:0}.tp .hint{font-size:24px}.sbar{font-size:19px}.sbar b{font-size:23px}
+  .rpick h1,.rday h1{font-size:23px}.rpick .hint,.rday .hint{font-size:18px}.rnames.many button{font-size:18px;min-height:0;height:calc((100vh - 176px)/4.4);max-height:44px}.rcard.rcard{min-height:88px;flex:1 1 88px}.rback .mask1{width:76px}.rback b{font-size:21px}.rfront p{font-size:18px}.rday .go,.rpick .go{min-height:44px;font-size:19px}
+  .dg.dg:not(.own)>.hint{font-size:28px}.dfm.dfm{font-size:18px}.dfo h1{font-size:40px}.dfo p{font-size:21px}.dfo .dfs{width:min(100%,calc((100vh - 128px)*1.5))}
+  .smbrief{font-size:18px}.smpage .smnews,.smyou p{font-size:18px}.dcolors .rub{font-size:18px}.tdside.tdside{margin-top:4px;padding:8px 20px;font-size:18px}
+}
+/* The narrowest phones, and any phone with its display zoomed: the long words give way first. */
+@media (max-width:350px){.pickteam{gap:6px 10px}.pickteam .crew{width:58px}.pickteam strong{font-size:21px}#head .tsyou{font-size:23px}#head .tsyou~.score{padding:6px 9px;font-size:18px}}
+/* Ruse with a crowd on a small phone that also has the buttons of the game along the bottom: all the names and the button fit above them. */
+@media (max-height:600px) and (max-aspect-ratio:1/1){.seat .rnames.rnames.many{gap:4px 5px}.seat .rnames.rnames.many button{min-height:0;height:min(46px,calc((100vh - 300px)/7));padding-block:0}.seat .rpick.rpick:has(.many) .go{min-height:44px;font-size:18px;white-space:nowrap;padding-inline:8px}}
+@media (max-height:600px) and (max-aspect-ratio:1/1){.seat .myteam{gap:6px;padding:12px}.seat .myteam h1.q{font-size:23px}.seat .myteam .hint{font-size:18px}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){.seat .rnames.rnames.many button{height:calc((100vh - 206px)/5)}.hosts .smwatch.smwatch{bottom:64px}}
+/* The cards at the end of a round of Tide and Simmer, and the note under a clue in Seek when the phone is on its side. */
+.smb3 small,.tda small{font-size:15px}.smb3 p span,.tda p span{font-size:17px}@media (max-height:500px) and (min-aspect-ratio:1/1){#hs.hs,.hq #hs,.hq #hh{font-size:16px}}

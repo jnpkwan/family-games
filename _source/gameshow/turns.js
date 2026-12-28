@@ -4,6 +4,7 @@ import { PLAYED } from './quick-rules.js';
 // p is the player page's own word (window.PLAYER in phone.js): up() = this player has to act, typing() = they're writing an answer, arms() = they can throw something at the other team (Chorus), or guess the next letter (Carat).
 export function front(st, type, p, crowd) {
   if (p.typing()) return 'phone';
+  if (type === 'try') return 'phone'; // the practice round
   if (type === 'simmer' && ['cook', 'done'].includes(st.phase)) return 'phone'; // so is your kitchen
   if (type === 'tide' && ['fight', 'done'].includes(st.phase)) return 'phone'; // the whole battle is on there, the result too
   if (type === 'ending' && st.phase === 'vote') return p.up() ? 'phone' : 'board'; // Easel's gallery: vote, and back to the wall

@@ -30,6 +30,7 @@ import { makeSeek } from './seek.js';
 import { makeTide } from './tide.js';
 import { makeSimmer } from './simmer.js';
 import { makeAuto } from './auto.js';
+import { tries, tryKey, isTry, pictureFor } from './practice.js';
 import { seat, way, chooseSeat, askAgain, toBig, standUp, sit, turnSeat, flip, drawn } from './seat.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
@@ -48,7 +49,7 @@ function useDeck() {
   deck = readDeck(decks[active]); pool = withPacks(withBank(deck)); const D = meta.draw || {}, ids = { wheel: (D.wheel || {}).ids, feud: (D.feud || {}).ids, fast: (D.feud || {}).fast }; if (QK) ids[GAME] = (D[GAME] || {}).rounds;
   steps = buildSteps(pool, GAME, ids);
   GAMES = ['wheel', 'feud'].map((id) => ({ id, rounds: buildSteps(pool, '', ids).filter((s) => s.type === id) }));
-  if (QK) GAMES.push({ id: GAME, rounds: steps.filter((s) => s.type === GAME) });
+  if (QK) GAMES.push({ id: GAME, rounds: steps.filter((s) => s.type === GAME && !s.try) });
   $('jump').innerHTML = steps.map((s, i) => `<option value="${esc(s.key)}">${i + 1}. ${esc(where(s))}</option>`).join(''); built = '';
 }
 // Every game gets its own draw: which rounds, in what order, and which one has a twist. It's kept with the room, so a reloaded page carries on with the same one.
@@ -120,6 +121,7 @@ const tk = () => Math.random().toString(36).slice(2, 9); // every question to a 
 function open(key) {
   if (!ready()) return;
   const s = steps[at(key)]; if (!s || (['feud', 'doodle', 'ruse'].includes(s.type) && tooFew())) return;
+  if (s.try || (st && isTry(st.key))) hadTry();
   const now = net.now(), base = { key, game: GAME, run: (st && st.run) || newRun(), phase: 'show', t0: now, at: now, limit: 0 };
   if (seat.level) base.lv = seat.level; if (packed()) base.pk = packed();
   if (key === 'now' && underway()) base.going = 1;
@@ -135,6 +137,7 @@ function open(key) {
     if (s.fast) { fillTeams(); return Fast.start(s, base); }
     return s.type === 'wheel' ? startWheel(s, base) : startFeud(s, base);
   }
+  if (s.type === 'try') { net.remove(`ans/${s.key}`); ans = Object.assign({}, ans, { [s.key]: null }); Object.assign(base, { phase: 'try', tk: tk(), r: pictureFor(GAME, mine().rounds), limit: G.auto.on ? G.practice.seconds[GAME] * 1000 : 0 }); } // the practice round (practice.js)
   if (s.type === 'ending' && Q.wall) { if (!Q.wall.start(base)) open(steps[at(key) + 1].key); return; } // nobody drew anything, so there's nothing to hang
   if (s.type === 'teams') fillTeams();
   return put(base, true);
@@ -149,6 +152,23 @@ const line = (L) => { const t = meta.turns || {}; return around(L).sort((a, b) =
 function takeTurn(L) {
   const pid = line(L)[0]; if (!pid) return null;
   const t = meta.turns || {}; setMeta('turns', Object.assign({}, t, { [pid]: Math.max(0, ...Object.values(t)) + 1 })); return pid;
+}
+
+/* ---------- the practice round (practice.js) ---------- */
+// Once a night for every game, and again when somebody new is in the room. Somebody who plays alone gets it the first time they play that game on this device.
+const HAD = `gameshow-tried${rehearsal ? '-demo' : ''}`, had = () => { try { return JSON.parse(localStorage.getItem(HAD) || '{}') || {}; } catch { return {}; } };
+function hadTry() { setMeta('tried', Object.assign({}, meta.tried, { [GAME]: net.now() })); if (joined().length < 2) try { localStorage.setItem(HAD, JSON.stringify(Object.assign(had(), { [GAME]: 1 }))); } catch { /* private mode: it comes up again next time */ } }
+const needTry = () => { const L = joined(), t = (meta.tried || {})[GAME]; return tries(GAME) && !!L.length && (L.length < 2 ? !t && !had()[GAME] : !t || L.some((p) => (players[p].at || 0) > t)); };
+const triedIt = (p) => { const v = (ans[st.key] || {})[p]; return !!v && v.tk === st.tk; };
+function refTry() { const L = around(); Auto.early(L.length > 0 && L.every(triedIt), 4000); }
+// What to do, and who has had a go.
+function buildTry(el) {
+  const art = ART[GAME] || (GAME === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`);
+  el.innerHTML = `<div class="intro ${GAME} trying"><div class="art">${art}</div><div><p class="eyebrow">Practice round</p><h1>Try it first</h1><p class="lede">${esc(G.practice.say[GAME === 'bingo' && packed() ? 'bingoPack' : GAME])}<br><b>Nothing counts yet.</b></p><div class="tryers" id="tryers"></div></div></div>`; sfx.play('start');
+}
+function liveTry() {
+  const e = $('tryers'), L = joined(); if (!e) return; const h = L.map((p) => `<span class="${triedIt(p) ? 'did' : ''}" data-p="${esc(p)}"><i>${av(players[p])}</i><b>${nameOf(p)}</b></span>`).join(''); if (e._h === h) return;
+  const was = new Set([...e.querySelectorAll('.did')].map((x) => x.dataset.p)), first = e._h === undefined; e._h = h; e.innerHTML = h; e.classList.toggle('many', L.length > 8); if (!first && L.some((p) => triedIt(p) && !was.has(p))) sfx.play('pop');
 }
 
 /* ---------- the wheel game ---------- */
@@ -376,7 +396,7 @@ const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeD
   // Without a big screen, or on somebody else's phone, this page only runs the battle or stays out of the way: the player pages draw it.
   get seated() { return seat.on || !!watching; }, watching: !!watching,
   // Ruse deals again when this device has lost the cards.
-  demo: rehearsal, toast: (h) => toast(h), name: (p) => (players[p] || {}).name || 'Someone', face: (p) => av(players[p]), again: () => { toast('This screen lost the cards, so we deal again'); open(st.key); },
+  onward: () => open(after()), demo: rehearsal, toast: (h) => toast(h), name: (p) => (players[p] || {}).name || 'Someone', face: (p) => av(players[p]), again: () => { toast('This screen lost the cards, so we deal again'); open(st.key); },
   // Is anybody looking at this screen? Without a big screen it takes turns with the player's own page.
   seen: () => { try { return watching ? parent.document.documentElement.classList.contains('see') : !seat.on || document.body.classList.contains('see'); } catch { return true; } } });
 
@@ -393,7 +413,7 @@ const taps = {}, twice = (id) => { const now = performance.now(), quick = now - 
 let leapt = -1e4; // when the game last moved on by itself. Whoever pressed Next at that same moment meant the screen that just left
 function next() { if (!ready() || !st || twice('next') || performance.now() - leapt < 1500) return; onNext(); }
 function onNext() {
-  const s = cur(); if (st.phase === 'twist') return begin();
+  const s = cur(); if (st.phase === 'twist') return begin(); if (s.try) return open(after());
   if (st.phase === 'done' && Q.page && Q.page()) return; // Ruse plays back what really happened, a page at a time
   const wall = s.type === 'ending' && Q.wall; if (wall && st.phase === 'hang') return wall.step();
   if (st.phase === 'done' || !(wall || ['wheel', 'feud', ...Q.all].includes(s.type))) {
@@ -411,7 +431,9 @@ function onNext() {
   sure = null; label();
   if (wall) wall.step(); else if (Q.is(s.type)) Q.finish(); else if (s.bonus) X.over(false); else if (s.type === 'wheel') solved(null); else { if (st.team === undefined) put({ bank: 0 }); win(); }
 }
-const upNext = () => { const s = cur(), k = (Q.leap && Q.is(s.type) && Q.leap()) || after(); return k === 'teams' && solo() ? (steps[at(k) + 1] || {}).key : k; };
+// A practice round nobody needs is skipped.
+const ok = (k) => (k === tryKey(GAME) && !needTry() ? (steps[at(k) + 1] || {}).key : k);
+const upNext = () => { const s = cur(), k = (Q.leap && Q.is(s.type) && Q.leap()) || after(); return ok(k === 'teams' && solo() ? (steps[at(k) + 1] || {}).key : k); };
 // Screens that only have something to read move on by themselves (auto.js). Everybody sees the seconds: in the Next button, or in the same place when the dock is out of sight.
 const Auto = makeAuto({ A: G.auto, st: () => st, put, now: () => net.now(), type: () => cur().type, typeAt: () => (cur().fast ? 'fast' : cur().bonus ? 'bonus' : cur().type), crowd: () => joined().length,
   page: () => cur().type === 'intro' && !!Q.pages, busy: () => document.body.classList.contains('menu') || !!document.querySelector('.choose,.tcard h2 input,#invite:not([hidden])'),
@@ -420,7 +442,7 @@ const Auto = makeAuto({ A: G.auto, st: () => st, put, now: () => net.now(), type
   idle: () => !joined().some(awake) || (!['tide', 'simmer'].includes(cur().type) && !Object.values(ans[st.key] || {}).some(Boolean)),
   moved: () => (cur().type === 'teams' ? JSON.stringify([meta.teams, meta.names, joined()]) : ''), go: () => { leapt = performance.now(); onNext(); } });
 const soon = () => {
-  const s = cur(); if (s.type === 'rule') return NAMES[GAME]; if (s.type === 'intro') return Q.pages ? (Q.skipPages() ? 'Next page' : 'We deal the cards') : 'We start'; if (s.type === 'teams') return 'We start'; const own = Q.soon && Q.soon(st); if (own) return own;
+  const s = cur(); if (s.type === 'rule') return NAMES[GAME]; if (s.type === 'try') return 'We start'; if (['intro', 'teams'].includes(s.type) && !Q.pages && isTry(upNext())) return 'Practice'; if (s.type === 'intro') return Q.pages ? (Q.skipPages() ? 'Next page' : 'We deal the cards') : 'We start'; if (s.type === 'teams') return 'We start'; const own = Q.soon && Q.soon(st); if (own) return own;
   const n = steps[at(upNext())] || {}; return n.fast ? 'Final round' : n.bonus ? 'Bonus round' : n.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : n.type === 'board' ? 'Scores' : 'Next round';
 };
 const count = () => { const n = Auto.left(), e = $('auto'), p = Auto.paused(); e.hidden = n === null && !p; const t = p ? 'Paused' : n === null ? '' : `${soon()} in <b>${Math.max(1, n)}</b>`; if (e._h !== t) { e._h = t; e.innerHTML = t; } };
@@ -428,7 +450,7 @@ const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || pla
 const label = () => { ask('next', sure && st && sure === st.at ? (Q.asks && Q.asks(st)) || 'End this round?' : armed ? 'Play again and clear its scores?' : '', seat.on && st && cur().type === 'lobby' ? 'Start ›' : `${(st && Q.nextIs && Q.nextIs(st)) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); ask('back', quitLobby ? 'Leave this round?' : '', 'Lobby'); };
 const paged = (s) => (s.type === 'intro' || st.phase === 'done') && !!Q.skipPages && Q.skipPages(); // pages to read that can be skipped
 function skip() {
-  const s = cur(); if (!st || twice('skip')) return; if (paged(s)) return open(after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
+  const s = cur(); if (!st || twice('skip')) return; if (paged(s)) return open(s.type === 'intro' ? upNext() : after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
   if (s.bonus) { if (X.skips()) X.pass(); return; }
   if (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) nextTurn();
   if (s.fast) return Fast.skip();
@@ -451,7 +473,7 @@ function startGame() {
   open(`i-${GAME}`);
 }
 // Leaving in the middle of a round drops it, so it can be played properly later.
-const midRound = (x) => !!x && isRound(x.key) && x.phase !== 'done';
+const midRound = (x) => !!x && !isTry(x.key) && isRound(x.key) && x.phase !== 'done';
 const drop = () => { if (midRound(st)) { setPts(st.key, null); setMeta('win', winNow()); } };
 // Back to the page with all the games. Phones wait there too, and keep their names and points.
 let leavingHome = false; const card = () => getComputedStyle($('deco')).getPropertyValue('--card').trim();
@@ -484,7 +506,7 @@ function render() {
   if (!watching) note(GAME, st);
   if (!user || !ready() || !st) return;
   const s = cur(), key = `${st.run}|${st.key}|${st.at}`;
-  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(!!music(s.type)); crownNow = toTable = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); bowing = false; caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; document.body.dataset.stake = s.x || (s.bonus ? 3 : ''); build(s); }
+  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(!!music(s.type)); crownNow = toTable = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); bowing = false; caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type === 'try' ? 'intro' : s.type; document.body.dataset.stake = s.x || (s.bonus ? 3 : ''); build(s); }
   live(s);
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
   const pages = paged(s), skipName = pages ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
@@ -496,7 +518,7 @@ function render() {
   $('hold').hidden = !(Q.holds && Q.holds()) && !Auto.on(); $('hold').textContent = st.hold || Auto.paused() ? 'Go on' : 'Pause'; $('pace').hidden = !Q.speed;
   count(); label(); turnSeat(st, s, players); const now = `${st.key}|${st.phase}|${st.no}`; if (HELP && helpAt !== now) { helpAt = now; HELP.show(false); }
 }
-const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'rule' ? 'How the leaderboard works' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.fast ? 'Final round' : s.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : s.bonus ? `${NAMES.wheel} · Bonus round` : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
+const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'rule' ? 'How the leaderboard works' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.try ? 'Practice round' : s.fast ? 'Final round' : s.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : s.bonus ? `${NAMES.wheel} · Bonus round` : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
 // The old screen moves toward you and out of focus while the new one arrives from behind it. The wheel game rolls in, the answers game pops in.
 function leave() {
   const old = $('stage'); if (!old.children.length) return; old.querySelectorAll('.slam').forEach((e) => e.remove());
@@ -512,7 +534,7 @@ function build(s) {
   const el = $('stage');
   if (s.type === 'lobby') {
     el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${packTag() ? packTag().slice(3) : esc(deck.title)}</p><h1>${watching ? 'You’re in!' : seat.on ? 'Invite friends' : 'Grab your phone'}</h1>${watching ? '<p class="lede">We start soon. Friends can scan this too.</p>' : ''}<div class="qr" id="qr">${qr()}</div><p class="url">${typeIt()}</p><div class="row">${seat.on ? '<button type="button" id="share">Send the link</button><button type="button" id="tobig">Make this the big screen</button>' : ''}<button type="button" id="ways">Change how we play</button></div>${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
-  } else if (s.type === 'rule') rules(el);
+  } else if (s.type === 'rule') rules(el); else if (s.type === 'try') buildTry(el);
   else if (s.type === 'intro' && Q.intro) { el.innerHTML = Q.intro(); sfx.play('start'); } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro ${s.game}"><div class="art">${ART[s.game] || (s.game === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`)}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc((solo() && G[s.game].solo) || G[s.game].line)}</p></div></div>`;
     sfx.play('start');
@@ -562,7 +584,7 @@ function grid(box, n) { const cols = n > 20 ? 3 : 2; box.classList.toggle('lots'
 function bars(box, rk, add) {
   const max = Math.max(1, ...rk.map((r) => r.score)); grid(box, rk.length);
   const was = add && !calm ? Object.fromEntries(add.was.map((r) => [r.pid, r])) : null, got = add ? Object.fromEntries(add.got.map((r) => [r.pid, r.pay])) : {};
-  box.innerHTML = rk.map((r, i) => `<div class="bar p${r.score ? r.place : 0}" style="--i:${was ? 0 : i}"><span class="pl">${r.place}</span><span class="bn">${who(r.pid)}</span>${add ? `<em class="pay">${got[r.pid] ? `+${fmt(got[r.pid])}` : ''}</em>` : ''}<b data-n="${r.score}" data-from="${was ? (was[r.pid] || { score: 0 }).score : 0}">${was ? fmt((was[r.pid] || { score: 0 }).score) : 0}</b><u><i style="width:${r.score / max * 100}%"></i></u></div>`).join('') || '<p class="lede">Nobody has joined yet.</p>';
+  box.innerHTML = rk.map((r, i) => `<div class="bar p${r.score ? r.place : 0}${document.body.dataset.me === r.pid ? ' me' : ''}" style="--i:${was ? 0 : i}"><span class="pl">${r.place}</span><span class="bn">${who(r.pid)}</span>${add ? `<em class="pay">${got[r.pid] ? `+${fmt(got[r.pid])}` : ''}</em>` : ''}<b data-n="${r.score}" data-from="${was ? (was[r.pid] || { score: 0 }).score : 0}">${was ? fmt((was[r.pid] || { score: 0 }).score) : 0}</b><u><i style="width:${r.score / max * 100}%"></i></u></div>`).join('') || '<p class="lede">Nobody has joined yet.</p>';
   if (!was) { countUp(box.querySelectorAll('[data-n]')); sfx.play('climb'); return; }
   const E = [...box.children], spots = E.map((e) => [e.offsetLeft, e.offsetTop]), from = add.was.map((r) => r.pid);
   E.forEach((e, i) => { const [x, y] = spots[from.indexOf(rk[i].pid)] || spots[i], at = `translate(${x - spots[i][0]}px,${y - spots[i][1]}px)`; e.style.animation = 'none'; e.animate([{ transform: at }, { transform: 'none' }], { duration: 1300, delay: 1700, easing: SETTLE, fill: 'backwards' }); });
@@ -616,7 +638,7 @@ function live(s) {
     arena.set($('arena'), L.map((pid) => ({ id: pid, cls: 'pill', html: out === pid ? `<b>Click again to remove ${nameOf(pid)}</b>` : `<i>${av(players[pid])}</i><b>${nameOf(pid)}</b>` })));
   }
   if (s.type === 'teams') { const h = [0, 1].map(team).map((t, i) => `<div class="tcard t${i}"><h2>${t.crew}<span>${t.name}</span>${SIDES[GAME] ? '' : `<button type="button" class="ren" data-name="${i}" aria-label="Rename ${t.name}" title="Rename"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19ZM14 6.500l3.500 3.500"/></svg></button>`}<small>${side(i).length}</small></h2><div>${side(i).map((p) => `<button type="button" data-swap="${esc(p)}" title="Click to switch sides">${who(p)}</button>`).join('')}</div></div>`).join(''), b = $('two'); if (b._h !== h && !b.querySelector('input')) { b._h = h; b.innerHTML = h; } }
-  if (s.bonus) X.live(); else if (s.type === 'wheel') liveWheel();
+  if (s.type === 'try') liveTry(); if (s.bonus) X.live(); else if (s.type === 'wheel') liveWheel();
   if (s.fast) Fast.live(); else if (s.type === 'feud') liveFeud();
   if (Q.is(s.type)) Q.live(s); else if (s.type === 'ending' && Q.wall) Q.wall.live(); if (s.type === 'intro' && Q.pages) Q.pages();
 }
@@ -815,7 +837,7 @@ setInterval(() => {
   count(); if (watching) return; label();
   if (st.ref !== TAB) return;
   if (bots) botTick(now);
-  if (s.type === 'wheel') refWheel(now); else if (s.type === 'feud') refFeud(now); else if (Q.is(s.type)) Q.ref(now); else if (s.type === 'ending' && Q.wall) Q.wall.ref(now); else if (s.type === 'teams') { if (joined().some((p) => teamOf(p) === undefined)) fillTeams(); else moveTeams(); }
+  if (s.type === 'wheel') refWheel(now); else if (s.type === 'feud') refFeud(now); else if (s.type === 'try') refTry(); else if (Q.is(s.type)) Q.ref(now); else if (s.type === 'ending' && Q.wall) Q.wall.ref(now); else if (s.type === 'teams') { if (joined().some((p) => teamOf(p) === undefined)) fillTeams(); else moveTeams(); }
   Auto.ref(); const nx = nextUp(); if (nx !== (st.nx || '')) put({ nx: nx || undefined });
 }, 200);
 
@@ -824,6 +846,7 @@ const BOTS = ['Ana', 'Ben', 'Carla', 'Dino', 'Ella', 'Franco', 'Gia', 'Hans', 'I
 const mem = {}; // ticket -> when each pretend player will answer
 function botTick(now) {
   const k = cur().key, bot = (p) => p && p.startsWith('bot-'), due = (id, a, b) => { mem[id] = mem[id] || now + a + Math.random() * (b - a); return mem[id] !== 1 && now > mem[id] ? (mem[id] = 1) : 0; };
+  if (cur().type === 'try') { joined().filter(bot).forEach((p) => { if (due(st.tk + p, 5000, 12000)) net.set(`ans/${k}/${p}`, { tk: st.tk, t: now, text: '1' }); }); return; }
   if (QK) return joined().filter(bot).forEach((p) => { const v = Q.bot(p, now, due); if (v) net.set(`ans/${k}/${p}`, v); });
   if (cur().bonus) { const v = bot(st.turn) && X.bot(due); if (v) net.update(`ans/${k}/${st.turn}`, v); return; }
   if (cur().type === 'wheel') {
@@ -888,7 +911,7 @@ if (Q.speed) { $('speed').value = Q.speed(); $('speed').onchange = (e) => { Q.se
 $('jump').onchange = (e) => { open(e.target.value); e.target.blur(); };
 document.addEventListener('change', (e) => { if (e.target.id === 'party') { net.set('deck', e.target.value); e.target.blur(); } });
 // The dock steps aside when the mouse rests, so the room only sees the game. In the lobby it stays.
-let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'rule', 'intro', 'board'].includes(cur().type) && !document.querySelector('.choose')) document.body.classList.add('idle'); else wake(); }, 3500); };
+let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'rule', 'intro', 'try', 'board'].includes(cur().type) && !document.querySelector('.choose')) document.body.classList.add('idle'); else wake(); }, 3500); };
 ['mousemove', 'pointerdown', 'keydown'].forEach((n) => document.addEventListener(n, wake)); wake();
 // Every button answers, unless what it does makes a sound already.
 document.addEventListener('click', (e) => { if (!watching && e.target.closest && e.target.closest('button,a,.opt')) sfx.touch(); });
