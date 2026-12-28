@@ -1,14 +1,31 @@
 // The trouble in Echo: parrots that sit down on the pictures, fog on the glass, a disco, pictures that run off, and a camera nobody can hold still.
-// Everybody in the room gets the same trouble at the same moment, so it costs nobody more than anybody else. Only in Payback does it come from the others.
+// Everybody in the room gets the same trouble at the same moment, so it costs nobody more than anybody else. It only comes from the others in Payback, and from whoever has all eight and sends some to somebody who's still looking.
 import { rulesOf } from './differ-rules.js';
 
 const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // What wouldn't work together. The camera shows the same part of both pictures, so it needs them the same way round.
 const NOT = { mirror: ['camera'], upside: ['camera'], tumble: ['camera'], pieces: ['camera'], search: ['disco', 'fog'], fade: ['fog'] };
+// What whoever is done early can send. e and name = on the button, did = what the big screen says.
+export const SEND = {
+  parrots: { e: '🦜', name: 'Parrots', did: (a, b) => `${a} sent ${b} parrots!` }, fog: { e: '☁️', name: 'Fog', did: (a, b) => `${a} fogged up ${b}!` }, disco: { e: '🪩', name: 'Disco', did: (a, b) => `${a} sent ${b} to the disco!` },
+  loose: { e: '🏃', name: 'Runaway', did: (a, b) => `${a} let ${b}’s pictures loose!` }, camera: { e: '🎥', name: 'Shaky camera', did: (a, b) => `${a} shook ${b}’s camera!` }
+};
+export const sendable = (st, D) => Object.keys(SEND).filter((k) => D.trouble[k] && !(NOT[st.tw] || []).includes(k));
+// What a phone sent: 'fog:pabc:2' = fog for pabc, and it's the second one from this phone.
+export const thrown = (x) => { const [k, to, n] = String(x || '').split(':'); return SEND[k] && to && +n > 0 ? { k, to, n: +n } : null; };
+export const sends = (st) => Object.values(st.sends || {});
+// The referee: which one lands now, as the new list, or null. L = [{ by, v: thrown }], still(pid) = are they looking, t = seconds into the round, left = seconds to go.
+// Nobody gets two at once, and there's always time to breathe in between. What can't land yet waits, until the one who sent it picks something else.
+export function landing(st, D, t, left, L, still) {
+  const S = sends(st); if (left < 3) return null;
+  const x = L.filter(({ by, v }) => { if (!v || !sendable(st, D).includes(v.k) || v.to === by || !still(v.to)) return false; const own = S.filter((s) => s.by === by).pop(), got = S.filter((s) => s.to === v.to).pop(); return (!own || (v.n > own.n && t >= own.t + D.sendSeconds)) && (!got || t >= got.t + D.sendLasts + D.sendRest) && !troubleAt(st, D, t, v.to); })[0];
+  // Everybody's newest one stays on the list, so nobody can send the same one twice.
+  if (!x) return null; const N = S.filter((s) => s.by !== x.by || t < s.t + D.sendLasts + D.sendRest); return N.concat({ by: x.by, to: x.v.to, k: x.v.k, n: x.v.n, t: Math.round(t * 10) / 10 });
+}
 const kinds = (st, D) => { const r = rng(st.r.seed * 5 + 1); return Object.keys(D.trouble || {}).filter((k) => !(NOT[st.tw] || []).includes(k)).map((k) => [r(), k]).sort((a, b) => a[0] - b[0]).map((a) => a[1]); };
 // What's going on t seconds into the round for this player: { id, k: which, left: seconds, by: who sent it }, or null.
 export function troubleAt(st, D, t, me) {
-  const K = kinds(st, D); if (!K.length || t < 0) return null;
+  const K = kinds(st, D); if (!K.length || t < 0) return null; const s = me && sends(st).filter((x) => x.to === me && t >= x.t && t < x.t + D.sendLasts).pop(); if (s) return { id: `s${s.by}${s.n}`, k: s.k, left: s.t + D.sendLasts - t, by: s.by };
   if (st.tw === 'payback') { const h = st.hit, left = h ? h.t + D.paybackSeconds - t : 0; return h && h.by !== me && t >= h.t && left > 0 ? { id: `p${h.n}`, k: K[h.n % K.length], left, by: h.by } : null; }
   const L = rulesOf(D, st.lv), all = st.tw === 'rush' ? L.rushSeconds : L.seconds, n = Math.floor(t / (L.troubleEvery || 1e9)), at = n * L.troubleEvery, left = at + D.troubleSeconds - t;
   return n > 0 && left > 0 && at + D.troubleSeconds < all - 8 ? { id: `t${n}`, k: K[(n - 1) % K.length], left } : null;

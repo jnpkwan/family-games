@@ -85,10 +85,10 @@ export function differRounds(G, oldest, when, people = 2) {
 }
 
 /* ---------- what a phone sends ---------- */
-// '0362,1,41.3,1': the ones it found in order, wrong taps, seconds until the last one it found, and whether it's finished.
+// '0362,1,41.3,1': the ones it found in order, wrong taps, seconds until the last one it found, and whether it's finished. Whoever has all eight can send trouble, and that comes after it (thrown in differ-chaos.js).
 export function seen(text) {
-  const [f = '', w, at, end] = String(text || '').split(','), found = [...new Set(String(f).replace(/[^0-7]/g, ''))].map(Number);
-  return { found, n: found.length, w: Math.max(0, Math.min(999, +w || 0)), at: Math.max(0, Math.min(999, +at || 0)), end: !!end || found.length === EIGHT };
+  const [f = '', w, at, end, x = ''] = String(text || '').split(','), found = [...new Set(String(f).replace(/[^0-7]/g, ''))].map(Number);
+  return { found, n: found.length, w: Math.max(0, Math.min(999, +w || 0)), at: Math.max(0, Math.min(999, +at || 0)), end: !!end || found.length === EIGHT, x };
 }
 // More is better, and sooner breaks a tie.
 export const better = (a, b) => b.n - a.n || a.at - b.at;

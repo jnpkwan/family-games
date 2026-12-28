@@ -3,7 +3,7 @@
 import { EIGHT, W, H, changed, hit, pairOf, pieces, rulesOf, seen, there, unpiece, untwist, wayOf } from './differ-rules.js';
 import { closer, flicker, frame, play, ring } from './differ-look.js';
 import { fingers } from './fingers.js';
-import { makeMess, troubleAt } from './differ-chaos.js';
+import { SEND, makeMess, sendable, sends, thrown, troubleAt } from './differ-chaos.js';
 
 const NOTES = { mirror: 'The second one is mirrored', upside: 'The second one is upside down', blink: 'What changes when it blinks?', shift: 'They start the same. Catch every change', pieces: 'Every find puts a piece back', search: 'Follow the light', tumble: 'The second one keeps flipping over', fade: 'Every find brings it back', payback: 'Every find is trouble for the others' };
 
@@ -15,7 +15,9 @@ export function makeLook(P) {
   // The room's clock says when it starts. From then on this phone counts by itself.
   const zero = () => { const st = P.st(), k = `${st.at}|${st.tk}|${st.t0}`; if (zero.k !== k) { zero.k = k; zero.t = performance.now() + st.t0 + D.leadSeconds * 1000 - P.now(); } return zero.t; };
   const since = () => (performance.now() - zero()) / 1000, left = () => { const st = P.st(); return (st.limit || 0) / 1000 - D.leadSeconds - since(); };
-  const up = () => { const st = P.st(), v = sent(); return !!st && st.phase === 'look' && !(v && seen(v.text).end); };
+  const up = () => { const st = P.st(), v = sent(); return !!st && st.phase === 'look' && (!(v && seen(v.text).end) || foes().length > 0); };
+  // Whoever has all eight can send trouble to the ones still looking: who they are, the furthest first.
+  const foes = () => { const st = P.st(), v = sent(); return st && st.phase === 'look' && v && seen(v.text).n === EIGHT ? Object.entries(st.still || {}).filter(([p]) => p !== P.me).sort((a, b) => b[1] - a[1]) : []; };
   // The board shows all eight. Only this page shows which ones got away from this player.
   const label = () => { const st = P.st(), v = sent(); return st && st.phase === 'done' && Object.values(st.res || {}).some((x) => x.pid === P.me) && seen(v && v.text).n < EIGHT ? 'What I missed' : ''; };
   const nth = (n) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
@@ -33,12 +35,34 @@ export function makeLook(P) {
       const h = r.n === EIGHT ? 'All eight!' : `${r.n || 0} of eight`, p = r.p ? `+${fmt(r.p)} points${some ? `. ${r.place === 1 ? 'The best eye!' : `${nth(r.place)} place`}` : ''}` : 'Next round!';
       return { key: `${base}|done`, html: `<div class="dfo"><h1>${h}</h1><p>${p}</p><div class="dfs">${flicker(pair(), had)}</div>${had.length < EIGHT ? '<p class="dfk">The red ones got away.</p>' : ''}</div>` };
     }
-    const v = sent(), had = seen(v && v.text); if (had.end) return { key: `${base}|end`, html: had.n === EIGHT ? big('🎉', 'All eight!', 'The others get one last look.') : big('⏰', `${had.n} of eight`, 'Time’s up! Waiting for the others.') };
+    const v = sent(), had = seen(v && v.text); if (had.end && foes().length) return pest(base); if (had.end) return { key: `${base}|end`, html: had.n === EIGHT ? big('🎉', 'All eight!', 'The others get one last look.') : big('⏰', `${had.n} of eight`, 'Time’s up! Waiting for the others.') };
     return {
       key: `${base}|look${st.tk}`,
       html: `<div class="dfl" id="dfl"><div class="dft"><div class="dfd" id="dfd">${'<i></i>'.repeat(EIGHT)}</div><b id="dfc"></b></div><p class="dfm" id="dfm"></p><div class="dfb" id="dfb">${frame(pair(), st.tw)}<div class="dfn" id="dfn"></div></div></div>`,
       bind: () => bind(had, st.tk)
     };
+  }
+
+  /* ---------- all eight, and the others are still looking ---------- */
+  let aim = '', pestT = 0;
+  function pest(base) {
+    const st = P.st(), K = sendable(st, D);
+    return { key: `${base}|pest${st.tk}`, html: `<div class="dfx2"><h1>All eight!</h1><p id="dfq"></p><div class="dfw2" id="dfw2"></div><div class="dfk2 n${K.length}">${K.map((k) => `<button type="button" data-k="${k}"><i>${SEND[k].e}</i><b>${SEND[k].name}</b></button>`).join('')}</div></div>`, live: pestLive, bind: () => {
+      $('dfw2').onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) { aim = b.dataset.p; buzz(10); pestLive(); } };
+      document.querySelectorAll('.dfk2 [data-k]').forEach((b) => { b.onclick = () => {
+        const v = sent(), r = seen(v && v.text), last = thrown(r.x), F = foes(); if (!F.length || r.n !== EIGHT || busy()) return; const to = F.some(([p]) => p === aim) ? aim : F[0][0];
+        const w = { tk: st.tk, t: P.now(), text: `${r.found.join('')},${r.w},${r.at.toFixed(1)},1,${b.dataset.k}:${to}:${(last ? last.n : 0) + 1}` }; buzz([30, 40, 60]); P.sfx('send'); keep(w); P.send(w); pestLive();
+      }; });
+      clearInterval(pestT); pestT = setInterval(() => { if (!$('dfw2')) return clearInterval(pestT); pestLive(); }, 200);
+    } };
+  }
+  // The last one this phone sent: on its way (it waits until the other can take it), or landed and not ready for the next. null = go ahead.
+  const busy = () => { const st = P.st(), last = thrown(seen((sent() || {}).text).x); if (!last) return null; const s = sends(st).filter((x) => x.by === P.me && x.n >= last.n).pop(); if (!s) return st.still && last.to in st.still ? { last } : null; const left = s.t + D.sendSeconds - since(); return left > 0 ? { last, left } : null; };
+  function pestLive() {
+    const box = $('dfw2'); if (!box) return; const F = foes(), b = busy(); if (!F.length) return; if (!F.some(([p]) => p === aim)) aim = F[0][0];
+    const h = F.map(([p, n]) => `<button type="button" data-p="${p}" aria-pressed="${p === aim}">${P.av(p)}<b>${P.esc(P.name(p))}</b><small>${n} of 8</small></button>`).join(''); if (box._h !== h) { box._h = h; box.innerHTML = h; }
+    const who = P.name(b ? b.last.to : aim), t = !b ? `What does ${who} get?` : b.left ? `${SEND[b.last.k].e} Got ${who}! Next one in ${Math.ceil(b.left)}` : `${SEND[b.last.k].e} On its way to ${who}`; if ($('dfq').textContent !== t) $('dfq').textContent = t;
+    document.querySelectorAll('.dfk2 button').forEach((e) => { e.disabled = !!b; });
   }
 
   function bind(had, tk) {
@@ -54,7 +78,7 @@ export function makeLook(P) {
       const c = t < 0 ? (n <= 3 ? String(n) : '') : ''; if ($('dfn').textContent !== c) { $('dfn').textContent = c; if (c) { buzz(20); P.tone([660]); } } $('dfb').classList.toggle('soon', t < 0);
       const s = String(Math.max(0, Math.ceil(l + Math.min(0, t)))); if ($('dfc').textContent !== s) { $('dfc').textContent = s; $('dfc').classList.toggle('late', t >= 0 && l <= 10); }
       play($('dfb'), pics, D, tw, t, { n: found.length, last: at, calm }); const T = l > 0 ? troubleAt(P.st(), D, t, P.me) : null; mess.set(T); if (tw === 'shift') { const c = changed(D, tw, t); dots.forEach((e, i) => e.classList.toggle('yet', i >= c)); }
-      box.classList.toggle('dfno', hold > t); const m = t < hold ? 'Not there. Look again' : P.st().who && P.st().who !== P.me ? 'Somebody has all eight. Last look!' : T ? `${T.by ? `From ${P.name(T.by)}: ` : ''}${D.trouble[T.k]}` : note; if ($('dfm').textContent !== m) $('dfm').textContent = m;
+      box.classList.toggle('dfno', hold > t); const m = t < hold ? 'Not there. Look again' : T && T.by ? `From ${P.name(T.by)}: ${D.trouble[T.k]}` : P.st().who && P.st().who !== P.me ? 'Somebody has all eight. Last look!' : T ? D.trouble[T.k] : note; if ($('dfm').textContent !== m) $('dfm').textContent = m;
       if (t >= 0 && lv.helpSeconds && t - last > lv.helpSeconds) { last = t; help(); }
       if (l <= 0) { over = true; buzz(120); P.tone([523, 392]); tell(true); }
     };

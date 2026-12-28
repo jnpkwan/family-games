@@ -212,6 +212,7 @@ window.SHOW = {
     fadeSeconds: 9,     // Fading echo: how often the second picture comes back by itself
     paybackSeconds: 5,  // Payback: how long the trouble lasts that somebody else's find brings
     troubleEvery: 38, troubleSeconds: 8, // in the other rounds: how often trouble comes, and how long it lasts. troubleEvery 0 = never
+    sendSeconds: 5, sendLasts: 5, sendRest: 3, // whoever has all eight sends trouble to the others: how soon they can send the next one, how long it lasts, and how long somebody is left alone after it
     // Easy, medium and hard. What a level doesn't mention is as above. How well the changes hide is in differ-rules.js.
     levels: {
       easy: { name: 'Loud and clear', note: 'Bigger changes, plenty of time', seconds: 210, rushSeconds: 105, helpSeconds: 25, waitSeconds: 1, troubleEvery: 60 },

@@ -33,7 +33,7 @@ const LINES = {
     keys: ['wait', 'Wait. Your card is coming'], cards: sent ? OTHERS : '', night: sent ? ['wait', 'Keep looking down and wait'] : '', dawn: LOOK, verdict: LOOK,
     talk: out ? ['wait', 'Listen, and say nothing'] : ['do', sent ? 'Keep talking. The vote is next' : 'Talk! Tap Ready to vote'], vote: sent ? OTHERS : ''
   }[ph]),
-  differ: ({ ph, up }) => (ph === 'look' ? (up ? '' : OTHERS) : undefined),
+  differ: ({ ph, up }) => (ph === 'look' ? (up ? '' : OTHERS) : undefined), // up is also: all eight found, and somebody to send trouble to
   seek: ({ ph }) => (ph === 'look' ? '' : ph === 'show' ? ['wait', 'Wait a moment'] : undefined),
   tide: ({ st, ph, plays, now }) => (ph === 'done' && now < st.t0 + 3400 ? LOOK : ph === 'fight' ? (plays ? '' : ['look', 'Watch the big screen. You’re in the next one']) : undefined),
   simmer: ({ ph, plays }) => (ph === 'cook' ? (plays ? '' : ['look', 'Watch the big screen. You cook next']) : undefined)
