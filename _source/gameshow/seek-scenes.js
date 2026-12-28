@@ -1,21 +1,23 @@
-// The six places in Seek, each one a crowded picture of 2800 by 2024: the ground, what stands where, and who's in it.
+// The first six places in Seek (the rest are in seek-places1.js and on), each one a crowded picture of 2800 by 2024: the ground, what stands where, and who's in it.
 // seek-kit.js has the pieces. Where somebody can walk is a list of boxes: left, top, right, bottom.
 import { DYES, thing } from './seek-art.js';
 import { named, toned } from './seek-tones.js';
 import { stage, W, H, rng, p, c, e, q, l, at, n1, leafy, GREEN, D7, cat, CATS, gift, teddy, monkey, penguin, duck, robot, boxOf, flower } from './seek-kit.js';
+import { MORE1 } from './seek-places1.js';
+import { MORE2 } from './seek-places2.js';
 
-const free = (...B) => (x, y) => B.some(([a, b, d, f]) => x > a && x < d && y > b && y < f), but = (dye, L = D7) => L.filter((d) => !dye.includes(d));
-const sky = (a, b) => `<linearGradient id="sk" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><rect width="${W}" height="420" fill="url(#sk)"/>`;
-const clouds = (L) => L.map(([x, y, s]) => at(x, y, s, '<g fill="#fff" opacity=".9">' + [[-40, 0, 24], [-12, -16, 30], [22, -8, 26], [46, 2, 18]].map((a) => `<circle cx="${a[0]}" cy="${a[1]}" r="${a[2]}"/>`).join('') + '<rect x="-60" y="-2" width="122" height="26" rx="13"/></g>')).join('');
-const tufts = (r, n, boxes, col, dots = []) => { let g = ''; for (let i = 0; i < n; i++) { const [a, b, d, f] = boxes[Math.floor(r() * boxes.length)], x = a + r() * (d - a), y = b + r() * (f - b); g += dots.length && r() < .25 ? c(n1(x), n1(y), 3, dots[Math.floor(r() * dots.length)]) : p(`M${n1(x - 7)} ${n1(y - 8)}l5 8h4l5-9-6 6-1-8-2 8Z`, col); } return g; };
-const slabs = (r, n, [a, b, d, f], cols) => { let g = ''; for (let i = 0; i < n; i++) g += q(n1(a + r() * (d - a)), n1(b + r() * (f - b)), n1(24 + r() * 30), 10, 4, cols[i % cols.length]); return g; };
-const woods = (r, y, n, cols, tall = 26) => { let g = ''; for (let i = 0; i < n; i++) g += e(n1(i * W / n + r() * 20), n1(y + r() * 26 - 22), n1(15 + r() * 8), n1(tall + r() * 12), cols[i % cols.length]); return g; };
-const waves = (r, n, X, Y, rx, ry, col) => { let g = ''; for (let i = 0; i < n; i++) { const a = r() * 6.28, k = Math.sqrt(r()) * .88; g += l(`M${n1(X + Math.cos(a) * rx * k)} ${n1(Y + Math.sin(a) * ry * k)}q8-5 16 0t16 0`, col, 3); } return g; };
+export const free = (...B) => (x, y) => B.some(([a, b, d, f]) => x > a && x < d && y > b && y < f), but = (dye, L = D7) => L.filter((d) => !dye.includes(d));
+export const sky = (a, b) => `<linearGradient id="sk" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><rect width="${W}" height="420" fill="url(#sk)"/>`;
+export const clouds = (L) => L.map(([x, y, s]) => at(x, y, s, '<g fill="#fff" opacity=".9">' + [[-40, 0, 24], [-12, -16, 30], [22, -8, 26], [46, 2, 18]].map((a) => `<circle cx="${a[0]}" cy="${a[1]}" r="${a[2]}"/>`).join('') + '<rect x="-60" y="-2" width="122" height="26" rx="13"/></g>')).join('');
+export const tufts = (r, n, boxes, col, dots = []) => { let g = ''; for (let i = 0; i < n; i++) { const [a, b, d, f] = boxes[Math.floor(r() * boxes.length)], x = a + r() * (d - a), y = b + r() * (f - b); g += dots.length && r() < .25 ? c(n1(x), n1(y), 3, dots[Math.floor(r() * dots.length)]) : p(`M${n1(x - 7)} ${n1(y - 8)}l5 8h4l5-9-6 6-1-8-2 8Z`, col); } return g; };
+export const slabs = (r, n, [a, b, d, f], cols) => { let g = ''; for (let i = 0; i < n; i++) g += q(n1(a + r() * (d - a)), n1(b + r() * (f - b)), n1(24 + r() * 30), 10, 4, cols[i % cols.length]); return g; };
+export const woods = (r, y, n, cols, tall = 26) => { let g = ''; for (let i = 0; i < n; i++) g += e(n1(i * W / n + r() * 20), n1(y + r() * 26 - 22), n1(15 + r() * 8), n1(tall + r() * 12), cols[i % cols.length]); return g; };
+export const waves = (r, n, X, Y, rx, ry, col) => { let g = ''; for (let i = 0; i < n; i++) { const a = r() * 6.28, k = Math.sqrt(r()) * .88; g += l(`M${n1(X + Math.cos(a) * rx * k)} ${n1(Y + Math.sin(a) * ry * k)}q8-5 16 0t16 0`, col, 3); } return g; };
 
 /* ---------- animals dressed up, for the hunt ---------- */
-const box = (k) => boxOf(k), A = (k, d, w) => () => [thing(k, d), ...box(k), w || k], tint = (k, L) => (r, pick) => [thing(k, pick(L)), ...box(k), k];
-const giftOne = (r, pick) => { const a = pick(D7), b = pick(but([a])); return [gift(a, a === 'blue' && b === 'yellow' ? 'red' : b), 50, 58, 'gift']; }, teddyOne = (r, pick) => [teddy(pick(but(['green']))), 78, 92, 'teddy'], catOne = (r, pick) => [cat(...CATS[pick(['white', 'ginger', 'grey', 'brown'])]), 84, 66, 'cat'], dogOne = tint('dog', ['orange', 'white', 'yellow', 'black']), birdOne = tint('bird', D7), peng = () => [penguin(0), 50, 62, 'penguin'], duckOne = () => [duck(0), 56, 46, 'duck'], monk = () => [monkey(0), 86, 78, 'monkey'];
-const PETS = [[20, catOne], [16, dogOne], [12, tint('ball', D7)], [10, A('hen')], [10, peng], [12, giftOne], [8, teddyOne], [6, birdOne], [6, duckOne]];
+export const box = (k) => boxOf(k), A = (k, d, w) => () => [thing(k, d), ...box(k), w || k], tint = (k, L) => (r, pick) => [thing(k, pick(L)), ...box(k), k];
+export const giftOne = (r, pick) => { const a = pick(D7), b = pick(but([a])); return [gift(a, a === 'blue' && b === 'yellow' ? 'red' : b), 50, 58, 'gift']; }, teddyOne = (r, pick) => [teddy(pick(but(['green']))), 78, 92, 'teddy'], catOne = (r, pick) => [cat(...CATS[pick(['white', 'ginger', 'grey', 'brown'])]), 84, 66, 'cat'], dogOne = tint('dog', ['orange', 'white', 'yellow', 'black']), birdOne = tint('bird', D7), peng = () => [penguin(0), 50, 62, 'penguin'], duckOne = () => [duck(0), 56, 46, 'duck'], monk = () => [monkey(0), 86, 78, 'monkey'];
+export const PETS = [[20, catOne], [16, dogOne], [12, tint('ball', D7)], [10, A('hen')], [10, peng], [12, giftOne], [8, teddyOne], [6, birdOne], [6, duckOne]];
 
 const fairLand = () => {
   const r = rng(77); let g = `<linearGradient id="sk" x2="0" y2="1"><stop stop-color="#7CCBEF"/><stop offset="1" stop-color="#E9F6F4"/></linearGradient>`;
@@ -127,7 +129,7 @@ function snow(seed) {
 let pickN = 0; const pick0 = (K, L) => (K ? K.pick(L) : L[pickN++ % L.length]);
 
 /* ---------- the safari ---------- */
-const palmArt = (R, i) => { const k = (R() - .5) * 16, [a, b] = [['#2F9E57', '#1F7D43'], ['#4BAF4A', '#2F8A3A'], ['#3AA57A', '#237F5B']][i % 3]; return l(`M4 0Q${n1(-8 + k)}-50 2-92`, '#A8702F', 11) + l(`M4 0Q${n1(-8 + k)}-50 2-92`, '#8A5521', 11, 'stroke-dasharray="2 12"') + [-165, -128, -92, -52, -15, 14, 168].map((v, j) => `<path transform="translate(2-94) rotate(${n1(v + k)}) scale(${n1(1 + R() * .25)})" d="M0 0Q26-24 58 6Q26-2 0 0Z" fill="${j % 2 ? b : a}"/>`).join('').replaceAll('translate(2-94)', 'translate(2 -94)') + c(-4, -90, 5.500, '#7C4517') + c(8, -89, 5.500, '#5A2F12'); };
+export const palmArt = (R, i) => { const k = (R() - .5) * 16, [a, b] = [['#2F9E57', '#1F7D43'], ['#4BAF4A', '#2F8A3A'], ['#3AA57A', '#237F5B']][i % 3]; return l(`M4 0Q${n1(-8 + k)}-50 2-92`, '#A8702F', 11) + l(`M4 0Q${n1(-8 + k)}-50 2-92`, '#8A5521', 11, 'stroke-dasharray="2 12"') + [-165, -128, -92, -52, -15, 14, 168].map((v, j) => `<path transform="translate(2-94) rotate(${n1(v + k)}) scale(${n1(1 + R() * .25)})" d="M0 0Q26-24 58 6Q26-2 0 0Z" fill="${j % 2 ? b : a}"/>`).join('').replaceAll('translate(2-94)', 'translate(2 -94)') + c(-4, -90, 5.500, '#7C4517') + c(8, -89, 5.500, '#5A2F12'); };
 const grass = (a, b, d) => (w, R) => { let g = ''; for (let i = 0; i < w / 5.500; i++) { const x = n1(2 + i * 5.500), h = 34 + R() * 34, k = (R() - .5) * 20; g += p(`M${x - 4} 3Q${n1(x - 2)}-${n1(h * .6)} ${n1(x + k)}-${n1(h)}Q${n1(x + 5)}-${n1(h * .5)} ${x + 4} 3Z`, [a, b, d][i % 3]); } return g; };
 const safariLand = () => {
   const r = rng(12); let g = sky('#62BFE4', '#FBEBC6') + c(2380, 130, 92, '#FFE9A6', 'opacity=".5"') + c(2380, 130, 62, '#FFD76A') + clouds([[300, 60, 1], [1500, 50, 1.1]]);
@@ -228,7 +230,7 @@ function toys(seed) {
   K.fill({ low: [[14, teddyOne], [12, (R, pk) => [robot(pk(but(['blue']))), 88, 110, 'robot']], [10, tint('ball', D7)], [10, (R, pk) => [BLOCK(pk(LETTERS), pk(D7)), 48, 48, 'block']], [9, tint('drum', D7)], [8, tint('rocket', D7)], [8, giftOne], [8, tint('jack', D7)], [8, RED], [6, catOne], [5, dogOne], [5, peng]], shelf: [[1, teddyOne]], tree: PETS, water: PETS, mix: {} }); return K;
 }
 
-/* ---------- all six ---------- */
+/* ---------- all of them ---------- */
 // finds = what can be asked for there (seek-finds.js).
 const COMMON = ['pirate', 'clown', 'cat', 'queen', 'ghost', 'santa', 'stripes', 'gift'];
 export const PLACES = {
@@ -237,7 +239,9 @@ export const PLACES = {
   snow: { name: 'Snow day', make: snow, back: 1, land: snowLand, base: ['#6FB9E8', '#B9CDE0'], finds: [...COMMON, 'penguin', 'nose', 'purple', 'yeti', 'teddy', 'fox', 'astro', 'robot'] },
   safari: { name: 'Safari', make: safari, land: safariLand, base: ['#62BFE4', '#C99F62'], finds: [...COMMON, 'zebra', 'flamingo', 'lion', 'monkey', 'penguin', 'teddy', 'astro', 'robot'] },
   dinos: { name: 'Dinosaur park', make: dinos, back: 1, land: dinoLand, base: ['#69C3E4', '#B59C70'], finds: [...COMMON, 'hatch', 'caveman', 'party', 'cake', 'monkey', 'teddy', 'astro', 'robot'] },
-  toys: { name: 'The toy shop', make: toys, land: toyLand, base: ['#FBE3C0', '#8FCB74'], finds: [...COMMON, 'soldier', 'eye', 'letter', 'teddy', 'robot', 'astro', 'penguin', 'cake'] }
+  toys: { name: 'The toy shop', make: toys, land: toyLand, base: ['#FBE3C0', '#8FCB74'], finds: [...COMMON, 'soldier', 'eye', 'letter', 'teddy', 'robot', 'astro', 'penguin', 'cake'] },
+  ...MORE1,
+  ...MORE2
 };
 export const landOf = (w) => toned(w, (PLACES[w].back ? `<g transform="translate(${W} 0) scale(-1 1)">${PLACES[w].land()}</g>` : PLACES[w].land()));
 export const baseOf = (w) => PLACES[w].base.map((h) => toned(w, h));

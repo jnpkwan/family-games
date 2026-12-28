@@ -5,6 +5,7 @@ import { rng } from './seek-kit.js';
 import { FINDS } from './seek-finds.js';
 import { dress, toned } from './seek-tones.js';
 import { SPOTS, RUNS, SHOWS } from './seek-spots.js';
+import { keep, leastSeen } from './seen.js';
 export { PLACES };
 export const WORLDS6 = Object.keys(PLACES);
 const mixBy = (L, r) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -28,7 +29,7 @@ function copycats(K, n, ids) {
 }
 const COPIES = 18, kept = new Map(), numberOf = (seed) => Math.floor(seed / 1000);
 // more = the finds that dozens of lookalikes come in for, in Copycats.
-export function sceneFor(w, seed, miss = '', more = []) { const n = numberOf(seed), id = `${w}|${n}|${miss}|${more}`; if (!kept.has(id)) { if (kept.size > 1) kept.clear(); const K = layout(w, n, SPOTS[w][n], miss); if (more.length) copycats(K, n, more); K.place = w; K.no = n; dress(w, K.L); kept.set(id, K); } return kept.get(id); }
+export function sceneFor(w, seed, miss = '', more = []) { const n = numberOf(seed), id = `${w}|${n}|${miss}|${more}`; if (!kept.has(id)) { if (kept.size > 1) kept.clear(); const K = layout(w, n, (SPOTS[w] || [])[n], miss); if (more.length) copycats(K, n, more); K.place = w; K.no = n; dress(w, K.L); kept.set(id, K); } return kept.get(id); }
 
 /* ---------- what's asked for ---------- */
 export const fits = (it, c) => it.find === c, clueText = (c) => FINDS[c].say;
@@ -59,10 +60,12 @@ export const rulesAt = (T, st) => { const lv = (st && T.levels[st.lv] && st.lv) 
 const mix = (L) => mixBy(L, Math.random), SEEN = 'gameshow-seek-worlds', DONE = 'gameshow-seek-scenes', TRICKS = 'gameshow-seek-twists', read = (k) => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 // Every round but the first has a surprise. No surprise comes back before the others have had a turn, and the ones at the top of the list come up sooner.
 function trick(all) { let had = read(TRICKS).filter((t) => all.includes(t)); if (had.length >= all.length) had = had.slice(-1); const t = mix(all.filter((x) => !had.includes(x)).slice(0, 3))[0]; write(TRICKS, had.concat(t)); return t; }
-// Three places a game. This screen remembers which ones it had, and starts with the ones it hasn't had for the longest.
-export function drawSeek(G) {
-  const old = read(SEEN).filter((w) => WORLDS6.includes(w)), L = mix(WORLDS6.filter((w) => !old.includes(w))).concat(old).slice(0, G.seek.rounds); write(SEEN, old.filter((w) => !L.includes(w)).concat(L)); let had = read(DONE);
-  const rounds = mix(L).map((w) => { const all = SPOTS[w].map((_, i) => i); let can = all.filter((i) => !had.includes(w + i)); if (!can.length) { can = all; had = had.filter((x) => !x.startsWith(w)); } const n = mix(can)[0]; had.push(w + n); return { w, seed: n * 1000 + Math.floor(Math.random() * 1000) }; }); write(DONE, had);
+// Every place, each with its pictures behind it. Phones send what they've seen by the place in this list, so new places only ever go at the end of PLACES.
+const PICS = WORLDS6.flatMap((w) => [w, ...(SPOTS[w] || []).map((_, i) => w + i)]);
+keep('seek', { all: PICS, of: (st) => (st.r && PLACES[st.r.w] && ['look', 'show', 'done'].includes(st.phase) ? [st.r.w, st.r.w + numberOf(st.r.seed)] : []), before: (demo) => (demo ? {} : Object.fromEntries([SEEN, DONE].flatMap((k) => read(k).reverse().map((x, i) => [x, Date.now() - (i + 1) * 36e5])))) });
+// Three places a game: the ones that the fewest people here have seen, and of each the picture that the fewest have seen.
+export function drawSeek(G, saw) {
+  const rounds = mix(leastSeen(WORLDS6, saw).slice(0, G.seek.rounds)).map((w) => { const n = Number(leastSeen(SPOTS[w].map((_, i) => w + i), saw)[0].slice(w.length)); return { w, seed: n * 1000 + Math.floor(Math.random() * 1000) }; });
   if (G.twists) rounds.slice(1).forEach((x) => { x.tw = trick(Object.keys(G.seek.twists)); });
   return { rounds };
 }
