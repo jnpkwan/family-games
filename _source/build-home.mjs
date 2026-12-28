@@ -18,9 +18,9 @@ const WORLDS = worlds({ PEOPLE, WEDGES, masked, K: Object.fromEntries([...'QUINT
 WORLDS.TIDE = tideWorld(); WORLDS.SIMMER = simmerWorld(); WORLDS.SEEK = seekCard();
 
 // How many can play, on every card. The most, and what Ruse needs, are the game's own settings (gameshow/content.js), so after a change there run this again.
-// Easel needs two (least in gameshow/host.js). All the others can be played alone.
+// Easel and Chorus need two (least in gameshow/host.js). Chorus lets one person play on a single device, but not on a big screen, so its card says two. All the others can be played alone.
 await load('../gameshow/content.js');
-const most = window.SHOW.most, LEAST = { ruse: window.SHOW.ruse.least, doodle: 2 };
+const most = window.SHOW.most, LEAST = { ruse: window.SHOW.ruse.least, doodle: 2, feud: 2 };
 if (!(most > 1) || !(LEAST.ruse > 0)) throw new Error('gameshow/content.js has lost most or ruse.least');
 const seats = page => page.replace(/<a class="card[^"]*" href="([^"]*)">[\s\S]*?<\/a>/g, (card, href) => {
   const least = LEAST[(href.match(/game=(\w+)/) || [])[1]] || 1, range = `<b aria-hidden="true">${least}–${most}</b>`, said = `<span class="said">${least} to ${most} players</span>`;
