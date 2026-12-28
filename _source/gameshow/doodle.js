@@ -4,6 +4,7 @@ import { fadeFrom } from './soft.js';
 import { QUICK, isQuick, PENCIL, PENCIL_MAN, DOODLES } from './common.js';
 import { WORDS, makePaper, makePen, pieces, inkAt, inkText, judgeGuess, guessPays, artistPays, SIDE, COLORS, RUBBER } from './doodle-rules.js';
 import { makePaint } from './doodle-paint.js';
+import { makeWall } from './doodle-wall.js';
 import { sign } from './turn-sign.js';
 import { HAVOC, KINDS, DUEL, messOf, havoc, letGo } from './doodle-havoc.js';
 
@@ -50,7 +51,7 @@ export function makeDoodle(H) {
     const st = H.st(), got = st.got || {}, n = Object.keys(got).length, all = guessers().length, pts = Object.assign({}, got), word = st.phase === 'draw' ? WORDS[st.w].text : '', pay = artistPays(n, all, D);
     if (pay) crewOf(st).forEach((p) => { if (H.joined().includes(p)) pts[p] = pay; });
     const first = Object.keys(got).sort((a, b) => got[b] - got[a])[0]; // the first one always has the most
-    H.setPts(st.key, pts); H.finished(st.key, Object.assign(word ? { t: word } : {}, first ? { b: D.first, to: [first] } : {}));
+    H.setPts(st.key, pts); H.finished(st.key, Object.assign(word ? { t: word, a: crewOf(st), tk: st.tk } : {}, first ? { b: D.first, to: [first] } : {}));
     H.put({ phase: 'done', word, of: all, pay, limit: 0, t0: H.now(), mask: word.toUpperCase() });
   }
   function ref(now) {
@@ -76,6 +77,7 @@ export function makeDoodle(H) {
   let paper = null, was = {}, idle = 0, far = 0, px = 0, py = 0;
   const box = (q) => { const e = document.querySelector(q); return e && e.getBoundingClientRect(); }, inner = (r) => r && r.width && { left: r.left + r.width * .04, right: r.right - r.width * .04, top: r.top + r.height * .04, bottom: r.bottom - r.height * .04 };
   const paint = makePaint({ after: $('deco'), calm: H.calm, size: () => Math.min(innerWidth, innerHeight) * .034, keep: () => [inner(box('#dpaper')), box('#dtop'), box('.dd .eyebrow'), box('.dfeed.done')] });
+  const wall = makeWall(H, paint); // the gallery after the last drawing
   const any = () => 1 + Math.floor(Math.random() * 7); // a color that isn't black, brown or white
   // The pencil that follows the line, and a sound for every stroke.
   function drawn(what, l, x, y) {
@@ -145,12 +147,12 @@ export function makeDoodle(H) {
     return d.d.map((x) => { s.setAttribute('d', x); const n = s.getTotalLength(), p = s.getPointAtLength(0); let t = pen.down(d.c, 0, p.x * k, p.y * k); for (let i = 2; i <= n; i += 2) { const q = s.getPointAtLength(i); t += pen.to(q.x * k, q.y * k); } return t; }).join('');
   }
   function bot(p, now, due) {
-    const st = H.st();
+    const st = H.st(); if (H.type() === 'ending') return wall.bot(p, now, due);
     if (st.phase === 'pick') return p === st.turn && due(st.tk, 1500, 4000) ? { tk: st.tk, t: now, text: String(Math.floor(Math.random() * 3)) } : null;
     if (st.phase !== 'draw') return null;
     if (p === st.turn) { if (!plan || plan.tk !== st.tk) plan = { tk: st.tk, n: 0, L: pieces(sketchOf()) }; if (plan.n < plan.L.length && due(`${st.tk}ink${plan.n}`, 250, 420)) H.ink(st.key, { [`a${String(plan.n).padStart(4, '0')}`]: { tk: st.tk, t: now, text: plan.L[plan.n++] } }); return null; }
     if (artist(st, p)) return null; if (st.got[p]) return due(`${st.tk}${p}throw`, 1500, 9000) ? { tk: st.tk, t: now, text: `*${KINDS[Math.floor(Math.random() * KINDS.length)]}` } : null; const n = (heard[p] && Object.values(st.said).filter((x) => x.p === p).length) || 0; if (!due(`${st.tk}${p}${n}${heard[p] || ''}`, 4000, 26000)) return null;
     return { tk: st.tk, t: now, text: Math.random() < .45 ? WORDS[st.w].text : WORDS[Math.floor(Math.random() * WORDS.length)].text };
   }
-  return { is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: (st) => st.phase === 'draw', skips: (st) => ['pick', 'draw'].includes(st.phase), skip: pass };
+  return { is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: (st) => ['draw', 'vote'].includes(st.phase), more: (st) => st.phase === 'vote', asks: (st) => (st.phase === 'vote' ? 'Count the votes now?' : ''), wall, skips: (st) => ['pick', 'draw'].includes(st.phase), skip: pass };
 }

@@ -109,6 +109,7 @@ function open(key) {
     if (s.fast) { fillTeams(); return Fast.start(s, base); }
     return s.type === 'wheel' ? startWheel(s, base) : startFeud(s, base);
   }
+  if (s.type === 'ending' && Q.wall) { if (!Q.wall.start(base)) open(steps[at(key) + 1].key); return; } // nobody drew anything, so there's nothing to hang
   if (s.type === 'teams') fillTeams();
   return put(base, true);
 }
@@ -340,7 +341,7 @@ function refFeud(now) {
 }
 
 /* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Petal: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js. Tide: tide.js. Simmer: simmer.js ---------- */
-const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), level: () => levelName(st.lv), boom, sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
+const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), level: () => levelName(st.lv), boom, rain: (on) => fx.rain(on), sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${levelName(st.lv)}${badge()}`; },
   // Tide and Simmer keep their teams in meta, and talk to the phones themselves (tide-link.js).
   meta: () => meta, setMeta, rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, faceURL, band: (on, tune) => { if (!watching) sfx.band(on, tune); }, pen: (c, y) => { if (!watching) sfx.ink(c, y); }, write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),
@@ -366,7 +367,8 @@ function next() { if (!ready() || !st || twice('next') || performance.now() - le
 function onNext() {
   const s = cur(); if (st.phase === 'twist') return begin();
   if (st.phase === 'done' && Q.page && Q.page()) return; // Ruse plays back what really happened, a page at a time
-  if (st.phase === 'done' || !['wheel', 'feud', ...Q.all].includes(s.type)) {
+  const wall = s.type === 'ending' && Q.wall; if (wall && st.phase === 'hang') return wall.step();
+  if (st.phase === 'done' || !(wall || ['wheel', 'feud', ...Q.all].includes(s.type))) {
     if (s.type === 'lobby') return joined().length ? startGame() : seat.on ? toast('Type your name first') : nudge($('joinCount'));
     if (s.type === 'board') return progress(mine()) < mine().rounds.length ? startGame() : goHome();
     if (s.type === 'final') { if (!st.cut) put({ cut: true }); return; }
@@ -378,7 +380,7 @@ function onNext() {
   if (Q.nextIs && Q.nextIs(st)) return Q.step(); // a round made of steps: on to the next one
   if (sure !== st.at) { sure = st.at; label(); setTimeout(() => { sure = null; label(); }, 4000); return; }
   sure = null; label();
-  if (Q.is(s.type)) Q.finish(); else if (s.bonus) X.over(false); else if (s.type === 'wheel') solved(null); else { if (st.team === undefined) put({ bank: 0 }); win(); }
+  if (wall) wall.step(); else if (Q.is(s.type)) Q.finish(); else if (s.bonus) X.over(false); else if (s.type === 'wheel') solved(null); else { if (st.team === undefined) put({ bank: 0 }); win(); }
 }
 const upNext = () => { const s = cur(), k = (Q.leap && Q.is(s.type) && Q.leap()) || after(); return k === 'teams' && solo() ? (steps[at(k) + 1] || {}).key : k; };
 // Screens that only have something to read move on by themselves (auto.js). Everybody sees the seconds: in the Next button, or in the same place when the dock is out of sight.
@@ -390,7 +392,7 @@ const Auto = makeAuto({ A: G.auto, st: () => st, put, now: () => net.now(), type
   moved: () => (cur().type === 'teams' ? JSON.stringify([meta.teams, meta.names, joined()]) : ''), go: () => { leapt = performance.now(); onNext(); } });
 const soon = () => {
   const s = cur(); if (s.type === 'intro') return Q.pages ? (Q.skipPages() ? 'Next page' : 'We deal the cards') : 'We start'; if (s.type === 'teams') return 'We start'; const own = Q.soon && Q.soon(st); if (own) return own;
-  const n = steps[at(upNext())] || {}; return n.fast ? 'Final round' : n.bonus ? 'Bonus round' : n.type === 'ending' ? 'The winner' : n.type === 'board' ? 'Scores' : 'Next round';
+  const n = steps[at(upNext())] || {}; return n.fast ? 'Final round' : n.bonus ? 'Bonus round' : n.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : n.type === 'board' ? 'Scores' : 'Next round';
 };
 const count = () => { const n = Auto.left(), e = $('auto'), p = Auto.paused(); e.hidden = n === null && !p; const t = p ? 'Paused' : n === null ? '' : `${soon()} in <b>${Math.max(1, n)}</b>`; if (e._h !== t) { e._h = t; e.innerHTML = t; } };
 const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || plain)) { b.textContent = t || plain; b.classList.toggle('ask', !!t); } };
@@ -462,7 +464,7 @@ function render() {
   $('hold').hidden = !(Q.holds && Q.holds()) && !Auto.on(); $('hold').textContent = st.hold || Auto.paused() ? 'Go on' : 'Pause'; $('pace').hidden = !Q.speed;
   count(); label(); turnSeat(st, s, players); const now = `${st.key}|${st.phase}|${st.no}`; if (HELP && helpAt !== now) { helpAt = now; HELP.show(false); }
 }
-const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.fast ? 'Final round' : s.type === 'ending' ? 'The winner' : s.bonus ? `${NAMES.wheel} · Bonus round` : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
+const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.fast ? 'Final round' : s.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : s.bonus ? `${NAMES.wheel} · Bonus round` : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
 // The old screen moves toward you and out of focus while the new one arrives from behind it. The wheel game rolls in, the answers game pops in.
 function leave() {
   const old = $('stage'); if (!old.children.length) return; old.querySelectorAll('.slam').forEach((e) => e.remove());
@@ -483,7 +485,7 @@ function build(s) {
     sfx.play('start');
   } else if (s.type === 'teams') el.innerHTML = `<div class="teams${SIDES[GAME] ? ' sided' : ''}"><h1>${SIDES[GAME] ? 'Pick your team' : 'Meet the teams'}</h1><div class="two" id="two"></div>${SIDES[GAME] ? `<p class="lede">Choose on your phone. ${SIDES[GAME].hint}</p>` : ''}<div class="row"><button type="button" id="shuffle">Shuffle the teams</button></div></div>`;
   else if (Q.is(s.type)) Q.build(el, s);
-  else if (s.bonus) X.build(el); else if (s.type === 'ending') X.ending(el);
+  else if (s.bonus) X.build(el); else if (s.type === 'ending') (Q.wall ? Q.wall.build : X.ending)(el);
   else if (s.type === 'wheel') {
     el.innerHTML = `<div class="wof${st.tw === 'toss' ? ' cbtoss' : ''}"><div class="left"><p class="eyebrow"><b>${NAMES.wheel}</b> Puzzle ${s.n} of ${s.of}${st.x ? `<span class="tw cbx">${xText(st.x)} prizes</span>` : ''}${badge()}</p><h2 id="hint"></h2><div class="discs" id="discs"></div><p class="talk" id="talk"></p><div class="used" id="used"></div></div>
       <div class="right"><div class="wheelbox"><i class="pin"></i><div class="wheel" id="wheel">${wheelSVG(st.tw, st.x)}</div></div><div class="up" id="up"></div></div></div>`;
@@ -548,7 +550,7 @@ function live(s) {
   if (s.type === 'teams') { const h = [0, 1].map(team).map((t, i) => `<div class="tcard t${i}"><h2>${t.crew}<span>${t.name}</span>${SIDES[GAME] ? '' : `<button type="button" class="ren" data-name="${i}" aria-label="Rename ${t.name}" title="Rename"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19ZM14 6.500l3.500 3.500"/></svg></button>`}<small>${side(i).length}</small></h2><div>${side(i).map((p) => `<button type="button" data-swap="${esc(p)}" title="Click to switch sides">${who(p)}</button>`).join('')}</div></div>`).join(''), b = $('two'); if (b._h !== h && !b.querySelector('input')) { b._h = h; b.innerHTML = h; } }
   if (s.bonus) X.live(); else if (s.type === 'wheel') liveWheel();
   if (s.fast) Fast.live(); else if (s.type === 'feud') liveFeud();
-  if (Q.is(s.type)) Q.live(s); if (s.type === 'intro' && Q.pages) Q.pages();
+  if (Q.is(s.type)) Q.live(s); else if (s.type === 'ending' && Q.wall) Q.wall.live(); if (s.type === 'intro' && Q.pages) Q.pages();
 }
 const talk = (h, cls = '') => { const e = $('talk'); if (!e || e._h === h) return; e._h = h; e.innerHTML = h; e.className = `talk ${cls}`; if (!calm) e.animate([{ transform: 'translateY(.5em)', opacity: 0, filter: 'blur(6px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 600, easing: SETTLE }); };
 
@@ -744,7 +746,7 @@ setInterval(() => {
   count(); if (watching) return; label();
   if (st.ref !== TAB) return;
   if (bots) botTick(now);
-  if (s.type === 'wheel') refWheel(now); else if (s.type === 'feud') refFeud(now); else if (Q.is(s.type)) Q.ref(now); else if (s.type === 'teams') { if (joined().some((p) => teamOf(p) === undefined)) fillTeams(); else moveTeams(); }
+  if (s.type === 'wheel') refWheel(now); else if (s.type === 'feud') refFeud(now); else if (Q.is(s.type)) Q.ref(now); else if (s.type === 'ending' && Q.wall) Q.wall.ref(now); else if (s.type === 'teams') { if (joined().some((p) => teamOf(p) === undefined)) fillTeams(); else moveTeams(); }
   Auto.ref(); const nx = nextUp(); if (nx !== (st.nx || '')) put({ nx: nx || undefined });
 }, 200);
 

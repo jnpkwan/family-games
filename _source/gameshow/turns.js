@@ -6,6 +6,7 @@ export function front(st, type, p, crowd) {
   if (p.typing()) return 'phone';
   if (type === 'simmer' && ['cook', 'done'].includes(st.phase)) return 'phone'; // so is your kitchen
   if (type === 'tide' && ['fight', 'done'].includes(st.phase)) return 'phone'; // the whole battle is on there, the result too
+  if (type === 'ending' && st.phase === 'vote') return p.up() ? 'phone' : 'board'; // Easel's gallery: vote, and back to the wall
   if (['intro', 'board', 'final', 'ending'].includes(type) || ['twist', 'done', 'won'].includes(st.phase)) return 'board';
   if (type === 'teams') return 'phone'; // pick a side
   if (type === 'lobby') return crowd ? 'board' : 'phone';
@@ -21,5 +22,6 @@ export function other(st, type, now, want, p) {
   if (now === 'board') return (p.label && p.label()) || (want === 'phone' ? 'My turn' : '');
   if (p.joined && !p.joined()) return type === 'lobby' ? SEE.lobby : 'See the game'; // no name yet, or they left: they can still look
   if (st.key === 'w-bonus' || st.phase === 'toss') return 'See the board'; // no wheel in the bonus round or in a Toss-up
+  if (st.key === 'e-doodle') return 'See the gallery';
   return SEE[type] || (want === 'board' ? 'See the scores' : '');
 }

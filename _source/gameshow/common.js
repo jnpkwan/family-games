@@ -36,7 +36,7 @@ export const starters = () => Object.fromEntries((window.STARTERS || []).map((s,
 export function buildSteps(deck, game, draw = {}) {
   const drawn = (L, ids) => (ids || []).map((id) => L.find((x) => x.id === id)).filter(Boolean);
   const s = [{ type: 'lobby', key: 'lobby', game }, { type: 'board', key: 'now' }];
-  if (isQuick(game)) return s.concat({ type: 'intro', key: `i-${game}`, game }, SIDES[game] ? { type: 'teams', key: 'teams', game } : [], quickSteps(game, draw[game]), { type: 'board', key: `b-${game}`, game }, { type: 'final', key: 'final' });
+  if (isQuick(game)) return s.concat({ type: 'intro', key: `i-${game}`, game }, SIDES[game] ? { type: 'teams', key: 'teams', game } : [], quickSteps(game, draw[game]), game === 'doodle' ? { type: 'ending', key: 'e-doodle', game } : [], { type: 'board', key: `b-${game}`, game }, { type: 'final', key: 'final' });
   const P = drawn(deck.puzzles, draw.wheel).filter((p) => !puzzleIssue(p)), Q = drawn(deck.questions, draw.feud).filter((q) => !questionIssue(q));
   s.push({ type: 'intro', key: 'i-wheel', game: 'wheel' });
   P.forEach((p, i) => s.push({ type: 'wheel', key: `w-${p.id}`, n: i + 1, of: P.length, game: 'wheel', p, x: climbAt(i, P.length).x, sh: climbAt(i, P.length).shakes || 0 }));

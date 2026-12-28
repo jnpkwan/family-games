@@ -8,6 +8,7 @@ import { goOutside } from './outside.js';
 import { makePlay } from './quick-phone.js';
 import { makeCard } from './bingo-phone.js';
 import { makeSketch } from './doodle-phone.js';
+import { makeVote } from './doodle-vote.js';
 import { makeParty } from './ruse-phone.js';
 import { makeLook } from './differ-phone.js';
 import { makeHunt } from './seek-phone.js';
@@ -44,13 +45,14 @@ const nameOf = (pid) => esc((players[pid] || {}).name || 'Someone');
 const drum = () => (st && st.key === 'final' && !st.cut ? Math.max(0, Math.min(FINALE, st.t0 + FINALE - net.now())) : 0);
 
 function follow() {
-  const s = cur(), k = s.type === 'wheel' || s.type === 'feud' || isQuick(s.type) ? `${st.run}|${s.key}|${st.at}` : '';
+  const s = cur(), k = s.type === 'wheel' || s.type === 'feud' || isQuick(s.type) || s.key === 'e-doodle' ? `${st.run}|${s.key}|${st.at}` : '';
   if (k === mineKey) return; mineKey = k; if (mineOff) mineOff(); mineOff = null; mine = null; pick = ''; draft = '';
   if (k) mineOff = net.on(`ans/${s.key}/${me}`, (v) => { mine = v; render(); });
 }
 const send = (v) => { mine = Object.assign({}, mine, v); net.update(`ans/${cur().key}/${me}`, v); render(); };
 const quick = makePlay({ G, me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), nameOf: (p) => nameOf(p), send: (v) => send(v), tones: (L) => sfx.tones(L), near: (n) => near(n) }); // Tempo and Shade
 const sketch = makeSketch({ me, rival: () => { const L = Object.keys(players).filter((p) => p !== me && players[p] && players[p].name); return L.length === 1 ? nameOf(L[0]) : 'them'; }, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, points: () => points, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), av: (p) => av(players[p]), on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v), tone: (L) => quick.tone(L), sfx, seat }); // Easel
+const gallery = makeVote({ me, esc, big: (...a) => big(...a), st: () => st, mine: () => mine, log: () => log, now: () => net.now(), send: (v) => send(v), nameOf: (p) => nameOf(p), on: (p, f) => net.on(p, f), redraw: () => render(), sfx }); // the end of Easel
 const card = makeCard({ G, NAMES, me, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), tone: (L) => quick.tone(L), near: (n) => near(n) }); // Petal
 const party = makeParty({ G, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), tell: (v) => { mine = Object.assign({}, mine, v); net.update(`ans/${cur().key}/${me}`, v); }, alone: () => alone(), av: (p) => av(players[p]), store: { get: () => store.get(`gameshow-ruse-${me}`), set: (v) => store.set(`gameshow-ruse-${me}`, v), locked: () => store.get(`gameshow-ruse-in-${me}`), lock: (tk) => store.set(`gameshow-ruse-in-${me}`, tk) } }); // Ruse
 const look = makeLook({ G, me, name: (p) => (players[p] || {}).name || 'Someone', esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), tone: (L) => quick.tone(L), av: (p) => av(players[p]), sfx: (n) => sfx.play(n) }); // Differ
@@ -69,7 +71,7 @@ function hear() {
   const s = cur(), inn = !lobbyless && !!(myself && myself.name); if (!st || !inn) { ear = null; return; }
   const M = st.msg || {}, act = s.type === 'feud' || s.type === 'wheel' ? mustAct() && !solo() : s.type === 'doodle' && st.phase === 'pick' && together().up();
   const now = { key: `${st.run}|${s.key}|${st.at}`, phase: st.phase, act: act ? st.tk : '', msg: `${st.key}|${st.at}|${st.tk}|${st.phase}|${M.k}`, crown: s.type === 'final' && !drum(), oops: (st.oops || {}).id || '' }, was = ear; ear = now; if (!was) return;
-  if (now.key !== was.key) { if (s.type === 'intro' || s.type === 'teams') near('start'); else if (s.type === 'board') near('climb'); else if (s.type === 'ending') { const r = finale.place(); near(r === 1 ? 'fanfare' : 'toot'); } else if (['doodle', 'bingo', 'ruse'].includes(s.type) && st.phase !== 'twist') near('lead'); }
+  if (now.key !== was.key) { if (s.type === 'intro' || s.type === 'teams') near('start'); else if (s.type === 'board') near('climb'); else if (s.key === 'e-doodle') near('start'); else if (s.type === 'ending') { const r = finale.place(); near(r === 1 ? 'fanfare' : 'toot'); } else if (['doodle', 'bingo', 'ruse'].includes(s.type) && st.phase !== 'twist') near('lead'); }
   if (now.phase !== was.phase && st.phase === 'twist') near('start'); if (now.phase !== was.phase && st.phase === 'shake') near('horn');
   if (now.phase !== was.phase && now.key === was.key) { const x = { doodle: { draw: 'go' }, ruse: { cards: 'climb', night: 'night', dawn: 'start', talk: 'lead', vote: 'go' } }[s.type]; if (x && x[st.phase]) near(x[st.phase]); }
   if (now.crown && !was.crown) { const r = ranking(players, points).find((q) => q.pid === me); near(r && r.score && r.place === 1 ? 'fanfare' : 'toot'); }
@@ -123,7 +125,7 @@ function head() {
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
 // The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
-const mustAct = () => { const s = cur(), t = teams[me]; if (st && st.key === 'f-fast') return !!st.limit && ((st.phase === 'quick' && st.turn === me) || (st.phase === 'pick' && t === st.team && !st.full && !(st.duo || []).includes(me))); return !!st && !!st.limit && (isQuick(s.type) ? together().up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter', 'letters', 'solve'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (['choice', 'play'].includes(st.phase) && st.turn === me) || (allAnswer(st) && t === (st.phase === 'steal' ? 1 - st.team : st.team))) && !(mine && mine.tk === st.tk)); };
+const mustAct = () => { const s = cur(), t = teams[me]; if (st && s.key === 'e-doodle') return gallery.up(); if (st && st.key === 'f-fast') return !!st.limit && ((st.phase === 'quick' && st.turn === me) || (st.phase === 'pick' && t === st.team && !st.full && !(st.duo || []).includes(me))); return !!st && !!st.limit && (isQuick(s.type) ? together().up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter', 'letters', 'solve'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (['choice', 'play'].includes(st.phase) && st.turn === me) || (allAnswer(st) && t === (st.phase === 'steal' ? 1 - st.team : st.team))) && !(mine && mine.tk === st.tk)); };
 function clock() {
   const e = $('clock'); if (!e) return; const on = mustAct() && !['tempo', 'shade', 'bingo', 'differ', 'tide', 'simmer'].includes(cur().type) && (cur().type !== 'seek' || hunt.hunting()), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
   e.hidden = !on; if (e.textContent !== String(n)) { e.textContent = n; if (on && n > 0 && n <= 5) near('tick'); } e.classList.toggle('hurry', on && n <= 5);
@@ -133,7 +135,7 @@ const canSolve = () => !!st && cur().type === 'wheel' && ['toss', 'spin', 'turni
 // What this page has that the board doesn't, for the button that opens it (turns.js). '' = nothing, so there's no button.
 function pageName() {
   if (!myself || !myself.name) return 'My name'; const { type } = cur(), ph = st ? st.phase : '', r = ranking(players, points).find((q) => q.pid === me);
-  if (type === 'lobby') return 'My selfie'; if (type === 'teams') return 'My team'; if (['board', 'final', 'ending'].includes(type)) return r && r.score && !drum() ? 'My place' : '';
+  if (type === 'lobby') return 'My selfie'; if (type === 'teams') return 'My team'; if (type === 'ending' && ph === 'vote') return 'My vote'; if (['board', 'final', 'ending'].includes(type)) return r && r.score && !drum() ? 'My place' : '';
   if (ph === 'twist') return ''; if (type === 'ruse') return party.label(); if (type === 'bingo') return card.label(); if (type === 'differ') return look.label();
   if (cur().key === 'w-bonus') return finale.up() ? 'My turn' : '';
   if (type === 'wheel') return mustAct() ? 'My turn' : canSolve() ? 'Solve' : ['toss', 'spin', 'turning', 'letter', 'said', 'shake'].includes(ph) ? 'My guess' : ''; // My guess = it was wrong, and the page says when they can try again
@@ -238,7 +240,7 @@ document.addEventListener('click', (e) => {
 });
 
 function view(s) {
-  if (s.key === 'w-bonus' && st.phase !== 'twist') return finale.view(); if (s.type === 'ending') return finale.ending();
+  if (s.key === 'w-bonus' && st.phase !== 'twist') return finale.view(); if (s.key === 'e-doodle') return gallery.view(`${st.run}|${st.key}|${st.at}`); if (s.type === 'ending') return finale.ending();
   if (s.type === 'wheel') return wheel();
   if (s.type === 'feud') return feud();
   if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse', 'differ', 'seek', 'tide', 'simmer'].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);

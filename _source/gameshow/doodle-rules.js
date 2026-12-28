@@ -105,3 +105,21 @@ export function judgeGuess(text, word) {
 // What a right guess pays: the most at once, less as the clock runs. gone and limit in milliseconds.
 export const guessPays = (gone, limit, D) => Math.round((D.best - (D.best - D.least) * Math.max(0, Math.min(1, gone / limit))) / 10) * 10;
 export const artistPays = (n, of, D) => (n && of ? Math.round(D.artist * n / of / 10) * 10 : 0);
+
+/* ---------- the gallery ---------- */
+// After the last drawing they all hang on one wall (doodle-wall.js), and everybody votes for the funniest on their phone (doodle-vote.js).
+// What hangs there is in meta.log, one note per drawing: t = the word, a = who drew it, tk = its ticket. The lines are still where they were, under ans/ink-<round>.
+export const WALL = 'e-doodle';
+export const hung = (log) => Object.keys(log || {}).filter((k) => k.startsWith('d-') && log[k] && log[k].tk && log[k].t).sort((a, b) => a.slice(2) - b.slice(2)).map((k) => ({ k, word: log[k].t, tk: log[k].tk, by: Object.values(log[k].a || {}) }));
+// The votes land on the pictures one by one, and then the winner comes off the wall. countGap = the time between two votes, countMs = until the winner.
+export const countGap = (n) => Math.min(520, 5200 / n), countMs = (n) => (n ? 1500 + n * countGap(n) + 900 : 0);
+// The lines that are left once everything was undone, erased and cleared: { c: color, w: thickness, p: [x, y, x, y…] }.
+export function linesOf(text) {
+  let L = [], i = 0; const n = (a) => V[a] || 0;
+  while (i < text.length) {
+    const c = text[i]; if (c === '(') { L.pop(); i++; continue; } if (c === ')') { L = []; i++; continue; }
+    if (c === '!') { if (i + 7 > text.length) break; L.push({ c: n(text[i + 1]), w: n(text[i + 2]), p: [(n(text[i + 3]) << 6) + n(text[i + 4]), (n(text[i + 5]) << 6) + n(text[i + 6])] }); i += 7; continue; }
+    if (i + 2 > text.length) break; const l = L[L.length - 1]; if (l) { const q = l.p.length; l.p.push(l.p[q - 2] + n(text[i]) - 32, l.p[q - 1] + n(text[i + 1]) - 32); } i += 2;
+  }
+  return L;
+}

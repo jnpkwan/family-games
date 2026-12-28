@@ -12,6 +12,7 @@ window.SHOW = {
     page: 20,           // each page of how Ruse works
     teams: 25, moved: 10, // to pick a side. Whenever somebody switches, there's at least this long left
     ending: 20,         // Carat's champion, before the scores
+    wall: 26,           // Easel's gallery once the votes are in, or without a vote
     many: 8, manyMore: 4, // more players than this: this much longer, because there's more to read
     done: { any: 12, wheel: 10, bonus: 14, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16 } // how a round went, by game
   },
@@ -150,7 +151,8 @@ window.SHOW = {
       mayhem: ['Total mayhem', 'The last drawing. Anything can happen, and it will.'] // always the last one
     },
     relaySeconds: 12, relayArtists: 3, // Pass the pencil: how long everybody draws, and how many take turns. It needs four players
-    mayhemSeconds: 6    // Total mayhem: something happens this often
+    mayhemSeconds: 6,   // Total mayhem: something happens this often
+    voteSeconds: 45     // the gallery at the end: to pick the funniest drawing. It takes three players
   },
   // Petal is bingo with a card on every phone. Three rounds: five in a row, a shape, and the whole card.
   bingo: {

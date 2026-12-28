@@ -44,7 +44,7 @@ const LINES = {
 export function guideFor(c) {
   const { type, ph, more } = c;
   if (type === 'lobby') return ['wait', 'Wait here. We start soon']; if (type === 'intro') return LOOK;
-  if (type === 'teams') return ['do', 'Sit with your team. Tap to switch']; if (['board', 'final', 'ending'].includes(type)) return LOOK;
+  if (type === 'teams') return ['do', 'Sit with your team. Tap to switch']; if (type === 'ending' && ph === 'vote') return c.up ? '' : OTHERS; if (['board', 'final', 'ending'].includes(type)) return LOOK;
   if (ph === 'twist') return ['next', 'Get ready!']; const own = LINES[type] ? LINES[type](c) : undefined; if (own !== undefined) return own;
   return ph === 'done' || more ? ROUND : LOOK;
 }
