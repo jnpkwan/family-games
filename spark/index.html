@@ -296,7 +296,7 @@ var $=function(i){return document.getElementById(i)},G=[],R5=[],first=0,K='tempo
 try{localStorage.removeItem('deadon');var o=parseFloat(localStorage.getItem(K));if(o>=0)best=o}catch(e){}
 var sum=function(){return off.reduce(function(a,b){return a+b},0)},f=function(n){return n.toFixed(2)},W=document.body.classList;
 // No beat while the clock runs, because it would count the seconds for you.
-var S=sound('tempo',function(){return st==='run'?.25:st==='intro'||st==='end'||!how.hidden?1:.5});
+var S=sound('tempo',function(){return st==='run'?.25:1});
 function tone(L){if(!S.ctx)return;try{L.forEach(function(q,i){var o=S.ctx.createOscillator(),g=S.ctx.createGain(),t=S.ctx.currentTime+i*.08;o.type='triangle';o.frequency.value=q;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.01);g.gain.exponentialRampToValueAtTime(.0001,t+.5);o.connect(g);g.connect(S.out);o.start(t);o.stop(t+.6)})}catch(e){}}
 // Every game gets its own five times. They always add up to 42 seconds, so scores at the table still compare.
 // Three of the last four rounds are odd, each in its own way (tempo-twists.js, above).
