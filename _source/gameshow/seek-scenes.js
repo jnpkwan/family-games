@@ -5,6 +5,8 @@ import { named, toned } from './seek-tones.js';
 import { stage, W, H, rng, p, c, e, q, l, at, n1, leafy, GREEN, D7, cat, CATS, gift, teddy, monkey, penguin, duck, robot, boxOf, flower } from './seek-kit.js';
 import { MORE1 } from './seek-places1.js';
 import { MORE2 } from './seek-places2.js';
+import { MORE3 } from './seek-places3.js';
+import { MORE4 } from './seek-places4.js';
 
 export const free = (...B) => (x, y) => B.some(([a, b, d, f]) => x > a && x < d && y > b && y < f), but = (dye, L = D7) => L.filter((d) => !dye.includes(d));
 export const sky = (a, b) => `<linearGradient id="sk" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><rect width="${W}" height="420" fill="url(#sk)"/>`;
@@ -241,7 +243,9 @@ export const PLACES = {
   dinos: { name: 'Dinosaur park', make: dinos, back: 1, land: dinoLand, base: ['#69C3E4', '#B59C70'], finds: [...COMMON, 'hatch', 'caveman', 'party', 'cake', 'monkey', 'teddy', 'astro', 'robot'] },
   toys: { name: 'The toy shop', make: toys, land: toyLand, base: ['#FBE3C0', '#8FCB74'], finds: [...COMMON, 'soldier', 'eye', 'letter', 'teddy', 'robot', 'astro', 'penguin', 'cake'] },
   ...MORE1,
-  ...MORE2
+  ...MORE2,
+  ...MORE3,
+  ...MORE4
 };
 export const landOf = (w) => toned(w, (PLACES[w].back ? `<g transform="translate(${W} 0) scale(-1 1)">${PLACES[w].land()}</g>` : PLACES[w].land()));
 export const baseOf = (w) => PLACES[w].base.map((h) => toned(w, h));

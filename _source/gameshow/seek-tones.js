@@ -24,7 +24,19 @@ const TONES = {
   spook: { dyes: ['#C4514F', '#E88A42', '#F0BF57', '#6C9360', '#556FA0', '#7E5FA0', '#CE93A6', '#F1ECF2', '#38324A'], few: { red: 'orange', blue: 'purple', pink: 'purple', green: 'black' }, green: [130, .5], blue: [285, .6], warm: [65, .6] },
   candy: { dyes: ['#D95B68', '#F0A06C', '#F5D486', '#79B79A', '#6FA3CF', '#A886C6', '#F4B1C2', '#FFFCF6', '#6B4A48'], few: { green: '#B5DBC8', blue: '#B9D6E8', black: 'pink', red: 'pink' }, green: [155, .5], blue: [225, .5], warm: [62, .8] },
   isle: { dyes: ['#C94C3E', '#E78E48', '#F0C455', '#45936A', '#2F7296', '#7C5688', '#EBA592', '#FFF8E8', '#332F38'], few: { purple: 'black', pink: 'orange', blue: '#4E8FA8' }, green: [140, .7], blue: [212, .72], warm: [76, .75] },
-  field: { dyes: ['#C84B41', '#E9934F', '#F0C75F', '#559A62', '#396FA6', '#7A609A', '#E9A79F', '#FCFAF3', '#363944'], few: { orange: 'red', purple: 'blue', green: 'yellow', pink: 'red' }, green: [138, .6], blue: [240, .55], warm: [65, .6] }
+  field: { dyes: ['#C84B41', '#E9934F', '#F0C75F', '#559A62', '#396FA6', '#7A609A', '#E9A79F', '#FCFAF3', '#363944'], few: { orange: 'red', purple: 'blue', green: 'yellow', pink: 'red' }, green: [138, .6], blue: [240, .55], warm: [65, .6] },
+  west: { dyes: ['#C04E38', '#DE8947', '#ECC062', '#6C8F5C', '#4A7C9C', '#865E82', '#E6A48C', '#FFF5E1', '#3F342F'], few: { green: '#B9A06A', purple: 'red', pink: 'yellow', black: 'blue' }, green: [118, .55], blue: [215, .6], warm: [62, .85] },
+  souk: { dyes: ['#C8503C', '#E48C42', '#EFC052', '#4F9484', '#2F7E93', '#8A5A8C', '#EBA58E', '#FFF6E0', '#3D3230'], few: { green: 'blue', black: 'red', pink: 'orange' }, green: [140, .6], blue: [205, .75], warm: [78, .8] },
+  bloom: { dyes: ['#CF4B45', '#EB9C6C', '#F2CD7C', '#6C9C74', '#5583A8', '#8E6CA6', '#F3AFC0', '#FFFAF4', '#3C3A46'], few: { orange: 'pink', green: '#B5CCA0', purple: 'pink', black: 'blue' }, green: [130, .55], blue: [225, .6], warm: [70, .6] },
+  mine: { dyes: ['#C9553F', '#E2904A', '#F0C24E', '#5E9A7C', '#4482A2', '#86659C', '#E3A08E', '#FBF3E2', '#3A3233'], few: { green: 'blue', purple: 'blue', pink: 'orange', red: 'orange' }, green: [130, .6], blue: [218, .65], warm: [62, .75] },
+  shop: { dyes: ['#D0564A', '#E99C5C', '#F1CA6A', '#5E9C7E', '#4F88A8', '#8A6CA0', '#F0B0A6', '#FEFBF4', '#3B4248'], few: { purple: 'green', black: 'blue', pink: 'white' }, green: [150, .55], blue: [215, .5], warm: [75, .55] },
+  site: { dyes: ['#CB5340', '#E98E3E', '#F2C44C', '#5F9272', '#3F78A0', '#7F6294', '#E8A894', '#FCF7EA', '#38393F'], few: { red: 'orange', green: 'yellow', purple: 'blue', pink: 'white' }, green: [135, .55], blue: [228, .6], warm: [68, .75] },
+  garden: { dyes: ['#D5554A', '#EC9756', '#F3CB66', '#5B9A62', '#4C86AE', '#8D66A2', '#F1ABB4', '#FFFBF0', '#3B3B3F'], few: { green: '#9BC48C', purple: 'pink', black: 'blue', blue: '#7FB3C9' }, green: [132, .68], blue: [215, .6], warm: [76, .75] },
+  museum: { dyes: ['#BF4F43', '#DC8C52', '#E8BE62', '#5C8E7C', '#44709A', '#7C6092', '#E0A498', '#FBF6EA', '#3A3840'], few: { orange: 'red', green: 'blue', pink: 'white', purple: 'blue' }, green: [145, .5], blue: [230, .55], warm: [70, .65] },
+  park: { dyes: ['#DD5C4E', '#F19C5E', '#F5CF6E', '#48A08C', '#3787B4', '#8C68A6', '#F4B0AE', '#FFFDF6', '#34404E'], few: { green: 'blue', purple: 'pink', black: 'blue' }, green: [155, .5], blue: [215, .75], warm: [78, .7] },
+  fest: { dyes: ['#C94F55', '#E98F55', '#F1C363', '#6B9A6E', '#4F74A8', '#8560A2', '#E79DB0', '#FDF5EA', '#37314A'], few: { green: 'yellow', blue: 'purple', red: 'orange' }, green: [115, .5], blue: [270, .55], warm: [70, .65] },
+  pole: { dyes: ['#C53F42', '#E39A62', '#EFC96C', '#3C8162', '#3F6D9C', '#805E9A', '#E9B1B4', '#FFFFFF', '#2F3A4A'], few: { orange: 'red', purple: 'green', pink: 'white', black: 'green' }, green: [158, .65], blue: [235, .65], warm: [58, .65] },
+  school: { dyes: ['#C9523F', '#E7934C', '#F1C658', '#5D9660', '#3E77A6', '#80619A', '#ECA89C', '#FEFAEE', '#393A42'], few: { purple: 'blue', pink: 'orange', black: 'blue' }, green: [125, .6], blue: [225, .62], warm: [68, .7] }
 };
 
 /* ---------- a color, as lightness, strength and hue ---------- */

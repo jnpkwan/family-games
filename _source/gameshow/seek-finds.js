@@ -6,6 +6,8 @@ import { cat, CATS, cake, gift, teddy, monkey, penguin, duck, robot, wear, be, P
 import { WOOL, PIG, HEN, SNOWMAN, YETI, ZEBRA, FLAMINGO, LION, EGG, CAVEMAN, TRI, SOLDIER, ROBOT1 } from './seek-scenes.js';
 import { S, it, DYES, p, c, l } from './seek-sets.js';
 import { CASE, LAMP, GUMMY, GINGER } from './seek-places2.js';
+import { CACTUS, CAMEL, KOI, MOLE, TROLLEY, CONE } from './seek-places3.js';
+import { SNAIL, MUMMY, GUITAR, DEER, PACK } from './seek-places4.js';
 const F = (o) => (s) => wear(s, Object.assign({ skin: 1, hair: 1, cut: 0, top: 'white', pants: PANTS[0] }, o)), B = (art, w, h, who) => (s) => be(s, art, w, h, who);
 const some = (r) => ({ skin: Math.floor(r() * 4), hair: Math.floor(r() * 5), pants: PANTS[Math.floor(r() * 5)] });
 const HAT = (x, y, k = 1) => `<g transform="translate(${x} ${y}) scale(${k})">${p('M-13-26H13V0H-13Z', '#2B2833') + p('M-21-3H21V2H-21Z', '#2B2833') + p('M-13-9H13V-4H-13Z', '#B01E1B')}</g>`, TIE = (x, y, d) => p(`M${x} ${y}l-14-9v18ZM${x} ${y}l14-9v18Z`, DYES[d][0]) + c(x, y, 4, DYES[d][1]);
@@ -63,6 +65,19 @@ export const FINDS = {
   happy: { say: 'the pumpkin in a top hat', put: B(LAMP(1) + HAT(0, -40, .95), 56, 72, 'pumpkin'), tell: [-15, -68, 30, 56], like: [[7, () => B(LAMP(1), 56, 48, 'pumpkin')]] },
   bluegum: { say: 'the blue gummy bear', put: B(GUMMY(...DYES.blue), 56, 68, 'gummy'), tell: [-18, -62, 36, 54], like: [[6, () => B(GUMMY(...DYES.green), 56, 68, 'gummy')], [5, () => B(GUMMY(...DYES.purple), 56, 68, 'gummy')]] },
   gingerhat: { say: 'the gingerbread man in a top hat', put: B(GINGER() + HAT(0, -79, .95), 66, 110, 'ginger'), tell: [-17, -106, 34, 56], like: [[7, () => B(GINGER(), 66, 86, 'ginger')]] },
-  referee: { say: 'the referee with a yellow flag', put: F({ top: 'white', stripe: 'black', pants: '#33303B', hat: ['cap', 'black'], hold: ['flag', 'yellow'] }), tell: [-16, -118, 84, 92], like: [[5, (r) => F({ ...some(r), top: 'white', stripe: 'black', hat: ['cap', 'black'], hold: null })], [4, (r) => F({ ...some(r), top: 'white', stripe: 'black', hold: ['flag', 'red'] })]] }
+  referee: { say: 'the referee with a yellow flag', put: F({ top: 'white', stripe: 'black', pants: '#33303B', hat: ['cap', 'black'], hold: ['flag', 'yellow'] }), tell: [-16, -118, 84, 92], like: [[5, (r) => F({ ...some(r), top: 'white', stripe: 'black', hat: ['cap', 'black'], hold: null })], [4, (r) => F({ ...some(r), top: 'white', stripe: 'black', hold: ['flag', 'red'] })]] },
+  // For the places in seek-places3.js
+  cacthat: { say: 'the cactus in a top hat', put: B(CACTUS(0) + HAT(0, -119, 1.150), 84, 156, 'cactus'), tell: [-24, -152, 48, 60], like: [[7, () => B(CACTUS(0), 84, 130, 'cactus')]] },
+  camel: { say: 'the camel in sunglasses', put: B(CAMEL(1), 150, 122, 'camel'), tell: [44, -120, 44, 36], like: [[6, () => B(CAMEL(0), 150, 122, 'camel')]] },
+  blackkoi: { say: 'the black and white koi', put: B(KOI('black'), 82, 36, 'koi'), tell: [-26, -26, 60, 28], like: [[5, () => B(KOI('red'), 82, 36, 'koi')], [4, () => B(KOI('blue'), 82, 36, 'koi')]] },
+  mole: { say: 'the mole in a yellow hard hat', put: B(MOLE(1), 70, 68, 'mole'), tell: [-22, -64, 44, 40], like: [[7, () => B(MOLE(0), 70, 56, 'mole')]] },
+  cart: { say: 'the trolley with a teddy bear in it', put: B(TROLLEY('red', `<g transform="translate(-2 -30) scale(.62)">${teddy('orange')}</g>`), 84, 90, 'trolley'), tell: [-26, -86, 46, 40], like: [[4, () => B(TROLLEY('red'), 84, 66, 'trolley')], [4, () => B(TROLLEY('red', `<g transform="translate(-2 -34) scale(.8)">${gift('green', 'red')}</g>`), 84, 78, 'trolley')]] },
+  bluecone: { say: 'the blue traffic cone', put: B(CONE('blue'), 40, 50, 'cone'), tell: [-16, -46, 32, 42], like: [[7, () => B(CONE('orange'), 40, 50, 'cone')], [3, () => B(CONE('red'), 40, 50, 'cone')]] },
+  // For the places in seek-places4.js
+  snailhat: { say: 'the snail in a top hat', put: B(SNAIL('orange') + HAT(-8, -56, 1.050), 100, 92, 'snail'), tell: [-32, -86, 50, 60], like: [[7, () => B(SNAIL('orange'), 100, 70, 'snail')]] },
+  mummy: { say: 'a mummy', put: B(MUMMY(), 84, 104, 'folk'), tell: [-18, -98, 36, 66], like: [[5, (r) => F({ ...some(r), top: 'white', hat: ['woolly', 'white'] })], [4, (r) => F({ ...some(r), top: 'white', hat: ['band', 'white'], pants: '#EFE6D0' })]] },
+  guitar: { say: 'the green guitar', put: B(GUITAR('green'), 54, 112, 'guitar'), tell: [-24, -54, 44, 52], like: [[5, () => B(GUITAR('blue'), 54, 112, 'guitar')], [4, () => B(GUITAR('orange'), 54, 112, 'guitar')]] },
+  rednose: { say: 'the reindeer with a red nose', put: B(DEER(1), 108, 112, 'deer'), tell: [6, -108, 46, 50], like: [[6, () => B(DEER(0), 108, 112, 'deer')]] },
+  bagp: { say: 'the purple school bag', put: B(PACK('purple'), 52, 62, 'pack'), tell: [-20, -52, 40, 48], like: [[5, () => B(PACK('pink'), 52, 62, 'pack')], [5, () => B(PACK('blue'), 52, 62, 'pack')]] }
 };
 const pickD = (r) => ['red', 'orange', 'green', 'purple', 'pink', 'yellow'][Math.floor(r() * 6)];
