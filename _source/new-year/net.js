@@ -1,12 +1,13 @@
 // The database, over plain web requests: no open connections, so any number of cousins can play at once.
-// With ?demo in the address it's a pretend one on this phone, with the same rules.
+// ?demo&end shows the ending with a made-up family (mock.js). Everybody else, whatever is in the address, plays the real thing.
+// On a computer that runs its own copy of the site, ?demo is a pretend database with the same rules, for the tests.
 import { DB, OPENS, CLOSE } from './content.js';
 import { proper } from './score.js';
 import { mock } from './mock.js';
 const STAMP = { '.sv': 'timestamp' };
-export const demo = !DB || /[?&]demo\b/.test(location.search);
+const asks = (r) => r.test(location.search), local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+export const preview = asks(/[?&]demo\b/) && asks(/[?&]end(&|$)/), demo = !DB || preview || (local && asks(/[?&]demo\b/));
 const ended = /[?&]end\b/.test(location.search);
-export const preview = demo && /[?&]end(&|$)/.test(location.search); // ?demo&end shows the ending with a made-up family of thirty (mock.js), ?demo&end=mine with what was played on this phone
 const base = (typeof window !== 'undefined' && window.NY_DB) || DB; // the tests point it at a database of their own
 let offset = 0;
 export const now = () => Date.now() + offset;

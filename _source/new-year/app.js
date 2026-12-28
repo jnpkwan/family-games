@@ -351,5 +351,5 @@ async function begin(first = fetchAll()) {
   if (!opened) { gate(); return; }
   if (over()) victory(); else if (mine()) menu(); else home();
 }
-if (net.demo) $('demo').hidden = false; if (calm) document.body.classList.add('calm');
+if (net.demo) $('demo').hidden = false; if (net.preview) $('demo').textContent = 'A preview with made-up players.'; if (calm) document.body.classList.add('calm');
 if (run && run.pid === me) begin(); else gate();
