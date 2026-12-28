@@ -132,6 +132,6 @@ export function makeTide(H) {
       if (!old) { H.sfx(over ? 'fanfare' : 'toot'); H.boom('.tdw h1', over ? 160 : 90, 2.2); }
     });
   }
-  const intro = () => `<div class="intro tide"><div class="art">${CLASH}</div><div><h1>${esc(H.NAMES.tide)}</h1><p class="lede">${esc(T.line)}</p><ul class="tdq"><li><b>Move</b> and you paint. You’re faster on your own color.</li><li><b>Splat</b> fires. A few hits and they’re out for a moment.</li><li><b>Wave</b> fills up as you paint. Let it go.</li><li><b>Close in</b> a patch and it’s all yours.</li><li><b>Pick</b> your weapon before every round.</li></ul></div></div>`;
+  const intro = () => `<div class="intro tide"><div class="art">${CLASH}</div><div><h1>${esc(H.NAMES.tide)}</h1><p class="lede">${esc(T.line)}</p><ul class="tdq">${H.seated ? '' : '<li><b>Turn</b> your phone sideways. It’s your gamepad.</li>'}<li><b>Move</b> and you paint. You’re faster on your own color.</li><li><b>Splat</b> fires. A few hits and they’re out for a moment.</li><li><b>Wave</b> fills up as you paint. Let it go.</li><li><b>Close in</b> a patch and it’s all yours.</li><li><b>Pick</b> your weapon before every round.</li></ul></div></div>`;
   return { is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'fight' && now > st.t0 + st.limit - 10500 };
 }

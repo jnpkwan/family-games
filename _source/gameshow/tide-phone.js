@@ -6,6 +6,9 @@ import { callScreen } from './tide-link.js';
 import { makeMirror } from './tide-mirror.js';
 import { makeView } from './tide-view.js';
 
+// With a big screen the phone is a gamepad, and that's best sideways. A web page can't turn an iPhone, so it asks (tide.css shows this only on a phone held upright). Upright works too.
+export const TURN = '<div class="pturn"><svg viewBox="0 0 64 52" aria-hidden="true"><rect x="20" y="3" width="24" height="46" rx="6"/></svg><p><b>Turn your phone sideways</b><small>It won’t turn? Switch off rotation lock.</small></p></div>';
+
 export function makePad(P) {
   const { G, fmt, big } = P, T = G.tide, $ = (id) => document.getElementById(id), pad = { a: 0, m: 0, fire: false, waves: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let link = null, ref = '', me = {}, was = {}, sent = 0, wait = 0, stick = 0;
@@ -39,12 +42,12 @@ export function makePad(P) {
     const st = P.st(), t = team(), here = `${base}|pad${st.tk}`; if (P.alone()) { if (st.phase === 'fight' ? t !== undefined : arena && arena.at === `${st.at}` && $('tfield')) return { key: here, bind, live, html: field(st, t || 0) }; } else if (st.phase !== 'done' && t !== undefined) return { key: `${here}${t}`, bind, live, html: buttons(t) };
     if (st.phase === 'done') return done(base); return { key: `${base}|wait`, html: big(P.art, 'You’re in the next battle', P.alone() ? '' : 'Watch the big screen') };
   }
-  // Pick a weapon along the top: while everybody waits for the start, and while I'm out.
+  // Pick a weapon along the top: while everybody waits for the start, and while I'm out. On the gamepad (a phone held sideways, with a big screen) they're always there, between the thumbs.
   function choose(k) { if (k === pick || !T.kits[k]) return; pick = k; try { localStorage.setItem('tide-kit', k); } catch { /* private window */ } buzz(20); P.tone([523 + k * 88]); send(); live(); }
-  const shelf = () => `<div class="pshelf"><div role="group" aria-label="Your weapon">${T.kits.map((k, i) => `<button type="button" data-kit="${i}" aria-pressed="${i === pick}">${KITS[i]}<b>${k.name}</b></button>`).join('')}</div><p>${T.kits[pick].note}</p></div>`;
+  const shelf = (later) => `<div class="pshelf"><div role="group" aria-label="Your weapon">${T.kits.map((k, i) => `<button type="button" data-kit="${i}" aria-pressed="${i === pick}">${KITS[i]}<b>${k.name}</b></button>`).join('')}</div><p>${later ? 'Yours after the next time you’re out' : T.kits[pick].note}</p></div>`;
   const RUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>', SLIDE = '<svg viewBox="0 0 64 28" aria-hidden="true"><path d="M20 5L10 14l10 9M44 5l10 9-10 9M12 14h40"/></svg>', SURF = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 25C6 12 13 5 21 5c6 0 9 4 9 8 0 3-2 5-4.5 5-2 0-3.5-1.3-3.5-3-3 1-4 5 0 10z"/></svg>';
   const thumbs = () => `<div class="pzone" id="pzone"><div class="pstick" id="pstick"><i>${RUN}</i></div><span class="pslide" id="pslide"${slid ? ' hidden' : ''}>${SLIDE}Slide to run</span></div><div class="pbtn"><button type="button" class="pwave" id="pwave" aria-label="Wave"><i></i><b>${SURF}Wave</b></button><button type="button" class="pfire" id="pfire" aria-label="Splat"><i></i><b><span id="pnow">${KITS[pick]}</span>Splat</b></button></div><div class="pkit" id="pkit"></div>`;
-  const buttons = (t) => `<div class="pad only t${t}" id="pad"><div class="pside" id="pside"></div>${thumbs()}<div class="pout" id="pout"></div></div>`;
+  const buttons = (t) => `<div class="pad only t${t}" id="pad"><div class="pdish" aria-hidden="true">${RUN}${RUN}${RUN}${RUN}</div><div class="pgrip" id="pgrip"></div><div class="pside" id="pside"></div>${thumbs()}<div class="pout" id="pout"></div>${TURN}</div>`;
   // The result on a phone that only had the controls. It waits until the big screen has told it.
   function done(base) {
     const st = P.st(), left = P.alone() ? 0 : st.t0 + 3400 - P.now(); clearTimeout(wait); if (left > 0) { wait = setTimeout(P.redraw, left + 30); return { key: `${base}|time`, html: big(P.art, 'Time!', 'Look up. Who has more?') }; }
@@ -73,6 +76,8 @@ export function makePad(P) {
     };
     Z.onpointerup = Z.onpointercancel = (e) => { if (e.pointerId !== id) return; id = null; pad.m = 0; S.classList.remove('on', 'dash'); send(); };
     const F = $('pfire'), V = $('pwave'); F.onpointerdown = (e) => { grab(e, F); shoot(true); }; F.onpointerup = F.onpointercancel = () => shoot(false); V.onpointerdown = surf;
+    // Sideways, everything on the right is Splat, and close to Wave it's Wave. Your eyes are on the big screen, so a thumb that's a little off still counts.
+    const R = $('pgrip'); if (R) { R.onpointerdown = (e) => { const far = (b) => { const r = b.getBoundingClientRect(); return Math.hypot(e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2) / r.width; }; if (far(V) < .8 && far(V) < far(F)) surf(); else { grab(e, R); shoot(true); } }; R.onpointerup = R.onpointercancel = () => shoot(false); }
     $('pkit').onpointerdown = (e) => { const b = e.target.closest('[data-kit]'); if (b) choose(+b.dataset.kit); };
     const box = $('pad'), tick = setInterval(() => { if (box.isConnected) live(); else clearInterval(tick); }, 200); if ($('tfield')) enter();
   }
@@ -163,9 +168,9 @@ export function makePad(P) {
     const st = P.st(), e = $('pad'); if (st && st.phase === 'done' && $('tdswap')) set('tdswap', swap(st)); if (!e || !st || !up()) return; const g = since(), t = team(), n = Math.ceil(-g), who = me.by && !me.by.startsWith('cpu-') ? P.nameOf(me.by) : 'the computer', it = mapOf(st.r.m).name, goal = GOALS[st.r.g || 'cover']; if (t === undefined) return;
     e.classList.toggle('dead', me.dead > 0); e.classList.toggle('big', !!me.big); $('pfire').style.setProperty('--ink', `${me.ink === undefined ? 100 : me.ink}%`); $('pfire').classList.toggle('dry', me.ink < (T.kits[holding()].shotInk || T.shotInk));
     // The shelf is up until just before the start, and while I'm out.
-    const early = g < (arena ? -2.4 : -1.2), K = $('pkit'); set('pnow', KITS[early ? pick : holding()]); set('pkit', shelf()); K.classList.toggle('on', early || (g > 0 && me.dead > 0)); K.classList.toggle('mid', !early); if (!arena) e.classList.toggle('far', early); $('pwave').style.setProperty('--ink', `${me.wave || 0}%`); $('pwave').classList.toggle('full', me.wave >= 100);
+    const early = g < (arena ? -2.4 : -1.2), K = $('pkit'); set('pnow', KITS[early ? pick : holding()]); set('pkit', shelf(g > 0 && !me.dead && holding() !== pick)); K.classList.toggle('on', early || (g > 0 && me.dead > 0)); K.classList.toggle('mid', !early); if (!arena) e.classList.toggle('far', early); $('pwave').style.setProperty('--ink', `${me.wave || 0}%`); $('pwave').classList.toggle('full', me.wave >= 100);
     if (arena) { const first = !!st.secs || +String(st.key).split('-')[1] === 1; return set('pout', g < -3 ? `<div class="aside"><p>${st.secs ? 'Practice. Nothing counts yet' : `Round ${esc(String(st.key).split('-')[1])}, ${it}`}</p><h1>You’re ${TEAMS[t].name}</h1><p>${first ? (document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Arrow keys to run and paint. Space to splat, Shift for a wave.' : 'Slide your thumb to run and paint. Hold Splat to shoot. Tap Wave when it glows.') : `<b>${goal[0]}.</b> ${goal[1]}`}</p>${first ? '' : `<p>${mapOf(st.r.m).say}</p>`}${P.badge()}</div>` : g > 0 && me.dead ? `<h1>Splatted${me.by ? ` by ${who}` : ''}!</h1><h2>${me.dead}</h2>` : ''); }
-    set('pside', `<b>${TEAMS[t].name}</b>${me.big ? 'You have the giant brush!' : P.badge() || (ringy() ? GOALS.hold[0] : it)}`);
+    set('pside', `<b>${TEAMS[t].name}</b>${st.secs ? '<span class="ptry">Practice. Nothing counts yet</span>' : me.big ? 'You have the giant brush!' : P.badge() || (ringy() ? GOALS.hold[0] : it)}`);
     set('pout', g < 0 ? `<h1>You’re ${TEAMS[t].name}</h1><p>You start on the ${t ? 'right' : 'left'}. Find your face!</p><h2>${n}</h2>` : me.dead ? `<h1>Splatted${me.by ? ` by ${who}` : ''}!</h1><h2>${me.dead}</h2>` : '');
   }
   const esc = (s) => s.replace(/[^\w ]/g, '');
