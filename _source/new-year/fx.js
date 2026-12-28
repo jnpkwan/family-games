@@ -1,6 +1,8 @@
 // Fireworks, foam and small movements. Phones set to "reduce motion" get only the quiet ones.
 export const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const can = () => !calm && !!document.body.animate, HUES = ['#F0D68A', '#E3A79E', '#FFFFFF', '#B5CFBD', '#F7E8BF'];
+// The color past the edges of the page: behind the clock at the top and the browser's own buttons at the bottom.
+export const edge = (c = '#0D1A22') => { document.documentElement.style.setProperty('--edge', c); const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = c; };
 let cv = null, g = null, bits = [], raf = 0, last = 0;
 function frame(t) {
   const d = Math.min(.04, (t - last) / 1000 || .016), R = cv.width / innerWidth; last = t; g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);

@@ -5,7 +5,7 @@ import { tempoRound, raceTime, racePoints, huntPoints } from './score.js';
 import { SPOTS } from './spots.js';
 import { COKES } from './draw/coke.js';
 import { sfx } from './sound.js';
-import { calm, foam, jump, shell } from './fx.js';
+import { calm, edge, foam, jump, shell } from './fx.js';
 const two = (n) => n.toFixed(2), clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export { clocked, clock };
 const every = (fn) => { let on = true; const step = () => { if (on) { fn(); requestAnimationFrame(step); } }; requestAnimationFrame(step); return () => { on = false; }; };
@@ -16,7 +16,8 @@ export function tempo(box, run, save, done) {
   const T = TEMPO.sets[run.n % TEMPO.sets.length], off = run.v = run.v || []; let st = 'ready', t0 = 0, first = 0, lock = 0, hidden = false;
   box.innerHTML = `<div class="tp" id="tp" role="button" tabindex="0"><div class="tprow">${T.s.map(() => '<i></i>').join('')}</div><div class="tpmid"><p id="tpt"></p><div class="dial"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="92" id="arc" pathLength="100" stroke-dasharray="0 100"/></svg><b id="tpn"></b></div><p id="tps"></p></div><div class="big" id="tpb"></div></div>`;
   const $ = (i) => box.querySelector(`#${i}`), is = (k) => off.length === T.odd && T.how === k, half = () => Math.floor(T.s[off.length] / 2);
-  const put = (cls, t, n, s, b) => { $('tp').className = `tp ${cls}`; $('tpt').textContent = t; $('tpn').innerHTML = n; $('tps').textContent = s; $('tpb').textContent = b; box.querySelectorAll('.tprow i').forEach((e, i) => { e.className = i < off.length ? 'on' : i === off.length ? 'now' : ''; e.textContent = i < off.length ? `+${tempoRound(off[i])}` : ''; }); };
+  const put = (cls, t, n, s, b) => { $('tp').className = `tp ${cls}`; paint(); $('tpt').textContent = t; $('tpn').innerHTML = n; $('tps').textContent = s; $('tpb').textContent = b; box.querySelectorAll('.tprow i').forEach((e, i) => { e.className = i < off.length ? 'on' : i === off.length ? 'now' : ''; e.textContent = i < off.length ? `+${tempoRound(off[i])}` : ''; }); };
+  const paint = () => edge(getComputedStyle(document.getElementById('app')).getPropertyValue($('tp').classList.contains('dark') ? '--night' : $('tp').classList.contains('gold') ? '--cream' : $('tp').classList.contains('run') ? '--deep' : '--color').trim());
   const arc = (x) => $('arc').setAttribute('stroke-dasharray', `${Math.max(0, Math.min(100, x * 100)).toFixed(1)} 100`);
   function ready() {
     st = 'ready'; first = 0; hidden = false; const g = T.s[off.length]; arc(0);
@@ -31,8 +32,8 @@ export function tempo(box, run, save, done) {
     if (st === 'run') {
       const g = T.s[off.length], t = Math.round((now - t0) / 10) / 100;
       if (is('twice') && !first) { first = t; $('tpt').textContent = `Now stop at ${g}.00`; $('tps').textContent = 'Got it. Keep counting.'; sfx.play('stop'); sfx.buzz(30); lock = now + 400; return; }
-      const twice = is('twice'), down = is('down'); let d = Math.round(Math.abs(t - g) * 100) / 100; if (twice) d = Math.round((d + Math.abs(first - half())) * 50) / 100;
-      const p = tempoRound(d); off.push(d); save(); st = 'said'; put(d <= .15 ? 'said gold' : 'said', twice ? `${two(d)} seconds off on average` : d === 0 ? 'Dead on!' : `${two(d)} seconds too ${t < g ? 'early' : 'late'}`, twice ? `${two(first)}<small>and</small>${two(t)}` : down ? `${t > g ? '−' : ''}${two(Math.abs(g - t))}` : two(t), `${d <= .05 ? 'Unreal. ' : d <= .15 ? 'So close! ' : d <= .5 ? 'Nice. ' : ''}${p} point${p === 1 ? '' : 's'}`, off.length < T.s.length ? 'Next' : 'My score');
+      const twice = is('twice'), down = is('down'), h = half(); let d = Math.round(Math.abs(t - g) * 100) / 100; if (twice) d = Math.round((d + Math.abs(first - half())) * 50) / 100;
+      const p = tempoRound(d); off.push(d); save(); st = 'said'; put(d <= .15 ? 'said gold' : 'said', twice ? `${two(d)} seconds off on average` : d === 0 ? 'Dead on!' : `${two(d)} seconds too ${t < g ? 'early' : 'late'}`, twice ? `<span class="duo">${two(first)}<small>for ${h}</small></span><span class="duo">${two(t)}<small>for ${g}</small></span>` : down ? `${t > g ? '−' : ''}${two(Math.abs(g - t))}` : two(t), `${d <= .05 ? 'Unreal. ' : d <= .15 ? 'So close! ' : d <= .5 ? 'Nice. ' : ''}${p} point${p === 1 ? '' : 's'}`, off.length < T.s.length ? 'Next' : 'My score');
       arc(p / 200); sfx.play('stop'); if (d <= .15) setTimeout(() => { sfx.play('right'); shell(innerWidth / 2, innerHeight * .4); }, 120); sfx.buzz(d <= .15 ? 60 : 30); jump($('tpn'), 1.15); lock = now + 600; return;
     }
     if (off.length < T.s.length) { sfx.play('tap'); ready(); return; }
@@ -43,7 +44,7 @@ export function tempo(box, run, save, done) {
   document.addEventListener('keydown', key);
   // Looking at something else starts the round over. It gives nothing away: the time isn't shown until you stop it.
   const hide = () => { if (document.hidden && st === 'run') ready(); }; document.addEventListener('visibilitychange', hide);
-  const stop = every(() => { if (st !== 'run') return; const t = (performance.now() - t0) / 1000; if (t < 2 && !is('blind')) { $('tpn').textContent = two(is('down') ? T.s[off.length] - t : t); arc(t / 2); } else if (!hidden) { hidden = true; $('tp').classList.add('dark'); $('tpn').textContent = '?'; if (!first) $('tps').textContent = 'Keep counting…'; } if (t > 40) ready(); });
+  const stop = every(() => { if (st !== 'run') return; const t = (performance.now() - t0) / 1000; if (t < 2 && !is('blind')) { $('tpn').textContent = two(is('down') ? T.s[off.length] - t : t); arc(t / 2); } else if (!hidden) { hidden = true; $('tp').classList.add('dark'); paint(); $('tpn').textContent = '?'; if (!first) $('tps').textContent = 'Keep counting…'; } if (t > 40) ready(); });
   if (off.length >= T.s.length) { st = 'said'; tap(); } else ready();
   return () => { stop(); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', hide); };
 }
