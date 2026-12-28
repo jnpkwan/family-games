@@ -17,6 +17,7 @@ await Promise.all(Object.keys(SCENES).map(async (id) => {
   let size = 0; const save = (name, b64) => { const d = Buffer.from(b64, 'base64'); size += name.includes('small') ? 0 : d.length; writeFileSync(new URL(name, dir), d); };
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) { const y0 = Math.floor(H / ROWS) * y, h = y === ROWS - 1 ? H - y0 : Math.floor(H / ROWS), w = W / COLS; save(`${id}-${x}-${y}.webp`, await lab.evaluate((a) => window.enc(...a), [await png({ x: x * w, y: y0, width: w, height: h }), Math.round(w * SHARP), Math.round(h * SHARP), 'image/webp', .8])); }
   const all1 = { x: 0, y: 0, width: W, height: H }, whole = await png(all1); for (let i = 0; i < all.length; i++) await see(i, false); // the one people see before the clock starts has no Cokes in it
+  if (id !== 'pool') save(`${id}-view-small.jpg`, await lab.evaluate((a) => window.enc(...a), [await png(all1), 1200, 1000, 'image/jpeg', .74])); // big enough to fill a card or the top of a page
   save(`${id}-small.jpg`, await lab.evaluate((a) => window.enc(...a), [await png(all1), 600, 500, 'image/jpeg', .72])); save(`${id}-all-small.jpg`, await lab.evaluate((a) => window.enc(...a), [whole, 1.5 * W, 1.5 * H, 'image/jpeg', .74]));
   await b.close(); console.log(id, spots.length, 'spots,', Math.round(size / 1024), 'KB');
 }));

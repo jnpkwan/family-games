@@ -255,8 +255,23 @@
       },
       "faces": {
         "$p": {
-          ".write": "newData.exists() && !data.exists() && root.child('ny/players/' + $p).exists() && now < (root.child('ny/settings/close').isNumber() ? root.child('ny/settings/close').val() : 1798819140000)",
+          ".write": "newData.exists() && root.child('ny/players/' + $p).exists() && now < (root.child('ny/settings/close').isNumber() ? root.child('ny/settings/close').val() : 1798819140000)",
           ".validate": "newData.isString() && newData.val().length <= 20000 && newData.val().matches(/^data:image\\/jpeg;base64,[A-Za-z0-9+\\/=]+$/)"
+        }
+      },
+      "here": {
+        "$p": {
+          ".write": "newData.exists() && root.child('ny/players/' + $p).exists()",
+          ".validate": "newData.hasChildren(['at', 'on'])",
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "on": {
+            ".validate": "newData.isString() && newData.val().matches(/^(menu|warm|tempo|shade|hunt)$/)"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       },
       "plays": {

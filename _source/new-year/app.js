@@ -1,13 +1,15 @@
 // The screens: sign up, menu, before a game, playing, the score, the board, and the player's own page.
-import { TITLE, TAG, CLAN, SITE, GENS, HUNT, MIDNIGHT, SHADE, YEAR } from './content.js';
+import { TITLE, TAG, CLAN, SITE, GENS, HUNT, MIDNIGHT, NAMES, SHADE, YEAR } from './content.js';
 import { timed } from '../gameshow/shade-rules.js';
 import * as net from './net.js';
 import { SLOTS, tally, standings, ranked, proper, raceTime } from './score.js';
-import { tempo, shade, hunt, fetchPicture, spriteOf } from './games.js';
+import { tempo, shade, hunt, clocked, fetchPicture, spriteOf } from './games.js';
+import { FAKES } from './draw/coke.js';
 import { sfx } from './sound.js';
 import { calm, countUp, edge, shell, show as fireworks, endShow, jump, launch, sky } from './fx.js';
 import { celebrate, goOn, hop, showy } from './finale.js';
 import { land, lift, settled } from './glide.js';
+import { live, play as act } from './live.js';
 import { TOWN, SKY, crew, crewSrc, rocket } from './scenery.js';
 import { shrink } from './photo.js';
 
@@ -15,9 +17,10 @@ const $ = (id) => document.getElementById(id), app = $('app'), root = document.d
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n) => Math.round(n).toLocaleString('en-US'), plural = (n, w, W = `${w}s`) => `${n} ${n === 1 ? w : W}`;
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode: it lasts until the page closes */ } } };
-const GOAL = SHADE.find, K = net.preview ? 'ny-end-' : net.demo ? 'ny-demo-' : 'ny-', IDS = ['tempo', 'shade', 'hunt'], NAMES = { tempo: 'Tempo', shade: 'Shade', hunt: 'The Coke Hunt' };
+const GOAL = SHADE.find, K = net.preview ? 'ny-end-' : net.demo ? 'ny-demo-' : 'ny-', IDS = ['tempo', 'shade', 'hunt'];
 
-let me = store.get(`${K}me`) || '', data = { players: {}, plays: {}, out: {}, faced: [], opens: {}, close: 0 }, screen = '', stop = null, run = null;
+let me = store.get(`${K}me`) || '', data = { players: {}, plays: {}, here: {}, out: {}, faced: [], opens: {}, close: 0 }, screen = '', stop = null, run = null, drill = null; // run: the try that's being played, kept through a reload. drill: a practice round, which isn't kept anywhere
+const cur = () => drill || run;
 try { run = JSON.parse(store.get(`${K}run`)); } catch { /* fine */ }
 const keepRun = (r) => { run = r; store.set(`${K}run`, r ? JSON.stringify(r) : ''); };
 const mine = () => data.players[me], myGen = () => mine().gen, G = (g) => GENS[g], th = (g) => `the ${G(g).tag}`, The = (g) => `The ${G(g).tag}`; // never "the 4th" alone: next to a score that reads like a place
@@ -28,10 +31,10 @@ const left = (g) => SLOTS[g].filter((s) => !done(plays()[s])), next = (g) => lef
 
 /* ---------- loading ---------- */
 async function refresh() {
-  const d = await net.load();
+  const d = await net.load(), was = data;
   // Scores still on their way out of this phone count already.
   net.waiting().forEach(({ path, v }) => { const [, p, s] = path.split('/'); if (!done((d.plays[p] || {})[s])) (d.plays[p] = d.plays[p] || {})[s] = { ...v, f: net.now() }; });
-  data = d; getFaces(); if (me && !mine()) { leave(); say('This phone was signed out. Type your first name to play.'); if (screen !== 'play') home(); }
+  data = d; getFaces(); tellNews(was); if (me && !mine()) { leave(); say('This phone was signed out. Type your first name to play.'); if (screen !== 'play') home(); }
 }
 const enter = (p) => { me = p; store.set(`${K}me`, p); }, leave = () => { me = ''; store.set(`${K}me`, ''); keepRun(null); };
 const say = (t) => { const e = $('toast'); e.textContent = t; e.hidden = !t; clearTimeout(say.t); if (t) say.t = setTimeout(() => say(''), 4800); };
@@ -48,20 +51,23 @@ speaker.onclick = () => { sfx.mute(!sfx.muted); drawSpeaker(); sfx.play('sparkle
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && b !== speaker && screen !== 'play') sfx.play('tap'); });
 const wear = (g) => { const c = GENS[g] || { color: '#1D333E', deep: '#13252E', ink: '#FFFAF0' }; ['color', 'deep', 'ink'].forEach((k) => app.style.setProperty(`--${k}`, c[k])); };
 // The street party, and in a game the tune of that game. Tempo's changes speed every round (bump.js).
-sfx.band(() => (screen === 'play' && run ? { tune: { tempo: 'bump', shade: 'shade', hunt: 'seek' }[run.g], level: 1, round: (run.v || []).length } : screen === 'drum' ? { tune: 'roll', level: 1 } : over() ? { tune: 'win', level: screen === 'won' && !landed ? 0 : 1 } : { tune: 'party', level: 1 })); // the ending: a drumroll, silence, and then the party starts on "wins!"
+sfx.band(() => (screen === 'play' && cur() ? { tune: { tempo: 'bump', shade: 'shade', hunt: 'seek' }[cur().g], level: 1, round: (cur().v || []).length } : screen === 'drum' ? { tune: 'roll', level: 1 } : over() ? { tune: 'win', level: screen === 'won' && !landed ? 0 : 1 } : { tune: 'party', level: 1 })); // the ending: a drumroll, silence, and then the party starts on "wins!"
 let skies = [];
 // Screens in FULL have the sky behind them, all the way down.
 const FULL = ['gate', 'home', 'gens', 'same', 'load', 'selfie', 'drum'];
 // Posters are all in the color of the player's generation (the winner's, at the end), made to look good in a screenshot.
-const POSTER = ['hi', 'result', 'me', 'won'];
-let tapped = null;
+const POSTER = ['hi', 'result', 'warm', 'me', 'won'];
+let tapped = null, freeze = () => {};
 function show(name, html, { keep, gen } = {}) {
-  if (stop) { stop(); stop = null; } endShow(); const full = FULL.includes(name), poster = POSTER.includes(name), stays = full ? app.querySelector('.sky') : null; // the same sky carries on from one screen to the next
+  if (stop) { stop(); stop = null; } freeze(); endShow(); const lives = keep ? [...app.querySelectorAll('[data-live]')] : []; const full = FULL.includes(name), poster = POSTER.includes(name), stays = full ? app.querySelector('.sky') : null; // the same sky carries on from one screen to the next
   skies = skies.filter((k) => { if (stays && k.on === stays) return true; k.stop(); return false; });
   const old = keep ? null : lift(app, screen, { sky: stays, bare: document.body.classList.contains('away') || screen === 'load', tapped }); if (old) old.kept = !!stays; tapped = null;
   screen = name; document.body.dataset.screen = app.dataset.screen = name; document.body.classList.remove('away'); wear(gen === undefined ? (mine() ? myGen() : 0) : gen);
   if (stays) { [...app.childNodes].forEach((n) => { if (n !== stays) n.remove(); }); stays.insertAdjacentHTML('afterend', html); } else app.innerHTML = (full ? SKY : poster ? '<div class="flat" aria-hidden="true"></div>' : '') + html;
   app.className = `page${keep || name === 'play' ? '' : ' in'}${poster ? ' poster' : ''}`; edge();
+  // Drawing the menu again leaves the scenes in it alone, so nothing blinks.
+  app.querySelectorAll('[data-live]').forEach((e) => { const o = lives.find((q) => q.dataset.live === e.dataset.live && q.dataset.still === e.dataset.still); if (o) e.parentNode.replaceChild(o, e); });
+  freeze = act(app); paintNow();
   const h = app.querySelector('.top'); (h || app).appendChild(speaker); speaker.classList.toggle('solo', !h); room(); if (!keep) scrollTo(0, 0); tickDown();
   app.querySelectorAll('[data-sky]').forEach((e) => { if (e !== stays) skies.push({ on: e, stop: sky(e, { low: e.classList.contains('sky') ? .42 : .5 }) }); });
   const tint = getComputedStyle(app).getPropertyValue('--color').trim(); if (keep) { if (poster) edge(tint); return; } land(app, old, name); if (poster) settled().then(() => { if (screen === name) edge(tint); });
@@ -77,14 +83,14 @@ addEventListener('resize', room); if (vv) vv.addEventListener('resize', room); d
 ['gesturestart', 'gesturechange'].forEach((n) => document.addEventListener(n, (e) => { if (screen === 'play') e.preventDefault(); }, { passive: false }));
 // The phone's Back button goes back to the menu, and never leaves a game by accident.
 history.replaceState(1, ''); history.pushState(2, '');
-addEventListener('popstate', () => { if (['gate', 'menu', 'home', 'load', 'selfie', 'drum', 'won'].includes(screen)) { history.back(); return; } history.pushState(2, ''); if (screen === 'play') return; if (champs().length) victory(); else if (mine()) menu(); else home(); });
+addEventListener('popstate', () => { if (screen === 'selfie' && redo) { history.pushState(2, ''); menu(); return; } if (['gate', 'menu', 'home', 'load', 'selfie', 'drum', 'won'].includes(screen)) { history.back(); return; } history.pushState(2, ''); if (screen === 'play') return; if (champs().length) victory(); else if (mine()) menu(); else home(); });
 let lock = null; const awake = async () => { try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch { /* fine */ } }, sleep = () => { if (lock) lock.release().catch(() => {}); lock = null; };
 
 const top = (l, t = '') => `<header class="top">${l ? `<button class="back" data-go="${l}">‹ ${l === 'menu' ? 'Games' : l === 'board' ? 'Scores' : l === 'won' ? 'Winner' : 'Home'}</button>` : `<span class="nm">${t}</span>`}</header>`;
 const swatch = (g) => `--c:${G(g).color};--d:${G(g).deep};--i:${G(g).ink}`;
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-go]'); if (!b || b.disabled) return; say(''); tapped = b; const [to, x] = b.dataset.go.split(':');
-  if (to === 'menu') menu(); else if (to === 'home') home(); else if (to === 'board') { board(); refresh().then(settled).then(() => { if (screen === 'board') board(true); }).catch(() => {}); } else if (to === 'intro') intro(x); else if (to === 'start') start(x, b); else if (to === 'replay') { crowned = false; victory(); } else if (to === 'won') { if (champs().length) victory(); else board(); } else if (to === 'me') mePoster(); else if (to === 'rules') rules(); else if (to === 'gens') pickGen(mine().name, true);
+  if (to === 'menu') menu(); else if (to === 'home') home(); else if (to === 'board') { board(); refresh().then(settled).then(() => { if (screen === 'board') board(true); }).catch(() => {}); } else if (to === 'intro') intro(x); else if (to === 'start') start(x, b); else if (to === 'warm') warm(x, b); else if (to === 'redo') selfie(true); else if (to === 'replay') { crowned = false; victory(); } else if (to === 'won') { if (champs().length) victory(); else board(); } else if (to === 'me') mePoster(); else if (to === 'rules') rules(); else if (to === 'gens') pickGen(mine().name, true);
   else if (to === 'switch') { const n = mine() ? mine().name : ''; leave(); home(); say(`${n}’s scores are saved. The same name and generation brings them back.`); }
 });
 
@@ -109,7 +115,7 @@ const inside = (p) => (good(faces[p]) ? `<img src="${faces[p]}" alt="">` : esc((
 const TOP = ['Best in the family', 'Second in the family', 'Third in the family'], best = (E, g) => { const n = Math.max(0, ...E.map((x) => x[g])); return n ? E.filter((x) => x[g] === n) : []; };
 function prizes(pid) {
   if (!over() || finishing()) return null; const E = ranked(rows()), x = E.find((q) => q.pid === pid); if (!x) return null; const games = IDS.filter((g) => best(E, g).includes(x));
-  return { ribbon: games.length > 0, words: [...(x.total && x.place <= 3 ? [TOP[x.place - 1]] : []), ...games.map((g) => `Best at ${NAMES[g].replace('The', 'the')}`)] };
+  return { ribbon: games.length > 0, words: [...(x.total && x.place <= 3 ? [TOP[x.place - 1]] : []), ...games.map((g) => `Best at ${NAMES[g]}`)] };
 }
 const CROWN = '<svg class="crown" viewBox="0 0 100 64" aria-hidden="true"><path d="M8 60L2 16l25 19L50 4l23 31 25-19-6 44z"/><circle cx="2" cy="14" r="6"/><circle cx="50" cy="6" r="6"/><circle cx="98" cy="14" r="6"/></svg>';
 const ROSE = `M${Array.from({ length: 28 }, (_, i) => { const t = i / 28 * 6.2832, d = i % 2 ? 40 : 47; return `${(50 + Math.sin(t) * d).toFixed(1)} ${(48 - Math.cos(t) * d).toFixed(1)}`; }).join('L')}Z`, RIBBON = `<em class="rib"><svg viewBox="0 0 100 140" aria-hidden="true"><path class="tail" d="M30 74L14 134L34 124L46 138L56 84ZM70 74L86 134L66 124L54 138L44 84Z"/><path class="rose" d="${ROSE}"/><circle cx="50" cy="48" r="30"/><path class="st" d="M50 27l6.2 13.4 14.6 1.7-10.8 10 2.9 14.5L50 59.4 37.1 66.6 40 52.1l-10.8-10 14.6-1.7z"/></svg></em>`;
@@ -121,16 +127,59 @@ async function getFaces() {
 }
 const faced = () => data.faced.includes(me);
 // Nobody plays without one. The button opens the front camera, and a photo that's already on the phone works too. Some apps' own browsers can't open a camera, and then it says so.
-let shot = ''; const cam = (sel) => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (sel) i.setAttribute('capture', 'user'); i.style.display = 'none'; document.body.appendChild(i); i.onchange = async () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; say('Getting your photo ready…'); try { shot = await shrink(f); say(''); } catch { shot = ''; say('That photo didn’t work. Try another one.'); } if (screen === 'selfie') selfie(); }; i.click(); setTimeout(() => { if (screen === 'selfie' && !shot && !document.hidden && document.hasFocus()) say('Camera didn’t open? Open this page in Chrome or Safari instead.'); }, 2500); };
-function selfie() {
-  const g = myGen(), n = esc(mine().name); show('selfie', `${shot ? '' : top('')}<div class="mid"><div class="shutter${shot ? ' has' : ''}" style="${swatch(g)}">${shot ? `<img src="${shot}" alt="Your selfie">` : '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 20h9l4-6h14l4 6h9a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4Z"/><circle cx="32" cy="35" r="10"/></svg>'}</div><h1>${shot ? 'Looking good!' : `Selfie time, ${n}!`}</h1><p class="lead">${shot ? 'The whole family will see this next to your scores.' : 'You need one to play. Everybody with the link can see it.'}</p>${shot ? '<button class="cta" id="use">Use this photo</button><button class="second" id="snap">Take another</button>' : '<button class="cta" id="snap">Take a selfie</button><button class="plain" id="pick">Choose a photo instead</button>'}</div>`);
+let shot = '', redo = false; const cam = (sel) => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (sel) i.setAttribute('capture', 'user'); i.style.display = 'none'; document.body.appendChild(i); i.onchange = async () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; say('Getting your photo ready…'); try { shot = await shrink(f); say(''); } catch { shot = ''; say('That photo didn’t work. Try another one.'); } if (screen === 'selfie') selfie(redo); }; i.click(); setTimeout(() => { if (screen === 'selfie' && !shot && !document.hidden && document.hasFocus()) say('Camera didn’t open? Open this page in Chrome or Safari instead.'); }, 2500); };
+// again: they have one, and want another. The old one stays until the new one is saved.
+function selfie(again = false) {
+  redo = again; if (screen !== 'selfie') shot = ''; const g = myGen(), n = esc(mine().name), old = again && good(faces[me]) ? faces[me] : ''; show('selfie', `${again ? top('menu') : shot ? '' : top('')}<div class="mid"><div class="shutter${shot || old ? ' has' : ''}" style="${swatch(g)}">${shot || old ? `<img src="${shot || old}" alt="Your selfie">` : '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M12 20h9l4-6h14l4 6h9a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V24a4 4 0 0 1 4-4Z"/><circle cx="32" cy="35" r="10"/></svg>'}</div><h1>${shot ? 'Looking good!' : again ? 'Time for a new one?' : `Selfie time, ${n}!`}</h1><p class="lead">${shot ? 'The whole family will see this next to your scores.' : again ? 'The new one takes the place of this one. Your scores stay.' : 'You need one to play. Everybody with the link can see it.'}</p>${shot ? '<button class="cta" id="use">Use this photo</button><button class="second" id="snap">Take another</button>' : `<button class="cta" id="snap">Take a ${again ? 'new ' : ''}selfie</button><button class="plain" id="pick">Choose a photo instead</button>`}</div>`);
   $('snap').onclick = () => cam(true); if ($('pick')) $('pick').onclick = () => cam(false);
   if ($('use')) $('use').onclick = async () => {
     const b = $('use'); b.disabled = true; b.textContent = 'Saving…';
-    try { await net.saveFace(me, shot); } catch (x) { if (net.refused(x)) await refresh().catch(() => {}); if (!data.faced.includes(me)) { say(over() ? 'The games have just closed.' : 'No signal. Check your connection and try again.'); if (b.isConnected) { b.disabled = false; b.textContent = 'Use this photo'; } return; } }
-    faces[me] = shot; data.faced.push(me); shot = ''; welcome();
+    try { await net.saveFace(me, shot); } catch (x) { if (net.refused(x)) await refresh().catch(() => {}); if (again || !data.faced.includes(me)) { say(over() ? 'The games have just closed.' : 'No signal. Check your connection and try again.'); if (b.isConnected) { b.disabled = false; b.textContent = 'Use this photo'; } return; } }
+    faces[me] = shot; shot = ''; redo = false; if (again) { menu(); say('Your new selfie is in.'); return; } data.faced.push(me); welcome();
   };
 }
+
+/* ---------- who's here right now ---------- */
+// Everybody plays when they have time, but it should feel like one room. Every phone says that it's here and what it's doing, and the others show it.
+const HERE = 75e3, LONG = { tempo: 15e4, shade: 13e4, hunt: 17e4 }, DOING = { menu: 'is here', warm: 'is practicing', tempo: `is playing ${NAMES.tempo}`, shade: `is playing ${NAMES.shade}`, hunt: `is playing ${NAMES.hunt}` }, SHORT = { menu: 'here', warm: 'practicing', ...NAMES };
+let beatAt = 0, beatOn = '', askedAt = 0, seen = null;
+function beat() {
+  if (document.hidden || !mine() || net.preview || over()) return; const on = screen === 'play' && cur() ? (drill ? 'warm' : run.g) : 'menu', t = Date.now(); if (on === beatOn ? t - beatAt < 4e4 : t - beatAt < 2e3) return;
+  beatAt = t; beatOn = on; net.here(me, on).then(() => { if (net.able()) app.querySelectorAll('.redo').forEach((e) => { e.hidden = false; }); });
+}
+// The others who are here. Somebody halfway through a try is too, even if their phone hasn't said so.
+function present() {
+  const t = net.now(), L = {}; Object.keys(data.here).forEach((p) => { const h = data.here[p]; if (p !== me && data.players[p] && h && DOING[h.on] && Math.abs(t - h.at) < HERE) L[p] = { pid: p, on: h.on, at: h.at }; });
+  Object.keys(data.plays).forEach((p) => { if (p === me || !data.players[p]) return; Object.keys(data.plays[p] || {}).forEach((s) => { const v = data.plays[p][s], g = gameOf(s); if (g && v && v.p === undefined && t - v.s < LONG[g] && !(L[p] && L[p].at > v.s)) L[p] = { pid: p, on: g, at: v.s }; }); });
+  return Object.values(L).sort((a, b) => (a.on === 'menu') - (b.on === 'menu') || data.players[a.pid].name.localeCompare(data.players[b.pid].name));
+}
+const called = (p) => esc(data.players[p].name), who = (L) => (L.length === 1 ? called(L[0].pid) : L.length === 2 ? `${called(L[0].pid)} and ${called(L[1].pid)}` : `${called(L[0].pid)} and ${L.length - 1} more`);
+// The last one who was here, for when nobody is.
+const lately = () => Object.keys(data.players).filter((p) => p !== me).map((p) => ({ pid: p, at: Math.max(data.players[p].at || 0, (data.here[p] || {}).at || 0, ...Object.values(data.plays[p] || {}).map((v) => (v && (v.f || v.s)) || 0)) })).sort((a, b) => b.at - a.at)[0];
+function paintNow() {
+  const L = present(), e = $('now'), put = (n, h) => { if (n._h !== h) { n.innerHTML = h; n._h = h; } };
+  app.querySelectorAll('[data-with]').forEach((w) => { const M = L.filter((m) => m.on === w.dataset.with); put(w, M.length ? `<span>${M.slice(0, 3).map((m) => face(m.pid)).join('')}</span>${who(M)} ${M.length > 1 ? 'are' : 'is'} playing now` : ''); }); if (!e) return;
+  const last = L.length ? null : lately();
+  put(e, L.length ? `<h2><i class="dot"></i>${L.length === 1 ? 'Here with you now' : `${L.length} of the family are here now`}</h2><div class="mates-now">${L.slice(0, 12).map((m) => `<span class="${m.on === 'menu' ? '' : 'busy'}">${face(m.pid)}<b>${called(m.pid)}</b><small>${SHORT[m.on]}</small></span>`).join('')}${L.length > 12 ? `<span class="rest"><i>+${L.length - 12}</i></span>` : ''}</div>` : last ? `<p>${face(last.pid)}<span>${called(last.pid)} was here ${ago(last.at)}. Right now it’s just you.</span></p>` : '<p><span>You’re the first one here!</span></p>');
+}
+// Somebody arrives, starts a game, or finishes one: their selfie drops in at the top for a moment.
+const waiting = [], TELL = ['menu', 'intro', 'board', 'rules']; let telling = false;
+function hey(pid, text) { if (!data.players[pid] || waiting.length > 2) return; waiting.push([pid, text]); if (!telling) nextHey(); }
+function nextHey() {
+  const n = waiting.shift(); if (!n || !TELL.includes(screen) || !data.players[n[0]]) { telling = false; waiting.length = 0; return; } telling = true;
+  const e = document.createElement('div'); e.className = 'hey'; e.setAttribute('role', 'status'); e.innerHTML = `${face(n[0])}<span><b>${called(n[0])}</b> ${n[1]}</span>`; document.body.appendChild(e); sfx.play('sparkle'); setTimeout(() => e.classList.add('bye'), 3000); setTimeout(() => { e.remove(); nextHey(); }, 3500);
+}
+function tellNews(was) {
+  const L = present(); if (seen && TELL.includes(screen)) {
+    Object.keys(data.players).flatMap((p) => (p === me ? [] : Object.keys(data.plays[p] || {}).filter((s) => gameOf(s) && done(data.plays[p][s]) && !done((was.plays[p] || {})[s])).map((s) => [p, s]))).slice(0, 2).forEach(([p, s]) => hey(p, `got ${fmt(data.plays[p][s].p)} in ${NAMES[gameOf(s)]}`));
+    L.forEach((m) => { if (!(m.pid in seen) || (seen[m.pid] !== m.on && m.on !== 'menu')) hey(m.pid, DOING[m.on]); });
+  }
+  seen = Object.fromEntries(L.map((m) => [m.pid, m.on]));
+}
+setInterval(() => {
+  beat(); if (document.hidden || !mine() || !['menu', 'intro', 'hi'].includes(screen) || Date.now() - askedAt < 1e4) return; askedAt = Date.now();
+  net.others().then((h) => { data.here = h || {}; tellNews(data); paintNow(); }).catch(() => {});
+}, 2500);
 
 /* ---------- signing up ---------- */
 const NAMEPLATE = `<p class="cdn" data-tag="until ${YEAR}"></p><h1><span>Battle of</span> <span>the Chiew</span> <span>Generations</span></h1><p class="tag">${TAG}</p>`;
@@ -174,7 +223,7 @@ function team() {
 // Everything a player has done so far. It opens from their picture in the menu, and from their own line in the scores.
 function mePoster() {
   if (!mine()) { home(); return; } const from = ['board', 'won'].includes(screen) ? screen : 'menu', R = rows(), t = T(), g = myGen(), x = ranked(R).find((q) => q.pid === me), won = over() && !finishing() && R.some((q) => q.place === 1 && q.gen === String(g)), won3 = prizes(me);
-  show('me', `${head(from)}${star(won3 && won3.ribbon)}${whom()}${won3 && won3.words.length ? `<p class="prize">${won3.words.map((w, i) => (i ? w[0].toLowerCase() + w.slice(1) : w)).join(', ').replace(/, ([^,]*)$/, ' and $1')}</p>` : ''}${t.any ? `<p class="pts"><b id="pt">${fmt(t.total)}</b><small>${won ? `points, and ${th(g)} won!` : x ? `points, #${x.place} in the family` : 'points'}</small></p><div class="three">${IDS.map((q) => `<p>${NAMES[q].replace('The ', '')}<b>${t.did[q] || t[q] ? fmt(t[q]) : '–'}</b></p>`).join('')}</div>` : ''}${team()}${crew(g)}`);
+  show('me', `${head(from)}${star(won3 && won3.ribbon)}${whom()}${won3 && won3.words.length ? `<p class="prize">${won3.words.map((w, i) => (i ? w[0].toLowerCase() + w.slice(1) : w)).join(', ').replace(/, ([^,]*)$/, ' and $1')}</p>` : ''}${t.any ? `<p class="pts"><b id="pt">${fmt(t.total)}</b><small>${won ? `points, and ${th(g)} won!` : x ? `points, #${x.place} in the family` : 'points'}</small></p><div class="three">${IDS.map((q) => `<p>${NAMES[q]}<b>${t.did[q] || t[q] ? fmt(t[q]) : '–'}</b></p>`).join('')}</div>` : ''}${team()}${crew(g)}`);
   if (t.any) countUp($('pt'), t.total);
 }
 
@@ -195,6 +244,7 @@ const gameOf = (s) => IDS.find((g) => SLOTS[g].includes(s));
 const DIAL = '<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="10"/><path d="M60 10a50 50 0 1 1-47.55 34.55" fill="none" stroke="#FFFAF0" stroke-width="10" stroke-linecap="round"/><path d="M60 60V30" stroke="#F0D68A" stroke-width="8" stroke-linecap="round"/><circle cx="60" cy="60" r="7" fill="#F0D68A"/></svg>';
 const TILES = `<svg class="art" viewBox="0 0 120 120" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<rect x="${6 + (i % 3) * 37}" y="${6 + Math.floor(i / 3) * 37}" width="33" height="33" rx="8" fill="${i === 5 ? '#E8C94A' : '#FFFAF0'}"/>`).join('')}</svg>`;
 const COKE = `<span class="art cokes" aria-hidden="true">${spriteOf('can')}${spriteOf('bottle')}</span>`, ART = { tempo: DIAL, shade: TILES, hunt: COKE };
+const huntMap = () => HUNT.maps[Math.max(0, SLOTS.hunt.indexOf(next('hunt')))].id; // the one that's up next
 const LINE = { tempo: 'Stop the clock in your head', shade: `Find the odd tile, ${GOAL} times, fast`, hunt: `${HUNT.maps.length} maps, bigger and worth more each time` };
 function status(g) {
   const n = left(g).length, all = SLOTS[g].length, t = T(); if (over()) return 'Closed'; if (shut(g)) return opens(g);
@@ -202,12 +252,13 @@ function status(g) {
 }
 function menu(keep) {
   if (!keep && !crowned && champs().length) { victory(); return; }
-  if (!mine()) { home(); return; } if (!faced() && !over()) { selfie(); return; } const R = rows(), E = ranked(R), t = T(), i = E.find((x) => x.pid === me), g = myGen(), N = news().slice(0, 4), todo = IDS.filter((x) => !t.did[x]);
-  const rank = i ? `You’re #${i.place} of ${E.length} in the family.` : over() ? 'You didn’t play this time.' : early() ? `You’re in for ${th(g)}. One game opens every day.` : `Play today’s game to score for ${th(g)}.`, first = IDS.find((x) => todo.includes(x) && !shut(x));
+  if (!mine()) { home(); return; } if (!faced() && !over()) { selfie(); return; } const R = rows(), E = ranked(R), t = T(), i = E.find((x) => x.pid === me), g = myGen(), N = news().slice(0, 4);
+  const rank = i ? `You’re #${i.place} of ${E.length} in the family.` : over() ? 'You didn’t play this time.' : early() ? `You’re in for ${th(g)}. One game opens every day.` : `Play today’s game to score for ${th(g)}.`;
   show('menu', `<section class="hero">${top('', `${esc(mine().name)}, ${G(g).tag.replace(' ', '\u00a0')}`)}<p class="cdn"></p><h2>${over() ? 'It’s over! See who won' : talk(R)}</h2><button class="race" data-go="${over() ? 'won' : 'board'}" aria-label="${over() ? 'See who won' : 'See every score'}">${race(R)}</button></section>${tallies(R)}
-    <section class="mine"><p>${rank} <button class="more" data-go="board">See every score</button><br><button class="more" data-go="rules">How the points work</button></p><button class="total" data-go="me" aria-label="${esc(mine().name)}, ${fmt(t.total)} points">${face(me)}<span><b>${fmt(t.total)}</b> points</span></button></section>
-    <section class="games">${IDS.map((x, k) => { const off = over() || shut(x), has = t[x] || t.did[x]; return `<button class="game ${x}${off ? ' off' : ''}" data-go="intro:${x}"${off ? ' disabled' : ''}>${ART[x]}<span class="tx">${k === 2 ? '<small class="fin">The finale</small>' : ''}<b>${NAMES[x].replace('The ', '')}</b><span>${LINE[x]}</span><small>${status(x)}</small></span>${has ? `<strong>${fmt(t[x])}</strong>` : x === first && !off ? '<em><svg viewBox="0 0 20 22" role="img" aria-label="Play"><path d="M2 2.500v17L18 11Z" fill="currentColor" stroke="currentColor" stroke-width="2.500" stroke-linejoin="round"/></svg></em>' : ''}</button>`; }).join('')}</section>
-    ${N.length ? `<section class="news"><h2>Just now in the family</h2><ul>${N.map((n) => { const P = data.players[n.pid]; return `<li>${face(n.pid)}<span><b>${esc(P.name)}</b> got ${fmt(n.p)} in ${NAMES[gameOf(n.slot)].replace('The', 'the')}</span><small>${ago(n.f)}</small></li>`; }).join('')}</ul></section>` : ''}
+    ${over() ? '' : '<section class="now" id="now"></section>'}
+    <section class="mine"><p>${rank} <button class="more" data-go="board">See every score</button><br><button class="more" data-go="rules">How the points work</button><span class="redo"${net.able() && !over() ? '' : ' hidden'}><br><button class="more" data-go="redo">Change my selfie</button></span></p><button class="total" data-go="me" aria-label="${esc(mine().name)}, ${fmt(t.total)} points">${face(me)}<span><b>${fmt(t.total)}</b> points</span></button></section>
+    <section class="games">${IDS.map((x, k) => { const off = over() || shut(x), has = t[x] || t.did[x], used = !left(x).length; return `<button class="game ${x}${off ? ' off' : ''}" data-go="intro:${x}"${off ? ' disabled' : ''}>${live(x, { map: huntMap(), still: off })}<span class="with" data-with="${x}"></span><span class="tx">${k === 2 ? '<small class="fin">The finale</small>' : ''}<b>${NAMES[x]}</b><span>${LINE[x]}</span><span class="row"><small>${has && !off && !used ? `Best so far ${fmt(t[x])}. ` : ''}${status(x)}</small>${off || used ? (has ? `<strong>${fmt(t[x])}</strong>` : '') : '<i class="pill">Play</i>'}</span></span></button>`; }).join('')}</section>
+    ${N.length ? `<section class="news"><h2>Just now in the family</h2><ul>${N.map((n) => { const P = data.players[n.pid]; return `<li>${face(n.pid)}<span><b>${esc(P.name)}</b> got ${fmt(n.p)} in ${NAMES[gameOf(n.slot)]}</span><small>${ago(n.f)}</small></li>`; }).join('')}</ul></section>` : ''}
     <div class="foot"><p class="hint">${over() ? '' : until()}</p>${!t.any && !Object.keys(plays()).length && !over() ? '<button class="plain" data-go="gens">Change my generation</button>' : ''}<button class="plain" data-go="switch">Not ${esc(mine().name)}? Switch player</button></div>`, { keep });
   if (!keep && t.total) countUp(app.querySelector('.total b'), t.total, 700);
 }
@@ -220,11 +271,32 @@ const HOW = {
 };
 const did = (g, s) => { const v = plays()[s], [a, b, c] = String(v.d || '').split(','); return g === 'tempo' ? '' : g === 'shade' ? (+a >= GOAL ? timed(+c) : a ? `${a} of ${GOAL}` : '') : a ? `${+a + +b} of 10` : ''; };
 const tryName = (g, i) => (g === 'hunt' ? HUNT.maps[i].name : `Try ${i + 1}`);
+// Each rule has a small moving picture next to it, for whoever would rather look than read.
+const TILE = (cls, inner) => `<i class="st ${cls}" aria-hidden="true">${inner}</i>`, STEPS = {
+  tempo: [TILE('s-dial', DIAL), TILE('s-hide', '<b>2.00</b><b>?</b>'), TILE('s-five', '<u></u>'.repeat(5))],
+  shade: [TILE('s-odd', TILES), TILE('s-plus', '<b>+3</b>'), TILE('s-glow', '<u></u><u></u><u></u><u></u>')],
+  hunt: [TILE('s-coke', COKE), TILE('s-drag', '<svg viewBox="0 0 40 40"><path d="M20 5v30M5 20h30M15 9l5-5 5 5M15 31l5 5 5-5M9 15l-5 5 5 5M31 15l5 5-5 5"/></svg>'), TILE('s-spark', '<u></u><u></u>'), TILE('s-fake', `<svg viewBox="-20 -52 40 58">${FAKES.blue[0]}</svg><s></s>`)]
+};
+// The three tries, side by side: what they got, which one is next, and in the hunt which map it is.
+const tries = (g, n, best) => `<ol class="tries">${SLOTS[g].map((x, i) => { const v = plays()[x], m = g === 'hunt' ? HUNT.maps[i] : null; return `<li class="${done(v) ? (v.p === best ? 'ace' : 'was') : i === n ? 'now' : 'wait'}${m ? ' mapt' : ''}">${m ? `<img src="pics/${m.id}-small.jpg?${PICS}" alt="">` : ''}<span>${tryName(g, i)}</span><b>${done(v) ? fmt(v.p) : m ? `<small>up to</small> ${fmt(m.top)}` : i === n ? 'Next' : '–'}</b>${done(v) && did(g, x) ? `<small>${did(g, x)}</small>` : ''}</li>`; }).join('')}</ol>`;
+const ONCE = { tempo: 'Once you start, this try is used.', shade: 'Once you start, the clock doesn’t stop.', hunt: 'Once you start, the clock doesn’t stop.' };
 function intro(g) {
-  if (!mine()) { home(); return; } if (shut(g) || !faced()) { menu(); return; } const s = next(g), n = SLOTS[g].indexOf(s), all = SLOTS[g].length, some = SLOTS[g].filter((x) => done(plays()[x])), map = g === 'hunt' && s ? HUNT.maps[n] : null, best = T()[g];
-  show('intro', `${top('menu')}<div class="intro"><div class="stage ${g}">${map ? `<img src="pics/${map.id}-small.jpg?${PICS}" alt="">` : ''}${ART[g]}</div><h1>${NAMES[g]}</h1>${map ? `<p class="lead"><b>${map.name}.</b> ${map.line}</p>` : ''}
-    ${some.length ? '' : `<ul class="how">${HOW[g]().map((x) => `<li>${x}</li>`).join('')}</ul><button class="more pts-link" data-go="rules">How the points work</button>`}${some.length || g === 'hunt' ? `<ol class="past">${SLOTS[g].map((x, i) => { const v = plays()[x]; return `<li class="${done(v) ? (v.p === best ? 'best' : '') : i === n ? 'now' : ''}"><span>${tryName(g, i)}</span><small>${done(v) ? did(g, x) : g === 'hunt' ? `up to ${fmt(HUNT.maps[i].top)}` : ''}</small><b>${done(v) ? fmt(v.p) : i === n ? 'Next' : '–'}</b></li>`; }).join('')}</ol>` : ''}
-    ${over() ? '<p class="hint">The games are closed.</p>' : s ? `<button class="cta" data-go="start:${g}">Start ${g === 'hunt' ? 'map' : 'try'} ${n + 1} of ${all}</button><p class="hint">Only your best ${g === 'hunt' ? 'map' : 'try'} counts. ${g === 'tempo' ? 'Once you start, this try is used.' : 'Once you start, the clock doesn’t stop, even if you close this.'}</p>` : `<p class="hint">All done. Your best one counts.</p><button class="cta" data-go="menu">Back to the games</button>`}</div>`);
+  drill = null; if (!mine()) { home(); return; } if (shut(g) || !faced()) { menu(); return; } const s = next(g), n = SLOTS[g].indexOf(s), all = SLOTS[g].length, some = SLOTS[g].filter((x) => done(plays()[x])), map = g === 'hunt' && s ? HUNT.maps[n] : null, what = g === 'hunt' ? 'map' : 'try';
+  show('intro', `${top('menu')}<div class="intro"><div class="stage ${g}">${live(g, { big: true, map: huntMap() })}<span class="with" data-with="${g}"></span><div class="tx"><h1>${NAMES[g]}</h1><p>${map ? `<b>${map.name}.</b> ${map.line}` : LINE[g]}</p></div></div>
+    ${some.length ? '' : `<ul class="how">${HOW[g]().map((x, i) => `<li>${STEPS[g][i]}<span>${x}</span></li>`).join('')}</ul>`}<h2>${s ? `Only your best ${what} counts` : 'All done. Your best one counts'}</h2>${tries(g, n, T()[g])}<button class="more pts-link" data-go="rules">How the points work</button>
+    <div class="go">${over() ? '<p class="hint">The games are closed.</p>' : s ? `<div><button class="second" data-go="warm:${g}">Practice</button><button class="cta" data-go="start:${g}">Start ${what} ${n + 1} of ${all}</button></div><p class="hint">${ONCE[g]}</p>` : `<button class="cta" data-go="menu">Back to the games</button>`}</div></div>`);
+}
+
+/* ---------- practice ---------- */
+// A short round that isn't saved anywhere, on boards of its own. As often as they like, and a try that's still going stays as it is.
+async function warm(g, b) {
+  if (starting || !mine() || shut(g) || over()) return; const from = screen; let pics = null;
+  if (g === 'hunt') { starting = true; const was = b.textContent; b.disabled = true; b.textContent = 'Loading…'; try { pics = await fetchPicture(HUNT.warm.id); } catch { say('The practice map didn’t load. Check your connection and try again.'); } starting = false; if (b.isConnected) { b.disabled = false; b.textContent = was; } if (!pics || screen !== from) return; }
+  drill = { g, warm: true, pics }; countdown();
+}
+function warmed(g, x) {
+  drill = null; const s = next(g), what = g === 'hunt' ? 'map' : 'try', found = g === 'hunt' ? x.red + (x.gold ? 1 : 0) : 0, [n, unit] = g === 'tempo' ? [x.off.toFixed(2), 'seconds off'] : g === 'shade' ? [clocked(x.s), `seconds for ${plural(x.n, 'tile')}`] : [`${found} of 3`, found > 2 ? `Cokes in ${timed(x.s)}` : 'Cokes'];
+  show('warm', `${head('menu')}${star()}<h1>Nice warm-up!</h1><p class="pts"><b>${n}</b><small>${unit}</small></p><p class="lead">That was practice, so it didn’t count. Ready for the real one?</p>${s ? `<button class="cta" data-go="start:${g}">Start ${what} ${SLOTS[g].indexOf(s) + 1} of ${SLOTS[g].length}</button>` : ''}<button class="second" data-go="warm:${g}">Practice again</button><p class="hint">${ONCE[g]}</p>`); sfx.play('sparkle');
 }
 let starting = false, pieces = null;
 async function start(g, b) {
@@ -234,7 +306,7 @@ async function start(g, b) {
   if (old && net.now() < old.s + 3e5) { back(`This one was started on another phone. If that’s not you, try again in ${plural(Math.ceil((old.s + 3e5 - net.now()) / 6e4), 'minute')}.`); return; }
   // The map has to be here before the clock starts.
   if (g === 'hunt') { try { pieces = await fetchPicture(HUNT.maps[n].id, (x) => { if (b.isConnected) b.textContent = `Loading the map… ${Math.round(x * 100)}%`; }); } catch { back('The map didn’t load. Check your connection and try again. Nothing was used up.'); return; } }
-  if (screen !== 'intro') { starting = false; return; }
+  if (!['intro', 'warm'].includes(screen)) { starting = false; return; }
   let v; try { v = await net.start(me, s); }
   catch (e) {
     try { if (!net.refused(e)) throw e; await refresh(); back(over() ? 'The games have closed.' : done(plays()[s]) ? 'That one was already played.' : shut(g) ? `${opens(g)}.` : 'That one is being played on another phone right now.'); if (mine()) intro(g); }
@@ -247,11 +319,12 @@ async function resume() {
   play();
 }
 function countdown() {
-  awake(); const own = run.g === 'tempo'; show('play', `<div class="count${own ? ' own' : ''}"><b id="cd">3</b></div>`); if (own) edge(G(myGen()).color); let k = 3; sfx.play('beep'); jump($('cd'), 1.5);
+  awake(); const r = cur(), own = r.g === 'tempo', M = present(); show('play', `<div class="count${own ? ' own' : ''}">${own ? '<i class="rings"></i>' : live(r.g, { big: true, map: r.warm ? HUNT.maps[0].id : huntMap() })}<p>${drill ? 'Practice' : NAMES[r.g]}</p><b id="cd">3</b>${M.length ? `<div class="along"><div>${M.slice(0, 5).map((m) => face(m.pid)).join('')}</div><p>${who(M)} ${M.length > 1 ? 'are' : 'is'} here with you</p></div>` : ''}</div>`); beat(); if (own) edge(G(myGen()).color); let k = 3; sfx.play('beep'); jump($('cd'), 1.5);
   const iv = setInterval(() => { sfx.play(--k ? 'beep' : 'go'); if (k) { $('cd').textContent = k; jump($('cd'), 1.5); return; } clearInterval(iv); stop = null; play(); }, 800); stop = () => clearInterval(iv);
 }
 function play() {
-  const r = run, game = { tempo, shade, hunt }[r.g]; awake(); show('play', '<div class="box" id="box"></div>');
+  const r = cur(), game = { tempo, shade, hunt }[r.g]; awake(); show('play', `${drill ? `<p class="drill"><span>Practice. Nothing counts.</span><button type="button" data-go="intro:${r.g}">Stop</button></p>` : ''}<div class="box" id="box"></div>`);
+  if (drill) { stop = game($('box'), r, () => {}, (p, d, x) => { sleep(); warmed(r.g, x); }, me, r.pics); return; }
   stop = game($('box'), r, () => keepRun(r), (p, d, x) => {
     sleep(); const before = { me: T(), R: rows() }, v = { s: r.s, k: r.k }; Object.assign((data.plays[me] = data.plays[me] || {})[r.slot] = { ...v }, { p, d, f: net.now() }); keepRun(null); pieces = null;
     const sent = net.finish(me, r.slot, v, p, d); result(r, p, x, before);
@@ -275,13 +348,13 @@ function result(r, p, x, before) {
   const line = `${g === 'tempo' ? `${x.off.toFixed(2)} seconds off over five rounds.` : g === 'shade' ? (x.n >= GOAL ? `All ${GOAL} in ${timed(x.s)}.` : `${x.n} of ${GOAL} before time ran out.`) : found > 9 ? `All 10 Cokes in ${timed(x.s)}!` : `${found} of 10 Cokes${x.gold ? ', golden one included!' : '. The golden one got away.'}`}${had ? (bestT ? ' Your best yet!' : ` Your best is still ${fmt(t[g])}.`) : ''}`;
   const moved = just ? `You finished! ${The(gen)} is now at ${fmt(mineNow.score)}${mineNow.place && old.played && mineNow.place < old.place ? `, up to #${mineNow.place}` : ''}.` : Math.round(mineNow.score) !== Math.round(old.score) ? `That moves ${th(gen)} to ${fmt(mineNow.score)}.` : '';
   const closed = over(), nxt = closed ? 0 : IDS.find((q) => q !== g && !t.did[q] && !shut(q)), more = s && !closed, on = nxt ? `<button class="cta" data-go="intro:${nxt}">Next game: ${NAMES[nxt]}</button>` : '', again = more ? `<button class="${on ? 'second' : 'cta'}" data-go="intro:${g}">${g === 'hunt' ? `Next map, worth up to ${fmt(HUNT.maps[n + 1].top)}` : `Try again (${left(g).length} left)`}</button>` : '';
-  show('result', `${head('menu')}${star()}${whom()}<p class="pts"><b id="pt">${fmt(p)}</b><small>points in ${NAMES[g].replace('The', 'the')}${g === 'hunt' ? '' : `, try ${n + 1}`}</small></p><p class="lead">${line}${moved ? ` <b>${moved}</b>` : ''}</p>${on}${again}<button class="${on || again ? 'plain' : 'cta'}" data-go="board">See the scores</button>`);
+  show('result', `${head('menu')}${star()}${whom()}<p class="pts"><b id="pt">${fmt(p)}</b><small>points in ${NAMES[g]}${g === 'hunt' ? '' : `, try ${n + 1}`}</small></p><p class="lead">${line}${moved ? ` <b>${moved}</b>` : ''}</p>${on}${again}<button class="${on || again ? 'plain' : 'cta'}" data-go="board">See the scores</button>`);
   countUp($('pt'), p); if (just) { sfx.play('fanfare'); fireworks(9, () => sfx.play('boom')); } else if (p >= 600 || bestT) { sfx.play('best'); fireworks(3, () => sfx.play('boom')); } else sfx.play('sparkle');
 }
 
 /* ---------- the board ---------- */
 let open = '', cheered = false;
-const parts = (x) => IDS.map((g) => `<span>${NAMES[g].replace('The ', '')} <b>${x.did[g] || x[g] ? fmt(x[g]) : '–'}</b></span>`).join('');
+const parts = (x) => IDS.map((g) => `<span>${NAMES[g]} <b>${x.did[g] || x[g] ? fmt(x[g]) : '–'}</b></span>`).join('');
 function board(keep) {
   const R = rows(), E = ranked(R), closed = over(), fin = finishing(), win = R.filter((r) => r.place === 1), won = closed && !fin && win.length > 0;
   const person = (x, pl) => `<li${x.pid === me ? ' class="me" data-go="me" role="button" tabindex="0"' : ''}>${face(x.pid, pl && x.place)}<div><b>${esc(x.name)}</b><p>${parts(x)}</p></div><strong>${fmt(x.total)}</strong></li>`;
@@ -316,7 +389,7 @@ function victory(keep) {
   const step = (r) => (r ? `<li class="p${r.place || 3}">${crew(r.gen)}<div>${r.played ? `<i aria-label="Place ${r.place}">${r.place}</i>` : ''}<b>${r.played ? fmt(r.score) : '–'}</b><span style="${swatch(r.gen)}">${G(r.gen).tag}</span></div></li>` : '');
   const hero = (x) => `<li class="m${x.place}" style="${swatch(x.gen)}"><div class="pic">${x.place === 1 ? CROWN : ''}<span data-face="${x.pid}">${inside(x.pid)}</span><i aria-label="Place ${x.place}">${x.place}</i></div><b>${esc(x.name)}</b><strong>${fmt(x.total)}</strong><small>${G(x.gen).tag}</small></li>`;
   // One game: whoever scored the most in it, with the ribbon. When it's shared, up to three of them stand together.
-  const inGame = (g) => { const L = best(E, g); return L.length ? `<li><h3>${NAMES[g].replace('The ', '')}</h3><div class="pics n${Math.min(3, L.length)}">${L.slice(0, 3).map((x) => `<div class="pic" style="${swatch(x.gen)}"><span data-face="${x.pid}">${inside(x.pid)}</span>${RIBBON}</div>`).join('')}</div><b>${names(L)}</b><strong>${fmt(L[0][g])}</strong>${L.length === 1 ? `<small style="${swatch(L[0].gen)}">${G(L[0].gen).tag}</small>` : ''}</li>` : ''; };
+  const inGame = (g) => { const L = best(E, g); return L.length ? `<li><h3>${NAMES[g]}</h3><div class="pics n${Math.min(3, L.length)}">${L.slice(0, 3).map((x) => `<div class="pic" style="${swatch(x.gen)}"><span data-face="${x.pid}">${inside(x.pid)}</span>${RIBBON}</div>`).join('')}</div><b>${names(L)}</b><strong>${fmt(L[0][g])}</strong>${L.length === 1 ? `<small style="${swatch(L[0].gen)}">${G(L[0].gen).tag}</small>` : ''}</li>` : ''; };
   const wall = (w) => `${tie ? `<h2>${G(w.gen).name}</h2>` : ''}<ul class="wall">${[...w.all].sort((a, b) => a.name.localeCompare(b.name)).map((x, k) => `<li style="--k:${k % 12}" aria-label="${esc(x.name)}"><div><i class="rays"><svg viewBox="-100 -100 200 200" aria-hidden="true">${RAYS}</svg></i><span data-face="${x.pid}">${inside(x.pid)}</span></div></li>`).join('')}</ul>`, words = (t) => t.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ');
   const html = `${sign}<h1>${words(W.length > 2 ? 'It’s a three-way tie!' : tie ? `It’s a tie! The ${G(W[0].gen).short} and ${G(W[1].gen).short} Generations` : `The ${G(W[0].gen).name} wins!`)}</h1><p class="pts"><b id="pt">${fmt(W[0].score)}</b><small>points</small></p>
     ${W.map(wall).join('')}

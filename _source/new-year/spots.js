@@ -22,6 +22,17 @@ export const SPOTS = {
    { x: 400, y: 925, w: 23, h: 30, k: "tomato", say: "That’s tomato sauce!" }
   ]
  },
+ "pool": {
+  "size": [600, 500, 2, 2],
+  "cokes": [
+   { x: 220, y: 154, w: 26, h: 48, k: "can" },
+   { x: 366, y: 334, w: 21, h: 67, k: "bottle" },
+   { x: 558, y: 226, w: 25, h: 46, k: "goldcan" }
+  ],
+  "fakes": [
+   { x: 432, y: 29, w: 23, h: 41, k: "blue", say: "That’s the blue one!" }
+  ]
+ },
  "store": {
   "size": [1500, 1250, 5, 2],
   "cokes": [

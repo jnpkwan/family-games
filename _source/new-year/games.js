@@ -1,4 +1,4 @@
-// The three games. Each one gets the box to play in, where it left off (if the page was closed halfway), and a way to say it's done.
+// The three games. run.warm is a practice round: shorter, on boards of its own, and never saved. Each one gets the box to play in, where it left off (if the page was closed halfway), and a way to say it's done.
 import { TEMPO, SHADE, HUNT } from './content.js';
 import { tiles, KINDS, STUCK, clocked } from '../gameshow/shade-rules.js';
 import { race } from './boards.js';
@@ -6,7 +6,7 @@ import { tempoRound, raceTime, racePoints, huntPoints } from './score.js';
 import { SPOTS } from './spots.js';
 import { COKES } from './draw/coke.js';
 import { sfx } from './sound.js';
-import { calm, edge, foam, jump, shell } from './fx.js';
+import { calm, edge, foam, jump, shell, spray } from './fx.js';
 const two = (n) => n.toFixed(2), clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export { clocked, clock };
 const every = (fn) => { let on = true; const step = () => { if (on) { fn(); requestAnimationFrame(step); } }; requestAnimationFrame(step); return () => { on = false; }; };
@@ -14,19 +14,26 @@ const every = (fn) => { let on = true; const step = () => { if (on) { fn(); requ
 /* ---------- Tempo ---------- */
 // run.v = seconds off in the rounds so far.
 export function tempo(box, run, save, done) {
-  const T = TEMPO.sets[run.n % TEMPO.sets.length], off = run.v = run.v || []; let st = 'ready', t0 = 0, first = 0, lock = 0, hidden = false;
+  const T = run.warm ? { s: [TEMPO.warm[Math.floor(Math.random() * TEMPO.warm.length)]], odd: -1 } : TEMPO.sets[run.n % TEMPO.sets.length], off = run.v = run.v || []; let st = 'ready', from = null, stir = 0, t0 = 0, first = 0, lock = 0, hidden = false;
   box.innerHTML = `<div class="tp" id="tp" role="button" tabindex="0"><div class="tprow">${T.s.map(() => '<i></i>').join('')}</div><div class="tpmid"><p id="tpt"></p><div class="dial"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle cx="100" cy="100" r="92" id="arc" pathLength="100" stroke-dasharray="0 100"/></svg><b id="tpn"></b></div><p id="tps"></p></div><div class="big" id="tpb"></div></div>`;
   const $ = (i) => box.querySelector(`#${i}`), is = (k) => off.length === T.odd && T.how === k, half = () => Math.floor(T.s[off.length] / 2);
-  const put = (cls, t, n, s, b) => { $('tp').className = `tp ${cls}`; paint(); $('tpt').textContent = t; $('tpn').innerHTML = n; $('tps').textContent = s; $('tpb').textContent = b; box.querySelectorAll('.tprow i').forEach((e, i) => { e.className = i < off.length ? 'on' : i === off.length ? 'now' : ''; e.textContent = i < off.length ? `+${tempoRound(off[i])}` : ''; }); };
+  const put = (cls, t, n, s, b) => { wear(`tp ${cls}`); paint(); $('tpt').textContent = t; $('tpn').innerHTML = n; $('tps').textContent = s; $('tpb').textContent = b; box.querySelectorAll('.tprow i').forEach((e, i) => { e.className = i < off.length ? 'on' : i === off.length ? 'now' : ''; e.textContent = i < off.length ? `+${tempoRound(off[i])}` : ''; }); };
+  // The new color runs out from under the finger.
+  function wear(cls) {
+    const e = $('tp'), was = getComputedStyle(e).backgroundColor; e.className = cls; const now = getComputedStyle(e).backgroundColor; if (calm || was === now || !e.animate) return;
+    const r = e.getBoundingClientRect(), x = from ? from[0] - r.left : r.width / 2, y = from ? from[1] - r.top : r.height * .45, lay = (c) => { const i = document.createElement('i'); i.className = 'flood'; i.style.background = c; e.insertBefore(i, e.firstChild); return i; }, top = lay(now), low = lay(was);
+    const a = top.animate([{ clipPath: `circle(0px at ${x}px ${y}px)` }, { clipPath: `circle(${Math.hypot(r.width, r.height)}px at ${x}px ${y}px)` }], { duration: 620, easing: 'cubic-bezier(.3,.1,.1,1)' }); a.onfinish = a.oncancel = () => { top.remove(); low.remove(); };
+  }
   const paint = () => edge(getComputedStyle(document.getElementById('app')).getPropertyValue($('tp').classList.contains('dark') ? '--night' : $('tp').classList.contains('gold') ? '--cream' : $('tp').classList.contains('run') ? '--deep' : '--color').trim());
   const arc = (x) => $('arc').setAttribute('stroke-dasharray', `${Math.max(0, Math.min(100, x * 100)).toFixed(1)} 100`);
   function ready() {
-    st = 'ready'; first = 0; hidden = false; const g = T.s[off.length]; arc(0);
+    st = 'ready'; first = 0; hidden = false; calmDown(); const g = T.s[off.length]; arc(0);
     if (is('twice')) put('', 'Odd one! Stop it twice', `${half()}<small>and</small>${g}`, `Tap at ${half()} seconds, keep counting, then tap again at ${g}.`, 'Start');
     else if (is('blind')) put('', 'Odd one! No peeking. Stop at', `${g}.00`, 'The clock is hidden from the very start.', 'Start');
     else if (is('down')) put('', 'Odd one! Count down from', `${g}.00`, 'Stop it at zero. The clock hides after 2 seconds.', 'Start');
     else put('', 'Stop the clock at', `${g}.00`, 'It hides after 2 seconds, so count in your head.', 'Start');
   }
+  const calmDown = () => { $('tpn').style.transition = $('tpn').style.opacity = ''; };
   function tap() {
     const now = performance.now(); if (now < lock) return;
     if (st === 'ready') { st = 'run'; const g = T.s[off.length]; put('run', is('twice') ? `First stop at ${half()}.00` : is('down') ? 'Stop at zero' : `Stop at ${g}.00`, is('blind') ? '?' : is('down') ? `${g}.00` : '0.00', '', 'Stop'); t0 = performance.now(); lock = t0 + 400; sfx.play('beep'); return; }
@@ -34,35 +41,44 @@ export function tempo(box, run, save, done) {
       const g = T.s[off.length], t = Math.round((now - t0) / 10) / 100;
       if (is('twice') && !first) { first = t; $('tpt').textContent = `Now stop at ${g}.00`; $('tps').textContent = 'Got it. Keep counting.'; sfx.play('stop'); sfx.buzz(30); lock = now + 400; return; }
       const twice = is('twice'), down = is('down'), h = half(); let d = Math.round(Math.abs(t - g) * 100) / 100; if (twice) d = Math.round((d + Math.abs(first - half())) * 50) / 100;
-      const p = tempoRound(d); off.push(d); save(); st = 'said'; put(d <= .15 ? 'said gold' : 'said', twice ? `${two(d)} seconds off on average` : d === 0 ? 'Dead on!' : `${two(d)} seconds too ${t < g ? 'early' : 'late'}`, twice ? `<span class="duo">${two(first)}<small>for ${h}</small></span><span class="duo">${two(t)}<small>for ${g}</small></span>` : down ? (d ? `<span class="duo">${two(d)}<small>${t > g ? 'past zero' : 'still left'}</small></span>` : two(0)) : two(t), `${d <= .05 ? 'Unreal. ' : d <= .15 ? 'So close! ' : d <= .5 ? 'Nice. ' : ''}${p} point${p === 1 ? '' : 's'}`, off.length < T.s.length ? 'Next' : 'My score');
+      const p = tempoRound(d); off.push(d); save(); st = 'said'; calmDown(); put(d <= .15 ? 'said gold' : 'said', twice ? `${two(d)} seconds off on average` : d === 0 ? 'Dead on!' : `${two(d)} seconds too ${t < g ? 'early' : 'late'}`, twice ? `<span class="duo">${two(first)}<small>for ${h}</small></span><span class="duo">${two(t)}<small>for ${g}</small></span>` : down ? (d ? `<span class="duo">${two(d)}<small>${t > g ? 'past zero' : 'still left'}</small></span>` : two(0)) : two(t), `${d <= .05 ? 'Unreal. ' : d <= .15 ? 'So close! ' : d <= .5 ? 'Nice. ' : ''}${p} point${p === 1 ? '' : 's'}`, off.length < T.s.length ? 'Next' : run.warm ? 'Done' : 'My score');
       arc(p / 200); sfx.play('stop'); if (d <= .15) setTimeout(() => { sfx.play('right'); shell(innerWidth / 2, innerHeight * .4); }, 120); sfx.buzz(d <= .15 ? 60 : 30); jump($('tpn'), 1.15); lock = now + 600; return;
     }
     if (off.length < T.s.length) { sfx.play('tap'); ready(); return; }
     st = 'over'; const p = off.reduce((n, x) => n + tempoRound(x), 0); done(p, off.map(two).join(','), { off: off.reduce((n, x) => n + x, 0) });
   }
-  const pad = $('tp'), down = (e) => { if (e.isPrimary === false || e.button > 0) return; e.preventDefault(); tap(); }, key = (e) => { if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); tap(); } };
+  const pad = $('tp'), down = (e) => { if (e.isPrimary === false || e.button > 0) return; e.preventDefault(); from = e.clientX || e.clientY ? [e.clientX, e.clientY] : null; tap(); }, key = (e) => { if (!e.repeat && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); tap(); } };
   if (window.PointerEvent) pad.addEventListener('pointerdown', down); else pad.addEventListener('touchstart', down, { passive: false });
   document.addEventListener('keydown', key);
   // Looking at something else starts the round over. It gives nothing away: the time isn't shown until you stop it.
   const hide = () => { if (document.hidden && st === 'run') ready(); }; document.addEventListener('visibilitychange', hide);
-  const stop = every(() => { if (st !== 'run') return; const t = (performance.now() - t0) / 1000; if (t < 2 && !is('blind')) { $('tpn').textContent = two(is('down') ? T.s[off.length] - t : t); arc(t / 2); } else if (!hidden) { hidden = true; $('tp').classList.add('dark'); paint(); $('tpn').textContent = '?'; if (!first) $('tps').textContent = 'Keep counting…'; } if (t > 40) ready(); });
+  const stop = every(() => { if (st !== 'run') return; const t = (performance.now() - t0) / 1000; if (t < 2 && !is('blind')) { $('tpn').textContent = two(is('down') ? T.s[off.length] - t : t); arc(t / 2); } else if (!hidden) { hidden = true; from = null; wear(`${$('tp').className} dark`); paint(); $('tpn').textContent = '?'; if (!first) $('tps').textContent = 'Keep counting…'; } if (hidden) twinkle(); if (t > 40) ready(); });
+  // While the clock hides, the question mark breathes and far-off fireworks go up at random. Never in a steady beat: that would count the seconds for you.
+  function twinkle() {
+    const n = performance.now(); if (calm || n < stir) return; const d = 350 + Math.random() * 1500; stir = n + d; $('tpn').style.transition = `opacity ${d.toFixed(0)}ms ease-in-out`; $('tpn').style.opacity = (.35 + Math.random() * .65).toFixed(2);
+    const x = innerWidth * (.08 + Math.random() * .84), y = innerHeight * (Math.random() < .6 ? .1 + Math.random() * .14 : .68 + Math.random() * .08), c = ['#D98C82', '#8FAF9A', '#E8C94A'][Math.floor(Math.random() * 3)], v = 26 + Math.random() * 50; spray(Array.from({ length: 16 }, (_, i) => ({ x, y, u: Math.cos(i * .3927) * v, v: Math.sin(i * .3927) * v, l: .7 + Math.random() * .6, g: 26, k: 1.2, s: 1.6, c: i % 4 ? c : '#FFF6E6' })));
+  }
   if (off.length >= T.s.length) { st = 'said'; tap(); } else ready();
   return () => { stop(); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', hide); };
 }
 
 /* ---------- Shade ---------- */
-const GOAL = SHADE.find, LONGEST = SHADE.longest;
+const LONGEST = SHADE.longest;
 // run = { t0: when it started, n: found, w: seconds of wrong taps }. The clock is a real one: it goes on when the page is closed.
 export function shade(box, run, save, done, me) {
-  const seed = SHADE.seeds[run.n % SHADE.seeds.length]; run.t0 = run.t0 || Date.now(); run.c = run.c || 0; run.w = run.w || 0; save(); let T = null, since = Date.now(), over = false, tock = 0;
+  const GOAL = run.warm ? SHADE.warm : SHADE.find, seed = run.warm ? run.seed = run.seed || 1e5 + Math.floor(Math.random() * 1e5) : SHADE.seeds[run.n % SHADE.seeds.length]; run.t0 = run.t0 || Date.now(); run.c = run.c || 0; run.w = run.w || 0; save(); let T = null, since = Date.now(), over = false, tock = 0;
   box.innerHTML = `<div class="sh"><div class="shtop"><b id="shn"></b><span id="shk"></span><b id="sht"></b></div><div class="bar"><i id="shb"></i></div><div class="shbox"><div class="sgrid" id="shg"></div></div><p class="ping" id="shp" aria-live="polite"></p></div>`;
   const $ = (i) => box.querySelector(`#${i}`), G = $('shg'), left = () => (Date.now() - run.t0) / 1000 + run.w;
   const fit = () => { const r = G.parentNode.getBoundingClientRect(); G.style.setProperty('--z', `${Math.floor(Math.min(r.width, r.height, 640))}px`); };
-  function deal() { T = race(seed, run.c, GOAL, me, calm); G.style.gridTemplateColumns = G.style.gridTemplateRows = `repeat(${T.side},minmax(0,1fr))`; G.innerHTML = tiles(T); $('shn').textContent = `${run.c}/${GOAL}`; $('shk').textContent = KINDS[T.kind]; $('shb').style.width = `${run.c / GOAL * 100}%`; since = Date.now(); }
-  function end() { if (over) return; over = true; const s = Math.min(LONGEST, left()), t = raceTime(run.c, s); done(racePoints(t), `${run.c},${Math.round(run.w / 3)},${s.toFixed(1)}`, { n: run.c, s, t }); }
+  // The board opens up from where the last one was tapped, all at once: tile by tile would give the odd one away.
+  function open(x, y) { if (calm || !G.animate) return; const r = G.getBoundingClientRect(); G.animate([{ clipPath: `circle(8% at ${x - r.left}px ${y - r.top}px)`, transform: 'scale(.95)' }, { clipPath: `circle(150% at ${x - r.left}px ${y - r.top}px)`, transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.7,.2,1)' }); }
+  // The tile that was found jumps off the board.
+  function off(e, r) { if (calm || !e.animate) return; const c = document.createElement('i'); c.className = 'gone-tile'; c.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:${e.style.background};border-radius:${e.style.borderRadius}`; box.appendChild(c); c.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(1.9) rotate(14deg)', opacity: 0 }], { duration: 420, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => c.remove(); }
+  function deal() { T = run.warm ? race(seed, run.c * 2, SHADE.find, me, calm) : race(seed, run.c, GOAL, me, calm); const wall = `hsl(${T.hue},34%,13%)`; G.closest('.sh').style.backgroundColor = wall; edge(wall); G.style.gridTemplateColumns = G.style.gridTemplateRows = `repeat(${T.side},minmax(0,1fr))`; G.innerHTML = tiles(T); $('shn').textContent = `${run.c}/${GOAL}`; $('shk').textContent = KINDS[T.kind]; $('shb').style.width = `${run.c / GOAL * 100}%`; since = Date.now(); }
+  function end() { if (over) return; over = true; const s = Math.min(LONGEST, left()), t = raceTime(run.c, s); if (run.warm) { done(0, '', { n: run.c, s }); return; } done(racePoints(t), `${run.c},${Math.round(run.w / 3)},${s.toFixed(1)}`, { n: run.c, s, t }); }
   function hit(e) {
     const i = e.target.getAttribute && e.target.getAttribute('data-i'); if (over || i === null || i === undefined) return; e.preventDefault();
-    if (+i === T.odd) { run.c++; save(); sfx.play('next', run.c); sfx.buzz(12); if (run.c >= GOAL) { $('shn').textContent = `${GOAL}/${GOAL}`; $('shb').style.width = '100%'; end(); } else deal(); }
+    if (+i === T.odd) { const r = e.target.getBoundingClientRect(); off(e.target, r); jump($('shn'), 1.3); run.c++; save(); sfx.play('next', run.c); sfx.buzz(12); if (run.c >= GOAL) { $('shn').textContent = `${GOAL}/${GOAL}`; $('shb').style.width = '100%'; end(); } else { deal(); open(r.left + r.width / 2, r.top + r.height / 2); } }
     else { run.w += 3; save(); sfx.play('bad'); sfx.buzz(60); const p = $('shp'); p.textContent = 'Not that one. +3 seconds'; clearTimeout(hit.t); hit.t = setTimeout(() => { p.textContent = ''; }, 1200); G.classList.remove('no'); void G.offsetWidth; G.classList.add('no'); }
   }
   G.addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', hit, { passive: false }); addEventListener('resize', fit); fit(); setTimeout(fit, 60); deal();
@@ -84,7 +100,7 @@ export async function fetchPicture(id, tell = () => {}) {
 }
 // run = { t0, w: seconds of wrong taps, f: which ones were found }.
 export function hunt(box, run, save, done, me, pieces) {
-  const map = HUNT.maps[run.n], { cokes, fakes, size: [W, H] } = SPOTS[map.id], f = run.f = run.f || []; run.t0 = run.t0 || Date.now(); run.w = run.w || 0; save();
+  const map = run.warm ? HUNT.warm : HUNT.maps[run.n], { cokes, fakes, size: [W, H] } = SPOTS[map.id], f = run.f = run.f || []; run.t0 = run.t0 || Date.now(); run.w = run.w || 0; save();
   let over = false, since = Date.now(), hint = -1, tock = 0, stray = 0;
   const isGold = (i) => cokes[i].k.startsWith('gold');
   box.innerHTML = `<div class="hu"><div class="hutop"><div class="huline"><b id="hun"></b><b id="hut"></b></div><div class="caps" id="hucaps">${cokes.map((c, i) => `<i${i === cokes.length - 1 ? ' class="g"' : ''}></i>`).join('')}</div></div><div class="hupic" id="hup"><div class="hupan" id="huq"></div><button type="button" class="point" id="huh" hidden aria-label="Show me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p class="ping" id="hus" aria-live="polite"></p><button type="button" class="quit" id="huend" hidden>I’m done</button><div class="zoom"><button type="button" id="huin" aria-label="Closer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="huout" aria-label="Farther"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div></div></div>`;
@@ -129,8 +145,8 @@ export function hunt(box, run, save, done, me, pieces) {
   // After a while without a find, one of them sparkles, and an arrow on the edge says where.
   function point() { const b = $('huh'); if (hint < 0 || over) { b.hidden = true; return; } const c = cokes[hint], a = x + c.x * s, d = y + c.y * s, seen = a > 14 && a < vw - 14 && d > 14 && d < vh - 14; b.hidden = seen; if (!seen) { const an = Math.atan2(d - vh / 2, a - vw / 2), k = Math.min((vw / 2 - 40) / Math.abs(Math.cos(an) || .001), (vh / 2 - 40) / Math.abs(Math.sin(an) || .001)); b.style.transform = `translate(${(vw / 2 + Math.cos(an) * k - 28).toFixed(0)}px,${(vh / 2 + Math.sin(an) * k - 28).toFixed(0)}px) rotate(${(an * 57.3).toFixed(0)}deg)`; } }
   $('huh').onclick = () => { if (hint < 0) return; const c = cokes[hint], x0 = x, y0 = y, x1 = vw / 2 - c.x * s, y1 = vh / 2 - c.y * s, t0 = performance.now(), step = (t) => { const v = Math.min(1, (t - t0) / 420), k = 1 - (1 - v) ** 3; x = x0 + (x1 - x0) * k; y = y0 + (y1 - y0) * k; draw(); if (v < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
-  function help() { const todo = cokes.map((c, i) => i).filter((i) => !f.includes(i) && !isGold(i)); hint = todo.length ? todo[(f.length * 7 + run.n) % todo.length] : cokes.findIndex((c, i) => !f.includes(i)); const c = cokes[hint], e = document.createElement('div'); e.className = 'glint'; e.style.cssText = `left:${c.x}px;top:${c.y}px`; e.innerHTML = '<i></i><i></i>'; Q.appendChild(e); sfx.play('sparkle'); say('Stuck? One of them is sparkling.', 2600); point(); }
-  function end(gaveUp) { if (over) return; over = true; quiet(); $('huend').hidden = true; const gold = f.some((i) => isGold(i)), red = f.length - (gold ? 1 : 0), used = Math.min(HUNT.seconds, HUNT.seconds - left()); if (f.length === cokes.length) { sfx.play('best'); shell(); shell(); } else { sfx.play('time'); say(gaveUp ? 'Good hunting!' : 'Time’s up!', 3000); } setTimeout(() => done(huntPoints(red, gold, used, map), `${red},${gold ? 1 : 0},${used.toFixed(1)}`, { red, gold, s: used }), 1500); }
+  function help() { const todo = cokes.map((c, i) => i).filter((i) => !f.includes(i) && !isGold(i)); hint = todo.length ? todo[(f.length * 7 + (run.n || 0)) % todo.length] : cokes.findIndex((c, i) => !f.includes(i)); const c = cokes[hint], e = document.createElement('div'); e.className = 'glint'; e.style.cssText = `left:${c.x}px;top:${c.y}px`; e.innerHTML = '<i></i><i></i>'; Q.appendChild(e); sfx.play('sparkle'); say('Stuck? One of them is sparkling.', 2600); point(); }
+  function end(gaveUp) { if (over) return; over = true; quiet(); $('huend').hidden = true; const gold = f.some((i) => isGold(i)), red = f.length - (gold ? 1 : 0), used = Math.min(HUNT.seconds, HUNT.seconds - left()); if (f.length === cokes.length) { sfx.play('best'); shell(); shell(); } else { sfx.play('time'); say(gaveUp ? 'Good hunting!' : 'Time’s up!', 3000); } setTimeout(() => done(run.warm ? 0 : huntPoints(red, gold, used, map), `${red},${gold ? 1 : 0},${used.toFixed(1)}`, { red, gold, s: used }), 1500); }
   // For whoever has had enough: after a while they can stop with what they've found.
   let sure = 0; $('huend').onclick = () => { if (Date.now() - sure < 4000) { end(1); return; } sure = Date.now(); $('huend').textContent = 'Sure? Tap again'; setTimeout(() => { if (!over) $('huend').textContent = 'I’m done'; }, 4000); };
   f.forEach((i) => mark(i)); count(); addEventListener('resize', fit); fit(); setTimeout(fit, 80);

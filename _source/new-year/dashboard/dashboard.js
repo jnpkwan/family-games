@@ -3,12 +3,12 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'firebase/auth';
 import { getDatabase, connectDatabaseEmulator, ref, onValue, update, get, set, push, serverTimestamp } from 'firebase/database';
-import { CLAN, CLOSE, GENS, OPENS, SITE, TAG, TITLE } from '../content.js';
+import { CLAN, CLOSE, GENS, NAMES as CALLED, OPENS, SITE, TAG, TITLE } from '../content.js';
 import { SLOTS, standings, ranked, proper } from '../score.js';
 import { picture } from '../card.js';
 import { check, did } from './checks.js';
 
-const $ = (id) => document.getElementById(id), app = $('app'), IDS = Object.keys(SLOTS), NAMES = { tempo: 'Tempo', shade: 'Shade', hunt: 'Coke Hunt' };
+const $ = (id) => document.getElementById(id), app = $('app'), IDS = Object.keys(SLOTS), NAMES = CALLED;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n) => Math.round(n).toLocaleString('en-US'), good = (d) => typeof d === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d);
 const swatch = (g) => { const G = GENS[g] || { color: '#8E8E98', ink: '#fff' }; return `--c:${G.color};--i:${G.ink}`; }, genName = (g) => (GENS[g] ? GENS[g].name : 'No generation');

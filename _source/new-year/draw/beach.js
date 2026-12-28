@@ -18,7 +18,7 @@ const land = () => {
   g += p(`M0 1890Q900 1850 1700 1884T2800 1870V${H}H0Z`, '#7DB757') + p(`M0 1930Q900 1894 1700 1926T2800 1912V${H}H0Z`, '#69A548');
   return g;
 };
-export function beach() {
+export function beach(pool) {
   const K = set(20271, { goods: { buko: () => at(0, 0, .62, FOOD.buko()), halo: () => at(0, 0, .66, FOOD.halo()), pearls: () => at(0, 0, .55, clam()) }, big: ['buko', 'halo', 'pearls'] }), { r, pick, add, slot } = K, wood = '#B07B45';
   const sea = (n, x0, y0, x1, y1) => { for (let i = 0; i < n; i++) slot(x0 + r() * (x1 - x0), y0 + r() * (y1 - y0), .54, 0, 'the sea', 'water').z = undefined; };
   // Isla Malipano, far out, and a few boats
@@ -72,6 +72,13 @@ export function beach() {
   K.fill({ low, water, shelf: low, tree: low, mix: {}, dress: (o, R, pk) => { if (o.hat && ['woolly', 'top', 'cowboy'].includes(o.hat[0])) o.hat = [pk(['sun', 'sun', 'cap', 'band']), pk(D7)]; if (o.scarf) o.scarf = 0; if (R() < .16) o.shades = 1; if (o.hold && o.hold[0] === 'umbrella') o.hold = 0; if (R() < .22) o.top = 'red'; return o; } });
 
   /* ---------- the Cokes ---------- */
+  if (pool) { // the practice map: the other end of the same beach, which the real map doesn't show
+    K.coke('can', 2050, 1228, { s: 1, z: 1231 }); // in the red ring
+    K.coke('bottle', 2196, 1418, { s: .95, z: 1700 }); // on the roof of the stage
+    K.coke('goldcan', 2388, 1299, { s: .95, z: 1301 }); // in the yellow ring
+    K.fake('blue', 2262, 1100, { z: 1101, s: .85 });
+    return { K, land: land(), w: 'beach' };
+  }
   K.coke('bottle', 662, 1190, { s: 1.05, z: 1192 }); // in the family portrait
   K.coke('can', 1390, 862, { s: 1, r: 10, z: 869 }); // the pearl of a giant clam
   K.coke('bottle', 938, 1082, { s: .85, z: 1121 }); // the flag on a sandcastle

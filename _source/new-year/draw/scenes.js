@@ -12,5 +12,6 @@ const done = (make, frame) => () => {
   return { K, frame, size: frame.slice(2), cokes: K.cokes, fakes: K.fakes, layers: (skip) => [[land], [K.L.filter((it) => !skip(it)).map(draw).join('')], ...over] };
 };
 SCENES.beach = done(beach, [300, 500, 1200, 1000]);
+SCENES.pool = done(() => beach(true), [1830, 1050, 600, 500]); // only for practice
 SCENES.store = done(store, [830, 335, 1500, 1250]);
 SCENES.city = done(city, [100, 250, 1800, 1500]);
