@@ -5,6 +5,16 @@ window.SHOW = {
   rounds: 8,            // rounds in one game, drawn at random. The host's screen doesn't repeat one until it has shown them all
   twists: 1,            // how many of those rounds get a surprise rule. 0 turns them off. Carat has its own plan: wheel.climb
   twistSeconds: 5,      // how long the surprise stays up
+  // The game moves on by itself, so nobody has to press Next between rounds. Seconds each screen stays up. Next still works, and Pause stops the count.
+  auto: {
+    on: 1,              // 0 = every screen waits for Next
+    intro: 12,          // what the game is about
+    page: 20,           // each page of how Ruse works
+    teams: 25, moved: 10, // to pick a side. Whenever somebody switches, there's at least this long left
+    ending: 20,         // Carat's champion, before the scores
+    many: 8, manyMore: 4, // more players than this: this much longer, because there's more to read
+    done: { any: 12, wheel: 10, bonus: 14, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 25, tide: 15, simmer: 16 } // how a round went, by game
+  },
   wheel: {
     line: 'Spin, pick a letter, get paid. Know the answer? Anyone can solve it, any time.',
     freeLetters: 0,     // letters already showing when a puzzle starts. 0 = an empty board

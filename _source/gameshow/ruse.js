@@ -111,9 +111,9 @@ export function makeRuse(H) {
   /* ---------- the screen ---------- */
   let was = {}, watchSize = null;
   const name = (i) => esc((seats()[i] || {}).n || 'Somebody'), set = (e, h) => { if (!e || e._h === h) return false; e._h = h; e.innerHTML = h; return true; };
-  // Before the first party, how it works, one step at a time. The host turns the pages, so there's time to read them out loud. st.pg = the step, so every phone's board shows the same one.
+  // Before the first party, how it works, one step at a time. The pages turn by themselves (auto.js); the host can turn them sooner, or pause to read them out loud. st.pg = the step, so every phone's board shows the same one.
   const intro = () => { paged = -1; return '<div class="rhow"><div class="rhbox" id="rhbox"></div><nav class="rhdots" id="rhdots" aria-label="How to play"></nav></div>'; };
-  let paged = -1; const at = () => Math.min(LAST, H.st().pg || 0), turn = (k) => { if (k >= 0 && k <= LAST) H.put({ pg: k }); };
+  let paged = -1; const at = () => Math.min(LAST, H.st().pg || 0), turn = (k) => { if (k >= 0 && k <= LAST) H.put({ pg: k, t0: H.now() }); };
   function pages() {
     const e = $('rhbox'), k = at(), n = H.joined().length, sig = `${k}|${n}`; if (!e || e._s === sig) return; const first = paged < 0, same = paged === k; e._s = sig; paged = k;
     if (same) { e.querySelector('.lede').innerHTML = STEPS[k].p(n); return; } // somebody came in: only the number changes
