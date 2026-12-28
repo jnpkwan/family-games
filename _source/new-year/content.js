@@ -9,9 +9,9 @@ export const OPENS = { tempo: Date.UTC(2026, 11, 29, 16, 0), shade: Date.UTC(202
 export const MIDNIGHT = Date.UTC(2026, 11, 31, 16, 0), YEAR = 2027;
 // The generations, oldest first. The database only accepts these three, so change database.rules.json too.
 export const GENS = {
-  3: { name: '3rd Generation', short: '3rd', color: '#FF8C7A', deep: '#DB5A50', ink: '#25104F' },
-  4: { name: '4th Generation', short: '4th', color: '#1F7A3D', deep: '#115228', ink: '#FFFFFF' },
-  5: { name: '5th Generation', short: '5th', color: '#FFDD33', deep: '#F0AE0C', ink: '#25104F' }
+  3: { name: '3rd Generation', short: '3rd', color: '#D98C82', deep: '#B4635B', ink: '#25104F' },
+  4: { name: '4th Generation', short: '4th', color: '#8FAF9A', deep: '#648671', ink: '#25104F' },
+  5: { name: '5th Generation', short: '5th', color: '#E8C94A', deep: '#C09A22', ink: '#25104F' }
 };
 // Every game is worth 1,000 points. What earns them is in score.js.
 export const TEMPO = {
