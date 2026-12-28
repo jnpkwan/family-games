@@ -212,7 +212,7 @@ function drawBoard() {
   if (on && boardAt !== `${code}${st.game}`) {
     if (board) shed(); boardAt = `${code}${st.game}`; auto = hand = '';
     board = document.createElement('iframe'); board.id = 'board'; board.title = 'The game'; board.inert = true; board.tabIndex = -1;
-    board.src = `./host.html?${net.live ? '' : 'demo&'}game=${st.game}&watch=${code || 'DEMO'}&v=${VERSION}`; document.body.append(board, flipBtn, scoreBtn, helpBtn, addBtn);
+    board.src = `./host.html?${net.live ? '' : 'demo&'}game=${st.game}&watch=${code || 'DEMO'}&me=${me}&v=${VERSION}`; document.body.append(board, flipBtn, scoreBtn, helpBtn, addBtn);
   } else if (board && !alone()) { shed(); board = null; boardAt = ''; }
   const B = board && board.contentWindow && board.contentWindow.BOARD, up = on && !!B && B.ready(), mine_ = !!st && !!st.try, want = up && !mine_ ? front(st, s.type, window.PLAYER, true) : 'phone'; // until it has loaded, this page does it all
   const sp = st ? spell(st, want) : ''; if (sp !== auto) { auto = sp; hand = ''; }
