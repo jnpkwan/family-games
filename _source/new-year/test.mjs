@@ -1,14 +1,14 @@
 // Checks the scoring, and the database rules against the Firebase emulator:
 //   java -jar firebase-database-emulator.jar --port 9000 &  node test.mjs
 import { readFileSync } from 'node:fs';
-import { tempoRound, raceTime, racePoints, huntPoints, tally, standings, ranked } from './score.js';
+import { tempoRound, raceTime, racePoints, huntPoints, tally, standings, ranked, proper } from './score.js';
 import { GENS, OPENS, CLOSE, SHADE } from './content.js';
 import { SPOTS } from './spots.js';
 const U = 'http://127.0.0.1:9000', NS = '?ns=ny-test', raw = readFileSync(new URL('../../database.rules.json', import.meta.url), 'utf8'); let bad = 0, n = 0;
 const is = (what, got, want) => { n++; if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.log(`✗ ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); } };
 const put = async (p, v, own) => (await fetch(`${U}/${p}.json${NS}`, { method: 'PUT', body: JSON.stringify(v), headers: own ? { Authorization: 'Bearer owner' } : {} })).status === 200, get = async (p) => (await fetch(`${U}/${p}.json${NS}`)).json(), NOW = { '.sv': 'timestamp' };
 
-is('dead on', tempoRound(.05), 200); is('four seconds off', tempoRound(4), 0); is('fast race', racePoints(raceTime(SHADE.find, SHADE.fast)), 1000); is('nothing found', racePoints(raceTime(0, SHADE.longest)), 0); is('all Cokes, quick', huntPoints(9, 1, 40), 1000); is('all Cokes, slow', huntPoints(9, 1, 150), 800); is('no gold, no speed', huntPoints(9, 0, 40), 675);
+is('capitals', ['bop', 'tita baby', 'ana-maria', 'JP', 'élan', 'iPhone'].map(proper), ['Bop', 'Tita Baby', 'Ana-Maria', 'JP', 'Élan', 'IPhone']); is('dead on', tempoRound(.05), 200); is('four seconds off', tempoRound(4), 0); is('fast race', racePoints(raceTime(SHADE.find, SHADE.fast)), 1000); is('nothing found', racePoints(raceTime(0, SHADE.longest)), 0); is('all Cokes, quick', huntPoints(9, 1, 40), 1000); is('all Cokes, slow', huntPoints(9, 1, 150), 800); is('no gold, no speed', huntPoints(9, 0, 40), 675);
 const P = (t, h, k) => ({ t1: { p: t - 50 }, t2: { p: t }, h1: { p: h }, h2: { p: h - 90 }, k1: { p: k - 200 }, k3: { p: k } });
 is('total', tally(P(800, 600, 500)).total, 1900); is('half done', tally({ t1: { p: 5 }, h1: { p: 900 } }).all, false);
 const R = standings({ a: { name: 'A', gen: 3 }, b: { name: 'B', gen: 4 }, c: { name: 'C', gen: 4 }, d: { name: 'D', gen: 4 } }, { a: P(800, 600, 500), b: P(900, 900, 900), c: P(500, 500, 500), d: { t1: { p: 1 } } }, GENS);

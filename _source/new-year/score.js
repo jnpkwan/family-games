@@ -11,6 +11,9 @@ export const racePoints = (t) => Math.round(1000 * clamp((LONGEST + GOAL * EACH_
 /* The Coke hunt: 75 for every red one, 125 for the golden one, and up to 200 for being quick once all 10 are found. */
 export const huntPoints = (red, gold, s) => red * 75 + (gold ? 125 : 0) + (red >= 9 && gold ? Math.round(200 * clamp((HUNT.seconds - s) / (HUNT.seconds - 40))) : 0);
 
+// Names start with a capital, however they were typed: "tita baby" is Tita Baby.
+export const proper = (s) => String(s).replace(/(^|[\s-])(\p{L})/gu, (all, gap, c) => { const C = c.toLocaleUpperCase(); return gap + (C.length === c.length ? C : c); });
+
 /* ---------- a player's total ---------- */
 export const SLOTS = { tempo: ['t1', 't2', 't3'].slice(0, TEMPO.tries), shade: ['h1', 'h2', 'h3'].slice(0, SHADE.tries), hunt: ['k1', 'k2', 'k3'].slice(0, HUNT.maps.length) };
 // The best try of each game counts.

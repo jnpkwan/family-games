@@ -2,7 +2,7 @@
 import { TITLE, CLAN, SITE, GENS, HUNT, MIDNIGHT, SHADE, YEAR } from './content.js';
 import { timed } from '../gameshow/shade-rules.js';
 import * as net from './net.js';
-import { SLOTS, tally, standings, ranked } from './score.js';
+import { SLOTS, tally, standings, ranked, proper } from './score.js';
 import { tempo, shade, hunt, fetchPicture, spriteOf } from './games.js';
 import { sfx } from './sound.js';
 import { calm, countUp, shell, show as fireworks, endShow, jump, launch, sky } from './fx.js';
@@ -100,7 +100,7 @@ async function getFaces() {
   if (fetching) return; fetching = true; const todo = data.faced.filter((p) => !(p in faces) && data.players[p]);
   await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) { const p = todo.shift(); try { faces[p] = await net.face(p); app.querySelectorAll(`[data-face="${p}"]`).forEach((e) => { e.innerHTML = inside(p); }); } catch { /* next time */ } } })); fetching = false;
 }
-const faced = () => good(faces[me]) || data.faced.includes(me);
+const faced = () => data.faced.includes(me);
 // Nobody plays without one. The button opens the front camera, and a photo that's already on the phone works too.
 let shot = ''; const cam = (sel) => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; if (sel) i.setAttribute('capture', 'user'); i.style.display = 'none'; document.body.appendChild(i); i.onchange = async () => { const f = i.files && i.files[0]; i.remove(); if (!f) return; say('Getting your photo ready…'); try { shot = await shrink(f); say(''); } catch { shot = ''; say('That photo didn’t work. Try another one.'); } if (screen === 'selfie') selfie(); }; i.click(); };
 function selfie() {
@@ -119,8 +119,8 @@ let draft = '';
 function home() {
   const closed = over(); show('home', `<div class="home"><p class="cdn" data-tag="until ${YEAR}"></p><h1><span>Battle of the</span> <span>Generations</span></h1>
     ${closed ? '<p class="lead">The games are closed.</p><button class="cta" data-go="board">See who won</button>' : `<p class="lead">The ${CLAN}’s New Year battle. Three games, and every point is for your generation.</p><form id="f"><input id="nm" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(draft)}"><button class="cta" id="go">Join the battle</button></form>${net.demo ? '' : `<p class="hint">${until()}</p>`}<button class="plain" data-go="board">See the scores</button>`}</div>${CREWS}`, { gen: 0 });
-  if (closed) return; $('nm').oninput = () => { draft = $('nm').value; };
-  $('f').onsubmit = (e) => { e.preventDefault(); draft = $('nm').value.trim().replace(/\s+/g, ' ').slice(0, 24); if (!draft) { say('Type your name first.'); $('nm').focus(); return; } $('nm').blur(); pickGen(draft); };
+  if (closed) return; $('nm').oninput = (e) => { const i = $('nm'), v = proper(i.value); if (v !== i.value && !e.isComposing) { const at = i.selectionStart; i.value = v; i.setSelectionRange(at, at); } draft = i.value; };
+  $('f').onsubmit = (e) => { e.preventDefault(); draft = proper($('nm').value.trim().replace(/\s+/g, ' ')).slice(0, 24); if (!draft) { say('Type your name first.'); $('nm').focus(); return; } $('nm').blur(); pickGen(draft); };
 }
 function pickGen(name, change) {
   show('gens', `${top(change ? 'menu' : 'home')}<h1>${change ? 'Which generation are you?' : `Hi ${esc(name)}! Which generation are you?`}</h1><div class="pads">${Object.keys(GENS).map((g) => `<button class="pad" data-g="${g}" style="${swatch(g)}">${rocket(g)}${crew(g)}<span><b>${G(g).short}</b> Generation</span></button>`).join('')}</div>`, { gen: 0 });
@@ -181,7 +181,7 @@ const HOW = {
 const did = (g, s) => { const v = plays()[s], [a, b, c] = String(v.d || '').split(','); return g === 'tempo' ? '' : g === 'shade' ? (+a >= GOAL ? timed(+c) : a ? `${a} of ${GOAL}` : '') : a ? `${+a + +b} of 10` : ''; };
 const tryName = (g, i) => (g === 'hunt' ? HUNT.maps[i].name : `Try ${i + 1}`);
 function intro(g) {
-  if (!mine()) { home(); return; } if (shut(g)) { menu(); return; } const s = next(g), n = SLOTS[g].indexOf(s), all = SLOTS[g].length, some = SLOTS[g].filter((x) => done(plays()[x])), map = g === 'hunt' && s ? HUNT.maps[n] : null, best = T()[g];
+  if (!mine()) { home(); return; } if (shut(g) || !faced()) { menu(); return; } const s = next(g), n = SLOTS[g].indexOf(s), all = SLOTS[g].length, some = SLOTS[g].filter((x) => done(plays()[x])), map = g === 'hunt' && s ? HUNT.maps[n] : null, best = T()[g];
   show('intro', `${top('menu')}<div class="intro"><div class="stage ${g}">${map ? `<img src="pics/${map.id}-small.jpg?${PICS}" alt="">` : ''}${ART[g]}</div><h1>${NAMES[g]}</h1>${map ? `<p class="lead"><b>${map.name}.</b> ${map.line}</p>` : ''}
     ${some.length ? '' : `<ul class="how">${HOW[g]().map((x) => `<li>${x}</li>`).join('')}</ul>`}${some.length || g === 'hunt' ? `<ol class="past">${SLOTS[g].map((x, i) => { const v = plays()[x]; return `<li class="${done(v) ? (v.p === best ? 'best' : '') : i === n ? 'now' : ''}"><span>${tryName(g, i)}</span><small>${done(v) ? did(g, x) : ''}</small><b>${done(v) ? fmt(v.p) : i === n ? 'Next' : '–'}</b></li>`; }).join('')}</ol>` : ''}
     ${over() ? '<p class="hint">The games are closed.</p>' : s ? `<button class="cta" data-go="start:${g}">Start ${g === 'hunt' ? 'map' : 'try'} ${n + 1} of ${all}</button><p class="hint">Only your best ${g === 'hunt' ? 'map' : 'try'} counts. ${g === 'tempo' ? 'Once you start, this try is used.' : 'Once you start, the clock doesn’t stop, even if you close this.'}</p>` : `<p class="hint">All done. Your best one counts.</p><button class="cta" data-go="menu">Back to the games</button>`}</div>`);
