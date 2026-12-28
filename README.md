@@ -37,7 +37,7 @@ Whenever others join by phone, with a big screen or without, Flight uses the sam
 
 ## Sound
 
-Every page plays the same band, made in code from `_source/sound/`: no recordings and no songs, so nothing to license or download. After a change there, run all four builds (`build-gameshow.mjs`, `build-home.mjs`, `build-last-seen-in.mjs`, `build-new-year.mjs`).
+Every game plays the same band, made in code from `_source/sound/`: no recordings and no songs, so nothing to license or download. After a change there, run the builds (`build-gameshow.mjs`, `build-home.mjs`, `build-last-seen-in.mjs`).
 
 - `instruments.js` makes each instrument the first time it's needed. `desk.js` is the mixing desk: the room, how loud, and the music stepping back for an effect. Nothing can get louder than the desk allows.
 - `scores.js` is the music of each game: its chords, its tune and who plays what. `loud` holds the measured trims that make every game equally loud, so measure again after changing a score. Flight's music is made up along the way by `roam.js`, in the style of the country.
@@ -45,6 +45,7 @@ Every page plays the same band, made in code from `_source/sound/`: no recording
 - **What ties them together** is one call of five notes (steps 1, 5, 3, 6 and 8 of the scale). It opens every tune, plays note by note as people join, and comes back when somebody wins.
 - Tempo's music has no beat while the hidden clock runs, because a beat could be counted. Keep it that way (`air` in `player.js`).
 - Music is always on when a page opens. Browsers hold it until the first tap.
+- Battle of the Generations keeps its earlier sound (`band.js` and `music.js` in `_source/new-year/`) until its scores close on January 1, so everybody plays under the same conditions. Its new sound waits on the branch `battle-sound`.
 
 ## Carat and Chorus
 
