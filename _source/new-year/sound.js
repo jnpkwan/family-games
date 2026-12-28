@@ -6,7 +6,7 @@ import { SCORES } from '../sound/scores.js';
 import { SPEEDS } from './bump.js';
 import './win.js';
 const LOUD = 1.57, HOLD = { best: 1.6 }, OWN = { pop: 'cork', horn: 'horns' };
-let muted = false, ctx = null, P = null, song = null;      // song = what the music asks (see band)
+let muted = false, ctx = null, P = null, song = null, quiet = false;      // song = what the music asks (see band)
 
 function unlock() {
   try {
@@ -14,7 +14,7 @@ function unlock() {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       if (navigator.audioSession) navigator.audioSession.type = 'playback'; // so an iPhone plays it with the ring switch off too
       ctx = new AC(); P = makePlayer(ctx, ctx.destination, muted ? 0 : LOUD, 'party'); P.desk.room(1.2, .4);
-      setInterval(() => { try { const on = ctx.state === 'running' && !muted && !document.hidden && song, s = on && song(); if (on && s.tune === 'bump') SCORES.bump.bpm = SPEEDS[s.round % SPEEDS.length]; P.band(on ? s.level : 0, on && s.tune); if (on) P.tick(); } catch { /* never stop the game */ } }, 80);
+      setInterval(() => { try { const on = ctx.state === 'running' && !muted && !document.hidden && song, s = on && song(); if (on && s.tune === 'bump') SCORES.bump.bpm = SPEEDS[s.round % SPEEDS.length]; P.band(on && !quiet ? s.level : 0, on && s.tune); if (on) P.tick(); } catch { /* never stop the game */ } }, 80);
     }
     if (ctx.state !== 'running') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); }
   } catch (e) { console.warn('No sound', e); ctx = P = null; }
@@ -26,6 +26,8 @@ const run = (name, x) => { const n = OWN[name] || name; if (!P.kit.has(n)) retur
 export const sfx = {
   /** Background music. ask() is called all the time and says { tune, level }. */
   band(ask) { song = ask; },
+  /** No music at all while somebody has to count in their head. */
+  still(on) { quiet = on; },
   play(name, x) {
     try {
       if (muted || !P || document.hidden) return;

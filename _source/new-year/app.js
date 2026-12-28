@@ -51,7 +51,7 @@ speaker.onclick = () => { sfx.mute(!sfx.muted); drawSpeaker(); sfx.play('sparkle
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && b !== speaker && screen !== 'play') sfx.play('tap'); });
 const wear = (g) => { const c = GENS[g] || { color: '#1D333E', deep: '#13252E', ink: '#FFFAF0' }; ['color', 'deep', 'ink'].forEach((k) => app.style.setProperty(`--${k}`, c[k])); };
 // The street party, and in a game the tune of that game. Tempo's changes speed every round (bump.js).
-sfx.band(() => (screen === 'play' && cur() ? { tune: { tempo: 'bump', shade: 'shade', hunt: 'seek' }[cur().g], level: 1, round: (cur().v || []).length } : screen === 'drum' ? { tune: 'roll', level: 1 } : over() ? { tune: 'win', level: screen === 'won' && !landed ? 0 : 1 } : { tune: 'party', level: 1 })); // the ending: a drumroll, silence, and then the party starts on "wins!"
+sfx.band(() => (screen === 'play' && cur() ? { tune: { tempo: 'bump', shade: 'shade', hunt: 'seek' }[cur().g], level: cur().g === 'tempo' ? .5 : 1, round: (cur().v || []).length } : screen === 'drum' ? { tune: 'roll', level: 1 } : over() ? { tune: 'win', level: screen === 'won' && !landed ? 0 : 1 } : { tune: 'party', level: 1 })); // the ending: a drumroll, silence, and then the party starts on "wins!"
 let skies = [];
 // Screens in FULL have the sky behind them, all the way down.
 const FULL = ['gate', 'home', 'gens', 'same', 'load', 'selfie', 'drum'];

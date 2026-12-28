@@ -27,7 +27,7 @@ export function tempo(box, run, save, done) {
   const paint = () => edge(getComputedStyle(document.getElementById('app')).getPropertyValue($('tp').classList.contains('dark') ? '--night' : $('tp').classList.contains('gold') ? '--cream' : $('tp').classList.contains('run') ? '--deep' : '--color').trim());
   const arc = (x) => $('arc').setAttribute('stroke-dasharray', `${Math.max(0, Math.min(100, x * 100)).toFixed(1)} 100`);
   function ready() {
-    st = 'ready'; first = 0; hidden = false; calmDown(); const g = T.s[off.length]; arc(0);
+    st = 'ready'; sfx.still(false); first = 0; hidden = false; calmDown(); const g = T.s[off.length]; arc(0);
     if (is('twice')) put('', 'Odd one! Stop it twice', `${half()}<small>and</small>${g}`, `Tap at ${half()} seconds, keep counting, then tap again at ${g}.`, 'Start');
     else if (is('blind')) put('', 'Odd one! No peeking. Stop at', `${g}.00`, 'The clock is hidden from the very start.', 'Start');
     else if (is('down')) put('', 'Odd one! Count down from', `${g}.00`, 'Stop it at zero. The clock hides after 2 seconds.', 'Start');
@@ -36,12 +36,12 @@ export function tempo(box, run, save, done) {
   const calmDown = () => { $('tpn').style.transition = $('tpn').style.opacity = ''; };
   function tap() {
     const now = performance.now(); if (now < lock) return;
-    if (st === 'ready') { st = 'run'; const g = T.s[off.length]; put('run', is('twice') ? `First stop at ${half()}.00` : is('down') ? 'Stop at zero' : `Stop at ${g}.00`, is('blind') ? '?' : is('down') ? `${g}.00` : '0.00', '', 'Stop'); t0 = performance.now(); lock = t0 + 400; sfx.play('beep'); return; }
+    if (st === 'ready') { st = 'run'; sfx.still(true); const g = T.s[off.length]; put('run', is('twice') ? `First stop at ${half()}.00` : is('down') ? 'Stop at zero' : `Stop at ${g}.00`, is('blind') ? '?' : is('down') ? `${g}.00` : '0.00', '', 'Stop'); t0 = performance.now(); lock = t0 + 400; sfx.play('beep'); return; }
     if (st === 'run') {
       const g = T.s[off.length], t = Math.round((now - t0) / 10) / 100;
       if (is('twice') && !first) { first = t; $('tpt').textContent = `Now stop at ${g}.00`; $('tps').textContent = 'Got it. Keep counting.'; sfx.play('stop'); sfx.buzz(30); lock = now + 400; return; }
       const twice = is('twice'), down = is('down'), h = half(); let d = Math.round(Math.abs(t - g) * 100) / 100; if (twice) d = Math.round((d + Math.abs(first - half())) * 50) / 100;
-      const p = tempoRound(d); off.push(d); save(); st = 'said'; calmDown(); put(d <= .15 ? 'said gold' : 'said', twice ? `${two(d)} seconds off on average` : d === 0 ? 'Dead on!' : `${two(d)} seconds too ${t < g ? 'early' : 'late'}`, twice ? `<span class="duo">${two(first)}<small>for ${h}</small></span><span class="duo">${two(t)}<small>for ${g}</small></span>` : down ? (d ? `<span class="duo">${two(d)}<small>${t > g ? 'past zero' : 'still left'}</small></span>` : two(0)) : two(t), `${d <= .05 ? 'Unreal. ' : d <= .15 ? 'So close! ' : d <= .5 ? 'Nice. ' : ''}${p} point${p === 1 ? '' : 's'}`, off.length < T.s.length ? 'Next' : run.warm ? 'Done' : 'My score');
+      const p = tempoRound(d); off.push(d); save(); st = 'said'; sfx.still(false); calmDown(); put(d <= .15 ? 'said gold' : 'said', twice ? `${two(d)} seconds off on average` : d === 0 ? 'Dead on!' : `${two(d)} seconds too ${t < g ? 'early' : 'late'}`, twice ? `<span class="duo">${two(first)}<small>for ${h}</small></span><span class="duo">${two(t)}<small>for ${g}</small></span>` : down ? (d ? `<span class="duo">${two(d)}<small>${t > g ? 'past zero' : 'still left'}</small></span>` : two(0)) : two(t), `${d <= .05 ? 'Unreal. ' : d <= .15 ? 'So close! ' : d <= .5 ? 'Nice. ' : ''}${p} point${p === 1 ? '' : 's'}`, off.length < T.s.length ? 'Next' : run.warm ? 'Done' : 'My score');
       arc(p / 200); sfx.play('stop'); if (d <= .15) setTimeout(() => { sfx.play('right'); shell(innerWidth / 2, innerHeight * .4); }, 120); sfx.buzz(d <= .15 ? 60 : 30); jump($('tpn'), 1.15); lock = now + 600; return;
     }
     if (off.length < T.s.length) { sfx.play('tap'); ready(); return; }
@@ -59,7 +59,7 @@ export function tempo(box, run, save, done) {
     const x = innerWidth * (.08 + Math.random() * .84), y = innerHeight * (Math.random() < .6 ? .1 + Math.random() * .14 : .68 + Math.random() * .08), c = ['#D98C82', '#8FAF9A', '#E8C94A'][Math.floor(Math.random() * 3)], v = 26 + Math.random() * 50; spray(Array.from({ length: 16 }, (_, i) => ({ x, y, u: Math.cos(i * .3927) * v, v: Math.sin(i * .3927) * v, l: .7 + Math.random() * .6, g: 26, k: 1.2, s: 1.6, c: i % 4 ? c : '#FFF6E6' })));
   }
   if (off.length >= T.s.length) { st = 'said'; tap(); } else ready();
-  return () => { stop(); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', hide); };
+  return () => { stop(); sfx.still(false); document.removeEventListener('keydown', key); document.removeEventListener('visibilitychange', hide); };
 }
 
 /* ---------- Shade ---------- */
