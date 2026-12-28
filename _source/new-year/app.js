@@ -291,7 +291,11 @@ let crowned = false; // this phone has seen it
 const champs = () => (over() && !finishing() ? rows().filter((r) => r.place === 1) : []);
 const names = (L) => { const N = L.map((x) => esc(x.name)); return N.length < 3 ? N.join(' and ') : N.length === 3 ? `${N[0]}, ${N[1]} and ${N[2]}` : `${N[0]}, ${N[1]} and ${N.length - 2} more`; };
 function victory(keep) {
-  const R = rows(), W = champs(); if (!W.length) { if (over()) { board(); return; } crowned = cheered = false; if (mine()) menu(); else home(); return; } // opened again by the host const E = ranked(R), tie = W.length > 1, team = E.filter((x) => W.some((w) => w.gen === x.gen)), best = team[0], rest = team.slice(1), i = E.find((x) => x.pid === me), big = Math.max(0, ...E.map((x) => x.total)); crowned = true;
+  const R = rows(), W = champs();
+  if (!W.length) { // nobody played, or the host opened the games again
+    if (over()) { board(); return; } crowned = cheered = false; if (mine()) menu(); else home(); return;
+  }
+  const E = ranked(R), tie = W.length > 1, team = E.filter((x) => W.some((w) => w.gen === x.gen)), best = team[0], rest = team.slice(1), i = E.find((x) => x.pid === me), big = Math.max(0, ...E.map((x) => x.total)); crowned = true;
   const step = (r) => (r ? `<li class="p${r.place || 3}">${crew(r.gen)}<div><b>${r.played ? fmt(r.score) : '–'}</b><span>${G(r.gen).short}</span></div></li>` : ''), top1 = (what, L, n) => (L.length && n ? `<li>${face(L[0].pid)}<div><p>${what}</p><b>${names(L)}</b></div><strong>${fmt(n)}</strong></li>` : '');
   const inGame = (g) => { const n = Math.max(0, ...E.map((x) => x[g])); return top1(`Best at ${NAMES[g].replace('The', 'the')}`, E.filter((x) => x[g] === n), n); };
   show('won', `${sign}<div class="star"><svg viewBox="-100 -100 200 200" aria-hidden="true">${RAYS}</svg><span data-face="${best.pid}">${inside(best.pid)}</span></div>
