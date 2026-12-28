@@ -45,10 +45,10 @@ export function makeCard(P) {
       bind: bindPicks, live: livePicks
     };
   }
-  // As big as they fit: next to each other, two above one, or one above the other.
+  // As big as they fit: next to each other, two above one, or one above the other if that's clearly bigger.
   function bindPicks() {
     const box = $('qtrio'), gap = 14, fit = () => {
-      const w = box.clientWidth - 12, h = box.clientHeight - 12, [s, n] = [[Math.min((w - 2 * gap) / 3, h), 3], [Math.min((w - gap) / 2, (h - gap) / 2), 2], [Math.min(w, (h - 2 * gap) / 3), 1]].sort((a, b) => b[0] - a[0])[0];
+      const w = box.clientWidth - 12, h = box.clientHeight - 12, [s, n] = [[Math.min((w - 2 * gap) / 3, h), 3], [Math.min((w - gap) / 2, (h - gap) / 2), 2], [Math.min(w, (h - 2 * gap) / 3), 1, .85]].sort((a, b) => b[0] * (b[2] || 1) - a[0] * (a[2] || 1))[0];
       box.style.setProperty('--s', `${Math.floor(s)}px`); box.style.setProperty('--n', n);
     };
     fit(); new ResizeObserver(fit).observe(box);
