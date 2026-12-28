@@ -5,6 +5,7 @@ import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { fadeFrom, nextScreen, homeward } from './soft.js';
 import { makeBonus } from './bonus.js';
 import { makeShake, shakeSays } from './shake.js';
+import * as Hunch from './hunch.js';
 import { sign, makeCaller } from './turn-sign.js';
 import { makeArena, makeFx, countUp, slam, coins, calm } from './motion.js';
 import { sfx } from './sound.js';
@@ -155,7 +156,7 @@ function startWheel(s, base) {
 const spins = () => (st.tw === 'one' ? 1 : W.spinsPerTurn);
 function nextTurn(same) {
   const again = same && st.sp < spins() && players[st.turn]; if (!again && Shake.strike()) return;
-  put({ phase: 'spin', sp: again ? st.sp + 1 : 1, no: again ? st.no : st.no + 1, turn: again ? st.turn : takeTurn(), tk: tk(), t0: net.now(), limit: quick(W.spinSeconds), msg: null });
+  put({ phase: 'spin', sp: again ? st.sp + 1 : 1, no: again ? st.no : st.no + 1, turn: again ? st.turn : takeTurn(), free: onlyVowels() || undefined, tk: tk(), t0: net.now(), limit: quick(W.spinSeconds), msg: null });
 }
 function spin() {
   const w = Math.floor(Math.random() * 12), at = ((st.rot || 0) % 360 + 360) % 360, to = (360 - w * 30) % 360;
@@ -180,9 +181,11 @@ function letter(l) {
   const each = VOWELS.includes(l) ? 0 : gemPays(w, st.tw, st.x) * (w.twice ? 2 : 1), mask = hide(text, used);
   const hot = st.tw === 'hot' && l === (meta.now || {}).hot ? W.hotPays * (st.x || 1) : 0;
   if (n * each + hot || cost) pay(pid, n * each + hot - cost);
-  const extra = hot ? { hot } : {};
+  // Whoever guessed this letter gets a little too (hunch.js).
+  const hu = n ? Hunch.right(st, ans[cur().key], l, players) : []; if (hu.length) { const k = cur().key, p = Object.assign({}, points[k]); hu.forEach((q) => { p[q] = (p[q] || 0) + Hunch.worth(st); }); setPts(k, p); }
+  const extra = Object.assign(hot ? { hot } : {}, hu.length ? { hu } : {});
   if (!left(mask)) return solved(null, { used, msg: Object.assign({ k: 'last', pid, l, n, pay: n * each, cost }, extra) });
-  put({ phase: 'said', used, mask, t0: net.now(), limit: (n ? 1700 + n * 260 : 1700) + (hot ? 1500 : 0), go: n ? 'again' : 'pass', msg: Object.assign({ k: n ? 'hit' : 'miss', pid, l, n, pay: n * each, cost }, extra) });
+  put({ phase: 'said', used, mask, t0: net.now(), limit: (n ? 1700 + n * 260 : 1700) + (hot ? 1500 : hu.length ? 700 : 0), go: n ? 'again' : 'pass', msg: Object.assign({ k: n ? 'hit' : 'miss', pid, l, n, pay: n * each, cost }, extra) });
 }
 function solved(pid, extra) {
   const text = puzzle().text.toUpperCase(), hot = pid && st.tw === 'hot' && !st.used.includes((meta.now || {}).hot) ? W.hotPays * (st.x || 1) : 0,
@@ -663,6 +666,7 @@ function liveWheel() {
     if (st.phase === 'letter') sfx.play('open');
     if (m.k === 'slow') sfx.play('time'); if (m.k === 'miss') { sfx.play('nope'); slam($('stage'), notThere(m.l), 1500, 'absent'); later(300, () => nudge($('discs'))); } if (m.k === 'fake') { sfx.play('nope'); slam($('stage'), w.f, 1300); } if (m.k === 'bonk') { sfx.play('bonk'); slam($('stage'), w.f, 1300); }
     if (m.k === 'hit') shine($('wheel'), 34);
+    if (m.hu && st.phase === 'said') later(650, () => sfx.play('sparkle'));
     if (m.hot && m.k !== 'solved') later(900, () => { sfx.play('bells'); slam($('stage'), `${WEDGES[9].f}<em>+${fmt(m.hot)}</em>`, 1700, 'cbhot'); later(150, () => boom('.slam.cbhot b', 90, 2)); });
     if (m.k === 'solved' || m.k === 'last') { shine($('discs'), 90); sfx.play('toot'); later(700, () => sfx.play('bells')); boom('#discs', 120, 2.2); later(350, () => boom('#wheel', 70, 1.8)); }
   }
@@ -671,7 +675,7 @@ function liveWheel() {
   const o = st.oops; if (o && o.id !== lastOops) { lastOops = o.id; toast(`${who(o.pid)} guessed “${esc(o.text)}”. Nope!`); sfx.play('nope'); }
   const L = st.turn ? line(joined().filter((p) => p !== st.turn)).slice(0, 3) : [];
   const up = $('up').querySelector('[data-pts]'), had = up ? up._n || 0 : 0;
-  const h = st.phase === 'toss' ? `<div class="cbworth"><small>First to type it wins</small><b>${fmt(tossWorth(st))}</b></div>` : st.phase === 'done' ? `<h3>This puzzle</h3>${X.map(([p, v]) => `<p><span>${who(p)}</span><b>${fmt(v)}</b></p>`).join('') || '<p>Nobody scored</p>'}` : st.turn && players[st.turn] ? sign({ face: av(players[st.turn]), name: nameOf(st.turn), side: '<b class="tsp" data-pts></b>', next: L.length ? L.map(who).join(', ') : '' }) : '';
+  const h = st.phase === 'toss' ? `<div class="cbworth"><small>First to type it wins</small><b>${fmt(tossWorth(st))}</b></div>` : st.phase === 'done' ? `<h3>This puzzle</h3>${X.map(([p, v]) => `<p><span>${who(p)}</span><b>${fmt(v)}</b></p>`).join('') || '<p>Nobody scored</p>'}` : st.turn && players[st.turn] ? sign({ face: av(players[st.turn]), name: nameOf(st.turn), side: '<b class="tsp" data-pts></b>', next: L.length && !(m.hu && st.phase === 'said') ? L.map(who).join(', ') : '' }) + (m.hu && st.phase === 'said' ? `<p class="tsx hkw"><b>+${fmt(Hunch.worth(st))}</b> ${m.hu.length > 1 ? m.hu.slice(0, 6).map((p) => av(players[p])).join('') : who(m.hu[0])} ${m.hu.length > 6 ? `and ${m.hu.length - 6} more ` : ''}<span>guessed it</span></p>` : '') : '';
   if ($('up')._h !== h) { const same = $('up')._who === st.turn; $('up')._h = h; $('up')._who = st.turn; $('up').innerHTML = h; const b = $('up').querySelector('[data-pts]'); if (b) { b._n = same ? had : 0; b.textContent = fmt(b._n); } if (!same && !calm && $('up').firstChild && st.phase !== 'done') $('up').firstChild.animate([{ transform: 'translateY(40%) scale(.92)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 800, easing: SETTLE }); }
   const pts = $('up').querySelector('[data-pts]'); if (pts) roll(pts, got); // the points of this puzzle
 }
@@ -813,6 +817,7 @@ function botTick(now) {
   if (cur().type === 'wheel') {
     if (st.phase === 'spin' && bot(st.turn) && due(st.tk, 700, 1800)) net.set(`ans/${k}/${st.turn}/spin`, st.tk);
     if (st.phase === 'letter' && bot(st.turn) && due(st.tk, 900, 2600)) { const pool = [...'ETAONRISHLDUPMGCFWYBKVJXZQ'].filter((l) => !st.used.includes(l) && affords(st.turn, l)); net.set(`ans/${k}/${st.turn}/letter`, { tk: st.tk, l: pool[Math.floor(Math.random() * Math.min(4, pool.length))] }); }
+    if (st.phase === 'spin') joined().filter((p) => bot(p) && p !== st.turn).forEach((p) => { if (due(`g${st.no}${p}`, 300, 3000)) { const L = [...'ETAONRISHLD'].filter((l) => !st.used.includes(l)); if (L.length) net.set(`ans/${k}/${p}/letter`, { tk: Hunch.ticket(st), l: L[Math.floor(Math.random() * Math.min(5, L.length))] }); } });
     if (((st.phase === 'spin' && left(st.mask) < 6) || (st.phase === 'toss' && st.no > 6)) && due(`s${st.no}`, 800, 3000)) { const L = joined().filter((p) => bot(p) && !(((st.tries || {})[p] || {}).until > st.no)), p = L[Math.floor(Math.random() * L.length)]; if (p) net.set(`ans/${k}/${p}/solve`, { id: tk(), t: now, text: Math.random() < .5 ? puzzle().text : 'Jingle all the way' }); }
   }
   if (cur().fast) return Fast.bot(now, bot, due);

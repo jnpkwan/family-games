@@ -48,6 +48,8 @@ window.SHOW = {
     rainPays: 100,      // a shower gives everybody one to five times this
     tossMost: 1500, tossLeast: 300, tossSeconds: 45, // Toss-up: what it pays with everything hidden, what it pays at the end, and how long the board takes to fill
     hotPays: 1000,      // the lucky letter
+    guessPays: 100,     // while somebody else is up, everybody can guess which letter they'll call. What a right guess pays, if it's in the puzzle. 0 turns it off
+    guessSeconds: 5,    // guessing stays open this long after the wheel stops
     lockTurns: 2,       // turns to sit out after a wrong solve
     quickSeconds: 8,    // the clock in Quick hands
     // The bonus round, after the last puzzle: the highest scorer plays it alone, for the gem in the box.

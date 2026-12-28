@@ -1,7 +1,7 @@
 import { PLAYED } from './quick-rules.js';
 // With no big screen, every phone has two pages: the board, when there's something to see, and the player page, when there's something to do.
 // The phone that hosts (seat.js) and everyone else's (phone.js) take turns between them by the same rules.
-// p is the player page's own word (window.PLAYER in phone.js): up() = this player has to act, typing() = they're writing an answer, arms() = they can throw something at the other team (Chorus).
+// p is the player page's own word (window.PLAYER in phone.js): up() = this player has to act, typing() = they're writing an answer, arms() = they can throw something at the other team (Chorus), or guess the next letter (Carat).
 export function front(st, type, p, crowd) {
   if (p.typing()) return 'phone';
   if (type === 'simmer' && ['cook', 'done'].includes(st.phase)) return 'phone'; // so is your kitchen

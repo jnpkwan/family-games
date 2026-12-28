@@ -17,6 +17,7 @@ import { makeStove } from './simmer-phone.js';
 import { front, other, spell } from './turns.js';
 import { breakdown } from './scores.js';
 import { shakeName, shakeSays, shakeIcon } from './shake.js';
+import * as Hunch from './hunch.js';
 import { makeFinale } from './bonus-phone.js';
 import { YOURS, makeMine } from './turn-sign.js';
 import { TRICKS, SAVED, questionOf, allAnswer, armed, owed, makeBother } from './feud-chaos.js';
@@ -84,6 +85,7 @@ function hear() {
   if (now.crown && !was.crown) { const r = onTable(); near(r && r.score && r.place === 1 ? 'fanfare' : 'toot'); }
   if (now.phase !== was.phase && st.phase === 'done' && !['tide', 'simmer'].includes(s.type)) setTimeout(() => near((points[s.key] || {})[me] > 0 ? 'good' : 'time'), 250); // the points come right behind it
   else if (now.msg !== was.msg && M.k && s.type === 'wheel' && M.pid === me) near({ hit: 'ding', miss: 'nope', slow: 'time', fake: 'nope', bonk: 'bonk' }[M.k]);
+  else if (now.msg !== was.msg && s.type === 'wheel' && (M.hu || []).includes(me)) { near('sparkle'); if (navigator.vibrate) navigator.vibrate([40, 50, 40]); }
   else if (now.msg !== was.msg && M.k && s.type === 'feud') near({ hit: 'ding', nope: 'nope', kept: 'nope', stole: 'toot', dup: 'time' }[M.k]);
   if (now.oops && now.oops !== was.oops && st.oops.pid === me) near('nope');
   if (now.act && now.act !== was.act && !seat) setTimeout(() => sfx.play('turn'), now.msg !== was.msg && M.k ? 450 : 0); // the host's own phone hears it from the page behind
@@ -118,7 +120,7 @@ const line = document.createElement('div'); line.className = 'gd'; line.hidden =
 function guide(s, joined) {
   // Without a big screen the phone shows the whole game, in the sizes it always had.
   const css = $('guidecss'), off = alone() || seat; if (css && css.disabled !== off) css.disabled = off;
-  const v = st && mine && mine.tk === st.tk, up = !!st && mustAct(), g = !joined || alone() || seat ? '' : guideFor({ st: st || {}, type: s.type, ph: (st || {}).phase, mine: !!turnNow() || (s.type === 'doodle' && st.turn === me), next: !!st && st.nx === me, up, arms: s.type === 'feud' && (['play', 'steal'].includes((st || {}).phase) ? arsenal(teams[me]) : (st || {}).phase === 'done' ? keep(teams[me]) : {}).key === 'arm', sent: s.type === 'ruse' ? party.sent() : isQuick(s.type) && s.type !== 'tempo' ? !up : !!v, did: !!v, team: teams[me], out: !!st && s.type === 'ruse' && party.idle(), plays: !!$('pad') || !!$('stove'), name: nameOf, me, now: net.now() });
+  const v = st && mine && mine.tk === st.tk, up = !!st && mustAct(), g = !joined || alone() || seat ? '' : guideFor({ st: st || {}, type: s.type, ph: (st || {}).phase, mine: !!turnNow() || (s.type === 'doodle' && st.turn === me), next: !!st && st.nx === me, up, guess: canGuess() && !Hunch.picked(st, mine), arms: s.type === 'feud' && (['play', 'steal'].includes((st || {}).phase) ? arsenal(teams[me]) : (st || {}).phase === 'done' ? keep(teams[me]) : {}).key === 'arm', sent: s.type === 'ruse' ? party.sent() : isQuick(s.type) && s.type !== 'tempo' ? !up : !!v, did: !!v, team: teams[me], out: !!st && s.type === 'ruse' && party.idle(), plays: !!$('pad') || !!$('stove'), name: nameOf, me, now: net.now() });
   if (line.parentNode !== $('app')) $('app').append(line); const h = g ? guideHTML(g) : ''; line.hidden = !g; if (line._h === h) return; line._h = h; line.innerHTML = h; line.className = `gd g-${g ? g[0] : ''}`; void line.offsetWidth; line.classList.add('new');
 }
 addEventListener('resize', () => fit());
@@ -139,18 +141,22 @@ function clock() {
 }
 setInterval(clock, 250);
 const canSolve = () => !!st && cur().type === 'wheel' && ['toss', 'spin', 'turning', 'letter', 'said', 'shake'].includes(st.phase) && !((((st.tries || {})[me] || {}).until || 0) > st.no);
+// Somebody else is up, so this player can guess which letter they'll call (hunch.js).
+const canGuess = () => !!st && cur().type === 'wheel' && !!st.turn && st.turn !== me && !!players[st.turn] && Hunch.open(st, net.now());
 // What this page has that the board doesn't, for the button that opens it (turns.js). '' = nothing, so there's no button.
 function pageName() {
   if (!myself || !myself.name) return 'My name'; const { type } = cur(), ph = st ? st.phase : '', r = standing();
   if (type === 'lobby') return 'My selfie'; if (type === 'teams') return 'My team'; if (type === 'ending' && ph === 'vote') return 'My vote'; if (['board', 'final', 'ending'].includes(type)) return r && r.score && !drum() ? 'My place' : '';
   if (ph === 'twist') return ''; if (type === 'ruse') return party.label(); if (type === 'bingo') return card.label(); if (type === 'differ') return look.label();
   if (cur().key === 'w-bonus') return finale.up() ? 'My turn' : '';
-  if (type === 'wheel') return mustAct() ? 'My turn' : canSolve() ? 'Solve' : ['toss', 'spin', 'turning', 'letter', 'said', 'shake'].includes(ph) ? 'My guess' : ''; // My guess = it was wrong, and the page says when they can try again
+  if (type === 'wheel') return mustAct() ? 'My turn' : canGuess() && !Hunch.picked(st, mine) ? 'Guess the letter' : canSolve() ? 'Solve' : ['toss', 'spin', 'turning', 'letter', 'said', 'shake'].includes(ph) ? 'My guess' : ''; // My guess = it was wrong, and the page says when they can try again
   return type !== 'feud' ? '' : mustAct() ? 'My turn' : solo() ? '' : (ph === 'done' ? keep : arsenal)(teams[me]).key === 'arm' ? 'Make trouble' : 'My team';
 }
 // Without a big screen the board covers this page. The first time in a round that they can throw something, the page comes to the front by itself; after that there's the button.
-let armedAt = '';
+let armedAt = '', guessedAt = 0, shutT = 0; // guessedAt = when they last tapped a letter, so they see it light up before the page goes
 const arms = () => {
+  // In Carat the page comes up at the start of somebody's turn, once everybody has seen whose it is, and goes away with the guess or when the wheel turns.
+  if (st && canGuess()) return st.phase === 'spin' && st.sp === 1 && net.now() - st.t0 > 1700 && (!Hunch.picked(st, mine) || net.now() - guessedAt < 900);
   if (!st || cur().type !== 'feud' || !['play', 'steal'].includes(st.phase) || !st.limit || mustAct() || st.t0 + st.limit - net.now() < 5000 || arsenal(teams[me]).key !== 'arm') return false;
   const k = `${st.run}|${st.key}|${st.at}|`; if (!armedAt.startsWith(k)) armedAt = k + st.tk; return armedAt === k + st.tk;
 };
@@ -158,7 +164,7 @@ window.PLAYER = {
   arms: () => arms(),
   me, up: () => mustAct() || (!!st && st.phase === 'toss' && canSolve()) || (!!st && st.key === 'w-bonus' && finale.up()), typing: () => { const e = document.activeElement; return (seat && (!sheet.hidden || help.open())) || (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
   joined: () => !!(myself && myself.name), label: () => pageName(), // what the button that brings this page back says
-  solve: (ask) => { const can = canSolve() && !mustAct(); if (!ask && can && $('guess')) $('guess').focus(); return can; } // ask = only asking whether they could
+  solve: (ask) => { const can = canSolve() && !mustAct(); if (!ask && can && !(canGuess() && !Hunch.picked(st, mine))) { if (!$('guess') && $('know')) $('know').onclick(); else if ($('guess')) $('guess').focus(); } return can; } // ask = only asking whether they could
 };
 
 // How much of the screen the keyboard leaves. In front of the big screen (seat) this page is inside another one, and only the outer page is told.
@@ -286,7 +292,7 @@ function result(g) {
 // A round with a twist opens with it, and keeps its name up next to the clue.
 const twist = (g) => { const t = twistOf(g, st.tw); return { key: `${st.run}|${st.key}|${st.at}|twist`, html: big('🎲', esc(t[0]), `${st.x ? `<b class="ans">${xText(st.x)} prizes.</b> ` : ''}${esc(t[1])}`) }; };
 const badge = (g) => { const t = twistOf(g, st.tw); return `${g === 'wheel' && st.x ? `<b class="tw cbx">${xText(st.x)}</b> ` : ''}${t ? `<b class="tw">${esc(t[0])}</b> ` : ''}`; };
-let wheelTk = '', solving = false, wasMine = false; // solving = typing the answer on your own turn, in place of the wheel or the letters
+let wheelTk = '', solving = false, wasNo = ''; // solving = typing the answer, in place of the wheel or the letters
 const maskHTML = () => boardOf(st).split(' ').map((w) => `<span>${[...w].map((c) => `<i class="${c === '_' ? 'off' : c === '•' ? 'off czdim' : ''}">${c === '_' || c === '•' ? '' : esc(c)}</i>`).join('')}</span>`).join('');
 const solveBox = '<form id="solve" class="solve"><input id="guess" maxlength="60" placeholder="Know it? Type it all" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button>Solve</button><p id="note"></p></form>';
 function wheel() {
@@ -297,7 +303,7 @@ function wheel() {
   if (ph === 'shake' && !draft.trim() && document.activeElement !== $('guess')) { const m = st.msg; return { key: `${base}|shake${st.no}`, html: big(shakeIcon(m), esc(shakeName(m.c)), shakeSays(m, me)[0]), bind: () => { if (navigator.vibrate) navigator.vibrate([60, 50, 60, 50, 120]); } }; }
   const top = `<p class="hint"><span id="tws">${badge('wheel')}</span><span id="clue">${esc(st.hint)}</span></p><div class="mask" id="mask"></div>`;
   // Someone who's halfway through typing when their turn comes keeps typing. The wheel is one tap away.
-  const lost = (((st.tries || {})[me] || {}).until || 0) > st.no; if (my && draft.trim() && (!wasMine || document.activeElement === $('guess'))) solving = true; if (!my || lost) solving = false; wasMine = my;
+  const lost = (((st.tries || {})[me] || {}).until || 0) > st.no; { const no = `${base}|${st.no}`; if (no !== wasNo && !draft.trim() && (my || document.activeElement !== $('guess'))) solving = false; wasNo = no; } if (lost) solving = false;
   const M = st.msg || {}, said = ph === 'said' && M.pid ? { hit: `${M.n} ${M.l}${M.n > 1 ? '’s' : ''}!${M.hot ? ' The treasure!' : ''}${M.pay || M.hot ? ` +${fmt((M.pay || 0) + (M.hot || 0))}` : M.cost ? ` −${fmt(M.cost)}` : ''}`, miss: `There’s no ${M.l}${M.cost ? `. −${fmt(M.cost)}` : ''}`, slow: 'Out of time', fake: 'A fake! Turn over', bonk: M.n ? `Bonk! −${fmt(M.n)}` : 'Bonk! Turn over' }[M.k] : '', shook = M.c ? shakeSays(M, me)[ph === 'shake' ? 0 : 1] : '';
   const live = () => {
     if ($('clue').textContent !== st.hint) $('clue').textContent = st.hint;
@@ -307,10 +313,13 @@ function wheel() {
     const b = $('solve'); if (!b) return; $('guess').disabled = b.querySelector('button').disabled = !!(out || sent);
     $('note').textContent = sent ? 'Checking…' : out ? `Not quite. You can try again in ${t.until - st.no} ${ph === 'toss' ? 'letter' : 'turn'}${t.until - st.no > 1 ? 's' : ''}` : '';
     const n = $('now'); if (n) { const h = ph === 'toss' ? `First to type it wins<br><b class="cbw">${fmt(tossWorth(st))}</b>` : shook ? `<b>${esc(shakeName(M.c))}!</b><br>${shook}` : st.turn ? `${av(players[st.turn])} ${nameOf(st.turn)} ${{ spin: 'is up', turning: 'spun the wheel', letter: 'is picking a letter' }[ph] || ''}${said ? `<br><b>${said}</b>` : ''}` : 'Waiting for players'; if (n._h !== h) { n._h = h; n.innerHTML = h; } }
-    const p = $('play'); if (p) p.hidden = !(my && ['spin', 'letter'].includes(ph));
+    const p = $('play'); if (p) { p.hidden = !(my ? ['spin', 'letter'].includes(ph) : guessing); p.textContent = my ? 'Your turn! Go play' : 'Back to the letters'; p.classList.toggle('back', !my); }
   };
+  const guessing = !my && !!players[st.turn] && Hunch.during(st); // somebody else is up, so there's a letter to guess
   const know = lost ? '' : '<button type="button" class="ghost know" id="know">I know the whole answer</button>', bindKnow = () => { if ($('know')) $('know').onclick = () => { solving = true; render(); $('guess').focus(); }; };
-  const bindSolve = () => { $('play').onclick = () => { solving = false; render(); }; $('guess').value = draft; $('guess').oninput = (e) => { draft = e.target.value; }; $('solve').onsubmit = (e) => { e.preventDefault(); const t = draft.trim(); if (!t) return; draft = ''; $('guess').value = ''; $('guess').blur(); sfx.play('send'); send({ solve: { id: uid(), text: t, t: net.now() } }); }; };
+  // Pressing a button closes the keyboard, and what moves because of that could slide the button out from under the finger. So the keyboard waits for the tap to be over.
+  const steady = (e) => { if (e.target.closest('button')) e.preventDefault(); };
+  const bindSolve = () => { $('play').onmousedown = $('solve').onmousedown = steady; $('play').onclick = () => { solving = false; render(); }; $('guess').value = draft; $('guess').oninput = (e) => { draft = e.target.value; }; $('solve').onsubmit = (e) => { e.preventDefault(); const t = draft.trim(); if (!t) return; draft = ''; $('guess').value = ''; $('guess').blur(); sfx.play('send'); send({ solve: { id: uid(), text: t, t: net.now() } }); }; };
   if (my && ph === 'spin' && !solving) return { key: `${base}|spin${st.tk}${lost ? 'x' : ''}${mine && mine.spin === st.tk ? 1 : 0}`, html: `${top}<div class="flick" id="flick"><i class="pin"></i><div class="wheel" id="mini">${wheelSVG(st.tw, st.x)}</div></div><button type="button" class="go" id="spin">${st.sp > 1 ? `Spin again! ${st.sp} of ${G.wheel.spinsPerTurn}` : 'Your turn. Spin!'}</button>${know}`, live, bind: () => { bindFlick(); bindKnow(); if (wheelTk !== st.tk) { wheelTk = st.tk; if (navigator.vibrate) navigator.vibrate([40, 60, 40]); } } };
   if (my && ph === 'turning' && !solving) return { key: `${base}|turn${st.tk}`, html: `${top}${big('<span class="shake">🤞</span>', 'Round it goes…')}`, live };
   if (my && ph === 'letter' && !solving) return {
@@ -318,6 +327,14 @@ function wheel() {
     html: `${top}<p class="won">${st.free ? '<b>Only vowels left.</b> They’re free!' : `${w.f} <b>${wedgeTag(w, st.tw, st.x)}</b> for each consonant. ${st.tw === 'free' ? 'Vowels are free.' : `Vowels cost ${G.wheel.vowelCost}${have < G.wheel.vowelCost ? `, and you have ${fmt(have)}` : ''}.`}`}</p><div class="keys">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l) => `<button type="button" data-l="${l}" class="${VOWELS.includes(l) ? 'v ' : ''}${pick === l ? 'on' : ''}" ${st.used.includes(l) || costOf(l, st) > have ? 'disabled' : ''}>${l}</button>`).join('')}</div><button type="button" class="go" id="take" ${pick && !(mine && mine.letter && mine.letter.tk === st.tk) ? '' : 'disabled'}>${mine && mine.letter && mine.letter.tk === st.tk ? `You picked ${esc(mine.letter.l)}` : pick ? (costOf(pick, st) ? `Buy ${pick} for ${costOf(pick, st)}` : `Pick ${pick}`) : 'Pick a letter'}</button>${know}`,
     live, bind: () => { bindKnow(); document.querySelectorAll('[data-l]').forEach((b) => { b.onclick = () => { pick = b.dataset.l; render(); }; }); $('take').onclick = () => { const l = pick; pick = ''; send({ letter: { tk: st.tk, l } }); }; }
   };
+  if (guessing && !solving) {
+    const l = Hunch.picked(st, mine), can = canGuess(), coins = (points[st.key] || {})[st.turn] || 0, out = lost ? st.tries[me].until - st.no : 0;
+    return {
+      still: 'hunch', key: `${base}|hunch${st.turn}${st.no}|${ph}|${l}|${can ? 1 : 0}|${st.used}|${coins < G.wheel.vowelCost}|${out}|${M.k || ''}|${(M.hu || []).includes(me)}|${nameOf(st.turn)}`,
+      html: `${top}${Hunch.page({ st, now: net.now(), l, me, name: nameOf(st.turn), face: av(players[st.turn]), coins, said, know: out ? `<p class="know hno">Not quite. You can try again in ${out} turn${out > 1 ? 's' : ''}</p>` : know })}`,
+      live, bind: () => { bindKnow(); if (can && ph === 'letter') { clearTimeout(shutT); shutT = setTimeout(render, st.t0 + G.wheel.guessSeconds * 1000 - net.now() + 50); } document.querySelectorAll('[data-h]').forEach((b) => { b.onclick = () => { if (!canGuess()) return render(); if (navigator.vibrate) navigator.vibrate(20); guessedAt = net.now(); send({ letter: { tk: Hunch.ticket(st), l: b.dataset.h } }); }; }); }
+    };
+  }
   return { key: `${base}|watch`, html: `${top}<p class="now" id="now"></p><button type="button" class="ghost" id="play" hidden>Your turn! Go play</button>${solveBox}`, live, bind: bindSolve };
 }
 // Flick the wheel (a harder flick spins further), or press the button. Where it lands is decided on the big screen.

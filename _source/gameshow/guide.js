@@ -8,10 +8,11 @@ const ICON = { wait: '✋', look: '👀', next: '⚡', do: '👉' };
 const LOOK = ['look', 'Look at the big screen'], NEXT = ['next', 'Get ready. You’re next!'], ROUND = ['wait', 'Wait for the next round'], OTHERS = ['wait', 'Wait for the others'];
 
 const LINES = {
-  wheel: ({ st, ph, me, mine, next }) => {
+  wheel: ({ st, ph, me, mine, next, guess }) => {
     if (st.key === 'w-bonus') return ph === 'meet' || ph === 'done' ? LOOK : mine ? '' : ['wait', 'Watch, and don’t say it'];
     if (ph === 'shake') return LOOK; // a surprise between two turns
     if (ph === 'toss') return (((st.tries || {})[me] || {}).until || 0) > st.no ? ['wait', 'Wait for the next letter'] : ['do', 'Know it? Type it fast!'];
+    if (guess) return ['do', 'Guess the letter'];
     return ['spin', 'turning', 'letter', 'said'].includes(ph) ? (mine && ph === 'turning' ? LOOK : mine && (ph !== 'said' || st.go === 'again') ? '' : next ? NEXT : ['wait', 'Wait for your turn']) : undefined;
   },
   feud: ({ st, ph, mine, next, team, up, name, did, arms }) => {
@@ -40,7 +41,7 @@ const LINES = {
 };
 
 // What the line says right now. c: st, type (the kind of screen), ph = phase, mine = it's this player's turn, next = they're after that, up = this phone has something to do,
-// did = this phone has answered what was asked (sent = the same, for the games where everybody plays at once), arms = they can throw something at the other team (Chorus), team, out = they left the round, plays = they're in this round, name(player), me, now.
+// did = this phone has answered what was asked (sent = the same, for the games where everybody plays at once), arms = they can throw something at the other team (Chorus), team, guess = they can still guess the next letter (Carat), out = they left the round, plays = they're in this round, name(player), me, now.
 export function guideFor(c) {
   const { type, ph, more } = c;
   if (type === 'lobby') return ['wait', 'Wait here. We start soon']; if (type === 'intro' || type === 'rule') return LOOK;
@@ -60,6 +61,6 @@ export function big(em, h, p = '') {
 }
 // If it still doesn't fit (a small phone, a long name), everything gets a little smaller until it does. Nobody has to scroll to read what to do.
 export function fit() {
-  const root = document.documentElement, app = document.getElementById('app'), over = () => app.offsetHeight > innerHeight + 1; root.style.removeProperty('--k'); if (!document.querySelector('.wait,.now')) return;
+  const root = document.documentElement, app = document.getElementById('app'), over = () => app.offsetHeight > innerHeight + 1; root.style.removeProperty('--k'); if (!document.querySelector('.wait,.now,.hkq')) return;
   for (let k = .94; k > .4 && over(); k -= .06) root.style.setProperty('--k', k.toFixed(2));
 }

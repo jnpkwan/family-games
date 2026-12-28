@@ -51,3 +51,15 @@
 /* The same on a phone, in place of the picture */
 .em .czbolt{height:1.2em}.em .czbird{height:1.05em}.em .czbolt,.em .czbird{width:auto;overflow:visible;display:block;margin:0 auto}.em .czx{font-weight:800;letter-spacing:-.06em}
 [data-cz]:not([data-cz=""]) .wait p{color:rgba(255,255,255,.92)}
+/* Guess the letter, while somebody else is up: _source/gameshow/hunch.js. The words have a fixed height, so the letters never move under a thumb */
+body main:has(>.hkq)>.mask.mask{--m:calc(clamp(19px,6.4vw,30px)*var(--k));gap:calc(8px*var(--k)) 13px}
+.hkq{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:14px;width:100%;margin:auto 0 0;min-height:76px}.hkq>.av{font-size:58px;line-height:1}.hkq>.av :is(img,.ini){margin:0;vertical-align:top}.hkq p{display:grid;gap:3px;text-align:left}.hkq b{font-size:26px;font-weight:700;line-height:1.08;letter-spacing:-.04em;text-wrap:balance;overflow-wrap:anywhere}.hkq span{font-size:19px;line-height:1.2;color:var(--soft)}.hkq .av,.hkq .av *{color:#fff}
+.hkq.yes b{animation:cbin .6s var(--pop)}
+.keys.hk{grid-template-columns:repeat(7,1fr);gap:7px;margin:0 0 auto}.keys.hk button{height:calc(min(58px,calc((100vh - 470px)/4))*var(--k));min-height:28px;font-size:24px}.keys.hk.shut button:not(.on){opacity:.22}.keys.hk .on:disabled{opacity:1}.hno{text-align:center;font-size:19px;color:var(--soft);min-height:44px;display:grid;place-items:center}
+.seat .keys.hk.hk button{height:calc(min(58px,calc((100vh - 440px)/4))*var(--k));min-height:26px}
+@media (max-height:700px) and (max-aspect-ratio:1/1){.hkq{min-height:58px;gap:11px}.hkq>.av{font-size:44px}.hkq b{font-size:21px}.hkq span{font-size:18px}main:has(>.hkq){gap:calc(9px*var(--k))}body main:has(>.hkq)>.mask.mask{--m:calc(min(6.4vw,23px)*var(--k));gap:calc(6px*var(--k)) 11px}main>.keys.hk.hk{gap:5px}main>.keys.hk.hk button{height:calc(min(48px,calc((100vh - 390px)/4))*(.4 + .6*var(--k)));min-height:26px;font-size:21px}main:has(>.hkq)>.know{min-height:42px;padding:6px 18px}}
+@media (min-width:700px) and (min-height:600px){.hkq{min-height:120px;gap:24px}.hkq>.av{font-size:96px}.hkq b{font-size:42px}.hkq span{font-size:27px}.keys.hk button{height:calc(min(84px,calc((100vh - 560px)/4))*var(--k));font-size:34px}.hno{font-size:25px}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){.hkq.hkq{grid-area:3/1/5/2;min-height:60px;margin:0;align-self:end}.hkq>.av{font-size:44px}.hkq b{font-size:22px}.hkq span{font-size:18px}main>.keys.hk.hk{grid-area:1/2/4/3;margin:0;gap:5px}main>.keys.hk.hk button{height:calc((100vh - 200px)/4);min-height:0;font-size:20px}body main:has(>.hkq)>.mask.mask{--m:calc(clamp(19px,3.3vw,28px)*var(--k));gap:calc(8px*var(--k)) 13px}}
+#play.back{background:var(--glass2);color:#fff}
+/* On the big screen, under whoever's up */
+.hkw .av{margin-right:.15em}.hkw b{display:inline-block;margin-right:.2em;padding:.05em .55em;border-radius:1em;background:#fff;color:var(--ink);animation:cbin .6s .65s var(--pop) backwards}
