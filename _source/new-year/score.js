@@ -18,9 +18,10 @@ export function tally(P) {
   const o = { did: {}, total: 0 }; Object.keys(SLOTS).forEach((g) => { const L = SLOTS[g].map((s) => P && P[s]).filter((x) => x && typeof x.p === 'number').map((x) => x.p); o[g] = Math.max(0, ...L); o.did[g] = L.length > 0; o.total += o[g]; });
   o.all = Object.values(o.did).every(Boolean); o.any = Object.values(o.did).some(Boolean); return o;
 }
-// A generation's score is the average of everybody in it who finished all three games, so a big one has no head start.
+// One game opens a day, so a generation's score is built up the same way: its average in Tempo, plus its average in Shade, plus its average in the hunt.
+// Each average is over everybody who played that game, so a big generation has no head start and there's a score from the first day. `played` is how many have played anything.
 export function standings(players, plays, gens) {
-  const rows = Object.keys(gens).map((g) => { const all = Object.keys(players).filter((p) => String(players[p].gen) === g).map((pid) => ({ pid, name: String(players[pid].name), gen: g, ...tally(plays[pid]) })), full = all.filter((x) => x.all); return { gen: g, all, full: full.length, score: full.length ? full.reduce((n, x) => n + x.total, 0) / full.length : 0 }; });
-  rows.sort((a, b) => b.score - a.score || b.full - a.full || a.gen - b.gen); rows.forEach((r, i) => { r.place = !r.full ? 0 : i && rows[i - 1].score === r.score ? rows[i - 1].place : i + 1; }); return rows;
+  const rows = Object.keys(gens).map((g) => { const all = Object.keys(players).filter((p) => String(players[p].gen) === g).map((pid) => ({ pid, name: String(players[pid].name), gen: g, ...tally(plays[pid]) })), score = Object.keys(SLOTS).reduce((n, k) => { const L = all.filter((x) => x.did[k]); return n + (L.length ? L.reduce((m, x) => m + x[k], 0) / L.length : 0); }, 0); return { gen: g, all, played: all.filter((x) => x.any).length, score }; });
+  rows.sort((a, b) => b.score - a.score || b.played - a.played || a.gen - b.gen); rows.forEach((r, i) => { r.place = !r.played ? 0 : i && rows[i - 1].score === r.score ? rows[i - 1].place : i + 1; }); return rows;
 }
-export function ranked(rows) { const L = rows.flatMap((r) => r.all).filter((x) => x.any).sort((a, b) => b.all - a.all || b.total - a.total || a.name.localeCompare(b.name)); L.forEach((x, i) => { x.place = !x.all ? 0 : i && L[i - 1].total === x.total ? L[i - 1].place : i + 1; }); return L; }
+export function ranked(rows) { const L = rows.flatMap((r) => r.all).filter((x) => x.any).sort((a, b) => b.total - a.total || a.name.localeCompare(b.name)); L.forEach((x, i) => { x.place = i && L[i - 1].total === x.total ? L[i - 1].place : i + 1; }); return L; }

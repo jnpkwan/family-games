@@ -1,7 +1,8 @@
 // The things the screens are dressed with: the city at night, the rockets, the little flags, and the crowds (drawn by draw/crew.mjs).
 import { GENS } from './content.js';
 const n1 = (x) => Math.round(x * 10) / 10, rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-export const crewSrc = (g) => `pics-crew/${g}.webp`;
+// The color is in the address, so no phone shows a crowd in its old color.
+export const crewSrc = (g) => `pics-crew/${g}.webp?${GENS[g].color.slice(1)}`;
 export const crew = (g) => `<img class="crew" src="${crewSrc(g)}" width="800" height="425" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
 // Two rows of buildings, with lights on in some of the windows.
 export const TOWN = (() => {

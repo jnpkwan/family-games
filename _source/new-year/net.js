@@ -1,6 +1,6 @@
 // The database, over plain web requests: no open connections, so any number of cousins can play at once.
 // With ?demo in the address it's a pretend one on this phone, with the same rules.
-import { DB, OPEN, CLOSE } from './content.js';
+import { DB, OPENS, CLOSE } from './content.js';
 const STAMP = { '.sv': 'timestamp' };
 export const demo = !DB || /[?&]demo\b/.test(location.search);
 const base = (typeof window !== 'undefined' && window.NY_DB) || DB; // the tests point it at a database of their own
@@ -44,7 +44,7 @@ const db = demo ? pretend : real;
 export async function load() {
   const [players, plays, settings, out] = await Promise.all([db.get('players'), db.get('plays'), db.get('settings'), db.get('out')]), S = settings || {}, gone = out || {}, P = {};
   Object.keys(players || {}).forEach((p) => { if (players[p] && players[p].name && !gone[p]) P[p] = players[p]; });
-  return { players: P, plays: plays || {}, out: gone, open: demo ? 0 : +S.open || OPEN, close: demo ? Date.now() + 9e8 : +S.close || CLOSE };
+  return { players: P, plays: plays || {}, out: gone, opens: demo ? {} : OPENS, close: demo ? Date.now() + 9e8 : +S.close || CLOSE };
 }
 export async function join(pid, name, gen) { const v = await db.put(`players/${pid}`, { name, gen: +gen, at: STAMP }); learn(v.at); return v; }
 export const refused = (e) => e instanceof Refused;

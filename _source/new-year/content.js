@@ -2,15 +2,16 @@
 export const SITE = 'https://jnpkwan.github.io/family-games/new-year/';
 export const DB = 'https://kwan-family-games-default-rtdb.asia-southeast1.firebasedatabase.app/ny'; // its own corner of the database, away from the other games
 export const TITLE = 'Battle of the Generations', CLAN = 'Chiew Family';
-// When it's open, unless the host page says otherwise. Both in Manila time (UTC+8).
-export const OPEN = Date.UTC(2026, 11, 27, 0, 0), CLOSE = Date.UTC(2027, 0, 1, 15, 59);
+// One game opens a day, at midnight in Manila (UTC+8), and stays open until the end. Signing up is possible before the first one.
+// These dates are in database.rules.json too, so change both.
+export const OPENS = { tempo: Date.UTC(2026, 11, 29, 16, 0), shade: Date.UTC(2026, 11, 30, 16, 0), hunt: Date.UTC(2026, 11, 31, 16, 0) }, CLOSE = Date.UTC(2027, 0, 1, 15, 59);
 // Midnight, New Year's Eve, in Manila: what everybody is counting down to.
 export const MIDNIGHT = Date.UTC(2026, 11, 31, 16, 0), YEAR = 2027;
 // The generations, oldest first. The database only accepts these three, so change database.rules.json too.
 export const GENS = {
-  3: { name: '3rd Generation', short: '3rd', color: '#E3203F', deep: '#A90F35', ink: '#FFFFFF' },
-  4: { name: '4th Generation', short: '4th', color: '#FFC42E', deep: '#F09A12', ink: '#25104F' },
-  5: { name: '5th Generation', short: '5th', color: '#1FD1BE', deep: '#0CA79C', ink: '#25104F' }
+  3: { name: '3rd Generation', short: '3rd', color: '#FF8C7A', deep: '#DB5A50', ink: '#25104F' },
+  4: { name: '4th Generation', short: '4th', color: '#1F7A3D', deep: '#115228', ink: '#FFFFFF' },
+  5: { name: '5th Generation', short: '5th', color: '#FFDD33', deep: '#F0AE0C', ink: '#25104F' }
 };
 // Every game is worth 1,000 points. What earns them is in score.js.
 export const TEMPO = {

@@ -15,15 +15,14 @@ const fmt = (n) => Math.round(n).toLocaleString('en-US'), plural = (n, w, W = `$
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode: it lasts until the page closes */ } } };
 const K = net.demo ? 'ny-demo-' : 'ny-', IDS = ['tempo', 'shade', 'hunt'], NAMES = { tempo: 'Tempo', shade: 'Shade', hunt: 'The Coke Hunt' };
 
-let me = store.get(`${K}me`) || '', data = { players: {}, plays: {}, out: {}, open: 0, close: 0 }, screen = '', stop = null, run = null;
+let me = store.get(`${K}me`) || '', data = { players: {}, plays: {}, out: {}, opens: {}, close: 0 }, screen = '', stop = null, run = null;
 try { run = JSON.parse(store.get(`${K}run`)); } catch { /* fine */ }
 const keepRun = (r) => { run = r; store.set(`${K}run`, r ? JSON.stringify(r) : ''); };
 const mine = () => data.players[me], myGen = () => mine().gen, G = (g) => GENS[g], th = (g) => `the ${G(g).short}`, The = (g) => `The ${G(g).short}`;
-const over = () => net.now() >= data.close, early = () => net.now() < data.open;
+const over = () => net.now() >= data.close, shut = (g) => net.now() < (data.opens[g] || 0), early = () => IDS.every(shut); // shut: this game's day hasn't come yet
 const finishing = () => over() && net.now() < data.close + 18e5 && Object.keys(data.players).some((p) => Object.values(data.plays[p] || {}).some((t) => t && t.p === undefined && t.s > net.now() - 36e4));
 const done = (s) => !!s && typeof s.p === 'number', plays = () => data.plays[me] || {};
 const left = (g) => SLOTS[g].filter((s) => !done(plays()[s])), next = (g) => left(g)[0], T = () => tally(plays()), rows = () => standings(data.players, data.plays, GENS);
-const ready = () => T().did.tempo && SLOTS.shade.some((s) => done(plays()[s])); // the finale opens after one try of each of the others
 
 /* ---------- loading ---------- */
 async function refresh() {
@@ -50,7 +49,7 @@ const wear = (g) => { const c = GENS[g] || { color: '#2C1468', deep: '#1B0B4B', 
 sfx.band(() => (screen === 'play' && run ? { tune: { tempo: 'tempo', shade: 'shade', hunt: 'seek' }[run.g], level: run.g === 'tempo' ? .25 : 1 } : { tune: 'party', level: 1 }));
 let skies = [];
 // Screens in FULL have the sky behind them, all the way down.
-const FULL = ['home', 'gens', 'hi', 'same', 'result', 'card', 'load'];
+const FULL = ['gate', 'home', 'gens', 'hi', 'same', 'result', 'card', 'load'];
 function show(name, html, { keep, gen } = {}) {
   if (stop) { stop(); stop = null; } endShow(); skies.forEach((f) => f()); screen = name; document.body.dataset.screen = name; wear(gen === undefined ? (mine() ? myGen() : 0) : gen); app.innerHTML = (FULL.includes(name) ? SKY : '') + html; app.className = keep || name === 'play' ? '' : 'in';
   const h = app.querySelector('.top'); (h || app).appendChild(speaker); speaker.classList.toggle('solo', !h); room(); if (!keep) scrollTo(0, 0); tickDown();
@@ -67,7 +66,7 @@ addEventListener('resize', room); if (vv) vv.addEventListener('resize', room); d
 ['gesturestart', 'gesturechange'].forEach((n) => document.addEventListener(n, (e) => { if (screen === 'play') e.preventDefault(); }, { passive: false }));
 // The phone's Back button goes back to the menu, and never leaves a game by accident.
 history.replaceState(1, ''); history.pushState(2, '');
-addEventListener('popstate', () => { if (['menu', 'home', 'load'].includes(screen)) { history.back(); return; } history.pushState(2, ''); if (screen === 'play') return; if (screen === 'card') board(true); else if (mine()) menu(); else home(); });
+addEventListener('popstate', () => { if (['gate', 'menu', 'home', 'load'].includes(screen)) { history.back(); return; } history.pushState(2, ''); if (screen === 'play') return; if (screen === 'card') board(true); else if (mine()) menu(); else home(); });
 let lock = null; const awake = async () => { try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch { /* fine */ } }, sleep = () => { if (lock) lock.release().catch(() => {}); lock = null; };
 
 const top = (l, t = '') => `<header class="top">${l ? `<button class="back" data-go="${l}">‹ ${l === 'menu' ? 'Games' : l === 'board' ? 'Scores' : 'Home'}</button>` : `<span class="nm">${t}</span>`}</header>`;
@@ -81,7 +80,8 @@ document.addEventListener('click', (e) => {
 /* ---------- time ---------- */
 const day = (t) => { const o = { timeZone: 'Asia/Manila' }, d = new Date(t), h = d.toLocaleTimeString('en-US', { ...o, hour: 'numeric', minute: '2-digit' }).replace(':00', ''); return `${d.toLocaleDateString('en-US', { ...o, weekday: 'long', month: 'long', day: 'numeric' })}, ${h}`; };
 const togo = () => { const m = Math.ceil((data.close - net.now()) / 60000), h = Math.floor(m / 60); return m <= 0 ? '' : h >= 48 ? `${Math.floor(h / 24)} days left` : h ? `${plural(h, 'hour')} left` : `${plural(m, 'minute')} left`; };
-const until = () => (early() ? `Opens ${day(data.open)}, Philippine time.` : net.demo ? 'This is the practice copy, so nothing here counts.' : `Open until ${day(data.close)}, Philippine time. <b>${togo()}</b>`);
+const opens = (g) => { const d = data.opens[g], s = (t) => new Date(t).toLocaleDateString('en-US', { timeZone: 'Asia/Manila', month: 'long', day: 'numeric' }); return s(d) === s(net.now() + 864e5) ? 'Opens at midnight tonight' : `Opens ${s(d)}`; };
+const until = () => (early() ? 'One new game a day: December 30, December 31 and January 1.' : net.demo ? 'This is the practice copy, so nothing here counts.' : `Open until ${day(data.close)}, Philippine time. <b>${togo()}</b>`);
 const ago = (t) => { const m = Math.floor((net.now() - t) / 60000); return m < 2 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${plural(Math.floor(m / 60), 'hour')} ago` : `${plural(Math.floor(m / 1440), 'day')} ago`; };
 
 // The countdown everybody's waiting for: to midnight in Manila.
@@ -93,9 +93,9 @@ setInterval(tickDown, 1000);
 const CREWS = `<div class="crews" aria-hidden="true">${TOWN}${Object.keys(GENS).map(crew).join('')}</div>`;
 let draft = '';
 function home() {
-  const shut = over(); show('home', `<div class="home"><p class="cdn" data-tag="until ${YEAR}"></p><h1><span>Battle of the</span> <span>Generations</span></h1>
-    ${shut ? '<p class="lead">The games are closed.</p><button class="cta" data-go="board">See who won</button>' : `<p class="lead">The ${CLAN}’s New Year battle. Three games, and every point is for your generation.</p><form id="f"><input id="nm" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(draft)}"><button class="cta" id="go">Join the battle</button></form>${net.demo ? '' : `<p class="hint">${until()}</p>`}<button class="plain" data-go="board">See the scores</button>`}</div>${CREWS}`, { gen: 0 });
-  if (shut) return; $('nm').oninput = () => { draft = $('nm').value; };
+  const closed = over(); show('home', `<div class="home"><p class="cdn" data-tag="until ${YEAR}"></p><h1><span>Battle of the</span> <span>Generations</span></h1>
+    ${closed ? '<p class="lead">The games are closed.</p><button class="cta" data-go="board">See who won</button>' : `<p class="lead">The ${CLAN}’s New Year battle. Three games, and every point is for your generation.</p><form id="f"><input id="nm" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(draft)}"><button class="cta" id="go">Join the battle</button></form>${net.demo ? '' : `<p class="hint">${until()}</p>`}<button class="plain" data-go="board">See the scores</button>`}</div>${CREWS}`, { gen: 0 });
+  if (closed) return; $('nm').oninput = () => { draft = $('nm').value; };
   $('f').onsubmit = (e) => { e.preventDefault(); draft = $('nm').value.trim().replace(/\s+/g, ' ').slice(0, 24); if (!draft) { say('Type your name first.'); $('nm').focus(); return; } $('nm').blur(); pickGen(draft); };
 }
 function pickGen(name, change) {
@@ -106,7 +106,7 @@ function pickGen(name, change) {
       if (change) { const v = await net.join(me, name, g); await up; data.players[me] = v; welcome(); return; }
       await refresh(); const twin = Object.keys(data.players).find((p) => +data.players[p].gen === g && String(data.players[p].name).toLowerCase() === name.toLowerCase()); if (twin) { await up; same(twin); return; }
       const id = `p${Array.from({ length: 12 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random() * 31)]).join('')}`; data.players[id] = await net.join(id, name, g); enter(id); await up; welcome();
-    } catch (x) { say(net.refused(x) ? (over() ? 'The games have just closed.' : change ? 'You’ve already played, so your generation stays.' : early() ? 'It isn’t open yet.' : 'That didn’t go through. Try again.') : 'No signal. Check your connection and try again.'); b.classList.remove('picked'); b.parentNode.classList.remove('gone'); busy = false; }
+    } catch (x) { say(net.refused(x) ? (over() ? 'The games have just closed.' : change ? 'You’ve already played, so your generation stays.' : 'That didn’t go through. Try again.') : 'No signal. Check your connection and try again.'); b.classList.remove('picked'); b.parentNode.classList.remove('gone'); busy = false; }
   }));
 }
 function same(p) {
@@ -118,13 +118,13 @@ function welcome() { const g = myGen(); show('hi', `<div class="mid">${crew(g)}<
 /* ---------- where the generations stand ---------- */
 // One line that says how it's going, the way an uncle would.
 function talk(R) {
-  const L = R.filter((r) => r.full); if (!L.length) return 'Nobody has finished yet. Who goes first?'; const [a, b] = L;
+  const L = R.filter((r) => r.played); if (!L.length) return early() ? `${NAMES.tempo} opens ${day(data.opens.tempo).split(',').slice(0, 2).join(',')}` : 'Nobody has played yet. Who goes first?'; const [a, b] = L;
   if (!b) return `${The(a.gen)} is all alone up there. Anyone?`; const d = Math.round(a.score - b.score); if (!d) return `${The(a.gen)} and ${th(b.gen)} are tied!`;
   return d < 40 ? `${The(a.gen)} is only ${fmt(d)} ahead of ${th(b.gen)}!` : `${The(a.gen)} leads ${th(b.gen)} by ${fmt(d)}.`;
 }
 // Three rockets, as high up the sky as their scores. Close scores are pulled apart a little, so you can see who's ahead.
-const race = (R) => { const most = Math.max(1, ...R.map((r) => r.score)); return `<span data-sky style="position:absolute;top:0;left:0;right:0;bottom:0">${TOWN}</span>${Object.keys(GENS).map((g, i) => { const r = R.find((q) => q.gen === g), f = r.full ? .12 + .88 * (r.score / most) ** 4 : 0; return `<span class="lane" style="left:${i * 33.33}%;--f:${f.toFixed(3)}">${f ? '<span class="tr"></span>' : ''}<span class="up">${rocket(g)}</span>${crew(g)}</span>`; }).join('')}`; };
-const tallies = (R) => `<div class="tally">${Object.keys(GENS).map((g) => { const r = R.find((q) => q.gen === g); return `<i style="${swatch(g)}">${G(g).short}<b>${r.full ? fmt(r.score) : '–'}</b></i>`; }).join('')}</div>`;
+const race = (R) => { const most = Math.max(1, ...R.map((r) => r.score)); return `<span data-sky style="position:absolute;top:0;left:0;right:0;bottom:0">${TOWN}</span>${Object.keys(GENS).map((g, i) => { const r = R.find((q) => q.gen === g), f = r.played ? .12 + .88 * (r.score / most) ** 4 : 0; return `<span class="lane" style="left:${i * 33.33}%;--f:${f.toFixed(3)}">${f ? '<span class="tr"></span>' : ''}<span class="up">${rocket(g)}</span>${crew(g)}</span>`; }).join('')}`; };
+const tallies = (R) => `<div class="tally">${Object.keys(GENS).map((g) => { const r = R.find((q) => q.gen === g); return `<i style="${swatch(g)}">${G(g).short}<b>${r.played ? fmt(r.score) : '–'}</b></i>`; }).join('')}</div>`;
 const news = () => Object.keys(data.players).flatMap((p) => Object.keys(data.plays[p] || {}).filter((s) => done(data.plays[p][s]) && data.plays[p][s].f).map((s) => ({ pid: p, slot: s, ...data.plays[p][s] }))).sort((a, b) => b.f - a.f).filter((n, i, L) => L.findIndex((m) => m.pid === n.pid && gameOf(m.slot) === gameOf(n.slot)) === i); // one line for each player and game
 const gameOf = (s) => IDS.find((g) => SLOTS[g].includes(s));
 
@@ -134,15 +134,15 @@ const TILES = `<svg class="art" viewBox="0 0 120 120" aria-hidden="true">${Array
 const COKE = `<span class="art cokes" aria-hidden="true">${spriteOf('can')}${spriteOf('bottle')}</span>`, ART = { tempo: DIAL, shade: TILES, hunt: COKE };
 const LINE = { tempo: 'Stop the clock in your head', shade: `Find the odd tile, ${GOAL} times, fast`, hunt: `${HUNT.maps.length} small maps, 10 Cokes in each` };
 function status(g) {
-  const n = left(g).length, all = SLOTS[g].length, t = T(); if (over()) return 'Closed'; if (g === 'hunt' && !ready()) return 'Play Tempo and Shade once to open it';
+  const n = left(g).length, all = SLOTS[g].length, t = T(); if (over()) return 'Closed'; if (shut(g)) return opens(g);
   return n === all ? `${all} tries, the best one counts` : n ? `${plural(n, 'try', 'tries')} left` : 'All tries used';
 }
 function menu(keep) {
   if (!mine()) { home(); return; } const R = rows(), E = ranked(R), t = T(), i = E.find((x) => x.pid === me), g = myGen(), N = news().slice(0, 4), todo = IDS.filter((x) => !t.did[x]);
-  const rank = i && i.place ? `You’re #${i.place} of ${E.filter((x) => x.all).length} in the family.` : over() ? 'You didn’t finish all three games this time.' : todo.length === 3 ? `Finish all three games to score for ${th(g)}.` : `${plural(todo.length, 'game')} to go before it counts for ${th(g)}.`, first = IDS.find((x) => todo.includes(x) && (x !== 'hunt' || ready()));
+  const rank = i ? `You’re #${i.place} of ${E.length} in the family.` : over() ? 'You didn’t play this time.' : early() ? `You’re in for ${th(g)}. One game opens every day.` : `Play today’s game to score for ${th(g)}.`, first = IDS.find((x) => todo.includes(x) && !shut(x));
   show('menu', `<section class="hero">${top('', `${esc(mine().name)}, ${G(g).name}`)}<p class="cdn"></p><h2>${over() ? 'It’s over! See who won' : talk(R)}</h2><button class="race" data-go="board" aria-label="See every score">${race(R)}</button></section>${tallies(R)}
     <section class="mine"><p>${rank} <button class="more" data-go="board">See every score</button></p><p class="total"><b>${fmt(t.total)}</b> points</p></section>
-    <section class="games">${IDS.map((x, k) => { const off = x === 'hunt' && !ready() || over() || early(), has = t[x] || t.did[x]; return `<button class="game ${x}${off ? ' off' : ''}" data-go="intro:${x}"${off ? ' disabled' : ''}>${ART[x]}<span class="tx">${k === 2 ? '<small class="fin">The finale</small>' : ''}<b>${NAMES[x].replace('The ', '')}</b><span>${LINE[x]}</span><small>${status(x)}</small></span>${has ? `<strong>${fmt(t[x])}</strong>` : x === first && !off ? '<em><svg viewBox="0 0 20 22" role="img" aria-label="Play"><path d="M2 2.500v17L18 11Z" fill="currentColor" stroke="currentColor" stroke-width="2.500" stroke-linejoin="round"/></svg></em>' : ''}</button>`; }).join('')}</section>
+    <section class="games">${IDS.map((x, k) => { const off = over() || shut(x), has = t[x] || t.did[x]; return `<button class="game ${x}${off ? ' off' : ''}" data-go="intro:${x}"${off ? ' disabled' : ''}>${ART[x]}<span class="tx">${k === 2 ? '<small class="fin">The finale</small>' : ''}<b>${NAMES[x].replace('The ', '')}</b><span>${LINE[x]}</span><small>${status(x)}</small></span>${has ? `<strong>${fmt(t[x])}</strong>` : x === first && !off ? '<em><svg viewBox="0 0 20 22" role="img" aria-label="Play"><path d="M2 2.500v17L18 11Z" fill="currentColor" stroke="currentColor" stroke-width="2.500" stroke-linejoin="round"/></svg></em>' : ''}</button>`; }).join('')}</section>
     ${N.length ? `<section class="news"><h2>Just now in the family</h2><ul>${N.map((n) => { const P = data.players[n.pid]; return `<li>${badge(P.gen, P.gen)}<span><b>${esc(P.name)}</b> got ${fmt(n.p)} in ${NAMES[gameOf(n.slot)].replace('The', 'the')}</span><small>${ago(n.f)}</small></li>`; }).join('')}</ul></section>` : ''}
     <div class="foot">${t.any ? '<button class="second" data-go="card">Dare the family</button>' : ''}<p class="hint">${over() ? '' : until()}</p>${!t.any && !Object.keys(plays()).length && !over() ? '<button class="plain" data-go="gens">Change my generation</button>' : ''}<button class="plain" data-go="switch">Not ${esc(mine().name)}? Switch player</button></div>`, { keep });
   if (!keep && t.total) countUp(app.querySelector('.total b'), t.total, 700);
@@ -157,7 +157,7 @@ const HOW = {
 const did = (g, s) => { const v = plays()[s], [a, b, c] = String(v.d || '').split(','); return g === 'tempo' ? '' : g === 'shade' ? (+a >= GOAL ? timed(+c) : a ? `${a} of ${GOAL}` : '') : a ? `${+a + +b} of 10` : ''; };
 const tryName = (g, i) => (g === 'hunt' ? HUNT.maps[i].name : `Try ${i + 1}`);
 function intro(g) {
-  if (!mine()) { home(); return; } const s = next(g), n = SLOTS[g].indexOf(s), all = SLOTS[g].length, some = SLOTS[g].filter((x) => done(plays()[x])), map = g === 'hunt' && s ? HUNT.maps[n] : null, best = T()[g];
+  if (!mine()) { home(); return; } if (shut(g)) { menu(); return; } const s = next(g), n = SLOTS[g].indexOf(s), all = SLOTS[g].length, some = SLOTS[g].filter((x) => done(plays()[x])), map = g === 'hunt' && s ? HUNT.maps[n] : null, best = T()[g];
   show('intro', `${top('menu')}<div class="intro"><div class="stage ${g}">${map ? `<img src="pics/${map.id}-small.jpg?${PICS}" alt="">` : ''}${ART[g]}</div><h1>${NAMES[g]}</h1>${map ? `<p class="lead"><b>${map.name}.</b> ${map.line}</p>` : ''}
     ${some.length ? '' : `<ul class="how">${HOW[g]().map((x) => `<li>${x}</li>`).join('')}</ul>`}${some.length || g === 'hunt' ? `<ol class="past">${SLOTS[g].map((x, i) => { const v = plays()[x]; return `<li class="${done(v) ? (v.p === best ? 'best' : '') : i === n ? 'now' : ''}"><span>${tryName(g, i)}</span><small>${done(v) ? did(g, x) : ''}</small><b>${done(v) ? fmt(v.p) : i === n ? 'Next' : '–'}</b></li>`; }).join('')}</ol>` : ''}
     ${over() ? '<p class="hint">The games are closed.</p>' : s ? `<button class="cta" data-go="start:${g}">Start ${g === 'hunt' ? 'map' : 'try'} ${n + 1} of ${all}</button><p class="hint">Only your best ${g === 'hunt' ? 'map' : 'try'} counts. ${g === 'tempo' ? 'Once you start, this try is used.' : 'Once you start, the clock doesn’t stop, even if you close this.'}</p>` : `<p class="hint">All done. Your best one counts.</p><button class="cta" data-go="menu">Back to the games</button>`}</div>`);
@@ -189,7 +189,7 @@ function countdown() {
 function play() {
   const r = run, game = { tempo, shade, hunt }[r.g]; awake(); show('play', '<div class="box" id="box"></div>');
   stop = game($('box'), r, () => keepRun(r), (p, d, x) => {
-    sleep(); const before = { me: T(), R: rows(), ready: ready() }, v = { s: r.s, k: r.k }; Object.assign((data.plays[me] = data.plays[me] || {})[r.slot] = { ...v }, { p, d, f: net.now() }); keepRun(null); pieces = null;
+    sleep(); const before = { me: T(), R: rows() }, v = { s: r.s, k: r.k }; Object.assign((data.plays[me] = data.plays[me] || {})[r.slot] = { ...v }, { p, d, f: net.now() }); keepRun(null); pieces = null;
     const sent = net.finish(me, r.slot, v, p, d); result(r, p, x, before);
     sent.then((ok) => { if (!ok) say('No signal. Your score is saved on this phone and will send by itself.'); else refresh().catch(() => {}); });
   }, me, pieces);
@@ -199,9 +199,9 @@ function play() {
 function result(r, p, x, before) {
   const { g, n } = r, t = T(), R = rows(), gen = myGen(), mineNow = R.find((q) => q.gen === String(gen)), old = before.R.find((q) => q.gen === String(gen)), s = next(g), had = before.me.did[g], bestT = had && p > before.me[g], just = t.all && !before.me.all, found = x.red + (x.gold ? 1 : 0);
   const line = `${g === 'tempo' ? `${x.off.toFixed(2)} seconds off over five rounds.` : g === 'shade' ? (x.n >= GOAL ? `All ${GOAL} in ${timed(x.s)}.` : `${x.n} of ${GOAL} before time ran out.`) : found > 9 ? `All 10 Cokes in ${timed(x.s)}!` : `${found} of 10 Cokes${x.gold ? ', golden one included!' : '. The golden one got away.'}`}${had ? (bestT ? ' Your best yet!' : ` Your best is still ${fmt(t[g])}.`) : ''}`;
-  const team = just ? `You finished! ${The(gen)} is now at ${fmt(mineNow.score)}${mineNow.place && old.full && mineNow.place < old.place ? `, up to #${mineNow.place}` : ''}.` : t.all && Math.round(mineNow.score) !== Math.round(old.score) ? `That moves ${th(gen)} to ${fmt(mineNow.score)}.` : t.all ? '' : ready() && !before.ready ? 'The finale is open!' : '';
-  const shut = over(), nxt = shut ? 0 : IDS.find((q) => q !== g && !t.did[q] && (q !== 'hunt' || ready())), more = s && !shut, on = nxt ? `<button class="cta" data-go="intro:${nxt}">Next game: ${NAMES[nxt]}</button>` : '', again = more ? `<button class="${on ? 'second' : 'cta'}" data-go="intro:${g}">${g === 'hunt' ? `Next map: ${HUNT.maps[n + 1].name}` : `Try again (${left(g).length} left)`}</button>` : '';
-  show('result', `${top('menu')}<div class="mid"><p class="what">${NAMES[g]}, ${g === 'hunt' ? tryName(g, n) : `try ${n + 1}`}</p><p class="pts"><b id="pt">${fmt(p)}</b><small>of 1,000 points</small></p><p class="lead">${line}</p>${team ? `<p class="team">${team}</p>` : ''}${on}${again}${t.all ? `<button class="${more ? 'second' : 'cta'}" data-go="card">Dare the family</button>` : ''}<button class="plain" data-go="board">See the scores</button>${crew(gen)}</div>`);
+  const team = just ? `You finished! ${The(gen)} is now at ${fmt(mineNow.score)}${mineNow.place && old.played && mineNow.place < old.place ? `, up to #${mineNow.place}` : ''}.` : Math.round(mineNow.score) !== Math.round(old.score) ? `That moves ${th(gen)} to ${fmt(mineNow.score)}.` : '';
+  const closed = over(), nxt = closed ? 0 : IDS.find((q) => q !== g && !t.did[q] && !shut(q)), more = s && !closed, on = nxt ? `<button class="cta" data-go="intro:${nxt}">Next game: ${NAMES[nxt]}</button>` : '', again = more ? `<button class="${on ? 'second' : 'cta'}" data-go="intro:${g}">${g === 'hunt' ? `Next map: ${HUNT.maps[n + 1].name}` : `Try again (${left(g).length} left)`}</button>` : '';
+  show('result', `${top('menu')}<div class="mid"><p class="what">${NAMES[g]}, ${g === 'hunt' ? tryName(g, n) : `try ${n + 1}`}</p><p class="pts"><b id="pt">${fmt(p)}</b><small>of 1,000 points</small></p><p class="lead">${line}</p>${team ? `<p class="team">${team}</p>` : ''}${on}${again}${!on ? `<button class="${more ? 'second' : 'cta'}" data-go="card">Dare the family</button>` : ''}<button class="plain" data-go="board">See the scores</button>${crew(gen)}</div>`);
   countUp($('pt'), p); if (just) { sfx.play('auld'); fireworks(9, () => sfx.play('boom')); } else if (p >= 600 || bestT) { sfx.play('best'); fireworks(3, () => sfx.play('boom')); } else sfx.play('sparkle');
 }
 
@@ -209,12 +209,12 @@ function result(r, p, x, before) {
 let open = '', cheered = false;
 const parts = (x) => IDS.map((g) => `<span>${NAMES[g].replace('The ', '')} <b>${x.did[g] || x[g] ? fmt(x[g]) : '–'}</b></span>`).join('');
 function board(keep) {
-  const R = rows(), E = ranked(R), shut = over(), fin = finishing(), win = R.filter((r) => r.place === 1), won = shut && !fin && win.length > 0;
+  const R = rows(), E = ranked(R), closed = over(), fin = finishing(), win = R.filter((r) => r.place === 1), won = closed && !fin && win.length > 0;
   const person = (x, pl) => `<li class="${x.pid === me ? 'me' : ''}">${badge(x.gen, pl ? x.place || '–' : x.gen)}<div><b>${esc(x.name)}</b><p>${parts(x)}</p></div><strong>${fmt(x.total)}</strong></li>`;
-  const head = shut ? (fin ? 'The last games are finishing…' : 'Nobody finished this time') : talk(R);
-  show('board', `<section class="hero">${mine() ? top('menu') : top('home')}${won ? `<div class="won"><h1>${win.length > 1 ? 'It’s a tie!' : `The ${G(win[0].gen).name} wins!`}</h1><p class="lead">${fmt(win[0].score)} points on average. Happy New Year, ${CLAN}!</p></div>` : `<h1>${head}</h1>`}<div class="race">${race(R)}</div></section>
-    <div class="bands">${R.map((r) => `<button class="band" data-open="${r.gen}" aria-expanded="${open === r.gen}" style="${swatch(r.gen)}">${crew(r.gen)}<span class="nm">${G(r.gen).short}</span><span class="sc"><b>${r.full ? fmt(r.score) : '–'}</b><small>${r.all.length ? `${r.full} of ${r.all.length} finished` : 'Nobody yet'}</small></span></button><ol class="list" ${open === r.gen ? '' : 'hidden'}>${r.all.length ? [...r.all].sort((a, b) => b.all - a.all || b.total - a.total).map((x) => person(x)).join('') : `<li class="none">No players yet. Send ${th(r.gen)} the link!</li>`}</ol>`).join('')}</div>
-    <p class="hint">A generation’s score is the average of everyone in it who finished all three games. Tap one to see who’s playing.</p>
+  const head = closed ? (fin ? 'The last games are finishing…' : 'Nobody played this time') : talk(R);
+  show('board', `<section class="hero">${mine() ? top('menu') : top('home')}${won ? `<div class="won"><h1>${win.length > 1 ? 'It’s a tie!' : `The ${G(win[0].gen).name} wins!`}</h1><p class="lead">${fmt(win[0].score)} points. Happy New Year, ${CLAN}!</p></div>` : `<h1>${head}</h1>`}<div class="race">${race(R)}</div></section>
+    <div class="bands">${R.map((r) => `<button class="band" data-open="${r.gen}" aria-expanded="${open === r.gen}" style="${swatch(r.gen)}">${crew(r.gen)}<span class="nm">${G(r.gen).short}</span><span class="sc"><b>${r.played ? fmt(r.score) : '–'}</b><small>${r.all.length ? `${r.played} of ${r.all.length} played` : 'Nobody yet'}</small></span></button><ol class="list" ${open === r.gen ? '' : 'hidden'}>${r.all.length ? [...r.all].sort((a, b) => b.total - a.total).map((x) => person(x)).join('') : `<li class="none">No players yet. Send ${th(r.gen)} the link!</li>`}</ol>`).join('')}</div>
+    <p class="hint">A generation’s score is its average in each game, added up. Tap one to see who’s playing.</p>
     ${mine() && T().any ? `<button class="cta" data-go="card">${won ? 'Get your picture to post' : 'Dare the family'}</button>` : ''}
     ${E.length ? `<h2>Everyone</h2><ol class="list all">${E.map((x) => person(x, true)).join('')}</ol>` : ''}`, { keep, gen: won ? +win[0].gen : undefined });
   app.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => { open = open === b.dataset.open ? '' : b.dataset.open; app.querySelectorAll('[data-open]').forEach((q) => { const y = q.dataset.open === open; q.setAttribute('aria-expanded', y); q.nextElementSibling.hidden = !y; }); }));
@@ -235,12 +235,21 @@ async function card() {
 }
 
 /* ---------- go ---------- */
-async function begin() {
-  show('load', CREWS, { gen: 0 });
-  try { await net.flush(); await refresh(); } catch { show('load', '<div class="mid"><h1>No signal</h1><p class="lead">The game can’t be reached right now.</p><button class="cta" id="again">Try again</button></div>', { gen: 0 }); $('again').onclick = begin; return; }
+// The opening page. Phones keep the sound off until somebody taps, so everybody taps here first, and the rockets go up.
+const fetchAll = async () => { await net.flush(); await refresh(); };
+let opened = false;
+function gate() {
+  const first = fetchAll(); first.catch(() => {}); // so there's nothing left to wait for after the tap
+  show('gate', `<div class="home"><p class="cdn" data-tag="until ${YEAR}"></p><h1><span>Battle of the</span> <span>Generations</span></h1><button class="cta" id="in">Tap to start</button><p class="hint">Turn your sound up!</p></div><div class="pads" aria-hidden="true">${Object.keys(GENS).map((g) => `<span class="pad">${rocket(g)}${crew(g)}</span>`).join('')}</div>`, { gen: 0 });
+  app.onclick = (e) => { if (e.target.closest('.speaker')) return; app.onclick = null; opened = true; sfx.play('launch'); app.querySelectorAll('.pad').forEach((p) => p.classList.add('picked')); setTimeout(() => begin(first), calm ? 0 : 950); };
+}
+async function begin(first = fetchAll()) {
+  if (screen !== 'gate') show('load', CREWS, { gen: 0 }); const slow = setTimeout(() => show('load', CREWS, { gen: 0 }), 300);
+  try { await first; clearTimeout(slow); } catch { clearTimeout(slow); show('load', '<div class="mid"><h1>No signal</h1><p class="lead">The game can’t be reached right now.</p><button class="cta" id="again">Try again</button></div>', { gen: 0 }); $('again').onclick = () => begin(); return; }
   // Closed halfway through a game? Straight back in, because its clock is still going.
   const o = run && run.pid === me && mine() ? plays()[run.slot] : null; if (o && !done(o) && o.k === run.k && net.now() < data.close + 18e5) { resume(); return; } if (run) keepRun(null);
+  if (!opened) { gate(); return; }
   if (over()) board(); else if (mine()) menu(); else home();
 }
 if (net.demo) $('demo').hidden = false; if (calm) document.body.classList.add('calm');
-begin();
+if (run && run.pid === me) begin(); else gate();
