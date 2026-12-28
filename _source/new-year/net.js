@@ -2,9 +2,11 @@
 // With ?demo in the address it's a pretend one on this phone, with the same rules.
 import { DB, OPENS, CLOSE } from './content.js';
 import { proper } from './score.js';
+import { mock } from './mock.js';
 const STAMP = { '.sv': 'timestamp' };
 export const demo = !DB || /[?&]demo\b/.test(location.search);
-const ended = /[?&]end\b/.test(location.search); // ?demo&end shows the ending, with the made-up players
+const ended = /[?&]end\b/.test(location.search);
+export const preview = demo && /[?&]end(&|$)/.test(location.search); // ?demo&end shows the ending with a made-up family of thirty (mock.js), ?demo&end=mine with what was played on this phone
 const base = (typeof window !== 'undefined' && window.NY_DB) || DB; // the tests point it at a database of their own
 let offset = 0;
 export const now = () => Date.now() + offset;
@@ -24,7 +26,7 @@ const real = { get: (p) => ask(p), keys: async (p) => Object.keys(await ask(p, {
 
 /* ---------- the pretend one ---------- */
 let mem = null;
-const read = () => { if (mem) return mem; try { mem = JSON.parse(localStorage.getItem('ny-demo2')); } catch { /* fine */ } if (!mem) { mem = { players: {}, plays: {}, faces: {} }; seed(mem); } return mem; };
+const read = () => { if (mem) return mem; if (preview) { mem = { players: {}, plays: {}, faces: {} }; mock(mem); return mem; } try { mem = JSON.parse(localStorage.getItem('ny-demo2')); } catch { /* fine */ } if (!mem) { mem = { players: {}, plays: {}, faces: {} }; seed(mem); } return mem; };
 function seed(t) {
   // Made-up players, so there's somebody to beat.
   [['Tita Baby', 3, 830, 640, 720], ['Tito Boy', 3, 760, 590, 800], ['Tita Marissa', 3, 690, 700, 650], ['Kuya Jun', 4, 790, 830, 870], ['Ate Trina', 4, 850, 760, 760], ['Migs', 4, 620, 890, 640], ['Bea', 5, 540, 840, 790], ['Paolo', 5, 610, 870, 700], ['Sofia', 5, 480, 910, 860]].forEach(([name, gen, a, b, c], i) => {
@@ -67,7 +69,7 @@ export async function start(pid, slot) {
   }
 }
 // A finished score waits on this phone until the database has it, through dead spots and reloads.
-const KEY = demo ? 'ny-demo-unsent' : 'ny-unsent'; let queue = [];
+const KEY = preview ? 'ny-end-unsent' : demo ? 'ny-demo-unsent' : 'ny-unsent'; let queue = [];
 try { queue = JSON.parse(localStorage.getItem(KEY)) || []; } catch { /* fine */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(queue)); } catch { /* fine */ } };
 export const unsent = () => queue.length;

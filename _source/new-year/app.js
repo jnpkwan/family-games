@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id), app = $('app'), root = document.d
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n) => Math.round(n).toLocaleString('en-US'), plural = (n, w, W = `${w}s`) => `${n} ${n === 1 ? w : W}`;
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode: it lasts until the page closes */ } } };
-const GOAL = SHADE.find, K = net.demo ? 'ny-demo-' : 'ny-', IDS = ['tempo', 'shade', 'hunt'], NAMES = { tempo: 'Tempo', shade: 'Shade', hunt: 'The Coke Hunt' };
+const GOAL = SHADE.find, K = net.preview ? 'ny-end-' : net.demo ? 'ny-demo-' : 'ny-', IDS = ['tempo', 'shade', 'hunt'], NAMES = { tempo: 'Tempo', shade: 'Shade', hunt: 'The Coke Hunt' };
 
 let me = store.get(`${K}me`) || '', data = { players: {}, plays: {}, out: {}, faced: [], opens: {}, close: 0 }, screen = '', stop = null, run = null;
 try { run = JSON.parse(store.get(`${K}run`)); } catch { /* fine */ }
@@ -104,15 +104,16 @@ setInterval(tickDown, 1000);
 const faces = {}, good = (d) => typeof d === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d);
 const inside = (p) => (good(faces[p]) ? `<img src="${faces[p]}" alt="">` : esc(([...String((data.players[p] || {}).name || '')].find((c) => /[\p{L}\p{N}]/u.test(c)) || '').toUpperCase()));
 // A player's selfie in a ring of their generation's color, with their place on it in the ranking.
-// The ribbons. Once it's all over, the three best players in the family wear gold, silver and bronze, whatever their generation, and whoever is best at a game a red one. Everybody who shares a place gets it.
-const TOP = ['Best in the family', 'Second in the family', 'Third in the family'], METAL = ['gold', 'silver', 'bronze'], best = (g) => `Best at ${NAMES[g].replace('The', 'the')}`;
-function awards() {
-  const A = {}; if (!over() || finishing()) return A; const E = ranked(rows()), give = (what, of) => { const n = Math.max(0, ...E.map(of)); if (n) E.filter((x) => of(x) === n).forEach((x) => (A[x.pid] = A[x.pid] || []).push(what)); };
-  E.forEach((x) => { if (x.total && x.place <= 3) A[x.pid] = [TOP[x.place - 1]]; }); IDS.forEach((g) => give(best(g), (x) => x[g])); return A;
+// What somebody was best at, once it's all over: a place among the three best players, and a ribbon for the best score in a game. Everybody who shares a best gets it.
+// A ribbon always means "best at this game" and nothing else, so it's only ever next to the name of the game.
+const TOP = ['Best in the family', 'Second in the family', 'Third in the family'], best = (E, g) => { const n = Math.max(0, ...E.map((x) => x[g])); return n ? E.filter((x) => x[g] === n) : []; };
+function prizes(pid) {
+  if (!over() || finishing()) return null; const E = ranked(rows()), x = E.find((q) => q.pid === pid); if (!x) return null; const games = IDS.filter((g) => best(E, g).includes(x));
+  return { ribbon: games.length > 0, words: [...(x.total && x.place <= 3 ? [TOP[x.place - 1]] : []), ...games.map((g) => `Best at ${NAMES[g].replace('The', 'the')}`)] };
 }
 const CROWN = '<svg class="crown" viewBox="0 0 100 64" aria-hidden="true"><path d="M8 60L2 16l25 19L50 4l23 31 25-19-6 44z"/><circle cx="2" cy="14" r="6"/><circle cx="50" cy="6" r="6"/><circle cx="98" cy="14" r="6"/></svg>';
-const ROSE = `M${Array.from({ length: 28 }, (_, i) => { const t = i / 28 * 6.2832, d = i % 2 ? 40 : 47; return `${(50 + Math.sin(t) * d).toFixed(1)} ${(48 - Math.cos(t) * d).toFixed(1)}`; }).join('L')}Z`, ribbon = (L) => (L && L.length ? `<em class="rib${TOP.includes(L[0]) ? ` ${METAL[TOP.indexOf(L[0])]}` : ''}"><svg viewBox="0 0 100 140" role="img" aria-label="${L.join(', ')}"><path class="tail" d="M30 74L14 134L34 124L46 138L56 84ZM70 74L86 134L66 124L54 138L44 84Z"/><path class="rose" d="${ROSE}"/><circle cx="50" cy="48" r="30"/><path class="st" d="M50 27l6.2 13.4 14.6 1.7-10.8 10 2.9 14.5L50 59.4 37.1 66.6 40 52.1l-10.8-10 14.6-1.7z"/></svg></em>` : '');
-const face = (p, place, rib) => { const g = data.players[p].gen; return `<i class="face" style="${swatch(g)}"><span data-face="${p}">${inside(p)}</span>${place ? `<b>${place}</b>` : ''}${ribbon(rib)}</i>`; };
+const ROSE = `M${Array.from({ length: 28 }, (_, i) => { const t = i / 28 * 6.2832, d = i % 2 ? 40 : 47; return `${(50 + Math.sin(t) * d).toFixed(1)} ${(48 - Math.cos(t) * d).toFixed(1)}`; }).join('L')}Z`, RIBBON = `<em class="rib"><svg viewBox="0 0 100 140" aria-hidden="true"><path class="tail" d="M30 74L14 134L34 124L46 138L56 84ZM70 74L86 134L66 124L54 138L44 84Z"/><path class="rose" d="${ROSE}"/><circle cx="50" cy="48" r="30"/><path class="st" d="M50 27l6.2 13.4 14.6 1.7-10.8 10 2.9 14.5L50 59.4 37.1 66.6 40 52.1l-10.8-10 14.6-1.7z"/></svg></em>`;
+const face = (p, place) => { const g = data.players[p].gen; return `<i class="face" style="${swatch(g)}"><span data-face="${p}">${inside(p)}</span>${place ? `<b>${place}</b>` : ''}</i>`; };
 let fetching = false;
 async function getFaces() {
   if (fetching) return; fetching = true; const todo = data.faced.filter((p) => !(p in faces) && data.players[p]);
@@ -164,7 +165,7 @@ function welcome() { show('hi', `${sign}${star()}${whom()}${team()}<button class
 const sign = `<p class="sign">${TITLE}<small>${TAG}, ${YEAR}</small></p>`;
 const head = (l) => top(l).replace('</button>', '</button><p class="sign">Battle of the<br>Chiew Generations</p>').replace('class="top"', 'class="top named"');
 const RAYS = Array.from({ length: 32 }, (_, i) => { const t = i / 32 * 6.2832, long = i % 2, at = (d) => `${(Math.cos(t) * d).toFixed(1)} ${(Math.sin(t) * d).toFixed(1)}`, [x, y] = at(long ? 97 : 80).split(' '); return `<path d="M${at(long ? 70 : 64)}L${at(long ? 90 : 75)}"/><circle cx="${x}" cy="${y}" r="${long ? 2.3 : 1.7}"/>`; }).join('');
-const star = (rib) => `<div class="star"><svg viewBox="-100 -100 200 200" aria-hidden="true">${RAYS}</svg><span data-face="${me}">${inside(me)}</span>${ribbon(rib)}</div>`;
+const star = (rib) => `<div class="star"><svg viewBox="-100 -100 200 200" aria-hidden="true">${RAYS}</svg><span data-face="${me}">${inside(me)}</span>${rib ? RIBBON : ''}</div>`;
 const whom = () => { const n = mine().name; return `<h1${[...n].length > 13 ? ' class="long"' : ''}>${esc(n)}</h1><p class="gen">${G(myGen()).name}</p>`; };
 function team() {
   const g = myGen(), L = Object.keys(data.players).filter((p) => p !== me && data.players[p].gen === g).sort((a, b) => data.faced.includes(b) - data.faced.includes(a) || data.players[b].at - data.players[a].at), n = L.length, name = (p) => esc(data.players[p].name);
@@ -172,8 +173,8 @@ function team() {
 }
 // Everything a player has done so far. It opens from their picture in the menu, and from their own line in the scores.
 function mePoster() {
-  if (!mine()) { home(); return; } const from = ['board', 'won'].includes(screen) ? screen : 'menu', R = rows(), t = T(), g = myGen(), x = ranked(R).find((q) => q.pid === me), won = over() && !finishing() && R.some((q) => q.place === 1 && q.gen === String(g)), rib = awards()[me];
-  show('me', `${head(from)}${star(rib)}${whom()}${rib ? `<p class="prize">${rib.map((w, i) => (i ? w[0].toLowerCase() + w.slice(1) : w)).join(', ').replace(/, ([^,]*)$/, ' and $1')}</p>` : ''}${t.any ? `<p class="pts"><b id="pt">${fmt(t.total)}</b><small>${won ? `points, and ${th(g)} won!` : x ? `points, #${x.place} in the family` : 'points'}</small></p><div class="three">${IDS.map((q) => `<p>${NAMES[q].replace('The ', '')}<b>${t.did[q] || t[q] ? fmt(t[q]) : '–'}</b></p>`).join('')}</div>` : ''}${team()}${crew(g)}`);
+  if (!mine()) { home(); return; } const from = ['board', 'won'].includes(screen) ? screen : 'menu', R = rows(), t = T(), g = myGen(), x = ranked(R).find((q) => q.pid === me), won = over() && !finishing() && R.some((q) => q.place === 1 && q.gen === String(g)), won3 = prizes(me);
+  show('me', `${head(from)}${star(won3 && won3.ribbon)}${whom()}${won3 && won3.words.length ? `<p class="prize">${won3.words.map((w, i) => (i ? w[0].toLowerCase() + w.slice(1) : w)).join(', ').replace(/, ([^,]*)$/, ' and $1')}</p>` : ''}${t.any ? `<p class="pts"><b id="pt">${fmt(t.total)}</b><small>${won ? `points, and ${th(g)} won!` : x ? `points, #${x.place} in the family` : 'points'}</small></p><div class="three">${IDS.map((q) => `<p>${NAMES[q].replace('The ', '')}<b>${t.did[q] || t[q] ? fmt(t[q]) : '–'}</b></p>`).join('')}</div>` : ''}${team()}${crew(g)}`);
   if (t.any) countUp($('pt'), t.total);
 }
 
@@ -282,8 +283,8 @@ function result(r, p, x, before) {
 let open = '', cheered = false;
 const parts = (x) => IDS.map((g) => `<span>${NAMES[g].replace('The ', '')} <b>${x.did[g] || x[g] ? fmt(x[g]) : '–'}</b></span>`).join('');
 function board(keep) {
-  const R = rows(), E = ranked(R), closed = over(), fin = finishing(), win = R.filter((r) => r.place === 1), won = closed && !fin && win.length > 0, A = awards();
-  const person = (x, pl) => `<li${x.pid === me ? ' class="me" data-go="me" role="button" tabindex="0"' : ''}>${face(x.pid, pl && x.place, A[x.pid])}<div><b>${esc(x.name)}</b><p>${parts(x)}</p></div><strong>${fmt(x.total)}</strong></li>`;
+  const R = rows(), E = ranked(R), closed = over(), fin = finishing(), win = R.filter((r) => r.place === 1), won = closed && !fin && win.length > 0;
+  const person = (x, pl) => `<li${x.pid === me ? ' class="me" data-go="me" role="button" tabindex="0"' : ''}>${face(x.pid, pl && x.place)}<div><b>${esc(x.name)}</b><p>${parts(x)}</p></div><strong>${fmt(x.total)}</strong></li>`;
   const head = closed ? (fin ? 'The last games are finishing…' : 'Nobody played this time') : talk(R);
   show('board', `<section class="hero">${won ? top('won') : mine() ? top('menu') : top('home')}${won ? `<div class="won"><h1>${win.length > 1 ? 'It’s a tie!' : `The ${G(win[0].gen).name} wins!`}</h1><p class="lead">${fmt(win[0].score)} points. Happy New Year, ${CLAN}!</p></div>` : `<h1>${head}</h1>`}<div class="race">${race(R)}</div></section>
     <div class="bands">${R.map((r) => `<button class="band" data-open="${r.gen}" aria-expanded="${open === r.gen}" style="${swatch(r.gen)}">${crew(r.gen)}<span class="nm">${G(r.gen).tag}</span><span class="sc"><b>${r.played ? fmt(r.score) : '–'}</b><small>${r.all.length ? `${r.played} of ${r.all.length} played` : 'Nobody yet'}</small></span></button><ol class="list" ${open === r.gen ? '' : 'hidden'}>${r.all.length ? [...r.all].sort((a, b) => b.total - a.total).map((x) => person(x)).join('') : `<li class="none">No players yet. Send ${th(r.gen)} the link!</li>`}</ol>`).join('')}</div>
@@ -311,17 +312,18 @@ function victory(keep) {
   if (!W.length) { // nobody played, or the host opened the games again
     if (over()) { board(); return; } crowned = cheered = false; if (mine()) menu(); else home(); return;
   }
-  const E = ranked(R), tie = W.length > 1, i = E.find((x) => x.pid === me), A = awards(), three = E.filter((x) => x.total && x.place <= 3); if (!keep && !crowned && showy) { crowned = true; drumroll(W); return; } crowned = true;
-  const step = (r) => (r ? `<li class="p${r.place || 3}">${crew(r.gen)}<div>${r.played ? `<i aria-label="Place ${r.place}">${r.place}</i>` : ''}<b>${r.played ? fmt(r.score) : '–'}</b><span style="${swatch(r.gen)}">${G(r.gen).tag}</span></div></li>` : ''), top1 = (what, L, n) => (L.length && n ? `<li>${face(L[0].pid, 0, [what])}<div><p>${what}</p><b>${names(L)}</b></div><strong>${fmt(n)}</strong></li>` : '');
+  const E = ranked(R), tie = W.length > 1, i = E.find((x) => x.pid === me), three = E.filter((x) => x.total && x.place <= 3); if (!keep && !crowned && showy) { crowned = true; drumroll(W); return; } crowned = true;
+  const step = (r) => (r ? `<li class="p${r.place || 3}">${crew(r.gen)}<div>${r.played ? `<i aria-label="Place ${r.place}">${r.place}</i>` : ''}<b>${r.played ? fmt(r.score) : '–'}</b><span style="${swatch(r.gen)}">${G(r.gen).tag}</span></div></li>` : '');
   const hero = (x) => `<li class="m${x.place}" style="${swatch(x.gen)}"><div class="pic">${x.place === 1 ? CROWN : ''}<span data-face="${x.pid}">${inside(x.pid)}</span><i aria-label="Place ${x.place}">${x.place}</i></div><b>${esc(x.name)}</b><strong>${fmt(x.total)}</strong><small>${G(x.gen).tag}</small></li>`;
-  const inGame = (g) => { const n = Math.max(0, ...E.map((x) => x[g])); return top1(best(g), E.filter((x) => x[g] === n), n); };
-  const wall = (w) => `${tie ? `<h2>${G(w.gen).name}</h2>` : ''}<ul class="wall">${[...w.all].sort((a, b) => a.name.localeCompare(b.name)).map((x, k) => `<li style="--k:${k % 12}" aria-label="${esc([x.name, ...(A[x.pid] || [])].join(', '))}"><div><i class="rays"><svg viewBox="-100 -100 200 200" aria-hidden="true">${RAYS}</svg></i><span data-face="${x.pid}">${inside(x.pid)}</span>${ribbon(A[x.pid])}</div></li>`).join('')}</ul>`, words = (t) => t.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ');
+  // One game: whoever scored the most in it, with the ribbon. When it's shared, up to three of them stand together.
+  const inGame = (g) => { const L = best(E, g); return L.length ? `<li><h3>${NAMES[g].replace('The ', '')}</h3><div class="pics n${Math.min(3, L.length)}">${L.slice(0, 3).map((x) => `<div class="pic" style="${swatch(x.gen)}"><span data-face="${x.pid}">${inside(x.pid)}</span>${RIBBON}</div>`).join('')}</div><b>${names(L)}</b><strong>${fmt(L[0][g])}</strong>${L.length === 1 ? `<small style="${swatch(L[0].gen)}">${G(L[0].gen).tag}</small>` : ''}</li>` : ''; };
+  const wall = (w) => `${tie ? `<h2>${G(w.gen).name}</h2>` : ''}<ul class="wall">${[...w.all].sort((a, b) => a.name.localeCompare(b.name)).map((x, k) => `<li style="--k:${k % 12}" aria-label="${esc(x.name)}"><div><i class="rays"><svg viewBox="-100 -100 200 200" aria-hidden="true">${RAYS}</svg></i><span data-face="${x.pid}">${inside(x.pid)}</span></div></li>`).join('')}</ul>`, words = (t) => t.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ');
   const html = `${sign}<h1>${words(W.length > 2 ? 'It’s a three-way tie!' : tie ? `It’s a tie! The ${G(W[0].gen).short} and ${G(W[1].gen).short} Generations` : `The ${G(W[0].gen).name} wins!`)}</h1><p class="pts"><b id="pt">${fmt(W[0].score)}</b><small>points</small></p>
     ${W.map(wall).join('')}
     ${i ? `<button class="cta" data-go="me">See my poster</button>` : ''}<button class="${i ? 'second' : 'cta'}" data-go="board">See every score</button>
-    ${three.length ? `<h2>${three.length === 1 ? 'The top player' : `The top ${Math.min(3, three.length)} players`}</h2><ol class="top3${three.length === 3 ? ' trio' : ''}">${three.map(hero).join('')}</ol>` : ''}
-    <h2>How it finished</h2><ol class="podium">${[R[1], R[0], R[2]].map(step).join('')}</ol>
-    <h2>The champions</h2><ul class="list best">${IDS.map(inGame).join('')}</ul>
+    <h2>How the generations finished</h2><ol class="podium">${[R[1], R[0], R[2]].map(step).join('')}</ol>
+    ${three.length ? `<h2>${three.length === 1 ? 'The top player' : `The top ${Math.min(3, three.length)} players`}<small>The highest scores in the whole family</small></h2><ol class="top3${three.length === 3 ? ' trio' : ''}">${three.map(hero).join('')}</ol>
+    <h2>Best at each game<small>The highest score in each game gets a ribbon</small></h2><ul class="top3 best">${IDS.map(inGame).join('')}</ul>` : ''}
     <p class="bye">Happy New Year, ${CLAN}!</p><button class="plain" data-go="replay">Watch it again</button>`;
   if (keep && html === drawn) return; drawn = html; show('won', html, { keep, gen: tie ? 0 : +W[0].gen }); app.classList.toggle('tie', tie); fitWall(); if (keep) { landed = true; goOn(app); return; } cheered = true; landed = came !== 'drum'; // back from another page: the music just goes on
   celebrate(app, W[0].score, () => { landed = true; });

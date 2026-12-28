@@ -42,8 +42,8 @@ export const endShow = () => { due.forEach(clearTimeout); due = []; bits.forEach
 // Something that happens a bit later, or again and again, and never after its screen is gone.
 export const later = (f, ms, again) => { due.push(again ? setInterval(f, ms) : setTimeout(f, ms)); };
 const PAPER = ['#D98C82', '#8FAF9A', '#E8C94A', '#FFFAF0', '#FFFAF0', '#14262F'], bit = (o) => ({ paper: 2 + Math.random() * 3, s: 6 + Math.random() * 5, c: PAPER[Math.floor(Math.random() * PAPER.length)], ...o });
-// Confetti that keeps coming down, and two cannons of it from the corners.
-export const rain = () => later(() => { if (!document.hidden && !slow()) spray(Array.from({ length: innerWidth > 700 ? 4 : 2 }, () => bit({ x: Math.random() * innerWidth, y: -14, u: (Math.random() - .5) * 40, v: 60 + Math.random() * 40, l: innerHeight / 75, g: 90, k: 1.1 }))); }, 240, true);
+// Confetti that keeps coming down (but not over the scores further down the page), and two cannons of it from the corners.
+export const rain = () => later(() => { if (!document.hidden && !slow() && scrollY < innerHeight * .4) spray(Array.from({ length: innerWidth > 700 ? 4 : 2 }, () => bit({ x: Math.random() * innerWidth, y: -14, u: (Math.random() - .5) * 40, v: 60 + Math.random() * 40, l: innerHeight / 75, g: 90, k: 1.1 }))); }, 240, true);
 export const cannon = () => spray([0, 1].flatMap((right) => Array.from({ length: 70 }, () => { const a = (right ? 1.82 : 1.32) + (Math.random() - .5) * .8, v = innerHeight * (1.1 + Math.random() * 1.5); return bit({ x: right ? innerWidth + 8 : -8, y: innerHeight * .92, u: Math.cos(a) * v * .7, v: -Math.sin(a) * v, l: 3.4 + Math.random() * 2.4, g: 240, k: 1.7 }); })));
 export function show(n, each = () => {}) { if (calm) return; for (let i = 0; i < n; i++) due.push(setTimeout(() => { if (document.hidden) return; shell(); each(); }, i * 420 + Math.random() * 160)); }
 // Foam, out of a bottle that has just been opened.
