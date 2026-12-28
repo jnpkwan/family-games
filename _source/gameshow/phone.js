@@ -377,7 +377,7 @@ function bindFlick() {
 
 /* ---------- the answers game ---------- */
 // When the host is on a phone too, there's no big screen to look at, so the phones show what's on the board.
-const solo = () => alone() && Object.keys(players).length === 1;
+const solo = () => (alone() || cur().type === 'feud') && Object.keys(players).length === 1; // the same as in host.js
 const watch = () => ''; // the line at the bottom sends them to the big screen (guide.js)
 const mini = () => (alone() && !st.try ? `<ol class="mini">${Array.from({ length: st.slots || 0 }, (_, i) => { const o = (st.open || {})[`s${i}`]; return `<li class="${o ? 'on' : ''}">${o ? `<span>${esc(o.text)}</span><b>${esc(o.pts)}</b>` : ''}</li>`; }).join('')}</ol>` : '');
 // What just happened, with a big picture on top.

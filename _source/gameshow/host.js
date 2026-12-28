@@ -288,8 +288,8 @@ function moveTeams() {
 }
 // Both teams need somebody. If everyone on one side has left, one player crosses over before the next round.
 function evenOut() { const L = [side(0), side(1)], k = L[0].length ? 1 : 0; if (!L[k].length && L[1 - k].length > 1) setMeta('teams', Object.assign({}, meta.teams, { [L[1 - k].pop()]: k })); }
-// One person playing on the phone that hosts: no teams, no face-off and no steal. They find what they can until their misses run out.
-const solo = () => seat.on && joined().length === 1;
+// One person playing, on the phone that hosts, or in Chorus also with a big screen: no teams, no face-off and no steal. They find what they can until their misses run out.
+const solo = () => (seat.on || GAME === 'feud') && joined().length === 1;
 const least = GAME === 'ruse' ? G.ruse.least : ['feud', 'doodle'].includes(GAME) ? 2 : 0; // players it needs
 const tooFew = () => { if (joined().length >= least || (GAME === 'feud' && solo())) return false; toast(`${NAMES[GAME]} needs at least ${least === 2 ? 'two' : least} players`); return true; };
 const slots = () => Object.values((meta.now || {}).b || boardFor(cur().q, st.tw));
@@ -740,7 +740,7 @@ function liveFeud() {
     // Everybody's face, all the time. Out in front: whoever is up, or just was.
     const L = side(t), lead = me ? L[0] : ph === 'face' ? (st.face || [])[t] : m.k === 'face' && m.a ? (m.a[t] || {}).pid : m.k === 'choice' ? (teamOf(m.pid) === t ? m.pid : '') : t === act && !steal && st.phase !== 'done' ? st.turn : '', every = allAnswer(st) && t === act, ok = every ? L.filter(typed) : [];
     const h = `<h3>${team(t).name}</h3>${every ? `<p>${ok.length} of ${around(L).length} answered</p>` : ''}${st.team === t && !['done', 'choice'].includes(st.phase) && m.k !== 'choice' && ph !== 'face' ? `<div class="xs">${Array.from({ length: misses(st) }, (_, k) => k).map((k) => `<u>${k < st.x ? CROSS : ''}</u>`).join('')}</div>` : ''}`, e = $(`tm${t}`);
-    if (e._h !== h) { e._h = h; e.firstChild.innerHTML = h; } drawCrowd($(`fam${t}`), L, players, t, { lead, ok }); const f = feel(t, act, m); if (e.dataset.feel !== f) e.dataset.feel = f; e.classList.toggle('on', act === t || ph === 'face'); e.classList.toggle('creep', edge && t !== st.team); e.classList.toggle('raid', ph === 'steal' && act === t); e.classList.toggle('won', st.phase === 'done' && st.won === t);
+    if (e._h !== h) { e._h = h; e.firstChild.innerHTML = h; } const f = feel(t, act, m); if (e.dataset.feel !== f) e.dataset.feel = f; e.classList.toggle('on', act === t || ph === 'face'); e.classList.toggle('creep', edge && t !== st.team); e.classList.toggle('raid', ph === 'steal' && act === t); e.classList.toggle('won', st.phase === 'done' && st.won === t); drawCrowd($(`fam${t}`), L, players, t, { lead, ok }); // last: on your own, the panel is hidden until it's on
   });
   roll($('bank'), st.bank); troubles(act);
   const short = (t) => ([...t].length > 34 ? `${[...t].slice(0, 32).join('').trim()}…` : t), q = (a) => (a.text ? `“${esc(short(a.text))}”` : 'nothing'), P = m.pid ? `<b>${who(m.pid)}</b>` : '';
