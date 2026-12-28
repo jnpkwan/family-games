@@ -16,6 +16,12 @@ export const isWide = (text) => text.lastIndexOf('<') > text.lastIndexOf('>');
 // How a drawing lies on a canvas of w by h: k = the size of one step, x and y = where its corner is. It's always in the middle.
 export const lay = (w, h, wide) => { const k = Math.min(h / SIDE, w / (wide ? SIDE * WIDE : SIDE)); return { k, x: (w - SIDE * k) / 2, y: (h - SIDE * k) / 2 }; };
 export const inkAt = (key) => `ink-${key}`, PIECE = 80;
+// With more than eight players (crowd, in gameshow/content.js) four people draw the same word at the same time: st.crew = who, st.all = they all have a pencil. (In Pass the pencil
+// there's a crew too, but only st.turn draws.) Every one of them has a paper of their own, called d-3-0, d-3-1…, and with one artist it's just d-3.
+export const sheets = (st) => (st.all ? Object.values(st.crew || {}).map((p, i) => ({ p, i, key: `${st.key}-${i}` })) : [{ p: st.turn, i: 0, key: st.key }]);
+export const draws = (st, me) => (st.all ? Object.values(st.crew || {}).includes(me) : st.turn === me);
+// "Every artist" instead of "the artist", in what a twist says.
+export const plural = (t) => t.replace(/The artist/g, 'Every artist').replace(/the artist/g, 'an artist').replace('The drawing never stops', 'The drawings never stop');
 const at = (n) => A[(n & 4095) >> 6] + A[n & 63], from = (a, b) => { const n = (V[a] << 6) + V[b]; return n > 2047 ? n - 4096 : n; }, cap = (n, more = 0) => Math.max(-more, Math.min(SIDE - 1 + more, Math.round(n)));
 // Turns a moving finger into text.
 export function makePen() {
@@ -123,9 +129,11 @@ export const artistPays = (n, of, D) => (n && of ? Math.round(D.artist * n / of 
 
 /* ---------- the gallery ---------- */
 // After the last drawing they all hang on one wall (doodle-wall.js), and everybody votes for the funniest on their phone (doodle-vote.js).
-// What hangs there is in meta.log, one note per drawing: t = the word, a = who drew it, tk = its ticket. The lines are still where they were, under ans/ink-<round>.
+// What hangs there is in meta.log, one note per round: t = the word, a = who drew it, tk = its ticket, all = everybody in a had a paper of their own. The lines are still where they were, under ans/ink-<round>.
 export const WALL = 'e-doodle';
-export const hung = (log) => Object.keys(log || {}).filter((k) => k.startsWith('d-') && log[k] && log[k].tk && log[k].t).sort((a, b) => a.slice(2) - b.slice(2)).map((k) => ({ k, word: log[k].t, tk: log[k].tk, by: Object.values(log[k].a || {}) }));
+export const hung = (log) => Object.keys(log || {}).filter((k) => k.startsWith('d-') && log[k] && log[k].tk && log[k].t).sort((a, b) => a.slice(2) - b.slice(2)).flatMap((k) => { const d = log[k], a = Object.values(d.a || {}); return d.all ? a.map((p, i) => ({ k: `${k}-${i}`, word: d.t, tk: d.tk, by: [p] })) : [{ k, word: d.t, tk: d.tk, by: a }]; });
+// d-3-1 comes after d-3-0 and before d-10.
+export const inOrder = (a, b) => { const [x, y] = [a, b].map((k) => k.split('-').slice(1).map(Number)); return x[0] - y[0] || (x[1] || 0) - (y[1] || 0); };
 // The votes land on the pictures one by one, and then the winner comes off the wall. countGap = the time between two votes, countMs = until the winner.
 export const countGap = (n) => Math.min(520, 5200 / n), countMs = (n) => (n ? 1500 + n * countGap(n) + 900 : 0);
 // The lines that are left once everything was undone, erased and cleared: { c: color, w: thickness, p: [x, y, x, y…] }.

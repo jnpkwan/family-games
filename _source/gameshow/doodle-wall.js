@@ -1,10 +1,10 @@
 // The end of Easel on the big screen: a gallery. Every drawing hangs on one wall and draws itself again and again, the players walk past underneath, and everybody votes for the funniest.
 // The votes jump up onto the pictures one by one, and the winner comes off the wall. With two players it's the wall without the vote. It's an honor, not points.
-import { WALL, hung, countGap, countMs, inkAt, inkText, linesOf, isWide, across, WIDE, COLORS, SIDE, RUBBER } from './doodle-rules.js';
+import { WALL, hung, inOrder, countGap, countMs, inkAt, inkText, linesOf, isWide, across, WIDE, COLORS, SIDE, RUBBER } from './doodle-rules.js';
 import { makeReplay } from './doodle-replay.js';
 import { PENCIL_MAN } from './common.js';
 
-const HANG = 850; // milliseconds between two pictures going up
+const HANG = 850, gapOf = (n) => Math.min(HANG, 7000 / n); // milliseconds between two pictures going up. A wall full of them goes faster
 const ROSE = `<svg class="wrose" viewBox="0 0 100 140" aria-hidden="true"><path d="M30 78L16 134L36 122L48 138L54 84ZM70 78L84 134L64 122L52 138L46 84Z" fill="#C01E62"/><path d="M50 84L48 138L36 122L30 78Z" fill="#8E1048" opacity=".45"/><path d="${Array.from({ length: 16 }, (_, i) => { const a = i / 16 * 6.283, b = (i + .5) / 16 * 6.283, c = (i + 1) / 16 * 6.283, p = (t, r) => `${(50 + Math.cos(t) * r).toFixed(1)} ${(50 + Math.sin(t) * r).toFixed(1)}`; return `${i ? '' : `M${p(a, 43)}`}Q${p(b, 54)} ${p(c, 43)}`; }).join('')}Z" fill="#FFC52E"/><circle cx="50" cy="50" r="33" fill="#fff"/><path d="M34 45Q39 37 44 45M56 45Q61 37 66 45" fill="none" stroke="#1D1D1F" stroke-width="4" stroke-linecap="round"/><path d="M32 53H68Q66 73 50 73T32 53Z" fill="#1D1D1F"/><path d="M41 69Q50 60 59 69Q55 73 50 73T41 69Z" fill="#F2557A"/></svg>`;
 
 export function makeWall(H, paint) {
@@ -17,14 +17,14 @@ export function makeWall(H, paint) {
   // false = nothing was drawn, so there's no gallery
   function start(base) {
     H.wipe(WALL); allIn = 0; const L = hung((H.meta() || {}).log).filter((d) => linesOf(ink(d)).length); if (!L.length) return false;
-    H.put(Object.assign(base, { phase: 'hang', tk: H.tk(), L: L.map((d) => d.k), limit: 1600 + L.length * HANG + 4200 }), true); return true;
+    H.put(Object.assign(base, { phase: 'hang', tk: H.tk(), L: L.map((d) => d.k), limit: 1600 + L.length * gapOf(L.length) + 4200 }), true); return true;
   }
   // Nobody votes for their own drawing.
   const may = (p, L) => L.some((d) => !d.by.includes(p));
   function votes() { const st = H.st(), a = H.ans()[WALL] || {}, L = art(), V = {}; H.joined().forEach((p) => { const v = a[p], d = v && v.tk === st.tk && L.find((x) => x.k === v.text); if (d && !d.by.includes(p)) V[p] = d.k; }); return V; }
   function count() {
     const V = votes(), n = {}; Object.values(V).forEach((k) => { n[k] = (n[k] || 0) + 1; }); const most = Math.max(0, ...Object.values(n));
-    H.put({ phase: 'done', t0: H.now(), limit: 0, votes: V, win: Object.keys(n).filter((k) => n[k] === most).sort((a, b) => a.slice(2) - b.slice(2)) });
+    H.put({ phase: 'done', t0: H.now(), limit: 0, votes: V, win: Object.keys(n).filter((k) => n[k] === most).sort(inOrder) });
   }
   // On to what comes next: the vote, or the winner.
   function step() {
@@ -44,17 +44,29 @@ export function makeWall(H, paint) {
   const by = (d) => { const l = d.by.filter((p) => H.joined().includes(p)); return l.length > 2 ? `${H.nameOf(l[0])} +${l.length - 1}` : l.length ? names(l) : '&nbsp;'; };
   // How many letters wide a word is under its picture: a long one goes on two lines.
   const wide = (w) => (w.length < 16 ? w.length : Math.max(Math.ceil(w.length / 2) + 2, ...w.split(' ').map((x) => x.length)));
+  // Four people drew the same word: their pictures hang together, two by two, under that word. sets = the rounds, each with its pictures.
+  const sets = (L) => L.reduce((R, d) => { const k = d.k.split('-')[1], r = R[R.length - 1]; if (r && r.k === k) r.L.push(d); else R.push({ k, L: [d] }); return R; }, []), many = (L) => sets(L).some((r) => r.L.length > 1);
   let was = '', shown = '', L = [], first = true;
   const broad = (d) => isWide(ink(d));
   const frame = (d, cls) => `<div class="wfr ${cls}"><div class="wpaper${broad(d) ? ' wide' : ''}"><canvas></canvas><div class="dpen"><svg viewBox="0 0 100 100"><g transform="scale(.3)">${PENCIL_MAN}</g></svg></div></div></div>`;
+  const hangs = (L, one) => { let i = 0; return many(L) ? sets(L).map((r) => `<section class="wset"><h2 style="--n:${wide(r.L[0].word)}">${esc(r.L[0].word)}</h2><div>${r.L.map((d) => one(d, i++)).join('')}</div></section>`).join('') : L.map(one).join(''); };
+  // The same for a wall of sets: as big as they can be, with every number of sets in a row. A set is as wide as the wider of its two rows.
+  function fitSets(box) {
+    const R = sets(L), of = (r) => { const s = r.L.map((d) => (broad(d) ? WIDE : 1) + .2); return { w: Math.max(...s.map((x, i) => (i % 2 ? 0 : x + (s[i + 1] || 0)))), h: Math.ceil(s.length / 2) }; }, S = R.map(of), W = box.clientWidth, cap = box.querySelector('figcaption').offsetHeight, top = box.querySelector('h2').offsetHeight, u = cap / 3; box.style.paddingBottom = 0;
+    // The floor is higher than the faces on it, so the wall ends where the floor starts.
+    const all = box.clientHeight, T = Math.min(all, innerHeight - parseFloat(getComputedStyle($('wall'), '::before').height) - box.getBoundingClientRect().top - u * .6); if (!W || !all) return; box.style.paddingBottom = `${Math.max(0, all - T)}px`; let best = [0, 1];
+    for (let c = 1; c <= S.length; c++) { const N = Math.ceil(S.length / c); let a = 1e9, high = 0; for (let k = 0; k < N; k++) { const r = S.slice(k * c, k * c + c); a = Math.min(a, (W - r.length * u * 3) / r.reduce((t, x) => t + x.w, 0)); high += Math.max(...r.map((x) => x.h)); } a = Math.min(a, (T - N * (top + u) - high * cap) / (high * 1.35)); if (a > best[0]) best = [a, c]; }
+    box.style.setProperty('--a', `${Math.floor(best[0])}px`); box.style.setProperty('--c', best[1]); [...box.children].forEach((e, i) => { const w = S[i].w * best[0] + u * 1.5; e.style.width = `${w.toFixed(1)}px`; e.style.setProperty('--w', `${w.toFixed(1)}px`); });
+  }
   // The picture draws itself, with the pencil on it. While it does, its light is on.
   function replay(e, d, o) {
     const pen = e.querySelector('.dpen'); return makeReplay(e.querySelector('canvas'), ink(d), Object.assign({ calm: H.calm, pen: (l, x, y) => { e.classList.toggle('on', !!l); pen.classList.toggle('on', !!l); if (!l) return; pen.style.setProperty('--ink', COLORS[l.c]); pen.classList.toggle('rub', l.c === RUBBER); pen.style.transform = `translate(${across(x, broad(d)) * 100}%,${y / SIDE * 100}%)`; } }, o));
   }
   function build(el) {
     const st = H.st(), gone = H.now() - st.t0, fresh = st.phase === 'hang' && gone < 2500 && !H.calm; L = art(); was = shown = ''; first = !fresh; paint.clear();
-    el.innerHTML = `<div class="expo" id="wall"><div class="wtop" id="wtop"></div><div class="whang${L.some((d) => d.word.length > 15) ? ' long' : ''}" id="whang">${L.map((d, i) => `<figure class="wart" data-k="${d.k}" style="--i:${i};--r:${[-1.2, .8, -.5, 1.3, -.9, .6, 1.1, -.7][i % 8]}deg;--n:${wide(d.word)};--s:${broad(d) ? WIDE : 1}"><svg class="wstr" viewBox="0 0 100 22" aria-hidden="true"><path d="M14 22L50 4L86 22"/><circle cx="50" cy="4" r="3"/></svg>${frame(d, `f${i % 6}`)}<div class="wgot"></div><figcaption><b>${esc(d.word)}</b><span>${by(d)}</span></figcaption></figure>`).join('')}</div><div class="wfloor" id="wfloor" aria-hidden="true"></div></div>`;
+    el.innerHTML = `<div class="expo" id="wall"><div class="wtop" id="wtop"></div><div class="whang${many(L) ? ' sets' : L.some((d) => d.word.length > 15) ? ' long' : ''}" id="whang">${hangs(L, (d, i) => `<figure class="wart" data-k="${d.k}" style="--i:${i};--r:${[-1.2, .8, -.5, 1.3, -.9, .6, 1.1, -.7][i % 8]}deg;--n:${wide(d.word)};--s:${broad(d) ? WIDE : 1}"><svg class="wstr" viewBox="0 0 100 22" aria-hidden="true"><path d="M14 22L50 4L86 22"/><circle cx="50" cy="4" r="3"/></svg>${frame(d, `f${i % 6}`)}<div class="wgot"></div><figcaption>${many(L) ? '' : `<b>${esc(d.word)}</b>`}<span>${by(d)}</span></figcaption></figure>`)}</div><div class="wfloor" id="wfloor" aria-hidden="true"></div></div>`;
     const box = $('whang'), fit = () => {
+      if (many(L)) return fitSets(box);
       // As big as they can be: try every number in a row. A wide drawing takes more room, so every one gets its share of its own row.
       const W = box.clientWidth, T = box.clientHeight, n = L.length, S = L.map((d) => (broad(d) ? WIDE : 1) + .16), cap = box.querySelector('figcaption').offsetHeight, u = cap / 6; if (!W || !T) return; let best = [0, 1];
       const rows = (c) => S.reduce((R, x, i) => { if (i % c) R[R.length - 1].push(x); else R.push([x]); return R; }, []), sum = (r) => r.reduce((t, x) => t + x, 0);
@@ -64,8 +76,8 @@ export function makeWall(H, paint) {
       const spare = T - R.length * (a * 1.32 + cap); box.style.setProperty('--dy', n > 2 && R.length === 1 ? `${Math.max(0, Math.min(spare * .5, a * .26))}px` : '0px'); // one row with room to spare: up, down, up, down
     };
     const ro = new ResizeObserver(() => { if (box.isConnected) fit(); else ro.disconnect(); }); ro.observe(box); fit();
-    [...box.children].forEach((e, i) => {
-      const wait = fresh ? Math.max(0, 900 + i * HANG - gone) : i * 260;
+    [...box.querySelectorAll('.wart')].forEach((e, i) => {
+      const wait = fresh ? Math.max(0, 900 + i * gapOf(L.length) - gone) : i * 260;
       replay(e, L[i], { wait: wait + (fresh ? 520 : 0), rest: 5200 + i * 900 }); if (!fresh) return;
       e.animate([{ transform: 'translateY(-130vh) rotate(0)', offset: 0 }, { transform: 'translateY(0) rotate(5deg)', offset: .42, easing: 'ease-in-out' }, { transform: 'rotate(-3.4deg)', offset: .6, easing: 'ease-in-out' }, { transform: 'rotate(2deg)', offset: .76, easing: 'ease-in-out' }, { transform: 'rotate(-.8deg)', offset: .9, easing: 'ease-in-out' }, { transform: 'none' }], { duration: 1500, delay: wait, easing: 'cubic-bezier(.3,.6,.4,1)', fill: 'backwards' });
       H.later(wait + 560, () => { H.sfx('clack'); const r = e.getBoundingClientRect(); paint.fling(r.left + r.width / 2, r.top + r.height / 2, 1 + i % 7); });

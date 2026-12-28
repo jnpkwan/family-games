@@ -10,6 +10,7 @@ import { makePlay } from './quick-phone.js';
 import { makeCard } from './bingo-phone.js';
 import { makeSketch } from './doodle-phone.js';
 import { makeVote } from './doodle-vote.js';
+import { draws, plural } from './doodle-rules.js';
 import { makeParty } from './ruse-phone.js';
 import { makeLook } from './differ-phone.js';
 import { makeHunt } from './seek-phone.js';
@@ -134,19 +135,20 @@ const line = document.createElement('div'); line.className = 'gd'; line.hidden =
 function guide(s, joined) {
   // Without a big screen the phone shows the whole game, so there's no bar and no screens of a few words. The sizes (sizes.css) stay.
   const css = $('guidecss'), off = alone() || seat; if (css && css.disabled !== off) css.disabled = off;
-  const v = st && mine && mine.tk === st.tk, up = !!st && mustAct(), g = !joined || (st && st.try) || alone() || seat ? '' : guideFor({ st: st || {}, type: s.type, ph: (st || {}).phase, mine: !!turnNow() || (s.type === 'doodle' && st.turn === me), next: !!st && st.nx === me, up, guess: canGuess() && !Hunch.picked(st, mine), arms: s.type === 'feud' && (['play', 'steal'].includes((st || {}).phase) ? arsenal(teams[me]) : (st || {}).phase === 'done' ? keep(teams[me]) : {}).key === 'arm', sent: s.type === 'ruse' ? party.sent() : isQuick(s.type) && s.type !== 'tempo' ? !up : !!v, did: !!v, team: teams[me], out: !!st && s.type === 'ruse' && party.idle(), plays: !!$('pad') || !!$('stove'), name: nameOf, me, now: net.now() });
+  const v = st && mine && mine.tk === st.tk, up = !!st && mustAct(), g = !joined || (st && st.try) || alone() || seat ? '' : guideFor({ st: st || {}, type: s.type, ph: (st || {}).phase, mine: !!turnNow() || (s.type === 'doodle' && draws(st || {}, me)), next: isNext(), up, guess: canGuess() && !Hunch.picked(st, mine), arms: s.type === 'feud' && (['play', 'steal'].includes((st || {}).phase) ? arsenal(teams[me]) : (st || {}).phase === 'done' ? keep(teams[me]) : {}).key === 'arm', sent: s.type === 'ruse' ? party.sent() : isQuick(s.type) && s.type !== 'tempo' ? !up : !!v, did: !!v, team: teams[me], out: !!st && s.type === 'ruse' && party.idle(), plays: !!$('pad') || !!$('stove'), name: nameOf, me, now: net.now() });
   if (line.parentNode !== $('app')) $('app').append(line); const h = g ? guideHTML(g) : ''; line.hidden = !g; if (line._h === h) return; line._h = h; line.innerHTML = h; line.className = `gd g-${g ? g[0] : ''}`; void line.offsetWidth; line.classList.add('new');
 }
 addEventListener('resize', () => fit());
 // Your turn, in a game where people take turns: the phone flashes, and the top bar says so until it's over (turn-sign.js). On your own it's always your turn.
 const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), flash = makeMine(calm);
+const isNext = () => !!st && String(st.nx || '').split(',').includes(me); // four at a time in Easel
 const turnNow = () => { const f = st && !st.try && myself && myself.name && !lobbyless && YOURS[cur().game]; return f && isRound(st.key) && Object.keys(players).length > 1 && !(st.key.startsWith('f-') && st.key !== 'f-fast' && mine && mine.tk === st.tk) ? f(st, me, teams[me]) : null; };
 const ADD = `<button type="button" class="score add" data-invite aria-label="Invite a friend">${PLUS}<span>Invite</span></button>`; // in sight all the time, except when they're up or next
 function head() {
   if (drum() && $('head').innerHTML) return; const up = turnNow();
   if (st && (st.try || /-try$/.test(st.key))) { const h = '<b class="tryon">Practice</b><span id="clock" hidden></span><b class="tryon no">Nothing counts yet</b>'; if ($('head')._h !== h) { $('head')._h = h; $('head').innerHTML = h; clock(); } return; }
   const r = standing(), cup = night().cup ? '🏆 ' : '', t = cur().game === 'feud' && teams[me] !== undefined ? `<i class="side t${teams[me] ? 1 : 0}"></i>` : '';
-  const h = `${up ? `<b class="tsyou">${up.word}</b>` : `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button>${st && st.nx === me ? '<b class="tsnx">You’re next</b>' : ''}`}<span id="clock" hidden></span>${up || (st && st.nx === me) ? '' : ADD}<button type="button" class="score" data-score aria-label="Your points, round by round">${cup}${r && r.score && !up && !(st && st.nx === me) ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>${cur().game === 'ruse' ? '<button type="button" class="score help" data-guide aria-label="How to play">?</button>' : ''}`;
+  const h = `${up ? `<b class="tsyou">${up.word}</b>` : `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button>${isNext() ? '<b class="tsnx">You’re next</b>' : ''}`}<span id="clock" hidden></span>${up || isNext() ? '' : ADD}<button type="button" class="score" data-score aria-label="Your points, round by round">${cup}${r && r.score && !up && !isNext() ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>${cur().game === 'ruse' ? '<button type="button" class="score help" data-guide aria-label="How to play">?</button>' : ''}`;
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
 // The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
@@ -293,7 +295,7 @@ function view(s) {
   if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : '') + (s.game === 'ruse' ? '<button type="button" class="ghost" data-guide>How to play</button>' : '') + '<button type="button" class="ghost" data-invite>Invite a friend</button><button type="button" class="ghost" data-cam>Change my selfie</button>' + bigScreen() };
   if (s.type === 'rule') { const n = Object.values(players).filter((p) => p && p.name).length, two = twoTeams(st.game); return { key: `rule${n}`, html: big('🏆', 'Every game counts the same', `${cap(ladder(two ? 2 : n, G.night, fmt))}.${!two && n > 3 ? ' Everybody who plays gets points.' : ''}`) }; }
   if (s.type === 'intro' && s.game === 'ruse') { const k = Math.min(LAST, st.pg || 0), n = Object.values(players).filter((p) => p && p.name).length; return { key: `${s.key}${k}|${n}`, html: big(ART.ruse, STEPS[k].t, STEPS[k].p(n)) }; }
-  if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (s.game === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc(G[s.game].line)) + (['tide', 'simmer'].includes(s.game) && !alone() ? TURN : '') };
+  if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (s.game === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc((Object.values(players).filter((p) => p && p.name).length > G[s.game].crowd && G[s.game].many) || G[s.game].line)) + (['tide', 'simmer'].includes(s.game) && !alone() ? TURN : '') };
   if (s.type === 'teams') return t === undefined ? { key: 'teams', html: big('⏳', 'Picking teams…') } : pickTeam(t);
   if (s.type === 'final') {
     if (drum()) return { key: 'drum', html: big('<span class="shake">🥁</span>', 'And the winner is…') };
@@ -316,7 +318,7 @@ function result(g) {
 
 /* ---------- the wheel game ---------- */
 // A round with a twist opens with it, and keeps its name up next to the clue.
-const twist = (g) => { const t = twistOf(g, st.tw); return { key: `${st.run}|${st.key}|${st.at}|twist`, html: big('🎲', esc(t[0]), `${st.x ? `<b class="ans">${xText(st.x)} prizes.</b> ` : ''}${esc(t[1])}`) }; };
+const twist = (g) => { const t = twistOf(g, st.tw); return { key: `${st.run}|${st.key}|${st.at}|twist`, html: big('🎲', esc(t[0]), `${st.x ? `<b class="ans">${xText(st.x)} prizes.</b> ` : ''}${esc(st.all ? plural(t[1]) : t[1])}`) }; };
 const badge = (g) => { const t = twistOf(g, st.tw); return `${g === 'wheel' && st.x ? `<b class="tw cbx">${xText(st.x)}</b> ` : ''}${t ? `<b class="tw">${esc(t[0])}</b> ` : ''}`; };
 let wheelTk = '', solving = false, wasNo = ''; // solving = typing the answer, in place of the wheel or the letters
 const maskHTML = () => boardOf(st).split(' ').map((w) => `<span>${[...w].map((c) => `<i class="${c === '_' ? 'off' : c === '•' ? 'off czdim' : ''}">${c === '_' || c === '•' ? '' : esc(c)}</i>`).join('')}</span>`).join('');

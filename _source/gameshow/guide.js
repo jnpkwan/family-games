@@ -56,7 +56,7 @@ export const guideHTML = ([kind, text]) => `<i aria-hidden="true">${ICON[kind]}<
 const plain = (h) => String(h).replace(/<svg[\s\S]*?<\/svg>/g, '').replace(/<[^>]*>/g, ' ').replace(/&\w+;/g, '.').replace(/\s+/g, ' ').trim();
 const step = (n, L) => { const i = L.findIndex((x) => n <= x); return i < 0 ? L.length : i; };
 export function big(em, h, p = '') {
-  const t = plain(h), q = plain(p), w = Math.max(4, ...t.split(/[\s-]/).map((x) => x.length));
+  const t = plain(h), q = plain(p), w = Math.max(4, ...t.split(/[\s-]/).map((x) => x.length + (x.match(/[mw]/gi) || []).length * .5)); // m and w take more room
   return `<div class="wait" style="--w:${w}"><div class="em">${em}</div><h1 class="h${step(t.length, [10, 22, 40])}">${h}</h1>${p ? `<p class="p${step(q.length, [45, 100])}">${p}</p>` : ''}</div>`;
 }
 // If it still doesn't fit (a small phone, a long name), everything gets a little smaller until it does. Nobody has to scroll to read what to do.
