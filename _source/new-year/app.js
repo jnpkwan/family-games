@@ -74,10 +74,11 @@ function show(name, html, { keep, gen } = {}) {
   const tint = getComputedStyle(app).getPropertyValue('--color').trim(); if (keep) { if (poster) edge(tint); return; } land(app, old, name); if (poster) settled().then(() => { if (screen === name) edge(tint); });
 }
 const vv = window.visualViewport; let lastW = 0;
-// How much screen is really there. Old phones are small, and browser bars take their share.
+// How much screen is really there. Old phones are small, and browser bars take their share. An iPhone can go on reporting the smaller screen it had
+// while a keyboard was closing, so the page is never shorter than the window itself, and it's measured again every second.
 function room() {
   const W = root.clientWidth, typing = document.activeElement && document.activeElement.tagName === 'INPUT'; if (typing && W === lastW) return; lastW = W;
-  const V = Math.floor(vv ? vv.height * vv.scale : innerHeight) - (screen === 'play' ? 0 : $('demo').offsetHeight); root.style.setProperty('--H', `${V}px`);
+  const V = Math.floor(Math.max(root.clientHeight, vv ? vv.height * vv.scale : innerHeight)) - (screen === 'play' ? 0 : $('demo').offsetHeight); root.style.setProperty('--H', `${V}px`);
   root.style.fontSize = `${(16 * Math.max(.88, Math.min(1.2, W / 375, V / 600))).toFixed(2)}px`;
 }
 addEventListener('resize', room); if (vv) vv.addEventListener('resize', room); document.addEventListener('focusout', () => setTimeout(room, 350));
@@ -106,7 +107,7 @@ const ago = (t) => { const m = Math.floor((net.now() - t) / 60000); return m < 2
 // The countdown everybody's waiting for: to midnight in Manila.
 const cdn = (tag = '') => { const s = Math.ceil((MIDNIGHT - net.now()) / 1000), d = Math.floor(s / 86400), two = (n) => String(n).padStart(2, '0'); return s <= 0 ? '<b>Happy New Year!</b>' : `<b>${d ? `${d}d ` : ''}${s >= 3600 ? `${Math.floor(s / 3600) % 24}h ` : ''}${s >= 60 ? `${two(Math.floor(s / 60) % 60)}m ` : ''}${two(s % 60)}s</b> ${tag || `to ${YEAR}`}`; };
 let struck = net.now() >= MIDNIGHT; function tickDown() { app.querySelectorAll('.cdn').forEach((e) => { e.innerHTML = cdn(e.dataset.tag); }); if (!struck && net.now() >= MIDNIGHT) { struck = true; setTimeout(look, 4000); if (screen !== 'play') { fireworks(16, () => sfx.play('boom')); sfx.play('fanfare'); } } }
-setInterval(tickDown, 1000);
+setInterval(() => { tickDown(); if (screen !== 'play') room(); }, 1000);
 
 /* ---------- faces ---------- */
 const faces = {}, good = (d) => typeof d === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d);
