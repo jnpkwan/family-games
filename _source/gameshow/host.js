@@ -260,6 +260,7 @@ function refWheel(now) {
 function nextUp() {
   if (cur().type === 'feud') { if (cur().fast) return !st.h && st.duo.length > 1 && ['ready', 'quick', 'tally'].includes(st.phase) ? st.duo[1] : ''; return st.phase === 'play' && st.tw !== 'all' ? line(side(st.team).filter((p) => p !== st.turn))[0] || '' : ''; }
   if (GAME === 'doodle' && cur().type === 'doodle') { // the next drawing, or in Pass the pencil the next artist
+    if (st.phase === 'twist') return st.all ? Object.values(st.crew || {}).join() : st.turn || ''; // while the twist is announced: the ones about to draw
     const L4 = mine().rounds, k = Q.artists(); if (k > 1) return !st.turn || L4[L4.length - 1].key === st.key ? '' : line(joined()).slice(0, k).join(); // four at a time: their names, with commas
     if (!st.turn) return ''; if (st.crew && st.phase === 'draw') { const C = Object.values(st.crew); return C[((st.leg || 0) + 1) % C.length]; }
     const L = mine().rounds; return L[L.length - 1].key === st.key ? '' : line(joined().filter((p) => p !== st.turn))[0] || '';

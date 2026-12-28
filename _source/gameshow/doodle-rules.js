@@ -21,7 +21,7 @@ export const inkAt = (key) => `ink-${key}`, PIECE = 80;
 export const sheets = (st) => (st.all ? Object.values(st.crew || {}).map((p, i) => ({ p, i, key: `${st.key}-${i}` })) : [{ p: st.turn, i: 0, key: st.key }]);
 export const draws = (st, me) => (st.all ? Object.values(st.crew || {}).includes(me) : st.turn === me);
 // "Every artist" instead of "the artist", in what a twist says.
-export const plural = (t) => t.replace(/The artist/g, 'Every artist').replace(/the artist/g, 'an artist').replace('The drawing never stops', 'The drawings never stop');
+export const plural = (t) => t.replace('The artist can’t', 'The artists can’t').replace(/The artist(?!s)/g, 'Every artist').replace(/the artist/g, 'an artist').replace('The drawing never stops', 'The drawings never stop');
 const at = (n) => A[(n & 4095) >> 6] + A[n & 63], from = (a, b) => { const n = (V[a] << 6) + V[b]; return n > 2047 ? n - 4096 : n; }, cap = (n, more = 0) => Math.max(-more, Math.min(SIDE - 1 + more, Math.round(n)));
 // Turns a moving finger into text.
 export function makePen() {
