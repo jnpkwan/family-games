@@ -61,7 +61,7 @@ export function makeHunt(P) {
   // Trouble comes once a clue, when the big screen says so, and it ends at the same moment on every phone.
   function trouble(st, s) {
     const id = `${st.at}|${st.n}`; if (st.phase !== 'look' || s !== null) { if (mess.kind) mess.clear(); return; }
-    const F = st.fuss, left = F && F.n === st.n ? T.troubleSeconds - (P.now() - F.t) / 1000 : 0; if (hit_ === id || busy || left < 1.5) return; hit_ = id; const k = troubleFor(st, T); if (k && mess.start(k, left)) said = performance.now();
+    const F = st.fuss, left = F && F.n === st.n ? T.troubleSeconds - (P.now() - F.t) / 1000 : 0; if (hit_ === id || busy || left < 1.5) return; hit_ = id; const k = troubleFor(st, T); if (k && mess.start(k, left, st.r.seed * 5 + st.n)) said = performance.now();
   }
   const set = (id, h) => { const e = $(id); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
   function live() {

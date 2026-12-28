@@ -26,9 +26,9 @@ const kinds = (st, D) => { const r = rng(st.r.seed * 5 + 1); return Object.keys(
 // What's going on t seconds into the round for this player: { id, k: which, left: seconds, by: who sent it }, or null.
 export function troubleAt(st, D, t, me) {
   const K = kinds(st, D); if (!K.length || t < 0) return null; const s = me && sends(st).filter((x) => x.to === me && t >= x.t && t < x.t + D.sendLasts).pop(); if (s) return { id: `s${s.by}${s.n}`, k: s.k, left: s.t + D.sendLasts - t, by: s.by };
-  if (st.tw === 'payback') { const h = st.hit, left = h ? h.t + D.paybackSeconds - t : 0; return h && h.by !== me && t >= h.t && left > 0 ? { id: `p${h.n}`, k: K[h.n % K.length], left, by: h.by } : null; }
+  if (st.tw === 'payback') { const h = st.hit, left = h ? h.t + D.paybackSeconds - t : 0; return h && h.by !== me && t >= h.t && left > 0 ? { id: `p${h.n}`, seed: st.r.seed * 5 + 100 + h.n, k: K[h.n % K.length], left, by: h.by } : null; }
   const L = rulesOf(D, st.lv), all = st.tw === 'rush' ? L.rushSeconds : L.seconds, n = Math.floor(t / (L.troubleEvery || 1e9)), at = n * L.troubleEvery, left = at + D.troubleSeconds - t;
-  return n > 0 && left > 0 && at + D.troubleSeconds < all - 8 ? { id: `t${n}`, k: K[(n - 1) % K.length], left } : null;
+  return n > 0 && left > 0 && at + D.troubleSeconds < all - 8 ? { id: `t${n}`, seed: st.r.seed * 5 + n, k: K[(n - 1) % K.length], left } : null;
 }
 
 const COATS = [['#E5432F', '#B92C22', '#F6B92F', '#2F7FD0'], ['#1FA878', '#137C5A', '#F6D24A', '#E5432F'], ['#2F7FD0', '#1F5C9E', '#F6B92F', '#F6B92F'], ['#F2A81D', '#CB8208', '#2FA36B', '#2F7FD0'], ['#8B4FC0', '#66359A', '#F28FB5', '#F6D24A']];
@@ -37,7 +37,7 @@ const parrot = ([a, b, c, d]) => `<svg viewBox="-62 -86 124 178"><g class="tl"><
 
 // box = what holds the pictures. o = { calm, tone(list), buzz(pattern), touch: can this screen be touched }. Call set() all the time with what troubleAt says.
 export function makeMess(box, o) {
-  const lay = document.createElement('div'), pics = [...box.querySelectorAll('.pic')], R = Math.random; lay.className = 'dfx'; box.append(lay); let id = '', panes = [], was = null;
+  const lay = document.createElement('div'), pics = [...box.querySelectorAll('.pic')]; let R = Math.random; lay.className = 'dfx'; box.append(lay); let id = '', panes = [], was = null;
   // A finger that comes down on a parrot isn't a tap on the picture.
   lay.addEventListener('pointerdown', (e) => { const b = e.target.closest('.bird'); if (!b) return; e.preventDefault(); e.stopPropagation(); if (b.classList.contains('off')) return; b.classList.add('off'); o.buzz(20); o.tone([988, 1319, 1175]); setTimeout(() => b.remove(), 700); });
   // Wiping one picture wipes the same place on the other.
@@ -62,7 +62,7 @@ export function makeMess(box, o) {
   };
   return {
     get on() { return !!id; },
-    // Whoever has asked for less motion gets the parrots or the fog instead of what moves.
-    set(T) { const now = T ? T.id : ''; if (now === id) return false; id = now; clear(); if (!T) return false; const k = o.calm && !['parrots', 'fog'].includes(T.k) ? 'parrots' : T.k; go[k](T.left); o.buzz([60, 40, 60]); o.tone(k === 'parrots' ? [1175, 1568, 1319] : k === 'disco' ? [392, 523, 659] : [392, 330, 262]); return k; }
+    // The parrots sit in the same places on every phone. Whoever has asked for less motion gets the same trouble, holding still (differ.css).
+    set(T) { const now = T ? T.id : ''; if (now === id) return false; id = now; clear(); if (!T) return false; const k = T.k; R = T.seed ? rng(T.seed) : Math.random; go[k](T.left); o.buzz([60, 40, 60]); o.tone(k === 'parrots' ? [1175, 1568, 1319] : k === 'disco' ? [392, 523, 659] : [392, 330, 262]); return k; }
   };
 }
