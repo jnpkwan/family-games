@@ -143,7 +143,7 @@ function home() {
   $('f').onsubmit = (e) => { e.preventDefault(); draft = proper($('nm').value.trim().replace(/\s+/g, ' ')).slice(0, 24); if (!draft) { say('Type your first name.'); $('nm').focus(); return; } $('nm').blur(); pickGen(draft); };
 }
 function pickGen(name, change) {
-  show('gens', `${top(change ? 'menu' : 'home')}<h1>${change ? 'Which generation are you?' : `Hi ${esc(name)}! Which generation are you?`}</h1><div class="pads">${Object.keys(GENS).map((g) => `<button class="pad" data-g="${g}" style="${swatch(g)}">${rocket(g)}${crew(g)}<span><b>${G(g).short}</b> Generation</span></button>`).join('')}</div>`, { gen: 0 });
+  show('gens', `${top(change ? 'menu' : 'home')}<h1>${change ? 'Which generation are you?' : `Hi ${esc(name)}! Which generation are you?`}</h1><p class="lead">Tap your rocket.</p><div class="pads">${Object.keys(GENS).map((g) => `<button class="pad" data-g="${g}" style="${swatch(g)}" aria-label="${G(g).name}">${rocket(g, G(g).short)}${crew(g)}</button>`).join('')}</div>`, { gen: 0 });
   let busy = false; app.querySelectorAll('[data-g]').forEach((b) => (b.onclick = async () => {
     if (busy) return; busy = true; const g = +b.dataset.g, up = launch(b, G(g).color).then(() => new Promise((ok) => setTimeout(ok, calm ? 0 : 260))); b.classList.add('picked'); b.parentNode.classList.add('gone'); document.body.classList.add('away'); setTimeout(() => sfx.play('launch'), 260);
     try {
