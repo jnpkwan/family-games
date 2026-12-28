@@ -3,15 +3,15 @@ import { B, C, E, GOODS, INK, P, at, b, c, catty, clip, dk, e, flag, hen, l, lim
 import { CRAB, CUP, GIFT, TOYS, any, base, eyes, ink, smile, starP, two, wash } from './differ-places.js';
 
 // Shirts that dots and stripes always show on.
-const WEAR = ['#DE4B3B', '#F2B233', '#2E9C8F', '#3F7FCB', '#8A5BB5', '#EC7FA5', '#6FA83F'];
-const cloud = (x, y, k, a = .85) => at(x, y, k, P('M-44 8Q-50-6-34-8Q-32-24-14-20Q-4-32 12-22Q32-24 32-8Q48-6 42 8Z', '#fff', a));
+export const WEAR = ['#DE4B3B', '#F2B233', '#2E9C8F', '#3F7FCB', '#8A5BB5', '#EC7FA5', '#6FA83F'];
+export const cloud = (x, y, k, a = .85) => at(x, y, k, P('M-44 8Q-50-6-34-8Q-32-24-14-20Q-4-32 12-22Q32-24 32-8Q48-6 42 8Z', '#fff', a));
 // Bunting along a string that hangs from x0 to x1.
-const bunting = (o, id, n, x0, x1, y, sag) => l(`M${x0} ${y}Q${(x0 + x1) / 2} ${y + sag * 2} ${x1} ${y}`, INK, 1.2) + many(n, (i) => { const t = (i + .5) / n, ch = o.s(`${id}${i}`, 'A little flag'); return flag(x0 + (x1 - x0) * t, y + 4 * sag * t * (1 - t), two(o, `${id}c${i}`, ch), (t - .5) * -18); });
-const sign = (o, id, name, x, y, w, h, s, words, f = '#FFF6DF', ink2 = '#B4313F') => { const ch = o.s(id, name); return b(x, y, w, h, f, 3) + b(x + 2.5, y + 2.5, w - 5, h - 5, 'none', 2, `stroke="${ink2}" stroke-width=".8"`) + word(x + w / 2, y + h / 2 + s * .36, s, words[ch ? 1 : 0], ink2); };
+export const bunting = (o, id, n, x0, x1, y, sag) => l(`M${x0} ${y}Q${(x0 + x1) / 2} ${y + sag * 2} ${x1} ${y}`, INK, 1.2) + many(n, (i) => { const t = (i + .5) / n, ch = o.s(`${id}${i}`, 'A little flag'); return flag(x0 + (x1 - x0) * t, y + 4 * sag * t * (1 - t), two(o, `${id}c${i}`, ch), (t - .5) * -18); });
+export const sign = (o, id, name, x, y, w, h, s, words, f = '#FFF6DF', ink2 = '#B4313F') => { const ch = o.s(id, name); return b(x, y, w, h, f, 3) + b(x + 2.5, y + 2.5, w - 5, h - 5, 'none', 2, `stroke="${ink2}" stroke-width=".8"`) + word(x + w / 2, y + h / 2 + s * .36, s, words[ch ? 1 : 0], ink2); };
 
 /* ---------- the palengke ---------- */
 const leaf = (d, f = '#4E9A4A') => p(d, f, 'stroke-width=".8"');
-const VEG = [
+export const VEG = [
   (f) => p('M-7-6Q-9-15 0-16Q9-15 7-6Q4 1-3 0Q-7-1-7-6Z', '#7A4A9E') + leaf('M-6-14Q0-22 6-14Q0-11-6-14Z') + P('M-4-11Q-5-6-3-3Q-6-6-4-11Z', '#fff', .5),
   (f) => c(0, -8, 8, '#DE4B3B') + leaf('M-6-14L0-13L6-15L2-11L0-8L-2-11Z') + C(-3, -9, 1.6, '#fff', .6),
   (f) => p('M-5-15H5L1 0H-1Z', '#F28C38') + leaf('M-5-15L-6-23L-1-17L0-25L2-17L6-22L5-15Z') + l('M-3-11h4M-1-6h3', '#B85E1C', .9),
@@ -21,7 +21,7 @@ const VEG = [
   (f) => p('M-8-6Q-8-14 1-15Q9-14 8-7Q6 0-1 0Q-7 0-8-6Z', '#F6A83A') + P('M1-14Q8-13 7-7Q6-2 2-1Q5-8 1-14Z', '#DE5B3B', .7) + leaf('M0-15Q4-21 9-18Q5-14 0-15Z'),
   (f) => c(0, -7, 7.500, '#C2487A') + l('M0-14V-20M-1-14Q-6-7-3-1M1-14Q6-7 3-1', '#7E2A50', 1)
 ];
-const SEA = [
+export const SEA = [
   (f) => p('M-12-7Q-3-16 7-8L13-13V-1L7-6Q-3 2-12-7Z', '#8FB6CF') + P('M-11-7Q-3 0 7-6Q-2-5-11-7Z', '#EAF2F4') + C(-7, -8.4, 1.1, INK) + l('M-3-11v7M1-11v6', '#5F86A5', .9),
   (f) => p('M-12-7Q-3-18 7-8L13-14V0L7-6Q-3 4-12-7Z', '#E87A5B') + P('M-11-7Q-3 1 7-6Q-2-5-11-7Z', '#F9C9A4') + C(-7, -8.4, 1.1, INK) + l('M-3-12v8M1-12v7', '#B5432F', .9),
   (f) => p('M-9-14Q-15-8-9-2L3-4V-12Z', '#F3C9D6') + l('M3-11Q9-14 12-11M3-9H13M3-7Q9-5 13-6M3-5Q8-1 12-2', '#D98AA6', 1.8) + C(0, -10, 1.2, INK) + C(0, -6, 1.2, INK),
@@ -66,14 +66,14 @@ const PALENGKE = {
 };
 
 /* ---------- the library ---------- */
-const BOOK = [
+export const BOOK = [
   (f) => b(-5.5, -27, 11, 27, f, .8) + B(-4.900, -22, 9.8, 2.4, '#FFF6DF') + B(-4.900, -7, 9.8, 2.4, '#FFF6DF'),
   (f) => b(-5.5, -23, 11, 23, f, .8) + C(0, -14, 3, '#F2D27A') + B(-4.9, -4, 9.800, 1.8, dk(f, .35)),
   (f) => b(-5.5, -29, 11, 29, f, .8) + B(-3, -24, 6, 11, '#FFF6DF') + l('M-1.500-21v5M1.500-21v5', dk(f, .3), .8),
   (f) => b(-5.5, -25, 11, 25, f, .8) + many(4, (i) => B(-4.9, -21 + i * 5, 9.800, 2.2, dk(f, .3))),
   (f) => `<g transform="rotate(-9)">${b(-5, -26, 10, 26, f, .8)}${B(-4.4, -20, 8.800, 6, '#F2D27A')}</g>`
 ];
-const TOMES = ['#B4413A', '#D99A2E', '#2E7F78', '#3B6DAE', '#7C529F', '#D87A9C', '#5F8F3C', '#E9DDC2'];
+export const TOMES = ['#B4413A', '#D99A2E', '#2E7F78', '#3B6DAE', '#7C529F', '#D87A9C', '#5F8F3C', '#E9DDC2'];
 const LIBRARY = {
   key: 'books', name: 'Library', flips: 1, moods: [{ wall: '#31506B', wash: '#FFCF86', floor: '#9A6650', sky: [[0, '#1F2A5E'], [1, '#6F6BB5']], glow: '#FFF1C4' }, { wall: '#7B3F4C', wash: '#FFE0A0', floor: '#A87554', sky: [[0, '#6EC2E8'], [1, '#F9E7B8']], glow: '#FFFBEA' }],
   draw(o) {
@@ -101,7 +101,7 @@ const LIBRARY = {
 };
 
 /* ---------- the bakery ---------- */
-const BAKE = [
+export const BAKE = [
   (f) => p('M-10-2Q-11-13 0-14Q11-13 10-2Q0 2-10-2Z', '#E9B45E') + l('M-6-4Q-7-10 0-10.500T6-5Q3-2-1-4Q-2-7 2-7', '#B9772A', 1.3) + B(-5, -13, 3, 1.6, '#fff', .8) + B(2, -12, 3, 1.6, '#fff', .8),
   (f) => c(0, -9, 9, f) + c(0, -9, 3.2, '#FFF6DF') + [[-5, -13], [3, -15], [6, -8], [-6, -6], [1, -3]].map(([x, y], i) => B(x - 1, y - .6, 2.4, 1.2, ['#fff', '#F2D27A', '#2E9C8F'][i % 3])).join(''),
   (f) => p('M-7-9H7L5 0H-5Z', '#C98548') + l('M-3-8L-2-1M0-8V-1M3-8L2-1', '#8E5727', .9) + p('M-8-9Q-8-15-3-15Q-1-20 3-16Q9-15 8-9Z', f) + c(1, -19, 2, '#DE4B3B', 'stroke-width=".8"'),
@@ -111,7 +111,7 @@ const BAKE = [
   (f) => p('M-8-2V-6H8V-2Q8 0 6 0H-6Q-8 0-8-2Z', f) + B(-8, -9, 16, 3, '#FFF6DF') + p('M-8-9Q-8-16 0-16T8-9Z', f),
   (f) => p('M-11 0V-9L11-13V0Z', '#FFF1CF') + B(-10.500, -6, 21, 2, f) + p('M-11-9L11-13L9-16L-9-12Z', f) + c(5, -17, 2.4, '#DE4B3B', 'stroke-width=".8"')
 ];
-const LAYERS = [(f) => b(-15, -4, 30, 3, '#DCE3E8', 1) + b(-12, -17, 24, 13, f, 1.5) + p('M-12-17H12V-13q-3 4-6 0q-3 4-6 0q-3 4-6 0q-3 4-6 0Z', '#FFF6DF') + b(-8, -27, 16, 10, lt(f, .35), 1.5) + c(0, -30, 3, '#DE4B3B'), (f) => b(-15, -4, 30, 3, '#DCE3E8', 1) + p('M-13-4Q-13-22 0-22T13-4Z', f) + many(3, (i) => C(-7 + i * 7, -12 - (i % 2) * 5, 2, '#FFF6DF')) + c(0, -24, 2.6, '#F2B233'), (f) => b(-15, -4, 30, 3, '#DCE3E8', 1) + b(-12, -20, 24, 16, '#6B3A2E', 1.5) + p('M-12-20H12V-14q-2 5-4 0q-2 6-5 1q-2 5-5 0q-3 6-5 0q-2 3-3-1Z', f) + many(3, (i) => b(-7 + i * 6, -28, 2, 8, '#FFF6DF', 0, 'stroke-width=".6"') + C(-6 + i * 6, -30, 1.7, '#F2B233'))];
+export const LAYERS = [(f) => b(-15, -4, 30, 3, '#DCE3E8', 1) + b(-12, -17, 24, 13, f, 1.5) + p('M-12-17H12V-13q-3 4-6 0q-3 4-6 0q-3 4-6 0q-3 4-6 0Z', '#FFF6DF') + b(-8, -27, 16, 10, lt(f, .35), 1.5) + c(0, -30, 3, '#DE4B3B'), (f) => b(-15, -4, 30, 3, '#DCE3E8', 1) + p('M-13-4Q-13-22 0-22T13-4Z', f) + many(3, (i) => C(-7 + i * 7, -12 - (i % 2) * 5, 2, '#FFF6DF')) + c(0, -24, 2.6, '#F2B233'), (f) => b(-15, -4, 30, 3, '#DCE3E8', 1) + b(-12, -20, 24, 16, '#6B3A2E', 1.5) + p('M-12-20H12V-14q-2 5-4 0q-2 6-5 1q-2 5-5 0q-3 6-5 0q-2 3-3-1Z', f) + many(3, (i) => b(-7 + i * 6, -28, 2, 8, '#FFF6DF', 0, 'stroke-width=".6"') + C(-6 + i * 6, -30, 1.7, '#F2B233'))];
 const BAKERY = {
   key: 'bake', name: 'Bakery', flips: 1, moods: [{ wall: '#E9A3B1', wash: '#FFE6A8', floor: ['#FFF3DF', '#C97A8A'], low: '#B65C78' }, { wall: '#8FC6BD', wash: '#FFD48A', floor: ['#FFF3DF', '#4F9E98'], low: '#3F8A86' }],
   draw(o) {
@@ -180,7 +180,7 @@ const LIGA = {
 };
 
 /* ---------- the airport ---------- */
-const BAGS = [
+export const BAGS = [
   (f) => b(-9, -24, 18, 23, f, 3) + l('M-4-24V-31H4V-24', INK, 1.8) + l('M-4-20V-5M0-20V-5M4-20V-5', dk(f, .3), 1.2) + C(-6, -.5, 1.8, INK) + C(6, -.5, 1.8, INK),
   (f) => p('M-9 0V-15Q-9-25 0-25T9-15V0Z', f) + b(-6, -11, 12, 9, lt(f, .35), 2) + l('M-3-25Q0-31 3-25', INK, 1.6) + l('M-6-17H6', dk(f, .3), 1.4),
   (f) => b(-14, -14, 28, 14, f, 6) + l('M-7-14Q0-24 7-14', INK, 1.8) + B(-9, -13.500, 3, 13, lt(f, .5)) + B(6, -13.500, 3, 13, lt(f, .5)),
@@ -217,7 +217,7 @@ const AIRPORT = {
 };
 
 /* ---------- the witch's kitchen ---------- */
-const FLASK = [
+export const FLASK = [
   (f) => c(0, -9, 9, '#DDEFF0') + P('M-8.400-10H8.400A8.500 8.500 0 0 1-8.400-10Z', f) + b(-3, -23, 6, 7, '#DDEFF0', 1) + b(-4, -26, 8, 4, '#B5733F', 1) + C(-4, -11, 1.6, '#fff', .8),
   (f) => p('M-3-24H3V-15L10-1Q10 0 8 0H-8Q-10 0-10-1L-3-15Z', '#DDEFF0') + P('M-6-9H6L9.400-1Q9 0 8-.5H-8Q-9 0-9.400-1Z', f) + b(-4, -27, 8, 4, '#B5733F', 1) + C(-1, -5, 1.4, '#fff', .8),
   (f) => b(-5, -24, 10, 24, '#DDEFF0', 3) + B(-4.400, -16, 8.800, 15.400, f, 1, 2) + b(-5, -28, 10, 5, '#B5733F', 1) + B(-3, -21, 1.8, 16, '#fff', .7),
@@ -265,7 +265,7 @@ const POTION = {
 };
 
 /* ---------- the warehouse ---------- */
-const BOXES = [
+export const BOXES = [
   (f) => b(-14, -20, 28, 20, '#D9A566', 1) + B(-2.500, -19.500, 5, 19, '#EBCB9A') + b(-11, -9, 9, 7, '#FFF6DF', .5, 'stroke-width=".6"') + C(8, -14, 2.8, f),
   (f) => b(-14, -20, 28, 20, '#C98F52', 1) + P('M-8-4V-11H-11L-6-17L-1-11H-4V-4ZM4-4V-11H1L6-17L11-11H8V-4Z', f),
   (f) => b(-14, -20, 28, 20, f, 1) + b(-9, -15, 18, 10, '#FFF6DF', 1, 'stroke-width=".7"') + l('M-6-12H6M-6-8H2', dk(f, .2), 1.4),

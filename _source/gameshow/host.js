@@ -137,7 +137,7 @@ function open(key) {
     if (s.fast) { fillTeams(); return Fast.start(s, base); }
     return s.type === 'wheel' ? startWheel(s, base) : startFeud(s, base);
   }
-  if (s.type === 'try') { net.remove(`ans/${s.key}`); ans = Object.assign({}, ans, { [s.key]: null }); Object.assign(base, { phase: 'try', tk: tk(), r: pictureFor(GAME, mine().rounds), limit: G.auto.on ? G.practice.seconds[GAME] * 1000 : 0 }); } // the practice round (practice.js)
+  if (s.type === 'try') { net.remove(`ans/${s.key}`); ans = Object.assign({}, ans, { [s.key]: null }); Object.assign(base, { phase: 'try', tk: tk(), r: pictureFor(GAME, mine().rounds, keeps(GAME) ? whoSaw(GAME, ans, joined()) : undefined), limit: G.auto.on ? G.practice.seconds[GAME] * 1000 : 0 }); } // the practice round (practice.js)
   if (s.type === 'ending' && Q.wall) { if (!Q.wall.start(base)) open(steps[at(key) + 1].key); return; } // nobody drew anything, so there's nothing to hang
   if (s.type === 'teams') fillTeams();
   return put(base, true);

@@ -3,7 +3,8 @@
 // Tide is tried together, as a short battle (tide.js). Ruse and Simmer already teach themselves before they start.
 // The big screen only says what to do and who has had a go (host.js). How long it takes and what it says is in gameshow/content.js, under practice.
 import { G, ART, DIAMOND, WEDGES, hide, solves, match } from './common.js';
-import { SCENES, pairOf, seen } from './differ-rules.js';
+import { PLACE, pairOf, seen } from './differ-rules.js';
+import { leastSeen } from './seen.js';
 import { WORLDS6, foundIn } from './seek-rules.js';
 import { SPOTS } from './seek-spots.js';
 import { WORDS } from './doodle-rules.js';
@@ -19,11 +20,11 @@ const FRUIT = { q: 'Name a fruit', slots: [['Mango', 'mangga'], ['Banana', 'sagi
 /* ---------- the big screen's part ---------- */
 export const tries = (game) => !!(G.practice.on && G.practice.seconds[game]);
 export const tryKey = (game) => (game === 'tide' ? 'a-try' : `y-${game}`), isTry = (key) => /^y-|^[a-z]-try$/.test(String(key));
-// Echo and Seek need a picture. It's one that isn't in this game's own rounds, so the practice gives nothing away.
-export function pictureFor(game, rounds) {
+// Echo and Seek need a picture. It's one that isn't in this game's own rounds, so the practice gives nothing away, and the one the fewest people here have seen (saw, from seen.js).
+export function pictureFor(game, rounds, saw) {
   const used = rounds.map((r) => (r.r || {})[game === 'differ' ? 's' : 'w']);
-  if (game === 'differ') { const L = SCENES.map((_, i) => i).filter((i) => !used.includes(i)), r = { s: L[any(L.length)] || 0, seed: any(1e9), lv: 'easy' }; pairOf(r); return r; }
-  if (game === 'seek') { const L = WORLDS6.filter((w) => !used.includes(w)), w = L[any(L.length)] || WORLDS6[0]; return { w, seed: any(SPOTS[w].length) * 1000 + any(1000) }; }
+  if (game === 'differ') { const L = PLACE.filter((_, i) => !used.includes(i)), r = { s: Math.max(0, PLACE.indexOf(leastSeen(L, saw)[0])), seed: any(1e9), lv: 'easy' }; pairOf(r); return r; }
+  if (game === 'seek') { const L = WORLDS6.filter((w) => !used.includes(w)), w = leastSeen(L, saw)[0] || WORLDS6[0]; return { w, seed: any(SPOTS[w].length) * 1000 + any(1000) }; }
   return undefined;
 }
 
