@@ -5,6 +5,7 @@ import { makePlayer } from '../sound/player.js';
 import { SCORES } from '../sound/scores.js';
 import { SPEEDS } from './bump.js';
 import './win.js';
+import './evening.js';
 const LOUD = 1.57, HOLD = { best: 1.6 }, OWN = { pop: 'cork', horn: 'horns' };
 let muted = false, ctx = null, P = null, song = null, quiet = false;      // song = what the music asks (see band)
 
