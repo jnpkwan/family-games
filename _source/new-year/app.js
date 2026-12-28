@@ -82,7 +82,7 @@ document.addEventListener('click', (e) => {
 const day = (t) => { const o = { timeZone: 'Asia/Manila' }, d = new Date(t), h = d.toLocaleTimeString('en-US', { ...o, hour: 'numeric', minute: '2-digit' }).replace(':00', ''); return `${d.toLocaleDateString('en-US', { ...o, weekday: 'long', month: 'long', day: 'numeric' })}, ${h}`; };
 const togo = () => { const m = Math.ceil((data.close - net.now()) / 60000), h = Math.floor(m / 60); return m <= 0 ? '' : h >= 48 ? `${Math.floor(h / 24)} days left` : h ? `${plural(h, 'hour')} left` : `${plural(m, 'minute')} left`; };
 const opens = (g) => { const d = data.opens[g], s = (t) => new Date(t).toLocaleDateString('en-US', { timeZone: 'Asia/Manila', month: 'long', day: 'numeric' }); return s(d) === s(net.now() + 864e5) ? 'Opens at midnight tonight' : `Opens ${s(d)}`; };
-const until = () => (early() ? 'One new game a day: December 30, December 31 and January 1.' : net.demo ? 'This is the practice copy, so nothing here counts.' : `Open until ${day(data.close)}, Philippine time. <b>${togo()}</b>`);
+const until = () => (early() ? 'One new game a day: December\u00a030, December\u00a031 and January\u00a01.' : net.demo ? 'This is the practice copy, so nothing here counts.' : `Open until ${day(data.close)}, Philippine time. <b>${togo()}</b>`);
 const ago = (t) => { const m = Math.floor((net.now() - t) / 60000); return m < 2 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${plural(Math.floor(m / 60), 'hour')} ago` : `${plural(Math.floor(m / 1440), 'day')} ago`; };
 
 // The countdown everybody's waiting for: to midnight in Manila.

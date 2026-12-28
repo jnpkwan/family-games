@@ -4,12 +4,14 @@ const n1 = (x) => Math.round(x * 10) / 10, rng = (a) => () => { a = (a + 0x6D2B7
 // The color is in the address, so no phone shows a crowd in its old color.
 export const crewSrc = (g) => `pics-crew/${g}.webp?${GENS[g].color.slice(1)}`;
 export const crew = (g) => `<img class="crew" src="${crewSrc(g)}" width="800" height="425" alt="" draggable="false" onerror="this.style.visibility='hidden'">`;
-// Two rows of buildings, with lights on in some of the windows.
+// Two rows of buildings, with lights on in some of the windows. The town is drawn wider than the screen, so it is
+// never stretched to fill it: stretching a short town across a computer cuts the tops off its buildings.
+const side = typeof screen === 'undefined' ? 0 : Math.max(screen.width, screen.height), WIDE = side && side < 1000 ? 1200 : 4400;
 export const TOWN = (() => {
   const r = rng(2027); let far = '', near = '', lit = '';
-  for (let x = -10; x < 520;) { const w = 26 + r() * 30, h = 62 + r() * 74; far += `M${n1(x)} 144V${n1(144 - h)}H${n1(x + w)}V144Z`; if (r() < .3) far += `M${n1(x + w / 2 - 1)} ${n1(144 - h)}v-16h2v16Z`; x += w + 2; }
-  for (let x = -14; x < 520;) { const w = 34 + r() * 34, h = 30 + r() * 52; near += `M${n1(x)} 144V${n1(144 - h)}H${n1(x + w)}V144Z`; if (r() < .35) near += `M${n1(x + 4)} ${n1(144 - h)}L${n1(x + w / 2)} ${n1(130 - h)}L${n1(x + w - 4)} ${n1(144 - h)}Z`; for (let y = 152 - h; y < 140; y += 11) for (let u = 6; u < w - 8; u += 9) if (r() < .42) lit += `M${n1(x + u)} ${n1(y)}h4v5h-4Z`; x += w + 1; }
-  return `<div class="town" aria-hidden="true"><svg viewBox="0 0 512 144" preserveAspectRatio="xMidYMax slice"><path fill="#2B1752" d="${far}"/><path fill="#0B0722" d="${near}"/><path fill="#FFD27A" d="${lit}"/></svg></div>`;
+  for (let x = -10; x < WIDE + 8;) { const w = 26 + r() * 30, h = 58 + r() * 66; far += `M${n1(x)} 144V${n1(144 - h)}H${n1(x + w)}V144Z`; if (r() < .3) far += `M${n1(x + w / 2 - 1)} ${n1(144 - h)}v-16h2v16Z`; x += w + 2; }
+  for (let x = -14; x < WIDE + 8;) { const w = 34 + r() * 34, h = 30 + r() * 52; near += `M${n1(x)} 144V${n1(144 - h)}H${n1(x + w)}V144Z`; if (r() < .35) near += `M${n1(x + 4)} ${n1(144 - h)}L${n1(x + w / 2)} ${n1(130 - h)}L${n1(x + w - 4)} ${n1(144 - h)}Z`; for (let y = 152 - h; y < 140; y += 11) for (let u = 6; u < w - 8; u += 9) if (r() < .42) lit += `M${n1(x + u)} ${n1(y)}h4v5h-4Z`; x += w + 1; }
+  return `<div class="town" aria-hidden="true"><svg viewBox="0 0 ${WIDE} 144" preserveAspectRatio="xMidYMax slice"><path fill="#2B1752" d="${far}"/><path fill="#0B0722" d="${near}"/><path fill="#FFD27A" d="${lit}"/></svg></div>`;
 })();
 export const SKY = `<div class="sky" data-sky aria-hidden="true">${TOWN}</div>`;
 // A kwitis, the rocket on a stick, in the color of its generation.
