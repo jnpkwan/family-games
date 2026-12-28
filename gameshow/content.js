@@ -29,8 +29,8 @@ window.SHOW = {
       tempo: 'Tap your phone when you think it’s at 5.00 seconds.',
       shade: 'Tap the tile that doesn’t match, three times.',
       doodle: 'Draw a sun on your phone.',
-      bingo: 'Tap the numbers on your card. Then tap the big button.',
-      bingoPack: 'Tap the answers on your card. Then tap the big button.', // with a pack
+      bingo: 'Tap the ones that light up. Three flowers come up, and you keep one. Row full? Tap the big button.',
+      bingoPack: 'Tap the ones that light up. Two clues come up, and you keep one answer. Row full? Tap the big button.', // with a pack
       differ: 'Find two things that aren’t the same in both pictures.',
       seek: 'Drag the picture around on your phone and tap what it asks for.'
     }
@@ -181,21 +181,20 @@ window.SHOW = {
     mayhemSeconds: 6,   // Total mayhem: something happens this often
     voteSeconds: 45     // the gallery at the end: to pick the funniest drawing. It takes three players
   },
-  // Petal is bingo with a card on every phone. Three rounds: five in a row, a shape, and the whole card.
+  // Petal is bingo with a card on every phone. Three rounds: five in a row, a shape, and two rows. Three numbers are up at a time, and everybody keeps one of them.
   bingo: {
-    line: 'Five in a row makes a bouquet.\nPick yours before anyone else does.',
-    solo: 'Five in a row makes a bouquet.\nHow few numbers do you need?',
-    seconds: 5.5,       // from one number to the next. The host can pick Slow or Fast in the bar
-    pairSeconds: 7.5,   // the same, for the full house, where they come two at a time
-    clueSeconds: 12,    // with a pack: from one clue to the next
-    cluePair: 18,       // the same, for the full house, where two clues are up at a time
-    tellSeconds: 2.6,   // the answer is told this long before the next clue
+    line: 'Three flowers come up. You keep one.\nFill a row before anyone else does.',
+    solo: 'Three flowers come up. You keep one.\nHow fast can you fill a row?',
+    seconds: 8,         // three numbers are up this long, and everybody keeps one. The host can pick Slow or Fast in the bar
+    clueSeconds: 17,    // with a pack: two clues are up this long
+    calls: 18,          // the round ends after this many calls, if there are still prizes left
+    clueCalls: 14,      // the same, with a pack
+    tellSeconds: 3,     // the answers are told this long before the next clues, and then it's too late to tap them
     pickSeconds: 16,    // to pick one of three cards. It's over sooner when everybody has one
     sureSeconds: 3,     // to change your mind, once the last one has picked
-    openSeconds: 14,    // to mark the numbers that drop at the start
+    openSeconds: 8,     // to mark the few numbers that are out at the start
     checkSeconds: 3,    // while a card is checked, somebody else with the same number can call it too, and share
     wonSeconds: 8,      // how long the winning card stays up
-    lastSeconds: 15,    // after the last number
     prizes: [400, 300, 200],
     first: 200,         // extra for the first one to call it
     close: [100, 60, 30], // for everybody else: one square to go, two, three

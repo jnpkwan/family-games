@@ -1,13 +1,14 @@
 // Petal on a phone in the shared room: this player's card, the numbers as they come, and the button to call it.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
-import { COLS5, HUES, SHAPES, FREE, bloom, bunch, best, shapeSVG, turnShapes, cardsFor, cardState, callText, step, lastDraw, winnersOf, prizes, colOf, pickOf, pickText, picked, isCall, miniCard, timeLeft, midOf } from './bingo-rules.js';
+import { COLS5, HUES, SHAPES, FREE, bloom, bunch, best, shapeSVG, turnShapes, cardsFor, cardState, calls, markText, marksIn, lastDraw, winnersOf, prizes, colOf, pickOf, pickText, picked, isCall, miniCard, timeLeft, midOf } from './bingo-rules.js';
 import { flower, drift, PETALS, BUTTERFLY } from './quint-flowers.js';
 
 const KEY = 'gameshow-quint';
 export function makeCard(P) {
   const { G, big, fmt } = P, $ = (id) => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let my = { tk: '', d: [], w: -1 }; // what's marked in this round, and the free square if that's the twist. Kept on the phone, so a reload doesn't lose it
-  const load = (tk) => { if (my.tk === tk) return; my = { tk, d: [], w: -1 }; try { const o = JSON.parse(sessionStorage.getItem(KEY) || '{}'); if (o.tk === tk && o.me === P.me && Array.isArray(o.d)) my = { tk, d: o.d, w: o.w }; } catch { /* a fresh card */ } };
+  let my = { tk: '', d: [], w: -1, k: '' }; // what's marked in this round, the free square if that's the twist, and what was kept from which call ('4:17' = the fourth call, square 17). Kept on the phone, so a reload doesn't lose it
+  const load = (tk) => { if (my.tk === tk) return; my = { tk, d: [], w: -1, k: '' }; try { const o = JSON.parse(sessionStorage.getItem(KEY) || '{}'); if (o.tk === tk && o.me === P.me && Array.isArray(o.d)) my = { tk, d: o.d, w: o.w, k: o.k || '' }; } catch { /* a fresh card */ }
+    const v = P.mine(); if (!my.d.length && v && v.tk === tk && picked(v.text) < 0) Object.assign(my, marksIn(v.text)); }; // another tab, or the phone forgot: the room still knows
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(Object.assign({ me: P.me }, my))); } catch { /* until the page closes */ } };
   const called = () => { const v = P.mine(), st = P.st(); return !!v && v.tk === st.tk && isCall(v.text); };
   // The card they've picked so far, while everybody's picking.
@@ -16,13 +17,16 @@ export function makeCard(P) {
   const up = () => { const st = P.st(); return !!st && (st.phase === 'pick' || (['drum', 'check'].includes(st.phase) && inIt())); };
   const label = () => { const st = P.st(); return st && st.phase === 'pick' ? 'My cards' : !st || st.phase === 'done' || !(st.cards || []).includes(P.me) ? '' : inIt() ? 'My card' : 'My flowers'; }; // what the button that opens this page says
   const buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
+  const kept1 = (st) => { const [n, i] = my.k.split(':'); return n === `${calls(st)}` && calls(st) ? +i : -1; }; // the square kept from this call
+  const late = (st) => !!st.a && !!st.limit && calls(st) > 0 && P.now() > st.t0 + st.limit - G.bingo.tellSeconds * 1000; // the answers are being told
+  const tell = (kind) => P.send({ tk: P.st().tk, t: P.now(), text: markText(kind, my.d, my.w) });
   const togo = () => best(P.st().r.k, (i) => my.d.includes(i));
 
   // The bouquet this phone won.
-  const mine = (st) => { const c = cardState(st, P.me, my.w); return bunch(c.card, c.way, st); };
+  const mine = (st) => { const c = cardState(st, P.me, ((st.wins || []).flatMap((g) => g.p).find((x) => x.pid === P.me) || {}).m); return bunch(c.card, c.way, st); };
   function done(base) {
     const st = P.st(), r = Object.values(st.res || {}).find((x) => x.pid === P.me), crowd = Object.values(st.res || {}).length > 1; if (!r) return { key: `${base}|done`, html: big(flower(4), 'Next round!') };
-    if (r.place) return { key: `${base}|done`, html: big(mine(st), `${P.NAMES.bingo}!`, `+${fmt(r.p)} points${crowd ? `. ${['First', 'Second', 'Third'][r.place - 1]} to call it` : (st.a ? ` in ${r.n - st.open} clues` : ` in ${r.n} numbers`)}`) };
+    if (r.place) return { key: `${base}|done`, html: big(mine(st), `${P.NAMES.bingo}!`, `+${fmt(r.p)} points${crowd ? `. ${['First', 'Second', 'Third'][r.place - 1]} to call it` : ` in ${r.n} calls`}`) };
     return { key: `${base}|done`, html: big(flower(r.need % 5), r.need ? `${r.need} to go` : 'You had it!', `${r.p ? `So close: +${fmt(r.p)} points` : 'Next round!'}`) };
   }
   function view(base) {
@@ -32,7 +36,7 @@ export function makeCard(P) {
     const S = SHAPES[st.r.k], card = cardsFor(st, P.me)[pickOf(st, P.me)];
     return {
       key: `${base}|card${st.tk}`,
-      html: `<div class="qc${st.a ? ' wq' : ''}" id="qc"><div class="qtop${P.alone() ? ' own' : ''}"><div class="qnow" id="qnow"></div><div class="qside"><p id="qsay"></p><div class="qlast" id="qlast"></div></div><div class="qshape">${shapeSVG(st.r.k)}<span>${S.name}</span></div></div><div class="qbox" id="qbox"><div class="qcard" id="qcard">${COLS5.map((l, k) => `<b style="--c:${HUES[k]}" data-k="${k}">${l}</b>`).join('')}${card.map((n, i) => `<button type="button" data-i="${i}" style="--c:${HUES[i % 5]};--r:${i * 23}deg"${n ? '' : ' class="free" aria-label="Free square"'}>${n ? flower(i % 5, midOf(st, n)) : BUTTERFLY}</button>`).join('')}</div></div><button type="button" class="go qcall" id="qcall" disabled></button>${drift(7, true)}</div>`,
+      html: `<div class="qc${st.a ? ' wq' : ''}" id="qc"><div class="qtop${P.alone() ? ' own' : ''}"><div class="qnow" id="qnow"></div><div class="qside"><p id="qsay"></p></div><div class="qshape">${shapeSVG(st.r.k)}<span>${S.name}</span></div></div><div class="qbox" id="qbox"><div class="qcard" id="qcard">${COLS5.map((l, k) => `<b style="--c:${HUES[k]}" data-k="${k}">${l}</b>`).join('')}${card.map((n, i) => `<button type="button" data-i="${i}" style="--c:${HUES[i % 5]};--r:${i * 23}deg"${n ? '' : ' class="free" aria-label="Free square"'}>${n ? flower(i % 5, midOf(st, n)) : BUTTERFLY}</button>`).join('')}</div></div><button type="button" class="go qcall" id="qcall" disabled></button>${drift(7, true)}</div>`,
       bind: () => bind(card), live: () => live(card)
     };
   }
@@ -64,40 +68,39 @@ export function makeCard(P) {
     const say = st.hold ? 'Paused' : c >= 0 ? 'This one’s yours. You can still change it.' : st.a ? 'Flowers are answers you get for free. Which card is closest?' : 'Flowers are numbers already called. Which card is closest?'; if ($('qhint').textContent !== say) $('qhint').textContent = say;
   }
   turnShapes();
-  let seen = '';
+  let seen = '', hint = 0;
   function bind(card) {
     seen = ''; const box = $('qbox'), g = $('qcard'), fit = () => { const w = box.clientWidth, h = box.clientHeight; g.style.setProperty('--z', `${Math.floor(Math.min((w - 8) / 5, (h - 8) / 5.55))}px`); };
     fit(); new ResizeObserver(fit).observe(box);
     g.onpointerdown = (e) => {
       const b = e.target.closest('button'), st = P.st(); if (!b || !up()) return; e.preventDefault(); const i = +b.dataset.i, n = card[i]; if (!n) return;
-      if (my.d.includes(i)) { if (i === my.w) { my.w = -1; my.d = my.d.filter((x) => x !== i); save(); live(card); } return; } // the free one can still move
-      const ok = st.balls.includes(n), free = !ok && st.tw === 'wild' && my.w < 0;
+      const now = lastDraw(st), one = kept1(st), first = st.balls.slice(0, st.open).includes(n), ok = first || (now.includes(n) && !late(st)), drop = (x) => { my.d = my.d.filter((q) => q !== x); };
+      if (my.d.includes(i)) { if (i === my.w) { my.w = -1; drop(i); } else if (i === one) { my.k = ''; drop(i); } else return; save(); tell('M'); live(card); return; } // the free one can still move, and so can the one from this call
+      const free = !ok && st.tw === 'wild' && my.w < 0;
       if (st.a && !ok && !free) { if (P.now() < my.no) return; my.no = P.now() + 2000; live(card); setTimeout(() => { if ($('qcard') === g) live(card); }, 2050); } else if (st.a && P.now() < my.no) return; // a wrong answer costs two seconds, or somebody could just tap everything
       if (!ok && !free) { buzz([40, 30, 40]); P.tone([196]); if (!calm) b.animate([0, -7, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), 320); return; }
-      if (free) my.w = i; my.d = my.d.concat(i); save(); buzz(18); P.tone(free ? [784, 1175] : [392 + colOf(n) * 66]); live(card); open(b);
+      if (free) my.w = i; else if (!first) { if (one >= 0) drop(one); my.k = `${calls(st)}:${i}`; } // only one from every call: the other one closes again
+      my.d = my.d.concat(i); save(); tell('M'); buzz(18); P.tone(free ? [784, 1175] : [392 + colOf(n) * 66]); live(card); open(b);
       if (!togo().need) { buzz([60, 50, 60, 50, 120]); P.tone([523, 659, 784, 1047]); }
     };
-    $('qcall').onclick = () => { const st = P.st(); if (!up() || togo().need) return; buzz([40, 40, 200]); P.tone([784, 988, 1175, 1568]); P.send({ tk: st.tk, t: P.now(), text: callText(my.w) }); };
+    $('qcall').onclick = () => { if (!up() || togo().need) return; buzz([40, 40, 200]); P.tone([784, 988, 1175, 1568]); tell('Q'); };
   }
   function live(card) {
     const st = P.st(), L = lastDraw(st), box = $('qnow'); if (!box) return;
-    // If the number they marked for free gets called after all, they have their free one back.
-    if (my.w >= 0 && st.balls.includes(card[my.w])) { my.w = -1; save(); }
     const sig = `${st.balls.length}`; if (seen !== sig) {
-      const fresh = seen !== '' && L.length; seen = sig; box.className = `qnow n${L.length}`; box.innerHTML = !L.length ? flower(3, '', 'lf') : st.a ? L.map((n, i) => `<div class="qq">${flower(colOf(n), COLS5[colOf(n)], 'lf')}<p style="--l:${st.q[i][1].length}"><small>${P.esc(st.q[i][0])}</small>${P.esc(st.q[i][1])}</p></div>`).join('') : L.map((n) => bloom(n, 'lf')).join(''); if (st.a) $('qc').classList.toggle('asks', !!L.length);
-      const old = st.balls.slice(st.open, st.balls.length - L.length).slice(-3).reverse(); $('qlast').innerHTML = old.slice(0, st.a ? 2 : 3).map((n) => (st.a ? `<span class="chip f${colOf(n)}">${P.esc(st.a[n - 1])}</span>` : bloom(n))).join('');
+      const fresh = seen !== '' && L.length; seen = sig; clearTimeout(hint); if (L.length) hint = setTimeout(() => { if ($('qnow') === box) live(card); }, Math.max(0, st.t0 + st.limit * (st.a ? 1 : .5) - (st.a ? G.bingo.tellSeconds * 1000 : 0) - P.now()) + 60); box.className = `qnow n${L.length}`; document.querySelector('.qtop').classList.toggle('three', !st.a && !!L.length); box.innerHTML = !L.length ? flower(3, '', 'lf') : st.a ? L.map((n, i) => `<div class="qq">${flower(colOf(n), COLS5[colOf(n)], 'lf')}<p style="--l:${st.q[i][1].length}"><small>${P.esc(st.q[i][0])}</small>${P.esc(st.q[i][1])}</p></div>`).join('') : L.map((n) => bloom(n, 'lf')).join(''); if (st.a) $('qc').classList.toggle('asks', !!L.length);
       if (!calm && fresh) {
         const h = box.offsetHeight; if (st.a) [...box.children].forEach((e, i) => e.animate([{ transform: `translateX(${30 + i * 20}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: i * 200, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'backwards' })); else [...box.children].forEach((e, i) => e.animate([{ transform: `translate(${h * 2.1}px,${-h * .5}px) rotate(300deg) scale(.2)`, easing: 'cubic-bezier(.3,.3,.5,1)' }, { transform: `translate(${h * .5}px,${-h * .3}px) rotate(80deg) scale(.6)`, offset: .45, easing: 'cubic-bezier(.5,0,.4,1)' }, { transform: 'rotate(-8deg) scale(1.12)', offset: .8, easing: 'ease-out' }, { transform: 'none' }], { duration: 1050, delay: i * 420, fill: 'backwards' }));
-        [...$('qlast').children].forEach((e, i) => e.animate([{ transform: `translateX(-${i ? 100 : 60}%) rotate(-90deg)`, opacity: i ? 1 : 0 }, { transform: 'none', opacity: 1 }], { duration: 600, easing: 'cubic-bezier(.22,1,.36,1)' }));
         L.forEach((n, i) => { const h = document.querySelector(`#qcard [data-k="${colOf(n)}"]`); h.animate([{ transform: 'none' }, { transform: 'translateY(-14%) scale(1.25)' }, { transform: 'none' }], { duration: 520, delay: 850 + i * 420, easing: 'ease-in-out' }); });
       } else if (!L.length && !calm) shower(st);
       if (fresh) { buzz(12); P.near('bloom'); }
     }
     timeLeft(box, st.phase === 'drum' ? st : { limit: 0 }, P.now());
-    // A number that's been up for two draws lights up on the card, so nobody loses because they looked away. The ones that dropped at the start light up at once.
-    const old = new Set(st.balls.slice(0, Math.max(st.open, st.balls.length - (st.a ? 1 : 2) * step(st)))), t = togo(), near = t.need === 1 && !calm;
-    document.querySelectorAll('#qcard button').forEach((b, i) => { const on = i === FREE || my.d.includes(i), cls = `${i === FREE ? 'free ' : ''}${on ? 'in ' : ''}${i === my.w ? 'wild ' : ''}${!on && old.has(card[i]) ? 'miss ' : ''}${!t.need && t.way.includes(i) ? 'made' : near && !on && t.way.includes(i) ? 'near' : ''}`.trim(); if (b.className.replace(' bloom', '') !== cls) b.className = cls; });
-    const say = st.hold ? 'Paused' : st.phase === 'check' ? `<b>${P.nameOf(st.by)}</b> calls it! Have it too? Tap now` : st.phase === 'won' ? `<b>${st.wins[st.wins.length - 1].p.map((x) => P.nameOf(x.pid)).join(' & ')}</b> got it. Next ${st.a ? 'clue' : 'number'} coming up` : !L.length ? `<b>${st.a ? `${st.open} answers for free.</b> Tap the ones that light up` : `${st.open} numbers to start.</b> Tap the ones on your card`}!` : st.balls.length >= 75 ? `That was the last ${st.a ? 'clue' : 'number'}` : st.a && P.now() < my.no ? '<b>Not that one!</b>' : st.tw === 'wild' && my.w < 0 ? '<b>Mark any one square for free</b>' : P.alone() ? '' : t.need ? '<b>Have it? Tap it!</b>' : '<b>Tap the big button!</b>'; const e = $('qsay'); if (e._h !== say) { e._h = say; e.innerHTML = say; } $('qcard').classList.toggle('no', !!st.a && P.now() < my.no); $('qlast').hidden = !!say && st.phase !== 'drum' || !L.length || (!!st.a && P.now() < my.no);
+    // Halfway through a call the ones that are on the card light up, so nobody loses because they looked away. Not with a pack: there you have to know. The ones from the start light up at once.
+    const one = kept1(st), first = st.balls.slice(0, st.open), half = !st.a && L.length && st.phase === 'drum' && one < 0 && P.now() > st.t0 + st.limit * .5, lit = new Set(half ? first.concat(L) : first), t = togo(), near = t.need === 1 && !calm, none = half && !L.some((n) => card.includes(n)), over = late(st), wrong = !!st.a && P.now() < my.no;
+    document.querySelectorAll('#qcard button').forEach((b, i) => { const on = i === FREE || my.d.includes(i), cls = `${i === FREE ? 'free ' : ''}${on ? 'in ' : ''}${i === my.w ? 'wild ' : ''}${i === one ? 'new ' : ''}${!on && lit.has(card[i]) ? 'miss ' : ''}${!t.need && t.way.includes(i) ? 'made' : near && !on && t.way.includes(i) ? 'near' : ''}`.trim(); if (b.className.replace(' bloom', '') !== cls) b.className = cls; });
+    [...box.children].forEach((e, i) => e.classList.toggle('gone', one >= 0 && card[one] !== L[i])); // what they didn't keep fades
+    const say = st.hold ? 'Paused' : st.phase === 'check' ? `<b>${P.nameOf(st.by)}</b> calls it! Have it too? Tap now` : st.phase === 'won' ? `<b>${st.wins[st.wins.length - 1].p.map((x) => P.nameOf(x.pid)).join(' & ')}</b> got it. ${st.a ? 'More clues' : 'Three more'} coming up` : !L.length ? (first.some((n) => card.includes(n)) ? '<b>Tap the ones that light up.</b> Then you earn the rest!' : `<b>Get ready.</b> ${st.a ? 'Two clues' : 'Three flowers'} are coming`) : !t.need ? '<b>Tap the big button!</b>' : wrong ? '<b>Not that one!</b>' : one >= 0 ? '<b>That’s yours.</b> Tap to swap' : over ? 'Too late for these two' : st.tw === 'wild' && my.w < 0 ? '<b>Keep one.</b> And mark any one square for free' : none ? 'None of these are yours' : `<b>${st.a ? 'Know one? Tap it' : 'Keep one'}.</b> ${st.a ? 'You keep only one' : 'Which do you need?'}`; const e = $('qsay'); if (e._h !== say) { e._h = say; e.innerHTML = say; } $('qcard').classList.toggle('no', wrong);
     const c = $('qcall'), sent = called() && P.now() - P.mine().t < 6000, label = sent ? 'Checking your card…' : t.need ? `${t.need} to go` : `${P.NAMES.bingo}!`; if (c.textContent !== label) c.textContent = label; c.disabled = sent || !!t.need || !up(); c.classList.toggle('hot', !c.disabled);
   }
   // A tap that's right: the flower opens, and a few loose petals fly off it.

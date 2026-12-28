@@ -9,22 +9,23 @@ const mix = (L, rnd = Math.random) => { const a = [...L]; for (let i = a.length 
 export const colOf = (n) => Math.floor((n - 1) / 15), FREE = 12;
 
 /* ---------- the shapes to fill ---------- */
-// Squares count from the top left, 0 to 24. A shape with more than one way in counts as soon as one of them is full.
-// open = how many numbers drop at the start, so the wait for the first Petal is about the same for every shape, now that everybody keeps the best of three cards. clues = the same with a pack, where
-// every number is a clue and takes longer. two = numbers come in pairs.
+// Squares count from the top left, 0 to 24. A shape counts as soon as one of its ways in is full. Every shape here has several, so there's always something to choose between.
+// (Shapes with one way in needed a pile of free numbers at the start, or nobody ever finished. That gave the game away.)
+const LINES = [...R(5).map((r) => R(5).map((c) => r * 5 + c)), ...R(5).map((c) => R(5).map((r) => r * 5 + c)), R(5).map((i) => i * 6), R(5).map((i) => 4 + i * 4)];
+const inside = (...L) => R(9).flatMap((n) => L.map((w) => w.map((i) => i + Math.floor(n / 3) * 5 + n % 3))); // the same little shape, everywhere it fits. It's drawn in the top left corner, three by three
 export const SHAPES = {
-  line: { name: 'Five in a row', how: 'Across, down or corner to corner', open: 6, clues: 10, ways: [...R(5).map((r) => R(5).map((c) => r * 5 + c)), ...R(5).map((c) => R(5).map((r) => r * 5 + c)), R(5).map((i) => i * 6), R(5).map((i) => 4 + i * 4)] },
-  corners: { name: 'Four corners', how: 'The four corner squares', open: 12, clues: 22, ways: [[0, 4, 20, 24]] },
-  stamp: { name: 'Postage stamp', how: 'Two by two, in any corner', open: 8, clues: 12, ways: [[3, 4, 8, 9], [0, 1, 5, 6], [15, 16, 20, 21], [18, 19, 23, 24]] },
-  cross: { name: 'Big X', how: 'Both diagonals', open: 26, clues: 38, ways: [[0, 6, 12, 18, 24, 4, 8, 16, 20]] },
-  plus: { name: 'Big plus', how: 'The middle row and the middle column', open: 26, clues: 38, ways: [[2, 7, 12, 17, 22, 10, 11, 13, 14]] },
-  tee: { name: 'Big T', how: 'The top row and the middle column', open: 26, clues: 38, ways: [[0, 1, 2, 3, 4, 7, 12, 17, 22]] },
-  gem: { name: 'Diamond', how: 'The eight squares of the diamond', open: 26, clues: 38, ways: [[2, 6, 8, 10, 14, 16, 18, 22]] },
-  full: { name: 'Full house', how: 'Every square on the card', open: 30, clues: 46, two: true, ways: [R(25)] }
+  line: { name: 'Five in a row', how: 'Across, down or corner to corner', ways: LINES },
+  stamp: { name: 'Postage stamp', how: 'Two by two, in any corner', ways: [[3, 4, 8, 9], [0, 1, 5, 6], [15, 16, 20, 21], [18, 19, 23, 24]] },
+  plus: { name: 'Little plus', how: 'Five squares, anywhere on the card', ways: inside([1, 5, 6, 7, 11]) },
+tee: { name: 'Big T', how: 'From one side to the middle, any way up', long: true, ways: [[0, 1, 2, 3, 4, 7, 12], [4, 9, 14, 19, 24, 13, 12], [20, 21, 22, 23, 24, 17, 12], [0, 5, 10, 15, 20, 11, 12]] },
+  vee: { name: 'Big V', how: 'From two corners to the middle, any way up', ways: [[0, 6, 12, 8, 4], [4, 8, 12, 18, 24], [20, 16, 12, 18, 24], [0, 6, 12, 16, 20]] },
+  two: { name: 'Two rows', how: 'Any two rows of five. They may cross', long: true, ways: LINES.flatMap((a, i) => LINES.slice(i + 1).map((b) => [...new Set([...a, ...b])])) }
 };
-// The easy one first, a shape in the middle, and the whole card to finish.
+// Five numbers are out when the cards are dealt, so there's something to pick from. After that everything is earned: a few come up at a time, and everybody keeps one of them.
+export const OPEN = 5, PER = 10; // PER = how many of the 15 in a column are in the bag this round
+// The easy one first, a shape in the middle, and two rows to finish.
 export function drawBingo(G) {
-  const seed = () => Math.floor(Math.random() * 1e9), rounds = ['line', mix(Object.keys(SHAPES).filter((k) => k !== 'line' && k !== 'full'))[0], 'full'].map((k) => ({ k, seed: seed() }));
+  const seed = () => Math.floor(Math.random() * 1e9), rounds = ['line', mix(Object.keys(SHAPES).filter((k) => k !== 'line' && k !== 'two'))[0], 'two'].map((k) => ({ k, seed: seed() }));
   if (G.twists) rounds[1 + Math.floor(Math.random() * 2)].tw = mix(Object.keys(G.bingo.twists))[0];
   return { rounds };
 }
@@ -32,50 +33,55 @@ export function drawBingo(G) {
 /* ---------- the cards ---------- */
 const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const hash = (t) => [...String(t)].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261);
+// Underneath, a column always has 15 numbers, because a pack has 15 answers for each. st.pool = the ones in the bag, when it's a pack. Without one it's the first ten, and they read 1 to 50.
+export const numberOf = (n) => colOf(n) * PER + (n - 1) % 15 + 1;
+export const plain = R(75).map((i) => i + 1).filter((n) => (n - 1) % 15 < PER), bagOf = (st) => st.pool || plain;
 // Nobody sends a card anywhere: it follows from the round and the player, so the phone and the big screen always agree on it. 0 is the free square.
-function cardFor(seed, pid, which) {
-  const r = rng((seed ^ hash(which ? `${pid}/${which}` : pid)) >>> 0), c = []; R(5).forEach((k) => mix(R(15), r).slice(0, 5).forEach((v, row) => { c[row * 5 + k] = k * 15 + v + 1; })); c[FREE] = 0; return c;
+function cardFor(st, pid, which) {
+  const seed = st.r.seed, bag = bagOf(st), r = rng((seed ^ hash(which ? `${pid}/${which}` : pid)) >>> 0), c = []; R(5).forEach((k) => mix(bag.filter((n) => colOf(n) === k), r).slice(0, 5).forEach((n, row) => { c[row * 5 + k] = n; })); c[FREE] = 0; return c;
 }
 // The card somebody kept. The host writes them down when the picking is over. Whoever didn't pick, or came in later, has the first one.
 export const pickOf = (st, pid) => (st.picks || {})[pid] || 0;
 // What a phone sends to pick one: 'C0', 'C1' or 'C2'. -1 = nothing picked.
 export const pickText = (which) => `C${which}`, picked = (text) => { const m = /^C([0-2])$/.exec(String(text || '')); return m ? +m[1] : -1; };
+// What a phone sends after every tap: 'M' and the squares it has marked, as one number. 'Q' instead of 'M' = this is the winning card, please check. '.7' at the end = square 7 was marked for free.
+export const markText = (kind, marks, wild) => `${kind}${marks.reduce((n, i) => n + 2 ** i, 0).toString(36)}${wild >= 0 ? `.${wild}` : ''}`;
+export function marksIn(text) { const m = /^[MQ]([0-9a-z]{1,6})(?:\.(\d{1,2}))?$/.exec(String(text || '')), n = m ? parseInt(m[1], 36) : 0; return { d: R(25).filter((i) => Math.floor(n / 2 ** i) % 2), w: m && m[2] ? +m[2] : -1 }; }
 export const isCall = (text) => /^Q/.test(String(text || ''));
 // The three to pick from. One is closer to done than another after the first numbers, so there's something to see: up to a dozen are dealt, and the first three that differ stay.
 const dealt = new Map();
 export function cardsFor(st, pid) {
-  const id = `${st.r.seed}|${pid}|${st.balls.slice(0, st.open)}`; if (dealt.has(id)) return dealt.get(id); if (dealt.size > 200) dealt.clear();
-  const first = new Set(st.balls.slice(0, st.open)), L = R(12).map((i) => { const card = cardFor(st.r.seed, pid, i); return { i, card, need: best(st.r.k, (q) => first.has(card[q])).need }; });
+  const id = `${st.r.seed}|${pid}|${st.balls.slice(0, st.open)}|${st.pool || ''}`; if (dealt.has(id)) return dealt.get(id); if (dealt.size > 200) dealt.clear();
+  const first = new Set(st.balls.slice(0, st.open)), L = R(12).map((i) => { const card = cardFor(st, pid, i); return { i, card, need: best(st.r.k, (q) => first.has(card[q])).need }; });
   const keep = []; L.forEach((c) => { if (keep.length < 3 && !keep.some((x) => x.need === c.need)) keep.push(c); }); L.forEach((c) => { if (keep.length < 3 && !keep.includes(c)) keep.push(c); });
   const three = keep.sort((a, b) => a.i - b.i).map((c) => c.card); dealt.set(id, three); return three;
 }
 // How close a card is: how many squares are missing from its best way in, and which way that is. has(square) says if a square is marked.
 export function best(k, has) { let b = null; SHAPES[k].ways.forEach((w) => { const need = w.filter((i) => i !== FREE && !has(i)).length; if (!b || need < b.need) b = { need, way: w }; }); return b; }
-// The same, from the numbers that were called. wild = the square this player marked for free, if that's the twist and they used it.
-export const cardState = (st, pid, wild) => { const c = cardsFor(st, pid)[pickOf(st, pid)], called = new Set(st.balls); return Object.assign(best(st.r.k, (i) => called.has(c[i]) || i === wild), { card: c, called }); };
-// What a phone sends when somebody calls it: 'Q', or 'Q7' with the square they marked for free.
-export const wildOf = (text, st) => { const m = /^Q(\d{1,2})$/.exec(String(text || '')); return st.tw === 'wild' && m && +m[1] < 25 ? +m[1] : -1; };
-export const callText = (wild) => (wild >= 0 ? `Q${wild}` : 'Q');
-export const step = (st) => (SHAPES[st.r.k].two ? 2 : 1);
-export const lastDraw = (st) => (st.balls.length > st.open ? st.balls.slice(-(Math.min(step(st), st.balls.length - st.open))) : []);
+// How far somebody is, from what their phone sent. Only what they marked counts, and only what they could have marked: it was called, and it's no more than one from every call.
+export function cardState(st, pid, text) {
+  const c = cardsFor(st, pid)[pickOf(st, pid)], called = new Set(st.balls), first = new Set(st.balls.slice(0, st.open)), m = marksIn(text), w = st.tw === 'wild' ? m.w : -1, got = m.d.filter((i) => i !== w && called.has(c[i]));
+  const free = got.filter((i) => first.has(c[i])), kept = got.filter((i) => !first.has(c[i])).slice(0, calls(st)), on = new Set([...free, ...kept, w]); return Object.assign(best(st.r.k, (i) => on.has(i)), { card: c, marks: on });
+}
+// How many come up at a time, and how many times they have.
+export const step = (st) => (st.a ? 2 : 3), calls = (st) => Math.ceil((st.balls.length - st.open) / step(st));
+export const lastDraw = (st) => (st.balls.length > st.open ? st.balls.slice(-step(st)) : []);
 export const winnersOf = (st) => (st.wins || []).flatMap((g) => g.p.map((x) => x.pid));
 // Up to three prizes, and always somebody left who didn't get one. Alone, there's one.
 export const prizes = (st, B) => Math.max(1, Math.min(B.prizes.length, (st.cards || []).length - 1));
 export const prizeFor = (st, B, i) => (B.prizes[i] || 0) * (st.tw === 'double' ? 2 : 1), firstFor = (st, B) => ((st.cards || []).length > 1 ? B.first * (st.tw === 'double' ? 2 : 1) : 0);
 
 /* ---------- with a pack (packs.js): clues instead of numbers ---------- */
-// The host puts the pack's 75 answers in the round (st.a), and the clues that are up (st.q). A number is still a number underneath, it only looks like a word.
-// The first ones are free, so nobody may be about to win with them. pool = the numbers that may come, sorted.
-export function openClues(k, seed, people, pool) {
-  const open = SHAPES[k].clues; let keep = null, most = -1;
-  for (let i = 0; i < 60 && most < 2; i++) { const balls = mix(pool.slice(0, open + 12)).slice(0, open), first = new Set(balls), least = Math.min(...people.flatMap((p) => cardsFor({ r: { k, seed }, open, balls }, p).map((c) => best(k, (q) => first.has(c[q])).need)), 9); if (least > most) { most = least; keep = balls; } }
-  return keep;
-}
-// Every other clue is one that somebody can use (every fourth when somebody plays alone), and everybody has the same chance to be that somebody. Otherwise a round of clues could go on forever.
-export function nextClue(st, people, pool, turn) {
-  const L = pool.filter((n) => !st.balls.includes(n)); if (!L.length) return 0;
-  if (turn % (st.cards.length > 1 ? 2 : 4) === 1 && people.length) { const c = cardState(st, people[Math.floor(Math.random() * people.length)]), miss = c.way.filter((i) => i !== FREE).map((i) => c.card[i]).filter((n) => L.includes(n)); if (miss.length) return miss.sort((a, b) => L.indexOf(a) - L.indexOf(b))[Math.floor(Math.random() * Math.min(2, miss.length))]; }
-  return L[Math.floor(Math.random() * Math.min(20, L.length))];
+// The host puts the pack's 75 answers in the round (st.a), the 50 that are in the bag (st.pool), and the clues that are up (st.q). A number is still a number underneath, it only looks like a word.
+// A few come up. With a pack, one of them is now and then something somebody can still use, because not everybody knows every answer, and everybody has the same chance to be that somebody. A number nobody kept can come back, so no card is ever dead.
+// L = the bag, with the ones that waited longest first. state(pid) = cardState.
+export function nextCall(st, people, L, state) {
+  const got = [], last = lastDraw(st), left = L.filter((n) => !st.balls.includes(n));
+  // Without a pack that only starts when a round has gone on for a while: nobody gets it handed to them.
+  const help = st.a ? (SHAPES[st.r.k].long ? 1 + calls(st) % 2 : calls(st) % 2) : calls(st) >= 9 ? 1 : 0;
+  mix(people).slice(0, help).forEach((p) => { const c = state(p), miss = c.way.filter((i) => i !== FREE && !c.marks.has(i)).map((i) => c.card[i]).filter((n) => !last.includes(n) && !got.includes(n)); if (miss.length) got.push(miss[Math.floor(Math.random() * miss.length)]); });
+  while (got.length < step(st)) { const A = left.filter((n) => !got.includes(n)), B = A.length ? A.slice(0, 20) : L.filter((n) => !got.includes(n) && !last.includes(n)); got.push(B[Math.floor(Math.random() * B.length)]); }
+  return mix(got);
 }
 const safe = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 // How wide a word is, in average letters: an m takes the place of three i's.
@@ -86,10 +92,10 @@ export function wordOf(t) {
   return `<span class="wd" style="--n:${Math.max(3, ...two.map(wide)).toFixed(1)}">${two.map(safe).join('<br>')}</span>`;
 }
 // What's in the middle of a flower: its number, or its answer.
-export const midOf = (st, n) => (st.a ? wordOf(st.a[n - 1]) : n);
+export const midOf = (st, n) => (st.a ? wordOf(st.a[n - 1]) : numberOf(n));
 
 /* ---------- the pictures ---------- */
-export const bloom = (n, cls = '', letter = false) => flower(colOf(n), letter ? `<small>${COLS5[colOf(n)]}</small>${n}` : n, cls, `--r:${n * 47 % 360}deg`);
+export const bloom = (n, cls = '', letter = false) => flower(colOf(n), letter ? `<small>${COLS5[colOf(n)]}</small>${numberOf(n)}` : numberOf(n), cls, `--r:${n * 47 % 360}deg`);
 export const shapeSVG = (k) => { const on = new Set(SHAPES[k].ways[0]); return `<svg class="shp" data-k="${k}" viewBox="0 0 58 58" aria-hidden="true">${R(25).map((i) => `<rect x="${(i % 5) * 12}" y="${Math.floor(i / 5) * 12}" width="10" height="10" rx="3" class="${on.has(i) ? 'on' : ''}"/>`).join('')}</svg>`; };
 // One of the three cards to pick from: only which squares are called, no numbers. The squares that count are marked when the shape sits in one place.
 export function miniCard(card, k, balls) {
@@ -107,4 +113,4 @@ export function timeLeft(e, st, now) {
 // Five flowers that spell the name.
 export const FIVE = `<span class="five">${COLS5.map((l, i) => flower(i, l, '', `--i:${i}`)).join('')}</span>`;
 // The flowers of a winning card as a bouquet. way = the squares that made it.
-export const bunch = (card, way, st) => bouquet(way.filter((i) => i !== FREE).sort((a, b) => a % 5 - b % 5).map((i, x, L) => [i % 5, st && st.a ? (L.length > 8 ? '' : midOf(st, card[i])) : card[i]]), way.includes(FREE));
+export const bunch = (card, way, st) => bouquet(way.filter((i) => i !== FREE).sort((a, b) => a % 5 - b % 5).map((i, x, L) => [i % 5, st && st.a ? (L.length > 8 ? '' : midOf(st, card[i])) : numberOf(card[i])]), way.includes(FREE));

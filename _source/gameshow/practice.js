@@ -10,7 +10,7 @@ import { SPOTS } from './seek-spots.js';
 import { WORDS } from './doodle-rules.js';
 import { offBy, raced } from './quick-rules.js';
 import { GOAL } from './shade-rules.js';
-import { SHAPES, FREE, cardsFor } from './bingo-rules.js';
+import { SHAPES, FREE, cardsFor, plain, isCall } from './bingo-rules.js';
 
 const id = () => Math.random().toString(36).slice(2, 9), any = (n) => Math.floor(Math.random() * n);
 export const PRACTICE = { tiles: 3, finds: 2 }; // how much of Shade and Echo there is to it
@@ -54,15 +54,15 @@ export function makePractice(P) {
     const calm = ['tempo', 'shade', 'differ'].includes(g) ? 2500 : 0; // they have just read on the big screen what to do, so three, two, one comes a bit later
     T = Object.assign({ try: 1, game: g, run: room.run, at, t0: P.now() + calm, tk: id(), limit: left - calm, alone: room.alone }, make());
   }
-  // A card of Petal where the middle row is there for the taking: four numbers to tap, and the butterfly in the middle.
+  // A card of Petal where the middle row is there for the taking: three numbers to tap and the butterfly in the middle. Then three flowers come up. Two of them are on the card, and one of those fills the row.
   function flowers() {
     const st = { key: 'n-try', phase: 'drum', r: { k: 'line', seed: any(1e9) }, cards: [P.me], picks: { [P.me]: 0 }, wins: [], balls: [], open: 0 }, card = cardsFor(st, P.me)[0], row = SHAPES.line.ways[2].filter((i) => i !== FREE).map((i) => card[i]);
-    const balls = row.slice(); while (balls.length < 6) { const n = 1 + any(75); if (!card.includes(n) && !balls.includes(n)) balls.push(n); }
-    if (room.pk) { // with a pack there are words on the flowers: three are free, and the fourth has a clue
-      const a = Array(75).fill(''), i = card.indexOf(row[2]), L = WORDS24.slice().sort(() => Math.random() - .5); card.forEach((n, k) => { if (n) a[n - 1] = k === i ? 'Green' : L.pop(); });
-      return Object.assign(st, { a, q: [['Clue', 'The color of grass']], balls: [row[0], row[1], row[3], row[2]], open: 3, limit: 0 });
+    const free = [row[0], row[1], row[3]], up = [card[1 + any(3)], row[2]];
+    if (room.pk) { // with a pack there are words on the flowers, and two clues instead of three numbers
+      const a = Array(75).fill(''), L = WORDS24.slice().sort(() => Math.random() - .5); card.forEach((n) => { if (n) a[n - 1] = n === row[2] ? 'Green' : n === up[0] ? 'Milk' : L.pop(); });
+      return Object.assign(st, { a, q: [['Clue', 'White, and it comes from a cow'], ['Clue', 'The color of grass']], balls: [...free, ...up], open: 3, limit: 0 });
     }
-    return Object.assign(st, { balls: balls.sort(() => Math.random() - .5), open: 6, limit: 0 });
+    const other = plain.filter((n) => !card.includes(n)); return Object.assign(st, { balls: [...free, up[0], other[any(other.length)], up[1]], open: 3, limit: 0 });
   }
   const put = (x) => { T = Object.assign({}, T, x); P.show(); }, soon = (ms, f) => { clearTimeout(wait); wait = setTimeout(() => { if (T) f(); }, ms); };
   // That's it. e = the picture, h = how it went, p = what it means in the real game.
@@ -83,7 +83,7 @@ export function makePractice(P) {
       tempo: () => over(Math.abs(off) <= .3 ? '🎯' : '⏱️', off ? `${off.toFixed(2)} too ${+v.text > T.r.s ? 'late' : 'early'}` : 'Dead on!', 'Whoever is closest to the time gets the most.'),
       shade: () => { if (raced(v.text).n >= PRACTICE.tiles) over('👀', `All ${PRACTICE.tiles}!`, `In the game there are ${GOAL}, and they get harder to see.`); },
       doodle: () => over('☀️', 'Nice sun!', 'In the game, the others guess what you’re drawing while you draw it.'),
-      bingo: () => over('💐', `${P.NAMES.bingo}!`, 'In the game, whoever calls it first gets the most.'),
+      bingo: () => isCall(v.text) && over('💐', `${P.NAMES.bingo}!`, 'In the game, whoever calls it first gets the most.'),
       differ: () => { const n = seen(v.text).n; if (n >= PRACTICE.finds) over('👀', `You found ${n}!`, 'In the game there are eight.', 900); else if (seen(v.text).end) over('👀', 'That’s how it goes', 'Every one you find is worth points.'); },
       seek: () => { const s = foundIn(v.text)[0]; if (typeof s === 'number') over(ART.seek, 'You found it!', 'In the game, the faster you are, the more it pays.', 1800); }
     }[T.game]; F();

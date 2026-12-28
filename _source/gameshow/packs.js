@@ -11,7 +11,7 @@ const FILES = { trivia, songs, church, nineties };
 // '' is what the games play without a pack: the party's own rounds and the big pool (bank.js).
 export const PACKS = Object.assign({ '': { name: 'The usual', note: 'Family life, food and everyday things' } }, ...Object.entries(FILES).map(([id, f]) => ({ [id]: f.ABOUT })));
 export const GAMES_WITH = ['wheel', 'feud', 'doodle', 'bingo']; // the games that can play one
-export const NUMBERS = { name: 'Numbers', note: 'The usual one, from 1 to 75' }; // what Petal calls it when there's no pack
+export const NUMBERS = { name: 'Numbers', note: 'The usual one, from 1 to 50' }; // what Petal calls it when there's no pack
 export const packName = (id) => (id && PACKS[id] ? PACKS[id].name : '');
 // Every round knows its pack by its id. ours = the board may show fewer answers (host.js), unless the pack says it has them all.
 export const PUZZLES = Object.entries(FILES).flatMap(([pack, f]) => f.PUZZLES.map(([hint, text, ref], i) => Object.assign({ id: `${pack}${i}`, pack, hint, text }, ref ? { ref } : {})));
