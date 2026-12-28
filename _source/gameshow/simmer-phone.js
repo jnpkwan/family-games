@@ -8,6 +8,7 @@ import { makeView, tickets } from './simmer-view.js';
 import { readMine } from './simmer-wire.js';
 import { pic, who as animal } from './simmer-art.js';
 import { recipes, news, nextStep } from './simmer-brief.js';
+import { TURN } from './tide-phone.js';
 import { shout as shoutIn } from './simmer-say.js';
 
 export function makeStove(P) {
@@ -36,7 +37,7 @@ export function makeStove(P) {
     if (st.phase === 'done') return done(base); return { key: `${base}|wait`, html: big(P.art, 'You cook in the next round', P.alone() ? '' : t === undefined ? 'Watch the big screen' : `Cheer for ${TEAMS[t].name} on the big screen`) };
   }
   const thumbs = () => `<div class="smzone" id="smzone"><i class="smdot" id="smdot"></i><span class="smswipe" id="smswipe"${swiped ? ' hidden' : ''}><svg viewBox="0 0 64 28" aria-hidden="true"><path d="M20 5L10 14l10 9M44 5l10 9-10 9M12 14h40"/></svg>Slide to walk</span></div><div class="smcoach" id="smcoach"></div><button type="button" class="smbtn" id="smbtn"><b id="smverb">Take</b></button>`;
-  const controls = (t) => `<div class="stove only t${t}" id="stove"><div class="smme" id="smme"></div>${thumbs()}<div class="smout" id="smout"></div><div id="smbrief"></div></div>`;
+  const controls = (t) => `<div class="stove only t${t}" id="stove"><div class="smpad" aria-hidden="true"></div><div class="smgrip" id="smgrip"></div><div class="smme" id="smme"></div>${thumbs()}<div class="smout" id="smout"></div><div id="smbrief"></div></div>`;
   function done(base) {
     const st = P.st(), left = P.alone() ? 0 : st.t0 + 1900 - P.now(); clearTimeout(wait); if (left > 0) { wait = setTimeout(P.redraw, left + 30); return { key: `${base}|time`, html: big(P.art, 'Time!', 'Look up. Who made more?') }; }
     const r = Object.values(st.res || {}).find((x) => x.pid === P.me); if (!r) return { key: `${base}|done`, html: big(P.art, 'Next round!') };
@@ -60,6 +61,8 @@ export function makeStove(P) {
     Z.onpointermove = (e) => { if (e.pointerId !== id) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = e.clientX; y0 = e.clientY; dot(e); drag(dx, dy); };
     Z.onpointerup = Z.onpointercancel = (e) => { if (e.pointerId !== id) return; id = null; D.classList.remove('on'); if (!down.size) { halt(); if (pad.m) { pad.m = 0; send(); } } };
     B.onpointerdown = (e) => { grab(e, B); tap(true); }; B.onpointerup = B.onpointercancel = () => tap(false);
+    // On the gamepad (a phone held sideways, with a big screen) everything on the right is the button. Your eyes are on the big screen, so a thumb that's a little off still counts.
+    const R = $('smgrip'); if (R) { R.onpointerdown = (e) => { grab(e, R); tap(true); }; R.onpointerup = R.onpointercancel = R.onlostpointercapture = () => tap(false); }
     }
     const tick = setInterval(() => { if (box.isConnected) live(); else clearInterval(tick); }, 200); if ($('smk')) enter(); button();
   }
@@ -146,7 +149,7 @@ export function makeStove(P) {
     if (!e.firstChild) {
       const n = +String(st.key).split('-')[1], keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches, who = P.alone() ? '' : `<div class="smyou">${animal(P.me, t, slot())}<p><b>${TEAMS[t].name}</b>${cook ? `This is you, on the ${t ? 'right' : 'left'} of the big screen.` : 'Your team’s kitchen. You’re watching this one.'}</p></div>`;
       const walk = n > 1 || !cook ? '' : `<p>${keys ? 'Arrow keys to walk, <b>Space</b> for everything else.' : '<b>Slide your thumb</b> to walk. Your cook stops when you stop. The big button does everything else.'}</p>`;
-      e.className = 'smbrief'; e.innerHTML = `<div class="smpage"><div><small>Round ${n}: ${MENUS[st.r.m].name}</small><h1>${KITCHENS[st.r.k].name}</h1>${who}<div class="smnews">${walk}${news(n, st.r, T.dishes)}</div></div><div><h2>How to make ${MENUS[st.r.m].dishes.length > 1 ? 'them' : 'it'}</h2><ul class="smrec">${recipes(st.r.m)}</ul></div></div>${cook ? '<button type="button" class="smgot">Got it</button>' : '<p class="smgot off">Five cooks to a kitchen. You’re watching this one.</p>'}`; const b = e.querySelector('button'); if (b) b.onclick = ready;
+      e.className = 'smbrief'; e.innerHTML = `<div class="smpage"><div><small>Round ${n}: ${MENUS[st.r.m].name}</small><h1>${KITCHENS[st.r.k].name}</h1>${who}<div class="smnews">${walk}${news(n, st.r, T.dishes)}</div></div><div><h2>How to make ${MENUS[st.r.m].dishes.length > 1 ? 'them' : 'it'}</h2><ul class="smrec">${recipes(st.r.m)}</ul></div></div>${cook && !P.alone() ? TURN : ''}${cook ? '<button type="button" class="smgot">Got it</button>' : '<p class="smgot off">Five cooks to a kitchen. You’re watching this one.</p>'}`; const b = e.querySelector('button'); if (b) b.onclick = ready;
     }
     const b = e.querySelector('button'); if (!b || got !== `${st.at}`) return; const ok = Object.values(st.ok || {}), L = Object.values(st.who || {}).map((w) => w[0]).filter((p) => p !== P.me && !/^(cpu|bot)-/.test(p) && !ok.includes(p)), text = L.length ? `Waiting for ${L.length > 2 ? `${L.length} more cooks` : L.map(P.plain).join(' and ')}` : 'Here we go'; if (b.textContent !== text) b.textContent = text; b.classList.add('off');
   }

@@ -137,6 +137,6 @@ export function makeSimmer(H) {
       if (!old) { H.sfx(over ? 'fanfare' : 'toot'); H.boom('.smq h1', over ? 160 : 90, 2.2); }
     });
   }
-  const intro = () => `<div class="intro simmer"><div class="art">${STEAM}</div><div><h1>${esc(H.NAMES.simmer)}</h1><p class="lede">${esc(G.simmer.line)}</p><ul class="smi"><li><b>Slide your thumb to walk.</b> Stop, and your cook stops. One button does the rest.</li><li><b>Read the order.</b> Chop it, cook it, plate it, send it out.</li><li><b>Four in a row</b> and the other kitchen gets trouble.</li><li><b>Watch the stove.</b> Food that waits too long catches fire.</li></ul></div></div>`;
+  const intro = () => `<div class="intro simmer"><div class="art">${STEAM}</div><div><h1>${esc(H.NAMES.simmer)}</h1><p class="lede">${esc(G.simmer.line)}</p><ul class="smi">${H.seated ? '' : '<li><b>Turn your phone sideways.</b> It’s your gamepad.</li>'}<li><b>Slide your thumb to walk.</b> Stop, and your cook stops. One button does the rest.</li><li><b>Read the order.</b> Chop it, cook it, plate it, send it out.</li><li><b>Four in a row</b> and the other kitchen gets trouble.</li><li><b>Watch the stove.</b> Food that waits too long catches fire.</li></ul></div></div>`;
   return { is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'cook' && now > st.t0 + st.limit - 10500 };
 }
