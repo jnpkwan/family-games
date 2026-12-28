@@ -53,12 +53,13 @@ export function makeQuick(H) {
     else if (L.length && L.every(done)) { allIn = allIn || now; if (now > allIn + 900) finish(); } else allIn = 0;
   }
   let allIn = 0;
-  // Shade's trouble: whoever's last sends something to whoever's first. In a big group more people get it at once.
+  // Shade's trouble goes around: every time it's for whoever has had the least of it so far, the ones in front first, so nobody is left out and nobody gets it all.
+  // It comes from whoever is furthest behind of the others. In a bigger group more people get it at once. had = how often everybody has had it.
   function zap(now, L) {
     const st = H.st(), no = Math.floor((now - st.t0 - lead('shade')) / 1000 / S.zap); if (no < 1 || no <= ((st.zap || {}).no || 0)) return;
-    const run = L.map((pid) => Object.assign({ pid }, raced((mine(pid) || {}).text))).filter((r) => !r.end).sort((a, b) => behind(a) - behind(b)), by = run[run.length - 1];
-    const to = run.filter((r) => by && r.n > by.n).slice(0, Math.ceil(run.length / 6)).map((r) => r.pid), all = Object.keys(SENT).filter((k) => k !== (st.zap || {}).k);
-    H.put({ zap: to.length ? { no, at: now, by: by.pid, to, k: all[Math.floor(Math.random() * all.length)] } : { no, k: (st.zap || {}).k || '' } });
+    const run = L.map((pid) => Object.assign({ pid }, raced((mine(pid) || {}).text))).filter((r) => !r.end).sort((a, b) => behind(a) - behind(b)), had = (st.zap || {}).had || {}, times = (r) => had[r.pid] || 0;
+    const to = [...run].sort((a, b) => times(a) - times(b) || behind(a) - behind(b)).slice(0, Math.min(run.length - 1, Math.ceil(run.length / 3))).map((r) => r.pid), by = run.filter((r) => !to.includes(r.pid)).pop(), all = Object.keys(SENT).filter((k) => k !== (st.zap || {}).k);
+    H.put({ zap: to.length ? { no, at: now, by: by.pid, to, k: all[Math.floor(Math.random() * all.length)], had: Object.assign({}, had, Object.fromEntries(to.map((p) => [p, (had[p] || 0) + 1]))) } : { no, k: (st.zap || {}).k || '', had } });
   }
 
   /* ---------- the screen ---------- */

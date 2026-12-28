@@ -116,7 +116,7 @@ window.SHOW = {
     each: 30,           // for every odd tile
     second: 3,          // for every second under the longest, for whoever finds them all
     first: 100,         // extra for the fastest
-    zap: 14,            // every so many seconds, whoever's last sends trouble to whoever's first. 0 turns it off
+    zap: 14,            // every so many seconds somebody gets trouble from the others. It goes around, so everybody gets some. 0 turns it off
     wrong: 3,           // seconds a wrong tap adds
     leadSeconds: 4
   },
@@ -252,13 +252,14 @@ window.SHOW = {
     first: 100,         // extra for the best of the round
     bluff: 100,         // extra for the first to call the bluff in No-show
     callSeconds: 5, wrongCall: 100,      // what a wrong call costs there
-    troubleSeconds: 8, troubleAfter: 18,  // how long trouble lasts, and how long you can search before it comes by itself. 0 = only once somebody else has found it
+    troubleSeconds: 8, troubleAt: 3, // how long trouble lasts, and how many seconds into a clue it hits everybody at once. 0 = never
+    troubleAfter: 18,   // the same for somebody who plays alone
     levels: {           // the names and lines on the How hard? screen, and what's different from the numbers above. hintSeconds 0 = no hints. ask = which of the things in the picture: the ones that show the most, any, or the ones that show the least
       easy: { name: 'In plain sight', note: 'Easier to spot, hints and extra time', seconds: 110, hintSeconds: 12, moreSeconds: 25, wrong: 1, troubleAfter: 0, ask: 'most' },
       medium: { name: 'Lost in the crowd', note: 'Well hidden, with a hint if stuck' },
       hard: { name: 'Without a trace', note: 'Barely showing, no hints, less time', seconds: 45, hintSeconds: 0, moreSeconds: 10, wrong: 3, troubleAfter: 9, ask: 'least' }
     },
-    trouble: {          // what can happen to whoever is still searching, and what their phone says
+    trouble: {          // what can happen to everybody while they search, and what their phone says
       splat: 'Cream pies! Tap them away', parade: 'Make way for the penguins!', storm: 'Balloons! Pop them', turn: 'Whoa, upside down!', quake: 'Earthquake!', grey: 'Who took the color?'
     },
     twists: {           // one in every round but the first

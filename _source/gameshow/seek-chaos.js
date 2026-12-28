@@ -1,5 +1,6 @@
 // The mess in Seek. It lies over the picture on a phone: balloons, cream pies, a parade of penguins, an earthquake.
-// Trouble comes once a clue, to whoever is still searching: when somebody else has found it, or when it's taking long. The Balloon storm twist is a mess from beginning to end.
+// Trouble comes once a clue, to everybody at the same moment, while they're all still searching. The big screen says when (fuss in seek.js). The Balloon storm twist is a mess from beginning to end.
+// Whoever has asked for less motion gets pies and balloons that hold still, instead of what moves.
 import { rng, penguin } from './seek-kit.js';
 import { toned } from './seek-tones.js';
 
@@ -19,14 +20,14 @@ export function makeMess(box, o) {
   // Whatever can be tapped away goes with a pop. A finger that comes down on it isn't a tap on the picture.
   lay.addEventListener('pointerdown', (e) => { const b = e.target.closest('.pop'); if (!b || b.classList.contains('gone')) return; e.preventDefault(); e.stopPropagation(); b.classList.add('gone'); o.buzz(20); o.tone(b.dataset.t.split(',').map(Number)); setTimeout(() => b.remove(), 260); });
   const add = (cls, html, css, t = '') => { const e = document.createElement('div'); e.className = cls; e.innerHTML = html; e.style.cssText = css; if (t) e.dataset.t = t; lay.append(e); return e; };
-  const R = Math.random, up = (wait = 0, quick = 0) => { const s = 74 + R() * 46, e = add('pop bal', balloon(DYE[Math.floor(R() * DYE.length)]), `left:${(R() * 100).toFixed(1)}%;width:${s.toFixed(0)}px;margin-left:${(-s / 2).toFixed(0)}px;--t:${(quick ? 3.4 + R() * 1.6 : 5 + R() * 3).toFixed(1)}s;--d:${wait.toFixed(2)}s;--w:${(R() * 60 - 30).toFixed(0)}px`, '880,1320'); e.addEventListener('animationend', (v) => { if (v.animationName === 'rise') e.remove(); }); };
+  const R = Math.random, up = (wait = 0, quick = 0) => { const s = 74 + R() * 46, e = add('pop bal', balloon(DYE[Math.floor(R() * DYE.length)]), `${o.calm ? `top:${(12 + R() * 70).toFixed(1)}%;` : ''}left:${(R() * 100).toFixed(1)}%;width:${s.toFixed(0)}px;margin-left:${(-s / 2).toFixed(0)}px;--t:${(quick ? 3.4 + R() * 1.6 : 5 + R() * 3).toFixed(1)}s;--d:${wait.toFixed(2)}s;--w:${(R() * 60 - 30).toFixed(0)}px`, '880,1320'); e.addEventListener('animationend', (v) => { if (v.animationName === 'rise') e.remove(); }); };
   const many = () => Math.max(1, Math.min(2.4, box.offsetWidth / 420));
   function clear() { clearTimeout(ends); clearInterval(more); lay.innerHTML = ''; box.classList.remove('quake', 'drain'); if (kind === 'turn') o.view().turn(false); kind = ''; }
   return {
     get kind() { return kind; }, clear,
     storm(on) { clearInterval(no); if (on) { for (let i = 0; i < 5 * many(); i++) up(i * .3); no = setInterval(() => { if (!document.hidden && lay.children.length < 10 * many()) up(); }, 760 / many()); } },
     start(k, seconds) {
-      if (o.calm) return false; clear(); kind = k; o.buzz([60, 40, 60]); o.tone([330, 262, 196]);
+      clear(); if (o.calm) k = 'splat'; kind = k; o.buzz([60, 40, 60]); o.tone([330, 262, 196]);
       if (k === 'storm') for (let i = 0; i < 20 * many(); i++) up(R() * (seconds - 4), 1);
       if (k === 'splat') { const n = Math.round(5 * many()), s = Math.min(230, Math.max(150, box.offsetWidth * .46)); for (let i = 0; i < n; i++) add('pop pie', pie(R), `left:${((i + .5) / n * 100 + R() * 14 - 7).toFixed(1)}%;top:${(30 + (i * 37 % 60) + R() * 6).toFixed(1)}%;width:${(s * (.85 + R() * .3)).toFixed(0)}px;--d:${(i * .16).toFixed(2)}s;--s:${seconds}s`, '196,147'); }
       if (k === 'parade') [[26, 1], [52, -1], [78, 1]].forEach(([y, f], j) => add('march', Array.from({ length: Math.round(6 * many()) }, (_, i) => `<svg viewBox="-34 -70 68 76" style="--i:${i % 4}"><g>${toned(o.place(), penguin(['red', 'orange', 'blue', ''][(i + j) % 4]), true)}</g></svg>`).join(''), `top:${y}%;--f:${f};--s:${seconds}s;--d:${j * .5}s`));

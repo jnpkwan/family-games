@@ -65,8 +65,8 @@ export function makePlay(P) {
         // Under what's odd: a message for a moment, or else what's wild about this board.
         const line = (t, ms = 2600) => { say = { t, till: performance.now() + ms }; }, words = () => { if (say && performance.now() > say.till) say = null; const h = say ? say.t : esc(CHAOS[B.wild] || ''), e = $('sw'); if (e._h !== h) { e._h = h; e.innerHTML = h; } };
         const deal = () => { on = true; B.deal(st.r.seed, n, P.me); $('sn').textContent = `${n}/${GOAL}`; $('sk').textContent = KINDS[B.kind]; $('sl').style.transform = `scaleX(${n / GOAL})`; if (B.wild) tone([330, 440, 587]); };
-        // Whoever's last sends trouble to whoever's first.
-        const trouble = () => { const z = P.st().zap; if (!z || !z.to || z.no === hit || P.now() > z.at + SENTFOR * 1000) return; hit = z.no; if (z.to.includes(P.me)) { zapped = { k: z.k, till: performance.now() + SENTFOR * 1000 }; line(`${P.nameOf(z.by)} sent you ${SENT[z.k]}!`, 3500); buzz([80, 50, 80]); tone([220, 165]); } else if (z.by === P.me) line(`You sent ${P.nameOf(z.to[0])} ${SENT[z.k]}!`, 3500); };
+        // Trouble from the others. It goes around, so everybody gets some (zap in quick.js).
+        const trouble = () => { const z = P.st().zap; if (!z || !z.to || z.no === hit || P.now() > z.at + SENTFOR * 1000) return; hit = z.no; if (z.to.includes(P.me)) { zapped = { k: z.k, till: performance.now() + SENTFOR * 1000 }; line(`${P.nameOf(z.by)} sent you ${SENT[z.k]}!`, 3500); buzz([80, 50, 80]); tone([220, 165]); } else if (z.by === P.me) line(`You sent ${z.to.length > 1 ? `${z.to.length} people` : P.nameOf(z.to[0])} ${SENT[z.k]}!`, 3500); };
         const loop = () => {
           if (!box.isConnected) { clearTimeout(wait); return; } requestAnimationFrame(loop); const t = since('shade'), l = left(); if (over) return;
           const show = t < 0 ? (-t <= 3 ? String(Math.ceil(-t)) : 'Ready?') : ''; if ($('tdig').textContent !== show) { $('tdig').textContent = show; $('tdig').classList.toggle('word', show === 'Ready?'); if (show) buzz(20); if (/\d/.test(show)) P.near('beep'); else if (!show && t < 1) P.near('go'); }

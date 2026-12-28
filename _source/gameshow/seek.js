@@ -33,6 +33,8 @@ export function makeSeek(H) {
     const st = H.st(); set(st); const over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; }
     if (st.phase === 'show') { if (over) onward(); return; } if (st.phase !== 'look') return;
     const L = H.around(), F = H.joined().map((p) => got(p, st.n)).filter((s) => s !== null), id = `${st.at}|${st.n}`;
+    // Trouble, for everybody at once or for nobody: not anymore when somebody has it already.
+    const after = L.length > 1 ? T.troubleAt : T.troubleAfter; if (after && !F.length && (!st.fuss || st.fuss.n !== st.n) && now > st.t0 + lead(st) + after * 1000 && troubleFor(st, T)) return void H.put({ fuss: { n: st.n, t: now } });
     if (now > st.t0 + st.limit + 900) return show(); // the last finds need a moment to arrive
     if (L.length && L.every((p) => got(p, st.n) !== null)) { if (allIn !== id) { allIn = id; since = now; } if (now > since + 700) show(); return; } allIn = '';
     // Once somebody has it, the others have a little longer.
@@ -61,8 +63,9 @@ export function makeSeek(H) {
       if (out) { if (q.to >= 0 && F.length) view.run(q.at, q.to, null, true); view.spot(q.to >= 0 && F.length ? q.to : q.at); H.sfx(F.length ? 'toot' : 'time'); } else if (glance !== 1) { view.spot(-1); H.sfx('ding'); }
       if (!H.calm) box.animate([{ transform: 'translateY(.4em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 500, easing: H.SETTLE });
     }
+    const fuss = st.phase === 'look' && st.fuss && st.fuss.n === st.n && H.now() < st.fuss.t + T.troubleSeconds * 1000; if (fuss && was.fuss !== st.fuss.t) { was.fuss = st.fuss.t; H.sfx('time'); }
     $('skv').classList.toggle('flashes', st.tw === 'grey' && st.phase === 'look');
-    const d = C.map((_, i) => `<i class="${i < st.n ? 'was' : i === st.n ? 'on' : ''}"></i>`).join('') + (st.phase === 'show' ? `<span>${F.length ? `${names(F.slice(0, 1).map((x) => x.pid))} ${q.gone ? 'called the bluff' : st.tw === 'run' ? 'caught it' : 'found it'} first` : q.gone ? 'Nobody called it' : st.tw === 'run' ? 'It got away' : 'Nobody found it'}</span>` : F.length ? `<span>${names(F.slice(0, 1).map((x) => x.pid))} ${st.tw === 'gone' ? 'has it' : st.tw === 'run' ? 'caught it' : 'found it'}! ${H.joined().length > F.length && troubleFor(st, T) ? 'Trouble for the rest!' : 'Who’s next?'}</span>` : `<span>${T.hintSeconds && t > T.hintSeconds * 1000 ? bluffing(st, C) ? 'Is it even there?' : hintFor(sceneOf(st.r.w, st.r.seed, T.clues, st.tw, T.ask), q.at, st.tw === 'flip') : PLACES[st.r.w].name}</span>`);
+    const d = C.map((_, i) => `<i class="${i < st.n ? 'was' : i === st.n ? 'on' : ''}"></i>`).join('') + (st.phase === 'show' ? `<span>${F.length ? `${names(F.slice(0, 1).map((x) => x.pid))} ${q.gone ? 'called the bluff' : st.tw === 'run' ? 'caught it' : 'found it'} first` : q.gone ? 'Nobody called it' : st.tw === 'run' ? 'It got away' : 'Nobody found it'}</span>` : F.length ? `<span>${names(F.slice(0, 1).map((x) => x.pid))} ${st.tw === 'gone' ? 'has it' : st.tw === 'run' ? 'caught it' : 'found it'}! Who’s next?</span>` : fuss ? `<span>${T.trouble[troubleFor(st, T)].replace(/!.*/, '!')}</span>` : `<span>${T.hintSeconds && t > T.hintSeconds * 1000 ? bluffing(st, C) ? 'Is it even there?' : hintFor(sceneOf(st.r.w, st.r.seed, T.clues, st.tw, T.ask), q.at, st.tw === 'flip') : PLACES[st.r.w].name}</span>`);
     if ($('skd')._h !== d) { $('skd')._h = d; $('skd').innerHTML = d; }
     const h = F.map((x) => `<span>${H.who(x.pid)}<b>${x.s.toFixed(1)}</b></span>`).join(''), e = $('skw'); if (e._h !== h) { if (F.length > (was.f || 0) && st.phase === 'look') H.sfx('pop'); e._h = h; e.innerHTML = h; e.classList.toggle('many', F.length > 8); } was.f = F.length;
   }

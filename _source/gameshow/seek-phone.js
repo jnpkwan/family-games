@@ -56,10 +56,10 @@ export function makeHunt(P) {
     const st = state(); if (!st || st.phase !== 'look' || !bluffing(st) || since() < T.callSeconds || mine(st.n) !== null || wrong()[st.n]) return;
     if (clues(st)[st.n].gone) { buzz([40, 40, 120]); P.tone([523, 659, 784, 1047]); } else { buzz([40, 30, 40]); P.tone([196]); } mark(!!clues(st)[st.n].gone); live();
   }
-  // Trouble comes once a clue: as soon as somebody else has it, or after a while.
+  // Trouble comes once a clue, when the big screen says so, and it ends at the same moment on every phone.
   function trouble(st, s) {
     const id = `${st.at}|${st.n}`; if (st.phase !== 'look' || s !== null) { if (mess.kind) mess.clear(); return; }
-    if (hit_ === id || busy || since() < 1 || !(st.hurry === st.n + 1 || (T.troubleAfter && since() > T.troubleAfter))) return; hit_ = id; const k = troubleFor(st, T); if (k && mess.start(k, T.troubleSeconds)) said = performance.now();
+    const F = st.fuss, left = F && F.n === st.n ? T.troubleSeconds - (P.now() - F.t) / 1000 : 0; if (hit_ === id || busy || left < 1.5) return; hit_ = id; const k = troubleFor(st, T); if (k && mess.start(k, left)) said = performance.now();
   }
   const set = (id, h) => { const e = $(id); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
   function live() {
