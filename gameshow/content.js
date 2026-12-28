@@ -9,12 +9,19 @@ window.SHOW = {
   auto: {
     on: 1,              // 0 = every screen waits for Next
     intro: 12,          // what the game is about
+    rule: 16,           // that every game counts the same, once, before the first game of the night
     page: 20,           // each page of how Ruse works
     teams: 25, moved: 10, // to pick a side. Whenever somebody switches, there's at least this long left
     ending: 20,         // Carat's champion, before the scores
     wall: 26,           // Easel's gallery once the votes are in, or without a vote
     many: 8, manyMore: 4, // more players than this: this much longer, because there's more to read
     done: { any: 12, wheel: 10, bonus: 14, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16 } // how a round went, by game
+  },
+  // The leaderboard that all the games share. Every game counts the same: it pays for the place you finish in, not for how many points the game itself gave.
+  night: {
+    pay: [1000, 800, 650, 500, 400, 300, 250, 200, 150], // 1st, 2nd, 3rd...
+    least: 100,         // every place after those. Whoever played gets this at least
+    seconds: 12         // how long "How Carat finished" stays up, before the leaderboard takes over
   },
   wheel: {
     line: 'Spin, pick a letter, get paid. Know the answer? Anyone can solve it, any time.',

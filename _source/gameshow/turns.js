@@ -7,7 +7,7 @@ export function front(st, type, p, crowd) {
   if (type === 'simmer' && ['cook', 'done'].includes(st.phase)) return 'phone'; // so is your kitchen
   if (type === 'tide' && ['fight', 'done'].includes(st.phase)) return 'phone'; // the whole battle is on there, the result too
   if (type === 'ending' && st.phase === 'vote') return p.up() ? 'phone' : 'board'; // Easel's gallery: vote, and back to the wall
-  if (['intro', 'board', 'final', 'ending'].includes(type) || ['twist', 'done', 'won'].includes(st.phase)) return 'board';
+  if (['rule', 'intro', 'board', 'final', 'ending'].includes(type) || ['twist', 'done', 'won'].includes(st.phase)) return 'board';
   if (type === 'teams') return 'phone'; // pick a side
   if (type === 'lobby') return crowd ? 'board' : 'phone';
   return PLAYED.includes(type) && !p.up() && !(p.arms && p.arms()) ? 'board' : 'phone';

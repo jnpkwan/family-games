@@ -42,7 +42,7 @@ export function makeTide(H) {
     const st = H.st(); if (!sim) return void H.put({ phase: 'done', share: [0, 0], win: -1, won: wins(), res: [], who: undefined, limit: 0, t0: H.now() });
     const share = sim.share(), win = share[0] === share[1] ? -1 : share[0] > share[1] ? 0 : 1, won = [...wins()], pts = {}; if (win >= 0) won[win]++;
     const res = sim.P.filter((p) => !p.id.startsWith('cpu-')).map((p) => { const a = p.area / sim.open * 100, n = Math.round((a * T.paint + p.kills * T.splat) / 5) * 5; return { pid: p.id, team: p.team, a: Math.round(a), k: p.kills, d: p.deaths, p: n + (p.team === win ? T.win : 0) }; }).sort((a, b) => b.p - a.p);
-    res.forEach((r) => { if (r.p) pts[r.pid] = r.p; }); H.setPts(st.key, pts); H.finished(st.key, Object.assign({ t: mapOf(st.r.m).name }, win < 0 ? {} : { b: T.win, to: res.filter((r) => r.team === win).map((r) => r.pid) }));
+    res.forEach((r) => { if (r.p) pts[r.pid] = r.p; }); H.setPts(st.key, pts); H.finished(st.key, Object.assign({ t: mapOf(st.r.m).name }, win < 0 ? {} : { b: T.win, w: win, to: res.filter((r) => r.team === win).map((r) => r.pid) }));
     H.setMeta('tide', Object.assign({}, book(), { won })); if (Math.max(...won) >= T.wins) H.setMeta('done', Object.assign({}, H.meta().done, Object.fromEntries(H.rounds().map((k) => [k, 1])))); // decided: the rounds that are left aren't needed
     if (cast) flush(H.now()); H.put({ phase: 'done', share, win, won, res, limit: 0, t0: H.now() }); if (cast) H.later(3000, () => H.erase('ans/rtc-all'));
   }

@@ -10,7 +10,7 @@ import { makeArena, makeFx, countUp, slam, coins, calm } from './motion.js';
 import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
-import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask } from './common.js';
+import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, ladder, nth, medal, payOf } from './common.js';
 import { makeDraw, drawDoodle, drawRuse, drawDiffer, remember, withBank } from './draw.js';
 import { av, tag, watchFaces, dropFace, initial, faceURL } from './faces.js';
 import { makeQuick } from './quick.js';
@@ -87,8 +87,21 @@ const played = (k) => !!(meta.done || {})[k];
 // A round is over. note = what it was and who got its bonus, for the players who tap their score (scores.js). Notes on rounds that were cleared go.
 const finished = (k, note) => {
   const done = Object.assign({}, meta.done, { [k]: 1 }), log = Object.assign({}, meta.log, { [k]: note }); Object.keys(log).forEach((x) => { if (!done[x]) delete log[x]; });
-  if (watching) return; meta = Object.assign({}, meta, { done, log }); net.set('meta', meta);
+  if (watching) return; meta = Object.assign({}, meta, { done, log }); meta.win = winNow();
+  // The database refuses more than 10,000 characters here. On a very long night with a full room, the oldest notes from other games make way. Nobody's points are in them.
+  const old = Object.keys(meta.log).filter((x) => gameAt(x) !== GAME); while (old.length && JSON.stringify(meta).length > 9000) { const L = Object.assign({}, meta.log); delete L[old.shift()]; meta = Object.assign({}, meta, { log: L }); }
+  net.set('meta', meta);
+  // Whoever was here all this time and hasn't scored yet has played too, so the leaderboard has something for them (night.js).
+  const seen = new Set(Object.keys(points).filter((x) => points[x] && gameAt(x) === GAME).flatMap((x) => Object.keys(points[x]))), more = joined().filter((p) => awake(p) && !seen.has(p));
+  if (more.length) setPts(k, Object.assign({}, points[k], Object.fromEntries(more.map((p) => [p, 0]))));
 };
+// Who's ahead in a game of two teams, and who is on them. It's kept, because the next game mixes the teams again.
+function winNow() {
+  const W = Object.assign({}, meta.win), log = meta.log || {}, L = mine().rounds.filter((r) => played(r.key) && log[r.key]); if (GAME !== 'feud' && !SIDES[GAME]) return W;
+  delete W[GAME]; if (L.length) W[GAME] = { p: teamPlaces(L.filter((r) => !r.fast).map((r) => ({ w: log[r.key].w, b: SIDES[GAME] ? 1 : log[r.key].b || 0 })), log['f-fast'] && played('f-fast') && GAME === 'feud' ? log['f-fast'] : null), s: [side(0).join(), side(1).join()] };
+  return W;
+}
+const night = (live = liveGame(st)) => nightOf({ players, points, win: meta.win, live, N: G.night }), underway = () => { const n = progress(mine()); return n > 0 && n < mine().rounds.length; };
 const newRun = () => 'r' + Date.now().toString(36);
 const tk = () => Math.random().toString(36).slice(2, 9); // every question to a phone has its own ticket, so a late answer can't land on the next one
 
@@ -97,6 +110,7 @@ function open(key) {
   const s = steps[at(key)]; if (!s || (['feud', 'doodle', 'ruse'].includes(s.type) && tooFew())) return;
   const now = net.now(), base = { key, game: GAME, run: (st && st.run) || newRun(), phase: 'show', t0: now, at: now, limit: 0 };
   if (seat.level) base.lv = seat.level;
+  if (key === 'now' && underway()) base.going = 1;
   undo = null;
   if (Q.is(s.type)) { net.remove(`ans/${s.key}`); ans = Object.assign({}, ans, { [s.key]: null }); setPts(s.key, null); setMeta('done', Object.assign({}, meta.done, { [s.key]: null })); return Q.start(s, base); }
   if (s.bonus) {
@@ -370,6 +384,7 @@ function onNext() {
   const wall = s.type === 'ending' && Q.wall; if (wall && st.phase === 'hang') return wall.step();
   if (st.phase === 'done' || !(wall || ['wheel', 'feud', ...Q.all].includes(s.type))) {
     if (s.type === 'lobby') return joined().length ? startGame() : seat.on ? toast('Type your name first') : nudge($('joinCount'));
+    if (s.type === 'board' && toTable) return put({ cut: true }); // first how the game finished, then the leaderboard
     if (s.type === 'board') return progress(mine()) < mine().rounds.length ? startGame() : goHome();
     if (s.type === 'final') { if (!st.cut) put({ cut: true }); return; }
     if (s.type === 'intro' && !joined().length) return open('lobby'); if (s.type === 'intro' && Q.page && Q.page()) return;
@@ -391,7 +406,7 @@ const Auto = makeAuto({ A: G.auto, st: () => st, put, now: () => net.now(), type
   idle: () => !joined().some(awake) || (!['tide', 'simmer'].includes(cur().type) && !Object.values(ans[st.key] || {}).some(Boolean)),
   moved: () => (cur().type === 'teams' ? JSON.stringify([meta.teams, meta.names, joined()]) : ''), go: () => { leapt = performance.now(); onNext(); } });
 const soon = () => {
-  const s = cur(); if (s.type === 'intro') return Q.pages ? (Q.skipPages() ? 'Next page' : 'We deal the cards') : 'We start'; if (s.type === 'teams') return 'We start'; const own = Q.soon && Q.soon(st); if (own) return own;
+  const s = cur(); if (s.type === 'rule') return NAMES[GAME]; if (s.type === 'intro') return Q.pages ? (Q.skipPages() ? 'Next page' : 'We deal the cards') : 'We start'; if (s.type === 'teams') return 'We start'; const own = Q.soon && Q.soon(st); if (own) return own;
   const n = steps[at(upNext())] || {}; return n.fast ? 'Final round' : n.bonus ? 'Bonus round' : n.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : n.type === 'board' ? 'Scores' : 'Next round';
 };
 const count = () => { const n = Auto.left(), e = $('auto'), p = Auto.paused(); e.hidden = n === null && !p; const t = p ? 'Paused' : n === null ? '' : `${soon()} in <b>${Math.max(1, n)}</b>`; if (e._h !== t) { e._h = t; e.innerHTML = t; } };
@@ -415,13 +430,15 @@ function startGame() {
   const g = mine(), n = progress(g); if (!g.rounds.length) return nudge($('none')); if (tooFew()) return;
   if (n >= g.rounds.length) {
     if (!armed) { armed = true; label(); setTimeout(() => { armed = false; label(); }, 4000); return; }
-    armed = false; const d = Object.assign({}, meta.done); g.rounds.forEach((r) => { delete d[r.key]; setPts(r.key, null); }); setMeta('done', Object.keys(d).length ? d : null); deal();
+    armed = false; const d = Object.assign({}, meta.done); g.rounds.forEach((r) => { delete d[r.key]; setPts(r.key, null); }); setMeta('done', Object.keys(d).length ? d : null); setMeta('win', winNow()); deal();
   } else if (!n) deal(); else return open(g.rounds.find((r) => !played(r.key)).key);
+  // Once a night, before the first game that has anybody to beat: how the leaderboard works. After that a line on every game's own page says it again.
+  if (joined().length > 1 && !meta.ruled) { setMeta('ruled', 1); return open('rule'); }
   open(`i-${GAME}`);
 }
 // Leaving in the middle of a round drops it, so it can be played properly later.
 const midRound = (x) => !!x && isRound(x.key) && x.phase !== 'done';
-const drop = () => { if (midRound(st)) setPts(st.key, null); };
+const drop = () => { if (midRound(st)) { setPts(st.key, null); setMeta('win', winNow()); } };
 // Back to the page with all the games. Phones wait there too, and keep their names and points.
 let leavingHome = false; const card = () => getComputedStyle($('deco')).getPropertyValue('--card').trim();
 function goHome() {
@@ -448,11 +465,11 @@ function arrive() {
 let called = ''; // the last Chorus turn that filled the screen
 // Ruse has a page that explains it all, in the menu of the dock. It closes by itself when the party moves on.
 const HELP = GAME === 'ruse' && !watching ? guide() : null; let helpAt = ''; $('how2').hidden = !HELP;
-let phaseWas = '', crownNow = null, built = '', seenMsg = '', lastSec = -1, lastOops = '';
+let phaseWas = '', toTable = null, crownNow = null, built = '', seenMsg = '', lastSec = -1, lastOops = '';
 function render() {
   if (!user || !ready() || !st) return;
   const s = cur(), key = `${st.run}|${st.key}|${st.at}`;
-  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(!!music(s.type)); crownNow = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); bowing = false; caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; document.body.dataset.stake = s.x || (s.bonus ? 3 : ''); build(s); }
+  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(!!music(s.type)); crownNow = toTable = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); bowing = false; caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; document.body.dataset.stake = s.x || (s.bonus ? 3 : ''); build(s); }
   live(s);
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
   const pages = paged(s), skipName = pages ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
@@ -464,7 +481,7 @@ function render() {
   $('hold').hidden = !(Q.holds && Q.holds()) && !Auto.on(); $('hold').textContent = st.hold || Auto.paused() ? 'Go on' : 'Pause'; $('pace').hidden = !Q.speed;
   count(); label(); turnSeat(st, s, players); const now = `${st.key}|${st.phase}|${st.no}`; if (HELP && helpAt !== now) { helpAt = now; HELP.show(false); }
 }
-const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.fast ? 'Final round' : s.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : s.bonus ? `${NAMES.wheel} · Bonus round` : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
+const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'rule' ? 'How the leaderboard works' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.fast ? 'Final round' : s.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : s.bonus ? `${NAMES.wheel} · Bonus round` : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
 // The old screen moves toward you and out of focus while the new one arrives from behind it. The wheel game rolls in, the answers game pops in.
 function leave() {
   const old = $('stage'); if (!old.children.length) return; old.querySelectorAll('.slam').forEach((e) => e.remove());
@@ -480,7 +497,8 @@ function build(s) {
   const el = $('stage');
   if (s.type === 'lobby') {
     el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${esc(deck.title)}</p><h1>${watching ? 'You’re in!' : seat.on ? 'Invite friends' : 'Grab your phone'}</h1>${watching ? '<p class="lede">We start soon. Friends can scan this too.</p>' : ''}<div class="qr" id="qr">${qr()}</div><p class="url">${typeIt()}</p><div class="row">${seat.on ? '<button type="button" id="share">Send the link</button><button type="button" id="tobig">Make this the big screen</button>' : ''}<button type="button" id="ways">Change how we play</button></div>${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
-  } else if (s.type === 'intro' && Q.intro) { el.innerHTML = Q.intro(); sfx.play('start'); } else if (s.type === 'intro') {
+  } else if (s.type === 'rule') rules(el);
+  else if (s.type === 'intro' && Q.intro) { el.innerHTML = Q.intro(); sfx.play('start'); } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro ${s.game}"><div class="art">${ART[s.game] || (s.game === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`)}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc((solo() && G[s.game].solo) || G[s.game].line)}</p></div></div>`;
     sfx.play('start');
   } else if (s.type === 'teams') el.innerHTML = `<div class="teams${SIDES[GAME] ? ' sided' : ''}"><h1>${SIDES[GAME] ? 'Pick your team' : 'Meet the teams'}</h1><div class="two" id="two"></div>${SIDES[GAME] ? `<p class="lede">Choose on your phone. ${SIDES[GAME].hint}</p>` : ''}<div class="row"><button type="button" id="shuffle">Shuffle the teams</button></div></div>`;
@@ -491,17 +509,52 @@ function build(s) {
       <div class="right"><div class="wheelbox"><i class="pin"></i><div class="wheel" id="wheel">${wheelSVG(st.tw, st.x)}</div></div><div class="up" id="up"></div></div></div>`;
   } else if (s.fast) Fast.build(el); else if (s.type === 'feud') {
     el.innerHTML = `<div class="ff"><p class="eyebrow"><b>${NAMES.feud}</b> Round ${s.n} of ${s.of}${badge()}</p><h1 class="q">${esc(st.q)}</h1><div class="field"><i class="fbeam b0"></i><i class="fbeam b1"></i><div class="tm t0" id="tm0"><div class="finfo"></div><div class="fam" id="fam0"></div><i class="fdesk"></i></div><div class="bb"><svg class="bulbs" aria-hidden="true"><rect/><rect class="o"/></svg><div class="slots" id="slots" style="--n:${st.slots}">${Array.from({ length: st.slots }, (_, i) => `<div class="slot" id="s${i}" style="--r:${i}"><i>${i + 1}</i><b></b><em></em></div>`).join('')}</div><div class="fmid" id="mid"></div></div><div class="tm t1" id="tm1"><div class="finfo"></div><div class="fam" id="fam1"></div><i class="fdesk"></i></div></div><div class="foot"><p class="talk" id="talk"></p><div class="bank"><b id="bank">0</b></div></div></div>`;
-  } else if (s.type === 'board') { el.innerHTML = `<div class="board"><p class="eyebrow">${s.game ? `After ${NAMES[s.game]}` : 'So far'}</p><h1>Leaderboard</h1><div class="bars" id="bars"></div><div class="row"><button type="button" data-home>Pick another game</button>${s.game !== 'wheel' || new Set(Object.keys(points).filter((k) => points[k]).map(gameAt)).size > 1 ? '<button type="button" data-go="final">Crown the winner</button>' : ''}</div></div>`; bars($('bars')); } else if (s.type === 'final') finale(el);
+  } else if (s.type === 'board') scores(el, s); else if (s.type === 'final') finale(el);
+  if (s.type === 'intro' && !Q.pages && joined().length > 1) reminder(el);
 }
-function bars(box) {
-  const rk = ranking(players, points), max = Math.max(1, ...rk.map((r) => r.score));
-  // Everyone's on it. Past ten names it gets more columns and smaller type.
-  const cols = rk.length > 20 ? 3 : 2; box.classList.toggle('lots', rk.length > 10); box.style.setProperty('--cols', cols); box.style.setProperty('--rows', Math.max(5, Math.ceil(rk.length / cols))); box.style.setProperty('--tall', Math.ceil(rk.length / 2));
-  box.innerHTML = rk.map((r, i) => `<div class="bar" style="--i:${i}"><span class="pl">${r.place}</span><span class="bn">${who(r.pid)}</span><b data-n="${r.score}">0</b><u><i style="width:${r.score / max * 100}%"></i></u></div>`).join('') || '<p class="lede">Nobody has joined yet.</p>';
-  countUp(box.querySelectorAll('[data-n]')); sfx.play('climb');
+
+/* ---------- the leaderboard: every game counts the same (night.js) ---------- */
+const teamsIn = (g) => g === 'feud' || !!SIDES[g];
+const same = (n) => `Every game counts the same: ${ladder(n, G.night, fmt)}.`;
+// The whole idea on one page, with only as many places as there are people.
+function rules(el) {
+  const n = joined().length, two = teamsIn(GAME), top = two ? 2 : Math.min(3, n);
+  el.innerHTML = `<div class="rule"><h1>Every game counts the same</h1><div class="rulers">${Array.from({ length: top }, (_, i) => `<div class="ruler" style="--i:${i}"><i>${medal(i + 1)}</i><span>${nth(i + 1)} place</span><b>${fmt(payOf(i + 1, G.night))}</b></div>`).join('')}</div><p class="lede">${two ? 'Everybody on a team gets the same.' : n > 3 ? 'Everybody else who plays gets points too.' : 'It doesn’t matter if you win by a lot or a little.'}<br><b>Most points after the last game wins the night.</b></p></div>`;
+  sfx.play('start');
+}
+const reminder = (el) => { if (!st || net.now() - st.t0 > 6e5 || !Object.keys(night('').games).some((g) => g !== GAME)) return; const p = document.createElement('p'); p.className = 'worth'; p.innerHTML = `🏆 <span>${same(teamsIn(GAME) ? 2 : joined().length)}</span>`; el.querySelector('.intro .lede').after(p); };
+// After a game: first how it finished and what that pays, then the leaderboard with those points added. In the middle of a game (going) it's how it stands so far, and the leaderboard is one button away.
+function scores(el, s) {
+  const going = !!st.going, g = s.game || (going ? GAME : ''), R = night('').games[g], T = night(g), old = Object.keys(T.games).some((x) => x !== g && !T.games[x].alone && !T.games[x].none);
+  const show = !!g && !!R && T.on && !R.alone && !R.none, ms = (G.night.seconds + (joined().length > G.auto.many ? G.auto.manyMore : 0)) * 1000, left = ms - (net.now() - st.t0);
+  const table = () => {
+    toTable = null; const now = T.on ? ranking(players, going ? T.points : night('').points) : ranking(players, points), top = now.filter((r) => r.score && r.place === 1), none = !!g && !!R && T.on && R.none;
+    const more = s.key === 'now' ? '' : (g !== 'wheel' || new Set(Object.keys(points).filter((k) => points[k]).map(gameAt)).size > 1) ? '<button type="button" data-go="final">Crown the winner</button>' : '';
+    const line = !T.on ? '' : none ? `Nobody scored in ${NAMES[g]}, so it doesn’t count.` : top.length > 1 && joined().length > 1 ? 'It’s a tie at the top! One more game can settle it.' : 'Most points after the last game wins the night.';
+    el.innerHTML = `<div class="board"><p class="eyebrow">${going ? `Without ${NAMES[g]}, which isn’t over yet` : g ? `After ${NAMES[g]}` : 'So far'}</p><h1>Leaderboard</h1>${line ? `<p class="line">${line}</p>` : ''}<div class="bars" id="bars"></div><div class="row"><button type="button" data-home>Pick another game</button>${more}</div></div>`;
+    bars($('bars'), now, show && !going ? { was: ranking(players, T.points), got: R.rows } : null);
+  };
+  if (!show || st.cut || (!going && left < 1000)) return table();
+  const teams = teamsIn(g), L = R.rows.filter((r) => players[r.pid]), pays = (r) => `<em class="pay">+${fmt(r.pay)}</em>`;
+  const card = (t) => { const P = L.filter((r) => r.team === t), place = ((meta.win || {})[g] || { p: [1, 1] }).p[t], X = team(t); return { place, h: `<div class="tcard t${t} won${place}"><h2>${X.crew}<span>${X.name}</span></h2><p><b>${medal(place)} ${nth(place)}</b>${P.length ? `<em class="pay">+${fmt(payOf(place, G.night))}${P.length > 1 ? '<small>each</small>' : ''}</em>` : ''}</p><div>${P.map((r) => `<span>${who(r.pid)}</span>`).join('') || '<span>The computer</span>'}</div></div>` }; };
+  el.innerHTML = `<div class="board ends"><p class="eyebrow">${going ? 'If it ended now' : 'Points for the leaderboard'}</p><h1>${going ? `${NAMES[g]} so far` : `How ${NAMES[g]} finished`}</h1><p class="line">${same(teams ? 2 : L.length)}</p>${teams ? `<div class="two">${[0, 1].map(card).sort((a, b) => a.place - b.place).map((c) => c.h).join('')}</div>` : `<div class="bars" id="bars">${L.map((r, i) => `<div class="bar p${r.place}" style="--i:${i}"><span class="pl">${nth(r.place)}</span><span class="bn">${who(r.pid)}</span><small>${fmt(r.raw)}<span> in ${NAMES[g]}</span></small>${pays(r)}</div>`).join('')}</div>`}<div class="row">${going && !old ? '' : '<button type="button" data-table>See the leaderboard</button>'}</div></div>`;
+  if (!teams) grid($('bars'), L.length); sfx.play('climb'); toTable = () => { sfx.play('start'); fadeFrom(el.firstElementChild, { ms: 320, to: { transform: 'scale(1.04)', filter: 'blur(12px)' } }); table(); };
+  if (going) { if (!old) toTable = null; } else later(left, () => toTable && toTable());
+}
+// Everyone's on it. Up to five names stand in one column in big letters. Past ten it gets more columns and smaller type.
+function grid(box, n) { const cols = n > 20 ? 3 : 2; box.classList.toggle('lots', n > 10); box.classList.toggle('few', n < 6); box.style.setProperty('--cols', cols); box.style.setProperty('--rows', Math.max(5, Math.ceil(n / cols))); box.style.setProperty('--tall', Math.ceil(n / 2)); }
+// add = { was: the leaderboard before this game, got: what the game paid }. The names start in their old places with their old points, and then move to the new ones.
+function bars(box, rk, add) {
+  const max = Math.max(1, ...rk.map((r) => r.score)); grid(box, rk.length);
+  const was = add && !calm ? Object.fromEntries(add.was.map((r) => [r.pid, r])) : null, got = add ? Object.fromEntries(add.got.map((r) => [r.pid, r.pay])) : {};
+  box.innerHTML = rk.map((r, i) => `<div class="bar p${r.score ? r.place : 0}" style="--i:${was ? 0 : i}"><span class="pl">${r.place}</span><span class="bn">${who(r.pid)}</span>${add ? `<em class="pay">${got[r.pid] ? `+${fmt(got[r.pid])}` : ''}</em>` : ''}<b data-n="${r.score}" data-from="${was ? (was[r.pid] || { score: 0 }).score : 0}">${was ? fmt((was[r.pid] || { score: 0 }).score) : 0}</b><u><i style="width:${r.score / max * 100}%"></i></u></div>`).join('') || '<p class="lede">Nobody has joined yet.</p>';
+  if (!was) { countUp(box.querySelectorAll('[data-n]')); sfx.play('climb'); return; }
+  const E = [...box.children], spots = E.map((e) => [e.offsetLeft, e.offsetTop]), from = add.was.map((r) => r.pid);
+  E.forEach((e, i) => { const [x, y] = spots[from.indexOf(rk[i].pid)] || spots[i], at = `translate(${x - spots[i][0]}px,${y - spots[i][1]}px)`; e.style.animation = 'none'; e.animate([{ transform: at }, { transform: 'none' }], { duration: 1300, delay: 1700, easing: SETTLE, fill: 'backwards' }); });
+  countUp(box.querySelectorAll('[data-n]'), 700, 1300); later(700, () => sfx.play('climb'));
 }
 function finale(el) {
-  const rk = ranking(players, points), three = [3, 2, 1].map((p) => ({ p, L: rk.filter((r) => r.score && r.place === p) })), w = three[2].L;
+  const rk = ranking(players, night('').points), three = [3, 2, 1].map((p) => ({ p, L: rk.filter((r) => r.score && r.place === p) })), w = three[2].L;
   const pod = [2, 1, 3].map((p) => { const L = rk.filter((r) => r.score && r.place === p); return `<div class="pod p${p}">${L.length ? `<div class="wn${L.length > 3 ? ' many' : ''}">${L.slice(0, 8).map((r) => `<span><i>${av(r.p)}</i>${esc(r.p.name)}</span>`).join('')}</div>` : ''}<div class="step"><b>${p}</b>${L.length ? `<small>${fmt(L[0].score)}</small>` : ''}</div></div>`; }).join('');
   el.innerHTML = `<div class="final"><h1 id="champ">${w.length ? 'And the winner is…' : 'No scores yet'}</h1><div class="pods">${pod}</div></div>`;
   if (!w.length) return;
@@ -537,7 +590,7 @@ let lastMask = '', lastRot = null, lastOpen = null, out = '', guests = null;
 function live(s) {
   const T = st.phase === 'twist' && twistOf(GAME, st.tw), shown = $('twist'); $('stage').classList.toggle('twisting', !!T);
   if (T && !shown) { const e = document.createElement('div'); e.id = 'twist'; e.className = 'twist'; e.innerHTML = `<p>${s.type === 'wheel' ? climbLine(s) : st.tw === 'chaos' && GAME === 'feud' ? 'Last round' : 'This round has a twist'}</p><h1>${esc(T[0])}</h1><p>${esc(T[1])}</p>`; $('stage').append(e); if (GAME === 'feud' && st.tw !== 'chaos' && net.now() - st.t0 < 1500) rollName(e.children[1], Object.values(F.twists).map((x) => x[0]), T[0], { calm, tick: () => sfx.play('tick'), done: () => { sfx.play('start'); boom('#twist h1', 70, 1.8); } }); else { sfx.play('start'); if (st.tw === 'chaos') { sfx.play('horn'); later(500, () => sfx.play('cheer')); } later(350, () => boom('#twist h1', 70, 1.8)); } } else if (!T && shown) { fadeFrom(shown, { ms: 320, to: { transform: 'scale(1.06)', filter: 'blur(14px)' } }); shown.remove(); }
-  if (T) return; if (s.type === 'final' && st.cut && crownNow) crownNow();
+  if (T) return; if (s.type === 'final' && st.cut && crownNow) crownNow(); if (s.type === 'board' && st.cut && toTable) toTable();
   // The round makes way for its results. Easel and Ruse keep their screen and change only what's different.
   if (Q.is(s.type) && !['doodle', 'ruse', 'tide', 'simmer'].includes(s.type) && st.phase === 'done' && phaseWas && phaseWas !== 'done') fadeFrom($('stage').firstElementChild, { ms: 380, rise: 420 });
   if (s.type === 'seek' && phaseWas === 'show' && st.phase === 'look') fadeFrom($('skv'), { ms: 450 }); // the picture goes to another part of the scene
@@ -805,6 +858,7 @@ document.addEventListener('click', (e) => {
   if (q('[data-home]')) return goHome();
   if ((b = q('#share'))) return share(b, NAMES[GAME]);
   if ((b = q('[data-go]'))) return open(b.dataset.go);
+  if (q('[data-table]')) return void (!watching && put({ cut: true }));
   if (q('#shuffle')) return fillTeams(true);
   if ((b = q('[data-choose]')) && !watching) return choose(b.dataset.choose === 'pass');
   if ((b = q('[data-duo]')) && !watching) return Fast.pick(b.dataset.duo);
@@ -817,7 +871,7 @@ if (Q.speed) { $('speed').value = Q.speed(); $('speed').onchange = (e) => { Q.se
 $('jump').onchange = (e) => { open(e.target.value); e.target.blur(); };
 document.addEventListener('change', (e) => { if (e.target.id === 'party') { net.set('deck', e.target.value); e.target.blur(); } });
 // The dock steps aside when the mouse rests, so the room only sees the game. In the lobby it stays.
-let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'intro', 'board'].includes(cur().type) && !document.querySelector('.choose')) document.body.classList.add('idle'); else wake(); }, 3500); };
+let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'rule', 'intro', 'board'].includes(cur().type) && !document.querySelector('.choose')) document.body.classList.add('idle'); else wake(); }, 3500); };
 ['mousemove', 'pointerdown', 'keydown'].forEach((n) => document.addEventListener(n, wake)); wake();
 // Every button answers, unless what it does makes a sound already.
 document.addEventListener('click', (e) => { if (!watching && e.target.closest && e.target.closest('button,a,.opt')) sfx.touch(); });

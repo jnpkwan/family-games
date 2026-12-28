@@ -6,17 +6,17 @@
 <meta name="theme-color" content="#090B18">
 <title>Game Night</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=6bb088efb0">
-<link rel="stylesheet" href="quick.css?v=6bb088efb0">
-<link rel="stylesheet" href="doodle.css?v=6bb088efb0">
-<link rel="stylesheet" href="bingo.css?v=6bb088efb0">
-<link rel="stylesheet" href="ruse.css?v=6bb088efb0">
-<link rel="stylesheet" href="differ.css?v=6bb088efb0">
-<link rel="stylesheet" href="seek.css?v=6bb088efb0">
-<link rel="stylesheet" href="tide.css?v=6bb088efb0">
-<link rel="stylesheet" href="simmer.css?v=6bb088efb0">
-<link rel="stylesheet" href="turn-sign.css?v=6bb088efb0">
-<link rel="stylesheet" href="carat.css?v=6bb088efb0">
+<link rel="stylesheet" href="theme.css?v=2803c76332">
+<link rel="stylesheet" href="quick.css?v=2803c76332">
+<link rel="stylesheet" href="doodle.css?v=2803c76332">
+<link rel="stylesheet" href="bingo.css?v=2803c76332">
+<link rel="stylesheet" href="ruse.css?v=2803c76332">
+<link rel="stylesheet" href="differ.css?v=2803c76332">
+<link rel="stylesheet" href="seek.css?v=2803c76332">
+<link rel="stylesheet" href="tide.css?v=2803c76332">
+<link rel="stylesheet" href="simmer.css?v=2803c76332">
+<link rel="stylesheet" href="turn-sign.css?v=2803c76332">
+<link rel="stylesheet" href="carat.css?v=2803c76332">
 <style>
 /* The phones. One thing to do per screen, in big plain letters. The waiting screens wear the game's card color. */
 body::before{transition:opacity 1s}.first,.first :is(body,#card){transition:none!important}body[data-type=lobby],body[data-type=intro]{--soft:rgba(255,255,255,.88);--glass:rgba(255,255,255,.18);--glass2:rgba(255,255,255,.24)}body :is(#card,.w-card){position:fixed;inset:0;z-index:-1;background:var(--card);opacity:0;transition:opacity 1s}body:is([data-type=lobby],[data-type=intro]) :is(#card,.w-card){opacity:1}
@@ -70,6 +70,7 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 @media (max-aspect-ratio:1/1),(min-height:501px){.hosts #sheet>div{padding-bottom:calc(84px + env(safe-area-inset-bottom)*.6)}}
 #sheet .go{flex:none;background:var(--ink);color:#fff;min-height:54px}
 @media (max-height:500px) and (min-aspect-ratio:1/1){#myhelp{left:auto;right:max(8px,env(safe-area-inset-right));bottom:calc(max(8px,env(safe-area-inset-bottom)*.6) + 106px);width:84px;height:44px}#mypts{right:max(8px,env(safe-area-inset-right));bottom:calc(max(8px,env(safe-area-inset-bottom)*.6) + 56px);width:84px;padding:0 2px;font-size:14px;height:44px}#sheet>div{max-height:96%;padding:14px 20px 12px;gap:8px}#sheet .go{min-height:44px}#flip{left:auto;transform:none;right:max(8px,env(safe-area-inset-right));bottom:max(8px,calc(env(safe-area-inset-bottom)*.6));width:84px;min-width:0;padding:0 4px;font-size:15px}}
+#sheet .how{padding:12px 16px;border-radius:18px;background:rgba(29,29,31,.07);font-size:17px;line-height:1.35;font-weight:500;text-wrap:balance}.book h3+.why{margin:8px 0 2px;font-size:16px;font-weight:500;color:rgba(29,29,31,.74)}.book .cup{white-space:nowrap}
 #sheet .two{display:flex;gap:8px}#sheet .ghost{background:rgba(29,29,31,.08);box-shadow:none}#sheet .two .ghost{flex:1;padding:12px 8px}#sheet .qr{align-self:center;width:min(270px,46vh);aspect-ratio:1;flex:none}#sheet .qr svg{display:block;width:100%}@media (max-height:500px) and (min-aspect-ratio:1/1){#sheet:has(.qr) h2{display:none}#sheet .qr{width:42vh}#sheet .url br{display:none}}#sheet .url{text-align:center;font-size:16px;line-height:1.45;color:rgba(29,29,31,.7)}#sheet .url b{font-size:1.4em;letter-spacing:.08em;margin-left:.15em;color:var(--ink)}
 /*---------- the answers game */
 
@@ -107,12 +108,12 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 }
 @supports(height:1dvh){.flick{width:min(100%,46dvh,340px)}@media (min-width:700px) and (min-height:600px){.flick{width:min(100%,46dvh,480px)}}@media (max-height:500px) and (min-aspect-ratio:1/1){main>.flick{width:min(100%,calc(100dvh - 118px))}.keys button{height:calc((100dvh - 150px)/4)}}}
 </style>
-<link rel="stylesheet" id="guidecss" href="guide.css?v=6bb088efb0">
+<link rel="stylesheet" id="guidecss" href="guide.css?v=2803c76332">
 </head>
 <body data-theme="home">
 <div id="card"></div><div id="app"></div>
-<script src="content.js?v=6bb088efb0"></script>
-<script src="config.js?v=6bb088efb0"></script>
-<script src="js/phone.js?v=6bb088efb0"></script>
+<script src="content.js?v=2803c76332"></script>
+<script src="config.js?v=2803c76332"></script>
+<script src="js/phone.js?v=2803c76332"></script>
 </body>
 </html>

@@ -52,7 +52,7 @@ export function makeSimmer(H) {
     const st = H.st(), C = G.simmer; if (!kits) return void H.put({ phase: 'done', tips: [0, 0], win: -1, won: wins(), res: [], who: undefined, limit: 0, t0: H.now() });
     const tips = kits.map((k) => k.tips), win = tips[0] === tips[1] ? -1 : tips[0] > tips[1] ? 0 : 1, won = [...wins()], pts = {}; if (win >= 0) won[win]++;
     const res = kits.flatMap((k) => k.P.filter((p) => !cpu(p.id)).map((p) => ({ pid: p.id, team: k.team, c: p.n.chop, s: p.n.serve, f: p.n.fire, p: Math.min(C.most, Math.round(p.did * C.each / 5) * 5) + (k.team === win ? C.win : 0) }))).concat(H.joined().filter((p) => !whose(p) && st.teams[p] === win).map((p) => ({ pid: p, team: win, c: 0, s: 0, f: 0, p: C.win }))).sort((a, b) => b.p - a.p);
-    res.forEach((r) => { if (r.p) pts[r.pid] = r.p; }); H.setPts(st.key, pts); H.finished(st.key, Object.assign({ t: `${MENUS[st.r.m].name} at ${KITCHENS[st.r.k].name}` }, win < 0 ? {} : { b: C.win, to: res.filter((r) => r.team === win).map((r) => r.pid) }));
+    res.forEach((r) => { if (r.p) pts[r.pid] = r.p; }); H.setPts(st.key, pts); H.finished(st.key, Object.assign({ t: `${MENUS[st.r.m].name} at ${KITCHENS[st.r.k].name}` }, win < 0 ? {} : { b: C.win, w: win, to: res.filter((r) => r.team === win).map((r) => r.pid) }));
     H.setMeta('simmer', Object.assign({}, book(), { won })); if (Math.max(...won) >= C.wins) H.setMeta('done', Object.assign({}, H.meta().done, Object.fromEntries(H.rounds().map((k) => [k, 1])))); // decided: the rounds that are left aren't needed
     H.put({ phase: 'done', tips, served: kits.map((k) => k.served), win, won, res, limit: 0, t0: H.now() }); if (H.seated) H.later(3000, () => [0, 1].forEach((k) => H.erase(`ans/rtx-${k}`)));
   }

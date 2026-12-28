@@ -43,7 +43,7 @@ const LINES = {
 // did = this phone has answered what was asked (sent = the same, for the games where everybody plays at once), arms = they can throw something at the other team (Chorus), team, out = they left the round, plays = they're in this round, name(player), me, now.
 export function guideFor(c) {
   const { type, ph, more } = c;
-  if (type === 'lobby') return ['wait', 'Wait here. We start soon']; if (type === 'intro') return LOOK;
+  if (type === 'lobby') return ['wait', 'Wait here. We start soon']; if (type === 'intro' || type === 'rule') return LOOK;
   if (type === 'teams') return ['do', 'Sit with your team. Tap to switch']; if (type === 'ending' && ph === 'vote') return c.up ? '' : OTHERS; if (['board', 'final', 'ending'].includes(type)) return LOOK;
   if (ph === 'twist') return ['next', 'Get ready!']; const own = LINES[type] ? LINES[type](c) : undefined; if (own !== undefined) return own;
   return ph === 'done' || more ? ROUND : LOOK;

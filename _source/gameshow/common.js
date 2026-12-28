@@ -5,6 +5,7 @@ export { SIDES };
 import { sameMeaning, learn } from './tagalog.js';
 export * from './art.js';
 export * from './quick-rules.js';
+export * from './night.js';
 export const G = window.SHOW;
 /* global GAME_NAMES */
 export const NAMES = typeof GAME_NAMES === 'undefined' ? {} : GAME_NAMES; // from _source/names.json, put in by the build
@@ -35,7 +36,7 @@ export const starters = () => Object.fromEntries((window.STARTERS || []).map((s,
 // draw = the ids picked for this game, in order: { wheel: [...], feud: [...] }.
 export function buildSteps(deck, game, draw = {}) {
   const drawn = (L, ids) => (ids || []).map((id) => L.find((x) => x.id === id)).filter(Boolean);
-  const s = [{ type: 'lobby', key: 'lobby', game }, { type: 'board', key: 'now' }];
+  const s = [{ type: 'lobby', key: 'lobby', game }, { type: 'board', key: 'now' }, { type: 'rule', key: 'rule', game }];
   if (isQuick(game)) return s.concat({ type: 'intro', key: `i-${game}`, game }, SIDES[game] ? { type: 'teams', key: 'teams', game } : [], quickSteps(game, draw[game]), game === 'doodle' ? { type: 'ending', key: 'e-doodle', game } : [], { type: 'board', key: `b-${game}`, game }, { type: 'final', key: 'final' });
   const P = drawn(deck.puzzles, draw.wheel).filter((p) => !puzzleIssue(p)), Q = drawn(deck.questions, draw.feud).filter((q) => !questionIssue(q));
   s.push({ type: 'intro', key: 'i-wheel', game: 'wheel' });
@@ -49,7 +50,7 @@ export function buildSteps(deck, game, draw = {}) {
   s.push({ type: 'board', key: 'b-feud', game: 'feud' }, { type: 'final', key: 'final' });
   return game ? s.filter((x) => !x.game || x.game === game) : s;
 }
-export const themeOf = (s) => (s.type !== 'board' && s.game) || 'home';
+export const themeOf = (s) => (!['board', 'rule'].includes(s.type) && s.game) || 'home';
 export const FINALE = 7600; // how long the finale holds the winner back. Phones wait too
 
 /* ---------- scores ---------- */

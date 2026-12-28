@@ -3,7 +3,7 @@ import { fadeFrom, onward } from './soft.js';
 import { net, isCode, useRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { STEPS, LAST, guide as howTo } from './ruse-how.js';
-import { G, xText, boardOf, tossWorth, NAMES, SIDES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, ART, PLAYED, gameAt, isRound } from './common.js';
+import { G, xText, boardOf, tossWorth, NAMES, SIDES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, ART, PLAYED, gameAt, isRound, nightOf, liveGame, ladder, nth, medal, payOf } from './common.js';
 import { goOutside } from './outside.js';
 import { makePlay } from './quick-phone.js';
 import { makeCard } from './bingo-phone.js';
@@ -32,7 +32,7 @@ const forced = new URLSearchParams(location.search).get('as'); // testing: sever
 const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
 const me = forced ? 'p' + forced : store.get('gameshow-me') || (() => { const id = 'p' + uid(); store.set('gameshow-me', id); return id; })();
 
-let st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, log = {}, won = null, mine = null, mineOff = null, mineKey = '';
+let st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, log = {}, win = {}, won = null, mine = null, mineOff = null, mineKey = '';
 let joinName = null, shot = '', camNote = '', noCam = false, pick = '', draft = '', built = '';
 // The step on screen, worked out from the projector's key. Phones never learn the puzzles or the answers.
 const cur = () => { const k = (st && st.key) || 'lobby', g = gameAt(k) || (k === 'teams' ? (st && SIDES[st.game] ? st.game : 'feud') : k === 'lobby' ? (st && st.game) || '' : ''); return { key: k, game: g, type: isRound(k) ? g : k.startsWith('i-') ? 'intro' : k.startsWith('e-') ? 'ending' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
@@ -62,6 +62,13 @@ const stove = makeStove({ G, me, fmt, art: ART.simmer, big: (...a) => big(...a),
 const finale = makeFinale({ B: G.wheel.bonus, NAMES, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), face: (p) => av(players[p]), uid, mask: () => maskHTML(), carat: () => ranking(players, Object.fromEntries(Object.entries(points).filter(([k]) => k.startsWith('w-')))), sfx, redraw: () => render() }); // Carat's bonus round
 const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look, seek: hunt, tide: pad, simmer: stove }[cur().type] || quick);
 
+/* ---------- where I stand ---------- */
+// While a game is on, that's its own points. In between it's the leaderboard, where every game counts the same (night.js).
+let nightWas = [], nightNow = null;
+const night = () => { const live = liveGame(st), k = [players, points, win, live]; if (!nightNow || k.some((x, i) => x !== nightWas[i])) { nightWas = k; nightNow = nightOf({ players, points, win, live, N: G.night }); nightNow.table = ranking(players, nightNow.points); nightNow.here = !nightNow.on ? nightNow.table : !live ? nightNow.table : ranking(players, Object.fromEntries(Object.entries(points).filter(([x]) => isRound(x) && gameAt(x) === live))); nightNow.cup = nightNow.on && !live; } return nightNow; };
+const mineIn = (L) => L.find((q) => q.pid === me), standing = () => mineIn(night().here), onTable = () => mineIn(night().table);
+const twoTeams = (g) => g === 'feud' || !!SIDES[g];
+
 /* ---------- sound ---------- */
 // This phone always answers its own player: their taps, joining, their turn. What happens to everybody comes from the big screen,
 // or from the phone that hosts. With neither (each on their own phone, and this isn't the host's), near() plays it here.
@@ -74,7 +81,7 @@ function hear() {
   if (now.key !== was.key) { if (s.type === 'intro' || s.type === 'teams') near('start'); else if (s.type === 'board') near('climb'); else if (s.key === 'e-doodle') near('start'); else if (s.type === 'ending') { const r = finale.place(); near(r === 1 ? 'fanfare' : 'toot'); } else if (['doodle', 'bingo', 'ruse'].includes(s.type) && st.phase !== 'twist') near('lead'); }
   if (now.phase !== was.phase && st.phase === 'twist') near('start'); if (now.phase !== was.phase && st.phase === 'shake') near('horn');
   if (now.phase !== was.phase && now.key === was.key) { const x = { doodle: { draw: 'go' }, ruse: { cards: 'climb', night: 'night', dawn: 'start', talk: 'lead', vote: 'go' } }[s.type]; if (x && x[st.phase]) near(x[st.phase]); }
-  if (now.crown && !was.crown) { const r = ranking(players, points).find((q) => q.pid === me); near(r && r.score && r.place === 1 ? 'fanfare' : 'toot'); }
+  if (now.crown && !was.crown) { const r = onTable(); near(r && r.score && r.place === 1 ? 'fanfare' : 'toot'); }
   if (now.phase !== was.phase && st.phase === 'done' && !['tide', 'simmer'].includes(s.type)) setTimeout(() => near((points[s.key] || {})[me] > 0 ? 'good' : 'time'), 250); // the points come right behind it
   else if (now.msg !== was.msg && M.k && s.type === 'wheel' && M.pid === me) near({ hit: 'ding', miss: 'nope', slow: 'time', fake: 'nope', bonk: 'bonk' }[M.k]);
   else if (now.msg !== was.msg && M.k && s.type === 'feud') near({ hit: 'ding', nope: 'nope', kept: 'nope', stole: 'toot', dup: 'time' }[M.k]);
@@ -120,8 +127,8 @@ const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce
 const turnNow = () => { const f = st && myself && myself.name && !lobbyless && YOURS[cur().game]; return f && isRound(st.key) && Object.keys(players).length > 1 && !(st.key.startsWith('f-') && st.key !== 'f-fast' && mine && mine.tk === st.tk) ? f(st, me, teams[me]) : null; };
 function head() {
   if (drum() && $('head').innerHTML) return; const up = turnNow();
-  const r = ranking(players, points).find((q) => q.pid === me), t = cur().game === 'feud' && teams[me] !== undefined ? `<i class="side t${teams[me] ? 1 : 0}"></i>` : '';
-  const h = `${up ? `<b class="tsyou">${up.word}</b>` : `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button>${st && st.nx === me ? '<b class="tsnx">You’re next</b>' : ''}`}<span id="clock" hidden></span><button type="button" class="score" data-score aria-label="Your points, round by round">${r && r.score && !up && !(st && st.nx === me) ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>${cur().game === 'ruse' ? '<button type="button" class="score help" data-guide aria-label="How to play">?</button>' : ''}`;
+  const r = standing(), cup = night().cup ? '🏆 ' : '', t = cur().game === 'feud' && teams[me] !== undefined ? `<i class="side t${teams[me] ? 1 : 0}"></i>` : '';
+  const h = `${up ? `<b class="tsyou">${up.word}</b>` : `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button>${st && st.nx === me ? '<b class="tsnx">You’re next</b>' : ''}`}<span id="clock" hidden></span><button type="button" class="score" data-score aria-label="Your points, round by round">${cup}${r && r.score && !up && !(st && st.nx === me) ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>${cur().game === 'ruse' ? '<button type="button" class="score help" data-guide aria-label="How to play">?</button>' : ''}`;
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
 // The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
@@ -134,7 +141,7 @@ setInterval(clock, 250);
 const canSolve = () => !!st && cur().type === 'wheel' && ['toss', 'spin', 'turning', 'letter', 'said', 'shake'].includes(st.phase) && !((((st.tries || {})[me] || {}).until || 0) > st.no);
 // What this page has that the board doesn't, for the button that opens it (turns.js). '' = nothing, so there's no button.
 function pageName() {
-  if (!myself || !myself.name) return 'My name'; const { type } = cur(), ph = st ? st.phase : '', r = ranking(players, points).find((q) => q.pid === me);
+  if (!myself || !myself.name) return 'My name'; const { type } = cur(), ph = st ? st.phase : '', r = standing();
   if (type === 'lobby') return 'My selfie'; if (type === 'teams') return 'My team'; if (type === 'ending' && ph === 'vote') return 'My vote'; if (['board', 'final', 'ending'].includes(type)) return r && r.score && !drum() ? 'My place' : '';
   if (ph === 'twist') return ''; if (type === 'ruse') return party.label(); if (type === 'bingo') return card.label(); if (type === 'differ') return look.label();
   if (cur().key === 'w-bonus') return finale.up() ? 'My turn' : '';
@@ -167,7 +174,7 @@ const help = howTo(); let helpUp = false; // how Ruse works. Like the points, it
 const sheet = document.createElement('div'); sheet.id = 'sheet'; sheet.hidden = true; document.body.append(sheet);
 const shed = () => { const b = board; b.removeAttribute('id'); b.className = 'board0'; if (document.documentElement.classList.contains('see')) b.classList.add('up'); void b.offsetWidth; b.classList.remove('up'); setTimeout(() => b.remove(), 400); }; // the last game's board fades away
 function drawBoard() {
-  const s = cur(), on = !seat && !lobbyless && !!(myself && myself.name) && alone() && !!st.game && ['lobby', 'intro', 'teams', ...PLAYED, 'board', 'final', 'ending'].includes(s.type);
+  const s = cur(), on = !seat && !lobbyless && !!(myself && myself.name) && alone() && !!st.game && ['lobby', 'rule', 'intro', 'teams', ...PLAYED, 'board', 'final', 'ending'].includes(s.type);
   if (on && boardAt !== `${code}${st.game}`) {
     if (board) shed(); boardAt = `${code}${st.game}`; auto = hand = '';
     board = document.createElement('iframe'); board.id = 'board'; board.title = 'The game'; board.inert = true; board.tabIndex = -1;
@@ -178,7 +185,7 @@ function drawBoard() {
   let now = up ? hand || want : 'phone', t = up ? other(st, s.type, now, want, window.PLAYER) : ''; if (up && !t && now !== want) { hand = ''; now = want; t = other(st, s.type, now, want, window.PLAYER); }
   const h = document.documentElement; h.classList.toggle('seat', seat || !!t); h.classList.toggle('see', now === 'board'); $('app').inert = now === 'board'; flipBtn.hidden = !t; scoreBtn.hidden = now !== 'board'; helpBtn.hidden = now !== 'board' || s.game !== 'ruse';
   if (t && flipBtn.textContent !== t) flipBtn.textContent = t;
-  if (up) { const r = ranking(players, points).find((q) => q.pid === me), p = `${fmt(r ? r.score : 0)} pts`; if (!drum() && scoreBtn.textContent !== p) scoreBtn.textContent = p; }
+  if (up) { const r = standing(), p = `${night().cup ? '🏆 ' : ''}${fmt(r ? r.score : 0)} pts`; if (!drum() && scoreBtn.textContent !== p) scoreBtn.textContent = p; }
 }
 flipBtn.onclick = () => {
   hand = document.documentElement.classList.contains('see') ? 'phone' : 'board'; if (hand === 'board' && document.activeElement) document.activeElement.blur(); drawBoard();
@@ -192,8 +199,14 @@ let wasUp = false, inviting = false; // inviting = the code for a friend to scan
 function drawSheet() {
   if (sheet.hidden) return; const up = mustAct(), start = up && !wasUp; wasUp = up; if (!myself || !myself.name || start) { sheet.hidden = true; return; }
   if (inviting) { const h = `<div role="dialog" aria-modal="true" aria-label="Invite a friend"><h2><span>Scan to join</span></h2><div class="qr">${qr()}</div><p class="url">${typeIt()}</p><button type="button" class="ghost" data-send>Send the link</button><button type="button" class="go" data-shut>Close</button></div>`; if (sheet._h !== h) { sheet._h = h; sheet.innerHTML = h; } return; }
-  const r = ranking(players, points).find((q) => q.pid === me), going = st && PLAYED.includes(cur().type) && st.phase !== 'done' ? st.key : '', L = breakdown(me, points, log, info, going);
-  const h = `<div role="dialog" aria-modal="true" aria-label="Your points"><h2>${av(myself)} <span>${esc(myself.name)}</span><b>${fmt(r ? r.score : 0)}</b></h2>${r && r.score && !drum() ? `<p class="hint">#${r.place} of ${ranking(players, points).length}</p>` : ''}<div class="book">${L.map((g) => `<section><h3>${esc(NAMES[g.game])}<b>${fmt(g.total)}</b></h3>${g.rounds.map((x) => `<div class="${x.pts ? '' : 'none'}"><span>${x.one} ${x.n}${x.live ? ', still going' : ''}</span><b>${fmt(x.pts)}</b>${x.title ? `<p>${esc(x.title)}</p>` : ''}${x.live ? '' : x.parts.map(([t, n]) => `<small>${t}<i>${n > 0 ? '+' : ''}${fmt(n)}</i></small>`).join('')}</div>`).join('')}</section>`).join('') || '<p class="hint">No points yet. They show up here after your first round.</p>'}</div><div class="two">${seat ? '' : `<button type="button" class="ghost" data-hush>${sfx.muted ? 'Turn sound on' : 'Turn sound off'}</button>`}<button type="button" class="ghost" data-invite>Invite a friend</button></div><button type="button" class="go" data-shut>Close</button></div>`;
+  const N = night(), r = onTable(), going = st && PLAYED.includes(cur().type) && st.phase !== 'done' ? st.key : '', L = breakdown(me, points, log, info, going), n = N.table.length;
+  // The heading of a game: what it paid on the leaderboard, and what that was for. A game that's still going, or that doesn't count, shows its own points.
+  const top = (g) => {
+    const X = N.games[g.game], x = X && X.rows.find((q) => q.pid === me), name = esc(NAMES[g.game]), own = `${fmt(g.total)} ${name} points`; if (!N.on || !x) return `<h3>${name}<b>${fmt(g.total)}</b></h3>`;
+    const why = X.live ? `Not over yet. You’re ${nth(x.place)} so far${twoTeams(g.game) ? ' with your team' : ''}.` : X.alone ? 'You played this one alone, so it isn’t on the leaderboard.' : X.none ? 'Nobody scored, so it doesn’t count.' : `${twoTeams(g.game) ? 'Your team came' : 'You came'} ${nth(x.place)}. ${own}.`;
+    return X.live || X.alone || X.none ? `<h3>${name}<b>${fmt(g.total)}</b></h3><p class="why">${why}</p>` : `<h3>${name}<b class="cup">🏆 +${fmt(x.pay)}</b></h3><p class="why">${why}</p>`;
+  };
+  const h = `<div role="dialog" aria-modal="true" aria-label="Your points"><h2>${av(myself)} <span>${esc(myself.name)}</span><b>${N.on ? '🏆 ' : ''}${fmt(r ? r.score : 0)}</b></h2>${r && r.score && !drum() ? `<p class="hint">#${r.place} of ${n}${N.on ? ' on the leaderboard' : ''}</p>` : ''}${N.on ? `<p class="how">Every game counts the same: ${ladder(n, G.night, fmt)}.</p>` : ''}<div class="book">${L.map((g) => `<section>${top(g)}${g.rounds.map((x) => `<div class="${x.pts ? '' : 'none'}"><span>${x.one} ${x.n}${x.live ? ', still going' : ''}</span><b>${fmt(x.pts)}</b>${x.title ? `<p>${esc(x.title)}</p>` : ''}${x.live ? '' : x.parts.map(([t, v]) => `<small>${t}<i>${v > 0 ? '+' : ''}${fmt(v)}</i></small>`).join('')}</div>`).join('')}</section>`).join('') || '<p class="hint">No points yet. They show up here after your first round.</p>'}</div><div class="two">${seat ? '' : `<button type="button" class="ghost" data-hush>${sfx.muted ? 'Turn sound on' : 'Turn sound off'}</button>`}<button type="button" class="ghost" data-invite>Invite a friend</button></div><button type="button" class="go" data-shut>Close</button></div>`;
   if (sheet._h !== h) { const y = (sheet.querySelector('.book') || {}).scrollTop || 0; sheet._h = h; sheet.innerHTML = h; sheet.querySelector('.book').scrollTop = y; }
 }
 document.addEventListener('click', (e) => {
@@ -244,8 +257,9 @@ function view(s) {
   if (s.type === 'wheel') return wheel();
   if (s.type === 'feud') return feud();
   if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse', 'differ', 'seek', 'tide', 'simmer'].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);
-  const r = ranking(players, points).find((q) => q.pid === me), t = teams[me], score = r && r.score ? `${fmt(r.score)} points so far` : '';
+  const r = onTable(), t = teams[me], score = r && r.score ? (night().on ? `You’re #${r.place} on the leaderboard with ${fmt(r.score)} points` : `${fmt(r.score)} points so far`) : '';
   if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : '') + (s.game === 'ruse' ? '<button type="button" class="ghost" data-guide>How to play</button>' : '') + '<button type="button" class="ghost" data-cam>Change my selfie</button>' + bigScreen() };
+  if (s.type === 'rule') { const n = Object.values(players).filter((p) => p && p.name).length, two = twoTeams(st.game); return { key: `rule${n}`, html: big('🏆', 'Every game counts the same', `${cap(ladder(two ? 2 : n, G.night, fmt))}.${!two && n > 3 ? ' Everybody who plays gets points.' : ''}`) }; }
   if (s.type === 'intro' && s.game === 'ruse') { const k = Math.min(LAST, st.pg || 0), n = Object.values(players).filter((p) => p && p.name).length; return { key: `${s.key}${k}|${n}`, html: big(ART.ruse, STEPS[k].t, STEPS[k].p(n)) }; }
   if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (s.game === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc(G[s.game].line)) };
   if (s.type === 'teams') return t === undefined ? { key: 'teams', html: big('⏳', 'Picking teams…') } : pickTeam(t);
@@ -254,8 +268,18 @@ function view(s) {
     return { key: `final${r && r.place}${r && r.score}`, html: r && r.score && r.place <= 3 ? big(['🏆', '🥈', '🥉'][r.place - 1], ['You win the night!', 'Second place!', 'Third place!'][r.place - 1], `${fmt(r.score)} points`) : big('🎉', 'What a night!', r && r.score ? `You finished #${r.place} with ${fmt(r.score)} points` : 'Thanks for playing') };
   }
   if (s.type === 'trail') return { key: 'trail', html: big('🧳', NAMES.trail, 'Taking you there…') };
+  if (s.type === 'board') { const m = result(gameAt(s.key) || (st.going ? st.game : '')); if (m) return m; }
   if (s.type === 'board') return { key: `board${r && r.place}${r && r.score}`, html: big('📊', r && r.score ? `You’re #${r.place}` : 'The scores', score) };
   return { key: `menu${score}`, html: big('🎲', 'Next game coming up', score) };
+}
+
+// How a game ended for me, and what that's worth on the leaderboard. '' = nothing to say: they weren't in it, they played alone, or nobody scored.
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
+function result(g) {
+  const N = night(), G1 = N.games[g], x = G1 && G1.rows.find((q) => q.pid === me); if (!x || !N.on || G1.alone || G1.none) return null;
+  const r = onTable(), tie = !twoTeams(g) && G1.rows.filter((q) => q.place === x.place).length > 1, name = NAMES[g];
+  if (G1.live) return { key: `far${g}${x.place}`, html: big(medal(x.place), `${twoTeams(g) ? 'Your team is ' : ''}${nth(x.place)} in ${name} so far`, `Finish there and you get ${fmt(payOf(x.place, G.night))} on the leaderboard.`) };
+  return { key: `end${g}${x.place}|${r && r.place}|${r && r.score}`, html: big(medal(x.place), `${twoTeams(g) ? 'Your team came ' : tie ? 'Tied for ' : ''}${nth(x.place)} in ${name}!`, `<b class="paid">+${fmt(x.pay)}</b><br>leaderboard points${r && r.score ? `<br>You’re #${r.place} with ${fmt(r.score)}` : ''}`) };
 }
 
 /* ---------- the wheel game ---------- */
@@ -470,6 +494,6 @@ if (lobbyless) render(); else {
   net.on('state', (v) => { st = v; follow(); render(); });
   net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; loaded = true; if (came && !myself) walkIn(); came = ''; squeeze(); if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
   net.on('points', (v) => { points = v || {}; render(); });
-  net.on('meta', (v) => { teams = (v || {}).teams || {}; won = ((v || {})[(st || {}).game] || {}).won; log = (v || {}).log || {}; render(); });
+  net.on('meta', (v) => { teams = (v || {}).teams || {}; won = ((v || {})[(st || {}).game] || {}).won; log = (v || {}).log || {}; win = (v || {}).win || {}; render(); });
   watchFaces(net, render);
 }
