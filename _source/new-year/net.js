@@ -13,6 +13,14 @@ let offset = 0;
 export const now = () => Date.now() + offset;
 const learn = (t) => { if (typeof t === 'number') offset = t - Date.now(); };
 
+// A phone's own clock can be hours off, and then the games would open or close at the wrong time on it. The site's server says what time it really is.
+// It never holds anything up for long: without an answer, the phone's own clock has to do.
+let checked = 0;
+const setClock = () => {
+  if (demo || Date.now() - checked < 6e5 && checked <= Date.now()) return null; checked = Date.now();
+  return Promise.race([new Promise((ok) => setTimeout(ok, 2500)), fetch(`${location.pathname}?t=${Date.now()}`, { method: 'HEAD', cache: 'no-store' }).then((r) => { const d = Date.parse(r.headers.get('date')) + 500 - Date.now(); if (d) offset = Math.abs(d) < 5000 ? 0 : d; }).catch(() => { checked = 0; })]);
+};
+
 class Refused extends Error {}
 async function ask(path, opt = {}, more = '') {
   const c = window.AbortController ? new AbortController() : null, t = c && setTimeout(() => c.abort(), 12000);
@@ -49,7 +57,7 @@ const db = demo ? pretend : real;
 
 // `settings/open` opens all the games at once, for testing. The rules follow it too, and without it each game waits for its day.
 export async function load() {
-  const [players, plays, settings, out, faced] = await Promise.all([db.get('players'), db.get('plays'), db.get('settings'), db.get('out'), db.keys('faces')]), S = settings || {}, gone = out || {}, P = {};
+  const [players, plays, settings, out, faced] = await Promise.all([db.get('players'), db.get('plays'), db.get('settings'), db.get('out'), db.keys('faces'), setClock()]), S = settings || {}, gone = out || {}, P = {};
   Object.keys(players || {}).forEach((p) => { if (players[p] && players[p].name && !gone[p]) P[p] = { ...players[p], name: proper(players[p].name) }; });
   return { players: P, plays: plays || {}, out: gone, faced, opens: demo ? {} : +S.open ? Object.fromEntries(Object.keys(OPENS).map((g) => [g, +S.open])) : OPENS, close: demo ? Date.now() + (ended ? -36e5 : 9e8) : +S.close || CLOSE };
 }

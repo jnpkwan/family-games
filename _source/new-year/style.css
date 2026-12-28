@@ -54,7 +54,7 @@ form{margin:1.1rem 0 .9rem}input{display:block;width:100%;height:3.7rem;padding:
 [data-screen=same] h1{font-size:2.6rem}
 
 /* menu */
-.hero{position:relative;z-index:0;margin:0 -1.25rem;padding:0 1.25rem}.hero .top{min-height:3.4rem;align-items:flex-end}.hero .nm{font-weight:700;font-size:1.2rem;overflow-wrap:anywhere;line-height:1.2;padding-bottom:.55rem}.hero .cdn{font-size:1rem;padding-bottom:.1rem}.hero .cdn b{font-size:1.25rem}
+.hero{position:relative;z-index:0;margin:0 -1.25rem;padding:0 1.25rem}.hero .top{min-height:3.4rem;align-items:flex-end;padding-top:.7rem}[data-screen=selfie] .plain{background:rgba(10,20,27,.62);border-radius:1.2rem;padding-left:1.1rem;padding-right:1.1rem;box-shadow:none}.hero .nm{font-weight:700;font-size:1.2rem;overflow-wrap:anywhere;line-height:1.2;padding-bottom:.55rem}.hero .cdn{font-size:1rem;padding-bottom:.1rem}.hero .cdn b{font-size:1.25rem}
 .hero:before{content:"";position:absolute;z-index:-1;top:-4rem;left:0;right:0;bottom:0;background:var(--sky)}
 .race{display:block;position:relative;width:calc(100% + 2.5rem);margin:0 -1.25rem;height:15.7rem;overflow:hidden;text-align:center}.hero h2{font-size:1.65rem;line-height:1.14;padding-top:.15rem}.hero>h1{font-size:2rem;padding-bottom:.3rem}
 .lane{position:absolute;z-index:1;bottom:0;width:33.34%;height:100%}.lane .crew{position:absolute;left:0;bottom:0;width:100%}.lane .up{position:absolute;left:50%;margin-left:-1.55rem;width:3.1rem;bottom:calc(3.1rem + var(--f)*4.6rem);transition:bottom .8s}.lane .rocket{width:100%}
