@@ -12,6 +12,7 @@ import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
 import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, ladder, nth, medal, payOf } from './common.js';
+import { keeps, note, whoSaw } from './seen.js';
 import { makeDraw, drawDoodle, drawRuse, drawDiffer, remember, withBank, withPacks } from './draw.js';
 import { PACKS, GAMES_WITH, packName } from './packs.js';
 import { av, tag, watchFaces, dropFace, initial, faceURL } from './faces.js';
@@ -54,7 +55,7 @@ function useDeck() {
 // keep = rounds that stay as they are, in their own places.
 function deal(keep) {
   const d = Object.assign({}, meta.done); if (!keep) mine().rounds.forEach((r) => { delete d[r.key]; });
-  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length, packed()) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length) : QK ? drawQuick(GAME, G) : makeDraw(deck, GAME, packed(), (keep || []).filter(Boolean)); if (keep && QK) now.rounds = now.rounds.map((r, i) => keep[i] || r); else if (keep) keepRounds(now, keep);
+  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length, packed()) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length, whoSaw('differ', ans, joined())) : QK ? drawQuick(GAME, G, keeps(GAME) ? whoSaw(GAME, ans, joined()) : undefined) : makeDraw(deck, GAME, packed(), (keep || []).filter(Boolean)); if (keep && QK) now.rounds = now.rounds.map((r, i) => keep[i] || r); else if (keep) keepRounds(now, keep);
   meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, seat.level ? { lv: seat.level } : {}, packed() ? { pk: packed() } : {}, now) }) }); net.set('meta', meta); useDeck(); tellPhones();
 }
 // The pack this game plays (packs.js), '' for the usual rounds. Without an answer to the question it stays as it was.
@@ -480,6 +481,7 @@ let called = ''; // the last Chorus turn that filled the screen
 const HELP = GAME === 'ruse' && !watching ? guide() : null; let helpAt = ''; $('how2').hidden = !HELP;
 let phaseWas = '', toTable = null, crownNow = null, built = '', seenMsg = '', lastSec = -1, lastOops = '';
 function render() {
+  if (!watching) note(GAME, st);
   if (!user || !ready() || !st) return;
   const s = cur(), key = `${st.run}|${st.key}|${st.at}`;
   if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(!!music(s.type)); crownNow = toTable = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); bowing = false; caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type; document.body.dataset.stake = s.x || (s.bonus ? 3 : ''); build(s); }

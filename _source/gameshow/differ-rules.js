@@ -4,6 +4,7 @@ import { FIESTA } from './differ-fiesta.js';
 import { PLACES } from './differ-places.js';
 import { MORE } from './differ-more.js';
 import { SIZES } from './differ-sizes.js';
+import { keep, leastSeen } from './seen.js';
 export const SCENES = [FIESTA, ...[...PLACES, ...MORE].map((s) => Object.assign(s, { spots: SIZES[s.key] }))];
 export const EIGHT = 8, W = 600, H = 400;
 const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -76,10 +77,13 @@ export function unpiece(at, x, y) { const a = W / COLS, b = H / ROWS, c = Math.m
 /* ---------- the rounds ---------- */
 // The clock, the hints and the price of a wrong tap for this level, over what every level shares.
 export const rulesOf = (D, lv) => Object.assign({}, D, (D.levels || {})[lv]);
-// when(id) = when this device last showed that place. The ones it hasn't shown for longest come first. people = how many are in the room: Payback needs somebody to pay back.
+// Which places everybody has seen (seen.js). What a device remembered before every phone did, by the place's number, still counts.
+const PLACE = SCENES.map((s) => s.key || 'fiesta');
+keep('differ', { all: PLACE, of: (st) => (st.r && ['look', 'done'].includes(st.phase) ? [PLACE[st.r.s]].filter(Boolean) : []), before: (demo) => { try { const P = (JSON.parse(localStorage.getItem(demo ? 'gameshow-past-demo' : 'gameshow-past') || '{}') || {}).differ || {}; return Object.fromEntries(PLACE.map((k, i) => [k, P[`s${i}`]]).filter(([, t]) => t)); } catch { return {}; } } });
+// saw = what the people in the room have seen: the places the fewest of them know come first. when(id) = when this device last had that twist. people = how many are in the room: Payback needs somebody to pay back.
 // Every round but the first has a twist, and never the same one twice.
-export function differRounds(G, oldest, when, people = 2) {
-  const D = G.differ, L = oldest(SCENES.map((_, i) => i), (i) => when(`s${i}`)).slice(0, D.rounds), rounds = L.map((s) => ({ s, seed: Math.floor(Math.random() * 1e9) }));
+export function differRounds(G, oldest, when, people = 2, saw = undefined) {
+  const D = G.differ, L = leastSeen(PLACE, saw).slice(0, D.rounds).map((k) => PLACE.indexOf(k)), rounds = L.map((s) => ({ s, seed: Math.floor(Math.random() * 1e9) }));
   if (G.twists) { const T = oldest(Object.keys(D.twists).filter((k) => k !== 'payback' || people > 1), when); rounds.slice(1).forEach((r, i) => { r.tw = T[i % T.length]; }); }
   return { rounds };
 }

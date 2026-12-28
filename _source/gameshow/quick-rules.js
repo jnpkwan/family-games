@@ -20,9 +20,10 @@ export const isQuick = (g) => QUICK.includes(g);
 const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 /* ---------- the rounds ---------- */
-export function drawQuick(game, G) {
+// saw = what the people in the room have seen already (seen.js), for the games that keep it.
+export function drawQuick(game, G, saw) {
   if (game === 'bingo') return drawBingo(G);
-  if (game === 'seek') return drawSeek(G);
+  if (game === 'seek') return drawSeek(G, saw);
   if (game === 'tide') return drawTide(G);
   if (game === 'simmer') return drawSimmer(G);
   const n = G[game].rounds;

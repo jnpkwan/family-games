@@ -5,6 +5,7 @@ import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { STEPS, LAST, guide as howTo } from './ruse-how.js';
 import { G, xText, boardOf, tossWorth, NAMES, SIDES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, ART, PLAYED, gameAt, isRound, nightOf, liveGame, ladder, nth, medal, payOf } from './common.js';
 import { goOutside } from './outside.js';
+import { keeps, note, tale } from './seen.js';
 import { makePlay } from './quick-phone.js';
 import { makeCard } from './bingo-phone.js';
 import { makeSketch } from './doodle-phone.js';
@@ -104,7 +105,13 @@ function turn(joined, same, held, html) {
   if (old) old.replaceWith(m); else app.insertBefore(m, line.parentNode === app ? line : null);
 }
 let drumT = 0, round = '', still = ''; // still = redrawing the same screen after a tap, so it shouldn't animate in again
-function render() { if (cur().game) sfx.game(cur().game);
+// What this phone has seen before (seen.js): it writes down every new picture, and tells the room when somebody joins and after every round, so the host can pick something new for everybody.
+let toldRoom = '';
+function remember() {
+  const g = cur().game; if (!keeps(g) || lobbyless || !myself || !myself.name) { toldRoom = ''; return; } if (note(g, st)) toldRoom = '';
+  if (toldRoom === g) return; toldRoom = g; Object.entries(tale(g)).forEach(([k, text]) => net.update(`ans/${k}/${me}`, { text }));
+}
+function render() { remember(); if (cur().game) sfx.game(cur().game);
   if (!loaded && !lobbyless) return;
   const s = cur(), joined = !lobbyless && !!(myself && myself.name), th = themeOf(s);
   const v = lobbyless ? askCode() : !joined ? join() : view(s), typing = document.activeElement && document.activeElement.tagName === 'INPUT' ? document.activeElement.id : '';
