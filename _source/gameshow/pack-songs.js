@@ -392,7 +392,7 @@ La La Land`, 1]
 // Carat's bonus round.
 export const BONUS = [
   ['A song title', 'Purple Rain'], ['A song title', 'Beautiful Day'], ['A song title', 'Champagne Supernova'], ['A song title', 'Karma Chameleon'], ['A song title', 'Goodbye Yellow Brick Road'], ['A song title', 'Uptown Funk'],
-  ['A song title', 'Bohemian Rhapsody'], ['A song title', 'Highway to Hell'], ['A song title', 'Moves Like Jagger'], ['A song title', 'Piano Man'], ['OPM', 'Kathang Isip'], ['OPM', 'Tuwing umuulan'],
+  ['A song title', 'Bohemian Rhapsody'], ['A song title', 'Highway to Hell'], ['A song title', 'Moves Like Jagger'], ['A song title', 'Piano Man'], ['OPM', 'Kathang Isip'], ['OPM', 'Pusong Bato'],
   ['On stage', 'Backup dancer'], ['On stage', 'Microphone check'], ['On stage', 'Booming drum solo'], ['Karaoke night', 'High pitched voice'], ['Karaoke night', 'Wobbly high note'], ['Karaoke night', 'Duet with a buddy'],
   ['Something you play', 'Bamboo flute'], ['Something you play', 'Big bass drum'], ['Kids sing this', 'Bahay kubo'], ['Kids sing this', 'Humpty Dumpty']
 ];

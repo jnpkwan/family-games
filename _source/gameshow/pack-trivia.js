@@ -9,13 +9,13 @@
 export const ABOUT = { name: 'Trivia', note: 'Facts, places, movies and things from school' };
 export const PUZZLES = [
   ['True story', 'Honey never goes bad'], ['True story', 'An octopus has three hearts'], ['True story', 'Bananas are berries'], ['True story', 'Wombat poop is shaped like cubes'],
-  ['True story', 'Venus is hotter than Mercury'], ['True story', 'A day on Venus is longer than its year'], ['True story', 'Flamingos are born gray'], ['True story', 'Sharks are older than trees'],
-  ['True story', 'Sea otters hold hands while they sleep'], ['True story', 'Polar bears have black skin'], ['True story', 'Butterflies taste with their feet'], ['True story', 'The unicorn is a national animal'],
-  ['True story', 'The Eiffel Tower grows in summer'], ['True story', 'Babies have more bones than adults'], ['True story', 'Cats cannot taste sugar'], ['True story', 'Goats have rectangular pupils'],
+  ['True story', 'Venus is hotter than Mercury'], ['True story', 'A day on Venus is longer than its year'], ['True story', 'Flamingos are not born pink'], ['True story', 'Sharks have no bones'],
+  ['True story', 'Sea otters use rocks as tools'], ['True story', 'Polar bears have black skin'], ['True story', 'Butterflies taste with their feet'], ['True story', 'The unicorn is a national animal'],
+  ['True story', 'The Eiffel Tower grows in summer'], ['True story', 'Babies have more bones than adults'], ['True story', 'Cats cannot taste sugar'], ['True story', 'Goats have sideways pupils'],
   ['True story', 'Penguins have knees'], ['True story', 'Carrots used to be purple'], ['True story', 'Elephants cannot jump'], ['True story', 'Seahorse dads carry the babies'],
   ['True story', 'The moon is slowly moving away'], ['True story', 'Nobody can hear you in space'], ['True story', 'Peanuts are not really nuts'], ['True story', 'Bubble wrap began as wallpaper'],
-  ['True story', 'Ketchup was once sold as medicine'], ['True story', 'Owls cannot move their eyes'], ['True story', 'Dolphins sleep with one eye open'], ['True story', 'Koalas sleep most of the day'],
-  ['True story', 'Lightning is hotter than the face of the sun'], ['True story', 'Blue whales are the biggest animals ever'],
+  ['True story', 'Honey bees dance to give directions'], ['True story', 'Owls cannot move their eyes'], ['True story', 'Dolphins sleep with one eye open'], ['True story', 'Koalas sleep most of the day'],
+  ['True story', 'Lightning is hotter than the face of the sun'], ['True story', 'Blue whales are the biggest animals alive'],
   ['A famous first', 'Neil Armstrong walks on the moon'], ['A famous first', 'The Wright brothers take off'], ['A famous first', 'Hidilyn Diaz lifts for gold'], ['A famous first', 'Yuri Gagarin goes to space'], ['A famous first', 'Hillary and Norgay climb Everest'],
   ['A famous somebody', 'Albert Einstein and his wild hair'], ['A famous somebody', 'Isaac Newton under the apple tree'], ['A famous somebody', 'Marie Curie wins two Nobel Prizes'], ['A famous somebody', 'Cleopatra the queen of Egypt'], ['A famous somebody', 'Vincent van Gogh and his ear'], ['A famous somebody', 'Walt Disney and a little mouse'],
   ['Philippine history', 'Jose Rizal wrote Noli Me Tangere'], ['Philippine history', 'Andres Bonifacio and the Katipunan'], ['Philippine history', 'Lapu Lapu at the Battle of Mactan'], ['Philippine history', 'Marcela Agoncillo sewed the flag'], ['Philippine history', 'Tandang Sora helped the Katipuneros'], ['Philippine history', 'Independence Day is in June'],
@@ -253,12 +253,11 @@ Tin Man, tinman, tin woodman
 Scarecrow
 Cowardly Lion, lion, leon
 Toto, dog`, 1],
-  ['Name one of the very first Power Rangers, by color', `Red, red ranger, pula
+  ['Name one of the first five Power Rangers, by color', `Red, red ranger, pula
 Pink, pink ranger
 Blue, blue ranger, asul
 Yellow, yellow ranger, dilaw
-Black, black ranger, itim
-Green, green ranger, berde`, 1],
+Black, black ranger, itim`, 1],
   ['Name one of the Incredibles', `Mr. Incredible, bob, dad
 Elastigirl, mrs incredible, helen, mom
 Dash
