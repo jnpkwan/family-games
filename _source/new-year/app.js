@@ -31,7 +31,7 @@ async function refresh() {
   const d = await net.load();
   // Scores still on their way out of this phone count already.
   net.waiting().forEach(({ path, v }) => { const [, p, s] = path.split('/'); if (!done((d.plays[p] || {})[s])) (d.plays[p] = d.plays[p] || {})[s] = { ...v, f: net.now() }; });
-  data = d; getFaces(); if (me && !mine()) { leave(); say('This phone was signed out. Type your name to play.'); if (screen !== 'play') home(); }
+  data = d; getFaces(); if (me && !mine()) { leave(); say('This phone was signed out. Type your first name to play.'); if (screen !== 'play') home(); }
 }
 const enter = (p) => { me = p; store.set(`${K}me`, p); }, leave = () => { me = ''; store.set(`${K}me`, ''); keepRun(null); };
 const say = (t) => { const e = $('toast'); e.textContent = t; e.hidden = !t; clearTimeout(say.t); if (t) say.t = setTimeout(() => say(''), 4800); };
@@ -138,9 +138,9 @@ const CREWS = `<div class="crews" aria-hidden="true">${TOWN}${Object.keys(GENS).
 let draft = '';
 function home() {
   const closed = over(); show('home', `<div class="home">${NAMEPLATE}
-    ${closed ? '<p class="lead">The games are closed.</p><button class="cta" data-go="won">See who won</button>' : `<p class="lead">Three games, and every point is for your generation.</p><form id="f"><input id="nm" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(draft)}"><button class="cta" id="go">Join the battle</button></form>${net.demo ? '' : `<p class="hint">${until()}</p>`}<p class="two"><button class="plain" data-go="rules">How the points work</button><button class="plain" data-go="board">See the scores</button></p>`}</div>${CREWS}`, { gen: 0 });
+    ${closed ? '<p class="lead">The games are closed.</p><button class="cta" data-go="won">See who won</button>' : `<p class="lead">Three games, and every point is for your generation.</p><form id="f"><input id="nm" maxlength="24" placeholder="Your first name" aria-label="Your first name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(draft)}"><button class="cta" id="go">Join the battle</button></form>${net.demo ? '' : `<p class="hint">${until()}</p>`}<p class="two"><button class="plain" data-go="rules">How the points work</button><button class="plain" data-go="board">See the scores</button></p>`}</div>${CREWS}`, { gen: 0 });
   if (closed) return; $('nm').oninput = (e) => { const i = $('nm'), v = proper(i.value); if (v !== i.value && !e.isComposing) { const at = i.selectionStart; i.value = v; i.setSelectionRange(at, at); } draft = i.value; };
-  $('f').onsubmit = (e) => { e.preventDefault(); draft = proper($('nm').value.trim().replace(/\s+/g, ' ')).slice(0, 24); if (!draft) { say('Type your name first.'); $('nm').focus(); return; } $('nm').blur(); pickGen(draft); };
+  $('f').onsubmit = (e) => { e.preventDefault(); draft = proper($('nm').value.trim().replace(/\s+/g, ' ')).slice(0, 24); if (!draft) { say('Type your first name.'); $('nm').focus(); return; } $('nm').blur(); pickGen(draft); };
 }
 function pickGen(name, change) {
   show('gens', `${top(change ? 'menu' : 'home')}<h1>${change ? 'Which generation are you?' : `Hi ${esc(name)}! Which generation are you?`}</h1><div class="pads">${Object.keys(GENS).map((g) => `<button class="pad" data-g="${g}" style="${swatch(g)}">${rocket(g)}${crew(g)}<span><b>${G(g).short}</b> Generation</span></button>`).join('')}</div>`, { gen: 0 });
