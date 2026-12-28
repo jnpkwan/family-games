@@ -104,13 +104,14 @@ setInterval(tickDown, 1000);
 const faces = {}, good = (d) => typeof d === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(d);
 const inside = (p) => (good(faces[p]) ? `<img src="${faces[p]}" alt="">` : esc(([...String((data.players[p] || {}).name || '')].find((c) => /[\p{L}\p{N}]/u.test(c)) || '').toUpperCase()));
 // A player's selfie in a ring of their generation's color, with their place on it in the ranking.
-// The ribbons. Once it's all over, whoever is best in the family wears a gold one, and whoever is best at a game a red one. Everybody who shares a best gets it.
-const TOP = 'Best in the family', best = (g) => `Best at ${NAMES[g].replace('The', 'the')}`;
+// The ribbons. Once it's all over, the three best players in the family wear gold, silver and bronze, whatever their generation, and whoever is best at a game a red one. Everybody who shares a place gets it.
+const TOP = ['Best in the family', 'Second in the family', 'Third in the family'], METAL = ['gold', 'silver', 'bronze'], best = (g) => `Best at ${NAMES[g].replace('The', 'the')}`;
 function awards() {
   const A = {}; if (!over() || finishing()) return A; const E = ranked(rows()), give = (what, of) => { const n = Math.max(0, ...E.map(of)); if (n) E.filter((x) => of(x) === n).forEach((x) => (A[x.pid] = A[x.pid] || []).push(what)); };
-  give(TOP, (x) => x.total); IDS.forEach((g) => give(best(g), (x) => x[g])); return A;
+  E.forEach((x) => { if (x.total && x.place <= 3) A[x.pid] = [TOP[x.place - 1]]; }); IDS.forEach((g) => give(best(g), (x) => x[g])); return A;
 }
-const ROSE = `M${Array.from({ length: 28 }, (_, i) => { const t = i / 28 * 6.2832, d = i % 2 ? 40 : 47; return `${(50 + Math.sin(t) * d).toFixed(1)} ${(48 - Math.cos(t) * d).toFixed(1)}`; }).join('L')}Z`, ribbon = (L) => (L && L.length ? `<em class="rib${L[0] === TOP ? ' gold' : ''}"><svg viewBox="0 0 100 140" role="img" aria-label="${L.join(', ')}"><path class="tail" d="M30 74L14 134L34 124L46 138L56 84ZM70 74L86 134L66 124L54 138L44 84Z"/><path class="rose" d="${ROSE}"/><circle cx="50" cy="48" r="30"/><path class="st" d="M50 27l6.2 13.4 14.6 1.7-10.8 10 2.9 14.5L50 59.4 37.1 66.6 40 52.1l-10.8-10 14.6-1.7z"/></svg></em>` : '');
+const CROWN = '<svg class="crown" viewBox="0 0 100 64" aria-hidden="true"><path d="M8 60L2 16l25 19L50 4l23 31 25-19-6 44z"/><circle cx="2" cy="14" r="6"/><circle cx="50" cy="6" r="6"/><circle cx="98" cy="14" r="6"/></svg>';
+const ROSE = `M${Array.from({ length: 28 }, (_, i) => { const t = i / 28 * 6.2832, d = i % 2 ? 40 : 47; return `${(50 + Math.sin(t) * d).toFixed(1)} ${(48 - Math.cos(t) * d).toFixed(1)}`; }).join('L')}Z`, ribbon = (L) => (L && L.length ? `<em class="rib${TOP.includes(L[0]) ? ` ${METAL[TOP.indexOf(L[0])]}` : ''}"><svg viewBox="0 0 100 140" role="img" aria-label="${L.join(', ')}"><path class="tail" d="M30 74L14 134L34 124L46 138L56 84ZM70 74L86 134L66 124L54 138L44 84Z"/><path class="rose" d="${ROSE}"/><circle cx="50" cy="48" r="30"/><path class="st" d="M50 27l6.2 13.4 14.6 1.7-10.8 10 2.9 14.5L50 59.4 37.1 66.6 40 52.1l-10.8-10 14.6-1.7z"/></svg></em>` : '');
 const face = (p, place, rib) => { const g = data.players[p].gen; return `<i class="face" style="${swatch(g)}"><span data-face="${p}">${inside(p)}</span>${place ? `<b>${place}</b>` : ''}${ribbon(rib)}</i>`; };
 let fetching = false;
 async function getFaces() {
@@ -172,7 +173,7 @@ function team() {
 // Everything a player has done so far. It opens from their picture in the menu, and from their own line in the scores.
 function mePoster() {
   if (!mine()) { home(); return; } const from = ['board', 'won'].includes(screen) ? screen : 'menu', R = rows(), t = T(), g = myGen(), x = ranked(R).find((q) => q.pid === me), won = over() && !finishing() && R.some((q) => q.place === 1 && q.gen === String(g)), rib = awards()[me];
-  show('me', `${head(from)}${star(rib)}${whom()}${rib ? `<p class="prize">${rib.map((w, i) => (i ? w.replace('Best', 'best') : w)).join(', ').replace(/, ([^,]*)$/, ' and $1')}</p>` : ''}${t.any ? `<p class="pts"><b id="pt">${fmt(t.total)}</b><small>${won ? `points, and ${th(g)} won!` : x ? `points, #${x.place} in the family` : 'points'}</small></p><div class="three">${IDS.map((q) => `<p>${NAMES[q].replace('The ', '')}<b>${t.did[q] || t[q] ? fmt(t[q]) : '–'}</b></p>`).join('')}</div>` : ''}${team()}${crew(g)}`);
+  show('me', `${head(from)}${star(rib)}${whom()}${rib ? `<p class="prize">${rib.map((w, i) => (i ? w[0].toLowerCase() + w.slice(1) : w)).join(', ').replace(/, ([^,]*)$/, ' and $1')}</p>` : ''}${t.any ? `<p class="pts"><b id="pt">${fmt(t.total)}</b><small>${won ? `points, and ${th(g)} won!` : x ? `points, #${x.place} in the family` : 'points'}</small></p><div class="three">${IDS.map((q) => `<p>${NAMES[q].replace('The ', '')}<b>${t.did[q] || t[q] ? fmt(t[q]) : '–'}</b></p>`).join('')}</div>` : ''}${team()}${crew(g)}`);
   if (t.any) countUp($('pt'), t.total);
 }
 
@@ -310,15 +311,17 @@ function victory(keep) {
   if (!W.length) { // nobody played, or the host opened the games again
     if (over()) { board(); return; } crowned = cheered = false; if (mine()) menu(); else home(); return;
   }
-  const E = ranked(R), tie = W.length > 1, i = E.find((x) => x.pid === me), A = awards(), big = Math.max(0, ...E.map((x) => x.total)); if (!keep && !crowned && showy) { crowned = true; drumroll(W); return; } crowned = true;
+  const E = ranked(R), tie = W.length > 1, i = E.find((x) => x.pid === me), A = awards(), three = E.filter((x) => x.total && x.place <= 3); if (!keep && !crowned && showy) { crowned = true; drumroll(W); return; } crowned = true;
   const step = (r) => (r ? `<li class="p${r.place || 3}">${crew(r.gen)}<div>${r.played ? `<i aria-label="Place ${r.place}">${r.place}</i>` : ''}<b>${r.played ? fmt(r.score) : '–'}</b><span style="${swatch(r.gen)}">${G(r.gen).tag}</span></div></li>` : ''), top1 = (what, L, n) => (L.length && n ? `<li>${face(L[0].pid, 0, [what])}<div><p>${what}</p><b>${names(L)}</b></div><strong>${fmt(n)}</strong></li>` : '');
+  const hero = (x) => `<li class="m${x.place}" style="${swatch(x.gen)}"><div class="pic">${x.place === 1 ? CROWN : ''}<span data-face="${x.pid}">${inside(x.pid)}</span><i aria-label="Place ${x.place}">${x.place}</i></div><b>${esc(x.name)}</b><strong>${fmt(x.total)}</strong><small>${G(x.gen).tag}</small></li>`;
   const inGame = (g) => { const n = Math.max(0, ...E.map((x) => x[g])); return top1(best(g), E.filter((x) => x[g] === n), n); };
   const wall = (w) => `${tie ? `<h2>${G(w.gen).name}</h2>` : ''}<ul class="wall">${[...w.all].sort((a, b) => a.name.localeCompare(b.name)).map((x, k) => `<li style="--k:${k % 12}" aria-label="${esc([x.name, ...(A[x.pid] || [])].join(', '))}"><div><i class="rays"><svg viewBox="-100 -100 200 200" aria-hidden="true">${RAYS}</svg></i><span data-face="${x.pid}">${inside(x.pid)}</span>${ribbon(A[x.pid])}</div></li>`).join('')}</ul>`, words = (t) => t.split(' ').map((w) => `<span class="w">${w}</span>`).join(' ');
   const html = `${sign}<h1>${words(W.length > 2 ? 'It’s a three-way tie!' : tie ? `It’s a tie! The ${G(W[0].gen).short} and ${G(W[1].gen).short} Generations` : `The ${G(W[0].gen).name} wins!`)}</h1><p class="pts"><b id="pt">${fmt(W[0].score)}</b><small>points</small></p>
     ${W.map(wall).join('')}
     ${i ? `<button class="cta" data-go="me">See my poster</button>` : ''}<button class="${i ? 'second' : 'cta'}" data-go="board">See every score</button>
+    ${three.length ? `<h2>${three.length === 1 ? 'The top player' : `The top ${three.length} players`}</h2><ol class="top3${three.length === 3 ? ' trio' : ''}">${three.map(hero).join('')}</ol>` : ''}
     <h2>How it finished</h2><ol class="podium">${[R[1], R[0], R[2]].map(step).join('')}</ol>
-    <h2>The champions</h2><ul class="list best">${top1(TOP, E.filter((x) => x.total === big), big)}${IDS.map(inGame).join('')}</ul>
+    <h2>The champions</h2><ul class="list best">${IDS.map(inGame).join('')}</ul>
     <p class="bye">Happy New Year, ${CLAN}!</p><button class="plain" data-go="replay">Watch it again</button>`;
   if (keep && html === drawn) return; drawn = html; show('won', html, { keep, gen: tie ? 0 : +W[0].gen }); app.classList.toggle('tie', tie); fitWall(); if (keep) { landed = true; goOn(app); return; } cheered = true; landed = came !== 'drum'; // back from another page: the music just goes on
   celebrate(app, W[0].score, () => { landed = true; });
