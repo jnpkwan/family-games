@@ -185,7 +185,7 @@ const gameOf = (s) => IDS.find((g) => SLOTS[g].includes(s));
 const DIAL = '<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="10"/><path d="M60 10a50 50 0 1 1-47.55 34.55" fill="none" stroke="#FFFAF0" stroke-width="10" stroke-linecap="round"/><path d="M60 60V30" stroke="#F0D68A" stroke-width="8" stroke-linecap="round"/><circle cx="60" cy="60" r="7" fill="#F0D68A"/></svg>';
 const TILES = `<svg class="art" viewBox="0 0 120 120" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<rect x="${6 + (i % 3) * 37}" y="${6 + Math.floor(i / 3) * 37}" width="33" height="33" rx="8" fill="${i === 5 ? '#E8C94A' : '#FFFAF0'}"/>`).join('')}</svg>`;
 const COKE = `<span class="art cokes" aria-hidden="true">${spriteOf('can')}${spriteOf('bottle')}</span>`, ART = { tempo: DIAL, shade: TILES, hunt: COKE };
-const LINE = { tempo: 'Stop the clock in your head', shade: `Find the odd tile, ${GOAL} times, fast`, hunt: `${HUNT.maps.length} small maps, 10 Cokes in each` };
+const LINE = { tempo: 'Stop the clock in your head', shade: `Find the odd tile, ${GOAL} times, fast`, hunt: `${HUNT.maps.length} maps, each one bigger` };
 function status(g) {
   const n = left(g).length, all = SLOTS[g].length, t = T(); if (over()) return 'Closed'; if (shut(g)) return opens(g);
   return n === all ? `${all} tries, the best one counts` : n ? `${plural(n, 'try', 'tries')} left` : 'All tries used';

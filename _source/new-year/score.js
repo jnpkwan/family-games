@@ -4,13 +4,14 @@ const GOAL = SHADE.find, LONGEST = SHADE.longest;
 const clamp = (x) => Math.max(0, Math.min(1, x));
 /* Tempo: five rounds of 200. Within five hundredths of a second is a full 200, and four seconds off is nothing. */
 export const tempoRound = (off) => (off <= .05 ? 200 : Math.round(200 * Math.pow(clamp(1 - off / 4), 1.5)));
-/* Shade: a race to find them all. The faster the more, from 1,000 for a very fast one down to 0 for one that found nothing. */
+/* Shade: a race to find them all. The faster the more, and the first seconds count the most: from 1,000 for a very fast one down to 0 for one that found nothing. */
 export const EACH_LEFT = 5; // seconds for every tile not found when time's up
 export const raceTime = (n, s) => (n >= GOAL ? Math.min(s, LONGEST) : LONGEST + (GOAL - n) * EACH_LEFT);
-export const racePoints = (t) => Math.round(1000 * clamp((LONGEST + GOAL * EACH_LEFT - t) / (LONGEST + GOAL * EACH_LEFT - SHADE.fast)));
-/* The Coke hunt: so much for every red one, more for the golden one, and a bonus for being quick once all 10 are found. */
-export const COKE = { red: 75, gold: 125, quick: 200, fast: 40 }; // fast: seconds for all 10 that earn the whole bonus
-export const huntPoints = (red, gold, s) => red * COKE.red + (gold ? COKE.gold : 0) + (red >= 9 && gold ? Math.round(COKE.quick * clamp((HUNT.seconds - s) / (HUNT.seconds - COKE.fast))) : 0);
+export const racePoints = (t) => Math.round(1000 * clamp((LONGEST + GOAL * EACH_LEFT - t) / (LONGEST + GOAL * EACH_LEFT - SHADE.fast)) ** 1.5);
+/* The Coke hunt: so much for every red one, more for the golden one, and a bonus for being quick once all 10 are found.
+   Every second counts, and the first ones the most. fast: seconds for all 10 on that map that earn the whole bonus. */
+export const COKE = { red: 60, gold: 110, quick: 350 };
+export const huntPoints = (red, gold, s, fast) => red * COKE.red + (gold ? COKE.gold : 0) + (red >= 9 && gold ? Math.round(COKE.quick * clamp((HUNT.seconds - s) / (HUNT.seconds - fast)) ** 2) : 0);
 
 // Names start with a capital, however they were typed: "tita baby" is Tita Baby.
 export const proper = (s) => String(s).replace(/(^|[\s-])(\p{L})/gu, (all, gap, c) => { const C = c.toLocaleUpperCase(); return gap + (C.length === c.length ? C : c); });

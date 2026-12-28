@@ -1,6 +1,7 @@
 // The three games. Each one gets the box to play in, where it left off (if the page was closed halfway), and a way to say it's done.
 import { TEMPO, SHADE, HUNT } from './content.js';
-import { board, tiles, KINDS, STUCK, clocked } from '../gameshow/shade-rules.js';
+import { tiles, KINDS, STUCK, clocked } from '../gameshow/shade-rules.js';
+import { race } from './boards.js';
 import { tempoRound, raceTime, racePoints, huntPoints } from './score.js';
 import { SPOTS } from './spots.js';
 import { COKES } from './draw/coke.js';
@@ -57,7 +58,7 @@ export function shade(box, run, save, done, me) {
   box.innerHTML = `<div class="sh"><div class="shtop"><b id="shn"></b><span id="shk"></span><b id="sht"></b></div><div class="bar"><i id="shb"></i></div><div class="shbox"><div class="sgrid" id="shg"></div></div><p class="ping" id="shp" aria-live="polite"></p></div>`;
   const $ = (i) => box.querySelector(`#${i}`), G = $('shg'), left = () => (Date.now() - run.t0) / 1000 + run.w;
   const fit = () => { const r = G.parentNode.getBoundingClientRect(); G.style.setProperty('--z', `${Math.floor(Math.min(r.width, r.height, 640))}px`); };
-  function deal() { T = board(seed, Math.round(run.c * 29 / (GOAL - 1)), me, calm); G.style.gridTemplateColumns = G.style.gridTemplateRows = `repeat(${T.side},minmax(0,1fr))`; G.innerHTML = tiles(T); $('shn').textContent = `${run.c}/${GOAL}`; $('shk').textContent = KINDS[T.kind]; $('shb').style.width = `${run.c / GOAL * 100}%`; since = Date.now(); }
+  function deal() { T = race(seed, run.c, GOAL, me, calm); G.style.gridTemplateColumns = G.style.gridTemplateRows = `repeat(${T.side},minmax(0,1fr))`; G.innerHTML = tiles(T); $('shn').textContent = `${run.c}/${GOAL}`; $('shk').textContent = KINDS[T.kind]; $('shb').style.width = `${run.c / GOAL * 100}%`; since = Date.now(); }
   function end() { if (over) return; over = true; const s = Math.min(LONGEST, left()), t = raceTime(run.c, s); done(racePoints(t), `${run.c},${Math.round(run.w / 3)},${s.toFixed(1)}`, { n: run.c, s, t }); }
   function hit(e) {
     const i = e.target.getAttribute && e.target.getAttribute('data-i'); if (over || i === null || i === undefined) return; e.preventDefault();
@@ -71,24 +72,24 @@ export function shade(box, run, save, done, me) {
 
 /* ---------- the Coke hunt ---------- */
 /* global PICS -- changes with the maps (build-new-year.mjs), so no phone shows an old map with the new Cokes. */
-const W = 1200, H = 1000, COLS = 4, ROWS = 2, PW = W / COLS, PH = Math.floor(H / ROWS);
 const spriteOf = (k) => { const [art, w, h] = COKES[k]; return `<svg viewBox="${-w / 2 - 2} ${-h - 2} ${w + 4} ${h + 4}" aria-hidden="true">${art}</svg>`; };
 export { spriteOf };
-const picks = (id) => Array.from({ length: COLS * ROWS }, (_, i) => ({ src: `pics/${id}-${i % COLS}-${Math.floor(i / COLS)}.webp?${PICS}`, x: (i % COLS) * PW, y: Math.floor(i / COLS) * PH, w: PW, h: Math.floor(i / COLS) === ROWS - 1 ? H - PH * (ROWS - 1) : PH }));
+const picks = (id) => { const [W, H, COLS, ROWS] = SPOTS[id].size, PW = W / COLS, PH = Math.floor(H / ROWS); return Array.from({ length: COLS * ROWS }, (_, i) => ({ src: `pics/${id}-${i % COLS}-${Math.floor(i / COLS)}.webp?${PICS}`, x: (i % COLS) * PW, y: Math.floor(i / COLS) * PH, w: PW, h: Math.floor(i / COLS) === ROWS - 1 ? H - PH * (ROWS - 1) : PH })); };
 const image = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}).then(() => ok(i)) : ok(i)); i.onerror = no; i.src = src; });
 // The whole picture first, and only then the clock. Phones that can't show the pieces get it in one.
 export async function fetchPicture(id, tell = () => {}) {
   let n = 0; const L = picks(id);
   try { await Promise.all(L.map(async (t) => { let i; try { i = await image(t.src); } catch { i = await image(`${t.src}-again`); } t.img = i; tell(++n / L.length); })); return L; }
-  catch { const i = await image(`pics/${id}-all-small.jpg?${PICS}`); tell(1); return [{ x: 0, y: 0, w: W, h: H, img: i }]; }
+  catch { const i = await image(`pics/${id}-all-small.jpg?${PICS}`); tell(1); const [w, h] = SPOTS[id].size; return [{ x: 0, y: 0, w, h, img: i }]; }
 }
 // run = { t0, w: seconds of wrong taps, f: which ones were found }.
 export function hunt(box, run, save, done, me, pieces) {
-  const { cokes, fakes } = SPOTS[HUNT.maps[run.n].id], f = run.f = run.f || []; run.t0 = run.t0 || Date.now(); run.w = run.w || 0; save();
+  const map = HUNT.maps[run.n], { cokes, fakes, size: [W, H] } = SPOTS[map.id], f = run.f = run.f || []; run.t0 = run.t0 || Date.now(); run.w = run.w || 0; save();
   let over = false, since = Date.now(), hint = -1, tock = 0, stray = 0;
   const isGold = (i) => cokes[i].k.startsWith('gold');
   box.innerHTML = `<div class="hu"><div class="hutop"><div class="huline"><b id="hun"></b><b id="hut"></b></div><div class="caps" id="hucaps">${cokes.map((c, i) => `<i${i === cokes.length - 1 ? ' class="g"' : ''}></i>`).join('')}</div></div><div class="hupic" id="hup"><div class="hupan" id="huq"></div><button type="button" class="point" id="huh" hidden aria-label="Show me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></button><p class="ping" id="hus" aria-live="polite"></p><button type="button" class="quit" id="huend" hidden>I’m done</button><div class="zoom"><button type="button" id="huin" aria-label="Closer"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" id="huout" aria-label="Farther"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div></div></div>`;
   const $ = (i) => box.querySelector(`#${i}`), P = $('hup'), Q = $('huq'), left = () => HUNT.seconds - (Date.now() - run.t0) / 1000 - run.w;
+  Q.style.width = `${W}px`; Q.style.height = `${H}px`;
   pieces.forEach((t) => { t.img.style.cssText = `left:${t.x}px;top:${t.y}px;width:${t.w + .6}px;height:${t.h + .6}px`; t.img.alt = ''; t.img.draggable = false; Q.appendChild(t.img); });
   /* moving around: one finger drags, two pinch, and the wheel zooms */
   let s = 1, x = 0, y = 0, vw = 0, vh = 0, least = .3, vx = 0, vy = 0, glide = 0; const MOST = 2.2;
@@ -129,7 +130,7 @@ export function hunt(box, run, save, done, me, pieces) {
   function point() { const b = $('huh'); if (hint < 0 || over) { b.hidden = true; return; } const c = cokes[hint], a = x + c.x * s, d = y + c.y * s, seen = a > 14 && a < vw - 14 && d > 14 && d < vh - 14; b.hidden = seen; if (!seen) { const an = Math.atan2(d - vh / 2, a - vw / 2), k = Math.min((vw / 2 - 40) / Math.abs(Math.cos(an) || .001), (vh / 2 - 40) / Math.abs(Math.sin(an) || .001)); b.style.transform = `translate(${(vw / 2 + Math.cos(an) * k - 28).toFixed(0)}px,${(vh / 2 + Math.sin(an) * k - 28).toFixed(0)}px) rotate(${(an * 57.3).toFixed(0)}deg)`; } }
   $('huh').onclick = () => { if (hint < 0) return; const c = cokes[hint], x0 = x, y0 = y, x1 = vw / 2 - c.x * s, y1 = vh / 2 - c.y * s, t0 = performance.now(), step = (t) => { const v = Math.min(1, (t - t0) / 420), k = 1 - (1 - v) ** 3; x = x0 + (x1 - x0) * k; y = y0 + (y1 - y0) * k; draw(); if (v < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
   function help() { const todo = cokes.map((c, i) => i).filter((i) => !f.includes(i) && !isGold(i)); hint = todo.length ? todo[(f.length * 7 + run.n) % todo.length] : cokes.findIndex((c, i) => !f.includes(i)); const c = cokes[hint], e = document.createElement('div'); e.className = 'glint'; e.style.cssText = `left:${c.x}px;top:${c.y}px`; e.innerHTML = '<i></i><i></i>'; Q.appendChild(e); sfx.play('sparkle'); say('Stuck? One of them is sparkling.', 2600); point(); }
-  function end(gaveUp) { if (over) return; over = true; quiet(); $('huend').hidden = true; const gold = f.some((i) => isGold(i)), red = f.length - (gold ? 1 : 0), used = Math.min(HUNT.seconds, HUNT.seconds - left()); if (f.length === cokes.length) { sfx.play('best'); shell(); shell(); } else { sfx.play('time'); say(gaveUp ? 'Good hunting!' : 'Time’s up!', 3000); } setTimeout(() => done(huntPoints(red, gold, used), `${red},${gold ? 1 : 0},${used.toFixed(1)}`, { red, gold, s: used }), 1500); }
+  function end(gaveUp) { if (over) return; over = true; quiet(); $('huend').hidden = true; const gold = f.some((i) => isGold(i)), red = f.length - (gold ? 1 : 0), used = Math.min(HUNT.seconds, HUNT.seconds - left()); if (f.length === cokes.length) { sfx.play('best'); shell(); shell(); } else { sfx.play('time'); say(gaveUp ? 'Good hunting!' : 'Time’s up!', 3000); } setTimeout(() => done(huntPoints(red, gold, used, map.fast), `${red},${gold ? 1 : 0},${used.toFixed(1)}`, { red, gold, s: used }), 1500); }
   // For whoever has had enough: after a while they can stop with what they've found.
   let sure = 0; $('huend').onclick = () => { if (Date.now() - sure < 4000) { end(1); return; } sure = Date.now(); $('huend').textContent = 'Sure? Tap again'; setTimeout(() => { if (!over) $('huend').textContent = 'I’m done'; }, 4000); };
   f.forEach((i) => mark(i)); count(); addEventListener('resize', fit); fit(); setTimeout(fit, 80);

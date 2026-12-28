@@ -21,14 +21,15 @@ export const TEMPO = {
 };
 export const SHADE = {
   tries: 3, seeds: [270101, 270102, 270103],
-  find: 20,     // tiles in one race. However many there are, it goes from easy to just as hard
+  find: 20,     // tiles in one race. It starts easy, and ends hard (boards.js)
   longest: 120, // seconds. Whoever isn't done by then gets points for how far they got
   fast: 27      // seconds for all of them that earn the full 1,000
 };
 export const HUNT = {
   seconds: 150, // to find all 10
   wrong: 3,     // seconds a look-alike costs
-  help: 10,     // seconds without a find before one of them sparkles
-  // One map for each try, in this order. The drawings are in draw/, and draw/make.mjs turns them into new-year/pics.
-  maps: [{ id: 'beach', name: 'Pearl Farm', line: 'The family reunion on Samal.' }, { id: 'store', name: 'The hardware store', line: 'Everybody’s shopping today.' }, { id: 'city', name: 'New Year in the city', line: 'One minute to midnight, and the whole city’s outside.' }]
+  help: 15,     // seconds without a find before one of them sparkles
+  // One map for each try, in this order, and each is about half as big again as the one before (draw/scenes.js). The drawings are in draw/, and
+  // draw/make.mjs turns them into new-year/pics. fast: seconds for all 10 that earn the full 1,000. A bigger map gives more, so all three are worth as much.
+  maps: [{ id: 'beach', name: 'Pearl Farm', fast: 20, line: 'The family reunion on Samal.' }, { id: 'store', name: 'The hardware store', fast: 30, line: 'Everybody’s shopping today.' }, { id: 'city', name: 'New Year in the city', fast: 40, line: 'One minute to midnight, and the whole city’s outside.' }]
 };
