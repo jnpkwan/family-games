@@ -5,7 +5,7 @@ import { QUICK, isQuick, PENCIL, PENCIL_MAN, DOODLES } from './common.js';
 import { WORDS, makePaper, makePen, pieces, inkAt, inkText, judgeGuess, guessPays, artistPays, SIDE, COLORS, RUBBER } from './doodle-rules.js';
 import { makePaint } from './doodle-paint.js';
 import { sign } from './turn-sign.js';
-import { HAVOC, KINDS, messOf, havoc, letGo } from './doodle-havoc.js';
+import { HAVOC, KINDS, DUEL, messOf, havoc, letGo } from './doodle-havoc.js';
 
 export function makeDoodle(H) {
   const { G, esc, fmt, hide } = H, D = G.doodle, $ = (id) => document.getElementById(id);
@@ -26,7 +26,7 @@ export function makeDoodle(H) {
   function draw(w) {
     const st = H.st(), more = {}; allIn = 0;
     if (st.tw === 'relay') { const L = H.around(H.joined().filter((p) => p !== st.turn)).sort(() => Math.random() - .5).slice(0, Math.max(0, Math.min(D.relayArtists - 1, H.joined().length - 3))); if (L.length) Object.assign(more, { crew: [st.turn].concat(L), leg: 0, legT: H.now() }); }
-    H.put(Object.assign(more, { phase: 'draw', w, offer: H.st().offer, used: '', mask: hide(WORDS[w].text), t0: H.now(), limit: drawFor() }));
+    H.put(Object.assign(more, { phase: 'draw', duel: H.around(H.joined().filter((p) => p !== st.turn)).length === 1 && !more.crew ? 1 : undefined, w, offer: H.st().offer, used: '', mask: hide(WORDS[w].text), t0: H.now(), limit: drawFor() }));
   }
   // A letter shows up now and then, for whoever is stuck. Short words get fewer.
   function hint(now) {
@@ -41,8 +41,8 @@ export function makeDoodle(H) {
       if (k === 2) got[p] = guessPays(v.t - st.t0, st.limit, D) + (Object.keys(got).length ? 0 : D.first);
       said = said.concat(k === 2 ? { p, k, t: v.t } : { p, k, t: v.t, x: String(v.text).slice(0, 28) }).slice(-12);
     });
-    // Whoever got it has one thing to throw at the drawing.
-    const mess = messOf(st); Object.entries(a).forEach(([p, v]) => { const k = v && v.tk === st.tk && got[p] && String(v.text).charAt(0) === '*' ? v.text.slice(1) : ''; if (!HAVOC[k] || mess.some((m) => m.p === p) || !H.joined().includes(p)) return; any = true; mess.push({ p, k, t: H.now() }); said = said.concat({ p, k: 3, t: v.t, x: k }).slice(-12); });
+    // Whoever got it has one thing to throw at the drawing. With two players it's the artist who has it.
+    const may = (p, k) => got[p] || (st.duel && p === st.turn && DUEL.includes(k)), mess = messOf(st); Object.entries(a).forEach(([p, v]) => { const k = v && v.tk === st.tk && String(v.text).charAt(0) === '*' ? v.text.slice(1) : ''; if (!HAVOC[k] || !may(p, k) || mess.some((m) => m.p === p) || !H.joined().includes(p)) return; any = true; mess.push({ p, k, t: H.now() }); said = said.concat({ p, k: 3, t: v.t, x: k }).slice(-12); });
     if (any) H.put({ got, said, mess }); return any;
   }
   const guessers = () => { const st = H.st(), up = H.around(H.joined().filter((p) => !artist(st, p))); return [...new Set(up.concat(Object.keys(st.got || {})))]; };

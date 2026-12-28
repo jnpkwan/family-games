@@ -10,6 +10,8 @@ export const HAVOC = {
   spin: { name: 'Spin', does: 'Send it round and round', did: 'spun it around!', ms: 6000, sound: 'whoosh' },
   dark: { name: 'Lights out', does: 'Leave them a flashlight', did: 'turned off the lights!', ms: 7000, sound: 'night' }
 };
+// With two players nobody is left to bother once the word is guessed. So there the artist gets the throw, at the one who's guessing (st.duel). A shaking hand would only be their own.
+export const DUEL = ['splat', 'spin', 'dark'];
 export const KINDS = Object.keys(HAVOC), messOf = (st) => Object.values(st.mess || {});
 /** How far the pencil is off right now, in the paper's own units. The artist's phone adds it to every point. */
 export function jolt(st, now) {
@@ -24,7 +26,8 @@ export function letGo(paper) {
 export function havoc(paper, st, now, { calm, told = () => {} } = {}) {
   const seen = paper._mess || (paper._mess = new Set());
   messOf(st).forEach((m) => {
-    const id = m.p + m.t, h = HAVOC[m.k], gone = now - m.t; if (!h || seen.has(id) || gone < 0) return; seen.add(id); if (gone > h.ms) return; if (gone < 2500) told(m, h);
+    const id = m.p + m.t, h = HAVOC[m.k], gone = Math.max(0, now - m.t); if (!h || seen.has(id)) return; // a phone whose clock runs a bit behind plays it right away, or it would miss it
+    seen.add(id); if (gone > h.ms) return; if (gone < 2500) told(m, h);
     const opt = { duration: h.ms }, run = (e, frames, o = {}) => { const a = e.animate(frames, Object.assign({}, opt, o)); a.currentTime = gone; (e._run = e._run || []).push(a); return a; }, layer = (cls) => { const e = document.createElement('div'); e.className = `dmess ${cls}`; paper.append(e); setTimeout(() => e.remove(), h.ms - gone); return e; };
     // The same spots on every screen: they come out of the time it was thrown.
     let s = Math.floor(m.t) % 9973; const rnd = (a, b) => { s = (s * 1103 + 377) % 9973; return a + s / 9973 * (b - a); };

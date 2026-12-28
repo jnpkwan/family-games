@@ -3,7 +3,7 @@
 import { WORDS, COLORS, WIDTHS, RUBBER, SIDE, makePaper, makePen, pieces, inkAt, inkText, judgeGuess, onBlanks, spotOn } from './doodle-rules.js';
 import { PENCIL } from './common.js';
 import { makePaint } from './doodle-paint.js';
-import { HAVOC, KINDS, messOf, jolt, havoc } from './doodle-havoc.js';
+import { HAVOC, KINDS, DUEL, messOf, jolt, havoc } from './doodle-havoc.js';
 
 export function makeSketch(P) {
   const { big, esc, fmt } = P, $ = (id) => document.getElementById(id), buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
@@ -60,7 +60,7 @@ export function makeSketch(P) {
     return {
       key: `${base}|guess${st.tk}`,
       html: `<div class="dg${alone ? ' own' : ''}" id="dg">${alone ? '' : `<div class="dface" id="dface" aria-hidden="true">${P.av(st.turn)}${PENCIL}</div>`}<p class="hint">${P.badge()}${crew().length ? `What are ${names(crew())} drawing?` : `What is ${who} drawing?`}</p><form id="dform"><div class="dfill"><div class="dmask" id="dmask" aria-hidden="true"></div><input id="dguess" maxlength="60" aria-label="Type your guess" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send"></div><button><span>Guess</span><span class="tap">Tap to type</span></button></form><p class="dnote" id="dnote" aria-live="polite"></p>${alone ? '<div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas></div></div>' : '<div class="dtries" id="dtries"></div>'}</div>`,
-      live: () => { const m = maskHTML(), e = $('dmask'); if (e && e._h !== m) { e._h = m; e.innerHTML = m; e.classList.toggle('long', st.mask.length > 17); e.classList.toggle('longer', st.mask.length > 28); e.style.setProperty('--n', Math.max(...st.mask.split(' ').map((w) => w.length))); } fill(); const s = P.st(), p = alone && $('dpaper'); if (p) { p.classList.toggle('turning', s.tw === 'spin'); havoc(p, s, P.now(), { calm: matchMedia('(prefers-reduced-motion:reduce)').matches, told: (x, h) => { if (!P.seat) P.sfx.play(h.sound); } }); } },
+      live: () => { const m = maskHTML(), e = $('dmask'); if (e && e._h !== m) { e._h = m; e.innerHTML = m; e.classList.toggle('long', st.mask.length > 17); e.classList.toggle('longer', st.mask.length > 28); e.style.setProperty('--n', Math.max(...st.mask.split(' ').map((w) => w.length))); } fill(); const s = P.st(), p = alone && $('dpaper'); if (p) { p.classList.toggle('turning', s.tw === 'spin'); havoc(p, s, P.now(), { calm: matchMedia('(prefers-reduced-motion:reduce)').matches, told: (x, h) => { if (!P.seat) P.sfx.play(h.sound); const n = $('dnote'); if (n && !n.textContent) { const t = `${x.p ? P.nameOf(x.p) : 'Somebody'} ${h.did}`; n.className = 'dnote near'; n.innerHTML = t; const had = n.textContent; setTimeout(() => { if (n.textContent === had) n.textContent = ''; }, 2600); } } }); } },
       bind: () => {
         const box = $('dguess'), note = $('dnote'), list = $('dtries'); let clear = 0, last = 0; box.value = word;
         const show = () => { if (list) list.innerHTML = tries.slice(-6).reverse().map(([t, k]) => `<span class="${k ? 'near' : ''}">${esc(t)}</span>`).join(''); }; show();
@@ -86,17 +86,21 @@ export function makeSketch(P) {
     };
   }
 
+  // Two players: the artist's one throw. The row stays when it's gone, so the paper keeps its size in the middle of a line.
+  function duel() {
+    const e = $('dduel'); if (!e) return; const st = P.st(), gone = shot === st.tk || messOf(st).some((m) => m.p === P.me), who = P.rival(), t = gone ? 'Thrown!' : `Throw one at ${who}`; if (e._h === t) return; e._h = t; e.firstChild.innerHTML = t; e.classList.toggle('gone', gone); e.querySelectorAll('button').forEach((b) => { b.disabled = gone; });
+  }
   function artist(base) {
     const st = P.st(), one = st.tw === 'one', blind = st.tw === 'blind', mirror = st.tw === 'mirror', giant = st.tw === 'giant'; if (giant) width = 2;
     return {
       key: `${base}|draw${st.tk}|${st.leg || 0}`,
-      html: `<div class="da"><p class="hint dyours">${P.badge()}Draw <b>${esc(WORDS[st.w].text)}</b></p><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas>${blind ? '<p class="dblind">You can’t see your lines.<br>Everybody else can.</p>' : ''}</div></div><div class="dtools"><div class="dcolors">${COLORS.map((c, i) => (i === RUBBER ? '' : `<button type="button" data-c="${i}" style="--c:${c}" aria-label="Color ${i + 1}"></button>`)).join('')}<button type="button" data-c="${RUBBER}" class="rub" aria-label="Eraser">Erase</button></div><div class="dacts">${giant ? '' : WIDTHS.map((w, i) => `<button type="button" data-s="${i}" aria-label="${['Thin', 'Medium', 'Thick'][i]}"><i style="--d:${[6, 13, 24][i]}px"></i></button>`).join('')}<button type="button" class="txt" id="dundo">Undo</button><button type="button" class="txt" id="dclear">Clear</button></div></div><p class="dgot" id="dgot"></p></div>`,
+      html: `<div class="da"><p class="hint dyours">${P.badge()}Draw <b>${esc(WORDS[st.w].text)}</b></p><div class="dcell"><div class="dpaper" id="dpaper"><canvas id="paper"></canvas>${blind ? '<p class="dblind">You can’t see your lines.<br>Everybody else can.</p>' : ''}</div></div><div class="dtools"><div class="dcolors">${COLORS.map((c, i) => (i === RUBBER ? '' : `<button type="button" data-c="${i}" style="--c:${c}" aria-label="Color ${i + 1}"></button>`)).join('')}<button type="button" data-c="${RUBBER}" class="rub" aria-label="Eraser">Erase</button></div><div class="dacts">${giant ? '' : WIDTHS.map((w, i) => `<button type="button" data-s="${i}" aria-label="${['Thin', 'Medium', 'Thick'][i]}"><i style="--d:${[6, 13, 24][i]}px"></i></button>`).join('')}<button type="button" class="txt" id="dundo">Undo</button><button type="button" class="txt" id="dclear">Clear</button></div>${st.duel ? `<div class="dduel" id="dduel"><span></span>${DUEL.map((k) => `<button type="button" data-mess="${k}">${HAVOC[k].name}</button>`).join('')}</div>` : ''}</div><p class="dgot" id="dgot"></p></div>`,
       live: () => {
-        const e = $('dgot'); if (!e) return;
+        const e = $('dgot'); if (!e) return; duel();
         // The artist hears about it when somebody makes trouble. The paper here stays as it is, except for a shaking hand.
         const seen = e._m || (e._m = new Set()); messOf(P.st()).forEach((m) => {
-          if (seen.has(m.t)) return; seen.add(m.t); if (P.now() > m.t + 2500) return; const h = HAVOC[m.k]; e.innerHTML = `<b class="dhey">${m.p ? P.nameOf(m.p) : 'Somebody'} ${h.did.replace('the artist', 'your hand')}</b>`;
-          P.sfx.play(h.sound); buzz(m.k === 'quake' ? [90, 40, 90, 40, 160, 40, 90] : [60, 40, 60]); if (m.k === 'quake') $('dpaper').animate([0, -7, 8, -6, 7, -4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 420, iterations: 3, composite: 'add' });
+          if (seen.has(m.t)) return; seen.add(m.t); if (P.now() > m.t + 2500) return; const h = HAVOC[m.k]; e.innerHTML = `<b class="dhey">${m.p === P.me ? 'You' : m.p ? P.nameOf(m.p) : 'Somebody'} ${h.did.replace('the artist', 'your hand')}</b>`;
+          if (m.p !== P.me) P.sfx.play(h.sound); buzz(m.k === 'quake' ? [90, 40, 90, 40, 160, 40, 90] : [60, 40, 60]); if (m.k === 'quake') $('dpaper').animate([0, -7, 8, -6, 7, -4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 420, iterations: 3, composite: 'add' });
           e._till = P.now() + 2500; setTimeout(have, 2600);
         });
         // Who has it, under the drawing.
@@ -107,6 +111,7 @@ export function makeSketch(P) {
         buzz([40, 60, 40]); const c = $('paper'), paper = makePaper(c, { blind }), pen = makePen(), path = `ans/${inkAt(st.key)}`; let n = -1, out = '', down = null, lx = 0, ly = 0, lines = 0;
         const pick = () => { document.querySelectorAll('[data-c]').forEach((b) => b.classList.toggle('on', +b.dataset.c === color)); document.querySelectorAll('[data-s]').forEach((b) => b.classList.toggle('on', +b.dataset.s === width)); };
         if (color === RUBBER) color = 0; pick();
+        document.querySelectorAll('#dduel [data-mess]').forEach((b) => { b.onclick = () => { if (shot === st.tk || P.st().phase !== 'draw') return; shot = st.tk; buzz([60, 40, 120]); P.sfx.play(HAVOC[b.dataset.mess].sound); P.send({ tk: st.tk, text: `*${b.dataset.mess}`, t: P.now() }); b.classList.add('on'); duel(); }; });
         document.querySelectorAll('[data-c]').forEach((b) => { b.onclick = () => { color = +b.dataset.c; pick(); P.sfx.ink(color, 420, 1); }; }); document.querySelectorAll('[data-s]').forEach((b) => { b.onclick = () => { width = +b.dataset.s; pick(); }; });
         // What was drawn before this page was reloaded comes back first. From then on this phone is ahead of the room.
         watch(c, (v) => { if (n >= 0) return; const old = inkText(v, st.tk); n = Math.max((st.leg || 0) * 400, Object.keys(v || {}).filter((k) => v[k] && v[k].tk === st.tk).length); // the next artist leaves room for what the last one was still sending
