@@ -1,5 +1,5 @@
 // The screens: sign up, menu, before a game, playing, the score, the board, and the picture to share.
-import { TITLE, CLAN, CLOSE, SITE, GENS, HUNT, MIDNIGHT, SHADE, YEAR } from './content.js';
+import { TITLE, TAG, CLAN, CLOSE, SITE, GENS, HUNT, MIDNIGHT, SHADE, YEAR } from './content.js';
 import { timed } from '../gameshow/shade-rules.js';
 import * as net from './net.js';
 import { SLOTS, tally, standings, ranked, proper, tempoRound, raceTime, racePoints, huntPoints, COKE as WORTH, EACH_LEFT } from './score.js';
@@ -45,7 +45,7 @@ const speaker = document.createElement('button'); speaker.type = 'button'; speak
 const drawSpeaker = () => { speaker.setAttribute('aria-label', sfx.muted ? 'Sound is off. Turn it on' : 'Sound is on. Turn it off'); speaker.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="${sfx.muted ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`; };
 speaker.onclick = () => { sfx.mute(!sfx.muted); drawSpeaker(); sfx.play('sparkle'); }; drawSpeaker();
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && b !== speaker && screen !== 'play') sfx.play('tap'); });
-const wear = (g) => { const c = GENS[g] || { color: '#2C1468', deep: '#1B0B4B', ink: '#FFFFFF' }; ['color', 'deep', 'ink'].forEach((k) => document.body.style.setProperty(`--${k}`, c[k])); };
+const wear = (g) => { const c = GENS[g] || { color: '#1D333E', deep: '#13252E', ink: '#FFFAF0' }; ['color', 'deep', 'ink'].forEach((k) => document.body.style.setProperty(`--${k}`, c[k])); };
 // The street party, and in a game the tune of that game. Tempo has no beat, because it would count the seconds for you.
 sfx.band(() => (screen === 'play' && run ? { tune: { tempo: 'tempo', shade: 'shade', hunt: 'seek' }[run.g], level: run.g === 'tempo' ? .25 : 1 } : { tune: 'party', level: 1 }));
 let skies = [];
@@ -114,11 +114,12 @@ function selfie() {
 }
 
 /* ---------- signing up ---------- */
+const NAMEPLATE = `<p class="cdn" data-tag="until ${YEAR}"></p><h1><span>Battle of</span> <span>the Chiew</span> <span>Generations</span></h1><p class="tag">${TAG}</p>`;
 const CREWS = `<div class="crews" aria-hidden="true">${TOWN}${Object.keys(GENS).map(crew).join('')}</div>`;
 let draft = '';
 function home() {
-  const closed = over(); show('home', `<div class="home"><p class="cdn" data-tag="until ${YEAR}"></p><h1><span>Battle of the</span> <span>Generations</span></h1>
-    ${closed ? '<p class="lead">The games are closed.</p><button class="cta" data-go="board">See who won</button>' : `<p class="lead">The ${CLAN}’s New Year battle. Three games, and every point is for your generation.</p><form id="f"><input id="nm" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(draft)}"><button class="cta" id="go">Join the battle</button></form>${net.demo ? '' : `<p class="hint">${until()}</p>`}<p class="two"><button class="plain" data-go="rules">How the points work</button><button class="plain" data-go="board">See the scores</button></p>`}</div>${CREWS}`, { gen: 0 });
+  const closed = over(); show('home', `<div class="home">${NAMEPLATE}
+    ${closed ? '<p class="lead">The games are closed.</p><button class="cta" data-go="board">See who won</button>' : `<p class="lead">Three games, and every point is for your generation.</p><form id="f"><input id="nm" maxlength="24" placeholder="Your name" aria-label="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(draft)}"><button class="cta" id="go">Join the battle</button></form>${net.demo ? '' : `<p class="hint">${until()}</p>`}<p class="two"><button class="plain" data-go="rules">How the points work</button><button class="plain" data-go="board">See the scores</button></p>`}</div>${CREWS}`, { gen: 0 });
   if (closed) return; $('nm').oninput = (e) => { const i = $('nm'), v = proper(i.value); if (v !== i.value && !e.isComposing) { const at = i.selectionStart; i.value = v; i.setSelectionRange(at, at); } draft = i.value; };
   $('f').onsubmit = (e) => { e.preventDefault(); draft = proper($('nm').value.trim().replace(/\s+/g, ' ')).slice(0, 24); if (!draft) { say('Type your name first.'); $('nm').focus(); return; } $('nm').blur(); pickGen(draft); };
 }
@@ -153,8 +154,8 @@ const news = () => Object.keys(data.players).flatMap((p) => Object.keys(data.pla
 const gameOf = (s) => IDS.find((g) => SLOTS[g].includes(s));
 
 /* ---------- menu ---------- */
-const DIAL = '<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="10"/><path d="M60 10a50 50 0 1 1-47.55 34.55" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M60 60V30" stroke="#FFD266" stroke-width="8" stroke-linecap="round"/><circle cx="60" cy="60" r="7" fill="#FFD266"/></svg>';
-const TILES = `<svg class="art" viewBox="0 0 120 120" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<rect x="${6 + (i % 3) * 37}" y="${6 + Math.floor(i / 3) * 37}" width="33" height="33" rx="8" fill="${i === 5 ? '#FFC42E' : '#fff'}"/>`).join('')}</svg>`;
+const DIAL = '<svg class="art" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="10"/><path d="M60 10a50 50 0 1 1-47.55 34.55" fill="none" stroke="#FFFAF0" stroke-width="10" stroke-linecap="round"/><path d="M60 60V30" stroke="#F0D68A" stroke-width="8" stroke-linecap="round"/><circle cx="60" cy="60" r="7" fill="#F0D68A"/></svg>';
+const TILES = `<svg class="art" viewBox="0 0 120 120" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<rect x="${6 + (i % 3) * 37}" y="${6 + Math.floor(i / 3) * 37}" width="33" height="33" rx="8" fill="${i === 5 ? '#E8C94A' : '#FFFAF0'}"/>`).join('')}</svg>`;
 const COKE = `<span class="art cokes" aria-hidden="true">${spriteOf('can')}${spriteOf('bottle')}</span>`, ART = { tempo: DIAL, shade: TILES, hunt: COKE };
 const LINE = { tempo: 'Stop the clock in your head', shade: `Find the odd tile, ${GOAL} times, fast`, hunt: `${HUNT.maps.length} small maps, 10 Cokes in each` };
 function status(g) {
@@ -265,7 +266,7 @@ async function card() {
   show('card', `${top('menu')}<h1>Dare the family</h1><div class="shot" id="shot"><p>Drawing it…</p></div><button class="cta" id="send" disabled>Share it</button><button class="plain" id="copy">Copy the link</button><p class="hint">Or press and hold the picture to save it.</p>`);
   $('copy').onclick = async () => { try { await navigator.clipboard.writeText(`${text} ${SITE}`); say('Copied. Paste it in the group chat.'); } catch { say(SITE.replace('https://', '')); } };
   try {
-    const url = await picture({ gen: g, G: G(g), name: mine().name, total: fmt(t.total), line: won ? `The ${G(g).name} won!` : x && x.place === 1 ? 'Top of the whole family. Beat that!' : t.all ? 'Beat that!' : 'And I’m not done yet.', games: IDS.map((q) => [NAMES[q].replace('The ', ''), t.did[q] || t[q] ? fmt(t[q]) : '–']), clan: CLAN, title: TITLE, crew: crewSrc(g), site: SITE.replace('https://', '').replace(/\/$/, '') }); if (screen !== 'card') return;
+    const url = await picture({ gen: g, G: G(g), name: mine().name, total: fmt(t.total), line: won ? `The ${G(g).name} won!` : x && x.place === 1 ? 'Top of the whole family. Beat that!' : t.all ? 'Beat that!' : 'And I’m not done yet.', games: IDS.map((q) => [NAMES[q].replace('The ', ''), t.did[q] || t[q] ? fmt(t[q]) : '–']), tag: TAG, title: TITLE, crew: crewSrc(g), site: SITE.replace('https://', '').replace(/\/$/, '') }); if (screen !== 'card') return;
     $('shot').innerHTML = `<img src="${url}" alt="Your score: ${fmt(t.total)}">`; const b = $('send'), bin = atob(url.split(',')[1]), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     let file = null; try { file = new File([u], 'battle-of-the-generations.jpg', { type: 'image/jpeg' }); } catch { /* very old phones */ } const can = file && navigator.canShare && navigator.canShare({ files: [file] }); b.disabled = false;
     b.onclick = () => { if (can) navigator.share({ files: [file], text: `${text} ${SITE}` }).catch(() => {}); else if (navigator.share) navigator.share({ text, url: SITE }).catch(() => {}); else location.href = `viber://forward?text=${encodeURIComponent(`${text} ${SITE}`)}`; };
@@ -278,7 +279,7 @@ const fetchAll = async () => { await net.flush(); await refresh(); };
 let opened = false;
 function gate() {
   const first = fetchAll(); first.catch(() => {}); // so there's nothing left to wait for after the tap
-  show('gate', `<div class="home"><p class="cdn" data-tag="until ${YEAR}"></p><h1><span>Battle of the</span> <span>Generations</span></h1><button class="cta" id="in">Tap to start</button><p class="hint">Turn your sound up!</p></div><div class="pads" aria-hidden="true">${Object.keys(GENS).map((g) => `<span class="pad">${rocket(g)}${crew(g)}</span>`).join('')}</div>`, { gen: 0 });
+  show('gate', `<div class="home">${NAMEPLATE}<button class="cta" id="in">Tap to start</button><p class="hint">Turn your sound up!</p></div><div class="pads" aria-hidden="true">${Object.keys(GENS).map((g) => `<span class="pad">${rocket(g)}${crew(g)}</span>`).join('')}</div>`, { gen: 0 });
   app.onclick = (e) => { if (e.target.closest('.speaker')) return; app.onclick = null; opened = true; document.body.classList.add('away'); setTimeout(() => sfx.play('launch'), 260); Promise.all([...app.querySelectorAll('.pad')].map((p, i) => { p.classList.add('picked'); return launch(p, G([3, 4, 5][i]).color, [0, 170, 300][i]); })).then(() => setTimeout(() => begin(first), calm ? 0 : 260)); };
 }
 async function begin(first = fetchAll()) {

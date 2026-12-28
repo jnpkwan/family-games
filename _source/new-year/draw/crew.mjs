@@ -5,8 +5,8 @@ import { open } from './render.mjs';
 import { GENS } from '../content.js';
 import { DYES, folk, p, c, e, q, l, n1 } from './kit.js';
 Object.keys(GENS).forEach((g) => { DYES[`g${g}`] = [GENS[g].color, GENS[g].deep]; }); DYES.white = ['#FFFBF0', '#E6DDD0'];
-const spark = (x, y, s = 1) => l(`M${x} ${y}V${y - 18 * s}`, '#EADFF5', 2.5) + Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 6.283, r = (i % 2 ? 9 : 15) * s; return l(`M${n1(x + Math.cos(a) * 3)} ${n1(y - 20 * s + Math.sin(a) * 3)}L${n1(x + Math.cos(a) * r)} ${n1(y - 20 * s + Math.sin(a) * r)}`, i % 2 ? '#fff' : '#FFE38A', 2.2); }).join('') + c(x, n1(y - 20 * s), 3.5, '#fff');
-const N = '#2A2158', K = '#5B4A8A', S = '#8C6F55'; // trousers
+const spark = (x, y, s = 1) => l(`M${x} ${y}V${y - 18 * s}`, '#F3EBDD', 2.5) + Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 6.283, r = (i % 2 ? 9 : 15) * s; return l(`M${n1(x + Math.cos(a) * 3)} ${n1(y - 20 * s + Math.sin(a) * 3)}L${n1(x + Math.cos(a) * r)} ${n1(y - 20 * s + Math.sin(a) * r)}`, i % 2 ? '#fff' : '#F0D68A', 2.2); }).join('') + c(x, n1(y - 20 * s), 3.5, '#fff');
+const N = '#22394A', K = '#5E7387', S = '#8C6F55'; // trousers
 // [x, y, size, who, sparkler] from the back to the front. The oldest generation first: silver hair, then parents, then kids.
 const CREW = {
   3: (t) => [[-78, -20, .98, { skin: 1, hair: 5, cut: 3, top: 'white', stripe: t, pants: N, specs: 1, hat: ['party', t], up: 1 }], [2, -24, 1, { skin: 2, hair: 4, cut: 0, top: t, pants: S, beard: 'white', hat: ['top'], up: 1 }, 1], [80, -20, .96, { skin: 0, hair: 4, cut: 2, top: t, dress: 1, pants: N, specs: 1, up: 1 }], [-118, 0, 1.02, { skin: 2, hair: 5, cut: 0, top: t, pants: K, hat: ['party', 'white'], hold: ['horn'] }], [-40, 2, 1.04, { skin: 0, hair: 4, cut: 1, top: t, dress: 1, pants: N, scarf: 'white', hat: ['crown'], up: 1 }, 1], [40, 2, 1.02, { skin: 1, hair: 5, cut: 0, top: 'white', stripe: t, pants: N, shades: 1, hat: ['party', t], hold: ['horn'] }], [116, 0, 1, { skin: 1, hair: 4, cut: 3, top: t, pants: S, specs: 1, hat: ['party', 'white'], up: 1 }, 1]],

@@ -3,7 +3,7 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'firebase/auth';
 import { getDatabase, connectDatabaseEmulator, ref, onValue, update, get, set, push, serverTimestamp } from 'firebase/database';
-import { CLAN, CLOSE, GENS, OPENS, SITE, TITLE } from '../content.js';
+import { CLAN, CLOSE, GENS, OPENS, SITE, TAG, TITLE } from '../content.js';
 import { SLOTS, standings, ranked, proper } from '../score.js';
 import { picture } from '../card.js';
 import { check, did } from './checks.js';
@@ -87,7 +87,7 @@ const post = (R, left) => (winners(R).length ? `<section class="post"><h2>Post f
 async function paintCard(R, left) {
   const W = winners(R); if (!W.length) return; const r = W[0], key = JSON.stringify([r.gen, Math.round(r.score), left > 0, W.length]); if (key === cardOf) return; cardOf = key;
   const G = GENS[r.gen], avg = (g) => { const L = r.all.filter((x) => x.did[g]); return L.length ? fmt(L.reduce((n, x) => n + x[g], 0) / L.length) : '–'; };
-  try { card = await picture({ G, name: `The ${G.name}`, total: fmt(r.score), line: W.length > 1 ? 'It’s a tie!' : left > 0 ? 'In the lead!' : 'We won!', games: IDS.map((g) => [NAMES[g], avg(g)]), clan: CLAN, title: TITLE, crew: `../pics-crew/${r.gen}.webp`, site: SITE.replace('https://', '').replace(/\/$/, '') }); if ($('card')) $('card').src = card; } catch (e) { console.error(e); }
+  try { card = await picture({ G, name: `The ${G.name}`, total: fmt(r.score), line: W.length > 1 ? 'It’s a tie!' : left > 0 ? 'In the lead!' : 'We won!', games: IDS.map((g) => [NAMES[g], avg(g)]), tag: TAG, title: TITLE, crew: `../pics-crew/${r.gen}.webp`, site: SITE.replace('https://', '').replace(/\/$/, '') }); if ($('card')) $('card').src = card; } catch (e) { console.error(e); }
 }
 const say = (t) => { const e = $('toast'); e.textContent = t; e.hidden = !t; clearTimeout(say.t); if (t) say.t = setTimeout(() => say(''), 5000); };
 

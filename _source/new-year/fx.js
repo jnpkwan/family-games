@@ -1,6 +1,6 @@
 // Fireworks, foam and small movements. Phones set to "reduce motion" get only the quiet ones.
 export const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const can = () => !calm && !!document.body.animate, HUES = ['#FFD27A', '#FF9C8C', '#FFFFFF', '#BFD0FF', '#FFE9B8'];
+const can = () => !calm && !!document.body.animate, HUES = ['#F0D68A', '#E3A79E', '#FFFFFF', '#B5CFBD', '#F7E8BF'];
 let cv = null, g = null, bits = [], raf = 0, last = 0;
 function frame(t) {
   const d = Math.min(.04, (t - last) / 1000 || .016), R = cv.width / innerWidth; last = t; g.setTransform(R, 0, 0, R, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
@@ -28,8 +28,8 @@ export function launch(pad, color, wait = 0) {
   const t0 = performance.now() + wait, x = box.left + box.width / 2, foot = box.top + box.height * .86; let last = 0;
   const trail = (t) => {
     const k = (t - t0) / LONG; if (k >= 1 || !r.isConnected) return; requestAnimationFrame(trail); if (k < 0 || t - last < 26) return; last = t; const now = r.getBoundingClientRect(), y = now.top + now.height * .72;
-    if (k < HOLD + .3) spray(Array.from({ length: 3 }, () => ({ x: x + (Math.random() - .5) * 20, y: foot + 14, u: (Math.random() - .5) * 230, v: -8 - Math.random() * 26, l: 1 + Math.random() * .6, puff: 1.6, g: -14, k: 2.2, s: 9 + Math.random() * 9, c: '#FFE9DA' })));
-    if (k > HOLD) spray(Array.from({ length: 5 }, () => ({ x: x + (Math.random() - .5) * 12, y: y + Math.random() * 16, u: (Math.random() - .5) * 46, v: 70 + Math.random() * 150, l: .35 + Math.random() * .5, g: 120, k: 1.2, s: 1.6 + Math.random() * 1.4, c: ['#FFF3CF', '#FFC66B', color][Math.floor(Math.random() * 3)] })));
+    if (k < HOLD + .3) spray(Array.from({ length: 3 }, () => ({ x: x + (Math.random() - .5) * 20, y: foot + 14, u: (Math.random() - .5) * 230, v: -8 - Math.random() * 26, l: 1 + Math.random() * .6, puff: 1.6, g: -14, k: 2.2, s: 9 + Math.random() * 9, c: '#F3E6DC' })));
+    if (k > HOLD) spray(Array.from({ length: 5 }, () => ({ x: x + (Math.random() - .5) * 12, y: y + Math.random() * 16, u: (Math.random() - .5) * 46, v: 70 + Math.random() * 150, l: .35 + Math.random() * .5, g: 120, k: 1.2, s: 1.6 + Math.random() * 1.4, c: ['#FFF3CF', '#F0D68A', color][Math.floor(Math.random() * 3)] })));
   }; requestAnimationFrame(trail);
   return nap(wait + LONG - 60).then(() => { shell(x, innerHeight * .2, 96, color); });
 }
@@ -37,7 +37,7 @@ let due = [];
 export const endShow = () => { due.forEach(clearTimeout); due = []; };
 export function show(n, each = () => {}) { if (calm) return; for (let i = 0; i < n; i++) due.push(setTimeout(() => { if (document.hidden) return; shell(); each(); }, i * 420 + Math.random() * 160)); }
 // Foam, out of a bottle that has just been opened.
-export const foam = (x, y, gold) => spray(Array.from({ length: gold ? 60 : 26 }, (_, i) => { const a = -1.57 + (Math.random() - .5) * (gold ? 4 : 1.7), v = 120 + Math.random() * 260; return { x, y, u: Math.cos(a) * v, v: Math.sin(a) * v, l: .45 + Math.random() * .5, g: 620, k: .8, s: 2 + Math.random() * 4, c: gold && i % 2 ? '#FFD266' : ['#FFF6E6', '#FFFFFF', '#D9A876'][i % 3] }; }));
+export const foam = (x, y, gold) => spray(Array.from({ length: gold ? 60 : 26 }, (_, i) => { const a = -1.57 + (Math.random() - .5) * (gold ? 4 : 1.7), v = 120 + Math.random() * 260; return { x, y, u: Math.cos(a) * v, v: Math.sin(a) * v, l: .45 + Math.random() * .5, g: 620, k: .8, s: 2 + Math.random() * 4, c: gold && i % 2 ? '#F0D68A' : ['#FFF6E6', '#FFFFFF', '#D9A876'][i % 3] }; }));
 export const jump = (el, how = 1.2) => { if (el && can()) el.animate([{ transform: `scale(${how})` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.3,1.35,.45,1)' }); };
 export function countUp(el, to, ms = 900) {
   if (!el) return; const say = (n) => { el.textContent = Math.round(n).toLocaleString('en-US'); }; if (!can() || to < 5) { say(to); return; }
@@ -46,7 +46,7 @@ export function countUp(el, to, ms = 900) {
 
 /* ---------- the sky ---------- */
 // Fireworks behind the page, one shell after another, drawn into whatever they're given. They rest when nobody's looking.
-const FIRE = ['#FFD27A', '#FF9C8C', '#FFF3D0', '#BFD0FF', '#FFFFFF'];
+const FIRE = ['#F0D68A', '#E3A79E', '#FFF3D0', '#B5CFBD', '#FFFFFF'];
 export function sky(host, { low = .5 } = {}) {
   const cv = document.createElement('canvas'), g = cv.getContext('2d'); cv.setAttribute('aria-hidden', 'true'); host.insertBefore(cv, host.firstChild); if (!g) return () => {};
   let W = 0, H = 0, P = [], up = [], glow = [], next = 0, last = 0, raf = 0, slow = 0, on = true;
@@ -54,7 +54,7 @@ export function sky(host, { low = .5 } = {}) {
   const pick = () => FIRE[Math.floor(Math.random() * FIRE.length)];
   function burst(x, y) {
     const a = pick(), b = pick(), kind = Math.random(), big = Math.min(W, 520) * (.24 + Math.random() * .16); glow.push({ x, y, r: big * .9, l: 1, c: a });
-    if (kind < .3) for (let i = 0; i < 40; i++) { const t = i / 40 * 6.283, v = big * (1.5 + Math.random() * .5); P.push({ x, y, u: Math.cos(t) * v, v: Math.sin(t) * v - 20, l: 1.9 + Math.random() * .7, k: 1.9, g: 62, c: '#FFD978', s: 2, m: .2 }); } // a willow
+    if (kind < .3) for (let i = 0; i < 40; i++) { const t = i / 40 * 6.283, v = big * (1.5 + Math.random() * .5); P.push({ x, y, u: Math.cos(t) * v, v: Math.sin(t) * v - 20, l: 1.9 + Math.random() * .7, k: 1.9, g: 62, c: '#F0D68A', s: 2, m: .2 }); } // a willow
     else { const n = kind < .55 ? 22 : 40; for (let i = 0; i < n; i++) { const t = i / n * 6.283 + (i % 2) * .05, v = big * 2.3 * (kind < .55 ? 1 : i % 2 ? 1 : .56); P.push({ x, y, u: Math.cos(t) * v, v: Math.sin(t) * v, l: 1.05 + Math.random() * .35, k: 2.1, g: 34, c: i % 2 ? a : b, s: 2.4, m: .15, d: 1 }); } }
   }
   function paint(d) {
@@ -70,8 +70,8 @@ export function sky(host, { low = .5 } = {}) {
   function tick(t) {
     if (!on) return; raf = requestAnimationFrame(tick); if (t - last < 30) return; const gap = t - last, d = Math.min(.05, gap / 1000); last = t;
     if (document.hidden || host.getBoundingClientRect().bottom < 0) return; fit(); slow = gap < 900 ? slow * .95 + (gap > 70 ? 1 : 0) : slow; // an old phone that can't keep up gets fewer of them
-    if (t > next && P.length < 190) { const [x, y] = spot(); up.push({ x0: x + (Math.random() - .5) * 60, x1: x, y1: y, t: 0, n: .8 + Math.random() * .3 }); next = t + (slow > 6 ? 4200 : 1300 + Math.random() * 1500); }
+    if (t > next && P.length < 190) { const [x, y] = spot(); up.push({ x0: x + (Math.random() - .5) * 60, x1: x, y1: y, t: 0, n: .8 + Math.random() * .3 }); next = t + (slow > 6 ? 4200 : 950 + Math.random() * 1100); }
     paint(d);
   }
-  fit(); { const [x, y] = spot(); burst(x, y); } raf = requestAnimationFrame(tick); return () => { on = false; cancelAnimationFrame(raf); };
+  fit(); [.24, .8].forEach((k) => burst(W * k, H * (.1 + Math.random() * low * .5))); raf = requestAnimationFrame(tick); return () => { on = false; cancelAnimationFrame(raf); };
 }

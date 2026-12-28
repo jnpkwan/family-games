@@ -1,4 +1,4 @@
-// The sound of Battle of the Generations: when it's on, and what plays. The music, the instruments and the effects are in ../sound/, all made in code.
+// The sound of Battle of the Chiew Generations: when it's on, and what plays. The music, the instruments and the effects are in ../sound/, all made in code.
 // Browsers keep it off until the first tap. Nothing here may ever stop a game: if sound isn't available, every call does nothing.
 // It's always on when the page opens. The speaker turns it off for this visit.
 import { makePlayer } from '../sound/player.js';
