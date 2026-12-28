@@ -1,6 +1,9 @@
 // What there is to draw in Easel (doodle in the code), sorted by how hard it is to draw: easy is one thing with a clear shape, medium takes a few parts or a
 // little scene, or is an everyday saying, hard is something nobody can point at, or a difficult saying. "|" adds other answers that count. A word is known by its place in WORDS, so phones never carry the
 // answer in words. Everybody has the same list, because every page of one version is built together.
+import { WORDS as trivia } from './pack-trivia.js';
+import { WORDS as songs } from './pack-songs.js';
+import { WORDS as church } from './pack-church.js';
 const EASY = `Cat|kitten,pusa
 Dog|puppy,aso
 Fish|isda
@@ -698,5 +701,7 @@ Vicious cycle
 Train of thought
 Lost in translation
 Rome wasn't built in a day`;
-const read = (list, level) => list.split('\n').map((l) => { const [text, also] = l.split('|'); return { text, also: also ? also.split(',') : [], level }; });
-export const WORDS = [...read(EASY, 'easy'), ...read(MEDIUM, 'medium'), ...read(HARD, 'hard'), ...read(SAYINGS, 'medium'), ...read(HARD_SAYINGS, 'hard')];
+const read = (list, level, pack = '') => list.split('\n').map((l) => { const [text, also] = l.split('|'); return { text, also: also ? also.split(',') : [], level, pack }; });
+// The packs' own words (packs.js). A new pack goes last here too, for the same reason.
+const PACKED = { trivia, songs, church };
+export const WORDS = [...read(EASY, 'easy'), ...read(MEDIUM, 'medium'), ...read(HARD, 'hard'), ...read(SAYINGS, 'medium'), ...read(HARD_SAYINGS, 'hard'), ...Object.entries(PACKED).flatMap(([pack, W]) => Object.entries(W).flatMap(([level, list]) => read(list, level, pack)))];

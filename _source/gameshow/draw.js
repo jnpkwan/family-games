@@ -3,7 +3,7 @@
 import { G, climbAt, bare, puzzleIssue, questionIssue } from './common.js';
 import { rehearsal } from './net.js';
 import { PUZZLES, QUESTIONS } from './bank.js';
-import { BONUS } from './bonus-rules.js';
+import { BONUS, PUZZLES as PACK_PUZZLES, QUESTIONS as PACK_QUESTIONS } from './packs.js';
 import { WORDS } from './doodle-words.js';
 import { ruseRounds } from './ruse-rules.js';
 import { differRounds } from './differ-rules.js';
@@ -20,6 +20,9 @@ export function withBank(deck) {
   return Object.assign({}, deck, { puzzles: add('puzzles'), questions: add('questions').map(fresh) });
 }
 
+// The rounds of the packs (packs.js) on top, so any round can be found by its id. They only get played when the host picks a pack.
+export const withPacks = (deck) => Object.assign({}, deck, { puzzles: deck.puzzles.concat(PACK_PUZZLES), questions: deck.questions.concat(PACK_QUESTIONS) });
+
 /* ---------- what this device has shown ---------- */
 const KEY = rehearsal ? 'gameshow-past-demo' : 'gameshow-past';
 let past = {}; try { past = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { /* private mode: it remembers until the page closes */ }
@@ -28,9 +31,9 @@ const seen = (k) => (past[k] = past[k] || {});
 export function remember(game, x, tw) { seen(game)[mark(x)] = Date.now(); if (tw) seen(`${game}-twists`)[tw] = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(past)); } catch { /* same */ } }
 
 /* ---------- the draw ---------- */
-// Easel (doodle in the code): how many drawings (rounds, or by how many are playing), three words a round to pick from, all of the level somebody chose, and the twists: every round after the first has one, never the same twice, and the last one is always Total mayhem.
-export function drawDoodle(players, level = 'medium', rounds = 0) {
-  const D = G.doodle, n = rounds || Math.max(D.fewest, Math.min(D.rounds, players > 4 ? players : players * 2)), L = oldest(WORDS.map((w, i) => i).filter((i) => WORDS[i].level === level), (i) => seen('doodle')[mark(WORDS[i])]);
+// Easel (doodle in the code): how many drawings (rounds, or by how many are playing), three words a round to pick from, all of the level and the pack somebody chose, and the twists: every round after the first has one, never the same twice, and the last one is always Total mayhem.
+export function drawDoodle(players, level = 'medium', rounds = 0, pack = '') {
+  const D = G.doodle, n = rounds || Math.max(D.fewest, Math.min(D.rounds, players > 4 ? players : players * 2)), L = oldest(WORDS.map((w, i) => i).filter((i) => WORDS[i].level === level && WORDS[i].pack === pack), (i) => seen('doodle')[mark(WORDS[i])]);
   const list = Array.from({ length: n }, (_, i) => ({ w: L.slice(i * 3, i * 3 + 3) })); if (G.twists) { const kinds = oldest(Object.keys(D.twists).filter((t) => t !== 'mayhem' && (t !== 'relay' || players > 3)), (t) => seen('doodle-twists')[t]); list.slice(1).forEach((r, i) => { r.tw = i === n - 2 && D.twists.mayhem ? 'mayhem' : kinds[i % kinds.length]; seen('doodle-twists')[r.tw] = Date.now() + i; }); }
   return { rounds: list };
 }
@@ -40,10 +43,11 @@ export function drawDiffer(people) { const P = seen('differ'), d = differRounds(
 const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const oldest = (L, when) => mix(L).sort((a, b) => (when(a) || 0) - (when(b) || 0)); // never shown comes first, in random order
 // The rounds somebody wrote for this party go first, while they're new. The ones that came with the starter parties are part of the pool.
-export function makeDraw(deck, game) {
+// pack = one of the packs (packs.js), and then the game plays nothing else. not = the ids of rounds that can't come again, because they're already in this game.
+export function makeDraw(deck, game, pack = '', not = []) {
   const k = LIST[game], issue = game === 'wheel' ? puzzleIssue : questionIssue, when = (x) => seen(game)[mark(x)];
   const stock = new Set((window.STARTERS || []).flatMap((s) => s[k].map((r) => bare(game === 'wheel' ? r[1] : r[0]))).concat(BANK[k].map(words)));
-  const all = withBank(deck)[k].filter((x) => !issue(x)), own = mix(all.filter((x) => !stock.has(words(x)) && !when(x)));
+  const all = (pack ? withPacks({ puzzles: [], questions: [] })[k].filter((x) => x.pack === pack) : withBank(deck)[k]).filter((x) => !issue(x) && !not.includes(x.id)), own = pack ? [] : mix(all.filter((x) => !stock.has(words(x)) && !when(x)));
   const L = mix(own.concat(oldest(all.filter((x) => !own.includes(x)), when)).slice(0, G.rounds));
   // Twists stay out of the first two rounds, so newcomers learn the plain game first.
   const kinds = oldest(Object.keys(G[game].twists).filter((t) => !G[game].climb || !G[game].climb.some((c) => c.kind === t)), (t) => seen(`${game}-twists`)[t]), tw = {};
@@ -54,5 +58,5 @@ export function makeDraw(deck, game) {
   else mix(L.slice(2)).slice(0, G.twists).forEach((x, i) => { tw[x.id] = kinds[i % kinds.length]; });
   // The questions of Chorus's final round: others than the ones on the boards.
   const fast = game === 'feud' ? oldest(all.filter((x) => !L.includes(x)), when).slice(0, G.feud.finalQuestions).map((x) => x.id) : undefined;
-  return Object.assign({ ids: L.map((x) => x.id), tw }, fast ? { fast } : {}, game === 'wheel' ? { bonus: BONUS.indexOf(oldest(BONUS, (x) => seen('wheel-bonus')[mark(x)])[0]) } : {});
+  return Object.assign({ ids: L.map((x) => x.id), tw }, fast ? { fast } : {}, game === 'wheel' ? { bonus: BONUS.indexOf(oldest(BONUS.filter((x) => x.pack === pack), (x) => seen('wheel-bonus')[mark(x)])[0]) } : {});
 }

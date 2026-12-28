@@ -2,7 +2,8 @@
 // The phone's side is bonus-phone.js, the puzzles and the rules are in bonus-rules.js, the look is gameshow/carat.css.
 import { ranking } from './common.js';
 import { sign } from './turn-sign.js';
-import { BONUS, BONUS_KEY, MEET, gemFor, picksOf, fillPicks, lineUp } from './bonus-rules.js';
+import { BONUS } from './packs.js';
+import { BONUS_KEY, MEET, gemFor, picksOf, fillPicks, lineUp } from './bonus-rules.js';
 
 // The jeweller's box. The gem comes up from behind the front once it opens.
 const BOX = '<svg viewBox="0 0 200 200" aria-hidden="true"><g class="cblid"><path d="M22 104V72q0-26 26-26h104q26 0 26 26v32z" fill="#4A1478"/><path d="M30 104V74q0-20 20-20h100q20 0 20 20v30z" fill="#6A23A0"/><path d="M42 74q0-10 10-10h52" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="5" stroke-linecap="round"/><path d="M22 97h156v8H22z" fill="#FFD15C"/></g></svg><div class="cbgem"></div><svg viewBox="0 0 200 200" aria-hidden="true"><path d="M22 104h156v40q0 22-22 22H44q-22 0-22-22z" fill="#5B1B90"/><path d="M22 104h156v9H22z" fill="#FFE08F"/><path d="M34 126v16q0 12 12 12" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="112" r="11" fill="#FFD15C"/><circle cx="100" cy="112" r="5" fill="#8A5200"/></svg>';

@@ -12,7 +12,8 @@ import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
 import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, ladder, nth, medal, payOf } from './common.js';
-import { makeDraw, drawDoodle, drawRuse, drawDiffer, remember, withBank } from './draw.js';
+import { makeDraw, drawDoodle, drawRuse, drawDiffer, remember, withBank, withPacks } from './draw.js';
+import { PACKS, GAMES_WITH, packName } from './packs.js';
 import { av, tag, watchFaces, dropFace, initial, faceURL } from './faces.js';
 import { makeQuick } from './quick.js';
 import { makeDoodle } from './doodle.js';
@@ -43,7 +44,7 @@ const at = (key) => steps.findIndex((s) => s.key === key);
 function useDeck() {
   if (arrived.has('decks') && !Object.keys(decks).length) decks = starters();
   active = [picked, usual, ...Object.keys(decks)].find((k) => decks[k]) || '';
-  deck = readDeck(decks[active]); pool = withBank(deck); const D = meta.draw || {}, ids = { wheel: (D.wheel || {}).ids, feud: (D.feud || {}).ids, fast: (D.feud || {}).fast }; if (QK) ids[GAME] = (D[GAME] || {}).rounds;
+  deck = readDeck(decks[active]); pool = withPacks(withBank(deck)); const D = meta.draw || {}, ids = { wheel: (D.wheel || {}).ids, feud: (D.feud || {}).ids, fast: (D.feud || {}).fast }; if (QK) ids[GAME] = (D[GAME] || {}).rounds;
   steps = buildSteps(pool, GAME, ids);
   GAMES = ['wheel', 'feud'].map((id) => ({ id, rounds: buildSteps(pool, '', ids).filter((s) => s.type === id) }));
   if (QK) GAMES.push({ id: GAME, rounds: steps.filter((s) => s.type === GAME) });
@@ -53,13 +54,22 @@ function useDeck() {
 // keep = rounds that stay as they are, in their own places.
 function deal(keep) {
   const d = Object.assign({}, meta.done); if (!keep) mine().rounds.forEach((r) => { delete d[r.key]; });
-  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length) : QK ? drawQuick(GAME, G) : makeDraw(deck, GAME); if (keep) now.rounds = now.rounds.map((r, i) => keep[i] || r);
-  meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, seat.level ? { lv: seat.level } : {}, now) }) }); net.set('meta', meta); useDeck(); tellPhones();
+  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length, packed()) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length) : QK ? drawQuick(GAME, G) : makeDraw(deck, GAME, packed(), (keep || []).filter(Boolean)); if (keep && QK) now.rounds = now.rounds.map((r, i) => keep[i] || r); else if (keep) keepRounds(now, keep);
+  meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, seat.level ? { lv: seat.level } : {}, packed() ? { pk: packed() } : {}, now) }) }); net.set('meta', meta); useDeck(); tellPhones();
 }
-// Somebody came back to a game that's half played and picked another level: the rounds still to come are drawn again for it.
+// The pack this game plays (packs.js), '' for the usual rounds. Without an answer to the question it stays as it was.
+const packed = () => { const p = seat.pack === undefined ? ((meta.draw || {})[GAME] || {}).pk || '' : seat.pack; return GAMES_WITH.includes(GAME) && PACKS[p] ? p : ''; };
+const packTag = () => { const n = packName(((meta.draw || {})[GAME] || {}).pk); return n ? ` · ${esc(n)}` : ''; };
+// Carat and Chorus: the rounds that were played go back in their places, each with its own twist.
+function keepRounds(now, keep) {
+  const old = ((meta.draw || {})[GAME] || {}).tw || {};
+  now.ids = Array.from({ length: Math.max(now.ids.length, keep.length) }, (_, i) => { const id = keep[i]; if (!id) return now.ids[i]; const tw = now.tw[now.ids[i]]; delete now.tw[now.ids[i]]; if (old[id] || tw) now.tw[id] = old[id] || tw; return id; }).filter(Boolean);
+}
+// Somebody came back to a game that's half played and picked another level or pack: the rounds still to come are drawn again for it.
 function relevel() {
-  const d = (meta.draw || {})[GAME], lv = seat.level; if (!QK || !lv || !Array.isArray(d.rounds) || (d.lv || 'medium') === lv) return;
-  deal(mine().rounds.map((r) => (played(r.key) || (st && st.key === r.key) ? r.r : null)));
+  const d = (meta.draw || {})[GAME], lv = seat.level, pack = (d.pk || '') !== packed(), stays = (r) => played(r.key) || (st && st.key === r.key);
+  if (QK) { if (!Array.isArray(d.rounds) || !(pack || (lv && (d.lv || 'medium') !== lv))) return; return deal(mine().rounds.map((r) => (stays(r) ? r.r : null))); }
+  if (pack) deal(mine().rounds.filter((r) => r.key.slice(2) !== 'bonus' && r.key !== 'f-fast').map((r) => (stays(r) ? (r.p || r.q).id : null)));
 }
 const levelName = (lv) => { const l = ((G[GAME] || {}).levels || {})[lv]; return l ? ` · ${esc(l.name)}` : ''; };
 const dealt = () => ((meta.draw || {})[GAME] || {}).d === active && mine().rounds.length > 0;
@@ -110,7 +120,7 @@ function open(key) {
   if (!ready()) return;
   const s = steps[at(key)]; if (!s || (['feud', 'doodle', 'ruse'].includes(s.type) && tooFew())) return;
   const now = net.now(), base = { key, game: GAME, run: (st && st.run) || newRun(), phase: 'show', t0: now, at: now, limit: 0 };
-  if (seat.level) base.lv = seat.level;
+  if (seat.level) base.lv = seat.level; if (packed()) base.pk = packed();
   if (key === 'now' && underway()) base.going = 1;
   undo = null;
   if (Q.is(s.type)) { net.remove(`ans/${s.key}`); ans = Object.assign({}, ans, { [s.key]: null }); setPts(s.key, null); setMeta('done', Object.assign({}, meta.done, { [s.key]: null })); return Q.start(s, base); }
@@ -192,7 +202,7 @@ function solved(pid, extra) {
     bonus = !pid ? 0 : st.tw === 'toss' ? tossWorth(st) : Math.max(W.solveLeast, left(st.mask) * W.solvePerLetter) * (st.tw === 'jackpot' ? 2 : 1) * (st.x || 1) + hot;
   if (pid) pay(pid, bonus);
   finished(cur().key, Object.assign({ t: puzzle().hint }, pid ? { b: bonus, to: [pid] } : {})); undo = null;
-  put(Object.assign({ phase: 'done', was: st.mask, hint: puzzle().hint, limit: 0, t0: net.now(), msg: Object.assign({ k: pid ? 'solved' : 'gone', pid, pay: bonus }, hot ? { hot } : {}) }, extra, { mask: text }));
+  put(Object.assign({ phase: 'done', was: st.mask, hint: [puzzle().hint, puzzle().ref].filter(Boolean).join(' · '), limit: 0, t0: net.now(), msg: Object.assign({ k: pid ? 'solved' : 'gone', pid, pay: bonus }, hot ? { hot } : {}) }, extra, { mask: text }));
 }
 function refWheel(now) {
   if (cur().bonus) return X.ref(now);
@@ -358,7 +368,7 @@ function refFeud(now) {
 }
 
 /* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Petal: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js. Tide: tide.js. Simmer: simmer.js ---------- */
-const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), level: () => levelName(st.lv), boom, rain: (on) => fx.rain(on), sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
+const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, badge: () => badge(), level: () => packTag() + levelName(st.lv), boom, rain: (on) => fx.rain(on), sfx: (n) => sfx.play(n), hide, awake, remember, takeTurn: () => takeTurn(), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${levelName(st.lv)}${badge()}`; },
   // Tide and Simmer keep their teams in meta, and talk to the phones themselves (tide-link.js).
   meta: () => meta, setMeta, rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, faceURL, band: (on, tune) => { if (!watching) sfx.band(on, tune); }, pen: (c, y) => { if (!watching) sfx.ink(c, y); }, write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),
@@ -499,7 +509,7 @@ const badge = () => { const t = twistOf(GAME, st.tw); return t ? `<span class="t
 function build(s) {
   const el = $('stage');
   if (s.type === 'lobby') {
-    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${esc(deck.title)}</p><h1>${watching ? 'You’re in!' : seat.on ? 'Invite friends' : 'Grab your phone'}</h1>${watching ? '<p class="lede">We start soon. Friends can scan this too.</p>' : ''}<div class="qr" id="qr">${qr()}</div><p class="url">${typeIt()}</p><div class="row">${seat.on ? '<button type="button" id="share">Send the link</button><button type="button" id="tobig">Make this the big screen</button>' : ''}<button type="button" id="ways">Change how we play</button></div>${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
+    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${packTag() ? packTag().slice(3) : esc(deck.title)}</p><h1>${watching ? 'You’re in!' : seat.on ? 'Invite friends' : 'Grab your phone'}</h1>${watching ? '<p class="lede">We start soon. Friends can scan this too.</p>' : ''}<div class="qr" id="qr">${qr()}</div><p class="url">${typeIt()}</p><div class="row">${seat.on ? '<button type="button" id="share">Send the link</button><button type="button" id="tobig">Make this the big screen</button>' : ''}<button type="button" id="ways">Change how we play</button></div>${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
   } else if (s.type === 'rule') rules(el);
   else if (s.type === 'intro' && Q.intro) { el.innerHTML = Q.intro(); sfx.play('start'); } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro ${s.game}"><div class="art">${ART[s.game] || (s.game === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`)}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc((solo() && G[s.game].solo) || G[s.game].line)}</p></div></div>`;
@@ -508,10 +518,10 @@ function build(s) {
   else if (Q.is(s.type)) Q.build(el, s);
   else if (s.bonus) X.build(el); else if (s.type === 'ending') (Q.wall ? Q.wall.build : X.ending)(el);
   else if (s.type === 'wheel') {
-    el.innerHTML = `<div class="wof${st.tw === 'toss' ? ' cbtoss' : ''}"><div class="left"><p class="eyebrow"><b>${NAMES.wheel}</b> Puzzle ${s.n} of ${s.of}${st.x ? `<span class="tw cbx">${xText(st.x)} prizes</span>` : ''}${badge()}</p><h2 id="hint"></h2><div class="discs" id="discs"></div><p class="talk" id="talk"></p><div class="used" id="used"></div></div>
+    el.innerHTML = `<div class="wof${st.tw === 'toss' ? ' cbtoss' : ''}"><div class="left"><p class="eyebrow"><b>${NAMES.wheel}</b> Puzzle ${s.n} of ${s.of}${packTag()}${st.x ? `<span class="tw cbx">${xText(st.x)} prizes</span>` : ''}${badge()}</p><h2 id="hint"></h2><div class="discs" id="discs"></div><p class="talk" id="talk"></p><div class="used" id="used"></div></div>
       <div class="right"><div class="wheelbox"><i class="pin"></i><div class="wheel" id="wheel">${wheelSVG(st.tw, st.x)}</div></div><div class="up" id="up"></div></div></div>`;
   } else if (s.fast) Fast.build(el); else if (s.type === 'feud') {
-    el.innerHTML = `<div class="ff"><p class="eyebrow"><b>${NAMES.feud}</b> Round ${s.n} of ${s.of}${badge()}</p><h1 class="q">${esc(st.q)}</h1><div class="field"><i class="fbeam b0"></i><i class="fbeam b1"></i><div class="tm t0" id="tm0"><div class="finfo"></div><div class="fam" id="fam0"></div><i class="fdesk"></i></div><div class="bb"><svg class="bulbs" aria-hidden="true"><rect/><rect class="o"/></svg><div class="slots" id="slots" style="--n:${st.slots}">${Array.from({ length: st.slots }, (_, i) => `<div class="slot" id="s${i}" style="--r:${i}"><i>${i + 1}</i><b></b><em></em></div>`).join('')}</div><div class="fmid" id="mid"></div></div><div class="tm t1" id="tm1"><div class="finfo"></div><div class="fam" id="fam1"></div><i class="fdesk"></i></div></div><div class="foot"><p class="talk" id="talk"></p><div class="bank"><b id="bank">0</b></div></div></div>`;
+    el.innerHTML = `<div class="ff"><p class="eyebrow"><b>${NAMES.feud}</b> Round ${s.n} of ${s.of}${packTag()}${badge()}</p><h1 class="q">${esc(st.q)}</h1><div class="field"><i class="fbeam b0"></i><i class="fbeam b1"></i><div class="tm t0" id="tm0"><div class="finfo"></div><div class="fam" id="fam0"></div><i class="fdesk"></i></div><div class="bb"><svg class="bulbs" aria-hidden="true"><rect/><rect class="o"/></svg><div class="slots" id="slots" style="--n:${st.slots}">${Array.from({ length: st.slots }, (_, i) => `<div class="slot" id="s${i}" style="--r:${i}"><i>${i + 1}</i><b></b><em></em></div>`).join('')}</div><div class="fmid" id="mid"></div></div><div class="tm t1" id="tm1"><div class="finfo"></div><div class="fam" id="fam1"></div><i class="fdesk"></i></div></div><div class="foot"><p class="talk" id="talk"></p><div class="bank"><b id="bank">0</b></div></div></div>`;
   } else if (s.type === 'board') scores(el, s); else if (s.type === 'final') finale(el);
   if (s.type === 'intro' && !Q.pages && joined().length > 1) reminder(el);
 }
@@ -933,4 +943,4 @@ if (watching && !lost) {
   ['click', 'keydown', 'change', 'input'].forEach((n) => addEventListener(n, (e) => { e.stopImmediatePropagation(); e.preventDefault(); }, true)); // only the host runs the game
   document.body.classList.add('seated', 'watch'); useRoom(watching); seat.on = true; user = true; $('gate').hidden = true;
   window.BOARD = { ready: () => ready() && !!st && !!built }; listen(); got('auth');
-} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN, own: ['tempo', 'shade'].includes(GAME), together: ['doodle', 'ruse'].includes(GAME), levels: (G[GAME] || {}).levels }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; standUp(roomCode(), (me) => { net.remove(`players/${me}`); dropFace(net, me); }); if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(`./?${rehearsal ? 'demo' : `c=${roomCode()}`}&seat&v=${VERSION}`); clearTimeout(tooLong); if (seat.on) drawn(() => { $('gate').hidden = true; }); else $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
+} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN, own: ['tempo', 'shade'].includes(GAME), together: ['doodle', 'ruse'].includes(GAME), levels: (G[GAME] || {}).levels, packs: GAMES_WITH.includes(GAME) && PACKS }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; standUp(roomCode(), (me) => { net.remove(`players/${me}`); dropFace(net, me); }); if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(`./?${rehearsal ? 'demo' : `c=${roomCode()}`}&seat&v=${VERSION}`); clearTimeout(tooLong); if (seat.on) drawn(() => { $('gate').hidden = true; }); else $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
