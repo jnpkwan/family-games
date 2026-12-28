@@ -41,6 +41,12 @@ function note(f, at, len, g = .3, type = 'sine', to = 0, cut = 0) {
   let end = o; if (cut) { const l = ctx.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = cut; o.connect(l); end = l; }
   end.connect(a); a.connect(aim || out); o.start(t); o.stop(t + len + .05);
 }
+// One soft note that slowly comes and slowly goes.
+function swell(f, at, len, g) {
+  const o = ctx.createOscillator(), h = ctx.createOscillator(), q = ctx.createGain(), a = ctx.createGain(), t = ctx.currentTime + at; o.frequency.value = f; h.frequency.value = f * 2; q.gain.value = .22;
+  a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + len * .35); a.gain.linearRampToValueAtTime(g * .8, t + len * .6); a.gain.linearRampToValueAtTime(0, t + len);
+  o.connect(a); h.connect(q); q.connect(a); a.connect(aim || out); [o, h].forEach((x) => { x.start(t); x.stop(t + len + .05); });
+}
 // A puff of noise through a filter: whooshes, drums, bells, cymbals.
 function puff(at, len, g, type, f, to = 0, q = 1, soft = 0) {
   const s = ctx.createBufferSource(), l = ctx.createBiquadFilter(), a = ctx.createGain(), t = ctx.currentTime + at;
@@ -142,7 +148,7 @@ function strum(n, at, fast) {
   const s = n % 16, r = ROOTS[(n / 16 | 0) % 4], minor = r === 110; if (s % 8 === 0 || s === 6) note(120, at, .13, .36, 'sine', 45); if (s % 4 === 0) note(s % 8 ? r * .75 : r, at, .2, .26, 'triangle', 0, 700); if (s % 4 === 2) { puff(at, .05, .13, 'bandpass', 3300, 0, 4); [0, minor ? 3 : 4, 7].forEach((k) => note(UP(r * 2, k), at, .09, .05, 'square', 0, 1700)); } if (fast || s % 2) puff(at, .025, .06, 'highpass', 8000);
   const m = TUNE[(s + (n / 16 | 0) % 2 * 5) % 16]; if (m && (n / 16 | 0) % 8 > 1) note(UP(r * 4, minor && m === 4 ? 3 : m), at, .14, .075, 'triangle'); if (fast && s % 2 === 0) note(UP(r * 4, [0, 7, 12, 7][s / 2 % 4]), at, .07, .045, 'square', 0, 2600);
 }
-const TUNES = Object.assign(makeTunes(note, puff), { tide: { step: .113, fast: .098, play: (n, at, on) => strike(n, at, on > 1) }, simmer: { step: .128, fast: .098, play: (n, at, on) => strum(n, at, on > 1) } });
+const TUNES = Object.assign(makeTunes(note, puff, swell), { tide: { step: .113, fast: .098, play: (n, at, on) => strike(n, at, on > 1) }, simmer: { step: .128, fast: .098, play: (n, at, on) => strum(n, at, on > 1) } });
 // What a line sounds like in Easel: one for each color on the palette, and the eraser.
 const PENS = [
   (f, at, g) => { note(f, at, .26, g, 'sine'); note(f * 4, at, .05, g * .3, 'sine'); }, (f, at, g) => note(f, at, .2, g * .7, 'sawtooth', 0, 1900), (f, at, g) => note(f, at, .16, g * .45, 'square', 0, 2200),

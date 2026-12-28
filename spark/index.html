@@ -126,14 +126,49 @@ sheet.addEventListener('click', e => {
 </script>
 <!-- the sound: put in by _source/build-home.mjs --><script>
 const sound = (() => {
+// The background music of the games that run on one phone: Tempo and Shade played alone, and Battle of the Generations. The tunes are the big screen's (gameshow/music.js).
+const { makeTunes } = (() => {
 // The music under every game on the big screen, made in code like the effects (sound.js plays it, host.js says when). No recordings and nobody's songs.
 // A tune is { step, fast, play(n, at, level) }: play() writes one sixteenth note, number n, "at" seconds from now. step and fast = seconds from one to the next.
-// level: .25 = slow bells without any beat, .5 = light, 1 = the whole band, 2 = the last stretch.
+// level: .25 = nothing with a beat (slow bells, and in Tempo a warm sound under them), .5 = light, 1 = the whole band, 2 = the last stretch.
+const { feudTune } = (() => {
+// Chorus's own tune: a bright disco band. Four chords that go round: F, D minor, G minor and C.
+// n counts sixteenths. level: .5 = the band warms up, 1 = the whole band, 2 = something's at stake, 3 = somebody just won.
+const CHORDS = [[174.6, 0, 4, 7], [146.8, 0, 3, 7], [196, 0, 3, 7], [130.8, 0, 4, 7]], up = (f, k) => f * 2 ** (k / 12), F = 349.2;
+// Two tunes that answer each other, in half steps above F. _ = rest.
+const _ = 99, A = [[12, _, _, 9, _, _, 7, _, 9, _, 12, _, 14, _, 12, _], [9, _, _, 5, _, _, 9, _, 5, _, _, _, _, _, _, _], [10, _, _, 7, _, _, 5, _, 7, _, 10, _, 12, _, 14, _], [16, _, 14, _, 12, _, _, _, 7, _, 7, _, 7, _, _, _]].map((r) => r.map((k) => (k === 16 ? 14 : k)));
+const B = [[17, _, 17, _, _, 16, _, 14, _, _, 12, _, _, _, _, _], [14, _, 14, _, _, 12, _, 9, _, _, 5, _, _, _, _, _], [10, _, 10, _, _, 12, _, 14, _, _, 17, _, _, _, 14, _], [11, _, _, 11, _, _, 11, _, 14, _, 14, _, 19, _, _, _]];
+const BASS = [0, _, 12, _, 0, _, 12, 7, 0, _, 12, _, 0, 7, 12, _], CHANK = [0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 1];
+const SOFT = .62; // keeps the band as loud as the other games' music, and clear of the effects
+const feudTune = (play) => {
+  const note = (f, at, len, g, ...more) => play.note(f, at, len, g * SOFT, ...more), puff = (at, len, g, ...more) => play.puff(at, len, g * SOFT, ...more);
+  const drums = (s, at, level) => {
+    if (s % 4 === 0) note(135, at, .16, level < 1 ? .36 : .46, 'sine', 42); if (level >= 1 && (s === 4 || s === 12)) { puff(at, .13, .3, 'bandpass', 1700, 0, .8); puff(at + .012, .1, .2, 'bandpass', 2300, 0, .8); }
+    if (s % 4 === 2) puff(at, .09, level < 1 ? .06 : .13, 'highpass', 7200); else if (level >= 1) puff(at, .025, .05, 'highpass', 8500); if (level === 3 && s % 2) puff(at, .04, .1, 'highpass', 5600);
+  };
+  const tense = (n, at) => {
+    // One note that won't let go, a clock on top, and a line that keeps climbing.
+    const s = n % 16, bar = (n / 16 | 0) % 4; if (s % 4 === 0) note(120, at, .18, .6, 'sine', 40); if (s % 2 === 0) note(bar === 3 && s > 7 ? 82.4 : 73.4, at, .12, .2, 'sawtooth', 0, 620); if (s % 4 === 0) note(s % 8 ? 1500 : 1900, at, .035, .1, 'square', 0, 3800); if (s % 2) puff(at, .03, .09, 'highpass', 7800);
+    if (s % 8 === 6) [293.7, 349.2, 440].forEach((f) => note(f * (bar === 3 ? 1.122 : 1), at, .16, .05, 'sawtooth', 0, 1700)); if (bar === 3 && s > 9) puff(at, .07, .1 + (s - 9) * .025, 'bandpass', 1900, 0, .8);
+  };
+  return {
+    step: .125, fast: .11,
+    play(n, at, level) {
+      if (level === 2) return tense(n, at);
+      const s = n % 16, bar = (n / 16 | 0) % 4, half = (n / 64 | 0) % 4, [root, ...tri] = CHORDS[bar], full = level >= 1; drums(s, at, level);
+      const b = BASS[s]; if (b !== _ && (full || s % 4 === 0)) note(up(root / 2, b), at, full ? .13 : .22, full ? .24 : .16, 'sawtooth', 0, 560);
+      if (CHANK[s] && (full || s % 8 === 2)) tri.forEach((k) => note(up(root * 2, k), at, .055, .05, 'square', 0, 2600)); if (s === 0) tri.forEach((k) => note(up(root * 2, k), at, 1.5, .03, 'triangle'));
+      const m = (half % 2 ? B : A)[bar][s]; if (m !== _ && (level === 3 || (full && half !== 0))) { note(up(F, m), at, .2, .1, 'sawtooth', 0, 2100); note(up(F, m) * 1.005, at, .2, .06, 'square', 0, 1500); if (level === 3) note(up(F * 2, m), at, .22, .07, 'triangle'); }
+      if (half === 3 && bar === 3 && s > 11 && full) puff(at, .08, .24, 'bandpass', 1500 - s * 50, 0, 1.2); if (level === 3 && s === 0 && bar % 2 === 0) puff(at, .9, .16, 'highpass', 5200);
+    }
+  };
+};
+return { feudTune }; })();
 const UP = (f, n) => f * 2 ** (n / 12), C3 = 130.81, C5 = 523.25;
 // Melodies: one sign for every sixteenth. 0 is the C in the middle of the staff, then up by half steps to z. A G F E D B are the notes just under it, a dot is a rest.
 const LOW = { D: -10, E: -8, F: -7, G: -5, A: -3, B: -1 }, pitch = (c) => (c === '.' ? null : c in LOW ? LOW[c] : parseInt(c, 36));
 
-function makeTunes(ring, blow) {
+function makeTunes(ring, blow, swell) {
   const LOUD = 1.6, note = (f, at, len, g, ...more) => ring(f, at, len, g * LOUD, ...more), puff = (at, len, g, ...more) => blow(at, len, g * LOUD, ...more);
   const LEAD = {
     marimba: (f, at, g) => { note(f, at, .3, g, 'sine'); note(f * 4, at, .06, g * .28, 'sine'); },
@@ -143,12 +178,20 @@ function makeTunes(ring, blow) {
     low: (f, at, g) => { note(f / 2, at, .17, g, 'triangle', 0, 1300); note(f, at, .05, g * .3, 'square', 0, 1800); },
     horn: (f, at, g) => { note(f, at, .22, g * .42, 'sawtooth', 0, 1700); note(f * 1.006, at, .22, g * .3, 'sawtooth', 0, 1300); }
   };
+  // The warm sound under Tempo's clock: a few soft notes that slowly come and go, all from one scale, so any of them fit together.
+  // Nothing in it can be counted. A new one comes when another has died away, each lasts as long as chance has it, and no two are a bit out of tune, because that would throb.
+  let voices = [];
+  function warm(at) {
+    const now = performance.now() / 1000 + at; voices = voices.filter((v) => v.end > now); if (voices.length > 5) return;
+    const free = [-5, 2, 4, 7, 9, 11, 14, 16, 19].filter((k) => !voices.some((v) => v.k === k)), k = free[Math.floor(Math.random() * free.length)], len = 3.5 + Math.random() * 5;
+    voices.push({ k, end: now + len * (.6 + Math.random() * .25) }); swell(UP(C3 * 2, k), at + Math.random() * .3, len, (k < 5 ? .034 : .025) * LOUD);
+  }
   // chords = one a bar, as [half steps above C, minor or not]. lines = the melody, one a bar; it goes round, and every other time it changes instruments. drums = how much of them.
-  const tune = ({ step, fast = step * .84, key = 0, chords, lines, lead, other = lead, drums = 1, swing = 0 }) => ({
+  const tune = ({ step, fast = step * .84, key = 0, chords, lines, lead, other = lead, drums = 1, swing = 0, pad = false }) => ({
     step, fast,
     play(n, at, level) {
       const s = n % 16, bar = n / 16 | 0, [up, minor] = chords[bar % chords.length], root = UP(C3, (key + up) % 12), tones = [0, minor ? 3 : 4, 7];
-      if (level < .5) { if (Math.random() < .08) note(UP(root * (Math.random() < .4 ? 1 : 2), tones[Math.random() * 3 | 0]), at, 3 + Math.random() * 2, .09, 'sine'); return; }   // at any moment, never on a beat
+      if (level < .5) { if (pad) warm(at); if (Math.random() < .08) note(UP(root * (Math.random() < .4 ? 1 : 2), tones[Math.random() * 3 | 0]), at + Math.random() * step, 3 + Math.random() * 2, .09, 'sine'); return; }   // at any moment, never on a beat
       const t = at + (s % 2 ? step * swing : 0), full = level >= 1, hot = level > 1;
       if (s === 0 || s === 8 || (full && s === 6) || (hot && s === 14)) note(s === 8 ? root * .749 : root, t, .24, .17, 'triangle', 0, 620);
       if (s % 8 === 4 || (full && (s === 7 || s === 14))) tones.forEach((k, i) => note(UP(root * 2, k), t + i * .011, .13, .03, 'triangle'));
@@ -172,7 +215,7 @@ function makeTunes(ring, blow) {
     // Chorus: a disco band, in a file of its own.
     feud: feudTune({ note, puff }),
     // Tempo has no beat while its clock runs, because it would count the seconds for you.
-    tempo: tune({ step: .127, swing: .08, key: 7, lead: 'pluck', other: 'marimba', chords: [vi, IV, I, V], lines: ['9..9..c.9..7....', '5..5..9.5..4....', '4..7..c.7..4....', '2..7..b.7.......'] }),
+    tempo: tune({ pad: true, step: .127, swing: .08, key: 7, lead: 'pluck', other: 'marimba', chords: [vi, IV, I, V], lines: ['9..9..c.9..7....', '5..5..9.5..4....', '4..7..c.7..4....', '2..7..b.7.......'] }),
     shade: tune({ step: .121, key: 2, lead: 'pluck', other: 'bell', chords: [vi, vi, IV, V, vi, vi, ii, iii], lines: ['9..c..9...4.....', '9..c..e...c.....', '9...5..9...c....', 'b...7..b...e....', '9..c..9...4.....', 'g..e..c...9.....', '5..9..e...9.....', '8...4...B.......'] }),
     // Petal: a music box in the garden. Light on the drums, because somebody is reading out numbers.
     bingo: tune({ step: .15, key: 5, lead: 'bell', other: 'marimba', drums: .35, chords: [I, IV, I, V, vi, IV, V, I], lines: ['4...7...c...7...', '9...5...9.......', '7...4...0...4...', '2...7...........', '9...c...g...c...', '9.......5.......', '7...b...e...b...', 'c...............'] }),
@@ -186,7 +229,7 @@ function makeTunes(ring, blow) {
     party: tune({ step: .117, swing: .1, key: 5, lead: 'marimba', other: 'horn', chords: [I, IV, V, I, vi, ii, V, I], lines: ['7.7.4..7..c.7...', '9..9..c.9.......', 'b.b.7..b..e.b...', 'c..7..4.0.......', '9.9.c..9..e.c...', '9..5..9.5.......', '7..9..b..7.b.e..', 'c...c.c.........'] })
   };
 }
-// The background music of the games that run on one phone: Tempo and Shade played alone, and Battle of the Generations. The tunes are the big screen's (gameshow/music.js).
+return { makeTunes }; })();
 
 /** Plays along until the page closes. tune() and level() are asked all the time, so the music follows the game: which tune, and 0 off, .25 no beat, .5 light, 1 the whole band, 2 fast. */
 function playAlong(ctx, out, tune, level) {
@@ -201,7 +244,11 @@ function playAlong(ctx, out, tune, level) {
     const s = ctx.createBufferSource(), l = ctx.createBiquadFilter(), t = ctx.currentTime + at; s.buffer = hiss; s.loop = true; l.type = type; l.Q.value = q; l.frequency.setValueAtTime(f, t); if (to) l.frequency.exponentialRampToValueAtTime(to, t + len);
     s.connect(l); shape(l, t, len, g, soft); s.start(t, Math.random()); s.stop(t + len + .05);
   };
-  const T = makeTunes(note, puff); let was = '', n = 0, next = 0;
+  const swell = (f, at, len, g) => {
+    const o = ctx.createOscillator(), h = ctx.createOscillator(), q = ctx.createGain(), a = ctx.createGain(), t = ctx.currentTime + at; o.frequency.value = f; h.frequency.value = f * 2; q.gain.value = .22;
+    a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + len * .35); a.gain.linearRampToValueAtTime(g * .8, t + len * .6); a.gain.linearRampToValueAtTime(0, t + len); o.connect(a); h.connect(q); q.connect(a); a.connect(out); [o, h].forEach((x) => { x.start(t); x.stop(t + len + .05); });
+  };
+  const T = makeTunes(note, puff, swell); let was = '', n = 0, next = 0;
   return setInterval(() => {
     const l = document.hidden || ctx.state !== 'running' ? 0 : level(), name = tune(), now = ctx.currentTime; if (!l) { was = ''; return; }
     if (name !== was) { was = name; n = 0; next = now + .1; } if (next < now) next = now + .05;
@@ -212,7 +259,7 @@ function playAlong(ctx, out, tune, level) {
 /** The sound of a page without any of its own: it wakes at the first tap, and the button with the speaker (#mu) turns it off for this visit. It's always on when the page opens. */
 function sound(name, level) {
   const S = { ctx: null, out: null, muted: false }, b = document.getElementById('mu');
-  S.wake = () => { try { if (!S.ctx) { S.ctx = new (window.AudioContext || window.webkitAudioContext)(); S.out = S.ctx.createGain(); S.out.gain.value = S.muted ? 0 : 1; S.out.connect(S.ctx.destination); const m = S.ctx.createGain(); m.gain.value = .9; m.connect(S.out); playAlong(S.ctx, m, () => name, level); } if (S.ctx.state !== 'running') S.ctx.resume().catch(() => {}); } catch { /* a game never stops because of sound */ } };
+  S.wake = () => { try { if (!S.ctx) { S.ctx = new (window.AudioContext || window.webkitAudioContext)(); S.out = S.ctx.createGain(); S.out.gain.value = S.muted ? 0 : 1; S.out.connect(S.ctx.destination); const m = S.ctx.createGain(); m.gain.value = .9; m.connect(S.out); playAlong(S.ctx, m, () => name, level); } if (S.ctx.state !== 'running') S.ctx.resume().catch(() => {}); } catch (e) { console.warn('No music', e); /* a game never stops because of sound */ } };
   const draw = () => { b.setAttribute('aria-label', S.muted ? 'Sound is off. Turn it on' : 'Sound is on. Turn it off'); b.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="${S.muted ? 'M16 9.5l5 5M21 9.5l-5 5' : 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11'}"/></svg>`; };
   b.onclick = () => { S.muted = !S.muted; if (S.out) S.out.gain.value = S.muted ? 0 : 1; draw(); b.blur(); }; draw();
   ['pointerdown', 'touchend', 'click', 'keydown'].forEach((e) => document.addEventListener(e, S.wake, true));

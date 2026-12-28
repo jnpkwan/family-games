@@ -23,9 +23,11 @@ const world = { spark: `<div class="world">${WORLDS.TEMPO.sky}${WORLDS.TEMPO.tow
 const small = f => read('../small/' + f), PARTS = [
   [/(<!-- opening screen: [^>]*-->)<style>[\s\S]*?<\/style>/, `<style>\n${small('opening.css')}</style>`],
   [/(<!-- opening choices: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${small('opening.js')}</script>`]];
+// One file with everything it imports, each in a room of its own, so a tune that moves to another file still comes along.
+const inline = (url) => fs.readFileSync(url, 'utf8').replace(/^import (\{[^}]*\}) from '([^']*)';.*\n/gm, (_, names, from) => `const ${names} = (() => {\n${inline(new URL(from, url))}return ${names}; })();\n`).replace(/^export /gm, '');
 const SOUND = [/(<!-- the sound: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>
 const sound = (() => {
-${(read('../gameshow/music.js') + small('band.js')).replace(/^import .*\n/gm, '').replace(/^export /gm, '')}
+${inline(new URL('./small/band.js', import.meta.url))}
 return sound; })();</script>`];
 // Shade's boards and Tempo's twists are the same alone and in the shared room (gameshow/).
 const rules = (f) => read(`../gameshow/${f}`).replace(/^import .*\n/gm, '').replace(/^export /gm, '');
