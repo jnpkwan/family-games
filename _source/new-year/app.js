@@ -99,7 +99,8 @@ document.addEventListener('click', (e) => {
 const day = (t) => { const o = { timeZone: 'Asia/Manila' }, d = new Date(t), h = d.toLocaleTimeString('en-US', { ...o, hour: 'numeric', minute: '2-digit' }).replace(':00', ''); return `${d.toLocaleDateString('en-US', { ...o, weekday: 'long', month: 'long', day: 'numeric' })}, ${h}`; };
 const togo = () => { const m = Math.ceil((data.close - net.now()) / 60000), h = Math.floor(m / 60); return m <= 0 ? '' : h >= 48 ? `${Math.floor(h / 24)} days left` : h ? `${plural(h, 'hour')} left` : `${plural(m, 'minute')} left`; };
 const opens = (g) => { const d = data.opens[g], s = (t) => new Date(t).toLocaleDateString('en-US', { timeZone: 'Asia/Manila', month: 'long', day: 'numeric' }); return s(d) === s(net.now() + 864e5) ? 'Opens at midnight tonight' : `Opens ${s(d)}`; };
-const until = () => (early() ? 'One new game a day: December\u00a029, 30 and 31.' : net.demo ? 'This is the practice copy, so nothing here counts.' : data.close === MIDNIGHT ? `Play until December\u00a031, 11:59\u00a0PM, Philippine time. We announce the winner on January\u00a01, at 12\u00a0midnight. <b>${togo()}</b>` : `Open until ${day(data.close)}, Philippine time. <b>${togo()}</b>`);
+const DAILY = 'One new game a day: December\u00a029, 30 and 31.';
+const until = () => (net.demo ? 'This is the practice copy, so nothing here counts.' : data.close === MIDNIGHT ? `${IDS.some(shut) ? `${DAILY} ` : ''}Play until December\u00a031, 11:59\u00a0PM, Philippine time. We announce the winner on January\u00a01, at 12\u00a0midnight. <b>${togo()}</b>` : `Open until ${day(data.close)}, Philippine time. <b>${togo()}</b>`);
 const ago = (t) => { const m = Math.floor((net.now() - t) / 60000); return m < 2 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${plural(Math.floor(m / 60), 'hour')} ago` : `${plural(Math.floor(m / 1440), 'day')} ago`; };
 
 // The countdown everybody's waiting for: to midnight in Manila.
@@ -188,7 +189,7 @@ const CREWS = `<div class="crews" aria-hidden="true">${TOWN}${Object.keys(GENS).
 let draft = '';
 function home() {
   const closed = over(); show('home', `<div class="home">${NAMEPLATE}
-    ${closed ? '<p class="lead">The games are closed.</p><button class="cta" data-go="won">See who won</button>' : `<p class="lead">Three games, and every point is for your generation.</p><form id="f"><input id="nm" maxlength="24" placeholder="Your first name" aria-label="Your first name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(draft)}"><button class="cta" id="go">Join the battle</button></form>${net.demo ? '' : `<p class="hint">${until()}</p>`}<p class="two"><button class="plain" data-go="rules">How the points work</button><button class="plain" data-go="board">See the scores</button></p>`}</div>${CREWS}`, { gen: 0 });
+    ${closed ? '<p class="lead">The games are closed.</p><button class="cta" data-go="won">See who won</button>' : `<p class="lead">Three games, and every point is for your generation.</p><form id="f"><input id="nm" maxlength="24" placeholder="Your first name" aria-label="Your first name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(draft)}"><button class="cta" id="go">Join the battle</button></form>${net.demo ? '' : `<p class="hint">${data.close === MIDNIGHT ? `${DAILY} We announce the winner on January\u00a01, at 12\u00a0midnight, Philippine time.` : until()}</p>`}<p class="two"><button class="plain" data-go="rules">How the points work</button><button class="plain" data-go="board">See the scores</button></p>`}</div>${CREWS}`, { gen: 0 });
   if (closed) return; $('nm').oninput = (e) => { const i = $('nm'), v = proper(i.value); if (v !== i.value && !e.isComposing) { const at = i.selectionStart; i.value = v; i.setSelectionRange(at, at); } draft = i.value; };
   $('f').onsubmit = (e) => { e.preventDefault(); draft = proper($('nm').value.trim().replace(/\s+/g, ' ')).slice(0, 24); if (!draft) { say('Type your first name.'); $('nm').focus(); return; } $('nm').blur(); pickGen(draft); };
 }
@@ -414,7 +415,7 @@ const fetchAll = async () => { await net.flush(); await refresh(); };
 let opened = false;
 function gate() {
   const first = fetchAll(); first.then(() => { if (screen === 'gate' && over()) $('in').textContent = 'See who won'; }).catch(() => {}); // so there's nothing left to wait for after the tap
-  show('gate', `<div class="home">${NAMEPLATE}<button class="cta" id="in">Tap to start</button><p class="hint">Turn your sound up!</p></div><div class="pads" aria-hidden="true">${Object.keys(GENS).map((g) => `<span class="pad">${rocket(g)}${crew(g)}</span>`).join('')}</div>`, { gen: 0 });
+  show('gate', `<div class="home">${NAMEPLATE}<button class="cta" id="in">Tap to start</button>${net.now() < MIDNIGHT ? `<p class="hint">${DAILY}</p>` : ''}<p class="hint">Turn your sound up!</p></div><div class="pads" aria-hidden="true">${Object.keys(GENS).map((g) => `<span class="pad">${rocket(g)}${crew(g)}</span>`).join('')}</div>`, { gen: 0 });
   app.onclick = (e) => { if (e.target.closest('.speaker')) return; app.onclick = null; opened = true; document.body.classList.add('away'); setTimeout(() => sfx.play('launch'), 260); Promise.all([...app.querySelectorAll('.pad')].map((p, i) => { p.classList.add('picked'); return launch(p, G([3, 4, 5][i]).color, [0, 170, 300][i]); })).then(() => setTimeout(() => begin(first), calm ? 0 : 260)); };
 }
 async function begin(first = fetchAll()) {
