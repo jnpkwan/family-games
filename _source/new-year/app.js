@@ -400,7 +400,7 @@ function victory(keep) {
     <h2>How the generations finished</h2><ol class="podium">${[R[1], R[0], R[2]].map(step).join('')}</ol>
     ${three.length ? `<h2>${three.length === 1 ? 'The top player' : `The top ${Math.min(3, three.length)} players`}<small>The highest scores in the whole family</small></h2><ol class="top3${three.length === 3 ? ' trio' : ''}">${three.map(hero).join('')}</ol>
     <h2>Best at each game<small>The highest score in each game gets a ribbon</small></h2><ul class="top3 best">${IDS.map(inGame).join('')}</ul>` : ''}
-    <p class="bye">Happy New Year, ${CLAN}!</p><button class="plain" data-go="replay">Watch it again</button>`;
+    <p class="so-long">Happy New Year, ${CLAN}!</p><button class="plain" data-go="replay">Watch it again</button>`;
   if (keep && html === drawn) return; drawn = html; show('won', html, { keep, gen: tie ? 0 : +W[0].gen }); app.classList.toggle('tie', tie); fitWall(); if (keep) { landed = true; goOn(app); return; } cheered = true; landed = came !== 'drum'; // back from another page: the music just goes on
   celebrate(app, W[0].score, () => { landed = true; });
 }
