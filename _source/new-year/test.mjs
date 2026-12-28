@@ -15,6 +15,7 @@ is('total', tally(P(800, 600, 500)).total, 1900); is('half done', tally({ t1: { 
 const R = standings({ a: { name: 'A', gen: 3 }, b: { name: 'B', gen: 4 }, c: { name: 'C', gen: 4 }, d: { name: 'D', gen: 4 } }, { a: P(800, 600, 500), b: P(900, 900, 900), c: P(500, 500, 500), d: { t1: { p: 1 } } }, GENS);
 is('the average in each game, added up', [R[0].gen, R[0].score, R[0].played, R[1].gen, R[1].score, R[2].place], ['3', 1900, 1, '4', (900 + 500 + 1) / 3 + 700 + 700, 0]); is('ranking', ranked(R).map((x) => x.name + x.place), ['B1', 'A2', 'C3', 'D4']);
 HUNT.maps.map((m) => m.id).forEach((id) => { is(`${id}: 10 Cokes`, [SPOTS[id].cokes.length, SPOTS[id].cokes.filter((c) => c.k.startsWith('gold')).length, SPOTS[id].cokes[9].k.startsWith('gold')], [10, 1, true]); });
+const moves = [...readFileSync(new URL('./style.css', import.meta.url), 'utf8').matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]); is('no two animations share a name', moves.filter((x, i) => moves.indexOf(x) !== i), []); // the second one would quietly replace the first
 is('same dates in the rules', [raw.includes(`$s.beginsWith('t') ? ${OPENS.tempo} : $s.beginsWith('h') ? ${OPENS.shade} : ${OPENS.hunt})`), raw.includes(`: ${CLOSE})`)], [true, true]);
 
 const up = await fetch(`${U}/.settings/rules.json${NS}`, { method: 'PUT', body: raw, headers: { Authorization: 'Bearer owner' } }); is('rules accepted', up.status, 200); if (up.status !== 200) console.log(await up.text());
