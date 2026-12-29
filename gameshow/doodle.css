@@ -149,6 +149,7 @@ main .dcell{flex:1;place-items:center}.dg .dcell{place-items:start center}
 /* The clock to the next round goes between the names, not on one of them. */
 @media (min-aspect-ratio:1/1){body:has(.dd.four) #auto{left:35vw}}
 @container (max-width:340px){.four .dfeed.done.lots:not(:has(p:nth-child(11))){grid-template-columns:minmax(0,1fr)}}
+@media (min-aspect-ratio:1/1){.four .dfeed.done.lots:not(:has(p:nth-child(8))){grid-template-columns:minmax(0,1fr)}.four .dfeed.done.lots:has(p:nth-child(8)) p>:not(b){display:none}}
 .four .dfeed.draw .threw{white-space:normal;line-height:1.2;border-radius:1.2em}
 @media (max-aspect-ratio:1/1){.dsoon{text-align:center;justify-self:center;margin:0 auto}.dd.four .dfour{height:calc(100cqh - var(--u)*4);align-self:end}.dd.four:has(.done.lots):not(:has(.dfeed p:nth-child(10))){grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)}}
 /* On a phone the drawings matter more than a long list: the first four, and always your own row. */
