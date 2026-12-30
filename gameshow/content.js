@@ -15,14 +15,14 @@ window.SHOW = {
     ending: 20,         // Carat's champion, before the scores
     wall: 26,           // Easel's gallery once the votes are in, or without a vote
     many: 8, manyMore: 4, // more players than this: this much longer, because there's more to read
-    done: { any: 12, wheel: 10, bonus: 14, toss: 9, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16, movers: 16, heist: 16, shove: 13 } // how a round went, by game
+    done: { any: 12, wheel: 10, bonus: 14, toss: 9, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16, movers: 16, heist: 16, shove: 13, snatch: 15 } // how a round went, by game
   },
   // Before the first round everybody tries the game once, on their own phone. Nothing counts. Everybody practices for as long as they like and says when they're ready. Then it starts, or as soon as the host presses Start.
   // Once a night for each game, and again when somebody new has come in. Ruse, Simmer and Movers teach themselves, so they have none. Take a game out of the two lists and it has none either.
   practice: {
     on: 1,              // 0 = no practice rounds at all
     games: ['wheel', 'feud', 'tempo', 'shade', 'doodle', 'bingo', 'differ', 'seek', 'toss'], // everybody at their own pace, on their own phone. It lasts until everybody's ready, or the host presses Start
-    seconds: { tide: 20, shove: 25 }, // everybody together: how long one practice battle is. Then they're ready, or they go again
+    seconds: { tide: 20, shove: 25, snatch: 25 }, // everybody together: how long one practice battle is. Then they're ready, or they go again
     floor: 'harbor',    // where Tide's practice battle is
     say: {              // on the big screen
       wheel: 'Spin the wheel on your phone, then pick a letter.',
@@ -453,5 +453,37 @@ window.SHOW = {
     miss: .3, missMore: .4,              // seconds you're off balance after shoving nobody
     throwEvery: 1.5, throwTime: .75, throwHit: 27, throwWide: 4.6, // slippers from the saucers
     win: 300, ko: 60, save: 40, stand: 100 // points: for everybody on the winning team, for knocking somebody off, for pulling somebody up, for still standing at the end
+  },
+  // Capture the flag for two teams, one in the sun and one in the moonlight.
+  snatch: {
+    line: 'Two teams, two flags. Snatch theirs, and get it home before they catch you.',
+    rounds: 5, wins: 3, // first to three rounds takes it
+    leadSeconds: 6,     // to find yourself before it starts. The first round has three more
+    seconds: 150, extraSeconds: 40, // and if it's a tie then, this much more for one last flag
+    first: 3,           // flags that take the round
+    fewest: 4,          // players a side. The computer fills the empty places
+    botSpeed: .9, botBrave: .65,         // how fast the computer's players run, and how often they go for somebody
+    levels: {           // the names and lines on the How hard? screen, and how good the computer's players are
+      easy: { name: 'Recess', note: 'A slow computer that hardly ever tags', speed: .66, brave: .22, slow: 2 },
+      medium: { name: 'Field day', note: 'The computer keeps up with you' },
+      hard: { name: 'Finals', note: 'A fast computer that plays as a team', speed: 1, brave: .95, slow: .6 }
+    },
+    speed: 23, carry: 1.04, raid: 1.06,  // steps a second (the field is 160 by 80), how much of that with a flag, and on the other team's half
+    grip: 26, stop: 46, iceGrip: 2.6,    // how sharply players turn and how dead they stop. Higher is less slippery
+    dashSpeed: 62, dashSeconds: .2, dashEvery: 3, aimHelp: .6, // a dash is what tags. aimHelp = how far off you can point and still go for somebody
+    restSeconds: .7, missSeconds: .45,   // slower for a moment after a tag, or a dash that hit nobody
+    graceSeconds: 1.3,                   // whoever just took the flag can't be tagged for this long
+    throwFar: 36, throwSpeed: 52,
+    returnSeconds: 2.5, looseSeconds: 8, // how long you have to stay with your own flag to send it home, and when it goes by itself
+    backSeconds: 3, stunSeconds: .9, heldSeconds: 7,
+    circleAt: 40,       // in a round about one flag: how far the circles are from the middle
+    win: 300, flag: 60, grab: 10, tag: 10, save: 20, most: 200, // points: for everybody on the winning team, and for what you did yourself, up to most
+    twists: {
+      line: ['Long days', 'The line between day and night moves. Watch your feet.'],
+      freeze: ['Freeze tag', 'Tagged? You freeze. A teammate’s touch gets you out.'],
+      jail: ['Jailbreak', 'Tagged? Off to the cage. A teammate can touch it to free everybody.'],
+      turbo: ['Quick feet', 'Your dash is back in no time.'],
+      many: ['Flag day', 'Every base has three flags.']
+    }
   }
 };

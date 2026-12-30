@@ -29,7 +29,7 @@
   .ends:has(.tcard div>:nth-child(7)) .tcard p{font-size:calc(var(--u)*2.4);margin-bottom:.35em}.ends:has(.tcard div>:nth-child(7)) .tcard div{font-size:calc(var(--u)*1.7)}.ends:has(.tcard div>:nth-child(13)) .tcard div{font-size:calc(var(--u)*1.45)}
 }
 /* The leaderboard has no colors of its own, so the two sides bring theirs. */
-.two[data-of=tide]{--t0:#FF5340;--t1:#2F5BFF}.two[data-of=tide] .tcard.tcard h2{color:#fff}.two[data-of=heist]{--t0:#FF7A3D;--t1:#1FB9A3}.two[data-of=simmer]{--t0:#FFB21E;--t1:#B48CFF}.two[data-of=movers]{--t0:#14C8A8;--t1:#FF5C93}
+.two[data-of=tide]{--t0:#FF5340;--t1:#2F5BFF}.two[data-of=tide] .tcard.tcard h2{color:#fff}.two[data-of=heist]{--t0:#FF7A3D;--t1:#1FB9A3}.two[data-of=snatch]{--t0:#D66400;--t1:#4A4AD6}.two[data-of=snatch] .tcard.tcard h2{color:#fff}.two[data-of=simmer]{--t0:#FFB21E;--t1:#B48CFF}.two[data-of=movers]{--t0:#14C8A8;--t1:#FF5C93}
 /* The same full house on an upright phone. */
 @media (max-aspect-ratio:1/1){
   .trying:has(.tryers>:nth-child(10)) .art{display:none}.trying .tryers.many:has(>:nth-child(10)){margin-top:18px;gap:7px}.trying .tryers.many.many:has(>:nth-child(10))>span{font-size:max(14px,calc(var(--u)*1.8))}

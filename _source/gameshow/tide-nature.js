@@ -9,7 +9,7 @@ const between = (x, lo, hi) => { const n = hi - lo, k = (((x - lo) % (2 * n)) + 
 const JEEP = { speed: 40, long: 9.5, wide: 4.6 }, LANE = { speed: 33, r: 4.6 }, KART = { long: 4.2, wide: 2.6 };
 
 export function makeNature(map) {
-  const M = mapOf(map), walls = twin(M.walls, box), pools = twin(M.pools, box), slides = twin(M.movers, (r) => [...box(r).slice(0, 4), -r[4], -r[5], r[6]]), gates = twin(M.gates, box), traps = twin(M.traps, box), arms = twin(M.arms, dot), posts = twin(M.posts, dot);
+  const M = typeof map === 'object' ? map : mapOf(map), walls = twin(M.walls, box), pools = twin(M.pools, box), slides = twin(M.movers, (r) => [...box(r).slice(0, 4), -r[4], -r[5], r[6]]), gates = twin(M.gates, box), traps = twin(M.traps, box), arms = twin(M.arms, dot), posts = twin(M.posts, dot);
   const belts = twin(M.belts, (r) => [...box(r).slice(0, 4), -r[4], -r[5], ...r.slice(6)]), zones = twin(M.zones, ([k, ...r]) => [k, ...box(r)]), jeeps = twin(M.jeeps, ([x, d, ...r]) => [W - x, -d, ...r]), lanes = twin(M.lanes, ([x, y, d, ...r]) => [W - x, H - y, -d, ...r]), balls = twin(M.balls, ([k, x, y, vx, vy, r]) => [k, W - x, H - y, -vx, -vy, r]);
   const doors = twin(M.doors, ([a, b, c, d]) => [W - a, H - b, W - c, H - d]), pads = twin(M.pads, ([a, b, c, d]) => [W - a, H - b, W - c, H - d]), founts = twin(M.founts, dot), blows = twin(M.blows, dot), pulls = twin(M.pulls, dot), discs = twin(M.discs, dot);
   const how = M.how || 'sides', far = M.flood || 0;

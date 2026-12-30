@@ -5,6 +5,7 @@
 // A world has a shadow root of its own, so its styles and the big screen's never touch.
 import { tideWorld } from './tide-world.js';
 import { simmerWorld } from './simmer-world.js';
+import { snatchWorld } from './snatch-world.js';
 import { moversWorld } from './movers-world.js';
 import { heistWorld } from './heist-world.js';
 import { shoveWorld } from './shove-world.js';
@@ -34,6 +35,7 @@ const art = {
   ruse: [W.RUSE, (w) => `${w.far}${w.bats}<div class="guests">${w.guests}</div>${w.hedge}<span class="says s0"></span><span class="says s1"></span>`],
   seek: [game === 'seek' ? seekWorld() : {}, (w) => `${w.far}${w.hill}${w.back}${w.mid}${w.front}${w.spy}`],
   tide: [tideWorld(), (w) => w.far],
+  snatch: [snatchWorld(), (w) => w.far],
   simmer: [simmerWorld(), (w) => w.far],
   movers: [moversWorld(), (w) => w.far],
   shove: [shoveWorld(), (w) => w.far],
@@ -120,5 +122,7 @@ export function play(box, game) {
   const sneak = () => { const [w, p] = [['The lechon', 600], ['Lolo’s watch', 150], ['The rice cooker', 250], ['The karaoke machine', 600], ['The last ube', 300]][n++ % 5]; line.innerHTML = `<span>${w} is gone! ₱${p}</span>`; if (calm) return; const e = $('.scene'); e.classList.add('found'); later(1600, () => e.classList.remove('found')); later(3400, sneak); };
   // The sofa goes up, and the two under it say so.
   const heave = () => { const t = ['Sofa. It takes two.', 'Piano. It takes three.', 'Chicken. Good luck.', 'Lamp. Out the window.', 'Fridge. Mind the door.'][n++ % 5]; line.innerHTML = `<span>${t}</span>`; if (calm) return; const e = $('.scene'); e.classList.add('heave'); later(950, () => e.classList.remove('heave')); later(2800, heave); };
-  ({ heist: sneak, tide: push, simmer: cookUp, movers: heave, shove: bash, differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek })[game]();
+  // Somebody makes off with a flag, somebody goes after them, and it can go either way.
+  const raid = () => { const t = ['Moon has your flag!', 'Get them!', 'Tagged! Sun gets it back', 'Now you go!', 'Sun has their flag!', 'Run home!', 'Sun 1, Moon 0'][n++ % 7]; line.innerHTML = `<span>${t}</span>`; if (calm) return; const e = $('.scene'); if (/!$/.test(t)) { e.classList.add('raid'); later(1000, () => e.classList.remove('raid')); } later(1900, raid); };
+  ({ snatch: raid, heist: sneak, tide: push, simmer: cookUp, movers: heave, shove: bash, differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek })[game]();
 }

@@ -41,6 +41,7 @@ const LINES = {
   simmer: ({ ph, plays }) => (ph === 'cook' ? (plays ? '' : ['look', 'Watch the big screen. You cook next']) : undefined),
   movers: ({ ph, plays }) => (ph === 'move' ? (plays ? '' : ['look', 'Watch the big screen. You carry next']) : undefined),
   shove: ({ st, ph, plays, now }) => (ph === 'over' ? '' : ph === 'done' && now < st.t0 + 1100 ? LOOK : ph === 'fight' ? (plays ? '' : ['look', 'Watch the big screen. You’re in the next one']) : undefined),
+  snatch: ({ st, ph, plays, now }) => (ph === 'over' ? '' : ph === 'done' && now < st.t0 + 2500 ? LOOK : ph === 'run' ? (plays ? '' : ['look', 'Watch the big screen. You’re in the next one']) : undefined),
   toss: ({ st, ph, me }) => (ph === 'toss' ? (((st.tries || {})[me] || {}).until > st.no ? ['wait', 'Wait for the next letter'] : ['do', 'Know it? Type it fast!']) : undefined)
 };
 

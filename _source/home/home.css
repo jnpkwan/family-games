@@ -37,6 +37,7 @@ main:has(>:nth-child(13)){grid-auto-rows:var(--big,270px)}body:has(.card:nth-chi
 .ruse{background:linear-gradient(#120E2B,#3A2257 55%,#B8694F);--glow:rgba(70,35,80,.5)}
 .differ{background:linear-gradient(#A56C00,#D69A00 60%,#FFD23C);--glow:rgba(170,126,0,.5)}
 .seek{background:linear-gradient(#2C6B33,#4F9A45 60%,#A9D47A);--glow:rgba(50,110,50,.5)}
+.snatch{background:linear-gradient(100deg,#C75500,#EA8410 50%,#2B2A8C 50%);--glow:rgba(90,60,120,.5)}
 .simmer{background:linear-gradient(#3A1A10,#7E3517 55%,#C0622F);--glow:rgba(120,50,20,.5)}
 .movers{background:linear-gradient(#0B4F7A,#1C86B8 55%,#7CCBEA);--glow:rgba(20,100,150,.5)}
 .heist{background:linear-gradient(#0B0B3A,#2A2278 55%,#5B45B5);--glow:rgba(50,40,130,.5)}
