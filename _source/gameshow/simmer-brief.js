@@ -26,7 +26,7 @@ const the = (code) => CALLED[code] || FOOD[whole(code)].name.toLowerCase(), pan 
 function step(s, v, held, work) {
   if (work) return 'Stay here until the bar is full'; if (!s || !v) return ''; const it = v.item || '';
   if (!held) {
-    if (s.t === 'i') return `Get the ${the(s.ing)}`; if (s.t === 'r') return 'Get a clean plate'; if (s.t === 'k') return 'Wash the dirty plates'; if (s.t === 's') return `Scrape the burnt ${pan(s)}`;
+    if (s.t === 'i') return `Get the ${the(s.ing)}`; if (s.t === 'r') return 'Get a clean plate'; if (s.t === 'k') return 'Wash the dirty plates'; if (s.t === 's') return v.burnt ? `Scrape the burnt ${pan(s)}` : `Nobody wants this. Empty the ${pan(s)}`;
     if (it === 'x') return 'Get the extinguisher'; if (it[0] === 'p' && it[1] === ':') return 'Pick up the plate'; if (it) return raw(it) ? (s.t === 'b' ? `Chop the ${the(it)}` : `Get the ${the(it)}`) : `Pick up the ${the(it)}`; return '';
   }
   if (held === 'x') return v.fire > 0 ? 'Hold the button to put out the fire' : 'Put the extinguisher back'; if (s.t === 't') return 'Throw it in the bin';

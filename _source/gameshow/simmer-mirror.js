@@ -10,7 +10,9 @@ const lerp = (a, b, k) => a + (b - a) * k, TAU = Math.PI * 2, turnTo = (a, b) =>
 export function makeMirror({ r, z, at, me, speed }) {
   const M = layout(r.k, sizeFor(z), r.m), stamp = stampOf(at), open = new Set(M.floor.map(([x, y]) => `${x},${y}`)), snaps = [], events = []; let now = 0, off = null, gap = .066, heard = 0, seen = 0, theirs = 0, my = null, past = [], lag = .06, still = true;
   function hear(text) {
-    const [s, t, ...rest] = String(text).split('~'); if (s !== stamp) return; const n = unpack(rest.join('~'), M.S.length), end = snaps[snaps.length - 1]; if (!n) return; heard = performance.now(); theirs = +t || 0;
+    const [s, t, ...rest] = String(text).split('~'); if (s !== stamp) return; const n = unpack(rest.join('~'), M.S.length); let end = snaps[snaps.length - 1]; if (!n) return; const cut = performance.now() - heard > 1500; heard = performance.now(); theirs = +t || 0;
+    // The leader was away, or its page was reloaded and the round goes on from a moment ago: start listening afresh (its events are numbered from one again).
+    if (end && (cut || n.t < end.t - .5)) { snaps.length = 0; past = []; off = null; seen = 0; end = null; }
     n.ev.forEach((e) => { if (e.no > seen) { seen = e.no; events.push(e); } }); if (end && n.t <= end.t) return;
     const o = n.t - now; if (off === null || Math.abs(o - off) > .6) off = o; else off += (o - off) * .08; if (end && n.t - end.t < 2) gap = gap * .85 + (n.t - end.t) * .15; snaps.push(n); if (snaps.length > 12) snaps.shift(); const p = n.P.find((q) => q.id === me); if (p) correct(p, still);
   }

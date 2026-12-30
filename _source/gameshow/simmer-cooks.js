@@ -35,7 +35,7 @@ function jobs(kit, me) {
     }
     const crates = S.filter((q) => q.t === 'i' && q.ing === whole(code)).sort((a, b) => near(me, a.x, a.y) - near(me, b.x, b.y)); for (let n = 0; ; n++) { const key = `get${whole(code)}${n}`; if (!used.has(key)) { used.add(key); return add(key, crates[n % crates.length]); } }
   }
-  const mine = new Set(), looks = kit.orders.slice(0, P.length + 1), rack = S.filter((s) => s.t === 'r' && s.n);
+  const mine = new Set(), short = new Set(), looks = kit.orders.slice(0, P.length + 1), rack = S.filter((s) => s.t === 'r' && s.n);
   looks.forEach((o) => {
     const c = carried.filter((h) => !mine.has(h) && fits(h.L, o.L)).sort((a, b) => b.L.length - a.L.length)[0]; let plate = plates.filter((s) => !mine.has(s) && fits(s.item.L, o.L)).sort((a, b) => b.item.L.length - a.item.L.length)[0], have;
     if (c && (!plate || c.L.length >= plate.item.L.length)) { mine.add(c); have = c.L; plate = null; } else if (plate) { mine.add(plate); have = plate.item.L; } else have = null;
@@ -48,10 +48,12 @@ function jobs(kit, me) {
       if (off) { used.add(off); if (plate) add(`take${off.i}`, off); else cookedReady = true; return; } if (low) { used.add(low); return void add(`floor${Math.round(low.x * 9)}.${Math.round(low.y * 9)}`, null, low); }
       let v = stoves.find((s) => !used.has(s) && !s.burnt && s.cook >= 1 && kit.full(s) === part); if (v) { used.add(v); cookedReady = true; return; }
       v = stoves.find((s) => !used.has(s) && !s.burnt && s.L.length && kit.full(s) === part); if (v) { used.add(v); return; }
-      v = stoves.filter((s) => !used.has(s) && !s.burnt && s.in === C.in && !kit.full(s) && fits(s.L, C.of)).sort((a, b) => b.L.length - a.L.length)[0]; if (!v) return; used.add(v); less(C.of, v.L).forEach((x) => piece(x, true));
+      v = stoves.filter((s) => !used.has(s) && !s.burnt && s.in === C.in && !kit.full(s) && fits(s.L, C.of)).sort((a, b) => b.L.length - a.L.length)[0]; if (!v) return void short.add(C.in); used.add(v); less(C.of, v.L).forEach((x) => piece(x, true));
     });
     if (plate && cookedReady) L.splice(Math.min(L.length, 1), 0, { key: `take${plate.i}`, s: plate }); else if (cookedReady) fetchPlate();
   });
+  // Everybody waits for a pot, and one is taken up by food nobody ordered (its customer is gone): empty it.
+  if (short.size) stoves.filter((s) => short.has(s.in) && !used.has(s) && !s.burnt && s.L.length && (s.cook >= 1 || !kit.full(s))).forEach((s) => add(`empty${s.i}`, s));
   const sinks = S.filter((s) => s.t === 'k' && s.dirty), low = S.reduce((n, s) => n + (s.t === 'r' ? s.n : 0), 0) < 2; sinks.forEach((s) => { const j = { key: `wash${s.i}`, s }; if (low) L.unshift(j); else L.push(j); }); chop.forEach((s) => { if (!used.has(s)) add(`chop${s.i}`, s); });
   // Nothing on the stove for anybody? Clear counters of food nobody wants when it's getting full.
   return L;
@@ -62,7 +64,7 @@ function carry(kit, p) {
   if (it.k === 'x') { const f = close(S.filter((s) => s.fire > 0))[0]; return f ? { s: f, spray: 1 } : { s: empty()[0] }; }
   if (it.k === 'f') {
     if (raw(it.c)) return { s: can((s) => s.t === 'b' && !s.item)[0] || empty()[0] || can((s) => s.t === 't')[0] };
-    const v = can((s) => s.t === 's').sort((a, b) => b.L.length - a.L.length)[0], pl = can((s) => s.item && s.item.k === 'p' && kit.orders.some((o) => fits(s.item.L.concat(it.c), o.L)))[0]; if (v && kit.orders.some((o) => less(o.L, []).some((x) => COOKED[x] && COOKED[x].of.includes(it.c)))) return { s: v }; if (pl) return { s: pl }; const rk = COOKED[it.c] && kit.orders.some((o) => fits([it.c], o.L)) && can((s) => s.t === 'r')[0]; if (rk) return { s: rk };
+    const v = can((s) => s.t === 's' && !(p.ai && p.ai.shun === s && p.ai.til > kit.t)).sort((a, b) => b.L.length - a.L.length)[0], pl = can((s) => s.item && s.item.k === 'p' && kit.orders.some((o) => fits(s.item.L.concat(it.c), o.L)))[0]; if (v && kit.orders.some((o) => less(o.L, []).some((x) => COOKED[x] && COOKED[x].of.includes(it.c)))) return { s: v }; if (pl) return { s: pl }; const rk = COOKED[it.c] && kit.orders.some((o) => fits([it.c], o.L)) && can((s) => s.t === 'r')[0]; if (rk) return { s: rk };
     return { s: empty()[0] || can((s) => s.t === 't')[0] };
   }
   const go = can((s) => s.t === 'p')[0]; if (go) return { s: go }; const good = (more) => kit.orders.some((o) => fits(it.L.concat(more), o.L));
@@ -83,7 +85,7 @@ export function think(kit, p, dt, rnd) {
   const d = j.s ? Math.max(Math.abs(p.x - x), Math.abs(p.y - y)) : near(p, x, y), side = j.s ? Math.min(Math.abs(p.x - x), Math.abs(p.y - y)) : 0, there = j.spray ? near(p, x, y) < 2.4 : j.s ? d < .98 && side < .42 : d < .6;
   if (there) {
     c.a = Math.atan2(y - p.y, x - p.x); c.m = j.spray ? .13 : .2; if (j.spray) { c.on = true; return; } if (j.wait && !kit.use(p, j.s)) { if (!j.s.L.length || j.s.fire) a.job = null; return; }
-    a.pause = (a.pause || 0) + dt; if (a.pause < T.ponder * .5) return; a.pause = 0; if (j.s) { const u = kit.use(p, j.s); if (u) u[1](); a.job = null; } else { kit.floor.splice(kit.floor.indexOf(j.f), 1); p.held = { k: 'f', c: j.f.c }; a.job = null; } a.wait = T.ponder * rnd() * .6; return;
+    a.pause = (a.pause || 0) + dt; if (a.pause < T.ponder * .5) return; a.pause = 0; if (j.s) { const u = kit.use(p, j.s); if (j.key && j.key.startsWith('empty')) { a.shun = j.s; a.til = kit.t + 8; } if (u) u[1](); a.job = null; } else { kit.floor.splice(kit.floor.indexOf(j.f), 1); p.held = { k: 'f', c: j.f.c }; a.job = null; } a.wait = T.ponder * rnd() * .6; return;
   }
   a.look = (a.look || 0) - dt; if (!a.F || a.look <= 0) { a.look = .35; a.F = field(kit, j.s ? beside(kit, j.s) : [[Math.round(x), Math.round(y)]]); }
   const here = a.F[cy * w + cx]; if (here < 0) { a.job = null; a.wait = .4; c.m = 0; return; }

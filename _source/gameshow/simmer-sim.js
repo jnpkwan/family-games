@@ -86,7 +86,7 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
       if (s.t === 'i') return [V.Take, () => { p.held = { k: 'f', c: s.ing }; say('take', sx(s), sy(s)); }];
       if (s.t === 'r') return s.n ? [V.Take, () => { s.n--; p.held = { k: 'p', L: [] }; say('plate', sx(s), sy(s)); }] : null;
       if (s.t === 'k') return s.dirty ? [V.Wash, () => { p.work = s; }] : null;
-      if (s.t === 's') { if (s.burnt) return [V.Scrape, () => { p.work = s; }]; const c = s.cook >= 1 && full(s); return c ? [V.Take, () => { p.held = { k: 'f', c }; s.L = []; s.cook = s.over = 0; pay(p, 1); say('take', sx(s), sy(s)); }] : null; }
+      if (s.t === 's') { if (s.burnt) return [V.Scrape, () => { p.work = s; }]; const c = s.cook >= 1 && full(s); return c ? [V.Take, () => { p.held = { k: 'f', c }; s.L = []; s.cook = s.over = 0; pay(p, 1); say('take', sx(s), sy(s)); }] : s.L.length && !full(s) ? [V.Take, () => { p.held = { k: 'f', c: s.L.pop() }; s.cook = s.over = 0; say('take', sx(s), sy(s)); }] : null; } // half a dish isn't cooking yet: the last thing comes out again, or the pot is stuck when nobody orders it any more
       if (s.t === 'b' && s.item && s.item.k === 'f' && raw(s.item.c)) return [V.Chop, () => { p.work = s; }];
       if (s.item && s.item.k === 'x' && !S.some((q) => q.fire > 0)) return null; // nobody grabs the extinguisher by accident
       if ((s.t === 'c' || s.t === 'b') && s.item) return [V.Take, () => { p.held = s.item; s.item = null; s.prog = 0; say('take', sx(s), sy(s)); }];

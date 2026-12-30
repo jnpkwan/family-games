@@ -5,6 +5,7 @@ import { setTimeout, clearTimeout, requestAnimationFrame, performance } from './
 import { FOOD, CALLED, TEAMS, KITCHENS, MENUS, TROUBLE, VERBS, packPad, sizeFor } from './simmer-rules.js';
 import { callScreen } from './tide-link.js';
 import { makeMirror } from './simmer-mirror.js';
+import { makeLost, QUIET } from './gone.js';
 import { makeView, tickets } from './simmer-view.js';
 import { readMine } from './simmer-wire.js';
 import { pic, who as animal } from './simmer-art.js';
@@ -112,17 +113,19 @@ export function makeStove(P) {
   }
   function loop(ms) {
     const k = K, st = P.st(), c = $('smk'); if (!k || !c || !st || k.at !== `${st.at}`) return leave(); requestAnimationFrame(loop); const dt = k.last ? Math.min(.1, (ms - k.last) / 1000) : 0; k.last = ms; const g = since(), cook = st.phase === 'cook', b = boss(), M = k.mirror;
+    const away = lost(!!M && cook && g > 1 && g < T.seconds && M.quiet > QUIET); // the leader's phone is locked, or its page reloads: everything keeps still until it's back
     let n = null, E = []; if (!P.seat) document.documentElement.classList.add('cooking');
     if (M) {
       if (link && link.up()) { if (k.off) { k.off(); k.off = null; } k.from = ms; } else if (!k.off && ms - (k.from || (k.from = ms)) > 2500) k.off = P.net.on(`ans/rtx-${k.t}`, (v) => { if (!(link && link.up())) M.pieces(v); });
-      n = M.step(dt, pad, cook && g > 0 && g < T.seconds, link ? link.rtt : 0); E = M.take(); k.lay = M.M.S; if (n) money(n.tips, M.theirs);
+      n = M.step(dt, pad, cook && g > 0 && g < T.seconds && !away, link ? link.rtt : 0); E = M.take(); k.lay = M.M.S; if (n) money(n.tips, M.theirs);
     } else if (b && b.at === k.at) { const kit = b.kits[k.t]; n = kit.snap(); const p = n.P.find((q) => q.id === P.me); if (p) n.ring = p.aim; E = b.events(k.t).filter((e) => e.no > k.seen); if (E.length) k.seen = E[E.length - 1].no; money(kit.tips, b.kits[1 - k.t].tips); k.lay = kit.S; if (!k.M) k.M = kit.M; }
     if (!k.view && (M ? M.M : k.M)) k.view = makeView({ canvas: c, M: M ? M.M : k.M, team: k.t, look, calm, zoom: 11.2, me: P.me, dim: k.dim });
     if (k.view) { const top = $('smtop'), B = $('smbtn') || $('smwatch'), wide = innerWidth > innerHeight, tall = innerHeight > 500; k.view.size(c.clientWidth, c.clientHeight, [top.offsetTop + top.offsetHeight + 6, wide && !tall ? innerWidth - B.offsetLeft + 8 : 4, wide && !(tall && $('smwatch')) ? 10 : innerHeight - B.offsetTop + 14, 4]); }
     if (n) { k.snap = n; const p = n.P.find((q) => q.id === P.me); if (p) { mine = { verb: p.verb, work: p.work, down: p.down, held: p.held, say: k.lay ? nextStep(k.lay, n, p) : '' }; button(); } E.forEach((e) => happened(e, p)); k.slips.set(n.orders); }
-    if (k.snap && k.view) k.view.frame(k.snap, Math.min(dt, .05)); if (cook) clock(g); else if (!k.res) { k.res = 1; result(st); }
+    if (k.snap && k.view) k.view.frame(k.snap, Math.min(dt, .05)); if (cook) { if (!away) clock(g); } else if (!k.res) { k.res = 1; result(st); }
   }
-  function leave() { document.documentElement.classList.remove('cooking'); if (!K) return; if (K.off) K.off(); K = null; if (P.seat) { try { window.parent.SIMMER.band(0); } catch { /* closing */ } } }
+  const lost = makeLost();
+  function leave() { lost(false); document.documentElement.classList.remove('cooking'); if (!K) return; if (K.off) K.off(); K = null; if (P.seat) { try { window.parent.SIMMER.band(0); } catch { /* closing */ } } }
   // The leader's phone plays the whole kitchen. The others only play what happens right by their own cook, or a room full of phones would say everything ten times.
   const ears = makeEars();
   function happened(e, p) {
@@ -137,8 +140,6 @@ export function makeStove(P) {
     const left = Math.max(0, Math.ceil(T.seconds - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('smx'), t = mmss(g < 0 ? T.seconds : left); if (c.textContent !== t) c.textContent = t; c.classList.toggle('hurry', left <= 10 && g > 0);
     if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); play('beep'); } was.n = n; } else if (!was.go) { was.go = 1; if (g < 2) { shout('Cook!', -1, 900); play('horn'); } }
     const b = boss(); if (b) b.band(g < 0 ? 0 : left <= 20 ? 2 : 1, 'simmer'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; shout('Last 20 seconds!', -1, 1300); play('go'); }
-    // The leader's phone went quiet: it's locked, or somebody called.
-    if (K.mirror && g > 1 && K.mirror.quiet > 2500) { if (!was.lost) { was.lost = 1; hint('Waiting for the leader’s phone…'); } } else was.lost = 0;
   }
   function result(st) {
     const k = K, t = k.t, a = st.tips || [0, 0], old = P.now() - st.t0 > 5000, L = Object.values(st.res || {}), r = L.find((x) => x.pid === P.me), b = boss(); if (b) b.band(0); pad.m = 0; pad.on = false; $('stove').classList.add('over'); $('smx').textContent = ''; $('smout').innerHTML = ''; money(a[t], a[1 - t]); if (!old) { shout('Time!', -1, 1300); play('horn'); }
