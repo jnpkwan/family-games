@@ -85,10 +85,10 @@ export function makeSketch(P) {
         box.onfocus = () => { fill(); setTimeout(end); }; box.onblur = fill; box.onselect = box.onkeyup = box.onclick = end;
         // Slow typists: just before the time is up, what they have goes in as it is.
         const bell = setInterval(() => { if (!box.isConnected) { clearInterval(bell); return; } const s = P.st(), left = s.limit ? s.t0 + s.limit - P.now() : 9e9; if (s.phase === 'draw' && s.tk === st.tk && left < 600 && left > -600 && word.trim()) guess(); }, 100);
-        $('dform').onsubmit = (e) => { e.preventDefault(); box.focus(); if (word.trim()) guess(); };
-        $('dg').onclick = (e) => { if (!e.target.closest('button,.dcell')) box.focus(); };
+        $('dform').onsubmit = (e) => { e.preventDefault(); box.focus({ preventScroll: true }); if (word.trim()) guess(); };
+        $('dg').onclick = (e) => { if (!e.target.closest('button,.dcell')) box.focus({ preventScroll: true }); };
         // Four small drawings: a tap makes one big, and another tap brings the rest back. The keyboard stays as it is.
-        document.querySelectorAll('.dg .dq').forEach((q) => { q.onpointerdown = (e) => { if (document.activeElement === box) e.preventDefault(); }; q.onclick = () => { const on = !q.classList.contains('on'), F = q.parentNode; [...F.children].forEach((x) => x.classList.toggle('on', on && x === q)); F.classList.toggle('zoom', on); }; }); if (matchMedia('(hover:hover) and (pointer:fine)').matches) box.focus();
+        document.querySelectorAll('.dg .dq').forEach((q) => { q.onpointerdown = (e) => { if (document.activeElement === box) e.preventDefault(); }; q.onclick = () => { const on = !q.classList.contains('on'), F = q.parentNode; [...F.children].forEach((x) => x.classList.toggle('on', on && x === q)); F.classList.toggle('zoom', on); }; }); if (matchMedia('(hover:hover) and (pointer:fine)').matches) box.focus({ preventScroll: true });
         if (!alone) allSplashes($('dface')); else [...document.querySelectorAll('.dg .dpaper canvas')].forEach((c, i) => { const paper = makePaper(c); paper.fade(st.tw === 'fade'); let first = true; watch(c, (v) => { paper.all(inkText(v, st.tk), first); first = false; }, sheets(st)[i].key); });
       }
     };

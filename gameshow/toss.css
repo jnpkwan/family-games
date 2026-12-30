@@ -20,13 +20,16 @@
 @media (max-height:500px) and (min-aspect-ratio:1/1){.tu{gap:calc(var(--u)*.6)}.tu #hint{font-size:25px;padding:0}.tuf{min-height:0}.tuw b{font-size:calc(var(--u)*7.5)}.tuwin i{font-size:calc(var(--u)*9)}.tutop li:nth-child(n+4){display:none}}
 
 /* ---------- the phones ---------- */
-/* Everything sits at the top, so the keyboard never covers the box. */
-.tup{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2vh,18px);text-align:center;width:100%}.tup .hint{font-size:clamp(20px,6vw,27px);line-height:1.2;font-weight:600;color:#fff;text-wrap:balance}
-.tup .mask.mask{--m:min(42px,calc((100vw - 40px)/var(--n) - 3px),calc(1000px/(var(--t) + 6)));gap:8px calc(var(--m)*.5)}.tup .mask .mark{width:auto;background:none;color:#fff}
+/* The clue and the letters have the room there is (size in toss-phone.js), and the box is at the bottom: right above the keyboard while somebody types. */
+main:has(>.tup){min-height:0}.tup{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2vh,18px);text-align:center;width:100%}.tup .hint{font-size:clamp(24px,7.4vw,34px);line-height:1.2;font-weight:600;color:#fff;text-wrap:balance}
+.tup .mask.mask{contain:size;flex:1 1 0;min-height:0;width:100%;align-content:center;align-items:center;gap:calc(var(--m)*.2) calc(var(--m)*.5)}.tup .mask .mark{width:auto;background:none;color:#fff}
 .tup .mask i{transition:background-color .3s}.tup .mask i:not(.off):not(.mark){animation:tupop .4s var(--pop)}@keyframes tupop{from{transform:scale(.5)}}
-.tuv{display:flex;align-items:baseline;gap:.5em;line-height:1}.tuv small{font-size:18px;color:var(--soft)}.tuv b{font-size:clamp(34px,11vw,52px);font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+/* What it's worth. While they sit out, that's what this line says. */
+.tus{display:grid;place-items:center}.tus>*{grid-area:1/1}.tus:has(.tun:not(:empty)) .tuv{visibility:hidden}.tun{font-size:22px;font-weight:600;color:#fff}
+.tuv{display:flex;align-items:baseline;gap:.5em;line-height:1}.tuv small{font-size:20px;color:var(--soft)}.tuv b{font-size:clamp(34px,11vw,52px);font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 #tuform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%;max-width:620px}#tuform input{width:100%;min-width:0;height:60px;padding:0 20px;font-size:20px;border-radius:30px}#tuform button{height:60px;padding:0 24px;border-radius:30px;background:#fff;color:var(--ink);font-weight:700;font-size:19px;transition:opacity .2s}#tuform.shut button{opacity:.35}
-.tun{min-height:1.4em;font-size:19px;font-weight:500;color:var(--soft)}
-@media (min-width:700px) and (min-height:600px){.tup{gap:24px}.tup .hint{font-size:36px}.tup .mask.mask{--m:min(62px,calc((100vw - 120px)/var(--n) - 5px),calc(1900px/(var(--t) + 6)))}#tuform input,#tuform button{height:76px;border-radius:38px;font-size:25px}.tuv small,.tun{font-size:24px}}
-@media (max-height:500px) and (min-aspect-ratio:1/1){.tup{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);column-gap:22px;row-gap:8px;align-items:center}.tup .hint{grid-area:1/1;font-size:21px}.tup .mask.mask{grid-area:2/1/4/2;--m:min(30px,calc((52vw - 40px)/var(--n) - 3px),calc(700px/(var(--t) + 6)))}.tuv{grid-area:1/2;justify-content:center}.tuv b{font-size:32px}#tuform{grid-area:2/2}#tuform input,#tuform button{height:50px;padding-inline:16px}.tun{grid-area:3/2}}
+@media (min-width:700px) and (min-height:600px){.tup{gap:24px}.tup .hint{font-size:42px}#tuform input,#tuform button{height:76px;border-radius:38px;font-size:25px}.tuv small,.tun{font-size:26px}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){.tup{display:grid;grid-template:auto auto 1fr/minmax(0,1.1fr) minmax(0,1fr);column-gap:22px;row-gap:8px;align-items:center}.tup .hint{grid-area:1/1;font-size:21px}.tup .mask.mask{grid-area:2/1/4/2;height:100%}.tus{grid-area:1/2}.tuv b{font-size:32px}#tuform{grid-area:2/2}#tuform input,#tuform button{height:50px;padding-inline:16px}}
+.typing .tup{gap:8px}.typing .tup .hint{font-size:clamp(21px,6.4vw,27px)}.short .tup .hint{font-size:20px}.short .tuv b{font-size:28px}.short .tuv small,.short .tun{font-size:18px}.short #tuform :is(input,button){height:50px}
+@media (max-aspect-ratio:1/1){.tiny .tuv{display:none}.tiny .tus:not(:has(.tun:not(:empty))){display:none}.tiny .tup{gap:4px}.tiny #tuform :is(input,button){height:44px}}
 @media (prefers-reduced-motion:reduce){.tup .mask i:not(.off):not(.mark),.tuq,.trickle b{animation:none}}

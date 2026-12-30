@@ -158,7 +158,7 @@ function render() { remember(); if (cur().game) sfx.game(lookOf(cur().game));
   const next = v.key !== built, same = next && v.still && v.still === still; if (next && !same) fadeFrom($('app').querySelector('main'), { ms: 260, up: scrollY });
   document.body.dataset.type = joined ? s.type : 'lobby'; document.body.dataset.cz = joined && st && st.phase === 'shake' ? (st.msg || {}).c : ''; document.body.dataset.stake = joined && s.type === 'wheel' ? (s.key === 'w-bonus' ? 3 : st.x ? Math.min(3, st.x) : '') : joined && s.type === 'toss' ? st.x || '' : '';
   if (document.body.dataset.theme !== th) { const c = $('card'), h = document.documentElement; if (!built) { h.classList.add('first'); setTimeout(() => h.classList.remove('first'), 100); } if (th !== 'home') { if (c.dataset.theme && c.dataset.theme !== th) fadeFrom(c, { ms: 700 }); c.dataset.theme = th; } document.body.dataset.theme = th; document.querySelector('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--bg').trim(); }
-  if (next) { still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; turn(joined, same, held, v.html); if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus(); else if (!same) scrollTo(0, 0); }
+  if (next) { still = v.still || ''; const held = round === cur().key; round = cur().key; built = v.key; turn(joined, same, held, v.html); if (v.bind) v.bind(); const e = typing && $(typing); if (e) e.focus({ preventScroll: true }); else if (!same) scrollTo(0, 0); }
   guide(s, joined); hear(); if (joined) head(); flash(turnNow(), av(myself)); if (v.live) v.live(); fit(); drawBoard(); drawSheet(); { const up = mustAct(); if (up && !helpUp) { help.show(false); stopSending(); } helpUp = up; }
   const w = drum(); if (w) { clearTimeout(drumT); drumT = setTimeout(render, w + 50); }
 }
@@ -226,11 +226,27 @@ window.PLAYER = {
   arms: () => arms(),
   me, up: () => mustAct() || (!!st && st.phase === 'toss' && canSolve()) || (!!st && st.key === 'w-bonus' && finale.up()), typing: () => { const e = document.activeElement; return (seat && (!sheet.hidden || help.open() || sending())) || (!!e && e.tagName === 'INPUT') || (!!$('guess') && !!draft.trim()); },
   joined: () => !!(myself && myself.name), label: () => pageName(), // what the button that brings this page back says
-  solve: (ask) => { const can = canSolve() && !mustAct(); if (!ask && can && !(canGuess() && !Hunch.picked(st, mine))) { if (!$('guess') && $('know')) $('know').onclick(); else if ($('guess')) $('guess').focus(); } return can; } // ask = only asking whether they could
+  solve: (ask) => { const can = canSolve() && !mustAct(); if (!ask && can && !(canGuess() && !Hunch.picked(st, mine))) { if (!$('guess') && $('know')) $('know').onclick(); else if ($('guess')) $('guess').focus({ preventScroll: true }); } return can; } // ask = only asking whether they could
 };
 
-// How much of the screen the keyboard leaves. In front of the big screen (seat) this page is inside another one, and only the outer page is told.
-{ const V = (seat ? window.parent : window).visualViewport, h = document.documentElement, fit = () => { h.style.setProperty('--vv', `${Math.round(V.height)}px`); h.classList.toggle('typing', (seat ? window.parent : window).innerHeight - V.height > 120); }; if (V) { V.addEventListener('resize', fit); fit(); } }
+// The keyboard. An iPhone doesn't make the page smaller for it: it lies on top, and the page slides up until the box is in the middle of what's left, so the top is gone and there's nothing under the box.
+// So the page is made exactly as big as what shows (--vv), wherever the phone slid it to (--vt), and everything fits in there (.typing in index.html). .short = little is left, .tiny = next to nothing. In front of the big screen (seat) this page is inside another one, and only the outer page is told.
+{ const W = seat ? window.parent : window, V = W.visualViewport, h = document.documentElement; let tall = 0, wide = 0;
+  const fit = () => {
+    if (V.scale > 1.1) return; if (Math.abs(V.width - wide) > 1) { wide = V.width; tall = 0; } tall = Math.max(tall, V.height, W.innerHeight);
+    const was = h.classList.contains('typing'), on = tall - V.height > 120; h.style.setProperty('--vv', `${Math.round(V.height)}px`); h.style.setProperty('--vt', `${Math.max(0, Math.round(V.offsetTop))}px`);
+    h.classList.toggle('typing', on); h.classList.toggle('short', on && V.height < 400); h.classList.toggle('tiny', on && V.height < 230); if (on && !was) { scrollTo(0, 0); if (seat) W.scrollTo(0, 0); }
+    const m = document.querySelector('main'), e = on && m && m.contains(document.activeElement) ? document.activeElement : null; if (!e) return; // on the smallest phones not everything fits, but the box always shows
+    const r = e.getBoundingClientRect(), a = m.getBoundingClientRect(), low = a.bottom - (V.height < 230 ? 8 : 52); if (r.bottom > low) m.scrollTop += r.bottom - low; else if (r.top < a.top) m.scrollTop -= a.top - r.top;
+  };
+  if (V) { V.addEventListener('resize', fit); V.addEventListener('scroll', fit); fit(); }
+  // A tap on a box opens the keyboard without the slide.
+  let tap = null; const box = (e) => (e && e.tagName === 'INPUT' && !/^(file|checkbox|radio|range|button|submit)$/.test(e.type) && !e.disabled ? e : null);
+  document.addEventListener('touchstart', (e) => { const p = e.touches[0]; tap = e.touches.length === 1 ? { x: p.clientX, y: p.clientY, t: Date.now() } : null; }, { passive: true });
+  document.addEventListener('touchend', (e) => {
+    const b = box(e.target), p = e.changedTouches[0]; if (!b || !tap || document.activeElement === b || Math.hypot(p.clientX - tap.x, p.clientY - tap.y) > 10 || Date.now() - tap.t > 450) return;
+    e.preventDefault(); b.focus({ preventScroll: true }); try { b.setSelectionRange(b.value.length, b.value.length); } catch { /* this kind of box has no caret to move */ }
+  }, { passive: false }); }
 
 /* ---------- the board, on this phone ---------- */
 // When everybody plays on their own phone, everybody gets the host's board, wheel, tiles and all. It lies over this page and steps aside when there's something to do here.
@@ -318,7 +334,7 @@ function pickTeam(t) {
 }
 let naming = 0; // when this player opened the name of their team, on this list of teams (st.at)
 function bindName() {
-  const f = $('teamname'); if (!f) return; const i = f.querySelector('input'); if (i !== document.activeElement) { i.focus(); i.select(); }
+  const f = $('teamname'); if (!f) return; const i = f.querySelector('input'); if (i !== document.activeElement) { i.focus({ preventScroll: true }); i.select(); }
   f.onsubmit = (e) => { e.preventDefault(); const x = i.value.trim(); naming = 0; i.blur(); if (x && x !== i.defaultValue) { sfx.play('send'); net.set(`ans/teams/${me}`, { tk: String(st.at), t: net.now(), text: `name:${x.slice(0, 22)}` }); } render(); };
 }
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-rename]') && cur().type === 'teams') { naming = st.at; render(); } });
@@ -388,7 +404,7 @@ function wheel() {
     const p = $('play'); if (p) { p.hidden = !(my ? ['spin', 'letter'].includes(ph) : guessing); p.textContent = my ? 'Your turn! Go play' : 'Back to the letters'; p.classList.toggle('back', !my); }
   };
   const guessing = !my && !!players[st.turn] && Hunch.during(st); // somebody else is up, so there's a letter to guess
-  const know = lost ? '' : '<button type="button" class="ghost know" id="know">I know the whole answer</button>', bindKnow = () => { if ($('know')) $('know').onclick = () => { solving = true; render(); $('guess').focus(); }; };
+  const know = lost ? '' : '<button type="button" class="ghost know" id="know">I know the whole answer</button>', bindKnow = () => { if ($('know')) $('know').onclick = () => { solving = true; render(); $('guess').focus({ preventScroll: true }); }; };
   // Pressing a button closes the keyboard, and what moves because of that could slide the button out from under the finger. So the keyboard waits for the tap to be over.
   const steady = (e) => { if (e.target.closest('button')) e.preventDefault(); };
   const bindSolve = () => { $('play').onmousedown = $('solve').onmousedown = steady; $('play').onclick = () => { solving = false; render(); }; $('guess').value = draft; $('guess').oninput = (e) => { draft = e.target.value; }; $('solve').onsubmit = (e) => { e.preventDefault(); const t = draft.trim(); if (!t) return; draft = ''; $('guess').value = ''; $('guess').blur(); sfx.play('send'); send({ solve: { id: uid(), text: t, t: net.now() } }); }; };
@@ -451,7 +467,7 @@ function fast() {
   }
   if (ph === 'quick' && st.turn === me) {
     return { key: `${base}|quick${st.h}`, html: `<p class="hint" id="fno"></p><h1 class="q" id="fq"></h1><form id="say"><input id="answer" maxlength="50" placeholder="First thing you think of" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button class="go">Send</button></form><button type="button" class="rename" id="fpass">Skip this one</button>`,
-      bind: () => { $('answer').focus(); const out = (x) => { if (mine && mine.tk === st.tk) return; sfx.play('send'); tell(x); $('answer').value = ''; $('answer').focus(); }; $('say').onsubmit = (e) => { e.preventDefault(); const x = $('answer').value.trim(); if (x) out(x); }; $('fpass').onclick = () => out(''); },
+      bind: () => { $('answer').focus({ preventScroll: true }); const out = (x) => { if (mine && mine.tk === st.tk) return; sfx.play('send'); tell(x); $('answer').value = ''; $('answer').focus({ preventScroll: true }); }; $('say').onsubmit = (e) => { e.preventDefault(); const x = $('answer').value.trim(); if (x) out(x); }; $('fpass').onclick = () => out(''); },
       live: () => { const n = m.k === 'dup' ? `“${esc(m.text)}” is taken. Say something else!` : `Question ${st.i + 1} of ${G.feud.finalQuestions}`, q = $('fq'); if ($('fno')._h !== n) { $('fno')._h = n; $('fno').innerHTML = n; $('fno').classList.toggle('taken', m.k === 'dup'); if (m.k === 'dup') sfx.play('oops'); } if (q.textContent !== st.q) { q.textContent = st.q; if (navigator.vibrate) navigator.vibrate(30); } } };
   }
   const p = st.turn, say = ph === 'pick' ? big(crew(st.team), `${TEAM(st.team)} plays the final!`, ours ? 'Here they come' : 'Watch who they send in') : ph === 'ready' ? (p === me ? big('🫣', 'You’re next!', st.h ? 'Same questions, but you can’t repeat an answer' : `${G.feud.finalQuestions} questions, ${G.feud.fastFirst} seconds. Type fast!`) : big(av(players[p]), `${nameOf(p)} is next`, watch())) : big(av(players[p]), ph === 'tally' ? `How did ${p === me ? 'you' : nameOf(p)} do?` : `${nameOf(p)} is answering`, ph === 'quick' && ours ? 'No helping!' : watch());
