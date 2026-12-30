@@ -1,6 +1,6 @@
 // The practice round: before the first round of a game, everybody tries it on their own phone. It counts for nothing, so nobody's first go costs them points.
 // Most games are tried by oneself: the phone plays a tiny round of the real game that nobody else sees, on the very same screens. That's this file.
-// Tide is tried together, as a short battle (tide.js). Ruse and Simmer already teach themselves before they start.
+// Tide and Shove are tried together, as a short battle (tide.js, shove.js). Ruse and Simmer already teach themselves before they start.
 // The big screen only says what to do and who has had a go (host.js). How long it takes and what it says is in gameshow/content.js, under practice.
 import { G, ART, DIAMOND, WEDGES, hide, solves, match } from './common.js';
 import { PLACE, pairOf, seen } from './differ-rules.js';
@@ -19,7 +19,7 @@ const FRUIT = { q: 'Name a fruit', slots: [['Mango', 'mangga'], ['Banana', 'sagi
 
 /* ---------- the big screen's part ---------- */
 export const tries = (game) => !!(G.practice.on && G.practice.seconds[game]);
-export const tryKey = (game) => (game === 'tide' ? 'a-try' : `y-${game}`), isTry = (key) => /^y-|^[a-z]-try$/.test(String(key));
+export const tryKey = (game) => ({ tide: 'a-try', shove: 'z-try' }[game] || `y-${game}`), isTry = (key) => /^y-|^[a-z]-try$/.test(String(key));
 // Echo and Seek need a picture. It's one that isn't in this game's own rounds, so the practice gives nothing away, and the one the fewest people here have seen (saw, from seen.js).
 export function pictureFor(game, rounds, saw) {
   const used = rounds.map((r) => (r.r || {})[game === 'differ' ? 's' : 'w']);

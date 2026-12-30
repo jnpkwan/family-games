@@ -1,0 +1,44 @@
+/* Shove. It shares its screens with Tide (tide.css: the top bar, the cards, the patch with the thumbs), in its own colors. The fight itself is drawn by shove-view.js. */
+.bump{display:block;overflow:visible}.intro .bump{width:calc(var(--u)*44);margin-left:auto;filter:drop-shadow(0 30px 50px rgba(40,8,40,.45));animation:clash 1s ease-in-out infinite alternate}.wait .em .bump{width:240px;margin:0 auto}
+[data-type=shove] #deco{opacity:1;background:#2A1140}[data-type=shove] #deco i{display:none}[data-type=shove] #timerWrap{display:none!important}
+.shv,.shove{--c0:#FF5C93;--c1:#0A7A6C;--d0:#A3164C;--d1:#04463E}.shv :is(.tdh,.tds,.tdk,.tdw),.shove :is(.tds,.tdw){--c0:#FF5C93;--c1:#0A7A6C;--d0:#A3164C;--d1:#04463E}
+.shv .tdf,.tarena.shove.shove{background:#2A1140}
+/* Who's still on it, on both sides of the count. */
+.shv .tdh{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;gap:calc(var(--u)*1.4)}.svt{display:grid;gap:calc(var(--u)*.35);font-size:calc(var(--u)*2.4);line-height:1;letter-spacing:-.04em;text-shadow:0 .03em .08em rgba(20,6,30,.6),0 0 .5em rgba(20,6,30,.6)}.svt.t1{justify-items:end}.svt b{font-weight:700}
+.svr{display:flex;flex-wrap:nowrap;gap:calc(var(--u)*.45);justify-content:flex-end;min-width:0}.svr.t1{justify-content:flex-start}.svr i{flex:0 1 calc(var(--u)*4.2);aspect-ratio:1;min-width:0;display:grid;place-items:center;border-radius:50%;background:var(--c0);box-shadow:0 0 0 calc(var(--u)*.22) #FFF6E9,0 .3em .8em rgba(20,6,30,.35);font-size:calc(var(--u)*1.9);transition:transform .4s var(--pop),opacity .4s,filter .4s}.svr.t1 i{background:var(--c1)}.svr img{width:128%;height:128%;margin:-14%;object-fit:contain;display:block}
+.svr .off{transform:scale(.68);opacity:.5;filter:grayscale(1)}.svr .hang{animation:shake6 .12s infinite alternate}
+.svc{display:flex;font-size:calc(var(--u)*4);line-height:1;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.svc b{display:grid;place-items:center;width:1.65em;height:1.45em}.svc .t0{background:var(--c0);border-radius:.5em 0 0 .5em}.svc .t1{background:var(--c1);border-radius:0 .5em .5em 0}.late :is(.svr,.svc){visibility:hidden}
+.shv .tdk .t0{color:#C92C63}.shv .tdk .t1{color:#0A7A6C}
+.shv .tdw.t0,.shove .tdw.t0{background:linear-gradient(170deg,#FF86AF,#D9306D 65%)}.shv .tdw.t1,.shove .tdw.t1{background:linear-gradient(170deg,#1FA08E,#066457 65%)}.shv .tdw,.shove .tdw{background:#2A1140}
+@media (max-aspect-ratio:1/1){.intro .bump{margin:0 auto;width:min(78vw,34vh)}}
+/* The dock steps aside while you fight on this phone, as in Tide. */
+.seated[data-type=shove] #flip{display:none!important}
+
+/* Everybody who took it stands on top of the card and jumps. */
+.svwin{--h:calc(var(--u)*17);display:flex;justify-content:center;align-items:flex-end;height:var(--h);margin-top:calc(var(--h)*-1 - var(--u)*1.4)}.svwin.n2{--h:calc(var(--u)*13)}.svwin .svb{flex:none;height:var(--h);width:calc(var(--h)*.9);margin:0 calc(var(--h)*-.1);overflow:visible;filter:drop-shadow(0 .25em .3em rgba(20,6,30,.3))}.svwin.n2 .svb{margin:0 calc(var(--h)*-.16)}.svb.svb{display:block;padding:0;border-radius:0;background:none;box-shadow:none}.svwin .crew{height:var(--h);overflow:visible}
+.shv .tdw{margin-top:calc(var(--u)*12)}.shv .tdw:not(:has(.svwin)){margin-top:0}
+.svb.bb-cheer .bbb,.svb.bb-trophy .bbb{animation:svhop .5s cubic-bezier(.2,0,.5,1) infinite alternate}.svb.b1 .bbb{animation-delay:-.31s}.svb.b2 .bbb{animation-delay:-.7s}.svb .bbh{transform-box:fill-box;transform-origin:50% 95%;animation:svnod 1s ease-in-out infinite alternate}.svb.b1 .bbh{animation-delay:-.4s}@keyframes svhop{to{transform:translateY(-22px)}}@keyframes svnod{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.svme .svb{height:min(30vh,230px);overflow:visible}.svwin.n0{--h:120px}.tarena.shove .tdw{margin-top:110px}
+@media (prefers-reduced-motion:reduce){.svb .bbb,.svb .bbh{animation:none!important}}
+
+/* ---------- the phones ---------- */
+.myteam.shove.t0{background:linear-gradient(170deg,#FF86AF,#D9306D)}.myteam.shove.t1{background:linear-gradient(170deg,#1FA08E,#066457)}
+body[data-type=shove]{overflow:hidden;position:fixed;inset:0}body[data-type=shove] header{position:relative;z-index:2;width:100%}body[data-type=shove] #app:has(.pad){max-width:none}
+.pad.shove.t0{--c:#E23D7B;--dk:#97154A;--hi:#FF9CBE}.pad.shove.t1{--c:#0A7A6C;--dk:#04463E;--hi:#3CC2AC}
+.pad.shove.t0.dead{background-color:#6B2D49}.pad.shove.t1.dead{background-color:#2D4F4A}.pad.only.shove.hang{background-color:#E0820F;animation:shake6 .12s infinite alternate}
+.pad.shove .pfire i{background:linear-gradient(#FFE08A,#FFC22E);transition:none}.pad.shove .pfire b{text-shadow:0 1px 8px rgba(30,6,30,.35)}.pad.shove .pfire.full b{color:#3A1020;text-shadow:none}.pad.shove .pfire.full svg{fill:#3A1020}.pad.shove .pfire b svg{width:2em}.pad.shove.dead .pfire b svg{fill:none}
+.pbtn.one .pfire{width:min(44vw,180px);height:min(44vw,180px);font-size:28px}.tarena .pbtn.one .pfire{width:min(38vw,156px);height:min(38vw,156px);font-size:25px}
+.acount{display:grid;grid-template-columns:1fr auto auto 1fr;align-items:center}.acount .pips:last-child{justify-self:end}.acount b{display:grid;place-items:center;width:56px;height:44px;font-size:28px;font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums;box-shadow:0 8px 20px rgba(20,6,30,.3)}.acount b.t0{background:var(--c0)}.acount b.t1{background:var(--c1)}.acount b:nth-of-type(1){border-radius:16px 0 0 16px}.acount b:nth-of-type(2){border-radius:0 16px 16px 0}.shove .aset{justify-content:center}.shove .ahint{top:calc(76px + env(safe-area-inset-top));max-width:calc(100% - 40px)}
+.tarena.shove .pout:has(.aside){top:calc(84px + env(safe-area-inset-top))}
+@media (max-aspect-ratio:1/1){.only.shove .pturn{top:auto;bottom:calc(var(--low) + min(44vw,180px) + 18px + env(safe-area-inset-bottom))}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){
+  body[data-type=shove] #app:has(.only) header{display:none}
+  .only .pbtn.one{--f:min(68vh,calc(50vw - var(--mid)/2 - var(--r) - 22px),270px)}.only .pbtn.one .pfire{top:calc(54% - var(--f)/2);bottom:auto;font-size:calc(var(--f)*.15)}
+  .myteam.shove{display:grid;align-content:center}.svme .svb{height:112px}.myteam.shove .wait{gap:4px}.svwin.n0{--h:96px}.tarena.shove .tdw{margin-top:84px}
+  .acount b{height:32px;width:46px;font-size:21px}.tarena.shove .pout:has(.aside){top:22%}.shove .ahint{top:54px}.tarena .pbtn.one .pfire{width:132px;height:132px}.seat .tarena.shove .ahud{right:max(150px,calc(env(safe-area-inset-right) + 140px))}
+}
+@media (min-width:700px) and (min-height:600px){.pbtn.one .pfire,.tarena .pbtn.one .pfire{width:210px;height:210px;font-size:33px}.acount b{width:76px;height:58px;font-size:38px}}
+/* The card steps down for the last three seconds, so everybody can find their face. */
+.shv .tdm.low{top:auto;bottom:calc(var(--u)*2);transform:translate(-50%,0) scale(.72);transform-origin:50% 100%}.shv .tdm.low.off{transform:translate(-50%,40%) scale(.6)}.shv .tdm.low p:first-child{display:none}
+/* Changing sides between two rounds. */
+[data-theme=shove]{--t0:#E23D7B;--t1:#0A7A6C;--p0:#FF9CBE;--p1:#3CC2AC}[data-theme=shove] .pickteam[aria-pressed=true]{color:#fff}[data-theme=shove] .tcard.tcard h2{color:#fff}.two[data-of=shove]{--t0:#E23D7B;--t1:#0A7A6C}.two[data-of=shove] .tcard.tcard h2{color:#fff}

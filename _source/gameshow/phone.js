@@ -17,6 +17,7 @@ import { makeHunt } from './seek-phone.js';
 import { makePad, TURN } from './tide-phone.js';
 import { makeStove } from './simmer-phone.js';
 import { makeRace } from './toss-phone.js';
+import { makeGloves } from './shove-phone.js';
 import { front, other, spell } from './turns.js';
 import { breakdown } from './scores.js';
 import { plays } from './ledger.js';
@@ -73,7 +74,7 @@ const practice = makePractice({ me, esc, NAMES, big: (...a) => big(...a), now: (
   tell: (done, skip) => { if (!raw || !practice.on(raw)) return; const at = `ans/${raw.key}/${me}`; if (done) net.set(at, { tk: raw.tk, t: net.now(), text: skip ? 'skip' : '1' }); else net.remove(at); } });
 // Skip. On the leader's phone that's for everybody, and the button is in the dock below. On anybody else's it's only for them. Tide is practiced together, so there it ends when everybody has pressed it.
 const passed = () => !!(st && mine && mine.tk === st.tk && mine.text === 'skip');
-function pass() { if (!st) return; if (seat) { try { window.parent.PASS(); } catch { /* closing */ } return; } if (st.try) return practice.skip(); if (st.key !== 'a-try' || passed()) return; mine = { tk: st.tk, t: net.now(), text: 'skip' }; net.set(`ans/${st.key}/${me}`, mine); render(); }
+function pass() { if (!st) return; if (seat) { try { window.parent.PASS(); } catch { /* closing */ } return; } if (st.try) return practice.skip(); if (!/^[a-z]-try$/.test(st.key) || passed()) return; mine = { tk: st.tk, t: net.now(), text: 'skip' }; net.set(`ans/${st.key}/${me}`, mine); render(); }
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-skip]')) { sfx.play('send'); pass(); } });
 const adopt = () => { const inn = !lobbyless && !!(myself && myself.name); st = (inn && practice.follow(raw)) || raw; follow(); };
 const quick = makePlay({ G, me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), nameOf: (p) => nameOf(p), send: (v) => send(v), tones: (L) => sfx.tones(L), near: (n) => near(n) }); // Tempo and Shade
@@ -84,10 +85,11 @@ const party = makeParty({ G, me, esc, fmt, big: (...a) => big(...a), st: () => s
 const look = makeLook({ G, me, name: (p) => (players[p] || {}).name || 'Someone', esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), tone: (L) => quick.tone(L), av: (p) => av(players[p]), sfx: (n) => sfx.play(n) }); // Differ
 const hunt = makeHunt({ G, me, fmt, art: ART.seek, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), tone: (L) => quick.tone(L), near: (n) => near(n) }); // Seek
 const pad = makePad({ G, me, fmt, art: ART.tide, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, now: () => net.now(), nameOf: (p) => nameOf(p), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, tone: (L) => quick.tone(L), redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], passed, faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Tide
+const gloves = makeGloves({ G, me, fmt, art: ART.shove, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, now: () => net.now(), nameOf: (p) => nameOf(p), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, tone: (L) => quick.tone(L), redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], passed, faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Shove
 const stove = makeStove({ G, me, fmt, art: ART.simmer, big: (...a) => big(...a), st: () => st, now: () => net.now(), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Simmer
 const race = makeRace({ me, esc, fmt, art: ART.toss, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), sfx: (n) => sfx.play(n), near: (n) => near(n) }); // Glint
 const finale = makeFinale({ B: G.wheel.bonus, NAMES, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), face: (p) => av(players[p]), uid, mask: () => maskHTML(), carat: () => ranking(players, Object.fromEntries(Object.entries(points).filter(([k]) => k.startsWith('w-')))), sfx, redraw: () => render() }); // Carat's bonus round
-const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look, seek: hunt, tide: pad, simmer: stove, toss: race }[cur().type] || quick);
+const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look, seek: hunt, tide: pad, simmer: stove, toss: race, shove: gloves }[cur().type] || quick);
 
 /* ---------- where I stand ---------- */
 // While a game is on, that's its own points. In between it's the leaderboard, where every game counts the same (night.js).

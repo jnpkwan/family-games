@@ -15,13 +15,13 @@ window.SHOW = {
     ending: 20,         // Carat's champion, before the scores
     wall: 26,           // Easel's gallery once the votes are in, or without a vote
     many: 8, manyMore: 4, // more players than this: this much longer, because there's more to read
-    done: { any: 12, wheel: 10, bonus: 14, toss: 9, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16 } // how a round went, by game
+    done: { any: 12, wheel: 10, bonus: 14, toss: 9, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16, shove: 13 } // how a round went, by game
   },
   // Before the first round everybody tries the game once, on their own phone. Nothing counts. It's over sooner when everybody has had a go, and Next skips it.
   // Once a night for each game, and again when somebody new has come in. Ruse and Simmer teach themselves, so they have none. Take a game out of seconds and it has none either.
   practice: {
     on: 1,              // 0 = no practice rounds at all
-    seconds: { wheel: 30, feud: 25, tempo: 20, shade: 25, doodle: 30, bingo: 25, differ: 35, seek: 35, tide: 20, toss: 25 }, // at the most
+    seconds: { wheel: 30, feud: 25, tempo: 20, shade: 25, doodle: 30, bingo: 25, differ: 35, seek: 35, tide: 20, toss: 25, shove: 25 }, // at the most
     floor: 'harbor',    // where Tide's practice battle is
     say: {              // on the big screen
       wheel: 'Spin the wheel on your phone, then pick a letter.',
@@ -385,5 +385,27 @@ window.SHOW = {
       surge: ['Big surf', 'Waves fill up three times as fast.'],
       glass: ['One hit', 'A single hit splats you.']
     }
+  },
+  shove: {
+    line: 'Two teams, one giant thing that falls apart. Shove the others off before they shove you.',
+    rounds: 5, wins: 3, // first to three rounds takes it
+    leadSeconds: 6,     // to read what this place does and find yourself. The first round has three more
+    calmSeconds: 9, coreSeconds: 46, lastSeconds: 60, // when the first piece falls, when only the middle is left, and when that goes too. So a round is never longer than about a minute
+    warnSeconds: 2.6,   // how long a piece shakes before it falls
+    fewest: 3,          // players a side. The computer fills the empty places
+    levels: {           // the names and lines on the How hard? screen. hang = seconds you can hold on to the edge, brave = how often the computer goes for somebody, guard = a missed shove never takes you over the edge
+      easy: { name: 'Nudge', note: 'A sleepy computer, and lots of time to climb back', hang: 5, brave: .3, speed: .62, slow: 1.8, guard: 1, power: .82 },
+      medium: { name: 'Shove', note: 'The computer keeps up with you', hang: 3.4, brave: .7, speed: .86, slow: 1, power: 1 },
+      hard: { name: 'Slam', note: 'A quick computer, and no time to hang around', hang: 2.2, brave: .97, speed: 1, slow: .6, power: 1.12 }
+    },
+    speed: 25, grip: 17, stop: 26,       // how fast you walk, how sharply you turn and how dead you stop
+    charge: .7,                          // seconds of holding the button for the biggest shove
+    dash: 64, dashMore: 26, dashTime: .13, dashTimeMore: .07, // how fast and how long you lunge: a tap, and what holding adds
+    hit: 33, hitMore: 36, wear: 3.1,     // how hard it lands, and how soon the slide wears off
+    brace: .32,                          // every teammate right behind you takes this much off a shove
+    aimHelp: .75, reach: 15,             // a thumb isn't precise, so a shove bends toward somebody who's nearly in line
+    miss: .3, missMore: .4,              // seconds you're off balance after shoving nobody
+    throwEvery: 1.5, throwTime: .75, throwHit: 27, throwWide: 4.6, // slippers from the saucers
+    win: 300, ko: 60, save: 40, stand: 100 // points: for everybody on the winning team, for knocking somebody off, for pulling somebody up, for still standing at the end
   }
 };

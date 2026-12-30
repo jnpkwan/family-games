@@ -38,6 +38,7 @@ const LINES = {
   seek: ({ ph }) => (ph === 'look' ? '' : ph === 'show' ? ['wait', 'Wait a moment'] : undefined),
   tide: ({ st, ph, plays, now }) => (ph === 'done' && now < st.t0 + 3400 ? LOOK : ph === 'fight' ? (plays ? '' : ['look', 'Watch the big screen. You’re in the next one']) : undefined),
   simmer: ({ ph, plays }) => (ph === 'cook' ? (plays ? '' : ['look', 'Watch the big screen. You cook next']) : undefined),
+  shove: ({ st, ph, plays, now }) => (ph === 'done' && now < st.t0 + 1100 ? LOOK : ph === 'fight' ? (plays ? '' : ['look', 'Watch the big screen. You’re in the next one']) : undefined),
   toss: ({ st, ph, me }) => (ph === 'toss' ? (((st.tries || {})[me] || {}).until > st.no ? ['wait', 'Wait for the next letter'] : ['do', 'Know it? Type it fast!']) : undefined)
 };
 
