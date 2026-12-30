@@ -561,5 +561,80 @@ Overalls: One strap up, one strap down
 Butterfly: The hair clip with wings
 Pinatubo: The volcano that covered Luzon in ash
 Macarena: The whole gym danced this, arms first
-Dial-Up: The internet that screamed before it worked`]
+Dial-Up: The internet that screamed before it worked`],
+  ['Cartoons', `Sailor Moon: A schoolgirl who throws her tiara
+Scooby-Doo: A scared dog who solves mysteries
+Johnny Bravo: Blond hair, sunglasses, and no dates
+Dexter: A boy with a secret laboratory
+Bugs Bunny: He chews a carrot and asks what’s up
+Tweety: A yellow bird who thinks he saw a cat
+Garfield: Orange, lazy, and in love with lasagna
+Powerpuff: Three little girls made with Chemical X
+Popeye: Spinach makes him strong
+Tom: The cat who never gets the mouse
+Jerry: The mouse who always gets away
+Rugrats: Babies who talk when no grown-up is looking
+Simpsons: A yellow family on a couch
+Ash: He wants to catch them all
+Vegeta: A proud prince, and always second to Goku`],
+  ['At the movies', `Jumanji: A board game with a jungle inside
+Titanic: Jack, Rose, and not enough room on the door
+T-Rex: The water in the glass shook, and then it came
+Home Alone: They flew to Paris and forgot one kid
+Matrix: Green code, black coats and slow bullets
+Woody: A cowboy toy who’s jealous of a spaceman
+Buzz: He doesn’t know that he’s a toy
+Space Jam: Michael Jordan plays basketball with cartoons
+Casper: The friendly ghost
+Babe: A pig who wants to be a sheepdog
+Free Willy: A boy helps a whale jump to the sea
+Mulan: She cuts her hair and joins the army
+Chucky: A doll you didn’t want in your room
+Anaconda: A very long snake in the Amazon
+Forrest Gump: A bench, and a box of chocolates`],
+  ['At school', `Recess: Short, with a long line at the canteen
+Pad Paper: Everybody asked you for one sheet
+Chalk: White dust on your hands and on the board
+Eraser: You clapped two of them outside, in a cloud
+Lunch Box: Rice, a hotdog and a cartoon on the lid
+Water Jug: It hung from your neck, and it leaked
+Crayons: Sixty-four colors, if you were lucky
+Pencil Case: Press a button, and the sharpener pops out
+Stroller: The bag with wheels, very loud on the stairs
+Encarta: The encyclopedia that came on a CD
+Cursive: Handwriting where the letters hold hands
+Uniform: The same clothes every day
+Quiz: Get one-fourth sheet of paper
+Field Trip: A bus, a factory and a waiver from your mom
+Mongol: The yellow pencil, number two`],
+  ['On the radio', `Barbie Girl: Aqua’s song about a life in plastic
+Wannabe: The Spice Girls tell you what they really want
+MMMBop: Hanson, three brothers with long hair
+Andrew E: The rapper who said to look for somebody ugly
+Francis M: He rapped Mga Kababayan
+Ligaya: The Eraserheads would even do your thesis
+214: Rivermaya’s song with the date of Valentine’s
+BSB: Five guys who want it that way
+NSYNC: Justin Timberlake, with hair like noodles
+Britney: Baby One More Time, in a school uniform
+Moffatts: Four brothers, and three are triplets
+Vengaboys: Their bus is coming, and everybody’s jumping
+April Boy: A cap, long hair and Di Ko Kayang Tanggapin
+Minus One: The tape without the singer, so you could sing
+Songhits: A small magazine with the words of every song`],
+  ['At home', `Tabo: The bucket’s best friend in the bathroom
+Walis Tambo: The soft broom for indoors
+Bunot: Half a coconut, one foot, and a shiny floor
+Katol: A green spiral that mosquitoes hate
+Banig: A woven mat to sleep on
+Kulambo: The net over your bed at night
+Tsinelas: For your feet, but scary in your mom’s hand
+Party Line: You picked up, and the neighbor was talking
+Last Supper: Thirteen people on the dining room wall
+Giant Spoon: It hung on the wall, next to a giant fork
+Cookie Tin: You hoped for biscuits, and found a needle
+Alkansya: Coins went in, and you shook it to count
+Electric Fan: You talked into it and sounded like a robot
+Sofa Cover: Clear plastic that stuck to your legs
+Vicks: Your lola’s cure for everything`]
 ];

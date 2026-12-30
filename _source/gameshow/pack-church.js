@@ -626,5 +626,80 @@ Psalms: The book of songs in the Bible
 Sabbath: The day of rest
 Pentecost: The day of the wind and the tongues of fire
 Grace: God’s gift that nobody can earn
-Faith: As small as a mustard seed, and it moves mountains`]
+Faith: As small as a mustard seed, and it moves mountains`],
+  ['Bible books', `Exodus: The second book, and the way out of Egypt
+Proverbs: The book of short, wise sayings
+Acts: What the apostles did after Jesus went up to heaven
+Luke: A doctor wrote this Gospel
+Mark: The shortest Gospel
+John: The Gospel that starts with “In the beginning”
+Job: He lost everything, and kept his faith
+Isaiah: The prophet who wrote that a child would be born
+Romans: Paul’s letter to the capital of the empire
+Hebrews: The letter with a whole chapter about faith
+Esther: The queen who saved her people
+Leviticus: The third book, full of rules for the priests
+Numbers: The fourth book, where Israel gets counted
+Joshua: He led Israel after Moses died
+Malachi: The last book of the Old Testament`],
+  ['Bible people', `Solomon: The king who asked God for wisdom
+Saul: The first king of Israel
+Elijah: He went up to heaven in a whirlwind
+Elisha: He picked up his teacher’s cloak and carried on
+Gideon: He won with three hundred men, jars and torches
+Deborah: The judge who sat under a palm tree
+Samuel: A boy who heard God call his name at night
+Hannah: She prayed for a son, and gave him to God
+Rebekah: She gave water to ten camels, and married Isaac
+Rachel: Jacob worked fourteen years for her
+Leah: The bride Jacob didn’t expect
+Esau: He sold his birthright for a bowl of stew
+Cain: He killed his own brother
+Aaron: The brother who spoke for Moses
+Delilah: She got Samson to tell her his secret`],
+  ['Parables', `Samaritan: The stranger who stopped to help
+Prodigal Son: He spent it all, and his father ran to hug him
+Sower: Some of his seed fell on the path
+Lost Coin: A woman swept the whole house to find it
+Talents: Two servants made more, and one buried his
+Pearl: A merchant sold everything to buy it
+Rich Fool: He planned bigger barns, and died that night
+Lamps: Five girls forgot to bring oil for these
+Vineyard: The last workers got the same pay here
+Rock: The wise man built his house on this
+Sand: The foolish man built his house on this
+Weeds: An enemy planted these in the wheat
+Goats: They go to the left, and the sheep to the right
+Yeast: A little of it makes all the dough rise
+Pigs: The runaway son ended up feeding these`],
+  ['Jesus’ life', `Shepherds: They were out in the fields that night
+Herod: The king who was afraid of a baby
+Gold: The shiniest gift from the wise men
+Myrrh: A gift for the baby, and nobody can spell it
+Inn: It had no room
+Elizabeth: Mary visited her, and her baby jumped for joy
+Simeon: The old man who held baby Jesus in the temple
+Magi: Visitors from the east
+Tomb: The stone in front of it was rolled away
+Cross: Simon of Cyrene helped carry it
+Palms: People waved these when Jesus came to Jerusalem
+Barabbas: The crowd wanted him free, and not Jesus
+Magdalene: She thought the risen Jesus was the gardener
+Emmaus: Two friends walked here with a stranger
+Bread: Five loaves of it fed five thousand people`],
+  ['Bible words', `Miracle: Something only God can do
+Prayer: Talking with God
+Gospel: A word that means good news
+Disciple: Jesus picked twelve, and said follow me
+Angel: It often starts with “Don’t be afraid”
+Heaven: The city with a street of gold
+Altar: A pile of stones, a fire and a gift for God
+Temple: Solomon built the first one in Jerusalem
+Prophet: A person who speaks for God
+Parable: A story with a lesson in it
+Forgive: Do it seventy times seven times
+Tithe: A tenth of what you earn
+Covenant: A promise between God and his people
+Hosanna: The crowd shouted this as Jesus rode in
+Trinity: Father, Son and Holy Spirit`]
 ];

@@ -34,7 +34,7 @@ export const shown = (game, x) => seen(game)[mark(x)] || 0; // when it was shown
 // Nothing comes up twice on the same night, whatever game or pack it's from. A night = the last 14 hours, so tomorrow's party starts with everything again.
 const NIGHT = 14 * 36e5; export const tonight = (game, x) => Date.now() - shown(game, x) < NIGHT;
 // How many of a pack are still new tonight, and how many one game takes. Easel counts the level with the fewest left, because nobody has picked one yet.
-export const NEEDS = { wheel: G.rounds, feud: G.rounds + G.feud.finalQuestions, doodle: G.doodle.rounds * 3, bingo: 45 };
+export const NEEDS = { wheel: G.rounds, feud: G.rounds + G.feud.finalQuestions, doodle: G.doodle.rounds * 3, bingo: 80 };
 export function newLeft(game, pack) {
   const new1 = (L) => L.filter((x) => x.pack === pack && !tonight(game, x)).length;
   if (game === 'doodle') return Math.min(...['easy', 'medium', 'hard'].map((l) => new1(WORDS.filter((w) => w.level === l))));

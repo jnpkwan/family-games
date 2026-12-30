@@ -631,5 +631,80 @@ Playlist: Songs you put in a row yourself
 Vinyl: A big black disc, and it needs a needle
 Opera: A whole story, and nobody just talks
 Band: Drums, bass, guitars and a singer
-Choir: Sopranos, altos, tenors and basses`]
+Choir: Sopranos, altos, tenors and basses`],
+  ['Pinoy artists', `SB19: Mapa, and Bazinga
+BINI: Pantropiko, and Karera
+Ben and Ben: Leaves, and Araw-Araw
+Rivermaya: 214, and Kisapmata
+Aegis: Halik, and Luha
+Side A: Forevermore, and Set You Free
+APO Hiking: Panalangin, and Batang-Bata Ka Pa
+Freestyle: Before I Let You Go, and So Slow
+MYMP: Tell Me Where It Hurts, and A Little Bit
+Kitchie Nadal: Huwag Na Huwag Mong Sasabihin, and Same Ground
+Moira: Tagpuan, and Paubaya
+Zack Tabudlo: Binibini, and Pano
+Gary V: Di Bale Na Lang, and Sana Maulit Muli
+Yeng: Hawak Kamay, and Chinito
+Cup of Joe: Multo, and Tingin`],
+  ['From a movie', `Shallow: Lady Gaga and Bradley Cooper, in A Star Is Born
+Footloose: Kevin Bacon, in a town where nobody may dance
+Skyfall: Adele sings for James Bond
+Golden: The biggest song of the KPop Demon Hunters
+Hakuna Matata: No worries, say a meerkat and a warthog
+Under the Sea: A crab says it’s better down there
+Kiss the Girl: A crab, a rowboat and a very shy prince
+Remember Me: A boy sings it to his great-grandma, in Coco
+Be Our Guest: Plates and a candlestick put on a dinner show
+Dancing Queen: Mamma Mia, and all the women run down to the pier
+Do-Re-Mi: The singing lesson in The Sound of Music
+Edelweiss: A small white flower, in The Sound of Music
+Danger Zone: Jets take off, in Top Gun
+Summer Nights: Danny and Sandy tell it differently, in Grease
+Moon River: Audrey Hepburn with a guitar, at her window`],
+  ['Kids’ songs', `Twinkle: A little star, very high up
+Old MacDonald: A farm with a very noisy choir
+Humpty Dumpty: An egg who shouldn’t sit on walls
+Jack and Jill: Two kids, one hill and a bucket of water
+Itsy Bitsy: A spider, a spout and bad weather
+London Bridge: It keeps falling down
+Black Sheep: It has three bags of wool
+Blind Mice: Three of them, and one angry farmer’s wife
+Mary’s Lamb: It followed a girl to school
+Row Your Boat: Everybody paddles down the stream
+Bingo: A farmer’s dog, and you clap his name
+Hokey Pokey: One foot in, one foot out, and turn around
+Tong Tong: A big crab that’s hard to catch, because it bites
+Ako Ay Lobo: A balloon that flew away
+ABC: The song with twenty-six letters`],
+  ['Dance floor', `Tango: Argentina, a rose and a very serious face
+Waltz: You count to three, again and again
+Ballet: Dancing on the tips of your toes
+Tinikling: Jump between two bamboo poles
+Cariñosa: A shy Filipino couple, a fan and a handkerchief
+Hula: Hawaii, and your hands tell the story
+Limbo: Bend back, and go under the stick
+Samba: The dance of the carnival in Rio
+Flamenco: Spain, loud heels and castanets
+Moonwalk: Michael Jackson slides backwards
+Twist: Chubby Checker’s dance, all in the hips
+Cha-Cha: Two slow steps and three quick ones
+Robot: You move like a machine
+Conga: Everybody in one long line
+Budots: The dance from Davao, low and loose`],
+  ['World hits', `Perfect: Ed Sheeran’s slow song for every wedding
+Believer: Imagine Dragons, and pain made him strong
+Bad Guy: Billie Eilish says she’s the villain
+Uptown Funk: Mark Ronson and Bruno Mars, dressed too well
+Despacito: Slowly, in Spanish
+Gangnam Style: PSY rides a horse that isn’t there
+Royals: Lorde knows she’ll never wear a crown
+Titanium: David Guetta and Sia, and nothing breaks her
+Havana: Camila Cabello left her heart in Cuba
+Africa: Toto sings about the rain there
+Billie Jean: Michael Jackson says the kid isn’t his
+Creep: Radiohead doesn’t belong here
+Zombie: The Cranberries, about fighting in Ireland
+Espresso: Sabrina Carpenter keeps him up at night
+APT: Rosé and Bruno Mars play a Korean party game`]
 ];

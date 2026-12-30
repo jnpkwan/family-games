@@ -5,8 +5,8 @@
 //           ones there are (or the best known ones). Without it a board can be shorter from round to round.
 // BONUS     Carat's bonus round: [clue, answer], short. At least two letters stay hidden after R S T L N E and the best four picks.
 // WORDS     Easel: easy, medium and hard, one a line. After "|" come other answers that count.
-// CLUES     Petal: five columns of 15, each with a name and "answer: clue" lines. The big screen gives the clue, the answers are on the cards. Short words, or they don't fit a square,
-//           and only one of the 75 may fit a clue.
+// CLUES     Petal: ten columns of 15, each with a name and "answer: clue" lines. The big screen gives the clue, the answers are on the cards. Short words, or they don't fit a square,
+//           and only one in its column may fit a clue. No answer twice in a pack, because any five columns can come together. New columns go at the end.
 // A new pack: copy this file, add it to packs.js and to doodle-words.js (last in the list), run node _source/check-packs.mjs, and build.
 export const ABOUT = { name: 'Trivia', note: 'Facts, places, movies and things from school' };
 export const PUZZLES = [
@@ -594,5 +594,80 @@ Sushi: Rice and raw fish from Japan
 Pizza: Round, cheesy, and born in Naples
 Halo-Halo: Shaved ice, milk, beans and everything else
 Chocolate: It’s made from cacao beans
-Popcorn: Corn that jumps when it’s hot`]
+Popcorn: Corn that jumps when it’s hot`],
+  ['Countries', `China: The Great Wall is here
+India: The Taj Mahal is here
+Australia: A country and a continent at the same time
+France: A blue, white and red flag, and a lot of baguettes
+Spain: Flamenco dancing comes from here
+Mexico: Tacos and mariachi bands come from here
+Greece: The first Olympic Games were held here
+Russia: The biggest country in the world
+Vatican City: The smallest country in the world
+Thailand: Tom yum and pad thai come from here
+Singapore: The Merlion is its symbol
+Vietnam: A bowl of pho comes from here
+Iceland: A cold name, and a lot of volcanoes
+Peru: Machu Picchu is high in its mountains
+Kenya: Lions, safaris and very fast marathon runners`],
+  ['Your body', `Brain: It does the thinking
+Lungs: You have two, and they fill with air
+Stomach: It growls when you’re hungry
+Skin: Your biggest organ, and it’s on the outside
+Femur: The longest bone
+Eyelid: It comes down when you blink
+Tongue: You taste with it
+Elbow: Your arm bends here
+Knee: Your leg bends here
+Thumb: Put it up when something is good
+Eardrum: It shakes when a sound comes in
+Spine: The long row of bones down your back
+Liver: The biggest organ inside you
+Kidneys: You have two, and they make pee
+Teeth: Most grown-ups have around thirty of these`],
+  ['Storybooks', `Pinocchio: His nose grows when he lies
+Rapunzel: She lets down her very long hair
+Snow White: Seven little men and one bad apple
+Peter Pan: The boy who never grows up
+Tinker Bell: A tiny fairy with a lot of dust
+Aladdin: He rubs a lamp, and a genie comes out
+Dracula: A count who drinks blood
+Robin Hood: He takes from the rich and gives to the poor
+Sherlock: The detective of Baker Street
+Alice: She falls down a rabbit hole
+Dorothy: A tornado takes her to Oz
+Moby Dick: Captain Ahab hunts this white whale
+Juliet: She’s on the balcony, and Romeo is below
+Ariel: A mermaid who wants legs
+Gretel: Hansel’s sister, at a house made of candy`],
+  ['Games', `Soccer: No hands, except for the goalkeeper
+Tennis: In this sport, love means zero
+Golf: Eighteen holes and a lot of walking
+Boxing: Two gloves each, and a bell between rounds
+Bowling: Ten pins, and you want them all down
+Billiards: Efren Bata Reyes is the magician of this game
+Swimming: Freestyle, backstroke and butterfly
+Archery: A bow, an arrow and a target
+Judo: A white suit, a colored belt and a lot of throwing
+Marathon: Forty-two kilometers of running
+Surfing: You stand on a board and ride a wave
+Rugby: An oval ball, and you can’t throw it forward
+Arnis: The national sport of the Philippines, with sticks
+Dominoes: Line them up, and one push topples them all
+Scrabble: Seven letters on a rack, and the Q is worth ten`],
+  ['History', `Aguinaldo: The first president of the Philippines
+Magellan: The first trip around the world began with him
+Columbus: He sailed to America in 1492
+Pyramids: Giant tombs for the pharaohs
+Pompeii: A volcano buried this Roman city
+Napoleon: The French emperor who lost at Waterloo
+Samurai: The warriors of old Japan
+Vikings: They came from the north in long ships
+Galleon: It sailed between Manila and Acapulco
+EDSA: The road of People Power in 1986
+Katipunan: A secret society that rose up against Spain
+Sputnik: The first satellite in space
+Dinosaurs: They ruled the earth until an asteroid hit it
+Mummy: A body from old Egypt, wrapped in cloth
+Ice Age: When mammoths walked around in the cold`]
 ];

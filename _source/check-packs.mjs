@@ -28,7 +28,7 @@ for (const id of ids) {
     if (questionIssue(x)) no(x.q, questionIssue(x)); if (x.q.length > 62) no('long question:', x.q); const S = readBoard(x.answers); if (S.length < G.feud.fewest || S.length > G.feud.points.length) no(x.q, `${S.length} answers`);
     S.forEach((s, i) => { if (s.text.length > 32) no('long answer:', s.text); [s.text, ...s.also].forEach((t) => { const at = match(t, S); if (at !== i) no(`${x.q}: “${t}” counts as “${(S[at] || {}).text}” instead of “${s.text}”`); }); });
   }
-  const C = P.CLUES[id] || [], low = (t) => norm(t); if (C.length !== 75) no(`Petal needs 75 clues, five columns of 15. There are ${C.length}`); twice(C.map((x) => low(x.a))).forEach((x) => no('Petal answer twice:', x)); twice(C.map((x) => low(x.q))).forEach((x) => no('Petal clue twice:', x));
+  const C = P.CLUES[id] || [], low = (t) => norm(t); if (C.length !== 150) no(`Petal needs 150 clues, ten columns of 15. There are ${C.length}`); C.forEach((x, i) => { if (x.col !== C[i - i % 15].col) no('Petal column without 15 lines:', x.col); }); if (new Set(C.map((x) => x.col)).size !== 10) no('Petal needs ten columns with different names'); twice(C.map((x) => low(x.a))).forEach((x) => no('Petal answer twice:', x)); twice(C.map((x) => low(x.q))).forEach((x) => no('Petal clue twice:', x));
   for (const x of C) {
     if (x.a.split(/[ -]/).some((t) => t.length > 9) || x.a.length > 13) no('too long for a square in Petal:', x.a); if (!x.q || x.q.length > 56) no('Petal clue missing or too long:', x.a, x.q); if (x.col.length > 18) no('long column name:', x.col);
     C.filter((y) => y.col === x.col && ` ${low(x.q)} `.includes(` ${low(y.a)} `)).forEach((y) => no('Petal clue names an answer of its own column:', `${x.a}: ${x.q}`, y === x ? '' : `(${y.a})`));
