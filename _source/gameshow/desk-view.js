@@ -37,7 +37,7 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
     const pick = (op, on, name, note, off) => `<button type="button" class="dk-pick" data-dk="${op}" aria-pressed="${on}"${off ? ' disabled' : ''}><b>${name}</b>${note ? small(note) : ''}</button>`, group = (h, line, L, cls = '') => `<section><h3>${h}</h3>${line ? `<p>${line}</p>` : ''}<div class="dk-picks${cls}" role="group" aria-label="${h}">${L.join('')}</div></section>`;
     return `<section class="dk-now"><h3>Play ${NAMES[g]} again</h3>${any ? '<p>Everybody keeps their points, and this game counts on top.</p>' : ''}${mid ? '<p>A round is still on. If you start, that one round won’t count.</p>' : ''}</section>${
       GAMES_WITH.includes(g) ? group('What’s it about?', `Pick one, or mix a few. ${g === 'bingo' ? 'The ones you haven’t seen come first.' : 'Nothing comes up twice tonight.'}`, Object.entries(PACKS).map(([id, p]) => { const x = !id && g === 'bingo' ? NUMBERS : p; return pick(`pk|${id}`, id ? pk.includes(id) : !pk.length, x.name, (d.few || {})[id] || x.note); })) : ''}${
-      g === 'tide' ? group('Which maps?', maps.length ? `${maps.length} of ${most} picked.${maps.length < most ? ' We fill up the rest.' : ''}` : `Pick up to ${most}, or leave it to us and you get new ones.`, Object.entries(MAPS).map(([id, m]) => pick(`map|${id}`, maps.includes(id), m.name, last.includes(id) ? 'Just played' : '', maps.length >= most && !maps.includes(id)))) : ''}${
+      g === 'tide' ? group('Which maps?', maps.length ? `${maps.length} of ${most} picked.${maps.length < most ? ' We fill up the rest.' : ''}` : again.all ? `Pick up to ${most}.` : `There are ${Object.keys(MAPS).length}. Leave it to us, and you get ones you haven’t played.`, again.all || maps.length ? Object.entries(MAPS).map(([id, m]) => pick(`map|${id}`, maps.includes(id), m.name, last.includes(id) ? 'Just played' : '', maps.length >= most && !maps.includes(id))) : [btn('maps', 'Pick them myself')]) : ''}${
       L ? group('How hard?', '', ['easy', 'medium', 'hard'].map((id) => pick(`lv|${id}`, lv === id, L[id].name, pk.length ? L[id].note.split(',')[0] : L[id].note)), ' dk-one') : ''}
       <div class="dk-start">${btn('start', 'Start', '', 'main')}${btn('never', 'Never mind')}</div>`;
   }
@@ -89,6 +89,7 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
     if (b.dataset.ask !== undefined) { if (sure !== op) { sure = op; sureAt = performance.now(); clearTimeout(sureT); sureT = setTimeout(() => { sure = ''; render(); }, 4500); return render(); } if (performance.now() - sureAt < 500) return; }
     calmDown(); if (what === 'shut') return shut();
     if (what === 'replay') return offer(false); if (what === 'never') { const x = again.direct; again = null; if (x) return shut(); render(); return top(); }
+    if (what === 'maps') { again.all = true; return render(); }
     if (['pk', 'lv', 'map'].includes(what)) { choose(what, a[0]); return render(); }
     if (what === 'start') { const x = again; again = null; b.disabled = true; act('again', [x.pk.join('-'), x.lv, x.maps.join('-')]); render(); return top(); }
     if (what === 'invite') { inviting = !inviting; return render(); }

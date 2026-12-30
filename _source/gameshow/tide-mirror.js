@@ -22,7 +22,7 @@ export function makeMirror({ who, crew, map, goal, tw, T, me, at }) {
   // Where was I when the leader last heard from me? The difference is worked in a little at a time, so it never shows.
   // A small difference stays, most of all while I stand still: nothing should move that I didn't move.
   let lag = .06; function correct(p, s) {
-    p.ink = s.ink; p.wave = s.wave; if (s.dead || p.dead > 0) { const born = p.dead > 0 && !s.dead; p.dead = s.dead; if (s.dead || born) { p.x = s.x; p.y = s.y; p.vx = p.vy = 0; past = []; if (born) p.dir = s.dir; } return; }
+    p.ink = s.ink; p.wave = s.wave; if (s.dead || p.dead > 0) { const born = p.dead > 0 && !s.dead; p.dead = s.dead; if (s.dead || born) { p.hop = null; p.kx = p.ky = 0; p.x = s.x; p.y = s.y; p.vx = p.vy = 0; past = []; if (born) p.dir = s.dir; } return; }
     let q = past[0]; for (const h of past) if (h.t <= now - lag) q = h; else break; if (!q) { p.x = s.x; p.y = s.y; return; }
     const ex = s.x - q.x, ey = s.y - q.y, d = Math.hypot(ex, ey); if (d < (p.in.m > .05 ? .7 : 2)) return; const k = d > 10 ? 1 : d > 4 ? .35 : .14; p.x += ex * k; p.y += ey * k; past.forEach((h) => { h.x += ex * k; h.y += ey * k; });
   }
@@ -51,12 +51,12 @@ export function makeMirror({ who, crew, map, goal, tw, T, me, at }) {
   }
   function self(p, dt, pad, on) {
     const L = B[me], s = L && L[L.length - 1]; if (s) { p.hp = s.hp; p.safe = s.safe; p.big = s.big ? 9 : 0; p.kit = s.kit; p.away = false; } if (p.dead > 0) { p.dead = Math.max(.01, p.dead - dt * .5); return; } p.in = pad; p.cool -= dt; if (!on) return;
-    const firing = pad.fire && p.ink >= base.kit(p).shotInk; base.run(p, dt, base.under(p.x, p.y), firing); if (firing && p.cool <= 0) fire(p, base.aim(p)); if (Math.hypot(p.vx, p.vy) > 2) dab(p.team, p.x, p.y, p.r * base.wide(p)); past.push({ t: now, x: p.x, y: p.y }); if (past.length > 90) past.shift();
+    const firing = pad.fire && p.ink >= base.kit(p).shotInk; base.run(p, dt, base.under(p.x, p.y), firing); if (firing && !p.hop && p.cool <= 0) fire(p, base.aim(p)); if (!p.hop && Math.hypot(p.vx, p.vy) > 2) dab(p.team, p.x, p.y, p.r * base.wide(p)); past.push({ t: now, x: p.x, y: p.y }); if (past.length > 90) past.shift();
   }
   // on = the round is going. rtt = there and back, in milliseconds.
   function step(dt, pad, on, rtt) {
     now += dt; lag = clamp((rtt || 240) / 1000 + .035, .04, .5); const t = now + (off || 0) - clamp(gap * 1.6 + .03, .09, .7); P.forEach((p) => (p.id === me ? self(p, dt, pad, on) : other(p, dt, t)));
-    for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i], d = s.v * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.far -= d; if (s.far <= 0 || base.inWall(s.x, s.y, .4) || P.some((q) => q.team !== s.team && !(q.dead > 0) && Math.hypot(q.x - s.x, q.y - s.y) < q.r + .8)) { events.push({ k: 'plop', team: s.team, x: s.x, y: s.y, big: s.boom }); shots.splice(i, 1); } }
+    for (let i = shots.length - 1; i >= 0; i--) { const s = shots[i], hit = base.glide(s, dt); if (hit || s.far <= 0 || P.some((q) => q.team !== s.team && !(q.dead > 0) && Math.hypot(q.x - s.x, q.y - s.y) < q.r + .8)) { events.push({ k: 'plop', team: s.team, x: s.x, y: s.y, big: s.boom }); shots.splice(i, 1); } }
     for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i], d = T.waveSpeed * dt; w.gone += d; w.x += Math.cos(w.a) * d; w.y += Math.sin(w.a) * d; if (w.gone > T.waveFar) waves.splice(i, 1); }
     look += dt; if (look > .1) { look = 0; base.place(); events.push(...base.news()); }
     dry += dt; if (dry > .05) { dry = Math.min(.05, dry - .05); agree(); }

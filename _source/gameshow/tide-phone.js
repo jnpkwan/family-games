@@ -132,7 +132,7 @@ export function makePad(P) {
     if (e.k === 'shot') { if (my && now - A.shot > 95) { A.shot = now; play('squirt'); } } else if (e.k === 'hit') { if (my) A.hits++; }
     else if (e.k === 'splat') { if (my) A.by = e.by; if (by) A.kills++; if (my || by || P.seat) play('splat'); }
     else if (e.k === 'wave') { if (my || P.seat) play('surge'); } else if (e.k === 'big') { if (my || P.seat) play('climb'); if (my) shout('Giant brush!', A.t); } else if (e.k === 'drop') { play('lead'); hint('A giant brush is landing!'); }
-    else if (e.k === 'tide') { play('surge'); hint('The sea is coming in!'); } else if (e.k === 'hold') { if (e.team >= 0) { play('closed'); hint(e.team === A.t ? 'You have the ring!' : 'They have the ring!'); } }
+    else if (e.k === 'tide') { play('surge'); hint(e.say); } else if (e.k === 'hold') { if (e.team >= 0) { play('closed'); hint(e.team === A.t ? 'You have the ring!' : 'They have the ring!'); } }
     else if (e.k === 'flip') { if (e.team === A.t) play('closed'); } else if (e.k === 'wipe') { if (e.team === A.t) shout('You wiped them out!', e.team, 1500); else hint('They wiped you out!'); play('hit'); }
   }
   function shout(t, k = -1, ms = 1100) { const b = $('tds'); if (!b) return; b.innerHTML = `<b class="${k < 0 ? '' : `t${k}`}">${t}</b>`; const e = b.firstChild; e.animate(calm ? [{ opacity: 1 }, { opacity: 1, offset: .9 }, { opacity: 0 }] : [{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(.94)', opacity: 1, offset: .16 }, { transform: 'scale(1)', opacity: 1, offset: .26 }, { transform: 'scale(1.03)', opacity: 1, offset: .84 }, { transform: 'scale(1.25)', opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' }).onfinish = () => { if (e.isConnected) e.remove(); }; }

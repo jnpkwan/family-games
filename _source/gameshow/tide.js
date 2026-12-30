@@ -71,9 +71,9 @@ export function makeTide(H) {
   }
   function react(e) {
     if (H.seated) return; view.react(e); const now = performance.now(), P = (id) => (id.startsWith('cpu-') ? 'Computer' : esc(short(H.name(id))));
-    if (e.k === 'shot') { if (now - lastShot > 95) { lastShot = now; H.sfx('squirt'); } } else if (e.k === 'splat') { H.sfx('splat'); if (![e.id, e.by].every((q) => !q || q.startsWith('cpu-'))) say(`${e.by ? `<b class="t${e.team}">${P(e.by)}</b> splatted ` : ''}<b class="t${1 - e.team}">${P(e.id)}</b>`); }
+    if (e.k === 'shot') { if (now - lastShot > 95) { lastShot = now; H.sfx('squirt'); } } else if (e.k === 'splat') { H.sfx('splat'); if (![e.id, e.by].every((q) => !q || q.startsWith('cpu-'))) say(`${e.by ? `<b class="t${e.team}">${P(e.by)}</b> splatted ` : ''}<b class="t${1 - e.team}">${P(e.id)}</b>${e.by ? '' : ` ${{ jeep: 'got run over', bowl: 'got bowled over', trap: 'fell in' }[e.how] || 'is out'}`}`); }
     else if (e.k === 'wave') H.sfx('surge'); else if (e.k === 'big') { H.sfx('climb'); say(`<b class="t${e.team}">${P(e.id)}</b> has the giant brush!`); } else if (e.k === 'drop') { H.sfx('lead'); say('A <b>giant brush</b> is landing!'); }
-    else if (e.k === 'tide') { H.sfx('surge'); say('<b>The sea</b> is coming in!'); } else if (e.k === 'hold') { if (e.team >= 0) { H.sfx('closed'); say(`<b class="t${e.team}">${TEAMS[e.team].name}</b> has the ring!`); } }
+    else if (e.k === 'tide') { H.sfx('surge'); say(`<b>${e.say}</b>`); } else if (e.k === 'hold') { if (e.team >= 0) { H.sfx('closed'); say(`<b class="t${e.team}">${TEAMS[e.team].name}</b> has the ring!`); } }
     else if (e.k === 'flip') { if (now - lastFlip > 400) H.sfx('closed'); lastFlip = now; } else if (e.k === 'wipe') { shout(`${TEAMS[e.team].name} wiped them out!`, e.team, 1500); H.sfx('hit'); }
   }
   function say(h) { feed.push({ h, t: performance.now() }); feed = feed.slice(-2); } // two next to each other, on the water below the floor
