@@ -442,7 +442,7 @@ window.SHOW = {
     }
   },
   shove: {
-    line: 'Two teams, one giant thing that falls apart. Shove the others off before they shove you.',
+    line: 'Two teams, five ways to win. Shove the others off before they shove you.',
     rounds: 5, wins: 3, // first to three rounds takes it
     leadSeconds: 6,     // to read what this place does and find yourself. The first round has three more
     calmSeconds: 9, coreSeconds: 46, lastSeconds: 60, // when the first piece falls, when only the middle is left, and when that goes too. So a round is never longer than about a minute
@@ -461,7 +461,16 @@ window.SHOW = {
     aimHelp: .75, reach: 15,             // a thumb isn't precise, so a shove bends toward somebody who's nearly in line
     miss: .3, missMore: .4,              // seconds you're off balance after shoving nobody
     throwEvery: 1.5, throwTime: .75, throwHit: 27, throwWide: 4.6, // slippers from the saucers
-    win: 300, ko: 60, save: 40, stand: 100 // points: for everybody on the winning team, for knocking somebody off, for pulling somebody up, for still standing at the end
+    // How each round is won, a different way every time (shove-goals.js). first = what takes the round, seconds = after that whoever is ahead has it, extra = and if it's a tie, this much more. back = seconds on the saucer before you're back in
+    goals: {
+      ball: { first: 3, seconds: 70, extra: 20, back: 3, kick: 16, kickMore: 24, push: .4, drag: 1.5 }, // push = how fast it goes when you walk into it, compared with you, kick = how fast the ball goes from a tap, kickMore = and what holding adds, drag = how soon it slows down
+      bomb: { first: 3, seconds: 80, extra: 20, back: 3, fuse: [9, 14] }, // fuse = seconds until it goes off, somewhere in between
+      crown: { first: 15, seconds: 75, extra: 15, back: 3 },
+      giant: { back: 4 }
+    },
+    giantWeight: .42,                    // how far a giant flies, compared with everybody else
+    win: 300, ko: 60, save: 40, stand: 100, // points: for everybody on the winning team, for knocking somebody off, for pulling somebody up, for still standing at the end
+    did: { ball: 100, bomb: 80, crown: 10, giant: 150 } // and for a goal, for somebody the bomb got after you passed it on, for every second with the crown, for knocking the giant off
   },
   // Capture the flag for two teams, one in the sun and one in the moonlight.
   snatch: {

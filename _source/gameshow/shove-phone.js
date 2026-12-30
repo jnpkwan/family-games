@@ -3,7 +3,7 @@
 // phone.js follows the room and draws the page. It passes in what this needs as P, the same as for Tide (tide-phone.js). The patch, the stick and the cards are styled in tide.css; shove.css has the rest.
 import { setTimeout, clearTimeout, requestAnimationFrame, performance } from './pause.js';
 import { turnNote } from './turn-note.js';
-import { TEAMS, HAND, TSINELAS, placeOf, packPad, readMe } from './shove-rules.js';
+import { TEAMS, HAND, TSINELAS, placeOf, goalOf, sayGoal, packPad, readMe } from './shove-rules.js';
 import { callScreen } from './tide-link.js';
 import { makeMirror } from './shove-mirror.js';
 import { makeView, crowd } from './shove-view.js';
@@ -15,7 +15,7 @@ export function makeGloves(P) {
   const { G, fmt, big } = P, T = G.shove, $ = (id) => document.getElementById(id), pad = { a: 0, m: 0, fire: false, taps: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let link = null, ref = '', me = {}, was = {}, sent = 0, wait = 0, stick = 0, since0 = 0, arena = null; const mineToo = { hits: 0, kos: 0, saves: 0 };
   const buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); }, team = () => ((P.st() || {}).teams || {})[P.me], since = () => { const st = P.st(); return (P.now() - st.t0) / 1000 - (st.lead || T.leadSeconds); };
-  const up = () => { const st = P.st(); return !!st && st.phase === 'fight'; }, long = () => P.st().secs || T.lastSeconds + 12, here = () => (P.st() || {}).game === 'shove';
+  const up = () => { const st = P.st(); return !!st && st.phase === 'fight'; }, here = () => (P.st() || {}).game === 'shove';
   // The leader's phone has the fight on the page behind this one, so nothing has to travel.
   const boss = () => { try { return P.seat && window.parent.SHOVE && window.parent.SHOVE.sim ? window.parent.SHOVE : null; } catch { return null; } };
   const send = () => { sent = performance.now(); const text = `${packPad(pad)},${link ? Math.round(link.rtt) : 0}`, b = boss(); if (b) b.pad(P.me, text); else if (link) link.send(text); };
@@ -34,7 +34,7 @@ export function makeGloves(P) {
   function mine(now) {
     if (!now) return; const old = me; me = now; if (!$('pad')) return; const loud = !arena;
     if (me.hits > (old.hits || 0) && old.hits !== undefined) { buzz(45); const e = $('pad'); e.classList.remove('ouch'); void e.offsetWidth; e.classList.add('ouch'); } if (me.how !== old.how && old.how) { if (me.how === 'h') buzz([30, 30, 30, 30, 30]); else if (me.how === 'f') { buzz([160]); if (loud) play('drop'); } else if (me.how === 'u' && old.how === 'h') { buzz(30); if (loud) play('sparkle'); } else if (me.how === 'u' && old.how === 'o') { buzz([30, 40, 30, 40, 80]); if (loud) play('good'); } }
-    if (me.kos > (old.kos || 0) && old.kos !== undefined) { buzz([25, 25, 60]); if (loud) play('ding'); note('Off you go!'); } if (me.saves > (old.saves || 0) && old.saves !== undefined) { buzz([25, 25, 25]); if (loud) play('sparkle'); note('You pulled them up!'); } live();
+    if (me.kos > (old.kos || 0) && old.kos !== undefined) { buzz([25, 25, 60]); if (loud) play('ding'); note('Off you go!'); } if (me.saves > (old.saves || 0) && old.saves !== undefined) { buzz([25, 25, 25]); if (loud) play('sparkle'); note('You pulled them up!'); } if (me.role !== old.role && me.role && old.how) { buzz(me.role === 'b' ? [80, 50, 80, 50, 80] : [30, 30, 90]); if (loud) play(me.role === 'b' ? 'beep' : 'sparkle'); } live();
   }
   let said = '', saidAt = 0; const note = (t) => { said = t; saidAt = performance.now(); };
   function view(base) {
@@ -57,7 +57,7 @@ export function makeGloves(P) {
   const swap = (st) => { const t = P.side(), n = (st.teams || {})[P.me]; if (over(st) || last(st) || t === undefined || Object.keys(st.teams || {}).length < 2) return ''; return `<button type="button" class="tdside" data-team="${1 - t}">${t === n ? `Switch to ${TEAMS[1 - t].name}` : `You’re ${TEAMS[t].name} next round. Undo`}</button>`; };
   const mood = (st, t) => (st.win !== t ? 'sulk' : over(st) ? 'trophy' : 'cheer');
   const headline = (st, t) => (st.win < 0 ? 'Everybody fell!' : st.win === t ? (over(st) ? `${TEAMS[t].name} wins it all!` : `${TEAMS[t].name} takes it!`) : over(st) ? 'They won this time' : 'They got this one');
-  const tally = (r, st = P.st()) => { const L = [r.k ? `knocked ${r.k} off` : '', r.s ? `pulled ${r.s} up` : ''].filter(Boolean); return L.length ? `You ${L.join(' and ')}.` : r.u ? 'You were still standing.' : r.team === st.win ? 'Your team held on.' : 'Get them next time.'; };
+  const tally = (r, st = P.st()) => { const G0 = goalOf((st.r || {}).g), L = [r.g && G0.did ? G0.did(r.g) : '', r.k ? `knocked ${r.k} off` : '', r.s ? `pulled ${r.s} up` : ''].filter(Boolean); return L.length ? `You ${L.slice(0, 2).join(' and ')}.` : r.u ? 'You were still standing.' : r.team === st.win ? 'Your team held on.' : 'Get them next time.'; };
 
   /* ---------- the thumbs ---------- */
   const LEASH = 20; let slid = false;
@@ -91,10 +91,10 @@ export function makeGloves(P) {
   const pips = (k, won) => Array.from({ length: T.wins }, (_, i) => `<i class="${i < won[k] ? 'on' : ''}"></i>`).join(''), won = () => { const st = P.st(); return st.won || P.won() || [0, 0]; };
   // My own team is always on the left of the count.
   const field = (st, t) => `<div class="pad tarena shove t${t}" id="pad"><div id="tfield"><canvas id="aa"></canvas><canvas id="ab"></canvas></div>
-    <div class="ahud"><div class="acount"><span class="pips" id="ap0">${pips(t, won())}</span><b class="t${t}" id="an0"></b><b class="t${1 - t}" id="an1"></b><span class="pips" id="ap1">${pips(1 - t, won())}</span></div><div class="aset"><span id="atw"><span id="tsk">${skipper()}</span>${P.badge()}</span></div></div>
+    <div class="ahud"><div class="acount"><span class="pips" id="ap0">${pips(t, won())}</span><b class="t${t}" id="an0"></b><b class="t${1 - t}" id="an1"></b><span class="pips" id="ap1">${pips(1 - t, won())}</span><small id="anl"></small></div><div class="aset"><span id="atw"><span id="tsk">${skipper()}</span>${P.badge()}</span></div></div>
     ${thumbs()}<div class="ahint" id="ahint"></div><div class="pout" id="pout"></div><div class="tds" id="tds"></div><div class="tdo" id="tdo"></div></div>`;
   function enter() {
-    const st = P.st(); if (arena && arena.view) arena.view.stop(); const t = team() || 0, who = st.who || Object.entries(st.teams || {}), mirror = P.seat ? null : makeMirror({ who, crew: st.crew || 0, map: st.r.m, seed: st.r.s, n: st.size || who.length, T, skill: T.levels[st.lv] || T.levels.medium, trial: !!st.secs, me: P.me, at: st.at });
+    const st = P.st(); if (arena && arena.view) arena.view.stop(); const t = team() || 0, who = st.who || Object.entries(st.teams || {}), mirror = P.seat ? null : makeMirror({ who, crew: st.crew || 0, map: st.r.m, seed: st.r.s, n: st.size || who.length, T, skill: T.levels[st.lv] || T.levels.medium, trial: !!st.secs, goal: st.r.g, me: P.me, at: st.at });
     arena = { at: `${st.at}`, t, mirror, view: null, sim: mirror && mirror.sim, last: 0, line: -1, res: false, off: null }; if (mirror) show(mirror.sim); requestAnimationFrame(loop);
   }
   function show(sim) { arena.sim = sim; if (arena.view) { arena.view.stop(); ['aa', 'ab'].forEach((id) => $(id).replaceWith(Object.assign(document.createElement('canvas'), { id }))); } arena.view = makeView({ floor: $('aa'), top: $('ab'), sim, look: face, calm, me: P.me }); }
@@ -107,7 +107,7 @@ export function makeGloves(P) {
       if (st.who) M.crew(st.who, st.crew || 0); if (link && link.up()) { if (A.off) { A.off(); A.off = null; } } else if (!A.off && ms - (A.since || (A.since = ms)) > 2500) A.off = P.net.on('ans/rtc-all', (v) => { if (!(link && link.up())) M.pieces(v); });
       M.step(dt, pad, fight && g > 0, link ? link.rtt : 0); E = M.sim.take();
     } else if (b) E = b.take();
-    E.forEach(happened); const p = A.sim.get(P.me); if (p) mine({ how: p.how, n: p.n, hits: mineToo.hits, kos: mineToo.kos, saves: mineToo.saves, back: p.back, by: A.by });
+    E.forEach(happened); const p = A.sim.get(P.me); if (p) mine({ how: p.how, n: p.n, hits: mineToo.hits, kos: mineToo.kos, saves: mineToo.saves, back: p.back, by: A.by, role: A.sim.goal.role(p) });
     const near = fight && g > -2.4, hud = document.querySelector('.ahud'), tall = innerHeight > innerWidth; A.view.wide(!near); $('pad').classList.toggle('far', fight && !near);
     // Upright, the thumbs have the bottom and the fight the rest. Sideways it's in between.
     A.view.size(box.clientWidth, box.clientHeight, tall ? [hud.offsetTop + hud.offsetHeight + 6, 0, near || !fight ? Math.min(innerHeight * .27, 230) : 90, 0] : [hud.offsetTop + 14, near ? innerWidth * .1 : 0, 6, near ? innerWidth * .15 : 0]); A.view.frame(Math.min(dt, .05), fight && g < 0);
@@ -116,13 +116,13 @@ export function makeGloves(P) {
   function leave() { document.documentElement.classList.remove('tiding'); if (!arena) return; if (arena.view) arena.view.stop(); if (arena.off) arena.off(); arena = null; if (P.seat) { try { window.parent.SHOVE.band(0); } catch { /* closing */ } } }
   function happened(e) {
     const A = arena, my = e.id === P.me, by = e.by === P.me; A.view.react(e); if (e.k === 'hit' && my) mineToo.hits++; if (e.k === 'save' && by) mineToo.saves++; if (e.k === 'out') { if (by && !my) mineToo.kos++; if (my) A.by = e.by; } noise(e, play, (x) => P.seat || my || by || !x.id);
-    if (e.k === 'wipe') { shout(e.team === A.t ? 'You did it!' : `${TEAMS[e.team].name}!`, e.team, 1700); if (e.team === A.t) buzz([40, 60, 40, 60, 120]); } else if (e.k === 'back' && my) shout('You’re back in!', A.t, 1000);
+    if (e.k === 'wipe') { shout(e.team === A.t ? 'You did it!' : `${TEAMS[e.team].name}!`, e.team, 1700); if (e.team === A.t) buzz([40, 60, 40, 60, 120]); } else if (e.k === 'point') shout(A.sim.goal.kind === 'bomb' ? 'Boom!' : 'Goal!', e.team, 1200); else if (e.k === 'wide') shout('Out!', -1, 800); else if (e.k === 'take' && my) shout('You’ve got it!', A.t, 900); else if (e.k === 'pass' && my) shout('You’ve got the bomb!', 1 - A.t, 900); else if (e.k === 'back' && my && !A.sim.goal.back) shout('You’re back in!', A.t, 1000);
   }
   function shout(t, k = -1, ms = 1100) { const b = $('tds'); if (!b) return; b.innerHTML = `<b class="${k < 0 ? '' : `t${k}`}">${t}</b>`; const e = b.firstChild; e.animate(calm ? [{ opacity: 1 }, { opacity: 1, offset: .9 }, { opacity: 0 }] : [{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(.94)', opacity: 1, offset: .16 }, { transform: 'scale(1)', opacity: 1, offset: .26 }, { transform: 'scale(1.03)', opacity: 1, offset: .84 }, { transform: 'scale(1.25)', opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' }).onfinish = () => { if (e.isConnected) e.remove(); }; }
   let hinted = 0; function hint(t) { const e = $('ahint'); if (!e) return; clearTimeout(hinted); e.textContent = t; e.classList.add('on'); hinted = setTimeout(() => e.classList.remove('on'), 2600); }
   function clock(g) {
-    const A = arena, n = g < 0 ? Math.ceil(-g) : 0; if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); play('beep'); } was.n = n; } else if (!was.go) { was.go = 1; if (g < 2) { shout('Shove!', -1, 900); play('horn'); } }
-    const c = A.sim.count(), b = boss(), end = A.sim.over(); if (b) b.band(g < 0 || end ? 0 : g > T.coreSeconds - 8 || Math.min(...c) <= 1 ? 2 : 1, 'shove'); if (g > T.lastSeconds - 8 && !was.last && !end && !P.st().secs) { was.last = 1; shout('Last piece!', -1, 1300); play('go'); } count(c);
+    const A = arena, n = g < 0 ? Math.ceil(-g) : 0; if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); play('beep'); } was.n = n; } else if (!was.go) { was.go = 1; if (g < 2) { shout(A.sim.goal.kind === 'stand' ? 'Shove!' : 'Go!', -1, 900); play('horn'); } }
+    const c = A.sim.points(), b = boss(), end = A.sim.over(); if (b) b.band(g < 0 || end ? 0 : g > A.sim.T.coreSeconds - 8 || A.sim.hot() ? 2 : 1, 'shove'); if (g > A.sim.T.lastSeconds - 8 && !was.last && !end && !P.st().secs) { was.last = 1; shout('Last piece!', -1, 1300); play('go'); } count(c); set('anl', A.sim.goal.label());
     // The leader's phone went quiet: it's locked, or somebody called.
     if (A.mirror && g > 1 && A.mirror.quiet > 2500) { if (!was.lost) { was.lost = 1; hint('Waiting for the leader’s phone…'); } } else was.lost = 0;
   }
@@ -131,19 +131,19 @@ export function makeGloves(P) {
   function result(st) {
     const A = arena, t = A.t, old = P.now() - st.t0 > 5000, L = Object.values(st.res || {}), r = L.find((x) => x.pid === P.me), later = (ms, f) => (old || calm ? f() : setTimeout(() => { if (arena === A) f(); }, ms)), b = boss(); if (b) b.band(0); pad.m = 0; pad.fire = false; $('pad').classList.add('over'); $('pout').innerHTML = ''; if ($('ahint')) $('ahint').classList.remove('on');
     later(700, () => {
-      if (!$('tdo')) return; $('ap0').innerHTML = pips(t, st.won); $('ap1').innerHTML = pips(1 - t, st.won); const best = (k) => { const q = Math.max(0, ...L.map((x) => x[k])); return q ? L.filter((x) => x[k] === q)[0] : null; }, row = (h, k) => { const x = best(k); return x ? `<p><small>${h}</small><span>${P.who(x.pid)}</span><b>${x[k]}</b></p>` : ''; };
-      $('tdo').innerHTML = `<div class="tdw ${st.win < 0 ? '' : `t${st.win}`}"><div class="svwin n0">${crowd([P.me], t, mood(st, t))}</div><h1>${headline(st, t)}</h1><p>${st.win < 0 ? 'Nobody gets this one' : over(st) ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p>${r ? `<p class="yours"><b>+${fmt(r.p)}</b>${tally(r)}</p>` : ''}${L.length > 1 ? `<div class="tda">${row('Most knocked off', 'k')}${row('Most pulled up', 's')}</div>` : ''}<div id="tdswap"></div></div>`; live(); if (!old) { play(st.win === t || (P.seat && st.win >= 0) ? (over(st) ? 'fanfare' : 'toot') : 'time'); }
+      if (!$('tdo')) return; $('ap0').innerHTML = pips(t, st.won); $('ap1').innerHTML = pips(1 - t, st.won); const kind = (st.r || {}).g, best = (k) => { const q = Math.max(0, ...L.map((x) => x[k])); return q ? L.filter((x) => x[k] === q)[0] : null; }, row = (h, k) => { const x = best(k); return x ? `<p><small>${h}</small><span>${P.who(x.pid)}</span><b>${k === 'g' && kind === 'giant' ? '' : x[k]}${k === 'g' && kind === 'crown' ? ' s' : ''}</b></p>` : ''; };
+      $('tdo').innerHTML = `<div class="tdw ${st.win < 0 ? '' : `t${st.win}`}"><div class="svwin n0">${crowd([P.me], t, mood(st, t))}</div><h1>${headline(st, t)}</h1><p>${st.win < 0 ? 'Nobody gets this one' : over(st) ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p>${r ? `<p class="yours"><b>+${fmt(r.p)}</b>${tally(r)}</p>` : ''}${L.length > 1 ? `<div class="tda">${goalOf(kind).most ? row(goalOf(kind).most, 'g') : row('Most pulled up', 's')}${row('Most knocked off', 'k')}</div>` : ''}<div id="tdswap"></div></div>`; live(); if (!old) { play(st.win === t || (P.seat && st.win >= 0) ? (over(st) ? 'fanfare' : 'toot') : 'time'); }
     });
   }
 
   const set = (id, h) => { const e = $(id); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } }, esc = (s) => String(s).replace(/[^\p{L}\p{N} .,’'-]/gu, '');
   function live() {
-    const st = P.st(), e = $('pad'); if (st && st.phase === 'done' && $('tdswap')) set('tdswap', swap(st)); if (!e || !st || !up()) return; const g = since(), t = team(), n = Math.ceil(-g), it = placeOf(st.r.m), how = me.how || 'u', no = String(st.key).split('-')[1]; if (t === undefined) return;
+    const st = P.st(), e = $('pad'); if (st && st.phase === 'done' && $('tdswap')) set('tdswap', swap(st)); if (!e || !st || !up()) return; const g = since(), t = team(), n = Math.ceil(-g), it = placeOf(st.r.m), how = me.how || 'u', no = String(st.key).split('-')[1], aim = goalOf(st.secs ? 'stand' : st.r.g), goal = st.secs ? {} : (T.goals || {})[st.r.g] || {}, mine0 = g > 0 && how === 'u' && me.role ? aim.me : null; if (t === undefined) return; e.classList.toggle('has', !!mine0 && me.role === 'b');
     e.classList.toggle('dead', g > 0 && (how === 'o' || how === 'f')); e.classList.toggle('hang', g > 0 && how === 'h'); set('pwhat', FACES[g > 0 ? how : 'u'].join('')); $('pfire').setAttribute('aria-label', FACES[how][1]); set('tsk', skipper()); if (!arena) e.classList.toggle('far', g < -1.2);
-    const by = me.by ? (me.by.startsWith('cpu-') ? 'the computer' : P.plain(me.by)) : '', out = `<h1>${by ? `${esc(by)} got you` : 'You’re off!'}</h1><p>${me.back && !st.secs ? 'Throw slippers. Knock one off and you’re back in.' : st.secs ? 'You’re back in a moment.' : 'Keep throwing. Your team needs it.'}</p>`, quick = performance.now() - saidAt < 1300 ? `<h1>${said}</h1>` : '';
-    if (arena) { const first = !!st.secs || +no === 1, keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches; if (g > 0 && how === 'o' && !was.told) { was.told = 1; hint(me.back && !st.secs ? 'Throw slippers. Knock one off and you’re back in!' : 'Throw slippers from up here!'); } if (how === 'u') was.told = 0; return set('pout', g < -2.4 ? `<div class="aside"><p>${st.secs ? 'Practice. Nothing counts yet' : `Round ${esc(no)}`}</p><h1>${st.secs ? `You’re ${TEAMS[t].name}` : it.name}</h1><p>${first ? (keys ? 'Arrow keys to run. Tap Space to shove, hold it for a bigger one.' : 'Slide your thumb to run. Tap Shove, or hold it for a bigger one.') : it.say}</p>${first && !st.secs ? `<p><b>${it.say}</b></p>` : ''}${P.badge()}</div>` : ''); }
-    set('pside', g < 0 ? '' : `<b>${TEAMS[t].name}</b>${st.secs ? '<span class="ptry">Practice. Nothing counts yet</span>' : P.badge() || it.name}`);
-    set('pout', g < 0 ? `<h1>You’re ${TEAMS[t].name}</h1><p>You start on the ${t ? 'right' : 'left'}. Find your face!</p><h2>${n}</h2>` : how === 'o' || how === 'f' ? out : how === 'h' ? '<h1>Hang on!</h1><p>Tap, tap, tap to climb.</p>' : quick);
+    const by = me.by ? (me.by.startsWith('cpu-') ? 'the computer' : P.plain(me.by)) : '', out = `<h1>${by ? `${esc(by)} got you` : 'You’re off!'}</h1><p>${goal.back ? 'You’re back in a moment. Throw slippers till then.' : me.back && !st.secs ? 'Throw slippers. Knock one off and you’re back in.' : st.secs ? 'You’re back in a moment.' : 'Keep throwing. Your team needs it.'}</p>`, quick = performance.now() - saidAt < 1300 ? `<h1>${said}</h1>` : '';
+    if (arena) { const first = !!st.secs || +no === 1, keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches; if (g > 0 && how === 'o' && !was.told) { was.told = 1; hint(goal.back ? 'Throw slippers. You’re back in a moment.' : me.back && !st.secs ? 'Throw slippers. Knock one off and you’re back in!' : 'Throw slippers from up here!'); } if (how === 'u') was.told = 0; if (mine0 && was.role !== me.role) hint(me.role === 'g' ? `${mine0[0]} ${mine0[1]}` : mine0[1]); was.role = mine0 ? me.role : ''; return set('pout', g < -2.4 ? `<div class="aside"><p>${st.secs ? 'Practice. Nothing counts yet' : `Round ${esc(no)}`}</p><h1>${st.secs ? `You’re ${TEAMS[t].name}` : aim.name}</h1><p>${first ? (keys ? 'Arrow keys to run. Tap Space to shove, hold it for a bigger one.' : 'Slide your thumb to run. Tap Shove, or hold it for a bigger one.') : `<b>${sayGoal(T, st.r.g)}</b>`}</p>${st.secs ? '' : `<p>${it.name}. ${it.say}</p>`}${P.badge()}</div>` : ''); }
+    set('pside', g < 0 ? '' : `<b>${TEAMS[t].name}</b>${st.secs ? '<span class="ptry">Practice. Nothing counts yet</span>' : P.badge() || aim.name}`);
+    set('pout', g < 0 ? `<h1>You’re ${TEAMS[t].name}</h1><p>${st.secs || +no === 1 ? `You start on the ${t ? 'right' : 'left'}. Find your face!` : sayGoal(T, st.r.g)}</p><h2>${n}</h2>` : how === 'o' || how === 'f' ? out : how === 'h' ? '<h1>Hang on!</h1><p>Tap, tap, tap to climb.</p>' : mine0 ? `<h1>${mine0[0]}</h1><p>${mine0[1]}</p>` : quick);
   }
   return { up, view };
 }

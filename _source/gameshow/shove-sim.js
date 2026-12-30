@@ -2,18 +2,20 @@
 // The device that leads runs it. A phone without a big screen runs the same rules for its own toy only (shove-mirror.js), so it moves the moment the thumb does.
 import { R } from './shove-rules.js';
 import { makePlace } from './shove-places.js';
+import { makeGoal, timesOf } from './shove-goals.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), turnTo = (a, b) => ((b - a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI;
 const G = 92, OFF = 31; // how fast things fall, and how fast you slide off an edge when you can't grab it any more
 
-// people = [{ id, team, bot }]. skill = the How hard? setting. trial = the practice battle: everybody comes back, nobody wins.
-export function makeSim({ people, map, seed = 1, n = people.length, T, skill = {}, trial }) {
+// people = [{ id, team, bot }]. skill = the How hard? setting. trial = the practice battle: everybody comes back, nobody wins. goal = how this round is won (shove-goals.js).
+export function makeSim({ people, map, seed = 1, n = people.length, T: T0, skill = {}, trial, goal = 'stand' }) {
+  const T = timesOf(T0, goal), rr = (p) => R * (p.big || 1);
   const S = Object.assign({ hang: 3.4, brave: .7, speed: .86, slow: 1, power: 1 }, skill), W = makePlace({ map, seed, n, T }), P = [], shoes = []; let t = 0, events = [], over = null, gone = [null, null], lean = [0, 0];
   const say = (k, o) => events.push(Object.assign({ k }, o)), get = (id) => P.find((p) => p.id === id), up = (p) => p.how === 'u', alive = (p) => p.how === 'u' || p.how === 'h';
 
   /* ---------- coming in ---------- */
   function add({ id, team, bot }, late) {
-    const p = { id, team, bot: !!bot, away: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, kx: 0, ky: 0, dir: team ? Math.PI : 0, how: 'u', in: { a: 0, m: 0, fire: false, taps: 0 }, taps: 0, load: 0, held: false, dash: null, daze: 0, safe: 0, hang: null, hangs: 0, n: 0, sa: 0, cool: 0, hits: 0, kos: 0, saves: 0, back: 1, by: '', byAt: -9, mind: { next: 0 }, outAt: 0, air: false, edge: 0 };
-    P.push(p); place(p); if (late && t > 0) { if (t > 6) sit(p); else drop(p); } return p;
+    const p = { id, team, bot: !!bot, away: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, kx: 0, ky: 0, dir: team ? Math.PI : 0, how: 'u', in: { a: 0, m: 0, fire: false, taps: 0 }, taps: 0, load: 0, held: false, dash: null, daze: 0, safe: 0, hang: null, hangs: 0, n: 0, sa: 0, cool: 0, hits: 0, kos: 0, saves: 0, goals: 0, big: 0, back: 1, by: '', byAt: -9, mind: { next: 0 }, outAt: 0, air: false, edge: 0 };
+    P.push(p); place(p); if (late && t > 0) { if (t > 6 && !A.back) sit(p); else drop(p); } return p;
   }
   // Every team starts on its own half, in rows, looking at the other one.
   function place(p) {
@@ -27,32 +29,33 @@ export function makeSim({ people, map, seed = 1, n = people.length, T, skill = {
 
   /* ---------- a shove ---------- */
   // Who's nearly in line? The closer and the straighter, the better.
-  function aim(p, a) { let best = null, s = 9; P.forEach((q) => { if (q.team === p.team || !alive(q) || q.safe > 0 || q.just > .15) return; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > T.reach + R) return; const off = Math.abs(turnTo(a, Math.atan2(dy, dx))), wide = d < R * 3 ? T.aimHelp * 1.5 : T.aimHelp; if (off > wide) return; const c = off + d / T.reach * .7; if (c < s) { s = c; best = q; } }); return best; }
+  function aim(p, a) { let best = null, s = 9; P.forEach((q) => { if (q.team === p.team || !alive(q) || q.safe > 0 || q.just > .15) return; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > T.reach + R) return; const off = Math.abs(turnTo(a, Math.atan2(dy, dx))), wide = d < R * 3 ? T.aimHelp * 1.5 : T.aimHelp; if (off > wide) return; const c = off + d / T.reach * .7; if (c < s) { s = c; best = q; } }); const b = A.kick(p); if (b) { const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy), off = Math.abs(turnTo(a, Math.atan2(dy, dx))), c = off + Math.max(0, d - A.RB) / T.reach * .7; if (d < T.reach + A.RB && off < T.aimHelp * 1.4 && c < s) best = b; } return best; }
   function lunge(p, q) { const a = p.in.m > .15 ? p.in.a : p.dir, o = aim(p, a), d = o ? Math.atan2(o.y - p.y, o.x - p.x) : a; p.dir = d; p.dash = { a: d, q, t: T.dashTime + T.dashTimeMore * q, v: T.dash + T.dashMore * q, hit: [] }; p.load = 0; p.held = false; say('shove', { id: p.id, q, x: p.x, y: p.y }); }
   const mates = (q, dx, dy) => P.filter((m) => m !== q && m.team === q.team && up(m) && !m.air && m.daze <= 0 && Math.hypot(m.x - q.x, m.y - q.y) < R * 3 && (m.x - q.x) * dx + (m.y - q.y) * dy > R * .9).length;
   // force = how fast it goes. by = who did it, '' for the place itself.
   function knock(q, dx, dy, force, by, q01 = 0, daze = .22) {
-    if (q.safe > 0) return false; q.just = .42; const f = force * W.bouncy; q.kx = dx * f; q.ky = dy * f; q.vx = q.vy = 0; q.vz = Math.max(q.vz, 7 + 13 * q01); q.air = true; q.z = Math.max(q.z, .01); q.daze = Math.max(q.daze, daze + .2 * q01); q.dash = null; q.load = 0; q.held = false; q.hits++; if (by) { q.by = by; q.byAt = t; } return true;
+    if (q.safe > 0) return false; q.just = .42; const f = force * W.bouncy * (q.big ? T.giantWeight : 1); q.kx = dx * f; q.ky = dy * f; q.vx = q.vy = 0; q.vz = Math.max(q.vz, 7 + 13 * q01); q.air = true; q.z = Math.max(q.z, .01); q.daze = Math.max(q.daze, daze + .2 * q01); q.dash = null; q.load = 0; q.held = false; q.hits++; if (by) { q.by = by; q.byAt = t; } A.knocked(q); return true;
   }
   function strike(p, dt) {
-    const d = p.dash; for (const q of P) {
-      if (q === p || d.hit.includes(q) || q.safe > 0 || q.just > 0 || !(alive(q)) || q.team === p.team) continue; const dx = q.x - p.x, dy = q.y - p.y, far = Math.hypot(dx, dy) || .01; if (far > R * 2 + 1 || (dx * Math.cos(d.a) + dy * Math.sin(d.a)) / far < .15 || Math.abs(q.z - p.z) > R * 3) continue;
-      d.hit.push(q); const nx = Math.cos(d.a) * .72 + dx / far * .28, ny = Math.sin(d.a) * .72 + dy / far * .28, l = Math.hypot(nx, ny), ux = nx / l, uy = ny / l, mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, power = p.bot ? S.power : 1;
+    const d = p.dash, b = A.kick(p); if (b && !d.ball) { const x = b.x - p.x, y = b.y - p.y, v = Math.hypot(x, y) || .01; if (v < A.RB + rr(p) + 1 && (x * Math.cos(d.a) + y * Math.sin(d.a)) / v > .1) { d.ball = 1; A.boot(p, d.a, d.q, p.bot ? S.power : 1); stop(p, .06); return; } }
+    for (const q of P) {
+      if (q === p || d.hit.includes(q) || q.safe > 0 || q.just > 0 || !(alive(q)) || q.team === p.team) continue; const dx = q.x - p.x, dy = q.y - p.y, far = Math.hypot(dx, dy) || .01; if (far > rr(p) + rr(q) + 1 || (dx * Math.cos(d.a) + dy * Math.sin(d.a)) / far < .15 || Math.abs(q.z - p.z) > R * 3) continue;
+      d.hit.push(q); const nx = Math.cos(d.a) * .72 + dx / far * .28, ny = Math.sin(d.a) * .72 + dy / far * .28, l = Math.hypot(nx, ny), ux = nx / l, uy = ny / l, mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, power = (p.bot ? S.power : 1) * (p.big ? 1.2 : 1);
       if (q.how === 'h') { q.by = p.id; q.byAt = t; q.hits++; let_go(q, 20); say('hit', { id: q.id, by: p.id, q: d.q, x: mx, y: my }); stop(p, .3); return; }
       // Head on: the bigger shove wins a little, and both bounce off.
-      if (q.dash && Math.cos(turnTo(d.a, q.dash.a)) < -.4) { const o = q.dash; knock(p, -ux, -uy, 24 + 16 * o.q - 8 * d.q, q.id, .2, .12); knock(q, ux, uy, 24 + 16 * d.q - 8 * o.q, p.id, .2, .12); say('clash', { id: p.id, by: q.id, x: mx, y: my }); return; }
-      const held = Math.pow(1 - T.brace, mates(q, ux, uy)); knock(q, ux, uy, (T.hit + T.hitMore * d.q) * power * held, p.id, d.q); say('hit', { id: q.id, by: p.id, q: d.q, x: mx, y: my, held: held < 1 ? 1 : 0 }); stop(p, .08); return;
+      if (q.dash && Math.cos(turnTo(d.a, q.dash.a)) < -.4) { const o = q.dash; knock(p, -ux, -uy, 24 + 16 * o.q - 8 * d.q, q.id, .2, .12); knock(q, ux, uy, 24 + 16 * d.q - 8 * o.q, p.id, .2, .12); say('clash', { id: p.id, by: q.id, x: mx, y: my }); if (A.holds(p)) A.hit(p, q); else A.hit(q, p); return; }
+      const held = Math.pow(1 - T.brace, mates(q, ux, uy)); knock(q, ux, uy, (T.hit + T.hitMore * d.q) * power * held, p.id, d.q); say('hit', { id: q.id, by: p.id, q: d.q, x: mx, y: my, held: held < 1 ? 1 : 0 }); A.hit(p, q); stop(p, .08); return;
     }
   }
   function stop(p, daze) { p.dash = null; p.vx = p.vy = 0; p.kx = p.ky = 0; p.daze = Math.max(p.daze, daze); }
 
   /* ---------- the edge ---------- */
   function grab(p, x, y, far = 5.5) {
-    const L = W.ledge(x, y, t, far); if (!L || p.hangs > 4) return false; const [ex, ey, ox, oy] = L; p.how = 'h'; p.hang = { x: ex, y: ey, ox, oy, left: Math.max(1.1, S.hang * Math.pow(.72, p.hangs)), help: null, aid: 0 }; p.hangs++; p.n = 0; p.dash = null; p.held = false; p.load = 0; p.daze = 0; p.kx = p.ky = p.vx = p.vy = p.vz = 0; p.air = false; p.dir = Math.atan2(-oy, -ox); hold(p); say('hang', { id: p.id, x: ex, y: ey }); return true;
+    const L = W.ledge(x, y, t, far); if (!L || p.hangs > 4) return false; const [ex, ey, ox, oy] = L; p.how = 'h'; p.hang = { x: ex, y: ey, ox, oy, left: Math.max(1.1, S.hang * Math.pow(.72, p.hangs)), help: null, aid: 0 }; p.hangs++; p.n = 0; p.dash = null; p.held = false; p.load = 0; p.daze = 0; p.kx = p.ky = p.vx = p.vy = p.vz = 0; p.air = false; p.dir = Math.atan2(-oy, -ox); hold(p); A.knocked(p); say('hang', { id: p.id, x: ex, y: ey }); return true;
   }
   const hold = (p) => { p.x = p.hang.x + p.hang.ox * R * .8; p.y = p.hang.y + p.hang.oy * R * .8; p.z = -R * 1.5 * (1 - p.n * .7); };
   function let_go(p, out = 9) { const h = p.hang; p.how = 'f'; p.hang = null; p.kx = h ? h.ox * out : p.kx; p.ky = h ? h.oy * out : p.ky; p.vz = 6; p.n = 0; say('fall', { id: p.id, x: p.x, y: p.y }); }
-  function fall(p) { p.how = 'f'; p.dash = null; p.held = false; p.load = 0; p.kx += p.vx * .7; p.ky += p.vy * .7; p.vx = p.vy = 0; p.air = true; say('fall', { id: p.id, x: p.x, y: p.y }); }
+  function fall(p) { p.how = 'f'; p.dash = null; p.held = false; p.load = 0; p.kx += p.vx * .7; p.ky += p.vy * .7; p.vx = p.vy = 0; p.air = true; A.knocked(p); say('fall', { id: p.id, x: p.x, y: p.y }); }
   function hanging(p, dt) {
     const h = p.hang; if (W.spinAt(t)) { const w = W.turnAt(t) * dt, c = Math.cos(w), s = Math.sin(w), turn = (x, y) => [x * c - y * s, x * s + y * c]; [h.x, h.y] = turn(h.x, h.y); [h.ox, h.oy] = turn(h.ox, h.oy); }
     if (!W.solid(h.x - h.ox * .3, h.y - h.oy * .3, t)) { const L = W.ledge(p.x, p.y, t, 4.5); if (!L) return let_go(p); [h.x, h.y, h.ox, h.oy] = L; }
@@ -75,22 +78,22 @@ export function makeSim({ people, map, seed = 1, n = people.length, T, skill = {
     if (t > 0 && p.daze <= 0 && !p.dash && !(p.air && p.z > 4)) { if (i.taps !== p.taps) { p.taps = i.taps; p.rest = 0; if (i.fire) { p.held = true; p.load = 0; } else lunge(p, 0); } else if (p.held) { p.load = Math.min(1.7, p.load + dt / T.charge); if (!i.fire || p.load >= 1.7) lunge(p, clamp((p.load - .18) / .82, 0, 1)); } } else if (i.taps !== p.taps) { p.rest = (p.rest || 0) + dt; if (p.rest > .3) { p.taps = i.taps; p.rest = 0; } } // pressed a little too early: it waits a moment
     if (p.dash) { const d = p.dash; d.t -= dt; p.vx = Math.cos(d.a) * d.v; p.vy = Math.sin(d.a) * d.v; if (d.t <= 0) { p.dash = null; p.kx = p.vx * .22; p.ky = p.vy * .22; p.vx = p.vy = 0; p.daze = Math.max(p.daze, T.miss + T.missMore * d.q); if (!solo) say('miss', { id: p.id, x: p.x, y: p.y }); } }
     else {
-      const m = p.daze > 0 || (p.air && p.z > 3) ? 0 : i.m, v = T.speed * (p.held ? .62 : 1) * (p.bot ? S.speed : 1) * m, ice = W.ice ? .24 : 1, g = Math.min(1, (m > 0 ? T.grip : T.stop * (W.ice ? .5 : 1)) * ice * dt), slow = p.air && p.z > 3 ? .1 : 1; p.vx += (Math.cos(i.a) * v - p.vx) * g * slow; p.vy += (Math.sin(i.a) * v - p.vy) * g * slow; if (m > .1) p.dir += turnTo(p.dir, i.a) * Math.min(1, dt * 16);
+      const m = p.daze > 0 || (p.air && p.z > 3) ? 0 : i.m, v = T.speed * (p.held ? .62 : 1) * (p.bot ? S.speed : 1) * A.speed(p) * m, ice = W.ice ? .24 : 1, g = Math.min(1, (m > 0 ? T.grip : T.stop * (W.ice ? .5 : 1)) * ice * dt), slow = p.air && p.z > 3 ? .1 : 1; p.vx += (Math.cos(i.a) * v - p.vx) * g * slow; p.vy += (Math.sin(i.a) * v - p.vy) * g * slow; if (m > .1) p.dir += turnTo(p.dir, i.a) * Math.min(1, dt * 16);
     }
     if (p.air) { p.vz -= G * dt; p.z += p.vz * dt; if (p.z <= 0) { const hard = p.vz; p.z = 0; if (hard < -13) { p.vz = -hard * (W.bouncy > 1 ? .5 : .28); if (hard < -40 && !solo) say('land', { id: p.id, x: p.x, y: p.y }); } else { p.vz = 0; p.air = false; } } }
     const w = Math.exp(-(p.z > .6 ? T.wear * .45 : T.wear * (W.ice ? .62 : 1)) * dt); p.kx *= w; p.ky *= w; const k = Math.hypot(p.kx, p.ky); if (k < 1.5) p.kx = p.ky = 0;
     const [ex, ey] = (p.air && p.z > 3) || p.safe > 0 ? [0, 0] : drift(p), mx = p.vx * dt, my = p.vy * dt, hx = (p.kx + ex) * dt, hy = (p.ky + ey) * dt, ground = p.z < 1.5, safe = (x, y) => W.solid(x, y, t);
     // Nobody walks off by accident: at the edge you teeter, and slide along it. Only a shove, a missed lunge or the place itself takes you over.
     let x = p.x + mx, y = p.y + my; if (ground && !safe(x, y) && safe(p.x, p.y)) { if (p.dash && !S.guard && !(p.bot && false)) { /* on you go */ } else { p.edge = 1; if (p.dash) p.dash.t = 0; let ok = false; const v = Math.hypot(mx, my), a = Math.atan2(my, mx); for (const o of [.35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4]) { const c = Math.cos(o), q = [p.x + Math.cos(a + o) * v * c, p.y + Math.sin(a + o) * v * c]; if (safe(...q)) { [x, y] = q; ok = true; break; } } if (!ok) { x = p.x; y = p.y; p.vx *= .3; p.vy *= .3; } } }
-    if (S.guard && k < 6 && ground && !safe(x + hx, y + hy) && safe(x, y)) { p.edge = 1; } else { x += hx; y += hy; } p.x = x; p.y = y;
+    if (S.guard && k < 6 && ground && !safe(x + hx, y + hy) && safe(x, y)) { p.edge = 1; } else { x += hx; y += hy; } p.x = x; p.y = y; if (solo) A.keepOut(p);
     W.posts.forEach((o) => { const dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy) || .01, r = o.r + R * .86; if (d >= r || p.z > 9) return; const nx = dx / d, ny = dy / d, v = (p.kx + (p.dash ? p.vx : 0)) * nx + (p.ky + (p.dash ? p.vy : 0)) * ny; p.x = o.x + nx * r; p.y = o.y + ny * r; if (v < -12) { p.kx -= 1.85 * v * nx; p.ky -= 1.85 * v * ny; if (p.dash) { p.dash = null; p.kx = nx * 26; p.ky = ny * 26; p.vx = p.vy = 0; p.daze = Math.max(p.daze, .3); } if (!solo) say('boing', { id: p.id, x: o.x, y: o.y }); } });
     if (!solo && p.z < 1 && !safe(p.x, p.y)) { const v = Math.hypot(p.kx, p.ky); if (v < OFF * (p.bot ? .85 : 1.12) && grab(p, p.x, p.y)) return; if (p.z <= 0 && p.air === false) p.vz = Math.max(p.vz, 3); fall(p); }
   }
   function bodies() {
     const L = P.filter((p) => up(p)); for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
-      const a = L[i], b = L[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, r = R * 1.9; if (d >= r || Math.abs(a.z - b.z) > R * 2.2) continue; const nx = dx / d, ny = dy / d, foes = a.team !== b.team, v = (a.kx - b.kx) * nx + (a.ky - b.ky) * ny;
+      const a = L[i], b = L[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, r = (rr(a) + rr(b)) * .95; if (d >= r || Math.abs(a.z - b.z) > R * 2.2) continue; const nx = dx / d, ny = dy / d, foes = a.team !== b.team, v = (a.kx - b.kx) * nx + (a.ky - b.ky) * ny;
       // Somebody who comes flying takes others along, like a bowling ball. Friends only a little.
-      if (v > 17) { const f = v * (foes ? .62 : .3), src = a.kx * nx + a.ky * ny > -(b.kx * nx + b.ky * ny) ? a : b, hit = src === a ? b : a, s = src === a ? 1 : -1; src.kx -= nx * s * v * .55; src.ky -= ny * s * v * .55; if (hit.safe <= 0) { hit.kx += nx * s * f; hit.ky += ny * s * f; hit.vz = Math.max(hit.vz, 5); hit.air = true; hit.z = Math.max(hit.z, .01); hit.daze = Math.max(hit.daze, .15); const by = src.byAt > t - 2 ? src.by : ''; if (by && get(by) && get(by).team !== hit.team) { hit.by = by; hit.byAt = t; } else if (foes) { hit.by = src.id; hit.byAt = t; } say('bowl', { id: hit.id, by: src.id, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }); } }
+      if (v > 17) { const f0 = v * (foes ? .62 : .3), src = a.kx * nx + a.ky * ny > -(b.kx * nx + b.ky * ny) ? a : b, hit = src === a ? b : a, s = src === a ? 1 : -1, f = f0 * (hit.big ? T.giantWeight : 1); src.kx -= nx * s * v * .55; src.ky -= ny * s * v * .55; if (hit.safe <= 0) { hit.kx += nx * s * f; hit.ky += ny * s * f; hit.vz = Math.max(hit.vz, 5); hit.air = true; hit.z = Math.max(hit.z, .01); hit.daze = Math.max(hit.daze, .15); const by = src.byAt > t - 2 ? src.by : ''; if (by && get(by) && get(by).team !== hit.team) { hit.by = by; hit.byAt = t; } else if (foes) { hit.by = src.id; hit.byAt = t; } say('bowl', { id: hit.id, by: src.id, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }); } }
       // Running into somebody nudges them.
       else if (foes && !a.dash && !b.dash) { const w = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (w > 9) { const pa = Math.max(0, a.vx * nx + a.vy * ny), pb = Math.max(0, -(b.vx * nx + b.vy * ny)), s = pa + pb || 1; if (b.safe <= 0) { b.kx += nx * w * .5 * pa / s; b.ky += ny * w * .5 * pa / s; if (pa > pb && b.byAt < t - 1) { b.by = a.id; b.byAt = t - 2.5; } } if (a.safe <= 0) { a.kx -= nx * w * .5 * pb / s; a.ky -= ny * w * .5 * pb / s; if (pb > pa && a.byAt < t - 1) { a.by = b.id; a.byAt = t - 2.5; } } } }
       const push = (r - d) / 2 * .8, wa = a.edge > .5 ? .2 : 1, wb = b.edge > .5 ? .2 : 1; const step = (p, s, w) => { const x = p.x + nx * s * push * w, y = p.y + ny * s * push * w; if (p.z > 1 || W.solid(x, y, t) || !W.solid(p.x, p.y, t)) { p.x = x; p.y = y; } }; step(a, -1, wa); step(b, 1, wb);
@@ -120,15 +123,15 @@ export function makeSim({ people, map, seed = 1, n = people.length, T, skill = {
   function ride(p, dt) {
     const i = p.in; if (i.m > .1) { const w = turnTo(p.sa, i.a); p.sa += clamp(w * 3, -1, 1) * i.m * 1.5 * dt; } saucer(p); p.z = 9 + Math.sin(t * 2.6 + p.sa * 3) * .8; p.cool = Math.max(0, p.cool - dt); p.n = 1 - Math.min(1, p.cool / load());
     if (i.taps !== p.taps) { if (p.cool <= 0) { p.taps = i.taps; const q = mark(p); if (q) { p.cool = load(); shoes.push({ x0: p.x, y0: p.y, x: q.x + q.vx * .3, y: q.y + q.vy * .3, t: 0, by: p.id, team: p.team }); say('throw', { id: p.id, x: shoes[shoes.length - 1].x, y: shoes[shoes.length - 1].y }); } } else if (p.cool > .35) p.taps = i.taps; }
-    if (trial && t - p.outAt > 2) { drop(p); p.hangs = 0; say('back', { id: p.id, x: p.x, y: p.y }); }
+    if (trial || A.back ? t - p.outAt > (trial ? 2 : A.back) : false) { drop(p); p.hangs = 0; say('back', { id: p.id, x: p.x, y: p.y }); }
   }
   function flying(dt) {
     for (let i = shoes.length - 1; i >= 0; i--) { const s = shoes[i]; s.t += dt / T.throwTime; if (s.t < 1) continue; shoes.splice(i, 1); const a = Math.atan2(s.y - s.y0, s.x - s.x0); let n = 0; P.forEach((q) => { if (q.team === s.team || !alive(q) || Math.hypot(q.x - s.x, q.y - s.y) > T.throwWide + R * .6) return; n++; if (q.how === 'h') { q.by = s.by; q.byAt = t; let_go(q); return; } const k = Math.hypot(q.kx, q.ky); if (k < T.throwHit) knock(q, Math.cos(a), Math.sin(a), T.throwHit, s.by, .2, .18); }); say('slap', { id: s.by, x: s.x, y: s.y, n }); }
   }
   // Somebody's gone for good. Whoever did it gets the credit, and a saucer rider who did it comes back in, once a round.
   function out(p) {
-    const by = t - p.byAt < 5 ? get(p.by) : null; p.by = by ? by.id : ''; if (by) by.kos++; const wasUp = P.filter((q) => q.team === p.team && alive(q)).length; sit(p); say('out', { id: p.id, by: p.by, x: p.x, y: p.y, left: wasUp });
-    if (by && by.how === 'o' && by.back && t < T.coreSeconds - 3) { by.back = 0; drop(by); by.hangs = Math.min(by.hangs, 1); say('back', { id: by.id, x: by.x, y: by.y }); }
+    const by = t - p.byAt < 5 ? get(p.by) : null; p.by = by ? by.id : ''; if (by) by.kos++; const wasUp = P.filter((q) => q.team === p.team && alive(q)).length; sit(p); say('out', { id: p.id, by: p.by, x: p.x, y: p.y, left: wasUp }); A.out(p, by);
+    if (!A.back && by && by.how === 'o' && by.back && t < T.coreSeconds - 3) { by.back = 0; drop(by); by.hangs = Math.min(by.hangs, 1); say('back', { id: by.id, x: by.x, y: by.y }); }
   }
 
   /* ---------- the computer ---------- */
@@ -145,6 +148,7 @@ export function makeSim({ people, map, seed = 1, n = people.length, T, skill = {
     const danger = bad(p.x, p.y) >= 2.4 && bad(p.x, p.y) !== 6 || (here && here.at < t + 3.2); if (danger && !(here && here.keep)) { let best = null, s = 1e9; const a = W.spinAt(t), c = Math.cos(a), n = Math.sin(a); W.pieces.forEach((q) => { if (W.gone(q, t) || W.soon(q, t)) return; const x = q.x * c - q.y * n, y = q.x * n + q.y * c, v = Math.hypot(x - p.x, y - p.y) + Math.hypot(x, y) * .3 + bad(x, y) * 5; if (v < s) { s = v; best = [x, y]; } }); if (best) return go(...best); }
     // Pull a friend up, when one hangs close by.
     const friend = P.find((q) => q.team === p.team && q.how === 'h' && Math.hypot(q.x - p.x, q.y - p.y) < 24); if (friend && Math.random() < .8) { const h = friend.hang; if (Math.hypot(h.x - p.x, h.y - p.y) < R * 2.2) { still(); return; } return go(h.x - h.ox * R * 1.4, h.y - h.oy * R * 1.4); }
+    const fire = (o, long) => { i.a = Math.atan2(o.y - p.y, o.x - p.x); i.m = .4; i.fire = true; i.taps = (i.taps + 1) % 256; M.o = o; M.fire = long; }; if (A.bot(p, { go, fire, foes, still })) return;
     let o = null, s = 1e9; foes.forEach((q) => { const v = Math.hypot(q.x - p.x, q.y - p.y) - Math.hypot(q.x, q.y) * .35 + (M.o === q ? -4 : 0) + (q.bot ? 2 : 0) + P.filter((m) => m !== p && m.team === p.team && m.mind.o === q && up(m)).length * 13 + P.filter((m) => m !== p && m !== q && up(m) && Math.hypot(m.x - q.x, m.y - q.y) < 12).length * 5; /* not into the crowd */ if (v < s) { s = v; o = q; } }); M.o = o; if (!o) return d0 > 14 ? go(0, 0, .6) : still();
     const dx = o.x - p.x, dy = o.y - p.y, d = Math.hypot(dx, dy) || 1, od = Math.hypot(o.x, o.y) || 1, outward = (dx * o.x + dy * o.y) / d / od, land = W.solid(o.x + dx / d * 13, o.y + dy / d * 13, t) ? 0 : 1, mineEdge = !W.solid(p.x + dx / d * (d + 6), p.y + dy / d * (d + 6), t);
     if (d < 12.5 && p.daze <= 0 && (land || outward > .1 || d0 < 9) && Math.random() < S.brave * (land ? .75 : .34)) { i.a = Math.atan2(dy, dx); i.m = .4; i.fire = true; i.taps = (i.taps + 1) % 256; M.fire = d < 7.5 ? .06 : Math.random() < .5 ? .1 : .2 + Math.random() * .5; return; }
@@ -156,13 +160,19 @@ export function makeSim({ people, map, seed = 1, n = people.length, T, skill = {
   /* ---------- one step ---------- */
   function step(dt) {
     t += dt; dangers(dt); P.forEach((p) => { if (p.bot || p.away) bot(p, dt); if (p.how === 'u') walk(p, dt); else if (p.how === 'h') hanging(p, dt); else if (p.how === 'f') { p.vz -= G * dt; p.z += p.vz * dt; p.x += p.kx * dt; p.y += p.ky * dt; p.taps = p.in.taps; if (p.z < -75) out(p); } else ride(p, dt); });
-    P.forEach((p) => { if (p.dash) strike(p, dt); }); bodies(); flying(dt); if (trial || over) return;
+    /* whose shove counts first is a toss-up every time, or one team would win every close one */ const D = P.filter((p) => p.dash); if (D.length > 1 && Math.random() < .5) D.reverse(); D.forEach((p) => { if (p.dash) strike(p, dt); }); bodies(); flying(dt); if (trial) return; A.step(dt); if (over) return; if (A.kind !== 'stand') { over = A.over; return; }
     // Who's still standing? When both go at once, the last one down wins it for the team, then the most knock-offs.
     const left = count(); [0, 1].forEach((k) => { if (left[k]) gone[k] = null; else if (gone[k] === null) { gone[k] = t; if (left[1 - k]) say('wipe', { team: 1 - k }); } }); if (left[0] && left[1]) return;
     if (!left[0] && !left[1]) { const d = gone[0] - gone[1], ko = [0, 1].map((k) => P.reduce((s, p) => s + (p.team === k ? p.kos : 0), 0)); over = { win: Math.abs(d) > .12 ? (d > 0 ? 0 : 1) : ko[0] === ko[1] ? -1 : ko[0] > ko[1] ? 0 : 1, at: t }; return; }
     const k = left[0] ? 1 : 0; if (t - gone[k] > .9) over = { win: 1 - k, at: t };
   }
   const count = () => [0, 1].map((k) => P.reduce((s, p) => s + (p.team === k && alive(p) ? 1 : 0), 0));
-  people.forEach((q) => add(q));
-  return { P, W, T, S, shoes, get, add: (q) => add(q, true), remove(id) { const i = P.findIndex((p) => p.id === id); if (i >= 0) P.splice(i, 1); }, step, walk, tip, load, world, mark, count, place, take: () => { const e = events; events = []; return e; }, over: () => over, get t() { return t; }, set t(v) { t = v; }, get lean() { return lean; }, aim };
+  const A = makeGoal(trial ? 'stand' : goal, { P, W, T, S, seed, n, say, knock, fall, drift, now: () => t });
+  // The whole fight as plain text, for a page that's reloaded while the game is paused. Loading it into a new fight of the same round carries on right there. The computer thinks again.
+  const no = (p) => P.indexOf(p), save = () => JSON.parse(JSON.stringify({ t, over, gone, lean, shoes, goal: A.save(no), P: P.map((p) => Object.assign({}, p, { in: null, mind: null, dash: p.dash && Object.assign({}, p.dash, { hit: p.dash.hit.map(no) }), hang: p.hang && Object.assign({}, p.hang, { help: null }) })) }));
+  function restore(v) {
+    ({ t, over, gone, lean } = v); shoes.length = 0; shoes.push(...v.shoes); P.length = 0; P.push(...v.P.map((p) => Object.assign(p, { in: { a: p.dir, m: 0, fire: false, taps: p.taps }, held: false, mind: { next: 0 } }))); P.forEach((p) => { if (p.dash) p.dash.hit = p.dash.hit.map((i) => P[i]); }); A.load(v.goal); events = [];
+  }
+  people.forEach((q) => add(q)); if (goal === 'giant' && !trial) A.step(0);
+  return { save, restore, goal: A, points: () => A.points(count()), hot: () => A.hot(count()), P, W, T, S, shoes, get, add: (q) => add(q, true), remove(id) { const i = P.findIndex((p) => p.id === id); if (i >= 0) P.splice(i, 1); }, step, walk, tip, load, world, mark, count, place, take: () => { const e = events; events = []; return e; }, over: () => over, get t() { return t; }, set t(v) { t = v; }, get lean() { return lean; }, aim };
 }

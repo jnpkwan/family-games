@@ -108,7 +108,8 @@ const boom = (sel, n = 40, power = 1.5) => { const e = document.querySelector(se
 
 /* ---------- state ---------- */
 // A new screen ends a pause, and the game's clock carries on from there (pause.js).
-function put(patch, fresh) { if (watching) return Promise.resolve(); if (!fresh && frozen() && patch.phase && patch.phase !== st.phase) patch = Object.assign({ ps: carryOn() }, patch); st = Object.assign(fresh ? { ps: carryOn() } : Object.assign({}, st), patch, { ref: TAB, v: VERSION }); Object.keys(st).forEach((k) => st[k] === undefined && delete st[k]); follow(st.ps); schedule(); return net.set('state', st); }
+let undrawn = false; // a new round or half was announced, and its screen isn't there yet
+function put(patch, fresh) { if (watching) return Promise.resolve(); if (fresh || patch.at !== undefined) undrawn = true; if (!fresh && frozen() && patch.phase && patch.phase !== st.phase) patch = Object.assign({ ps: carryOn() }, patch); st = Object.assign(fresh ? { ps: carryOn() } : Object.assign({}, st), patch, { ref: TAB, v: VERSION }); Object.keys(st).forEach((k) => st[k] === undefined && delete st[k]); follow(st.ps); schedule(); return net.set('state', st); }
 const setMeta = (k, v) => { if (watching) return; meta = Object.assign({}, meta, { [k]: v }); net.set('meta', meta); };
 const setPts = (k, v) => { if (watching) return; points = Object.assign({}, points, { [k]: v }); const x = slim({ points, meta }, GAME); if (x.points !== points) return book(x); net.set('points', points); };
 const played = (k) => !!(meta.done || {})[k];
@@ -614,7 +615,7 @@ const HELP = GAME === 'ruse' && !watching ? guide() : null; let helpAt = ''; $('
 let phaseWas = '', toTable = null, crownNow = null, built = '', seenMsg = '', lastSec = -1, lastOops = '';
 function render() {
   if (!watching) note(GAME, st);
-  if (!user || !ready() || !st) return;
+  if (!user || !ready() || !st) return; undrawn = false;
   const s = cur(), key = `${st.run}|${st.key}|${st.at}`;
   if (key !== built) { built = key; waits.forEach(clearGame); waits = []; sfx.stop(!!music(s.type)); crownNow = toTable = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); bowing = false; caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type === 'try' ? 'intro' : s.type; document.body.dataset.stake = s.x || (s.bonus ? 3 : ''); build(s); }
   live(s);
@@ -954,6 +955,7 @@ setInterval(() => {
   const band = music(s.type, now); if (band !== null && !watching) sfx.band(band, lookOf(GAME), GAME === 'seek' && st.r ? st.r.w : undefined);
   count(); if (watching) return; label();
   if (st.ref !== TAB || frozen()) return; // paused: nobody's time runs out
+  if (undrawn) render(); // or the referee would see the last round, which is over, and end the new one with its result
   if (bots) botTick(now);
   if (s.type === 'wheel') refWheel(now); else if (s.type === 'feud') refFeud(now); else if (s.type === 'try' || (s.try && st.phase === 'over')) refTry(); else if (Q.is(s.type)) Q.ref(now); else if (s.type === 'ending' && Q.wall) Q.wall.ref(now); else if (s.type === 'teams') { if (joined().some((p) => teamOf(p) === undefined)) fillTeams(); else moveTeams(); }
   Auto.ref(); const nx = nextUp(); if (nx !== (st.nx || '')) put({ nx: nx || undefined });

@@ -4,11 +4,11 @@
 import { performance } from './pause.js';
 import { makeSim } from './shove-sim.js';
 import { R } from './shove-rules.js';
-import { readAll, readNews, fromText, stampOf } from './shove-wire.js';
+import { readAll, readGoal, readNews, fromText, stampOf } from './shove-wire.js';
 const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, turnTo = (a, b) => ((b - a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-export function makeMirror({ who, crew, map, seed, n, T, skill, trial, me, at }) {
-  const base = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') })), map, seed, n, T, skill, trial }), { P, shoes } = base, stamp = stampOf(at), B = {};
+export function makeMirror({ who, crew, map, seed, n, T, skill, trial, goal, me, at }) {
+  const base = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') })), map, seed, n, T, skill, trial, goal }), { P, shoes } = base, about = [], stamp = stampOf(at), B = {};
   let list = who, no = crew, now = 0, off = null, gap = .045, lastAt = 0, events = [], full = false, past = [], heard = performance.now(), lastNews = -1, old = {}, seen = 0, rough = 0;
 
   /* ---------- what the leader says ---------- */
@@ -30,9 +30,12 @@ export function makeMirror({ who, crew, map, seed, n, T, skill, trial, me, at })
       if (e.k === 'shove' && e.id === me && now - seen < 1) return; if (e.k === 'hit' && e.by === me) { const p = base.get(me); if (p && p.dash) { p.dash = null; p.vx = p.vy = 0; } } events.push(e);
     });
   }
-  function hear(d) { if (typeof d === 'string') { if (d[0] === 'E') { const i = d.indexOf('|'); if (+d.slice(1, i) === stamp) news(d.slice(i + 1)); } return; } const v = new Uint8Array(d); if (v[0] === 1 && v[1] === stamp) all(v); }
+  function hear(d) { if (typeof d === 'string') { if (d[0] === 'E') { const i = d.indexOf('|'); if (+d.slice(1, i) === stamp) news(d.slice(i + 1)); } return; } const v = new Uint8Array(d); if (v[0] === 1 && v[1] === stamp) all(v); if (v[0] === 2 && v[1] === stamp) goals(v); }
+  function goals(v) { const m = readGoal(v), l = about[about.length - 1]; if (m.crew !== (no & 255) || (l && m.t < l.t)) return; about.push(m); if (about.length > 8) about.shift(); }
+  // The ball and the crown glide the same way as everybody else.
+  function thing(t) { if (!about.length) return; let i = about.length - 1; while (i > 0 && about[i].t > t) i--; const a = about[i], b = about[i + 1] || a, k = b === a ? 0 : clamp((t - a.t) / Math.max(.001, b.t - a.t), 0, 1), on = b === a ? clamp(t - a.t, 0, .12) : 0; base.goal.show(Object.assign({}, b, { L: b.L.map((o, j) => { const q = a.L[j] || o, jump = Math.hypot(o.x - q.x, o.y - q.y) > 22 || Math.abs(o.z - q.z) > 40; return jump ? o : Object.assign({}, o, { x: lerp(q.x, o.x, k) + o.vx * on, y: lerp(q.y, o.y, k) + o.vy * on, z: lerp(q.z, o.z, k) }); }) }), list); }
   // From the database: pieces that change one at a time.
-  function pieces(o) { const L = []; Object.keys(o || {}).forEach((k) => { const v = o[k]; if (!v || !v.text || old[k] === v.text + v.tk) return; old[k] = v.text + v.tk; const [s, m] = String(v.tk).split('.'); if (+s !== stamp) return; if (k[0] === 's') all(fromText(v.text)); else if (k[0] === 'e') L.push([+m, v.text]); }); L.sort((a, b) => a[0] - b[0]).forEach(([m, t]) => { if (m > lastNews) { if (lastNews >= 0 || L.length < 3) news(t); lastNews = m; } }); }
+  function pieces(o) { const L = []; Object.keys(o || {}).forEach((k) => { const v = o[k]; if (!v || !v.text || old[k] === v.text + v.tk) return; old[k] = v.text + v.tk; const [s, m] = String(v.tk).split('.'); if (+s !== stamp) return; if (k[0] === 's') all(fromText(v.text)); else if (k[0] === 'g') goals(fromText(v.text)); else if (k[0] === 'e') L.push([+m, v.text]); }); L.sort((a, b) => a[0] - b[0]).forEach(([m, t]) => { if (m > lastNews) { if (lastNews >= 0 || L.length < 3) news(t); lastNews = m; } }); }
 
   /* ---------- in between ---------- */
   function wear(p, s) { p.how = s.how; p.air = s.air; p.held = s.held; p.away = s.away; p.safe = s.safe; p.daze = s.daze; p.load = s.how === 'u' ? s.n : 0; p.n = s.how === 'u' ? 0 : s.n; if (p.dash ? !s.dash : s.dash) p.dash = s.dash ? { a: s.dir, q: 0, t: 1, v: 0, hit: [] } : null; if (s.how === 'h') { const ox = -Math.cos(s.dir), oy = -Math.sin(s.dir); p.hang = { x: s.x - ox * R * .8, y: s.y - oy * R * .8, ox, oy, left: s.left }; } else p.hang = null; if (s.how === 'o') p.sa = turnTo(0, s.dir + Math.PI); }
@@ -49,7 +52,7 @@ export function makeMirror({ who, crew, map, seed, n, T, skill, trial, me, at })
   }
   // on = the round is going. rtt = there and back, in milliseconds.
   function step(dt, pad, on, rtt) {
-    now += dt; lag = clamp((rtt || 240) / 1000 + .035, .04, .5); const t0 = base.t, t = Math.max(0, now + (off || 0) - clamp(gap * 1.6 + .02, .07, .6)); base.t = off === null ? 0 : Math.max(t0 - .3, t); P.forEach((p) => (p.id === me ? self(p, dt, pad, on) : other(p, dt, t))); base.tip(dt);
+    now += dt; lag = clamp((rtt || 240) / 1000 + .035, .04, .5); const t0 = base.t, t = Math.max(0, now + (off || 0) - clamp(gap * 1.6 + .02, .07, .6)); base.t = off === null ? 0 : Math.max(t0 - .3, t); P.forEach((p) => (p.id === me ? self(p, dt, pad, on) : other(p, dt, t))); base.tip(dt); thing(t);
     if (base.t > t0) events.push(...base.world(t0, base.t)); for (let i = shoes.length - 1; i >= 0; i--) { shoes[i].t += dt / T.throwTime; if (shoes[i].t > 1.5) shoes.splice(i, 1); }
   }
   // Somebody came in or left.
