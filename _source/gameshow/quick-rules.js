@@ -4,7 +4,8 @@
 import { PENCIL, MASK } from './art.js';
 import { drawBingo, FIVE } from './bingo-rules.js';
 import { GOAL } from './shade-rules.js';
-import { halfOf, twistRounds } from './tempo-twists.js';
+import { halfOf, pickTimes, pickTwists, TIMES, twistRounds, TWISTS } from './tempo-twists.js';
+import { keep } from './seen.js';
 import { TWINS } from './differ-rules.js';
 import { drawSeek } from './seek-rules.js';
 import { GLASS } from './seek-art.js';
@@ -28,11 +29,14 @@ export function drawQuick(game, G, saw, maps) {
   if (game === 'simmer') return drawSimmer(G);
   const n = G[game].rounds;
   if (game === 'shade') return { rounds: Array.from({ length: n }, () => ({ seed: Math.floor(Math.random() * 1e9) })) };
-  // Whole seconds, all different. Most of them, never the first, are played another way: those are Tempo's twists.
-  const rounds = mix([4, 5, 6, 7, 8, 9, 10, 11, 12]).slice(0, n).map((s) => ({ s }));
-  return { rounds: G.twists ? twistRounds(rounds, Object.keys(G.tempo.twists), G.tempo.wild) : rounds };
+  // All different, and nothing that anybody here had tonight. Most of them, never the first, are played another way: those are Tempo's twists.
+  const last = (k) => (saw ? saw(String(k)).t : 0), rounds = pickTimes(n, last).map((s) => ({ s }));
+  return { rounds: G.twists ? twistRounds(rounds, pickTwists(last, Object.keys(G.tempo.twists)), G.tempo.wild) : rounds };
 }
 export const quickSteps = (game, rounds = []) => rounds.map((r, i) => ({ type: game, key: `${KEY[game]}-${i + 1}`, n: i + 1, of: rounds.length, game, r }));
+
+// Every device remembers the times and twists of Tempo it was there for (seen.js), so a second game on the same night has others. The practice round doesn't count.
+keep('tempo', { all: [...TIMES.map(String), ...TWISTS], of: (st) => (st.r && /^t-\d/.test(st.key) ? [String(st.r.s), st.r.tw || st.tw].filter(Boolean) : []) });
 
 /* ---------- Tempo's scoring ---------- */
 // What a phone sent: '7.12', or '3.40+7.12' in a round with two stops. Seconds off, or null.

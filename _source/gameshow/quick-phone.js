@@ -24,7 +24,7 @@ export function makePlay(P) {
     if (st.phase === 'done') { const r = res(); return { key: `${base}|done`, html: !r || r.none ? big('⏱️', 'No stop this time', 'Next round!') : big(r.off <= .15 ? '🎯' : r.place === 1 && crowd() ? '🎉' : '⏱️', r.off === 0 ? 'Dead on!' : `${r.off.toFixed(2)} ${tw === 'twice' ? 'off' : +r.said > s ? 'too late' : 'too early'}`, `+${fmt(r.p)} points${crowd() ? `. ${r.place === 1 ? 'The closest!' : `${ord(r.place)} closest`}` : ''}`) }; }
     if (sent()) return { key: `${base}|in`, html: big('🤫', 'Locked in', 'Shh. Others are still counting.') };
     if (firstTk !== st.tk) { firstTk = st.tk; first = null; }
-    const ask = (t) => (tw === 'twice' ? `${halfOf(s)}.00, then ${s}.00` : `${goal(t, st.r)}.00`), flee = tw === 'flee';
+    const ask = (t) => (tw === 'twice' ? `${halfOf(s)}.00, then ${s.toFixed(2)}` : goal(t, st.r).toFixed(2)), flee = tw === 'flee';
     return {
       key: `${base}|clock${st.tk}`,
       html: `<div class="tp${flee ? ' flee' : ''}" id="tp"><p class="hint">${P.badge()}<span id="task">${tw === 'twice' ? 'Stop twice, at' : tw === 'down' ? 'Stop at zero, from' : 'Stop at'}</span></p><h1 class="tgoal" id="tgoal" style="--n:${ask(0).length}">${ask(since('tempo'))}</h1><div class="tdig" id="tdig"></div><p class="tnote" id="tnote"></p>${flee ? '<div class="pen"><div class="stop off" id="stop">STOP</div></div>' : '<div class="stop off" id="stop">STOP</div>'}</div>`,
@@ -37,7 +37,7 @@ export function makePlay(P) {
           if (flee && t >= 0) { const at = spot(t, st.r).map((q) => q.toFixed(3)).join(); if (at !== hop) { hop = at; const [a, b] = at.split(','), S = $('stop'), r = S.parentNode.getBoundingClientRect(); S.style.transform = `translate(${(a * (r.width - S.offsetWidth)).toFixed(0)}px,${(b * (r.height - S.offsetHeight)).toFixed(0)}px)`; } }
           if (show !== last) { if (t < 0 && show) { buzz(20); P.near('beep'); } else if (last && t >= 0 && t < 1 && /^\d$/.test(last)) P.near('go'); last = show; $('tdig').textContent = show; $('tdig').classList.toggle('dark', show === '?'); }
           $('stop').classList.toggle('off', t < 0);
-          const note = t < 0 ? (n > 3 ? 'Get your thumb ready' : '') : t > s + G.tempo.lateSeconds ? 'Out of time' : first !== null ? `Got it. Now stop at ${s}.00` : show === '?' || (t >= 2 && tw) ? `${tw === 'liar' ? 'It’s lying. Tap at' : 'Keep counting. Tap at'} ${tw === 'down' ? 'zero' : tw === 'twice' ? `${halfOf(s)}.00` : ask(t)}` : ''; if ($('tnote').textContent !== note) $('tnote').textContent = note;
+          const note = t < 0 ? (n > 3 ? 'Get your thumb ready' : '') : t > s + G.tempo.lateSeconds ? 'Out of time' : first !== null ? `Got it. Now stop at ${s.toFixed(2)}` : show === '?' || (t >= 2 && tw) ? `${tw === 'liar' ? 'It’s lying. Tap at' : 'Keep counting. Tap at'} ${tw === 'down' ? 'zero' : tw === 'twice' ? `${halfOf(s)}.00` : ask(t)}` : ''; if ($('tnote').textContent !== note) $('tnote').textContent = note;
         }; loop();
         box.onpointerdown = (e) => {
           e.preventDefault(); if (e.isPrimary === false || (flee && !e.target.closest('#stop'))) return; const t = Math.round(since('tempo') * 100) / 100; if (t < .3 || t > s + G.tempo.lateSeconds || sent()) return;

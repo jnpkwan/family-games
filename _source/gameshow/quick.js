@@ -70,7 +70,7 @@ export function makeQuick(H) {
     const loop = () => { if (!$('qmid')) return; raf = requestAnimationFrame(loop); if (['clock', 'race'].includes((H.st() || {}).phase)) digits(); }; loop();
     was.at = st.at;
   }
-  const askLine = (st) => (st.tw === 'twice' ? 'Stop twice, at' : st.tw === 'down' ? 'Stop at zero, from' : 'Stop at'), target = (st, t = 99) => (st.tw === 'twice' ? `${halfOf(st.r.s)}.00 + ${st.r.s}.00` : `${goal(t, st.r)}.00`);
+  const askLine = (st) => (st.tw === 'twice' ? 'Stop twice, at' : st.tw === 'down' ? 'Stop at zero, from' : 'Stop at'), target = (st, t = 99) => (st.tw === 'twice' ? `${halfOf(st.r.s)}.00 + ${st.r.s.toFixed(2)}` : goal(t, st.r).toFixed(2));
   // Three, two, one, then the clock itself. It hides here exactly when it hides on the phones.
   function digits() {
     const st = H.st(), e = $('qnum'); if (!e) return; const t = (H.now() - st.t0 - lead(H.type())) / 1000, tempo = H.type() === 'tempo';

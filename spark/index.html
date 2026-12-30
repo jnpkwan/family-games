@@ -670,9 +670,23 @@ return sound; })();</script>
 const CHANGE = 2.6; // seconds in, the plan changes
 const halfOf = (s) => Math.floor(s / 2); // the first stop in a round with two
 const shuffled = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-// Gives `n` of these rounds a twist, all different and never the first one. Some need a bit of time to happen in.
+// The times there are to stop at. Whole seconds come first; the halves are for the third and fourth game of a night, so nobody gets the same time twice.
+const TIMES = [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 4.5, 5.5, 6.5, 7.5, 8.5, 9.5, 10.5, 11.5, 12.5, 13.5];
+const TWISTS = ['twice', 'blind', 'down', 'liar', 'noise', 'flee', 'swap'];
+const NIGHT = 12 * 36e5; // ms. What was played in the last twelve hours was tonight
+// `n` different times. last(key) = when somebody here last had it, 0 = never. What nobody had tonight comes first, and after that what was longest ago. sum = what they should add up to, if anything.
+function pickTimes(n, last = () => 0, sum = 0) {
+  const now = Date.now(), had = TIMES.filter((s) => now - last(s) < NIGHT).sort((a, b) => last(a) - last(b)), cost = (s) => (had.includes(s) ? 1000 + 10 * had.indexOf(s) : s % 1 ? 1 : 0), L = shuffled(TIMES).sort((a, b) => cost(a) - cost(b));
+  if (!sum) return shuffled(L.slice(0, n));
+  // As close to the sum as it gets without bringing one back.
+  let best = null, low = Infinity; const go = (i, got, left, c) => { if (c >= low) return; if (got.length === n) { const all = c + Math.abs(left) * 20; if (all < low) { low = all; best = got; } return; } for (let k = i; k < L.length; k++) go(k + 1, [...got, L[k]], left - L[k], c + cost(L[k])); };
+  go(0, [], sum, 0); return shuffled(best);
+}
+/** The twists in the order to use them: what was longest ago comes first. */
+const pickTwists = (last = () => 0, kinds = TWISTS) => shuffled(kinds).sort((a, b) => last(a) - last(b));
+// Gives `n` of these rounds a twist, all different and never the first one. Some need a bit of time to happen in. kinds = which, the first ones first.
 function twistRounds(rounds, kinds, n) {
-  const at = shuffled(rounds.map((r, i) => i).slice(1)).slice(0, n), can = (k, r) => (k === 'twice' ? r.s >= 7 : k === 'swap' ? r.s >= 6 : true); let bag = shuffled(kinds);
+  const at = shuffled(rounds.map((r, i) => i).slice(1)).slice(0, n), can = (k, r) => (k === 'twice' ? r.s >= 7 : k === 'swap' ? r.s >= 6 : true); let bag = [...kinds];
   at.sort((a, b) => rounds[a].s - rounds[b].s).forEach((i) => { const r = rounds[i], tw = bag.find((k) => can(k, r)); if (!tw) return; bag = bag.filter((k) => k !== tw); r.tw = tw; r.x = Math.floor(Math.random() * 1000); if (tw === 'swap') { const L = [4, 5, 6, 7, 8, 9, 10, 11, 12].filter((w) => Math.abs(w - r.s) > 1); r.was = L[r.x % L.length]; } });
   return rounds;
 }
@@ -694,33 +708,35 @@ var sum=function(){return off.reduce(function(a,b){return a+b},0)},f=function(n)
 // No beat while the clock runs, because it would count the seconds for you.
 var S=sound('tempo',function(){return st==='run'?.25:1});
 function tone(L){S.tones(L,.08)}
-// Every game gets its own five times. They always add up to 42 seconds, so scores at the table still compare.
+// Every game gets its own five times. They add up to 42 seconds, so scores at the table still compare. Only the fourth game of a night is a bit longer.
 // Three of the last four rounds are odd, each in its own way (tempo-twists.js, above).
-function draw(){var p,i,j,s;do{p=[4,5,6,7,8,9,10,11,12,13];for(i=9;i>0;i--){j=Math.floor(Math.random()*(i+1));s=p[i];p[i]=p[j];p[j]=s}G=p.slice(0,5)}while(G.reduce(function(a,b){return a+b})!==42);
- R5=twistRounds(G.map(function(s){return{s:s}}),['twice','blind','down','liar','noise','flee','swap'],3)}
+// Whatever this phone had tonight, here or in the shared room, doesn't come back (they share one list, gameshow/seen.js).
+var SEEN='gameshow-seen',here={},had=function(k){try{return Math.max(here[k]||0,((JSON.parse(localStorage.getItem(SEEN)||'{}')||{}).tempo||{})[k]||0)}catch(e){return here[k]||0}};
+function saw(L){var t=Date.now();L.forEach(function(k){if(k)here[k]=t});try{var o=JSON.parse(localStorage.getItem(SEEN)||'{}')||{};o.tempo=Object.assign({},o.tempo,here);localStorage.setItem(SEEN,JSON.stringify(o))}catch(e){}}
+function draw(){G=pickTimes(5,had,42);R5=twistRounds(G.map(function(s){return{s:s}}),pickTwists(had),3)}
 var is=function(k){return off.length<5&&R5[off.length].tw===k},half=function(){return halfOf(G[off.length])};
 function chips(){$('l').innerHTML=off.map(function(v,i){return '<span><small>'+(R5[i].tw==='twice'?Math.floor(G[i]/2)+' + ':'')+G[i]+' s</small>'+f(v)+'</span>'}).join('')}
 function put(cls,p,q,s,b,word){W.remove('run','gold','dark','flee');$('b').style.transform='';hop='';was=0;$('p').classList.remove('new');var play=st!=='intro'&&st!=='end';$('re').hidden=!play&&best===null;$('re').textContent=play?'Restart':'Clear best';if(cls)cls.split(' ').forEach(function(c){W.add(c)});$('p').textContent=p;$('q').textContent=q;$('q').className=word?'w':'';$('s').textContent=s;$('b').textContent=b;$('r').textContent=st==='intro'?'':'Round '+Math.min(5,off.length+(st==='said'||st==='end'?0:1))+' of 5';$('n').textContent=off.length?f(sum())+' off':best!==null?'Best '+f(best):'';chips()}
 function pop(){var e=$('box');e.classList.remove('in');void e.offsetWidth;e.classList.add('in')}
 function hush(ms){lock=performance.now()+ms;W.add('wait');setTimeout(function(){W.remove('wait')},ms)}
-function ready(){st='ready';first=0;var g=G[off.length];
- if(is('twice'))put('','Stop it twice',half()+' + '+g,'Tap at '+half()+' seconds, keep counting, then tap at '+g+'.','Start');
- else if(is('blind'))put('','No peeking. Stop at',g+'.00','The clock is hidden from the start.','Start');
- else if(is('down'))put('','Count down from',g+'.00','Stop it at zero. It disappears after 2 seconds.','Start');
- else if(is('liar'))put('','The clock is lying. Stop at',g+'.00','It’s right for 2 seconds, then it lies. Count in your head.','Start');
- else if(is('noise'))put('','Number soup. Stop at',g+'.00','Wrong numbers pop up while you count. Don’t listen.','Start');
- else if(is('flee'))put('','Runaway button. Stop at',g+'.00','It won’t sit still, and you have to hit it.','Start');
- else if(is('swap'))put('','Change of plan. Stop at',R5[off.length].was+'.00','For now! It changes while you’re counting.','Start');
- else put('','Stop the clock at exactly',g+'.00','It disappears after 2 seconds. Count in your head.','Start');pop()}
+function ready(){st='ready';first=0;var g=G[off.length].toFixed(2);saw([String(G[off.length]),R5[off.length].tw]);
+ if(is('twice'))put('','Stop it twice',half()+' + '+G[off.length],'Tap at '+half()+' seconds, keep counting, then tap at '+G[off.length]+'.','Start');
+ else if(is('blind'))put('','No peeking. Stop at',g,'The clock is hidden from the start.','Start');
+ else if(is('down'))put('','Count down from',g,'Stop it at zero. It disappears after 2 seconds.','Start');
+ else if(is('liar'))put('','The clock is lying. Stop at',g,'It’s right for 2 seconds, then it lies. Count in your head.','Start');
+ else if(is('noise'))put('','Number soup. Stop at',g,'Wrong numbers pop up while you count. Don’t listen.','Start');
+ else if(is('flee'))put('','Runaway button. Stop at',g,'It won’t sit still, and you have to hit it.','Start');
+ else if(is('swap'))put('','Change of plan. Stop at',R5[off.length].was.toFixed(2),'For now! It changes while you’re counting.','Start');
+ else put('','Stop the clock at exactly',g,'It disappears after 2 seconds. Count in your head.','Start');pop()}
 var hop='',was=0;
 function go(){
  if(performance.now()<lock)return;
  S.wake();
  if(st==='intro'||st==='end'){off=[];draw();ready();tone([523,784]);return}
- if(st==='ready'){st='run';hid=0;var a=G[off.length];put('run',is('twice')?'First stop at '+half()+'.00':is('down')?'Stop at zero':'Stop at '+goal(0,R5[off.length])+'.00',is('down')?a+'.00':'0.00','','STOP');if(is('flee'))W.add('flee');t0=performance.now();lock=t0+400;tone([660]);return}
+ if(st==='ready'){st='run';hid=0;var a=G[off.length];put('run',is('twice')?'First stop at '+half()+'.00':is('down')?'Stop at zero':'Stop at '+goal(0,R5[off.length]).toFixed(2),is('down')?a.toFixed(2):'0.00','','STOP');if(is('flee'))W.add('flee');t0=performance.now();lock=t0+400;tone([660]);return}
  if(st==='run'){
   var g=G[off.length],t=Math.round((performance.now()-t0)/10)/100,two=is('twice'),down=is('down');
-  if(two&&!first){first=t;$('p').textContent='Now stop at '+g+'.00';$('s').textContent='Got it. Keep counting…';tone([880]);if(navigator.vibrate)navigator.vibrate(40);lock=performance.now()+400;return}
+  if(two&&!first){first=t;$('p').textContent='Now stop at '+g.toFixed(2);$('s').textContent='Got it. Keep counting…';tone([880]);if(navigator.vibrate)navigator.vibrate(40);lock=performance.now()+400;return}
   var d=Math.round(Math.abs(t-g)*100)/100;if(two)d=Math.round((d+Math.abs(first-half()))*50)/100;off.push(d);st='said';
   put(d<=.15?'gold':'',two?f(d)+' off on average':f(d)+(t<g?' too early':t>g?' too late':''),two?f(first)+' + '+f(t):down?(t>g?'−':'')+f(Math.abs(g-t)):f(t),d===0?'DEAD ON! Show everyone!':d<=.05?'Unreal. Brag about it.':d<=.15?'So close!':d<=.5?'Not bad at all':d<=1.2?'Hmm. Count slower? Faster?':'Were you even counting?',off.length<5?'Next':'My score');pop();
   $('q').classList.toggle('two',two);if(d<=.15){burst(d<=.05?240:100);tone([784,1175,1568])}else tone(d<=.5?[523,659]:[330,247]);if(navigator.vibrate)navigator.vibrate(d<=.15?[60,40,120]:40);hush(700);return}
@@ -733,7 +749,7 @@ addEventListener('keydown',function(e){if(how.hidden&&!e.repeat&&(e.key===' '||e
 ['touchstart','touchmove'].forEach(function(n){$('g').addEventListener(n,function(e){if(!e.target.closest('nav'))e.preventDefault()},{passive:false})});document.addEventListener('contextmenu',function(e){e.preventDefault()});document.addEventListener('gesturestart',function(e){e.preventDefault()});
 document.addEventListener('visibilitychange',function(){if(document.hidden&&st==='run')ready()});
 function tick(){if(st!=='run')return;var t=(performance.now()-t0)/1000;var r=R5[off.length],q=face(t,r),g=goal(t,r);$('q').textContent=q;
- if(is('swap')&&g!==was){if(was){$('p').textContent='No, stop at '+g+'.00!';$('p').classList.remove('new');void $('p').offsetWidth;$('p').classList.add('new');tone([440,330]);if(navigator.vibrate)navigator.vibrate([60,40,60])}was=g}
+ if(is('swap')&&g!==was){if(was){$('p').textContent='No, stop at '+g.toFixed(2)+'!';$('p').classList.remove('new');void $('p').offsetWidth;$('p').classList.add('new');tone([440,330]);if(navigator.vibrate)navigator.vibrate([60,40,60])}was=g}
  if(is('flee')){var a=spot(t,r),k=a[0].toFixed(3)+a[1].toFixed(3);if(k!==hop){hop=k;var b=$('b');b.style.transform='translate('+Math.round((a[0]-.5)*($('g').clientWidth-b.offsetWidth-44))+'px,'+Math.round((a[1]-1)*Math.max(0,b.offsetTop-$('box').offsetTop-90))+'px)'}}
  if(!hid&&t>=2&&(r.tw||q==='?')||!hid&&q==='?'){hid=1;if(q==='?')W.add('dark');if(!first)$('s').textContent=is('liar')?'Don’t trust it':'Keep counting…'}
  if(t>30)ready()}
