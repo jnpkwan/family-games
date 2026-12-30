@@ -27,7 +27,7 @@ import * as Hunch from './hunch.js';
 import { makeFinale } from './bonus-phone.js';
 import { YOURS, makeMine } from './turn-sign.js';
 import { TRICKS, SAVED, questionOf, allAnswer, armed, owed, makeBother } from './feud-chaos.js';
-import { av, tag, watchFaces, saveFace, dropFace, hasFace, takeHead, recut, preview, initial, cutOut, bobs } from './faces.js';
+import { av, tag, watchFaces, saveFace, dropFace, hasFace, takeHead, recut, preview, nextShirt, sameShirt, initial, cutOut, bobs } from './faces.js';
 import { getReady } from './cut.js';
 import { sfx } from './sound.js';
 import { share, PLUS } from './invite.js';
@@ -60,6 +60,8 @@ const cur = () => { const k = (st && st.key) || 'lobby', g = gameAt(k) || (k ===
 const TEAM = (t) => SIDES[cur().game] ? SIDES[cur().game].team(t).name : esc((((info || {}).teams || [])[t] || {}).name || TEAMS0[t]);
 const alone = () => !!(st && typeof st.alone === 'boolean' ? st.alone : info && info.alone); // the host plays along on their own device: nobody has a big screen. Passage says so in the state (party.js)
 // The last selfie stays on this phone, so a new room doesn't ask for another one. Somebody who comes over from Passage was in the game already, so they walk right in.
+// Your bobblehead with a small shirt next to it: a tap is another color. The room hears about it when the tapping stops.
+let teeT = 0; const tee = (h) => `<button type="button" class="tee" data-tee aria-label="Change my shirt color">${h}<i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.500 4L3 7l2 4.200 2-.9V20h10v-9.700l2 .9L21 7l-5.500-3a3.500 3.500 0 0 1-7 0Z"/></svg></i></button>`;
 const kept = () => (forced ? '' : store.get('gameshow-face')), keepFace = (d) => { if (!forced) store.set('gameshow-face', d); };
 let came = ''; try { came = moved ? '' : (sessionStorage.getItem('party-back') || '').trim().slice(0, 24); sessionStorage.removeItem('party-back'); } catch { /* they type their name */ }
 const nameOf = (pid) => esc((players[pid] || {}).name || 'Someone');
@@ -324,7 +326,7 @@ function view(s) {
   if (s.type === 'feud') return feud();
   if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse', 'differ', 'seek', 'toss', ...DIRECT].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);
   const r = onTable(), t = teams[me], score = r && r.score ? (night().on ? `You’re #${r.place} on the leaderboard with ${fmt(r.score)} points` : `${fmt(r.score)} points so far`) : '';
-  if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself, 'cheer'), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : '') + (s.game === 'ruse' ? '<button type="button" class="ghost" data-guide>How to play</button>' : '') + '<button type="button" class="ghost" data-invite>Invite a friend</button><button type="button" class="ghost" data-cam>Change my selfie</button>' + OTHER() + bigScreen() };
+  if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(kept() ? tee(av(myself, 'cheer')) : av(myself, 'cheer'), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : '') + (s.game === 'ruse' ? '<button type="button" class="ghost" data-guide>How to play</button>' : '') + '<button type="button" class="ghost" data-invite>Invite a friend</button><button type="button" class="ghost" data-cam>Change my selfie</button>' + OTHER() + bigScreen() };
   if (s.type === 'rule') { const n = Object.values(players).filter((p) => p && p.name).length, two = twoTeams(st.game); return { key: `rule${n}`, html: big('🏆', 'Every game counts the same', `${cap(ladder(two ? 2 : n, G.night, fmt))}.${!two && n > 3 ? ' Everybody who plays gets points.' : ''}`) }; }
   if (s.type === 'intro' && s.game === 'ruse') { const k = Math.min(LAST, st.pg || 0), n = Object.values(players).filter((p) => p && p.name).length; return { key: `${s.key}${k}|${n}`, html: big(ART.ruse, STEPS[k].t, STEPS[k].p(n)) }; }
   if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (lookOf(s.game) === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc((Object.values(players).filter((p) => p && p.name).length > G[s.game].crowd && G[s.game].many) || G[s.game].line)) + (isDirect(s.game) && !alone() ? TURN : '') };
@@ -511,13 +513,14 @@ const picker = (camera) => { const i = document.createElement('input'); i.type =
 const cam = picker(true), album = picker(false); let camT = 0;
 cam.onchange = album.onchange = async (e) => {
   const f = e.target.files && e.target.files[0]; if (!f) return; clearTimeout(camT); camNote = 'Making your bobblehead…'; render();
-  try { shot = (await takeHead(f, 'cut/')).d; camNote = ''; sfx.play('snap'); } catch { sfx.play('oops'); shot = ''; noCam = true; camNote = 'That photo didn’t work. Try another.'; }
+  try { shot = sameShirt((await takeHead(f, 'cut/')).d, shot || kept()); camNote = ''; sfx.play('snap'); } catch { sfx.play('oops'); shot = ''; noCam = true; camNote = 'That photo didn’t work. Try another.'; }
   cam.value = album.value = ''; if (shot && myself && myself.name) { saveFace(net, me, shot); keepFace(shot); shot = ''; } render();
 };
 const stuck = () => { if (!noCam) { noCam = true; render(); } };
 cam.addEventListener('cancel', stuck);
 document.addEventListener('click', (e) => {
   const q = (x) => e.target.closest && e.target.closest(x);
+  if (q('[data-tee]')) { sfx.play('step'); if (joinName) { if (shot) shot = nextShirt(shot, '@me'); else keepFace(nextShirt(kept(), '@me')); } else if (hasFace(me)) { const d = nextShirt(kept(), me); keepFace(d); clearTimeout(teeT); teeT = setTimeout(() => { if (myself && myself.name) saveFace(net, me, kept()); }, 700); } }
   if (q('[data-cam]')) { cam.click(); clearTimeout(camT); camT = setTimeout(stuck, 5000); }
   if (q('[data-newhere]')) newHere('');
   if (q('[data-other]')) { sheet.hidden = true; handOver(); }
@@ -525,7 +528,7 @@ document.addEventListener('click', (e) => {
   if (q('[data-new]')) { const n = asked; asked = ''; if (q('[data-new]').dataset.new === '1') newHere(n); else { joinName = n; render(); } }
   if (q('[data-album]')) album.click();
   if (q('[data-back]')) { fixing = true; joinName = null; shot = ''; camNote = ''; render(); }
-  if (q('[data-in]')) { const d = shot || kept(); if (holder(joinName) || full()) { sfx.play('oops'); joinName = null; render(); return; } net.set(`players/${me}`, { name: joinName, team: dev, av: initial(joinName), at: net.now(), v: VERSION }); if (d) { saveFace(net, me, d); keepFace(d); } if (!seat || cur().type !== 'lobby') sfx.play('welcome'); joinName = null; shot = ''; beat(); }
+  if (q('[data-in]')) { const d = shot || kept(); if (holder(joinName) || full()) { sfx.play('oops'); joinName = null; render(); return; } if (d) keepFace(d); net.set(`players/${me}`, { name: joinName, team: dev, av: initial(joinName), at: net.now(), v: VERSION }); if (d) saveFace(net, me, d); if (!seat || cur().type !== 'lobby') sfx.play('welcome'); joinName = null; shot = ''; beat(); }
 });
 // A selfie from before the bobbleheads, or from Flight, isn't cut out yet. This phone does it once, quietly, and everybody sees the new one.
 setTimeout(async () => {
@@ -570,7 +573,7 @@ function join() {
   if (asked && askedOf) return { key: `asked|${asked}`, html: `<div class="join"><h1>Is ${esc(asked)} the same person as ${esc(askedOf)}?</h1><p>${esc(askedOf)} ${had() ? 'played on this device and has points.' : 'played on this device last.'}</p><button type="button" class="go" data-new="1">No, ${esc(asked)} is new</button><button type="button" class="ghost" data-new="0">Yes, just another name</button></div>` };
   if (joinName && !no) {
     const face = shot || kept(); if (!face) getReady('cut/').catch(() => { /* asked again with the photo */ }); // what cuts the head out is here by the time the photo is
-    return { key: `face|${joinName}|${face.length}|${camNote}|${noCam}|${away()}`, html: `<div class="join"><h1>Hi ${esc(joinName)}!</h1>${face ? `<div class="shot">${preview(face, joinName)}</div><button type="button" class="go" data-in>Join the game</button><button type="button" class="ghost" data-cam>Take a new one</button>` : `<p>${alone() ? 'Your face goes next to your name. Smile!' : 'Your face goes up on the big screen. Smile!'}</p><button type="button" class="go" data-cam>Take a selfie</button>`}${camNote ? `<p>${esc(camNote)}</p>` : ''}${noCam && !face ? '<button type="button" class="ghost" data-album>Pick a photo instead</button>' : ''}${(noCam || away()) && !face ? '<button type="button" class="ghost" data-in>Join without a photo</button>' : ''}<button type="button" class="ghost" data-back>Change my name</button>${kept() && !seat ? `<button type="button" class="ghost" data-newhere>I’m not ${esc(joinName)}</button>` : ''}</div>` };
+    return { key: `face|${joinName}|${face.length}|${camNote}|${noCam}|${away()}`, html: `<div class="join"><h1>Hi ${esc(joinName)}!</h1>${face ? `<div class="shot">${tee(preview(face, joinName, me))}</div><button type="button" class="go" data-in>Join the game</button><button type="button" class="ghost" data-cam>Take a new one</button>` : `<p>${alone() ? 'Your face goes next to your name. Smile!' : 'Your face goes up on the big screen. Smile!'}</p><button type="button" class="go" data-cam>Take a selfie</button>`}${camNote ? `<p>${esc(camNote)}</p>` : ''}${noCam && !face ? '<button type="button" class="ghost" data-album>Pick a photo instead</button>' : ''}${(noCam || away()) && !face ? '<button type="button" class="ghost" data-in>Join without a photo</button>' : ''}<button type="button" class="ghost" data-back>Change my name</button>${kept() && !seat ? `<button type="button" class="ghost" data-newhere>I’m not ${esc(joinName)}</button>` : ''}</div>` };
   }
   return {
     key: `name|${(info || {}).title || ''}|${no}`, html: `<form class="join" id="nameForm"><p class="hint">${esc((info || {}).title || 'Game Night')}</p><h1>${no ? 'This game is full' : 'What’s your name?'}</h1>${no ? `<p>It has ${G.most} players. A spot opens when somebody leaves.<br>Already in? Type your name to come back.</p>` : ''}<input id="nameIn" maxlength="24" placeholder="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(store.get('gameshow-name') || store.get('gamenight-name'))}"><button class="go" id="nameGo">Next</button><p id="nameMsg"></p>${bigScreen()}</form>`,

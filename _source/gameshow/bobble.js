@@ -1,9 +1,10 @@
 // The players as bobbleheads: the head cut out of their own selfie (cut.js), with a thick white edge, on a tiny cartoon body in the color of their team.
 // One drawing for everything. figure() says where every arm and leg is, and two pens draw it: draw() on a canvas, for games where people run around,
 // and svg() for pages. All sizes are in units of a person 200 tall with their feet at 0,0.
-import { outline, outlineIn } from './cut.js';
+import { outline, outlineIn, shirtIn } from './cut.js';
 
-const TAU = Math.PI * 2, EDGE = 7, NECK = -76, SHIRTS = ['#E2435C', '#2F74D0', '#19A37A', '#F29F1F', '#8A55D7', '#EE6FA5', '#16A3B8', '#D9622B'], HAIR = ['#2A1C18', '#4A2E1F', '#1B1B22', '#6A4227'], SKIN = ['#F0C39C', '#E0A878', '#C98A5B', '#F6D2B4'];
+export const SHIRTS = ['#E2435C', '#2F74D0', '#19A37A', '#F29F1F', '#8A55D7', '#EE6FA5', '#16A3B8', '#D9622B']; // new ones go at the end: people's selfies carry the number of theirs
+const TAU = Math.PI * 2, EDGE = 7, NECK = -76, HAIR = ['#2A1C18', '#4A2E1F', '#1B1B22', '#6A4227'], SKIN = ['#F0C39C', '#E0A878', '#C98A5B', '#F6D2B4'];
 const hash = (t) => [...String(t)].reduce((h, c) => (Math.imul(h ^ c.charCodeAt(0), 16777619)) >>> 0, 2166136261), hex = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, mix = (a, b, k) => { const p = hex(a), q = hex(b); return `#${p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 export const shirtOf = (pid) => SHIRTS[hash(pid) % SHIRTS.length];
 
@@ -63,18 +64,18 @@ function body(key, k, list) {
 }
 
 /* ---------- everybody's head ---------- */
-// url(pid) = the address of their selfie or '', letter(pid) = the first letter of their name, changed(pid) = their head is ready, so whoever shows it should look again.
-export function makeBobbles({ url, letter, changed }) {
+// url(pid) = the address of their selfie or '', letter(pid) = the first letter of their name, twin(pid) = the player whose usual shirt they wear, changed(pid) = their head is ready, so whoever shows it should look again.
+export function makeBobbles({ url, letter, changed, twin = (pid) => pid }) {
   const heads = {}, moves = {};
   // Always something to draw: the drawn head until the photo is in.
   function head(pid) {
     const u = url(pid) || '', l = letter(pid) || '?', h = heads[pid] || (heads[pid] = {});
     if (h.u !== u || h.l !== l) {
       const again = h.u === u && u && !h.wait; h.u = u; h.l = l; if (again) return h; // only the letter on the shirt
-      if (!u || !h.is) { h.img = h.o = null; h.more = {}; h.is = makeHead(pid, l, null); h.src = h.is.c.toDataURL('image/png'); } h.wait = h.busy = !!u;
+      if (!u || !h.is) { h.img = h.o = null; h.tee = ''; h.more = {}; h.is = makeHead(pid, l, null); h.src = h.is.c.toDataURL('image/png'); } h.wait = h.busy = !!u;
       if (u) {
-        const im = new Image(), go = (o) => { if (h.u !== u) return; h.img = im; h.o = o; h.more = {}; h.is = makeHead(pid, l, im, o); h.wait = false; h.is.c.toBlob((b) => { if (h.u !== u) return; const old = h.blob; h.blob = b ? URL.createObjectURL(b) : ''; h.src = h.blob || h.is.c.toDataURL('image/png'); h.busy = false; if (old) setTimeout(() => URL.revokeObjectURL(old), 5000); if (changed) changed(pid); }, 'image/png'); };
-        im.onload = async () => { let o = null; try { o = outlineIn(/^data:/.test(u) ? u : new Uint8Array(await (await fetch(u)).arrayBuffer())); } catch { /* the egg */ } go(o); }; im.onerror = () => { h.wait = h.busy = false; if (changed) changed(pid); }; im.src = u;
+        const im = new Image(), go = (o, tee) => { if (h.u !== u) return; h.tee = SHIRTS[tee] || ''; h.img = im; h.o = o; h.more = {}; h.is = makeHead(pid, l, im, o); h.wait = false; h.is.c.toBlob((b) => { if (h.u !== u) return; const old = h.blob; h.blob = b ? URL.createObjectURL(b) : ''; h.src = h.blob || h.is.c.toDataURL('image/png'); h.busy = false; if (old) setTimeout(() => URL.revokeObjectURL(old), 5000); if (changed) changed(pid); }, 'image/png'); };
+        im.onload = async () => { let o = null, tee = -1; try { const b = /^data:/.test(u) ? u : new Uint8Array(await (await fetch(u)).arrayBuffer()); tee = shirtIn(b); o = outlineIn(b); } catch { /* the egg */ } go(o, tee); }; im.onerror = () => { h.wait = h.busy = false; if (changed) changed(pid); }; im.src = u;
       }
     }
     return h;
@@ -91,7 +92,7 @@ export function makeBobbles({ url, letter, changed }) {
     m.v += (-(vx - m.vx) * 1.7); m.vx = vx; for (let i = 0; i < 2; i++) { m.v += (-150 * m.a - 6.5 * m.v) * dt / 2; m.a += m.v * dt / 2; } m.a = Math.max(-.5, Math.min(.5, m.a));
     const pose = o.pose || (speed > .05 ? 'walk' : 'stand'), step = o.step === undefined ? (speed > .05 ? m.s : 0) : o.step, turn = Math.sign(o.dir || 0);
     // Twelve drawings make a step, and the body is kept as a picture: twenty people cost next to nothing. Only the head moves all the time.
-    const T = Math.round(((o.t || 0) + hash(pid) % 7) * 24) / 24, S = step ? (Math.round(step / TAU * 12) % 12 || 12) / 12 * TAU : 0, f = figure(pose, T, S, turn), k = H / 200, h = dressed(pid, o.shirt, o.rim), shirt = o.shirt || shirtOf(pid);
+    const T = Math.round(((o.t || 0) + hash(pid) % 7) * 24) / 24, S = step ? (Math.round(step / TAU * 12) % 12 || 12) / 12 * TAU : 0, f = figure(pose, T, S, turn), k = H / 200, h = dressed(pid, o.shirt, o.rim), shirt = o.shirt || heads[pid].tee || shirtOf(twin(pid));
     x.save(); x.translate(X, Y); x.scale(k, k); if (o.alpha !== undefined) x.globalAlpha *= o.alpha; if (pose === 'down') { x.translate(0, -26); x.rotate(1.45 * (o.dir < 0 ? -1 : 1)); x.translate(0, 60); }
     const look = { shirt, skin: h.skin, letter: heads[pid].l, edge: o.edge === undefined ? EDGE : o.edge, rim: o.rim || '#fff' }, near = ['stand', 'walk', 'carry', 'lift', 'push'].includes(pose);
     // (Standing, the breath is too small to see at this size, so one picture does.)
@@ -105,12 +106,15 @@ export function makeBobbles({ url, letter, changed }) {
   }
   // The same person for a page. cls = a pose, and the page's own classes. Its movement is in bobble.css.
   function svg(pid, { pose = 'stand', shirt, cls = '' } = {}) {
-    const h = head(pid), is = dressed(pid, shirt), href = is === h.is ? h.src : is.src || (is.src = is.c.toDataURL('image/png')), f = figure(pose, 0, 0, 0), P = parts(f, { shirt: shirt || shirtOf(pid), skin: is.skin, letter: h.l, edge: EDGE }), tag = (p) => (p.k === 'head' ? `<g transform="translate(${p.x} ${p.y})"><image class="bobf-h" href="${href}" x="${-is.x}" y="${-is.y}" width="${is.size}" height="${is.size}"/></g>` : p.k === 'held' ? (pose === 'trophy' ? `<g transform="translate(${p.x} ${p.y})">${CUP}</g>` : '') : p.k === 'text' ? `<text x="${p.x}" y="${p.y}" fill="${p.c}" font-size="23" font-weight="800" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" text-anchor="middle" dominant-baseline="central">${p.t.replace(/[<&]/g, '')}</text>` : `<path d="${p.d}" fill="${p.f || 'none'}"${p.s ? ` stroke="${p.s}" stroke-width="${p.w}"` : ''}/>`);
+    const h = head(pid), is = dressed(pid, shirt), href = is === h.is ? h.src : is.src || (is.src = is.c.toDataURL('image/png')), f = figure(pose, 0, 0, 0), P = parts(f, { shirt: shirt || h.tee || shirtOf(twin(pid)), skin: is.skin, letter: h.l, edge: EDGE }), tag = (p) => (p.k === 'head' ? `<g transform="translate(${p.x} ${p.y})"><image class="bobf-h" href="${href}" x="${-is.x}" y="${-is.y}" width="${is.size}" height="${is.size}"/></g>` : p.k === 'held' ? (pose === 'trophy' ? `<g transform="translate(${p.x} ${p.y})">${CUP}</g>` : '') : p.k === 'text' ? `<text x="${p.x}" y="${p.y}" fill="${p.c}" font-size="23" font-weight="800" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" text-anchor="middle" dominant-baseline="central">${p.t.replace(/[<&]/g, '')}</text>` : `<path d="${p.d}" fill="${p.f || 'none'}"${p.s ? ` stroke="${p.s}" stroke-width="${p.w}"` : ''}/>`);
     return `<svg class="bobf bobf-${pose} ${cls}" viewBox="-100 -212 200 222" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><g class="bobf-b"${h.busy && !h.blob ? ' opacity="0"' : ''}>${P.map(tag).join('')}</g></svg>`;
   }
   // The head alone, as the address of a picture, and whether their photo is still on its way.
+  // Only the shirt changed: no need to cut the head out again.
+  const wear = (pid, color) => { const h = head(pid); if (!h.busy) h.u = url(pid) || ''; h.tee = color; if (changed) changed(pid); };
+  const teeOf = (pid) => head(pid).tee || shirtOf(twin(pid)); // the shirt they wear when no team decides
   const src = (pid) => head(pid).src, waiting = (pid) => { const h = head(pid); return h.busy && !h.blob; };
-  return { draw, svg, src, waiting, head: dressed, forget: (pid) => { delete heads[pid]; delete moves[pid]; } };
+  return { draw, svg, src, teeOf, wear, waiting, head: dressed, forget: (pid) => { delete heads[pid]; delete moves[pid]; } };
 }
 export const CUP = `<g transform="translate(0 -6)"><path d="M-24 -62H24V-46Q24 -20 4 -15V-6H15V4H-15V-6H-4V-15Q-24 -20 -24 -46Z" fill="#FFC93C" stroke="#fff" stroke-width="12"/><path d="M-24 -55H-36Q-37 -33 -19 -31M24 -55H36Q37 -33 19 -31" fill="none" stroke="#F0A21A" stroke-width="6"/><path d="M-24 -62H24V-46Q24 -20 4 -15V-6H15V4H-15V-6H-4V-15Q-24 -20 -24 -46Z" fill="#FFC93C"/><path d="M6 -62H24V-46Q24 -20 4 -15Z" fill="#F0A21A"/><path d="M-15 -55V-42" stroke="#FFF3C9" stroke-width="5"/></g>`;
 

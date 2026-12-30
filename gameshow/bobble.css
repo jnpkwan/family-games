@@ -33,3 +33,6 @@
 .em .av.full{display:block;height:1.7em;line-height:0}.em .av.full .bobf{height:100%;margin:0 auto}
 .smyou .av{flex:none;font-size:50px;line-height:1}.smyou .av img{margin:0}.smme .av{font-size:min(20vh,150px);line-height:1}
 .em .av.full:has(.bobf-trophy){height:1.5em;margin-top:.3em}
+/* Your own bobblehead on your phone: a tap changes the shirt. */
+.tee{position:relative;display:block;margin:0 auto;padding:0;background:none;box-shadow:none;border-radius:1em;color:inherit;font:inherit}.shot .tee{height:calc(100% - 12px);margin-top:12px}.tee>i{position:absolute;right:-6px;bottom:2px;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.28)}.tee>i svg{width:28px;height:28px;fill:none;stroke:#1D1D1F;stroke-width:2;stroke-linejoin:round}.tee:active>i{transform:scale(.9)}
+@media (max-height:480px){.tee>i{right:-54px}}

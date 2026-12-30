@@ -2,8 +2,8 @@
 // photo once and score updates never resend them. "New game" deletes them, and so do two hours without activity (room.js).
 // They're never written to a file or to this repo.
 import { esc } from './common.js';
-import { cutPhoto, outlineIn } from './cut.js';
-import { makeBobbles } from './bobble.js';
+import { cutPhoto, outlineIn, shirtIn, dye } from './cut.js';
+import { makeBobbles, SHIRTS } from './bobble.js';
 
 const PATH = 'pics', MAX = 19500; // the database refuses anything over 20,000 characters
 const urls = {}, seen = {}; // player -> picture on this device, player -> the text it came from
@@ -22,25 +22,34 @@ const letters = {};
 export function tag(players) { Object.entries(players).forEach(([pid, p]) => { if (p && typeof p === 'object') letters[pid] = /^[\p{L}\p{N}]/u.test(p.av || '') ? p.av : initial(p.name || ''); if (p && typeof p === 'object') Object.defineProperty(p, 'pid', { value: pid, configurable: true }); }); return players; }
 
 // Every player as a bobblehead: bobs.draw(canvas context, player, x, y of the feet, height, { t, pose, shirt, dir, vx … }) and bobs.svg(player, { pose, shirt }) for pages. See bobble.js.
-export const bobs = makeBobbles({ url: faceURL, letter: (pid) => (letters[pid] && letters[pid] !== '🎉' ? letters[pid] : '★'), changed: (pid) => redraw(pid) });
+let mine = '';
+export const bobs = makeBobbles({ url: faceURL, letter: (pid) => (letters[pid] && letters[pid] !== '🎉' ? letters[pid] : '★'), changed: (pid) => redraw(pid), twin: (pid) => (pid === '@me' && mine) || pid });
 
 // The cut-out head of somebody with a photo, for a canvas (Simmer, Tide): { c, size, x, y, top, skin }, see makeHead(). Null without one, or while it loads.
 export const cutOut = (pid) => (urls[pid] && !bobs.waiting(pid) ? bobs.head(pid) : null);
 
 // Somebody who isn't in the game yet, with the photo they just took.
-export function preview(d, name) { urls['@me'] = d; letters['@me'] = initial(name); return av({ pid: '@me', av: letters['@me'] }, 'cheer'); }
+export function preview(d, name, pid) { mine = pid; urls['@me'] = d; letters['@me'] = initial(name); return av({ pid: '@me', av: letters['@me'] }, 'cheer'); }
 
-function show(pid, d) {
+// Another shirt. d = the selfie, pid = who's wearing it on this screen. Gives the selfie with the next color in it, and dresses them right away.
+// Until it's saved (saveFace), what the room still has doesn't change them back.
+const ahead = {};
+export function nextShirt(d, pid) { const k = shirtIn(d), n = ((k < 0 ? SHIRTS.indexOf(bobs.teeOf(pid)) : k) + 1) % SHIRTS.length, to = dye(d, n); bobs.src(pid); if (pid === '@me') { urls['@me'] = to; bobs.wear(pid, SHIRTS[n]); } else { ahead[pid] = to; show(pid, to, SHIRTS[n]); } return to; }
+// The same shirt on another photo of them.
+export const sameShirt = (d, was) => { const k = was ? shirtIn(was) : -1; return d && k >= 0 ? dye(d, k) : d; };
+
+function show(pid, d, tee) {
+  if (ahead[pid]) d = ahead[pid];
   if (seen[pid] === d) return; seen[pid] = d;
   if (urls[pid]) { const old = urls[pid]; setTimeout(() => URL.revokeObjectURL(old), 5000); delete urls[pid]; }
   const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(d || '');
   if (m) { try { const b = atob(m[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); urls[pid] = URL.createObjectURL(new Blob([a], { type: 'image/jpeg' })); } catch { /* the initial stays */ } }
-  redraw(pid);
+  if (tee) bobs.wear(pid, tee); else redraw(pid);
 }
 export function watchFaces(net, changed) {
   net.on(PATH, (v) => { const all = v || {}; new Set([...Object.keys(all), ...Object.keys(seen)]).forEach((pid) => show(pid, all[pid] && typeof all[pid].d === 'string' ? all[pid].d : '')); if (changed) changed(); });
 }
-export const saveFace = (net, pid, d) => net.set(`${PATH}/${pid}`, { d });
+export const saveFace = (net, pid, d) => { delete ahead[pid]; return net.set(`${PATH}/${pid}`, { d }); };
 export const dropFace = (net, pid) => net.remove(`${PATH}/${pid}`);
 
 /* ---------- taking one ---------- */
@@ -90,5 +99,5 @@ export async function takeHead(file, where) {
 // An older selfie, cut out now. Gives the new picture, '' when there's nothing to do (it's cut already, or there's no face in it), or null when it couldn't try.
 export async function recut(d, where) {
   if (outlineIn(d)) return '';
-  try { const img = await new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; i.src = d; }), got = await cutPhoto(img, 1, MAX, where); return got ? got.d : ''; } catch (e) { console.warn('Not cut out', e); return null; }
+  try { const img = await new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; i.src = d; }), got = await cutPhoto(img, 1, MAX, where); return got ? sameShirt(got.d, d) : ''; } catch (e) { console.warn('Not cut out', e); return null; }
 }
