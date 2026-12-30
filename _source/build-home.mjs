@@ -24,7 +24,7 @@ const most = window.SHOW.most, LEAST = { ruse: window.SHOW.ruse.least, doodle: 2
 if (!(most > 1) || !(LEAST.ruse > 0)) throw new Error('gameshow/content.js has lost most or ruse.least');
 const seats = page => page.replace(/<a class="card[^"]*" href="([^"]*)">[\s\S]*?<\/a>/g, (card, href) => {
   const least = LEAST[(href.match(/game=(\w+)/) || [])[1]] || 1, range = `<b aria-hidden="true">${least}–${most}</b>`, said = `<span class="said">${least} to ${most} players</span>`;
-  return card.replace('</h2>', `</h2><small class="size"><i class="one"></i>${range}${said}</small>`).replace(/<\/a>$/, `  <div class="seats"><i class="one"></i>${range}${said}<em aria-hidden="true"> players</em></div>\n  </a>`);
+  return card.replace(/<\/a>$/, `  <div class="seats"><i class="one"></i>${range}${said}<em aria-hidden="true"> players</em></div>\n  </a>`);
 });
 const html = seats(read('page.html')).replace('FAVICON', () => icon).replace('STYLE', () => read('home.css').replace('WORLDS\n', () => read('../gameshow/worlds.css'))).replace('PLANET', () => PLANET).replace('WHEEL', () => wheelSVG()).replace('SCRIPT', () => js)
   .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace('NAME-TWINS', NAMES.differ).replace('NAME-SPY', NAMES.seek).replace('NAME-PAINT', NAMES.tide).replace('NAME-COOK', NAMES.simmer).replace(/(CARAT|CHORUS|EASEL|QUINT|RUSE|TEMPO|DIFFER|SEEK|TIDE|SIMMER)\.([a-z]+[0-9]?)/g, (_, world, part) => WORLDS[world][part]);

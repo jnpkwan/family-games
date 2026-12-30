@@ -104,7 +104,16 @@ const tiles = [...crowd.children], pupils = tiles.map(e => $('.pu', e)), CAN = S
 const stare = i => tiles.forEach((e, n) => { const a = SPOTS[n], b = SPOTS[i], dx = a[0] - b[0], dy = b[1] - a[1], d = Math.hypot(dx, dy); pupils[n].style.transform = d ? `translate(${(dx / d * 6).toFixed(1)}px,${(dy / d * 5).toFixed(1)}px)` : ''; });
 const paint = () => { crowd.style.setProperty('--c', `hsl(${hue},72%,50%)`); crowd.style.setProperty('--o', `hsl(${hue},84%,71%)`); tiles.forEach((e, i) => e.classList.toggle('odd', i === odd)); };
 paint(); stare(odd);
-async function find() { if (finding) return; finding = true; stare(odd); crowd.classList.add('found'); await wait(900); crowd.classList.remove('found'); await wait(300); hue = (hue + 70 + Math.random() * 90) % 360; const now = odd; while (odd === now) odd = CAN[Math.floor(Math.random() * CAN.length)]; paint(); pupils.forEach(p => { p.style.transform = ''; }); finding = false; }
+// Whatever size the card is, a tile that would stand on the words or the count steps aside. Measured again once the card has landed, because it flies in at an angle.
+function makeRoom() {
+  tiles.forEach(e => e.classList.remove('off')); const card = crowd.closest('.card'), words = all('h2,p', card).flatMap(e => { const r = document.createRange(); r.selectNodeContents(e); return [...r.getClientRects()]; });
+  if (!mouse) words.push($('.seats', card).getBoundingClientRect()); // the count is always there on a phone or tablet
+  const boxes = tiles.map(e => e.getBoundingClientRect()); tiles.forEach((e, i) => { const b = boxes[i]; e.classList.toggle('off', b.width > 0 && words.some(w => b.left < w.right + 8 && b.right > w.left && b.top < w.bottom + 2 && b.bottom > w.top - 2)); });
+  if (tiles[odd].classList.contains('off') && !finding) { odd = pickOdd(); paint(); stare(odd); }
+}
+const pickOdd = () => { const L = CAN.filter(i => i !== odd && !tiles[i].classList.contains('off')); return L.length ? L[Math.floor(Math.random() * L.length)] : odd; };
+new ResizeObserver(makeRoom).observe(crowd.closest('.card')); document.fonts?.ready.then(makeRoom); crowd.closest('.card').addEventListener('animationend', e => { if (e.target === e.currentTarget) makeRoom(); });
+async function find() { if (finding) return; finding = true; stare(odd); crowd.classList.add('found'); await wait(900); crowd.classList.remove('found'); await wait(300); hue = (hue + 70 + Math.random() * 90) % 360; odd = pickOdd(); paint(); pupils.forEach(p => { p.style.transform = ''; }); finding = false; }
 
 /* ---------- one clock for everything that turns ---------- */
 const tilt = cards.map(() => ({ x: 0, y: 0, s: 1, tx: 0, ty: 0, ts: 1 }));
