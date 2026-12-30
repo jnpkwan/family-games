@@ -1,7 +1,8 @@
-// The sound of Flight: when it's on, and what plays. The music (one sneaky walk that borrows an instrument from every country), the instruments and the effects are in ../sound/, all made in code.
+// The sound of Flight: when it's on, and what plays. The music is Flight's own (tune.js); the desk and the effects are the ones every game shares (../sound/). All of it is made in code.
 import { makePlayer } from '../sound/player.js';
+import { playTune, tuneStep } from './tune.js';
 const LOUD = 1.57;      // the same as in every other game; the limiter keeps it from cracking
-let ctx, P, muted = false, quiet = false, where = { mood: 'home', seed: 'home', risk: 0 };
+let ctx, P, muted = false, quiet = false, on = false, n = 0, next = 0, where = { mood: 'home', seed: 'home', risk: 0 };
 // Always on when somebody opens the game. Turned off, it stays off in this tab, so a refresh doesn't wake the room.
 try { muted = sessionStorage.getItem('last-seen-in-muted') === '1'; } catch { /* no storage */ }
 
@@ -13,7 +14,13 @@ function start(still) {
   try { ctx = new AC(); P = makePlayer(ctx, ctx.destination, muted ? 0 : LOUD, 'trail'); P.desk.room(1.6, .6); quiet = still === true; } catch (e) { console.warn('No sound', e); ctx = P = null; return; }
   ctx.onstatechange = () => document.dispatchEvent(new Event('soundstate'));
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
-  if (!quiet) setInterval(() => { try { const on = ctx.state === 'running' && !muted && !document.hidden; P.band(on ? 1 : 0, 'trail', where); if (on) P.tick(); } catch { /* never stop the game */ } }, 80);
+  if (!quiet) setInterval(() => { try { tune(); } catch { /* never stop the game */ } }, 80);
+}
+/** Writes the music a moment ahead, so it never stumbles. */
+function tune() {
+  const now = ctx.currentTime, go = ctx.state === 'running' && !muted && !document.hidden; if (go !== on) { on = go; P.desk.fade(go); }
+  if (!on) return; if (next < now) next = now + .06;
+  while (next < now + .28) { playTune(P.desk, where.mood, where.seed, where.risk, n++, next); next += tuneStep(where.mood, where.risk); }
 }
 /** Change the music to suit a place, and speed it up as time runs out (danger 0, 1 or 2). */
 export function setMood(key, seed, danger = 0) { where = { mood: key, seed, risk: danger }; }
