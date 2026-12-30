@@ -16,8 +16,13 @@ export const isWide = (text) => text.lastIndexOf('<') > text.lastIndexOf('>');
 // How a drawing lies on a canvas of w by h: k = the size of one step, x and y = where its corner is. It's always in the middle.
 export const lay = (w, h, wide) => { const k = Math.min(h / SIDE, w / (wide ? SIDE * WIDE : SIDE)); return { k, x: (w - SIDE * k) / 2, y: (h - SIDE * k) / 2 }; };
 export const inkAt = (key) => `ink-${key}`, PIECE = 80;
-// With more than eight players (crowd, in gameshow/content.js) four people draw the same word at the same time: st.crew = who, st.all = they all have a pencil. (In Pass the pencil
+// One artist for every three players (each and artists, in gameshow/content.js). From six players up that's several, who draw the same word at the same time: st.crew = who, st.all = they all have a pencil. (In Pass the pencil
 // there's a crew too, but only st.turn draws.) Every one of them has a paper of their own, called d-3-0, d-3-1…, and with one artist it's just d-3.
+export const artistsFor = (n, D) => Math.max(1, Math.min(D.artists, Math.floor(n / D.each)));
+// The rounds that takes: everybody draws the same number of times where it can. 0 = one artist, so the usual count.
+export const roundsFor = (n, D) => { const k = artistsFor(n, D), r = Math.ceil(n / k); return k < 2 ? 0 : r < D.fewest && k <= 4 ? r * 2 : Math.max(D.fewest, r); };
+const NUMBERS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
+export const introLine = (n, D) => { const k = artistsFor(n, D); return k > 1 ? D.many.replace('#', NUMBERS[k]) : D.line; };
 export const sheets = (st) => (st.all ? Object.values(st.crew || {}).map((p, i) => ({ p, i, key: `${st.key}-${i}` })) : [{ p: st.turn, i: 0, key: st.key }]);
 export const draws = (st, me) => (st.all ? Object.values(st.crew || {}).includes(me) : st.turn === me);
 // "Every artist" instead of "the artist", in what a twist says.

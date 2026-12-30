@@ -5,6 +5,7 @@ import { rehearsal } from './net.js';
 import { PUZZLES, QUESTIONS } from './bank.js';
 import { BONUS, CLUES, packsOf, PUZZLES as PACK_PUZZLES, QUESTIONS as PACK_QUESTIONS } from './packs.js';
 import { WORDS } from './doodle-words.js';
+import { roundsFor } from './doodle-rules.js';
 import { ruseRounds } from './ruse-rules.js';
 import { differRounds } from './differ-rules.js';
 
@@ -48,7 +49,7 @@ export const leftNote = (game, n) => (n >= NEEDS[game] ? '' : game === 'bingo' ?
 /* ---------- the draw ---------- */
 // Easel (doodle in the code): how many drawings (rounds, or by how many are playing), three words a round to pick from, all of the level and the pack somebody chose, and the twists: every round after the first has one, never the same twice, and the last one is always Total mayhem.
 export function drawDoodle(players, level = 'medium', rounds = 0, pack = '') {
-  const D = G.doodle, had = new Set(), many = players > D.crowd, n = rounds || Math.max(D.fewest, many ? Math.ceil(players / D.artists) : Math.min(D.rounds, players > 4 ? players : players * 2)), at = (i) => shown('doodle', WORDS[i]), of = (test) => oldest(WORDS.map((w, i) => i).filter((i) => WORDS[i].level === level && test(WORDS[i])), at), L = line('doodle', of((w) => about(pack, w)), of((w) => pack && !w.pack), (i) => WORDS[i]).filter((i) => { const m = mark(WORDS[i]); return !had.has(m) && had.add(m); }); // two packs can have the same word
+  const D = G.doodle, had = new Set(), many = roundsFor(players, D), n = rounds || many || Math.max(D.fewest, Math.min(D.rounds, players > 4 ? players : players * 2)), at = (i) => shown('doodle', WORDS[i]), of = (test) => oldest(WORDS.map((w, i) => i).filter((i) => WORDS[i].level === level && test(WORDS[i])), at), L = line('doodle', of((w) => about(pack, w)), of((w) => pack && !w.pack), (i) => WORDS[i]).filter((i) => { const m = mark(WORDS[i]); return !had.has(m) && had.add(m); }); // two packs can have the same word
   const list = Array.from({ length: n }, (_, i) => ({ w: L.slice(i * 3, i * 3 + 3) })); if (G.twists) { const kinds = oldest(Object.keys(D.twists).filter((t) => t !== 'mayhem' && (t !== 'relay' || (players > 3 && !many))), (t) => seen('doodle-twists')[t]); list.slice(1).forEach((r, i) => { r.tw = i === n - 2 && D.twists.mayhem ? 'mayhem' : kinds[i % kinds.length]; seen('doodle-twists')[r.tw] = Date.now() + i; }); }
   return { rounds: list };
 }

@@ -159,14 +159,14 @@ window.SHOW = {
   // Easel (doodle in the code): one player draws, everybody else types guesses. Its words are in _source/gameshow/doodle-words.js.
   doodle: {
     line: 'One of you draws. Everybody else races to guess it.',
-    many: 'Four of you draw the same word. Everybody else races to guess it.', // the same, for a full house
-    crowd: 8, artists: 4, // with more players than this, four people draw the same word at the same time, each on their own paper, so everybody gets a turn
+    many: '# of you draw the same word. Everybody else races to guess it.', // the same, when several people draw at once. # = how many
+    each: 3, artists: 6, // one artist for every three players, and never more than six: 2 with 6 players, 3 with 9, 4 with 12. They draw the same word at the same time, each on their own paper
     levels: { // which words there are to pick from. They're sorted in doodle-words.js
       easy: { name: 'Doodle', note: 'Easy things, like a cat' },
       medium: { name: 'Sketch', note: 'Trickier things, and common sayings' },
       hard: { name: 'Masterpiece', note: 'Hard ideas, and difficult sayings' }
     },
-    rounds: 8, fewest: 4, // drawings in one game: one each, or two each with four players or fewer, within these limits. With four drawing at a time, as many as it takes for everybody to draw once
+    rounds: 8, fewest: 4, // drawings in one game: one each, or two each with four players or fewer, within these limits. With several drawing at a time, enough for everybody to draw once, or twice each when that would be only three rounds
     pickSeconds: 15,    // to pick one of three words. Then one is picked for them
     drawSeconds: 80,
     quickSeconds: 40,   // the clock in Quick draw

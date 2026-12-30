@@ -24,7 +24,7 @@ export const YOURS = {
   doodle: (st, me) => (draws(st, me) && ['pick', 'draw'].includes(st.phase) ? { key: `${st.tk}|${st.leg || 0}`, word: 'You’re drawing!', line: st.phase === 'pick' ? (st.all ? `${NUM[Object.values(st.crew).length]} of you draw the same word` : 'Pick a word. Don’t say it out loud.') : 'The pencil is yours. Go!' } : null)
 };
 
-// Several people at once (Easel with more than eight players): their faces in a row, each with the name under it.
+// Several people at once (Easel with six players or more): their faces in a row, each with the name under it.
 export const row = (L) => `<div class="tsr" style="--k:${L.length}">${L.map((x) => `<span>${x.face}<b>${x.name}</b></span>`).join('')}</div>`;
 export const sign = ({ face, name, label = 'Up now', side = '', next = '' }) => `<div class="ts"><i class="tsf">${face}</i><span class="tsn"><small>${label}</small><b class="${name.replace(/&\w+;/g, '.').length > 11 ? 'long' : ''}">${name}</b></span>${side}</div>${next ? `<p class="tsx"><span>Next</span> ${next}</p>` : ''}`;
 

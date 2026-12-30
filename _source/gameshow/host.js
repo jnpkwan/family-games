@@ -20,7 +20,7 @@ import { PACKS, NUMBERS, GAMES_WITH, packName, packsOf, cluesOf, cluesIn, column
 import { av, tag, watchFaces, dropFace, initial, cutOut, bobs } from './faces.js';
 import { makeQuick } from './quick.js';
 import { makeDoodle } from './doodle.js';
-import { plural } from './doodle-rules.js';
+import { introLine, plural } from './doodle-rules.js';
 import { makeBingo } from './bingo.js';
 import { makeFast } from './feud-fast.js';
 import { makeAccept, addMiss, refused, leftOver, over as shut, short as clip } from './accept.js';
@@ -632,7 +632,7 @@ function build(s) {
     el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${packTag().slice(3)}</p><h1>${watching ? 'You’re in!' : seat.on ? 'Invite friends' : 'Grab your phone'}</h1>${watching ? '<p class="lede">We start soon. Friends can scan this too.</p>' : ''}<div class="qr" id="qr">${qr()}</div><p class="url">${typeIt()}</p><div class="row"><button type="button" id="share">Send the link</button>${seat.on ? '<button type="button" id="tobig">Make this the big screen</button>' : ''}<button type="button" id="ways">Change how we play</button></div>${mine().rounds.length ? '' : '<p class="none" id="none">The rounds didn’t load. Reload this page to try again.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
   } else if (s.type === 'rule') rules(el); else if (s.type === 'try') buildTry(el);
   else if (s.type === 'intro' && Q.intro) { el.innerHTML = Q.intro(); sfx.play('start'); } else if (s.type === 'intro') {
-    el.innerHTML = `<div class="intro ${lookOf(s.game)}"><div class="art">${ART[s.game] || (lookOf(s.game) === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`)}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc((solo() && G[s.game].solo) || (joined().length > G[s.game].crowd && G[s.game].many) || G[s.game].line)}</p></div></div>`;
+    el.innerHTML = `<div class="intro ${lookOf(s.game)}"><div class="art">${ART[s.game] || (lookOf(s.game) === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`)}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc((solo() && G[s.game].solo) || (s.game === 'doodle' ? introLine(joined().length, G.doodle) : G[s.game].line))}</p></div></div>`;
     sfx.play('start');
   } else if (s.type === 'teams') el.innerHTML = `<div class="teams${SIDES[GAME] ? ' sided' : ''}"><h1>${SIDES[GAME] ? 'Pick your team' : 'Meet the teams'}</h1><div class="two" id="two"></div>${SIDES[GAME] ? `<p class="lede">Choose on your phone. ${SIDES[GAME].hint}</p>` : ''}<div class="row"><button type="button" id="shuffle">Shuffle the teams</button></div></div>`;
   else if (Q.is(s.type)) Q.build(el, s);

@@ -23,3 +23,5 @@
 @media (max-height:500px) and (min-aspect-ratio:1/1){.tsy{flex-direction:row;flex-wrap:wrap;gap:0 24px;align-content:center}.tsy p{width:100%}.tson #head{border-radius:0 0 20px 20px;padding-left:16px;padding-right:16px}}
 @media (prefers-reduced-motion:reduce){.ts,.tsc,.tsc *,.tsy,.tsy *,.tson #app::after{animation:none!important}}
 @media (max-width:340px){header#head .tsnx{font-size:16px;padding:.35em .6em}}
+/* Five or six at once: smaller, so they stay in one row, or three in a row on an upright screen. */
+.tsr:has(>:nth-child(5)){--w:min(var(--u)*20,94vw/var(--k) - var(--u)*2);gap:calc(var(--u)*3) calc(var(--u)*1.6)}.tsr:has(>:nth-child(5))>span{width:var(--w);width:calc(var(--w));font-size:calc(var(--w)*.7)}.tsr:has(>:nth-child(5)) b{font-size:max(16px,calc(var(--u)*2.5))}.tsr>span:nth-child(5){animation-delay:.4s}.tsr>span:nth-child(6){animation-delay:.5s}@media (max-aspect-ratio:1/1){.tsr:has(>:nth-child(5)){--w:28vw}.tsr:has(>:nth-child(5))>span{font-size:18vw}}

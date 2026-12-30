@@ -2,7 +2,7 @@
 // and hands out the points. host.js owns the room and the run of show. It passes in what this needs as H.
 import { fadeFrom } from './soft.js';
 import { QUICK, isQuick, PENCIL, PENCIL_MAN, DOODLES } from './common.js';
-import { WORDS, makePaper, makePen, pieces, inkAt, inkText, judgeGuess, guessPays, artistPays, sheets, SIDE, across, COLORS, RUBBER } from './doodle-rules.js';
+import { WORDS, artistsFor, makePaper, makePen, pieces, inkAt, inkText, judgeGuess, guessPays, artistPays, sheets, SIDE, across, COLORS, RUBBER } from './doodle-rules.js';
 import { makePaint } from './doodle-paint.js';
 import { makeWall } from './doodle-wall.js';
 import { sign } from './turn-sign.js';
@@ -14,8 +14,8 @@ export function makeDoodle(H) {
 
   /* ---------- the referee ---------- */
   let heard = {}, allIn = 0; // heard = the last guess judged from each player, so none is judged twice
-  // How many draw at the same time: one, and four with more than eight players. At least half of the room guesses.
-  const artists = () => { const up = H.around(H.joined()).length, n = H.joined().length > D.crowd ? Math.min(D.artists, Math.floor(up / 2)) : 1; return n > 1 ? n : 1; };
+  // How many draw at the same time: one for every three players (artistsFor). At least half of the people who are here guess.
+  const artists = () => { const up = H.around(H.joined()).length, n = Math.min(artistsFor(H.joined().length, D), Math.floor(up / 2)); return n > 1 ? n : 1; };
   // Whoever has waited longest, and is here. not = players who can't be picked.
   function gather(L, k, not = L) { const up = H.around(H.joined()), out = [...L]; while (out.length < k) { const left = up.filter((p) => !out.includes(p) && !not.includes(p)), p = left.length ? H.takeTurn(left) : ''; if (!p) break; out.push(p); } return out; }
   const turn = () => { const k = artists(), L = k > 1 ? gather([], k) : [H.takeTurn() || '']; return { phase: 'pick', turn: L[0] || '', tk: H.tk(), limit: D.pickSeconds * 1000, got: {}, said: [], mess: [], crew: k > 1 ? L : null, all: k > 1 ? 1 : undefined, leg: 0 }; };
@@ -81,7 +81,7 @@ export function makeDoodle(H) {
   }
 
   /* ---------- the screen ---------- */
-  let S = [], laid = '', was = {}, loud = { i: 0, t: 0 }; // S = the papers that are up: one, or four when four people draw the same word
+  let S = [], laid = '', was = {}, loud = { i: 0, t: 0 }; // S = the papers that are up: one, or one for each of the people who draw the same word
   const box = (q) => { const e = document.querySelector(q); return e && e.getBoundingClientRect(); }, inner = (r) => r && r.width && { left: r.left + r.width * .04, right: r.right - r.width * .04, top: r.top + r.height * .04, bottom: r.bottom - r.height * .04 };
   const paint = makePaint({ after: $('deco'), calm: H.calm, size: () => Math.min(innerWidth, innerHeight) * .034, keep: () => [...S.map((s) => inner(s.el.getBoundingClientRect())), ...[...document.querySelectorAll('.dq figcaption')].map((e) => e.getBoundingClientRect()), box('#dtop'), box('.dd .eyebrow'), box('#dcap'), box('.dfeed.done')] });
   const wall = makeWall(H, paint); // the gallery after the last drawing
@@ -106,7 +106,7 @@ export function makeDoodle(H) {
   function papers() {
     const st = H.st(), L = sheets(st), sig = st.all ? L.map((x) => x.p).join() : '1'; if (laid === sig) return; laid = sig; S.forEach((s) => s.paper.stop());
     const one = (x) => `<div class="dpaper"${x.i ? '' : ' id="dpaper"'}><canvas${x.i ? '' : ' id="paper"'}></canvas><div class="dpen"><svg viewBox="0 0 100 100"><g transform="scale(.3)">${PENCIL_MAN}</g></svg></div><div class="dwait">${PENCIL}</div></div>`;
-    $('dcell').innerHTML = st.all ? `<div class="dfour" style="--k:${L.length}">${L.map((x) => `<figure class="dq"><div class="dqc">${one(x)}</div><figcaption>${H.who(x.p)}</figcaption></figure>`).join('')}</div>` : one(L[0]); $('dcell').closest('.dd').classList.toggle('four', !!st.all);
+    $('dcell').innerHTML = st.all ? `<div class="dfour" data-k="${L.length}" style="--k:${L.length}">${L.map((x) => `<figure class="dq"><div class="dqc">${one(x)}</div><figcaption>${H.who(x.p)}</figcaption></figure>`).join('')}</div>` : one(L[0]); $('dcell').closest('.dd').classList.toggle('four', !!st.all);
     S = [...$('dcell').querySelectorAll('.dpaper')].map((el, i) => { const s = { i, el, pen: el.querySelector('.dpen'), wait: el.querySelector('.dwait'), idle: 0, far: 0, x: 0, y: 0 }; s.paper = makePaper(el.querySelector('canvas'), { drawn: (...a) => drawn(s, ...a), turned: (wide) => el.classList.toggle('wide', wide) }); return s; }); // wide when it's drawn on a phone held sideways
   }
   const tiles = (m) => `<div class="dmask" style="--n:${Math.max(...m.split(' ').map((w) => w.length))}">${m.split(' ').map((w, n) => `<span>${[...w].map((c, i) => `<i style="--i:${n * 3 + i}" class="${c === '_' ? 'off' : /[A-Z0-9]/.test(c) ? '' : 'mark'}">${c === '_' ? '' : esc(c)}</i>`).join('')}</span>`).join('')}</div>`;
@@ -133,7 +133,7 @@ export function makeDoodle(H) {
     // Who draws after this. When that's several people it's a list instead of a sign.
     const N = String(st.nx || '').split(',').filter((p) => p && p !== st.turn && H.joined().includes(p)), nx = N[0] || '', soon = (t) => (N.length > 1 ? `<div class="dsoon"><small>${t}</small><b>${N.map((p) => H.nameOf(p)).join(', ')}</b></div>` : ''), all = !!st.all, C = crewOf(st);
     const turnSign = (label) => sign({ face: H.face(st.turn), name: H.nameOf(st.turn), label, next: N.length === 1 && H.who(nx) }) + soon('Drawing next');
-    if (st.phase === 'pick' && all) H.caller.call({ key: `${st.key}|${st.tk}`, many: C.map((p) => ({ face: H.face(p, 'cheer'), name: H.nameOf(p) })), line: 'You’re all drawing!' }, H.now() - st.t0 > 1500);
+    if (st.phase === 'pick' && all) H.caller.call({ key: `${st.key}|${st.tk}`, many: C.map((p) => ({ face: H.face(p, 'cheer'), name: H.nameOf(p) })), line: C.length === 2 ? 'You’re both drawing!' : 'You’re all drawing!' }, H.now() - st.t0 > 1500);
     else if (st.phase === 'pick' && st.turn) H.caller.call({ key: `${st.key}|${st.tk}`, face: H.face(st.turn, 'cheer'), name: H.nameOf(st.turn), line: nx ? `You’re drawing! Then ${H.nameOf(nx)}` : 'You’re drawing!' }, H.now() - st.t0 > 1500); else H.caller.clear(true);
     const by = `<b>${H.who(st.turn)}</b>`, got = st.got || {}, n = Object.keys(got).length;
     if (fresh && !first) { fadeFrom(top); fadeFrom(feed); } crowd(st, got);
