@@ -511,12 +511,12 @@ cam.addEventListener('cancel', stuck);
 document.addEventListener('click', (e) => {
   const q = (x) => e.target.closest && e.target.closest(x);
   if (q('[data-cam]')) { cam.click(); clearTimeout(camT); camT = setTimeout(stuck, 5000); }
-  if (q('[data-newhere]')) { store.set('gameshow-name', ''); newHere(''); }
+  if (q('[data-newhere]')) { store.set('gameshow-name', ''); store.set('gamenight-name', ''); newHere(''); }
   if (q('[data-other]')) { sheet.hidden = true; handOver(); }
   if (q('[data-takeback]')) { store.set('gameshow-me', moved.id); store.set('gameshow-claim', moved.id); try { sessionStorage.setItem('party-back', moved.name); } catch { /* they type it */ } session.set('gameshow-moved', null); location.reload(); }
   if (q('[data-new]')) { const n = asked; asked = ''; if (q('[data-new]').dataset.new === '1') newHere(n); else { joinName = n; render(); } }
   if (q('[data-album]')) album.click();
-  if (q('[data-back]')) { joinName = null; shot = ''; camNote = ''; render(); }
+  if (q('[data-back]')) { fixing = true; joinName = null; shot = ''; camNote = ''; render(); }
   if (q('[data-in]')) { const d = shot || kept(); if (holder(joinName) || full()) { sfx.play('oops'); joinName = null; render(); return; } net.set(`players/${me}`, { name: joinName, team: dev, av: initial(joinName), at: net.now(), v: VERSION }); if (d) { saveFace(net, me, d); keepFace(d); } if (!seat || cur().type !== 'lobby') sfx.play('welcome'); joinName = null; shot = ''; beat(); }
 });
 // Names are unique. Someone who comes back on another phone picks up their old player and points.
@@ -533,7 +533,8 @@ function walkIn() {
 }
 // This phone played as somebody already. A new person on it gets a player of their own, and the first one's points stay theirs.
 const had = () => (!players[me] && who[me] && Object.values(points).some((r) => r && r[me] !== undefined) ? who[me] : '');
-let asked = ''; // the name somebody typed while this phone still holds another one's points
+let fixing = false; // they pressed Change my name, so it's still the same person
+let asked = '', askedOf = ''; // the name somebody typed while this phone still holds another one's points
 function newHere(name) { store.set('gameshow-me', `p${uid()}`); store.set('gameshow-face', ''); try { if (name) sessionStorage.setItem('party-back', name); } catch { /* they type it again */ } session.set('gameshow-moved', null); location.reload(); }
 // Somebody borrows this device. Whoever was on it stays in the game with their points, without a device, until they type their name on another one or come back here.
 function handOver() {
@@ -545,10 +546,10 @@ function join() {
   const no = full();
   if (moved && moved.free) return { key: `free|${moved.id}`, html: `<div class="join"><h1>Who’s playing on this device?</h1><p>${esc(moved.name)} stays in the game and keeps the points.</p><button type="button" class="go" data-newhere>Somebody new</button><button type="button" class="ghost" data-takeback>I’m ${esc(moved.name)}</button></div>` };
   if (moved) return { key: `moved|${moved.id}`, html: `<div class="join"><h1>${esc(moved.name)} is on another device now</h1><p>The points went along. One player is on one device at a time.</p><button type="button" class="go" data-newhere>Join as somebody else</button><button type="button" class="ghost" data-takeback>Play as ${esc(moved.name)} here instead</button>${bigScreen()}</div>` };
-  if (asked && had()) return { key: `asked|${asked}`, html: `<div class="join"><h1>Is ${esc(asked)} the same person as ${esc(had())}?</h1><p>${esc(had())} played on this device and has points.</p><button type="button" class="go" data-new="1">No, ${esc(asked)} is new</button><button type="button" class="ghost" data-new="0">Yes, just another name</button></div>` };
+  if (asked && askedOf) return { key: `asked|${asked}`, html: `<div class="join"><h1>Is ${esc(asked)} the same person as ${esc(askedOf)}?</h1><p>${esc(askedOf)} ${had() ? 'played on this device and has points.' : 'played on this device last.'}</p><button type="button" class="go" data-new="1">No, ${esc(asked)} is new</button><button type="button" class="ghost" data-new="0">Yes, just another name</button></div>` };
   if (joinName && !no) {
     const face = shot || kept();
-    return { key: `face|${joinName}|${face.length}|${camNote}|${noCam}|${away()}`, html: `<div class="join"><h1>Hi ${esc(joinName)}!</h1>${face ? `<img class="shot" src="${esc(face)}" alt="Your selfie"><button type="button" class="go" data-in>Join the game</button><button type="button" class="ghost" data-cam>Take a new one</button>` : `<p>${alone() ? 'Your face goes next to your name. Smile!' : 'Your face goes up on the big screen. Smile!'}</p><button type="button" class="go" data-cam>Take a selfie</button>`}${camNote ? `<p>${esc(camNote)}</p>` : ''}${noCam && !face ? '<button type="button" class="ghost" data-album>Pick a photo instead</button>' : ''}${(noCam || away()) && !face ? '<button type="button" class="ghost" data-in>Join without a photo</button>' : ''}<button type="button" class="ghost" data-back>Change my name</button></div>` };
+    return { key: `face|${joinName}|${face.length}|${camNote}|${noCam}|${away()}`, html: `<div class="join"><h1>Hi ${esc(joinName)}!</h1>${face ? `<img class="shot" src="${esc(face)}" alt="Your selfie"><button type="button" class="go" data-in>Join the game</button><button type="button" class="ghost" data-cam>Take a new one</button>` : `<p>${alone() ? 'Your face goes next to your name. Smile!' : 'Your face goes up on the big screen. Smile!'}</p><button type="button" class="go" data-cam>Take a selfie</button>`}${camNote ? `<p>${esc(camNote)}</p>` : ''}${noCam && !face ? '<button type="button" class="ghost" data-album>Pick a photo instead</button>' : ''}${(noCam || away()) && !face ? '<button type="button" class="ghost" data-in>Join without a photo</button>' : ''}<button type="button" class="ghost" data-back>Change my name</button>${kept() && !seat ? `<button type="button" class="ghost" data-newhere>I’m not ${esc(joinName)}</button>` : ''}</div>` };
   }
   return {
     key: `name|${(info || {}).title || ''}|${no}`, html: `<form class="join" id="nameForm"><p class="hint">${esc((info || {}).title || 'Game Night')}</p><h1>${no ? 'This game is full' : 'What’s your name?'}</h1>${no ? `<p>It has ${G.most} players. A spot opens when somebody leaves.<br>Already in? Type your name to come back.</p>` : ''}<input id="nameIn" maxlength="24" placeholder="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(store.get('gameshow-name') || store.get('gamenight-name'))}"><button class="go" id="nameGo">Next</button><p id="nameMsg"></p>${bigScreen()}</form>`,
@@ -560,7 +561,9 @@ function join() {
         if (p && (armed === name || players[p].team === 'free') && !forced && store.set('gameshow-me', p)) { store.set('gameshow-claim', p); location.reload(); return; }
         if (p) { sfx.play('oops'); armed = name; $('nameGo').textContent = `Yes, I’m ${name}`; $('nameMsg').textContent = `${name} is already playing. If that’s you, tap the button to play on this device instead, with your points. If not, add an initial.`; return; }
         if (full()) { sfx.play('oops'); $('nameMsg').textContent = `${name} isn’t in this game yet.`; return; }
-        store.set('gameshow-name', name); $('nameIn').blur(); sfx.play('step'); if (!forced && had() && had().toLowerCase() !== name.toLowerCase()) asked = name; else joinName = name; render();
+        // Another name than last time, on a phone that knows somebody: a new person, or only a new name?
+        askedOf = had() || (!fixing && !seat && kept() && (store.get('gameshow-name') || store.get('gamenight-name'))) || '';
+        store.set('gameshow-name', name); $('nameIn').blur(); sfx.play('step'); if (!forced && askedOf && askedOf.toLowerCase() !== name.toLowerCase()) asked = name; else joinName = name; render();
       };
     }
   };
