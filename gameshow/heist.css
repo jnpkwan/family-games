@@ -76,3 +76,6 @@ body[data-type=heist]{overflow:hidden;position:fixed;inset:0}body[data-type=heis
 /* With a keyboard nobody swipes, and the button only shows what Space does. */
 .keys .hsswipe{display:none}.keys .hsbtn{transform:scale(.72);transform-origin:100% 100%}
 @media (prefers-reduced-motion:reduce){.caper *,.hsbtn.hot,.hsme .near,.hsband .bobf{animation:none}}
+/* The last mansion: chaos, on top of the house's own trick. */
+.hstwist.hschaos{background:#C2185B;color:#fff}.hstwist.hschaos b{color:#fff}.hsm .hstwist+.hstwist{margin-top:calc(var(--u)*.9)}.hsm .hschaos{font-size:calc(var(--u)*1.95)}
+@media (max-height:500px) and (min-aspect-ratio:1/1){.hspage.last :is(.hsrules,.hskeys){display:none}.hspage.last .hstwist{font-size:19px;margin-top:8px;padding:.5em .9em .6em}}

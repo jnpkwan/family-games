@@ -4850,7 +4850,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
-const VERSION = '9cdc80b019';
+const VERSION = 'c32e2e27ac';
 const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
 if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
 /** The same page of the same release, whatever this browser has kept. */
@@ -5882,6 +5882,7 @@ function makeKit(D, T) {
     meow: () => { note(620, 0, .16, .2, 'sawtooth', 980, 2400); note(980, .15, .34, .2, 'sawtooth', 520, 2200); }, crash: () => { drum('pot', 0, .5); drum('pot', .07, .35, 1.3); puff(0, .3, .4, 'highpass', 3000); [2489, 3136, 1865].forEach((f, i) => note(f, i * .04, .2, .08, 'triangle')); }, slide: () => { puff(0, 1.1, .3, 'lowpass', 420, 240, 1, .15); note(72, 0, 1, .3, 'sine', 58); },
     /* --- Heist: an old house at night --- */
     creak: () => { note(190, 0, .34, .16, 'sawtooth', 320, 900); note(330, .3, .22, .12, 'sawtooth', 240, 900); puff(0, .4, .1, 'bandpass', 700, 1200, 6, .05); }, bark: () => [0, .19].forEach((t) => { note(420, t, .11, .34, 'sawtooth', 190, 1300); puff(t, .09, .3, 'bandpass', 800, 500, 2); }), thunder: () => { puff(0, .12, .5, 'highpass', 1800); puff(.06, 1.7, .8, 'lowpass', 420, 70, .7, .03); note(62, .05, 1.2, .4, 'sine', 34); }, gleam: () => { P('bright', 7, 0, .16, .3); P('bright', 11, .06, .12, .5); },
+    rocket: () => { note(520, 0, 1.5, .1, 'sine', 1900); puff(0, 1.5, .14, 'highpass', 2600, 6000, .7, .3); }, burst: () => { drum('boom', 0, .8, 1.1); puff(0, .1, .6, 'highpass', 1500); for (let i = 0; i < 7; i++) puff(.18 + i * .07 + Math.random() * .05, .05, .22, 'bandpass', 2200 + Math.random() * 2600, 0, 1.4); }, poweroff: () => { note(330, 0, 1.1, .3, 'sawtooth', 40, 900); drum('thud', 0, .7, .9); puff(0, .3, .3, 'lowpass', 900, 120); }, tagbeep: () => [0, .13].forEach((t) => note(1760, t, .08, .13, 'square', 1760, 4200)),
     /* --- Movers: something goes into the truck, a hen objects, a ghost helps itself --- */
     loaded: () => { drum('boom', 0, .42, 1.2); puff(0, .08, .3, 'bandpass', 620); P('lead', 4, .05, .26, .1); P('lead', 7, .12, .3, .28); }, squawk: () => { [0, .1, .2].forEach((t, i) => note(620 + i * 90, t, .08, .16, 'sawtooth', 980 - i * 60, 2600)); puff(.02, .3, .12, 'bandpass', 1800, 900, 1.5); }, spook: () => { note(360, 0, .5, .18, 'sine', 620); note(600, .42, .6, .18, 'sine', 300); },
     /* --- Shove: toys, and what they fall on --- */

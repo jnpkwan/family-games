@@ -3,7 +3,7 @@
 // A round is one mansion: one team steals, then they swap. host.js owns the room and the run of show, and passes in what this needs as H, the same way as for the other games.
 import { frozen, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 import { QUICK, isQuick } from './quick-rules.js';
-import { TEAMS, LOOT, robs, peso } from './heist-rules.js';
+import { TEAMS, LOOT, robs, peso, turnsOf, spanOf } from './heist-rules.js';
 import { mapOf } from './heist-maps.js';
 import { makeSim } from './heist-sim.js';
 import { makeView } from './heist-view.js';
@@ -28,24 +28,25 @@ export function makeHeist(H) {
 
   /* ---------- the referee ---------- */
   const brief = (who) => (who.some(([p]) => human(p) && H.awake(p)) ? C.briefSeconds : C.leadSeconds);
-  function start(s, base) { const teams = sides(s.n === 1), who = lineup(teams), secs = brief(who); H.put(H.announce(Object.assign(base, { phase: 'sneak', h: 0, r: s.r, tk: H.tk(), lead: secs, ok: [], go: 0, teams, who, cash: [0, 0], limit: (secs + C.seconds) * 1000 })), true); }
+  function start(s, base) { if (s.r.tw) base.tw = s.r.tw; const teams = sides(s.n === 1), who = lineup(teams), secs = brief(who); H.put(H.announce(Object.assign(base, { phase: 'sneak', h: 0, r: s.r, tk: H.tk(), lead: secs, ok: [], go: 0, teams, who, cash: [0, 0], limit: (secs + spanOf(base, C)) * 1000 })), true); }
   function ref(now) {
-    const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; } if (st.phase === 'done') H.moveTeams(); if (st.phase === 'swap') return over ? second() : undefined; if (st.phase !== 'sneak') return; if (over || (sim && sim.over)) return st.h ? finish() : half();
+    const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; } if (st.phase === 'done') H.moveTeams(); if (st.phase === 'swap') return over ? second() : undefined; if (st.phase !== 'sneak') return; if (over || (sim && sim.over)) return (st.h || 0) + 1 < turnsOf(st) ? half() : finish();
     if (!sim) return; const L = H.joined(), before = ids(); if (L.some((p) => st.teams[p] === undefined)) { const t = sides(); return void H.put({ teams: Object.assign({}, t, st.teams) }); } // nobody changes sides in the middle of a round
     // Somebody came in and takes over from a computer player of their team; somebody left, and one takes over from them.
     L.forEach((p) => { if (!sim.P.some((q) => q.id === p)) { const c = sim.P.find((q) => q.team === st.teams[p] && cpu(q.id)); if (c) swapIn(c, p); else sim.join({ id: p, team: st.teams[p], bot: bot(p) }); } }); sim.P.filter((p) => !cpu(p.id) && !L.includes(p.id)).forEach((p) => swapIn(p, `cpu-${p.team}x${++fresh}`));
     if (ids() !== before) H.put({ who: sim.P.map((p) => [p.id, p.team]) });
-    if (!st.go && gone() < -3.2) { const P = sim.P.map((p) => p.id).filter(human), ok = P.filter((p) => ready[p] || !H.awake(p)); if (P.length && ok.length === P.length) { const secs = (now - st.t0) / 1000 + 3.2; H.put({ ok, go: 1, lead: secs, limit: (secs + C.seconds) * 1000 }); } else if (ok.join() !== Object.values(st.ok || {}).join()) H.put({ ok }); }
+    if (!st.go && gone() < -3.2) { const P = sim.P.map((p) => p.id).filter(human), ok = P.filter((p) => ready[p] || !H.awake(p)); if (P.length && ok.length === P.length) { const secs = (now - st.t0) / 1000 + 3.2; H.put({ ok, go: 1, lead: secs, limit: (secs + spanOf(st, C)) * 1000 }); } else if (ok.join() !== Object.values(st.ok || {}).join()) H.put({ ok }); }
     // A phone that went quiet: the computer steers until it's back.
     sim.P.forEach((p) => { if (!p.bot && p.id !== self) { const a = !H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000); if (p.away && !a) p.ai = null; p.away = a; } });
   }
   function swapIn(p, id) { p.id = id; p.bot = cpu(id) || bot(id); p.ai = null; p.pad = { x: 0, y: 0, m: 0 }; p.btn = false; p.away = false; p.pace = p.bot ? sim.L.pace : 1; }
   const tally = (st) => { const O = Object.assign({}, st.did); if (sim) sim.P.forEach((p) => { if (cpu(p.id)) return; const o = O[p.id] || [0, 0, 0, 0]; O[p.id] = [o[0] + p.stole, o[1] + p.caught, o[2] + p.freed, o[3] + p.back]; }); return O; };
   // Half time: how the best getaway went, and then the other team's turn, in the same mansion with the same treasure.
-  function half() { const st = H.st(), cash = [...Object.values(st.cash || [0, 0])]; if (sim) cash[robs(st)] = sim.cash; reel = best && { ...best, tape: tape.filter((n) => n.t >= best.from - 1.2 && n.t <= best.t + .7) }; const long = reel && !H.seated ? C.swapSeconds + 6 : C.swapSeconds; H.put({ phase: 'swap', cash, did: tally(st), limit: long * 1000, t0: H.now(), reel: reel ? { id: reel.id, k: reel.kind } : undefined }); if (H.seated || cast) wipe(); }
-  function second() { const st = H.st(), who = lineup(st.teams || {}), secs = brief(who); ready = {}; H.put({ phase: 'sneak', h: 1, who, ok: [], go: 0, tk: H.tk(), lead: secs, limit: (secs + C.seconds) * 1000, t0: H.now(), at: H.now(), reel: undefined }); }
+  function half() { const st = H.st(), cash = [...Object.values(st.cash || [0, 0])]; if (sim) cash[robs(st)] += sim.cash; reel = best && st.tw !== 'turns' && { ...best, tape: tape.filter((n) => n.t >= best.from - 1.2 && n.t <= best.t + .7) }; const long = reel && !H.seated ? C.swapSeconds + 6 : C.swapSeconds; H.put({ phase: 'swap', cash, did: tally(st), limit: long * 1000, t0: H.now(), reel: reel ? { id: reel.id, k: reel.kind } : undefined }); if (H.seated || cast) wipe(); }
+  // (With Quick swaps there's no page to read in between: only 3, 2, 1.)
+  function second() { const st = H.st(), who = lineup(st.teams || {}), quick = st.tw === 'turns', secs = quick ? 4 : brief(who); ready = {}; H.put({ phase: 'sneak', h: (st.h || 0) + 1, who, ok: [], go: quick ? 1 : 0, tk: H.tk(), lead: secs, limit: (secs + spanOf(st, C)) * 1000, t0: H.now(), at: H.now(), reel: undefined }); }
   function finish() {
-    const st = H.st(), cash = [...Object.values(st.cash || [0, 0])]; if (sim && st.phase === 'sneak') cash[robs(st)] = sim.cash; const did = st.phase === 'sneak' ? tally(st) : st.did || {}, even = !st.h || cash[0] === cash[1], win = even ? -1 : cash[0] > cash[1] ? 0 : 1, won = [...wins()], pts = {}; if (win >= 0) won[win]++;
+    const st = H.st(), cash = [...Object.values(st.cash || [0, 0])]; if (sim && st.phase === 'sneak') cash[robs(st)] += sim.cash; const did = st.phase === 'sneak' ? tally(st) : st.did || {}, even = (st.h || 0) + 1 < turnsOf(st) || cash[0] === cash[1], win = even ? -1 : cash[0] > cash[1] ? 0 : 1, won = [...wins()], pts = {}; if (win >= 0) won[win]++;
     const res = Object.entries(did).filter(([p]) => H.joined().includes(p)).map(([pid, d]) => { const team = st.teams[pid]; return { pid, team, s: d[0], c: d[1], f: d[2], b: d[3], p: Math.min(C.most, Math.round((d[0] * C.steal + d[1] * C.catch + d[2] * C.free + d[3] * C.save) / 5) * 5) + (team === win ? C.win : 0) }; }).sort((a, b) => b.p - a.p);
     res.forEach((r) => { if (r.p) pts[r.pid] = r.p; }); H.setPts(st.key, pts); H.finished(st.key, Object.assign({ t: mapOf(st.r.m).name }, win < 0 ? {} : { b: C.win, w: win, to: res.filter((r) => r.team === win).map((r) => r.pid) }));
     H.setMeta('heist', Object.assign({}, book(), { won })); if (Math.max(...won) >= C.wins) H.setMeta('done', Object.assign({}, H.meta().done, Object.fromEntries(H.rounds().map((k) => [k, 1])))); // decided: the rounds that are left aren't needed
@@ -72,13 +73,13 @@ export function makeHeist(H) {
   const look = (pid) => ({ name: cpu(pid) ? '' : H.name(pid) });
   function open() {
     const st = H.st(), who = Object.values(st.who || lineup(st.teams || {})); at = `${st.at}`; ready = {}; last = 0; events = []; tape = []; taped = 0; best = null; heard = {}; const steal = robs(st);
-    sim = makeSim({ map: st.r.m, crew: who.map(([id, team]) => ({ id, team, bot: cpu(id) || bot(id) })), steal, seed: st.r.s, level: st.lv || 'medium', seconds: C.seconds });
+    sim = makeSim({ map: st.r.m, chaos: st.tw, crew: who.map(([id, team]) => ({ id, team, bot: cpu(id) || bot(id) })), steal, seed: st.r.s + ((st.h || 0) >> 1) * 7919, level: st.lv || 'medium', seconds: spanOf(st, C) }); const kept = H.kept(); if (kept) { sim.load(kept); was = { go: 1, end: 1 }; } // reloaded while it was paused
     if (H.seated) { window.HEIST = front; [0, 1].forEach((k) => H.erase(`ans/rtj-${k}`)); } else view = makeView({ canvas: $('hsc'), B: sim.B, look, calm: H.calm, guards: sim.P.filter((p) => p.role === 'g').length });
     if (/[?&]demo/.test(location.search)) window.__heist = sim; // a rehearsal can be looked into by a test
   }
   function run(dt, ms) {
     sim.run(dt); const E = sim.ev.splice(0); E.forEach((e) => { e.at = ms; if (e.k === 'take') grabbed[e.id] = e.t; else if (e.k === 'bank' && (!best || e.n + (human(e.id) || bot(e.id) ? 2000 : 0) + e.t / 100 > best.w)) best = { id: e.id, kind: e.kind, t: e.t, from: Math.max(grabbed[e.id] || 0, e.t - 12), w: e.n + (human(e.id) || bot(e.id) ? 2000 : 0) + e.t / 100 }; }); events = events.filter((e) => ms - e.at < 600).concat(E);
-    if (!H.seated) E.forEach((e) => { if (view) view.react(e); if (LOUD[e.k] && (!quiet[e.k] || ms - quiet[e.k] > 160)) { quiet[e.k] = ms; if (!(e.k === 'return' && !e.n)) H.sfx(LOUD[e.k]); } if (e.k === 'vault') shout('The vault is open!', -1, 1500); });
+    if (!H.seated) E.forEach((e) => { if (view) view.react(e); if (LOUD[e.k] && e.k !== 'dress' && (!quiet[e.k] || ms - quiet[e.k] > 160)) { quiet[e.k] = ms; if (!(e.k === 'return' && !e.n)) H.sfx(LOUD[e.k]); } if (e.k === 'cut') shout('Power cut!', -1, 1300); });
   }
   const grabbed = {}, shout = (t, k = -1, ms = 1100) => shoutIn($('hsw'), t, k, ms, H.calm);
   function loop(ms) {
@@ -98,9 +99,9 @@ export function makeHeist(H) {
   const front = { get sim() { return sim; }, get at() { return at; }, get events() { return events; }, pad: (pid, text) => { self = pid; pad(pid, text); }, sfx: H.sfx, band: H.band, roll: H.roll };
   const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   function clock(g) {
-    const left = Math.max(0, Math.ceil(C.seconds - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('hsx'), t = mmss(g < 0 ? C.seconds : left); if (c.textContent !== t) c.textContent = t; c.classList.toggle('hurry', left <= 10 && g > 0);
+    const all = spanOf(H.st(), C), left = Math.max(0, Math.ceil(all - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('hsx'), t = mmss(g < 0 ? all : left); if (c.textContent !== t) c.textContent = t; c.classList.toggle('hurry', left <= 10 && g > 0);
     if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); H.sfx('beep'); } was.n = n; waiting(); } else if (!was.go) { was.go = 1; shout('Lights out!', -1, 1000); H.sfx('horn'); } $('hsm').classList.toggle('off', g > -3.2);
-    H.band(g < 0 ? 0 : left <= 20 ? 2 : 1, 'heist'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; shout('Last 20 seconds!', -1, 1300); H.sfx('go'); } const st = H.st(), cash = [...Object.values(st.cash || [0, 0])]; cash[robs(st)] = sim.cash; money(cash);
+    H.band(g < 0 ? 0 : left <= 20 ? 2 : 1, 'heist'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; shout('Last 20 seconds!', -1, 1300); H.sfx('go'); } const st = H.st(), cash = [...Object.values(st.cash || [0, 0])]; cash[robs(st)] += sim.cash; money(cash);
   }
   const money = (a) => a.forEach((v, k) => { const e = $(`hsp${k}`), t = peso(v); if (e && e.textContent !== t) { e.textContent = t; if (!H.calm && v) e.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); } });
   // Who still has to tap Got it.
@@ -109,27 +110,27 @@ export function makeHeist(H) {
   /* ---------- the screen ---------- */
   const pips = (k, won) => Array.from({ length: C.wins }, (_, i) => `<i class="${i < won[k] ? 'on' : ''}"></i>`).join('');
   // Before each half: who steals, who guards, and what this mansion does.
-  const card = (st, h, n) => { const t = robs(st, h), m = mapOf(st.r.m), cash = Object.values(st.cash || [0, 0]); return `<p>${h ? `${named(1 - t)} stole ${peso(cash[1 - t])}. Now they swap.` : `Mansion ${n}`}</p><h1>${h ? `Can the ${named(t)} beat it?` : m.name}</h1><div class="hsvs"><div class="t${t}">${portrait(t, 't')}<div><b>${named(t)} steal</b><span>Thieves, look at your phone. Only you can see yourself.</span></div></div><div class="t${1 - t}">${portrait(1 - t, 'g')}<div><b>${named(1 - t)} guard</b><span>Guards, look up here. Your light shows what’s hiding.</span></div></div></div>${twist(st.r.m)}<p class="hswait" id="hswait"></p>`; };
+  const card = (st, h, n) => { const t = robs(st, h), m = mapOf(st.r.m), cash = Object.values(st.cash || [0, 0]), last = h + 1 === turnsOf(st); return `<p>${h ? `${named(1 - t)} have ${peso(cash[1 - t])}. Now they swap.` : `Mansion ${n}`}</p><h1>${h ? (last ? `Can the ${named(t)} beat it?` : `The ${named(t)} steal now`) : m.name}</h1><div class="hsvs"><div class="t${t}">${portrait(t, 't')}<div><b>${named(t)} steal</b><span>Thieves, look at your phone. Only you can see yourself.</span></div></div><div class="t${1 - t}">${portrait(1 - t, 'g')}<div><b>${named(1 - t)} guard</b><span>Guards, look up here. Your light shows what’s hiding.</span></div></div></div>${twist(st.r.m, st.tw)}<p class="hswait" id="hswait"></p>`; };
   function build(el, s) {
     cancelAnimationFrame(raf); raf = 0; const st = H.st(); sim = view = null; at = ''; was = {}; const won = st.phase === 'done' ? Object.values(st.won) : wins(), h = st.h || 0, cash = Object.values(st.cash || [0, 0]);
     if (H.seated) { el.innerHTML = '<div id="hsf"></div>'; return; } // the phones draw this one
     const name = (k) => `<div class="hsg t${k}"><span class="hsic">${face(k, job(st, k) === 'guard' ? 'g' : 't')}</span><div><b>${named(k)}</b><small id="hsj${k}">${job(st, k)}</small></div><span class="pips" id="hsn${k}">${pips(k, won)}</span></div>`;
     el.innerHTML = `<div class="hsr0"><div class="hsf" id="hsf"><canvas id="hsc"></canvas></div><div class="hsh" id="hsh">${name(0)}<strong class="hsv" id="hsp0">${peso(cash[0])}</strong><strong class="hsx" id="hsx"></strong><strong class="hsv" id="hsp1">${peso(cash[1])}</strong>${name(1)}</div>
-      <div class="hsm${st.phase === 'sneak' ? '' : ' off'}" id="hsm">${st.phase === 'sneak' ? card(st, h, s.n) : ''}</div><div class="hsr off" id="hsr"></div><div class="sms hsw" id="hsw"></div><div class="hsz" id="hsz"></div></div>`;
+      <div class="hsm${st.phase === 'sneak' ? '' : ' off'}" id="hsm">${['sneak', 'twist'].includes(st.phase) ? card(st, h, s.n) : ''}</div><div class="hsr off" id="hsr"></div><div class="sms hsw" id="hsw"></div><div class="hsz" id="hsz"></div></div>`;
   }
-  const job = (st, k) => (st.phase === 'done' ? '' : k === robs(st, st.phase === 'swap' ? 1 : st.h || 0) ? 'steal' : 'guard');
+  const job = (st, k) => (st.phase === 'done' ? '' : k === robs(st, (st.h || 0) + (st.phase === 'swap' ? 1 : 0)) ? 'steal' : 'guard');
   // The page stays when time is up. Only what's different changes: half time, and the end.
   function turn(st) {
     if (was.ph === st.phase) return; was.ph = st.phase; if (st.phase === 'sneak') return; const old = H.now() - st.t0 > 4000; H.band(0); $('hsx').textContent = ''; money(Object.values(st.cash || [0, 0])); $('hsm').classList.add('off');
     [0, 1].forEach((k) => { const j = job(st, k); $(`hsj${k}`).textContent = j; $(`hsj${k}`).closest('.hsg').querySelector('.hsic').innerHTML = face(k, j === 'guard' ? 'g' : 't'); }); if (!old) { shout('Time!', -1, 1300); H.sfx('horn'); } if (st.phase === 'done') return results(st, old);
-    const c = card(st, 1, st.key.split('-')[1]), show = () => { if (was.ph === 'swap' && $('hsm')) { $('hsm').innerHTML = c; $('hsm').classList.remove('off'); } }; if (!reel || old || !(reel.tape || []).length) { reel = null; return void (old ? show() : H.later(1400, show)); }
+    const c = card(st, (st.h || 0) + 1, st.key.split('-')[1]), show = () => { if (was.ph === 'swap' && $('hsm')) { $('hsm').innerHTML = c; $('hsm').classList.remove('off'); } }; if (!reel || old || !(reel.tape || []).length) { reel = null; return void (old ? show() : H.later(1400, show)); }
     was.show = show; $('hsr').innerHTML = `<i>${lootSVG(reel.kind)}</i><p><small>Best getaway</small><b>${cpu(reel.id) ? `The ${named(robs(st))}` : esc(H.name(reel.id))}</b> with ${low(LOOT[reel.kind][0])}</p>`; H.later(1300, () => { if (was.ph === 'swap' && !was.next) $('hsr').classList.remove('off'); });
   }
   const low = (t) => (/^(Lola|Lolo|The)/.test(t) ? t.replace(/^The /, 'the ') : `the ${t[0].toLowerCase()}${t.slice(1)}`);
   function live() {
     const st = H.st(); if (!$('hsf') || H.watching) return; if (!H.seated) { const h = $('hsh'), u = innerWidth / 100; stage = [h.offsetTop + h.offsetHeight + u * .3, u * .5, u * .9, u * .5]; }
-    if (st.phase === 'sneak' && at !== `${st.at}`) { if (gone() > 1.5 && H.mine()) return void H.put({ t0: H.now(), at: H.now(), lead: 4, go: 1, limit: (4 + C.seconds) * 1000 }); open(); } // reloaded in the middle: this half starts again
-    if (!H.seated && (st.phase === 'swap' || st.phase === 'done') && !view && $('hsc')) { if (!sim) { sim = makeSim({ map: st.r.m, crew: [], seed: st.r.s, seconds: 1 }); sim.empty = 1; reel = null; } view = makeView({ canvas: $('hsc'), B: sim.B, look, calm: H.calm, guards: 3 }); }
+    if (st.phase === 'sneak' && at !== `${st.at}`) { if (gone() > 1.5 && H.mine() && !H.kept()) return void H.put({ t0: H.now(), at: H.now(), lead: 4, go: 1, limit: (4 + spanOf(st, C)) * 1000 }); open(); if (H.kept() && !H.seated && view) { const c = $('hsc'); view.size(c.clientWidth, c.clientHeight, stage); view.frame(sim.snap(), 0); $('hsm').classList.add('off'); } } // reloaded in the middle: this half starts again
+    if (!H.seated && (st.phase === 'swap' || st.phase === 'done') && !view && $('hsc')) { if (!sim) { sim = makeSim({ map: st.r.m, chaos: st.tw, crew: [], seed: st.r.s, seconds: 1 }); sim.empty = 1; reel = null; } view = makeView({ canvas: $('hsc'), B: sim.B, look, calm: H.calm, guards: 3 }); }
     if (!raf) { last = 0; raf = requestAnimationFrame(loop); } if (!H.seated) turn(st);
   }
   function results(st, old) {
@@ -142,5 +143,5 @@ export function makeHeist(H) {
     });
   }
   const intro = () => `<div class="intro heist"><div class="art">${CAPER}</div><div><h1>${esc(H.NAMES.heist)}</h1><p class="lede">${esc(C.line)}</p><ul class="hsi"><li><b>Thieves</b> carry treasure to a green door.${H.seated ? '' : ' Your phone shows you where you are.'}</li><li><b>Guards</b> hunt them in the dark with a torch.${H.seated ? '' : ' Watch the big screen.'}</li><li><b>Then you swap.</b> Whoever stole more wins the mansion.</li></ul></div></div>`;
-  return { is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'sneak' && now > st.t0 + st.limit - 10500 };
+  return { save: () => (sim && !sim.empty && H.st().phase === 'sneak' && gone() > 0 ? sim.save() : null), is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'sneak' && now > st.t0 + st.limit - 10500 };
 }

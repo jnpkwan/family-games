@@ -5,8 +5,8 @@ import { plan, walk, speedOf, turnTo } from './heist-sim.js';
 import { DASH, LOOT } from './heist-rules.js';
 import { unpack, stampOf, glue } from './heist-wire.js';
 const SIZE = (k) => LOOT[k][1], lerp = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-export function makeMirror({ map, at, me }) {
-  const B = plan(map), stamp = stampOf(at), snaps = [], events = []; let now = 0, off = null, gap = .066, heard = 0, seen = 0, my = null, past = [], lag = .06, still = true, dash = 0;
+export function makeMirror({ map, chaos, at, me }) {
+  const B = plan(map, chaos), stamp = stampOf(at), snaps = [], events = []; let now = 0, off = null, gap = .066, heard = 0, seen = 0, my = null, past = [], lag = .06, still = true, dash = 0;
   function hear(text) {
     const s = String(text), i = s.indexOf('~'); if (s.slice(0, i) !== stamp) return; const n = unpack(s.slice(i + 1)), end = snaps[snaps.length - 1]; if (!n) return; heard = performance.now();
     n.ev.forEach((e) => { if (e.no > seen) { seen = e.no; events.push(e); } }); if (end && n.t <= end.t) return;
@@ -23,11 +23,12 @@ export function makeMirror({ map, at, me }) {
     now += dt; dash = Math.max(0, dash - dt); still = !(pad.m > .12); lag = clamp((rtt || 260) / 1000 + .04, .04, .6); if (!snaps.length) return null; const t = now + off - clamp(gap * 1.5 + .02, .08, .7); let i = snaps.length - 1; while (i > 0 && snaps[i].t > t) i--;
     const a = snaps[i], b = snaps[i + 1] || a, k = b === a ? 0 : clamp((t - a.t) / (b.t - a.t), 0, 1), n = snaps[snaps.length - 1], s = Object.assign({}, n, { t: n.t + clamp(now + off - n.t, 0, .3) });
     s.P = n.P.map((p) => { const u = a.P.find((q) => q.id === p.id) || p, v = b.P.find((q) => q.id === p.id) || u, far = Math.hypot(u.x - v.x, u.y - v.y) > 1.6; return Object.assign({}, p, { x: far ? v.x : lerp(u.x, v.x, k), y: far ? v.y : lerp(u.y, v.y, k), dir: u.dir + turnTo(u.dir, v.dir) * k }); });
+    B.open = n.open; const by = (L, o) => L.find((q) => q.no === o.no && q.st === o.st); s.loot = n.loot.map((o) => { const u = by(a.loot, o), v = by(b.loot, o); return u && v && Math.hypot(u.x - v.x, u.y - v.y) < 1.2 ? Object.assign({}, o, { x: lerp(u.x, v.x, k), y: lerp(u.y, v.y, k) }) : o; });
     s.dogs = n.dogs.map((d, j) => { const u = a.dogs[j] || d, v = b.dogs[j] || u; return [lerp(u[0], v[0], k), lerp(u[1], v[1], k), v[2], v[3], v[4]]; });
     const mine = s.P.find((p) => p.id === me), real = n.P.find((p) => p.id === me);
     if (mine && my && !(real.jail > 0)) {
-      if (on) { const v = speedOf({ role: real.role, size: real.kind ? SIZE(real.kind) : 0, pace: 1, dash: dash || (real.dash && lag < .12 ? 1 : 0), glare: real.glare, beam: real.role === 'g' && pad.on && !real.flat }, n.t, false); for (let left = Math.min(dt, .1); left > 0; left -= 1 / 60) walk(my, { x: Math.cos(pad.a), y: Math.sin(pad.a), m: pad.m }, Math.min(left, 1 / 60), B, { speed: v, foe: real.role === 'g', t: s.t }); past.push({ t: now, x: my.x, y: my.y }); if (past.length > 90) past.shift(); }
-      mine.x = my.x; mine.y = my.y; mine.dir = my.dir; mine.go = pad.m > .12 && on ? 1 : 0; if (dash) mine.dash = 1; if (real.role === 'g') mine.beam = pad.on && !real.flat && real.batt > .02 ? 1 : 0;
+      if (on) { const v = speedOf({ role: real.role, size: real.kind ? SIZE(real.kind) : 0, pace: 1, dash: dash || (real.dash && lag < .12 ? 1 : 0), glare: real.glare, beam: real.role === 'g' && pad.on && !real.flat && !real.out }, n.t, false); for (let left = Math.min(dt, .1); left > 0; left -= 1 / 60) walk(my, { x: Math.cos(pad.a), y: Math.sin(pad.a), m: pad.m }, Math.min(left, 1 / 60), B, { speed: v, foe: real.role === 'g', t: s.t }); past.push({ t: now, x: my.x, y: my.y }); if (past.length > 90) past.shift(); }
+      mine.x = my.x; mine.y = my.y; mine.dir = my.dir; mine.go = pad.m > .12 && on ? 1 : 0; if (dash) mine.dash = 1; if (real.role === 'g') mine.beam = pad.on && !real.flat && !real.out && real.batt > .02 ? 1 : 0;
     }
     return s;
   }

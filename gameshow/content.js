@@ -364,7 +364,16 @@ window.SHOW = {
     steal: .1,          // points for every peso you carried out yourself
     catch: 25, free: 20, save: 10, // for every thief you caught, every teammate you let out, and every dropped treasure you sent back
     most: 400,          // the most anybody gets for all of that in one mansion
-    win: 300            // for everybody on the team that stole more
+    win: 300,           // for everybody on the team that stole more
+    turnSeconds: 45,    // how long a turn is with Quick swaps, when each team gets two
+    twists: {           // the last mansion, the one that decides it, always has one of these on top of its own trick
+      cut: ['Power cut', 'Every now and then all the lights go out. The guards’ too.'],
+      double: ['Double loot', 'Everything you steal is worth twice as much.'],
+      turns: ['Quick swaps', 'You swap every 45 seconds. Steal, guard, steal, guard.'],
+      rush: ['Rush hour', 'Everybody runs a third faster.'],
+      lock: ['Broken lock', 'Every 20 seconds the cell springs open and everybody’s out.'],
+      legs: ['Runaway treasure', 'The treasure has grown legs. Catch it first.']
+    }
   },
   simmer: {
     line: 'Two kitchens, the same orders. Chop, cook and serve faster than they do.',

@@ -18,6 +18,9 @@ export const LEVELS = {
   medium: { jail: 7, sees: .3, pace: .88, nerve: .7, beam: .5, flash: 24, twist: 1 },
   hard: { jail: 10, sees: .16, pace: .98, nerve: 1, beam: .9, flash: 32, twist: 1.25 }
 };
+// In the last mansion, the one that decides it, there's chaos on top (their names: twists in content.js). cut = the lights go out, turns = four short turns, rush = faster, lock = the cell springs open, legs = the treasure walks.
+export const CHAOS = ['cut', 'double', 'turns', 'rush', 'lock', 'legs'];
+export const CUT = { from: 14, every: 26, len: 5 }, LOCK = 20, FAST = 1.33;
 // What there is to steal, straight out of a Filipino home. size: 1 fits in a pocket, 2 under an arm, 3 takes both.
 export const LOOT = {
   ring: ['Lola’s ring', 1, 100], tin: ['Cookie tin of sewing things', 1, 100], tsinelas: ['Golden tsinelas', 1, 150], watch: ['Lolo’s watch', 1, 150], remote: ['Remote in plastic', 1, 100], mango: ['Golden mango', 1, 150],
@@ -25,8 +28,10 @@ export const LOOT = {
   spoon: ['Giant spoon and fork', 3, 500], painting: ['Family portrait', 3, 500], karaoke: ['Karaoke machine', 3, 600], lechon: ['Golden lechon', 3, 600],
   star: ['The big parol', 4, 1000]
 };
-// Who steals now: the Foxes first in the first mansion, the Owls first in the second. h = 0 before the swap, 1 after.
+// Who steals now: the Foxes first in the first mansion, the Owls first in the second. h = 0 before the swap, 1 after (up to 3 when there are four short turns).
 export const robs = (st, h = st.h || 0) => ((+String(st.key).split('-')[1] || 1) - 1 + h) % 2;
+// How many turns a mansion has, and how long one is: two long ones, or four short ones with Quick swaps.
+export const turnsOf = (st) => (st.tw === 'turns' ? 4 : 2), spanOf = (st, C) => (st.tw === 'turns' ? C.turnSeconds || 45 : C.seconds);
 export const KINDS = Object.keys(LOOT);
 export const peso = (n) => `₱${Math.round(n).toLocaleString('en-US')}`;
 export function rng(seed) { let s = (seed >>> 0) || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
