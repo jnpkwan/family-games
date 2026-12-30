@@ -3,8 +3,9 @@
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games.
 import { frozen, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 import { QUICK, isQuick } from './quick-rules.js';
-import { TEAMS, GOALS, short, mapOf, readPad, packMe, tally } from './snatch-rules.js';
+import { TEAMS, GOALS, AIM, short, mapOf, readPad, packMe, tally } from './snatch-rules.js';
 import { makeSim } from './snatch-sim.js';
+import { wildLine } from './snatch-chaos.js';
 import { makeView } from './snatch-view.js';
 import { answerPhones } from './tide-link.js';
 import { makeCast, stampOf } from './snatch-wire.js';
@@ -74,17 +75,17 @@ export function makeSnatch(H) {
   const look = (pid) => ({ name: pid.startsWith('cpu-') ? 'Computer' : H.name(pid) });
   function open() {
     const st = H.st(), who = st.who || lineup(st.teams || {}); at = `${st.at}`; feed = []; last = 0; if (view) view.stop(); view = null;
-    sim = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') || bot(id) })), map: st.r.m, goal: st.r.g, tw: st.tw, T, skill: Object.assign({ speed: T.botSpeed, brave: T.botBrave }, (T.levels || {})[st.lv]) });
+    sim = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') || bot(id) })), map: st.r.m, goal: st.r.g, tw: st.tw, wild: st.r.w, T, skill: Object.assign({ speed: T.botSpeed, brave: T.botBrave }, (T.levels || {})[st.lv]) });
     const kept = H.kept(); if (kept) { sim.load(kept); was = { go: 1, ot: st.ot }; if ($('cfm')) { $('cfm').style.transition = 'none'; $('cfm').classList.add('off'); } } // reloaded while it was paused
     if (H.seated) { window.SNATCH = front; H.erase('ans/rtc-all'); cast = makeCast({ sim, who, stamp: stampOf(st.at), link, relay: (o) => H.write('ans/rtc-all', o) }); cast.crew(who, st.crew || 0); } else view = makeView({ canvas: $('cfc'), sim, look, calm: H.calm }); if (/[?&]peek/.test(location.search)) window.__snatch = sim; // a test can look into the match
   }
   let lastHit = 0; function react(e) {
     if (H.seated) return; view.react(e); const now = performance.now(), P = (id) => (!id || id.startsWith('cpu-') ? 'The computer' : esc(short(H.name(id)))), who = (id, k) => `<b class="t${k}">${P(id)}</b>`;
     if (e.k === 'tag') { if (now - lastHit > 90) { lastHit = now; H.sfx(e.by ? 'bonk' : 'splat'); } if (!e.by && !e.id.startsWith('cpu-')) say(`${who(e.id, 1 - e.team)} ${{ jeep: 'got run over', trap: 'fell in' }[e.how] || 'is out'}`); }
-    else if (e.k === 'grab') { H.sfx('climb'); say(`${who(e.id, e.team)} ${sim.goal === 'one' ? 'has the flag!' : `snatched ${TEAMS[1 - e.team].name}’s flag!`}`); } else if (e.k === 'win') { H.sfx('cheer'); say(`${who(e.id, e.team)} brings it home!`); score(e.team); }
+    else if (e.k === 'grab') { H.sfx('climb'); say(`${who(e.id, e.team)} snatched ${TEAMS[1 - e.team].name}’s flag!`); } else if (e.k === 'win') { H.sfx('cheer'); say(`${who(e.id, e.team)} ${sim.chaos.on('gold', sim.t) ? 'brings a golden flag home. That’s two!' : 'brings it home!'}`); score(e.team); }
     else if (e.k === 'save') { H.sfx('closed'); if (e.team >= 0) say(`<b class="t${e.team}">${TEAMS[e.team].name}</b> saved their flag`); } else if (e.k === 'throw') H.sfx('undo'); else if (e.k === 'catch') H.sfx('pop'); else if (e.k === 'bump' || e.k === 'clash') { if (now - lastHit > 120) { lastHit = now; H.sfx('hit'); } } else if (e.k === 'free') H.sfx('ding'); else if (e.k === 'jump') H.sfx('surge'); else if (e.k === 'cue') { H.sfx('surge'); say(`<b>${e.say}</b>`); }
   }
-  function say(h) { feed.push({ h, t: performance.now() }); feed = feed.slice(-2); } // two next to each other, below the field
+  function say(h) { feed.push({ h, t: performance.now() }); feed = feed.slice(-2); } // two next to each other, between the score and the field
   function shout(t, k = -1, ms = 1100) { const b = $('cfs'); if (!b) return; b.innerHTML = `<b class="${k < 0 ? '' : `t${k}`}">${t}</b>`; const e = b.firstChild; e.animate(H.calm ? [{ opacity: 1 }, { opacity: 1, offset: .9 }, { opacity: 0 }] : [{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(.94)', opacity: 1, offset: .16 }, { transform: 'scale(1)', opacity: 1, offset: .26 }, { transform: 'scale(1.03)', opacity: 1, offset: .84 }, { transform: 'scale(1.25)', opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' }).onfinish = () => { if (e.isConnected) e.remove(); }; }
   // As far as the time since the last picture, in steps no longer than a fiftieth of a second.
   function advance(dt) { const all = Math.min(dt, .1), n = Math.ceil(all / .02); for (let i = 0; i < n; i++) sim.step(all / n); }
@@ -93,7 +94,7 @@ export function makeSnatch(H) {
     raf = 0; const box = $('cff'), st = H.st(); if (!box || !sim || !st) { H.band(0); return; } if (H.seated) return behind(ms); raf = requestAnimationFrame(loop); const dt = last ? (ms - last) / 1000 : 0; last = ms; const g = gone(), run = st.phase === 'run';
     // This tab was hidden: the round waits for it.
     if (run && dt > 1) { H.put({ t0: st.t0 + dt * 1000 }); return; }
-    view.size(innerWidth, innerHeight, [$('cfh').offsetHeight + $('cfh').offsetTop, 0, $('cfk').offsetHeight, 0]);
+    view.size(innerWidth, innerHeight, [$('cfk').offsetHeight + $('cfk').offsetTop, 0, document.body.classList.contains('idle') || H.watching ? innerHeight * .03 : 68, 0]); // while the dock is there, the field makes room for it
     if (run && playing(g)) { advance(dt); sim.take().forEach(react); }
     if (run && ms - told > 90) { told = ms; tell(); clock(g); }
     view.frame(Math.min(dt, .05), run && g < 0);
@@ -111,7 +112,10 @@ export function makeSnatch(H) {
     if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); H.sfx('beep'); } was.n = n; } else if (!was.go) { was.go = 1; shout('Go!', -1, 900); H.sfx('horn'); $('cfm').classList.add('off'); }
     if (st.ot && !was.ot) { was.ot = 1; shout('Next flag wins!', -1, 1600); H.sfx('go'); say('<b>It’s a tie. The next flag wins!</b>'); }
     H.band(g < 0 ? 0 : st.secs ? 1 : left <= 25 || st.ot || Math.max(...sim.score) >= T.first - 1 ? 2 : 1); if (g < 0 || !was.sc) { was.sc = 1; score(); }
-    const h = feed.filter((f) => performance.now() - f.t < 2800).map((f) => `<p>${f.h}</p>`).join(''), e = $('cfk'); if (e._h !== h) { e._h = h; e.innerHTML = h; }
+    // The line above the field: a surprise that's coming or going on, what just happened, and otherwise what to do.
+    const w = g > 0 ? sim.chaos.now(sim.t) : null, ev = $('cfev'), e = $('cfkf'), L = feed.filter((f) => performance.now() - f.t < 2800).slice(w ? -1 : -2), h = L.map((f) => `<p>${f.h}</p>`).join('') || (w ? '' : g > 0 ? `<p class="aim">${AIM}</p>` : ''), v = wildLine(w); if (!ev || !e) return;
+    if (e._h !== h) { e._h = h; e.innerHTML = h; } if (ev._h !== v) { ev._h = v; ev.innerHTML = v; ev.hidden = !w; } if (w) { ev.style.setProperty('--l', w.left); ev.classList.toggle('soon', w.wait > 0); }
+    $('cff').classList.toggle('wild', !!w && !w.wait); const k = w ? `${w.i}${w.wait > 0 ? 'a' : 'b'}` : ''; if (k !== was.wild) { was.wild = k; if (k) H.sfx(w.wait > 0 ? 'beep' : 'surge'); }
   }
   // The flags each team has brought home, next to its name. k = whose just came in.
   function score(k = -1) { [0, 1].forEach((t) => { const e = $(`cfs${t}`); if (e) e.innerHTML = slots(t, sim.score[t], T.first, k === t && !H.calm); }); }
@@ -119,11 +123,11 @@ export function makeSnatch(H) {
   /* ---------- the screen ---------- */
   const pips = (k, won) => `<span class="pips">${Array.from({ length: T.wins }, (_, i) => `<i class="${i < won[k] ? 'on' : ''}"></i>`).join('')}</span>`;
   function build(el, s) {
-    cancelAnimationFrame(raf); raf = 0; if (view) view.stop(); sim = view = cast = null; at = ''; news = []; was = {}; const st = H.st(), won = st.phase === 'done' ? st.won : wins(), goal = GOALS[(s.r || {}).g || 'two'];
+    cancelAnimationFrame(raf); raf = 0; if (view) view.stop(); sim = view = cast = null; at = ''; news = []; was = {}; const st = H.st(), won = st.phase === 'done' ? st.won : wins(), goal = GOALS.two;
     if (H.seated) { el.innerHTML = '<div id="cff"></div>'; return; } // the phones draw this one
     const side = (k) => `<div class="cft t${k}"><div><b>${TEAMS[k].name}</b><span id="cfp${k}">${pips(k, won)}</span></div><span class="cfn" id="cfs${k}">${slots(k, st.phase === 'done' ? (st.score || [0, 0])[k] : 0, T.first)}</span></div>`;
     el.innerHTML = `<div class="cf${st.secs ? ' trial' : ''}"><div class="cff" id="cff"><canvas id="cfc"></canvas></div><div class="cfh" id="cfh">${side(0)}<strong id="cfc1"></strong>${side(1)}</div>
-      <div class="cfm" id="cfm">${s.try ? `<p>Practice round</p><h1>Try it first</h1><p>Slide to run. Tap Dash to go fast and to tag. Run into their flag to snatch it.</p><p><b>Nothing counts yet.</b></p><button type="button" data-pass id="trygo">Skip practice</button>` : `<p>Round ${s.n}${H.badge()}</p><h1>${mapOf(s.r.m).name}</h1><p><b>${goal[0]}.</b> ${goal[1]}</p><p>${mapOf(s.r.m).say}</p>`}</div><div class="cfk" id="cfk"></div><div class="cfs" id="cfs"></div><div class="cfo" id="cfo"></div></div>`;
+      <div class="cfm" id="cfm">${s.try ? `<p>Practice round</p><h1>Try it first</h1><p>Slide to run. Tap Dash to go fast and to tag. Run into their flag to snatch it.</p><p><b>Nothing counts yet.</b></p><button type="button" data-pass id="trygo">Skip practice</button>` : `<p>Round ${s.n}${H.badge()}</p><h1>${mapOf(s.r.m).name}</h1><p><b>${goal[0]}.</b> ${goal[1]}</p><p>${mapOf(s.r.m).say}</p>`}</div><div class="cfk" id="cfk"><p class="ev" id="cfev" hidden></p><span id="cfkf"></span></div><div class="cfs" id="cfs"></div><div class="cfo" id="cfo"></div></div>`;
   }
   function live() {
     const st = H.st(); if (!$('cff') || H.watching) return;
@@ -132,12 +136,12 @@ export function makeSnatch(H) {
     if (st.phase === 'done' && !was.done && !H.seated) { was.done = 1; results(st); }
   }
   function results(st) {
-    H.band(0); const old = H.now() - st.t0 > 4000 || !sim, L = Object.values(st.res || {}), box = $('cfo'), later = (ms, f) => (old || H.calm ? f() : H.later(ms, f)); $('cfc1').textContent = ''; if (view) view.cheer(st.win); $('cfm').classList.add('off'); $('cfk').innerHTML = '';
-    const over = Math.max(...st.won) >= T.wins, best = (k) => { const top = Math.max(0, ...L.map((r) => r[k])); return top ? L.filter((r) => r[k] === top).slice(0, 2) : []; }, card = (h, k) => { const B = best(k); return B.length ? `<p><small>${h}</small><span>${B.map((r) => H.who(r.pid)).join(' ')}</span><b>${B[0][k]}</b></p>` : ''; };
+    H.band(0); const old = H.now() - st.t0 > 4000 || !sim, L = Object.values(st.res || {}), box = $('cfo'), later = (ms, f) => (old || H.calm ? f() : H.later(ms, f)); $('cfc1').textContent = ''; if (view) view.cheer(st.win); $('cff').classList.remove('wild'); $('cfm').classList.add('off'); $('cfk').innerHTML = '';
+    const over = Math.max(...st.won) >= T.wins, best = (k) => { const top = Math.max(0, ...L.map((r) => r[k])); return top ? L.filter((r) => r[k] === top).slice(0, 2) : []; }, card = (h, k) => { const B = best(k); return B.length ? `<p><small>${h}</small><span>${B.map((r) => `<em>${H.who(r.pid)}</em>`).join('')}</span><b>${B[0][k]}</b></p>` : ''; };
     if (!old) { shout(Math.max(...st.score) >= T.first ? `${TEAMS[st.win].name} has all ${T.first}!` : 'Time!', Math.max(...st.score) >= T.first ? st.win : -1, 1700); H.sfx('horn'); }
     later(2100, () => {
       if (!$('cfo')) return; [0, 1].forEach((k) => { $(`cfp${k}`).innerHTML = pips(k, st.won); $(`cfs${k}`).innerHTML = slots(k, st.score[k], T.first); });
-      box.innerHTML = `<div class="cfw ${st.win < 0 ? '' : `t${st.win}`}">${crowd(st)}<h1>${headline(st, over)}</h1><p>${tally(st)}. ${over ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p><div class="cfa">${card('Flags home', 'w')}${card('Most tags', 'k')}${card('Most saves', 's')}${L.length && L[0].p ? `<p><small>Best score</small><span>${H.who(L[0].pid)}</span><b>+${fmt(L[0].p)}</b></p>` : ''}</div></div>`;
+      box.innerHTML = `<div class="cfw ${st.win < 0 ? '' : `t${st.win}`}">${crowd(st)}<h1>${headline(st, over)}</h1><p>${tally(st)}. ${over ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p><div class="cfa">${card('Flags home', 'w')}${card('Most tags', 'k')}${card('Most saves', 's')}${L.length && L[0].p ? `<p><small>Best score</small><span><em>${H.who(L[0].pid)}</em></span><b>+${fmt(L[0].p)}</b></p>` : ''}</div></div>`;
       if (!old) { H.sfx(over ? 'fanfare' : 'toot'); if (st.win >= 0) H.boom('.cfw h1', over ? 160 : 90, 2.2); }
     });
   }

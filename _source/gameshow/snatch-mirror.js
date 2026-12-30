@@ -6,8 +6,8 @@ import { makeSim } from './snatch-sim.js';
 import { readAll, readNews, fromText, stampOf } from './snatch-wire.js';
 const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, turnTo = (a, b) => ((b - a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
-export function makeMirror({ who, crew, map, goal, tw, T, me, at }) {
-  const base = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') })), map, goal, tw, T }), { P, flags } = base, stamp = stampOf(at), B = {};
+export function makeMirror({ who, crew, map, goal, tw, wild, T, me, at }) {
+  const base = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') })), map, goal, tw, wild, T }), { P, flags } = base, stamp = stampOf(at), B = {};
   let list = who, no = crew, now = 0, off = null, gap = .05, lastAt = 0, lastFlag = 0, events = [], past = [], heard = 0, lastNews = -1, old = {}, presses = 0, cue = null, F = null;
   base.setClock(() => now + (off || 0));
 
@@ -21,7 +21,7 @@ export function makeMirror({ who, crew, map, goal, tw, T, me, at }) {
   // Where was I when the leader last heard from me? The difference is worked in a little at a time, so it never shows.
   // A small difference stays, most of all while I stand still: nothing should move that I didn't move.
   let lag = .06; function correct(p, s) {
-    const born = p.dead > 0 && !s.dead, freed = p.held !== s.held; p.dead = s.dead; p.held = s.held; p.stun = s.stun; p.safe = s.safe; p.flag = s.flag; p.slow = Math.max(s.slow, p.dash_ > 0 ? 0 : Math.min(p.slow, .1)); if (s.dash < .5 || s.dash > p.dash) p.dash = s.dash >= .99 && past.some((h) => h.t > now - lag - .15 && h.dash) ? p.dash : s.dash;
+    const born = p.dead > 0 && !s.dead, freed = p.held !== s.held; p.dead = s.dead; p.held = s.held; p.stun = s.stun; if (!p.big !== !s.big) base.big(p, s.big); p.safe = s.safe; p.flag = s.flag; p.slow = Math.max(s.slow, p.dash_ > 0 ? 0 : Math.min(p.slow, .1)); if (s.dash < .5 || s.dash > p.dash) p.dash = s.dash >= .99 && past.some((h) => h.t > now - lag - .15 && h.dash) ? p.dash : s.dash;
     if (s.dead || s.held || born || freed) { p.hop = null; p.kx = p.ky = 0; p.x = s.x; p.y = s.y; p.vx = p.vy = 0; p.dash_ = 0; past = []; if (born) p.dir = s.dir; return; }
     let q = past[0]; for (const h of past) if (h.t <= now - lag) q = h; else break; if (!q) { p.x = s.x; p.y = s.y; return; }
     const ex = s.x - q.x, ey = s.y - q.y, d = Math.hypot(ex, ey); if (d < (p.in.m > .05 ? .7 : 2)) return; const k = d > 12 ? 1 : d > 4 ? .35 : .14; p.x += ex * k; p.y += ey * k; past.forEach((h) => { h.x += ex * k; h.y += ey * k; });
@@ -40,10 +40,10 @@ export function makeMirror({ who, crew, map, goal, tw, T, me, at }) {
     const L = B[p.id]; if (!L || !L.length) return; let i = L.length - 1; while (i > 0 && L[i].t > t) i--; const a = L[i], b = L[i + 1] || a, was = p.dead > 0; let x, y;
     if (b === a) { const c = L[i - 1], k = clamp(t - a.t, 0, .12); if (c && a.t > c.t && !a.dead && Math.hypot(a.x - c.x, a.y - c.y) < 9) { p.vx = (a.x - c.x) / (a.t - c.t); p.vy = (a.y - c.y) / (a.t - c.t); } else p.vx = p.vy = 0; x = a.x + p.vx * k; y = a.y + p.vy * k; p.dir += turnTo(p.dir, a.dir) * Math.min(1, dt * 16); }
     else { const k = clamp((t - a.t) / (b.t - a.t), 0, 1), jump = Math.hypot(b.x - a.x, b.y - a.y) > 14 || a.dead; x = jump ? b.x : lerp(a.x, b.x, k); y = jump ? b.y : lerp(a.y, b.y, k); p.vx = jump ? 0 : (b.x - a.x) / (b.t - a.t); p.vy = jump ? 0 : (b.y - a.y) / (b.t - a.t); p.dir = a.dir + turnTo(a.dir, b.dir) * k; }
-    p.x = x; p.y = y; const s = b.dead || a.dead ? b : a; if (!s.dead) p.dead = 0; else if (!was) p.dead = T.backSeconds; else p.dead = Math.max(.05, p.dead - dt); p.safe = s.safe; p.stun = s.stun; p.away = s.away; p.held = s.held; p.flag = s.flag; p.dash = s.dash; p.dash_ = s.dashing ? .1 : 0; p.slow = s.slow; p.hop = s.hop >= 0 ? { t: s.hop } : null;
+    p.x = x; p.y = y; const s = b.dead || a.dead ? b : a; if (!s.dead) p.dead = 0; else if (!was) p.dead = T.backSeconds; else p.dead = Math.max(.05, p.dead - dt); p.safe = s.safe; p.stun = s.stun; p.away = s.away; p.held = s.held; p.flag = s.flag; p.dash = s.dash; p.dash_ = s.dashing ? .1 : 0; p.slow = s.slow; if (!p.big !== !s.big) base.big(p, s.big); p.hop = s.hop >= 0 ? { t: s.hop } : null;
   }
   function self(p, dt, pad, on) {
-    if (p.dead > 0) { p.dead = Math.max(.01, p.dead - dt * .5); return; } p.in = pad; if (!on || p.held) { presses = pad.n; return; } ['safe', 'stun', 'slow'].forEach((k) => { p[k] = Math.max(0, p[k] - dt); }); p.dash = Math.min(1, p.dash + dt / (T.dashEvery * (tw === 'turbo' ? .35 : 1)));
+    if (p.dead > 0) { p.dead = Math.max(.01, p.dead - dt * .5); return; } p.in = pad; if (!on || p.held) { presses = pad.n; return; } ['safe', 'stun', 'slow'].forEach((k) => { p[k] = Math.max(0, p[k] - dt); }); base.fill(p, dt);
     let dashed = false; if (pad.n !== presses) { presses = pad.n; if (p.flag < 0 && p.dash >= 1 && !(p.stun > 0) && !p.hop) { base.leap(p); dashed = true; events.push({ k: 'dash', id: p.id, team: p.team, x: p.x, y: p.y }); } }
     base.run(p, dt); p.landed = p.warped = false; past.push({ t: now, x: p.x, y: p.y, dash: dashed }); if (past.length > 90) past.shift();
   }

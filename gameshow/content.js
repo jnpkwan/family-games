@@ -480,20 +480,20 @@ window.SHOW = {
     rounds: 5, wins: 3, // first to three rounds takes it
     leadSeconds: 6,     // to find yourself before it starts. The first round has three more
     seconds: 150, extraSeconds: 40, // and if it's a tie then, this much more for one last flag
-    first: 3,           // flags that take the round
+    first: 5,           // flags that take the round
     fewest: 4,          // players a side. The computer fills the empty places
     botSpeed: .9, botBrave: .65,         // how fast the computer's players run, and how often they go for somebody
     levels: {           // the names and lines on the How hard? screen, and how good the computer's players are
-      easy: { name: 'Recess', note: 'A slow computer that hardly ever tags', speed: .66, brave: .22, slow: 2 },
+      easy: { name: 'Recess', note: 'A slow computer that hardly ever tags', speed: .74, brave: .22, slow: 2 },
       medium: { name: 'Field day', note: 'The computer keeps up with you' },
       hard: { name: 'Finals', note: 'A fast computer that plays as a team', speed: 1, brave: .95, slow: .6 }
     },
-    speed: 23, carry: 1.04, raid: 1.06,  // steps a second (the field is 160 by 80), how much of that with a flag, and on the other team's half
+    speed: 29, carry: 1.04, raid: 1.06,  // steps a second (the field is 160 by 80), how much of that with a flag, and on the other team's half
     grip: 26, stop: 46, iceGrip: 2.6,    // how sharply players turn and how dead they stop. Higher is less slippery
-    dashSpeed: 62, dashSeconds: .2, dashEvery: 3, aimHelp: .6, // a dash is what tags. aimHelp = how far off you can point and still go for somebody
+    dashSpeed: 72, dashSeconds: .2, dashEvery: 3, aimHelp: .6, // a dash is what tags. aimHelp = how far off you can point and still go for somebody
     restSeconds: .7, missSeconds: .45,   // slower for a moment after a tag, or a dash that hit nobody
     graceSeconds: 1.3,                   // whoever just took the flag can't be tagged for this long
-    throwFar: 36, throwSpeed: 52,
+    throwFar: 38, throwSpeed: 62,
     returnSeconds: 2.5, looseSeconds: 8, // how long you have to stay with your own flag to send it home, and when it goes by itself
     backSeconds: 3, stunSeconds: .9, heldSeconds: 7,
     circleAt: 40,       // in a round about one flag: how far the circles are from the middle
