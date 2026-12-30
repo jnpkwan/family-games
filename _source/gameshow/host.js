@@ -909,8 +909,10 @@ function music(type, now = 0) {
 }
 
 /* ---------- the clock ---------- */
+// Before there's a round (how to play, what it's about, how hard, signing in) the game's own music plays softly. Tempo and Shade ask on a page of their own, which has its own music.
+const waitingMusic = () => { if (!watching && !lost && !leavingHome && !$('lent')) sfx.band(.5, GAME); };
 setInterval(() => {
-  if (!st || !ready() || !user) return;
+  if (!st || !ready() || !user) return waitingMusic();
   turnSeat(st, cur(), players); const s = cur(), now = net.now(), timed = ['spin', 'letter', 'letters', 'solve', 'face', 'choice', 'quick', ...(cur().fast ? ['pick'] : []), 'play', 'steal'].includes(st.phase) || Q.racing(st, now), leftMs = st.limit ? Math.max(0, st.t0 + st.limit - now) : 0, sec = Math.ceil(leftMs / 1000);
   $('timerWrap').hidden = !timed || !st.limit; $('timerWrap').classList.toggle('hurry', timed && sec <= 5);
   if (timed && st.limit) { $('timer').textContent = sec; $('ring').style.strokeDashoffset = 100 - 100 * Math.min(1, leftMs / st.limit); if (sec !== lastSec) { if (sec > 0 && sec <= 5) sfx.play('tick'); lastSec = sec; } }

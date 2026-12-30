@@ -45,7 +45,7 @@ Every game plays the same band, made in code from `_source/sound/`: no recording
 - **What ties them together** is one call of five notes (steps 1, 5, 3, 6 and 8 of the scale). It opens every tune, plays note by note as people join, and comes back when somebody wins.
 - Tempo's music has no beat while the hidden clock runs, because a beat could be counted. Keep it that way (`air` in `player.js`). The one exception is the New Year game, where Tempo has a bouncy tune that changes speed every round (`new-year/bump.js`).
 - Carat's music drives harder (level 2) once most of the board is up, in a Toss-up, the last two puzzles and the bonus round (`wheelMusic` in `host.js`). It has hardly anything above 2,000 Hz, on purpose.
-- Music is always on when a page opens. Browsers hold it until the first tap.
+- Music is always on when a page opens. Browsers hold it until the first tap. The game's own music starts on its opening screens already (`waitingMusic` in `gameshow/host.js`), so there's no silent screen between the home page and the lobby.
 
 ## Carat and Chorus
 

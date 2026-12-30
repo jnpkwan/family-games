@@ -30,6 +30,8 @@ const wakeUp = () => { if (ctx && ctx.state !== 'running') { const p = ctx.resum
 let owed = null; const late = () => { if (!owed || !ctx || ctx.state !== 'running') return; const [f, t] = owed; owed = null; if (performance.now() - t < 700) f(); };
 const listen = (doc) => ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((n) => doc.addEventListener(n, unlock, true));
 listen(document);
+// The host's page asks right away, because some browsers still count the click that opened it. The others wait for a tap here.
+if (!boss && document.getElementById('stage')) unlock();
 const ok = () => P && ctx && ctx.state === 'running' && !muted && vol > 0;
 
 let rolling = null, inked = 0;
