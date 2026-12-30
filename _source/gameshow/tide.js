@@ -33,6 +33,7 @@ export function makeTide(H) {
   function ref(now) {
     const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; } if (st.phase === 'done') H.moveTeams(); if (st.phase !== 'fight') return;
     if (over || (sim && sim.done())) return finish(); // the ring was held for long enough
+    if (st.secs) { const A = H.ans()[st.key] || {}, L = H.around(H.joined().filter((p) => !bot(p))); if (L.length && L.every((p) => A[p] && A[p].tk === st.tk && A[p].text === 'skip')) return finish(); } // nobody needs the practice
     if (!sim) return; const L = H.joined(), was_ = sim.P.length && ids(); // somebody came in or left
     if (L.some((p) => st.teams[p] === undefined)) { const t = sides(); return void H.put({ teams: Object.assign({}, t, st.teams) }); } // nobody changes sides in the middle of a round
     L.forEach((p) => { if (!sim.get(p)) { const k = st.teams[p], c = sim.P.find((q) => q.team === k && q.id.startsWith('cpu-')); if (c) sim.remove(c.id); sim.add({ id: p, team: k, bot: bot(p) }); } });
@@ -114,7 +115,7 @@ export function makeTide(H) {
     cancelAnimationFrame(raf); raf = 0; if (view) view.stop(); sim = view = cast = null; at = ''; news = []; was = {}; const st = H.st(), won = st.phase === 'done' ? st.won : wins();
     if (H.seated) { el.innerHTML = '<div id="tdf"></div>'; return; } // the phones draw this one
     el.innerHTML = `<div class="td${st.secs ? ' trial' : ''}"><div class="tdf" id="tdf"><canvas id="tda"></canvas><canvas id="tdb"></canvas></div><div class="tdh" id="tdh"><div class="tdt t0"><b>${TEAMS[0].name}</b><span id="tdp0">${pips(0, won)}</span></div><div class="tdr" id="tdr"><i></i><i></i><b id="tdn0"></b><b id="tdn1"></b><strong id="tdc"></strong></div><div class="tdt t1"><span id="tdp1">${pips(1, won)}</span><b>${TEAMS[1].name}</b></div></div>
-      <div class="tdm" id="tdm">${s.try ? '<p>Practice round</p><h1>Try it first</h1><p>Slide to run, hold Splat to shoot, tap Wave when it glows.</p><p><b>Nothing counts yet.</b></p>' : `<p>Round ${s.n}${H.badge()}</p><h1>${mapOf(s.r.m).name}</h1><p><b>${GOALS[s.r.g || 'cover'][0]}.</b> ${GOALS[s.r.g || 'cover'][1]}</p><p>${mapOf(s.r.m).say}</p>`}</div><div class="tdk" id="tdk"></div><div class="tds" id="tds"></div><div class="tdl" id="tdl"></div><div class="tdo" id="tdo"></div></div>`;
+      <div class="tdm" id="tdm">${s.try ? '<p>Practice round</p><h1>Try it first</h1><p>Slide to run, hold Splat to shoot, tap Wave when it glows.</p><p><b>Nothing counts yet.</b></p><button type="button" data-pass>Skip practice</button>' : `<p>Round ${s.n}${H.badge()}</p><h1>${mapOf(s.r.m).name}</h1><p><b>${GOALS[s.r.g || 'cover'][0]}.</b> ${GOALS[s.r.g || 'cover'][1]}</p><p>${mapOf(s.r.m).say}</p>`}</div><div class="tdk" id="tdk"></div><div class="tds" id="tds"></div><div class="tdl" id="tdl"></div><div class="tdo" id="tdo"></div></div>`;
   }
   function live() {
     const st = H.st(); if (!$('tdf') || H.watching) return;

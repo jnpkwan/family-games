@@ -163,11 +163,16 @@ const myId = () => { try { return new URLSearchParams(location.search).get('me')
 function hadTry() { setMeta('tried', Object.assign({}, meta.tried, { [GAME]: net.now() })); if (joined().length < 2) try { localStorage.setItem(HAD, JSON.stringify(Object.assign(had(), { [GAME]: 1 }))); } catch { /* private mode: it comes up again next time */ } }
 const needTry = () => { const L = joined(), t = (meta.tried || {})[GAME]; return tries(GAME) && !!L.length && (L.length < 2 ? !t && !had()[GAME] : !t || L.some((p) => (players[p].at || 0) > t)); };
 const triedIt = (p) => { const v = (ans[st.key] || {})[p]; return !!v && v.tk === st.tk; };
-function refTry() { const L = around(); Auto.early(L.length > 0 && L.every(triedIt), 4000); }
+const passed = (p) => triedIt(p) && ans[st.key][p].text === 'skip'; // they pressed Skip on their own phone
+function refTry() { const L = around(); Auto.early(L.length > 0 && L.every(triedIt), L.every(passed) ? 1200 : 4000); }
+// Skipping it for the whole room: on the practice itself that's Next, and on the page before it there's a button that goes straight past it.
+const beforeTry = () => { const s = cur(); return ['intro', 'teams'].includes(s.type) && !Q.pages && joined().length > 0 && isTry(upNext()); };
+function passTry() { const k = upNext(); hadTry(); open((steps[at(k) + 1] || {}).key); }
+const SKIP = '<button type="button" data-pass>Skip practice</button>';
 // What to do, and who has had a go.
 function buildTry(el) {
   const art = ART[GAME] || (GAME === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`);
-  el.innerHTML = `<div class="intro ${GAME} trying"><div class="art">${art}</div><div><p class="eyebrow">Practice round</p><h1>Try it first</h1><p class="lede">${esc(G.practice.say[GAME === 'bingo' && packed() ? 'bingoPack' : GAME])}<br><b>Nothing counts yet.</b></p><div class="tryers" id="tryers"></div></div></div>`; sfx.play('start');
+  el.innerHTML = `<div class="intro ${GAME} trying"><div class="art">${art}</div><div><p class="eyebrow">Practice round</p><h1>Try it first</h1><p class="lede">${esc(G.practice.say[GAME === 'bingo' && packed() ? 'bingoPack' : GAME])}<br><b>Nothing counts yet.</b></p><div class="tryers" id="tryers"></div><div class="row">${SKIP}</div></div></div>`; sfx.play('start');
 }
 function liveTry() {
   const e = $('tryers'), L = joined(); if (!e) return; const h = L.map((p) => `<span class="${triedIt(p) ? 'did' : ''}" data-p="${esc(p)}"><i>${av(players[p])}</i><b>${nameOf(p)}</b></span>`).join(''); if (e._h === h) return;
@@ -452,10 +457,10 @@ const soon = () => {
 };
 const count = () => { const n = Auto.left(), e = $('auto'), p = Auto.paused(); e.hidden = n === null && !p; const t = p ? 'Paused' : n === null ? '' : `${soon()} in <b>${Math.max(1, n)}</b>`; if (e._h !== t) { e._h = t; e.innerHTML = t; } };
 const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || plain)) { b.textContent = t || plain; b.classList.toggle('ask', !!t); } };
-const label = () => { ask('next', sure && st && sure === st.at ? (Q.asks && Q.asks(st)) || 'End this round?' : armed ? 'Play again and clear its scores?' : '', seat.on && st && cur().type === 'lobby' ? 'Start ›' : `${(st && Q.nextIs && Q.nextIs(st)) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); ask('back', quitLobby ? 'Leave this round?' : '', 'Lobby'); };
+const label = () => { ask('next', sure && st && sure === st.at ? (Q.asks && Q.asks(st)) || 'End this round?' : armed ? 'Play again and clear its scores?' : '', seat.on && st && cur().type === 'lobby' ? 'Start ›' : `${(st && ((cur().try && !joined().every(triedIt) && 'Skip practice ›') || (Q.nextIs && Q.nextIs(st)))) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); ask('back', quitLobby ? 'Leave this round?' : '', 'Lobby'); };
 const paged = (s) => (s.type === 'intro' || st.phase === 'done') && !!Q.skipPages && Q.skipPages(); // pages to read that can be skipped
 function skip() {
-  const s = cur(); if (!st || twice('skip')) return; if (paged(s)) return open(s.type === 'intro' ? upNext() : after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
+  const s = cur(); if (!st || twice('skip')) return; if (beforeTry()) return passTry(); if (paged(s)) return open(s.type === 'intro' ? upNext() : after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
   if (s.bonus) { if (X.skips()) X.pass(); return; }
   if (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) nextTurn();
   if (s.fast) return Fast.skip();
@@ -514,8 +519,8 @@ function render() {
   if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(!!music(s.type)); crownNow = toTable = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); bowing = false; caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type === 'try' ? 'intro' : s.type; document.body.dataset.stake = s.x || (s.bonus ? 3 : ''); build(s); }
   live(s);
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
-  const pages = paged(s), skipName = pages ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
-  $('skip').hidden = !(pages || (s.bonus && X.skips()) || (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'choice', 'play', 'pick', 'quick'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
+  const pages = paged(s), early = beforeTry(), skipName = early ? 'Skip practice' : pages ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
+  document.body.classList.toggle('pretry', early); document.body.classList.toggle('intry', !!s.try); $('skip').hidden = !(early || pages || (s.bonus && X.skips()) || (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'choice', 'play', 'pick', 'quick'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
   $('counts').hidden = !(s.type === 'feud' && undo && (undo.face || undo.a.text) && st.phase !== 'done');
   ['reset', 'edit', 'set'].forEach((id) => { $(id).hidden = s.type !== 'lobby' || (QK && id !== 'reset'); }); $('back').hidden = $('invite0').hidden = s.type === 'lobby'; if (s.type === 'lobby') invite.show(false); else invite.look(); $('close').hidden = !['lobby', 'board', 'final', 'ending'].includes(s.type);
   $('scores').hidden = midRound(st) || ['board', 'final', 'ending'].includes(s.type);
@@ -883,7 +888,7 @@ document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#extra,
 $('extra').addEventListener('click', (e) => { const b = e.target.closest('button,a'); if (b && !['snd', 'reset', 'close'].includes(b.id) && !b.classList.contains('ask')) menu(false); });
 $('extra').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') menu(false); });
 const press = (id, f) => { $(id).onclick = () => { if (st && st.ref !== TAB) put({}); f(); $(id).blur(); }; };
-press('next', next); press('back', back); press('games', goHome); press('scores', () => open('now')); press('flip', () => { flip(); schedule(); }); press('skip', skip); press('hold', () => Auto.pause() || (Q.pause && Q.pause())); press('more', () => put({ limit: st.limit + 30000 }));
+press('next', next); window.PASS = () => { if (st && cur().try) next(); }; /* the leader's own page in Tide, where the dock is out of the way */ press('back', back); press('games', goHome); press('scores', () => open('now')); press('flip', () => { flip(); schedule(); }); press('skip', skip); press('hold', () => Auto.pause() || (Q.pause && Q.pause())); press('more', () => put({ limit: st.limit + 30000 }));
 press('counts', () => {
   // The round waits while the host picks the number, then carries on with the time that was left.
   const u = undo; if (!u) return; const rest = Math.max(['said', 'hold'].includes(st.phase) ? 1500 : 5000, st.t0 + st.limit - net.now()); picking = true; put({ limit: 0 });
@@ -901,6 +906,7 @@ document.addEventListener('click', (e) => {
   const q = (x) => e.target.closest && e.target.closest(x); let b;
   if (q('#ways')) return askAgain();
   if (q('#tobig')) return toBig();
+  if (q('[data-pass]')) return void (!watching && st && cur().try && next());
   if (q('[data-home]')) return goHome();
   if (q('#share')) return share();
   if ((b = q('[data-go]'))) return open(b.dataset.go);

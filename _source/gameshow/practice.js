@@ -29,7 +29,7 @@ export function pictureFor(game, rounds, saw) {
 }
 
 /* ---------- the phone's part ---------- */
-// P.show() = the state here has changed, draw it. P.tell(done) = the room should know that this player has had a go, or wants another one.
+// P.show() = the state here has changed, draw it. P.tell(done, skip) = the room should know that this player has had a go (or doesn't need one), or wants another one.
 const WORDS24 = 'Apple Bread Chair Cloud Dance Eagle Fish Guitar Honey Island Jacket Kite Lamp Moon Nurse Onion Piano Queen Rain Spoon Tiger Uncle Whale'.split(' ');
 export function makePractice(P) {
   let T = null, room = null, at = 0, wait = 0, end = null;
@@ -68,6 +68,9 @@ export function makePractice(P) {
   // That's it. e = the picture, h = how it went, p = what it means in the real game.
   function over(e, h, p, ms = 0) { const go = () => { end = { e, h, p }; put({ phase: 'over' }); P.tell(true); }; if (ms) soon(ms, go); else go(); }
 
+  // Somebody who knows the game. The room doesn't wait for them, and nobody else loses their practice.
+  function skip() { if (!T || T.phase === 'over') return; clearTimeout(wait); end = { e: '👍', h: 'Practice skipped', p: '', skip: 1 }; put({ phase: 'over' }); P.tell(true, true); }
+
   // What this player did, the same thing the room would have been sent.
   function took(v) {
     if (!T || T.phase === 'over') return; const W = G.wheel, off = T.game === 'tempo' ? offBy(v.text, T) : 0;
@@ -89,8 +92,8 @@ export function makePractice(P) {
     }[T.game]; F();
   }
   function view() {
-    return { key: `try|${at}|over`, html: `${P.big(end.e, end.h, end.p)}<p class="hint">${P.many() ? 'We start once everybody has had a go' : 'The real game starts in a moment'}</p><button type="button" class="ghost" data-again>Practice again</button>`,
+    return { key: `try|${at}|over`, html: `${P.big(end.e, end.h, end.p)}<p class="hint">${P.many() ? end.skip ? 'We start once the others are ready' : 'We start once everybody has had a go' : 'The real game starts in a moment'}</p><button type="button" class="ghost" data-again>${end.skip ? 'Practice after all' : 'Practice again'}</button>`,
       bind: () => { document.querySelector('[data-again]').onclick = () => { if (!T) return; P.tell(false); begin(); P.show(); }; } };
   }
-  return { on, follow, took, view, quiet: (f) => { const t = setTimeout(() => f(null)); return () => clearTimeout(t); } };
+  return { on, follow, took, skip, view, quiet: (f) => { const t = setTimeout(() => f(null)); return () => clearTimeout(t); } };
 }
