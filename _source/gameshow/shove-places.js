@@ -38,6 +38,9 @@ export function makePlace({ map, seed, n, T }) {
   const pieces = raw; pieces.forEach((p, i) => { p.i = i; });
   const grid = new Uint8Array(GRID * GRID), inside = (q, x, y) => { let c = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) if ((q[i][1] > y) !== (q[j][1] > y) && x < (q[j][0] - q[i][0]) * (y - q[i][1]) / (q[j][1] - q[i][1]) + q[i][0]) c = !c; return c; };
   pieces.forEach((p) => { const X = p.poly.map((q) => q[0]), Y = p.poly.map((q) => q[1]), a = (v) => clamp(Math.floor((v + HALF) / STEP), 0, GRID - 1); for (let j = a(Math.min(...Y)); j <= a(Math.max(...Y)); j++) for (let i = a(Math.min(...X)); i <= a(Math.max(...X)); i++) if (inside(p.poly, (i + .5) * STEP - HALF, (j + .5) * STEP - HALF)) grid[j * GRID + i] = p.i + 1; });
+  // Two rings of slices never meet exactly, and nobody may fall through the crack between them. A gap with floor close by on both sides is floor too.
+  const bare = grid.slice(), REACH = 5, WAYS = [[1, 0], [0, 1], [1, 1], [1, -1], [2, 1], [1, 2], [2, -1], [1, -2]], near = (i, j, u, v) => { for (let q = 1; q <= REACH; q++) { const x = i + u * q, y = j + v * q; if (x < 0 || y < 0 || x >= GRID || y >= GRID) return 0; const g = bare[y * GRID + x]; if (g) return g; } return 0; };
+  for (let j = 0; j < GRID; j++) for (let i = 0; i < GRID; i++) if (!bare[j * GRID + i]) for (const [u, v] of WAYS) { const a = near(i, j, u, v), b = a && near(i, j, -u, -v); if (b) { grid[j * GRID + i] = a; break; } }
   const R = Math.max(...pieces.flatMap((p) => p.poly.map((q) => Math.hypot(...q))));
 
   /* what the place does, all by the clock */

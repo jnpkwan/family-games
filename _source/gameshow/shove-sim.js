@@ -4,7 +4,7 @@ import { R } from './shove-rules.js';
 import { makePlace } from './shove-places.js';
 import { makeGoal, timesOf } from './shove-goals.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), turnTo = (a, b) => ((b - a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI;
-const G = 92, OFF = 31; // how fast things fall, and how fast you slide off an edge when you can't grab it any more
+const G = 92, OFF = 48; // how fast things fall, and how fast you slide off an edge when you can't grab it any more
 
 // people = [{ id, team, bot }]. skill = the How hard? setting. trial = the practice battle: everybody comes back, nobody wins. goal = how this round is won (shove-goals.js).
 export function makeSim({ people, map, seed = 1, n = people.length, T: T0, skill = {}, trial, goal = 'stand' }) {
@@ -14,7 +14,7 @@ export function makeSim({ people, map, seed = 1, n = people.length, T: T0, skill
 
   /* ---------- coming in ---------- */
   function add({ id, team, bot }, late) {
-    const p = { id, team, bot: !!bot, away: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, kx: 0, ky: 0, dir: team ? Math.PI : 0, how: 'u', in: { a: 0, m: 0, fire: false, taps: 0 }, taps: 0, load: 0, held: false, dash: null, daze: 0, safe: 0, hang: null, hangs: 0, n: 0, sa: 0, cool: 0, hits: 0, kos: 0, saves: 0, goals: 0, big: 0, back: 1, by: '', byAt: -9, mind: { next: 0 }, outAt: 0, air: false, edge: 0 };
+    const p = { id, team, bot: !!bot, away: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, kx: 0, ky: 0, dir: team ? Math.PI : 0, how: 'u', in: { a: 0, m: 0, fire: false, taps: 0 }, taps: 0, load: 0, held: false, dash: null, daze: 0, safe: 0, hang: null, hangs: 0, n: 0, sa: 0, cool: 0, hits: 0, kos: 0, saves: 0, lands: 0, goals: 0, big: 0, back: 1, by: '', byAt: -9, mind: { next: 0 }, outAt: 0, air: false, edge: 0 };
     P.push(p); place(p); if (late && t > 0) { if (t > 6 && !A.back) sit(p); else drop(p); } return p;
   }
   // Every team starts on its own half, in rows, looking at the other one.
@@ -29,25 +29,25 @@ export function makeSim({ people, map, seed = 1, n = people.length, T: T0, skill
 
   /* ---------- a shove ---------- */
   // Who's nearly in line? The closer and the straighter, the better.
-  function aim(p, a) { let best = null, s = 9; P.forEach((q) => { if (q.team === p.team || !alive(q) || q.safe > 0 || q.just > .15) return; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > T.reach + R) return; const off = Math.abs(turnTo(a, Math.atan2(dy, dx))), wide = d < R * 3 ? T.aimHelp * 1.5 : T.aimHelp; if (off > wide) return; const c = off + d / T.reach * .7; if (c < s) { s = c; best = q; } }); const b = A.kick(p); if (b) { const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy), off = Math.abs(turnTo(a, Math.atan2(dy, dx))), c = off + Math.max(0, d - A.RB) / T.reach * .7; if (d < T.reach + A.RB && off < T.aimHelp * 1.4 && c < s) best = b; } return best; }
-  function lunge(p, q) { const a = p.in.m > .15 ? p.in.a : p.dir, o = aim(p, a), d = o ? Math.atan2(o.y - p.y, o.x - p.x) : a; p.dir = d; p.dash = { a: d, q, t: T.dashTime + T.dashTimeMore * q, v: T.dash + T.dashMore * q, hit: [] }; p.load = 0; p.held = false; say('shove', { id: p.id, q, x: p.x, y: p.y }); }
+  function aim(p, a, more = 0) { let best = null, s = 9; P.forEach((q) => { if (q.team === p.team || !alive(q) || q.safe > 0 || q.just > .15) return; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > T.reach + R + more) return; const off = Math.abs(turnTo(a, Math.atan2(dy, dx))), wide = d < R * 3 ? T.aimHelp * 1.5 : T.aimHelp; if (off > wide) return; const c = off + d / T.reach * .7; if (c < s) { s = c; best = q; } }); const b = A.kick(p); if (b) { const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy), off = Math.abs(turnTo(a, Math.atan2(dy, dx))), c = off + Math.max(0, d - A.RB) / T.reach * .7; if (d < T.reach + A.RB && off < T.aimHelp * 1.4 && c < s) best = b; } return best; }
+  function lunge(p, q) { const a = p.in.m > .15 ? p.in.a : p.dir, o = aim(p, a, T.reachMore * q), d = o ? Math.atan2(o.y - p.y, o.x - p.x) : a; p.dir = d; const far = o ? Math.max(0, Math.hypot(o.x - p.x, o.y - p.y) - rr(p) - (o.id ? rr(o) : A.RB)) : 0, v = o ? T.dash + T.dashMore * q : T.step; p.dash = { a: d, q, t: o ? far / v + .05 : T.stepTime, v, hit: [], to: o ? 1 : 0 }; p.load = 0; p.held = false; say('shove', { id: p.id, q, x: p.x, y: p.y }); }
   const mates = (q, dx, dy) => P.filter((m) => m !== q && m.team === q.team && up(m) && !m.air && m.daze <= 0 && Math.hypot(m.x - q.x, m.y - q.y) < R * 3 && (m.x - q.x) * dx + (m.y - q.y) * dy > R * .9).length;
   // force = how fast it goes. by = who did it, '' for the place itself.
-  function knock(q, dx, dy, force, by, q01 = 0, daze = .22) {
-    if (q.safe > 0) return false; q.just = .42; const f = force * W.bouncy * (q.big ? T.giantWeight : 1); q.kx = dx * f; q.ky = dy * f; q.vx = q.vy = 0; q.vz = Math.max(q.vz, 7 + 13 * q01); q.air = true; q.z = Math.max(q.z, .01); q.daze = Math.max(q.daze, daze + .2 * q01); q.dash = null; q.load = 0; q.held = false; q.hits++; if (by) { q.by = by; q.byAt = t; } A.knocked(q); return true;
+  function knock(q, dx, dy, force, by, q01 = 0, daze = T.daze) {
+    if (q.safe > 0) return false; q.just = .42; if (by) q.stuck = T.beat; const f = force * W.bouncy * (q.big ? T.giantWeight : 1); q.kx = dx * f; q.ky = dy * f; q.vx = q.vy = 0; q.vz = Math.max(q.vz, 13 + 9 * q01); q.air = true; q.z = Math.max(q.z, .01); q.daze = Math.max(q.daze, daze + .15 * q01); q.dash = null; q.load = 0; q.held = false; q.hits++; if (by) { q.by = by; q.byAt = t; } A.knocked(q); return true;
   }
   function strike(p, dt) {
     const d = p.dash, b = A.kick(p); if (b && !d.ball) { const x = b.x - p.x, y = b.y - p.y, v = Math.hypot(x, y) || .01; if (v < A.RB + rr(p) + 1 && (x * Math.cos(d.a) + y * Math.sin(d.a)) / v > .1) { d.ball = 1; A.boot(p, d.a, d.q, p.bot ? S.power : 1); stop(p, .06); return; } }
     for (const q of P) {
       if (q === p || d.hit.includes(q) || q.safe > 0 || q.just > 0 || !(alive(q)) || q.team === p.team) continue; const dx = q.x - p.x, dy = q.y - p.y, far = Math.hypot(dx, dy) || .01; if (far > rr(p) + rr(q) + 1 || (dx * Math.cos(d.a) + dy * Math.sin(d.a)) / far < .15 || Math.abs(q.z - p.z) > R * 3) continue;
-      d.hit.push(q); const nx = Math.cos(d.a) * .72 + dx / far * .28, ny = Math.sin(d.a) * .72 + dy / far * .28, l = Math.hypot(nx, ny), ux = nx / l, uy = ny / l, mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, power = (p.bot ? S.power : 1) * (p.big ? 1.2 : 1);
+      d.hit.push(q); p.lands++; const nx = Math.cos(d.a) * .72 + dx / far * .28, ny = Math.sin(d.a) * .72 + dy / far * .28, l = Math.hypot(nx, ny), ux = nx / l, uy = ny / l, mx = (p.x + q.x) / 2, my = (p.y + q.y) / 2, power = (p.bot ? S.power : 1) * (p.big ? 1.2 : 1);
       if (q.how === 'h') { q.by = p.id; q.byAt = t; q.hits++; let_go(q, 20); say('hit', { id: q.id, by: p.id, q: d.q, x: mx, y: my }); stop(p, .3); return; }
       // Head on: the bigger shove wins a little, and both bounce off.
       if (q.dash && Math.cos(turnTo(d.a, q.dash.a)) < -.4) { const o = q.dash; knock(p, -ux, -uy, 24 + 16 * o.q - 8 * d.q, q.id, .2, .12); knock(q, ux, uy, 24 + 16 * d.q - 8 * o.q, p.id, .2, .12); say('clash', { id: p.id, by: q.id, x: mx, y: my }); if (A.holds(p)) A.hit(p, q); else A.hit(q, p); return; }
       const held = Math.pow(1 - T.brace, mates(q, ux, uy)); knock(q, ux, uy, (T.hit + T.hitMore * d.q) * power * held, p.id, d.q); say('hit', { id: q.id, by: p.id, q: d.q, x: mx, y: my, held: held < 1 ? 1 : 0 }); A.hit(p, q); stop(p, .08); return;
     }
   }
-  function stop(p, daze) { p.dash = null; p.vx = p.vy = 0; p.kx = p.ky = 0; p.daze = Math.max(p.daze, daze); }
+  function stop(p, daze) { p.stuck = T.beat; p.dash = null; p.vx = p.vy = 0; p.kx = p.ky = 0; p.daze = Math.max(p.daze, daze); }
 
   /* ---------- the edge ---------- */
   function grab(p, x, y, far = 5.5) {
@@ -72,11 +72,11 @@ export function makeSim({ people, map, seed = 1, n = people.length, T: T0, skill
   }
   // One toy on its feet. solo = a phone doing it for itself: it doesn't decide anything, it only moves.
   function walk(p, dt, solo) {
-    const i = p.in, slip = p.z < 1.5 && (W.ice || W.slick(p.x, p.y, t)), G0 = G * W.grav; p.daze = Math.max(0, p.daze - dt); p.safe = Math.max(0, p.safe - dt); p.just = Math.max(0, (p.just || 0) - dt); p.edge = Math.max(0, p.edge - dt * 3);
+    const i = p.in, slip = p.z < 1.5 && (W.ice || W.slick(p.x, p.y, t)), G0 = G * W.grav; if (p.stuck > 0) { p.stuck -= dt; return; } p.daze = Math.max(0, p.daze - dt); p.safe = Math.max(0, p.safe - dt); p.just = Math.max(0, (p.just || 0) - dt); p.edge = Math.max(0, p.edge - dt * 3);
     if (W.P.spin) { const w = W.turnAt(t) * dt, c = Math.cos(w), s = Math.sin(w); if (!p.air || p.z < 1) { [p.x, p.y] = [p.x * c - p.y * s, p.x * s + p.y * c]; p.dir += w; } }
     // The button: down = load, up = go. A tap that came and went between two messages still counts.
-    if (t > 0 && p.daze <= 0 && !p.dash && !(p.air && p.z > 4)) { if (i.taps !== p.taps) { p.taps = i.taps; p.rest = 0; if (i.fire) { p.held = true; p.load = 0; } else lunge(p, 0); } else if (p.held) { p.load = Math.min(1.7, p.load + dt / T.charge); if (!i.fire || p.load >= 1.7) lunge(p, clamp((p.load - .18) / .82, 0, 1)); } } else if (i.taps !== p.taps) { p.rest = (p.rest || 0) + dt; if (p.rest > .3) { p.taps = i.taps; p.rest = 0; } } // pressed a little too early: it waits a moment
-    if (p.dash) { const d = p.dash; d.t -= dt; p.vx = Math.cos(d.a) * d.v; p.vy = Math.sin(d.a) * d.v; if (d.t <= 0) { p.dash = null; p.kx = p.vx * .22; p.ky = p.vy * .22; p.vx = p.vy = 0; p.daze = Math.max(p.daze, T.miss + T.missMore * d.q); if (!solo) say('miss', { id: p.id, x: p.x, y: p.y }); } }
+    if (t > 0 && p.daze <= 0 && !p.dash && !(p.air && p.z > 4)) { if (i.taps !== p.taps) { p.taps = i.taps; p.rest = 0; /* somebody right there? Then it goes off the moment you press, not when you let go. Nobody there yet? Then holding on makes it bigger. */ if (i.fire && !aim(p, i.m > .15 ? i.a : p.dir)) { p.held = true; p.load = 0; } else lunge(p, 0); } else if (p.held) { p.load = Math.min(1.7, p.load + dt / T.charge); if (!i.fire || p.load >= 1.7) lunge(p, clamp((p.load - .18) / .82, 0, 1)); } } else if (i.taps !== p.taps) { p.rest = (p.rest || 0) + dt; if (p.rest > .3) { p.taps = i.taps; p.rest = 0; } } // pressed a little too early: it waits a moment
+    if (p.dash) { const d = p.dash; d.t -= dt; p.vx = Math.cos(d.a) * d.v; p.vy = Math.sin(d.a) * d.v; if (d.t <= 0) { p.dash = null; p.vx = p.vy = 0; p.daze = Math.max(p.daze, T.miss + T.missMore * d.q); if (!solo) say('miss', { id: p.id, x: p.x, y: p.y }); } }
     else {
       const m = p.daze > 0 || (p.air && p.z > 3) ? 0 : i.m, v = T.speed * (p.held ? .62 : 1) * (p.bot ? S.speed : 1) * A.speed(p) * m * (p.z < 1.5 ? 1 - W.sticky(p.x, p.y, t) : 1), ice = slip ? .24 : 1, g = Math.min(1, (m > 0 ? T.grip : T.stop * (slip ? .5 : 1)) * ice * dt), slow = p.air && p.z > 3 ? .1 : 1; p.vx += (Math.cos(i.a) * v - p.vx) * g * slow; p.vy += (Math.sin(i.a) * v - p.vy) * g * slow; if (m > .1) p.dir += turnTo(p.dir, i.a) * Math.min(1, dt * 16);
     }
@@ -84,8 +84,8 @@ export function makeSim({ people, map, seed = 1, n = people.length, T: T0, skill
     if (p.air) { p.vz -= G0 * dt; p.z += p.vz * dt; if (p.z <= 0) { const hard = p.vz; p.z = 0; if (hard < -13) { p.vz = -hard * (W.bouncy > 1 ? .5 : .28); if (hard < -40 && !solo) say('land', { id: p.id, x: p.x, y: p.y }); } else { p.vz = 0; p.air = false; } } }
     const w = Math.exp(-(p.z > .6 ? T.wear * .45 : T.wear * (slip ? .62 : 1)) * dt); p.kx *= w; p.ky *= w; const k = Math.hypot(p.kx, p.ky); if (k < 1.5) p.kx = p.ky = 0;
     const [ex, ey] = (p.air && p.z > 3) || p.safe > 0 ? [0, 0] : drift(p), mx = p.vx * dt, my = p.vy * dt, hx = (p.kx + ex) * dt, hy = (p.ky + ey) * dt, ground = p.z < 1.5, safe = (x, y) => W.solid(x, y, t);
-    // Nobody walks off by accident: at the edge you teeter, and slide along it. Only a shove, a missed lunge or the place itself takes you over.
-    let x = p.x + mx, y = p.y + my; if (ground && !safe(x, y) && safe(p.x, p.y)) { if (p.dash && !S.guard && !(p.bot && false)) { /* on you go */ } else { p.edge = 1; if (p.dash) p.dash.t = 0; let ok = false; const v = Math.hypot(mx, my), a = Math.atan2(my, mx); for (const o of [.35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4]) { const c = Math.cos(o), q = [p.x + Math.cos(a + o) * v * c, p.y + Math.sin(a + o) * v * c]; if (safe(...q)) { [x, y] = q; ok = true; break; } } if (!ok) { x = p.x; y = p.y; p.vx *= .3; p.vy *= .3; } } }
+    // Nobody walks off by accident: at the edge you teeter, and slide along it. Not even your own shove takes you over, only somebody else's or the place itself.
+    let x = p.x + mx, y = p.y + my; if (ground && !safe(x, y) && safe(p.x, p.y)) { { p.edge = 1; if (p.dash) { p.dash.t = Math.min(p.dash.t, .03); p.vx = p.vy = 0; } let ok = false; const v = Math.hypot(mx, my), a = Math.atan2(my, mx); for (const o of [.35, -.35, .7, -.7, 1.05, -1.05, 1.4, -1.4]) { const c = Math.cos(o), q = [p.x + Math.cos(a + o) * v * c, p.y + Math.sin(a + o) * v * c]; if (safe(...q)) { [x, y] = q; ok = true; break; } } if (!ok) { x = p.x; y = p.y; p.vx *= .3; p.vy *= .3; } } }
     if (S.guard && k < 6 && ground && !safe(x + hx, y + hy) && safe(x, y)) { p.edge = 1; } else { x += hx; y += hy; } p.x = x; p.y = y; if (solo) A.keepOut(p);
     W.postsAt(t).forEach((o) => { const dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy) || .01, r = o.r + R * .86; if (d >= r || p.z > 9) return; const nx = dx / d, ny = dy / d, v = (p.kx + (p.dash ? p.vx : 0) - (o.vx || 0)) * nx + (p.ky + (p.dash ? p.vy : 0) - (o.vy || 0)) * ny, walks = p.vx * nx + p.vy * ny; p.x = o.x + nx * r; p.y = o.y + ny * r; if (o.kick && p.safe <= 0 && (v < -6 || walks < -9)) { p.dash = null; p.held = false; p.load = 0; p.vx = p.vy = 0; p.kx = nx * o.kick; p.ky = ny * o.kick; p.vz = 11; p.air = true; p.z = Math.max(p.z, .01); p.daze = Math.max(p.daze, .3); if (!solo) say('boing', { id: p.id, x: o.x, y: o.y }); } else if (v < -12) { p.kx -= 1.85 * v * nx; p.ky -= 1.85 * v * ny; if (p.dash) { p.dash = null; p.kx = nx * 26; p.ky = ny * 26; p.vx = p.vy = 0; p.daze = Math.max(p.daze, .3); } if (!solo) say('boing', { id: p.id, x: o.x, y: o.y }); } });
     if (!solo && p.z < 1 && !safe(p.x, p.y)) { const v = Math.hypot(p.kx, p.ky); if (v < OFF * (p.bot ? .85 : 1.12) && grab(p, p.x, p.y)) return; if (p.z <= 0 && p.air === false) p.vz = Math.max(p.vz, 3); fall(p); }

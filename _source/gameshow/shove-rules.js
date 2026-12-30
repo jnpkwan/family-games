@@ -31,5 +31,5 @@ export const readPad = (t) => { const [a, m, f, n] = String(t).split(',').map(Nu
 // How somebody is doing, for their own phone. How: u = on their feet, h = hanging on the edge, f = falling, o = out, on a saucer.
 // n = how far they've climbed or how far the next throw is loaded, 0 to 100. hits and kos only ever go up, so a lost message doesn't lose one. back = they may still come back. by = who got them. role = b, c or g: they have the bomb or the crown, or they're the giant.
 export const HOW = 'uhfo';
-export const packMe = (p) => [p.how, Math.round(p.n * 100), p.hits, p.kos, p.saves, p.back ? 1 : 0, p.by || '', p.role || ''].join();
-export const readMe = (t) => { const [how, n, hits, kos, saves, back, by, role] = String(t).split(','); return HOW.includes(how) && how ? { how, n: (+n || 0) / 100, hits: +hits || 0, kos: +kos || 0, saves: +saves || 0, back: +back || 0, by: by || '', role: role || '' } : null; };
+export const packMe = (p) => [p.how, Math.round(p.n * 100), p.hits, p.kos, p.saves, p.back ? 1 : 0, p.by || '', p.role || '', (p.lands || 0) % 1000].join();
+export const readMe = (t) => { const [how, n, hits, kos, saves, back, by, role, lands] = String(t).split(','); return HOW.includes(how) && how ? { how, n: (+n || 0) / 100, hits: +hits || 0, kos: +kos || 0, saves: +saves || 0, back: +back || 0, by: by || '', role: role || '', lands: +lands || 0 } : null; };
