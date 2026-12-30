@@ -1,7 +1,7 @@
 // Simmer on a phone. Two ways, with the same thumbs: the whole screen is a trackpad that walks the cook, and one button on the right always says what it will do.
 // With a big screen the phone is only the controls. With no big screen your own kitchen is above them.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
-import { TEAMS, KITCHENS, MENUS, TROUBLE, VERBS, packPad } from './simmer-rules.js';
+import { FOOD, TEAMS, KITCHENS, MENUS, TROUBLE, VERBS, packPad, sizeFor } from './simmer-rules.js';
 import { callScreen } from './tide-link.js';
 import { makeMirror } from './simmer-mirror.js';
 import { makeView, tickets } from './simmer-view.js';
@@ -66,26 +66,28 @@ export function makeStove(P) {
     }
     const tick = setInterval(() => { if (box.isConnected) live(); else clearInterval(tick); }, 200); if ($('smk')) enter(); button();
   }
-  // The cook moves only while the finger does. One tile of finger is one tile of floor. owed = how far the finger is ahead of the cook, in tiles. It never gets further ahead than
-  // AHEAD, so a cook who can't keep up with a quick finger stops with it instead of walking on. way = where the finger is going, taken over its last few millimeters.
-  const AHEAD = .1, SLOP = 5; let owed = 0, way = [0, 0], slop = 0, swiped = false, moved = 0, walked = 0;
-  const halt = () => { owed = 0; way = [0, 0]; slop = 0; }, tile = () => { const c = $('smk'), t = K && K.view && c ? K.view.tile * c.clientWidth / (c.width || 1) : 0; return t ? Math.max(28, Math.min(44, t)) : 36; };
+  // The cook moves only while the finger does. One comfortable swipe (REACH, in pixels) is the whole width of this kitchen's floor; a slow finger counts for less, to line up exactly.
+  // owed = how far the finger is ahead of the cook, in tiles. It never gets further ahead than AHEAD, and it's gone when the finger rests, so a cook who can't keep up with a quick finger stops with it instead of walking on. way = where the finger is going, taken over its last few millimeters.
+  const AHEAD = Math.max(.1, T.speed * .025), SLOP = 5, REACH = 150; let owed = 0, felt = 0, pace = 0, way = [0, 0], slop = 0, swiped = false, moved = 0, walked = 0;
+  const halt = () => { owed = 0; way = [0, 0]; slop = 0; }, tile = () => { const st = P.st(), Z = $('smzone'), across = st && st.r ? KITCHENS[st.r.k].maps[sizeFor(st.z || 2)][0].length - 2 : 7; return Math.max(14, Math.min(REACH, (Z ? Z.clientWidth : 300) * .6) / across) * Math.max(1, Math.min(1.6, 1.75 - pace / 200)); };
   function drag(dx, dy) {
-    const px = Math.hypot(dx, dy); if (!px) return; if (slop < SLOP) { slop += px; if (slop < SLOP) return; } // a tap that wobbles isn't a step
+    const px = Math.hypot(dx, dy), ms = performance.now(); if (!px) return; const took = Math.max(4, ms - felt); pace = took > 120 ? px * 8 : pace + (px / took * 1000 - pace) * Math.min(1, took / 40); felt = ms; if (slop < SLOP) { slop += px; if (slop < SLOP) return; } // a tap that wobbles isn't a step
     if (way[0] * dx + way[1] * dy < 0) { way = [0, 0]; owed = 0; } const f = Math.exp(-px / 12); way = [way[0] * f + dx, way[1] * f + dy]; const d = Math.hypot(...way); if (d) owed = Math.min(AHEAD, owed + Math.max(0, (dx * way[0] + dy * way[1]) / d) / tile());
     moved += px; if (!swiped && moved > 90) { swiped = true; const h = $('smswipe'); if (h) h.hidden = true; } if (!walked && owed) { walked = performance.now(); requestAnimationFrame(stroll); }
   }
   function stroll(ms) {
-    if (down.size) { halt(); walked = 0; return; } if (!$('smbtn') || !up() || document.hidden) { halt(); walked = 0; pad.m = 0; return; } const dt = Math.min(.05, Math.max(.004, (ms - walked) / 1000)), m0 = pad.m, a0 = pad.a; walked = ms;
+    if (down.size) { halt(); walked = 0; return; } if (!$('smbtn') || !up() || document.hidden) { halt(); walked = 0; pad.m = 0; return; } const dt = Math.min(.05, Math.max(.004, (ms - walked) / 1000)), m0 = pad.m, a0 = pad.a; walked = ms; if (ms - felt > 40) owed = 0;
     if (owed < .012) { owed = 0; pad.m = 0; walked = 0; if (m0) send(); return; } pad.a = Math.atan2(way[1], way[0]); pad.m = Math.max(.13, Math.min(1, owed / (T.speed * dt * 1.4))); owed = Math.max(0, owed - pad.m * T.speed * dt); if (!m0 || Math.abs(pad.a - a0) > .1 || Math.abs(pad.m - m0) > .2 || ms - sent > 24) send(); requestAnimationFrame(stroll);
   }
   function tap(on) { pad.on = on; const B = $('smbtn'); if (B) B.classList.toggle('on', on); if (on) { pad.n = (pad.n + 1) % 256; pad.m = 0; halt(); buzz(15); } send(); }
+  // The picture of whatever the next step is about, so nobody has to know what kangkong looks like.
+  const NAMED = Object.keys(FOOD).map((f) => [FOOD[f].name.toLowerCase(), f]).sort((a, b) => b[0].length - a[0].length), shown = (say) => { const s = say.toLowerCase(), f = NAMED.find((x) => s.includes(` ${x[0]}`)); return f ? pic(f[1]) : / plate/.test(s) ? pic('p:') : ''; };
   // What the button says. It's quiet when there's nothing in reach.
   const BUSY = { Chop: 'Chopping', Wash: 'Washing', Scrape: 'Scraping' };
   function button() {
-    const B = $('smbtn'); if (!B) return; const v = VERBS[mine.verb] || '', t = mine.work ? BUSY[v] || v : v || (mine.held ? 'Hold on' : 'Take'), e = $('smverb'); if (e.textContent !== t) e.textContent = t; B.classList.toggle('idle', !v); B.classList.toggle('busy', !!mine.work); B.classList.toggle('hot', v === 'Serve' || v === 'Spray');
+    const B = $('smbtn'); if (!B) return; const v = VERBS[mine.verb] || '', t = mine.work ? BUSY[v] || v : v === 'Throw' ? 'Hold to throw' : v || 'Take', e = $('smverb'); if (e.textContent !== t) e.textContent = t; B.classList.toggle('idle', !v || v === 'Throw'); B.classList.toggle('busy', !!mine.work); B.classList.toggle('hot', v === 'Serve' || v === 'Spray');
     const h = $('smme'); if (h) { const s = `${animal(P.me, team(), slot())}<div>${mine.held ? pic(mine.held) : ''}</div>`; if (h._s !== mine.held) { h._s = mine.held; h.innerHTML = s; } }
-    const c = $('smcoach'), say = up() && since() > 0 ? mine.say || '' : ''; if (c && c._s !== say) { c._s = say; if (say) c.textContent = say; c.classList.toggle('on', !!say); }
+    const c = $('smcoach'), say = up() && since() > 0 ? mine.say || '' : ''; if (c && c._s !== say) { c._s = say; if (say) c.innerHTML = `${shown(say)}<span>${say}</span>`; c.classList.toggle('on', !!say); }
     if (mine.down && !was.down) buzz([90, 40, 160]); was.down = mine.down;
   }
   // A keyboard, for whoever plays on a computer.
@@ -102,7 +104,7 @@ export function makeStove(P) {
   const kitchen = (st, t, on) => `<div class="stove full t${t}" id="stove"><canvas id="smk"></canvas><div class="smtop" id="smtop"><div class="smbar">${cash(t, 0)}<strong class="smx" id="smx"></strong>${cash(1 - t, 1)}</div><div class="smo" id="smo"></div></div>${on ? thumbs() : `<div class="smwatch" id="smwatch"><b>${last(st) ? 'You’re watching this one' : 'You cook next round'}</b>Five cooks to a kitchen. Point, shout, take the credit.</div>`}<div class="smhint" id="smhint"></div><div class="smout" id="smout"></div><div class="sms" id="sms"></div><div class="smz" id="smz"></div><div id="smbrief"></div></div>`;
   function enter() {
     const st = P.st(), t = team() || 0; if (K && K.off) K.off(); const lv = Object.assign({}, T, (T.levels || {})[st.lv]);
-    K = { at: `${st.at}`, t, on: cooks(), view: null, slips: tickets($('smo'), calm), mirror: P.seat ? null : makeMirror({ r: st.r, z: st.z || 2, at: st.at, me: P.me, speed: lv.speed }), last: 0, off: null, from: 0, seen: 0, snap: null }; requestAnimationFrame(loop);
+    K = { at: `${st.at}`, dim: lv.dim, t, on: cooks(), view: null, slips: tickets($('smo'), calm), mirror: P.seat ? null : makeMirror({ r: st.r, z: st.z || 2, at: st.at, me: P.me, speed: lv.speed }), last: 0, off: null, from: 0, seen: 0, snap: null }; requestAnimationFrame(loop);
   }
   function loop(ms) {
     const k = K, st = P.st(), c = $('smk'); if (!k || !c || !st || k.at !== `${st.at}`) return leave(); requestAnimationFrame(loop); const dt = k.last ? Math.min(.1, (ms - k.last) / 1000) : 0; k.last = ms; const g = since(), cook = st.phase === 'cook', b = boss(), M = k.mirror;
@@ -111,7 +113,7 @@ export function makeStove(P) {
       if (link && link.up()) { if (k.off) { k.off(); k.off = null; } k.from = ms; } else if (!k.off && ms - (k.from || (k.from = ms)) > 2500) k.off = P.net.on(`ans/rtx-${k.t}`, (v) => { if (!(link && link.up())) M.pieces(v); });
       n = M.step(dt, pad, cook && g > 0 && g < T.seconds, link ? link.rtt : 0); E = M.take(); k.lay = M.M.S; if (n) money(n.tips, M.theirs);
     } else if (b && b.at === k.at) { const kit = b.kits[k.t]; n = kit.snap(); const p = n.P.find((q) => q.id === P.me); if (p) n.ring = p.aim; E = b.events(k.t).filter((e) => e.no > k.seen); if (E.length) k.seen = E[E.length - 1].no; money(kit.tips, b.kits[1 - k.t].tips); k.lay = kit.S; if (!k.M) k.M = kit.M; }
-    if (!k.view && (M ? M.M : k.M)) k.view = makeView({ canvas: c, M: M ? M.M : k.M, team: k.t, look, calm, zoom: 11.2, me: P.me });
+    if (!k.view && (M ? M.M : k.M)) k.view = makeView({ canvas: c, M: M ? M.M : k.M, team: k.t, look, calm, zoom: 11.2, me: P.me, dim: k.dim });
     if (k.view) { const top = $('smtop'), B = $('smbtn') || $('smwatch'), wide = innerWidth > innerHeight, tall = innerHeight > 500; k.view.size(c.clientWidth, c.clientHeight, [top.offsetTop + top.offsetHeight + 6, wide && !tall ? innerWidth - B.offsetLeft + 8 : 4, wide && !(tall && $('smwatch')) ? 10 : innerHeight - B.offsetTop + 14, 4]); }
     if (n) { k.snap = n; const p = n.P.find((q) => q.id === P.me); if (p) { mine = { verb: p.verb, work: p.work, down: p.down, held: p.held, say: k.lay ? nextStep(k.lay, n, p) : '' }; button(); } E.forEach((e) => happened(e, p)); k.slips.set(n.orders); }
     if (k.snap && k.view) k.view.frame(k.snap, Math.min(dt, .05)); if (cook) clock(g); else if (!k.res) { k.res = 1; result(st); }
@@ -122,7 +124,7 @@ export function makeStove(P) {
   function happened(e, p) {
     if (K.view) K.view.react(e); const near = P.seat || (p && Math.hypot(p.x - e.x, p.y - e.y) < 1.7); if (LOUD[e.k] && near) play(LOUD[e.k]);
     if (e.k === 'trouble') { shout(`${TROUBLE[e.t][0]}!`, 1 - K.t, 1600); play('climb'); buzz([60, 40, 60]); hint(`${TEAMS[1 - K.t].name} sent you this. ${TROUBLE[e.t][1]}`); } else if (e.k === 'send') { shout(`${T.streak} in a row!`, K.t, 1300); hint(`You sent ${TEAMS[1 - K.t].name} some trouble`); }
-    else if (e.k === 'fire') { hint('Fire! Grab the extinguisher'); buzz(60); } else if (e.k === 'lost') hint(`An order walked out. −₱${T.lost}`); else if (e.k === 'bump' && e.id === P.me) buzz([90, 40, 160]); else if (e.k === 'serve' && e.id === P.me) buzz([25, 25, 40]);
+    else if (e.k === 'fire') { hint('Fire! Grab the extinguisher'); buzz(60); } else if (e.k === 'lost') hint('A customer left'); else if (e.k === 'mad') hint('Somebody is angry. They’ll wait, but there’s no tip'); else if (e.k === 'bump' && e.id === P.me) buzz([90, 40, 160]); else if (e.k === 'serve' && e.id === P.me) buzz([25, 25, 40]);
   }
   const shout = (t, k = -1, ms = 1100) => shoutIn($('sms'), t, k, ms, calm);
   let hinted = 0; function hint(t) { const e = $('smhint'); if (!e) return; clearTimeout(hinted); e.textContent = t; e.classList.add('on'); hinted = setTimeout(() => e.classList.remove('on'), 2600); }
@@ -149,7 +151,7 @@ export function makeStove(P) {
     if (!e.firstChild) {
       const n = +String(st.key).split('-')[1], keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches, who = P.alone() ? '' : `<div class="smyou">${animal(P.me, t, slot())}<p><b>${TEAMS[t].name}</b>${cook ? `This is you, on the ${t ? 'right' : 'left'} of the big screen.` : 'Your team’s kitchen. You’re watching this one.'}</p></div>`;
       const walk = n > 1 || !cook ? '' : `<p>${keys ? 'Arrow keys to walk, <b>Space</b> for everything else.' : '<b>Slide your thumb</b> to walk. Your cook stops when you stop. The big button does everything else.'}</p>`;
-      e.className = 'smbrief'; e.innerHTML = `<div class="smpage"><div><small>Round ${n}: ${MENUS[st.r.m].name}</small><h1>${KITCHENS[st.r.k].name}</h1>${who}<div class="smnews">${walk}${news(n, st.r, T.dishes)}</div></div><div><h2>How to make ${MENUS[st.r.m].dishes.length > 1 ? 'them' : 'it'}</h2><ul class="smrec">${recipes(st.r.m)}</ul></div></div>${cook && !P.alone() ? TURN : ''}${cook ? '<button type="button" class="smgot">Got it</button>' : '<p class="smgot off">Five cooks to a kitchen. You’re watching this one.</p>'}`; const b = e.querySelector('button'); if (b) b.onclick = ready;
+      e.className = 'smbrief'; e.innerHTML = `<div class="smpage"><div><small>Round ${n}: ${MENUS[st.r.m].name}</small><h1>${KITCHENS[st.r.k].name}</h1>${who}<div class="smnews">${walk}${news(n, st.r)}</div></div><div><h2>How to make ${MENUS[st.r.m].dishes.length > 1 ? 'them' : 'it'}</h2><ul class="smrec">${recipes(st.r.m)}</ul></div></div>${cook && !P.alone() ? TURN : ''}${cook ? '<button type="button" class="smgot">Got it</button>' : '<p class="smgot off">Five cooks to a kitchen. You’re watching this one.</p>'}`; const b = e.querySelector('button'); if (b) b.onclick = ready;
     }
     const b = e.querySelector('button'); if (!b || got !== `${st.at}`) return; const ok = Object.values(st.ok || {}), L = Object.values(st.who || {}).map((w) => w[0]).filter((p) => p !== P.me && !/^(cpu|bot)-/.test(p) && !ok.includes(p)), text = L.length ? `Waiting for ${L.length > 2 ? `${L.length} more cooks` : L.map(P.plain).join(' and ')}` : 'Here we go'; if (b.textContent !== text) b.textContent = text; b.classList.add('off');
   }

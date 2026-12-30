@@ -63,7 +63,7 @@ let wanted = []; // the maps somebody picked for Tide, while its rounds are draw
 // keep = rounds that stay as they are, in their own places (not in Carat and Chorus: those only ever get a whole new draw).
 function deal(keep) {
   const d = Object.assign({}, meta.done); if (!keep) mine().rounds.forEach((r) => { delete d[r.key]; });
-  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length, packed()) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length, whoSaw('differ', ans, joined())) : QK ? drawQuick(GAME, G, keeps(GAME) ? whoSaw(GAME, ans, joined()) : undefined, wanted) : makeDraw(deck, GAME, packed()); if (keep) now.rounds = now.rounds.map((r, i) => keep[i] || r);
+  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length, packed()) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length, whoSaw('differ', ans, joined())) : QK ? drawQuick(GAME, G, keeps(GAME) ? whoSaw(GAME, ans, joined()) : undefined, wanted, seat.level) : makeDraw(deck, GAME, packed()); if (keep) now.rounds = now.rounds.map((r, i) => keep[i] || r);
   meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, seat.level ? { lv: seat.level } : {}, packed() ? { pk: packed() } : {}, now) }) }); net.set('meta', meta); useDeck(); tellPhones();
 }
 // The pack this game plays (packs.js), or a few of them, '' for the usual rounds. Without an answer to the question it stays as it was.

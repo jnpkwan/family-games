@@ -318,19 +318,22 @@ window.SHOW = {
     rounds: 5, wins: 3, // first to three rounds takes it
     leadSeconds: 6,     // before it starts, when nobody has to read anything
     briefSeconds: 45,   // to read the recipes before a round, at the most. It starts as soon as every cook has tapped Got it
-    seconds: 120,
+    seconds: 180,
     fewest: 2, cooks: 5, // cooks in a kitchen, at the least and at the most. The computer fills the empty places. With more than ten in the room, the others watch and cook the next round
-    levels: {           // the names and lines on the How hard? screen, how good the computer's cooks are, and how patient the customers
-      easy: { name: 'Low heat', note: 'Patient customers, slow to burn', cook: .5, ponder: 1.2, patience: 85, burnSeconds: 16, coach: 99 },
-      medium: { name: 'Rolling boil', note: 'Less patience, a quicker computer' },
-      hard: { name: 'Grease fire', note: 'Short tempers, food burns fast', cook: .85, ponder: .45, patience: 50, burnSeconds: 9, coach: 1 }
+    levels: {           // the names and lines on the How hard? screen, how good the computer's cooks are, and how patient the customers. Which dishes and kitchens a level has is in LEVELS (_source/gameshow/simmer-rules.js)
+      easy: { name: 'Low heat', note: 'Short recipes, and nobody leaves', cook: .5, ponder: 1.2, patience: 150, burnSeconds: 30, chopSeconds: 1.2, potSeconds: 6, panSeconds: 5, orderEvery: 22, calm: 1, dishes: false, trouble: false, dim: .3, coach: 99 },
+      medium: { name: 'Rolling boil', note: 'Longer recipes, plates to wash, and nobody leaves', patience: 100, burnSeconds: 14 },
+      hard: { name: 'Grease fire', note: 'Every recipe, food burns fast, and customers walk out', cook: .9, ponder: .4, robot: 5.2, patience: 60, burnSeconds: 9, coach: 1, rail: 5, leave: true }
     },
     cook: .65, ponder: .8,               // how fast the computer's cooks work, and how long they think
-    speed: 4.1,                          // tiles a second
+    speed: 7, robot: 4.4,                // tiles a second: you, and the computer's cooks (times cook)
     coach: 3,                            // an arrow shows everybody the next step until their kitchen has served this many in the round, and after that whoever does nothing for five seconds
     chopSeconds: 1.7, washSeconds: 1.8, potSeconds: 9, panSeconds: 6,
     burnSeconds: 11, spreadSeconds: 7,   // from done to on fire, and from one counter to the next
-    patience: 62, orderEvery: 17, lost: 10, // lost = pesos off for an order nobody served
+    patience: 62, orderEvery: 17,
+    leave: false,                        // true = a customer who has waited too long walks out. false = they get angry and wait, and only the tip is gone. No order ever costs money
+    calm: 0, rail: 4,                    // this many orders fewer at once, and the most at once in a full kitchen
+    dim: .8,                             // how dark the Night Market gets
     dishes: true, plateBack: 5,          // plates come back dirty after this long (never with ensalada)
     trouble: true, streak: 4, troubleSeconds: 9, // this many orders in a row send trouble to the other kitchen
     win: 300, each: 4, most: 400         // points: for everybody in the winning kitchen, for every bit of work, and the most that work can pay

@@ -1,5 +1,6 @@
 // Simmer: two kitchens race through the same orders. This file has the food, the menus, the kitchens, the draw of a game, and how the kitchen travels to a phone.
 // The race itself is in simmer-sim.js, the computer's cooks in simmer-cooks.js, how it looks in simmer-art.js and simmer-view.js, the referee in simmer.js, the phones in simmer-phone.js.
+import { keep, leastSeen } from './seen.js';
 export const TEAMS = [{ name: 'Mango', c: '#FFB21E', dark: '#B85C00', ink: '#4A2500', pale: '#FFE3A6' }, { name: 'Ube', c: '#8E5BEB', dark: '#4C1F9E', ink: '#FFFFFF', pale: '#DDCBFF' }];
 
 /* ---------- the food ---------- */
@@ -32,7 +33,21 @@ export const MENUS = {
   halohalo: { name: 'Halo-halo', dishes: [D('mais', 'Mais con yelo', 'ice.', 'corn.'), D('halo', 'Halo-halo', 'ice.', 'ube', 'beans'), D('halospecial', 'Halo-halo special', 'ice.', 'ube', 'beans', '@flan')] },
   pancit: { name: 'Pancit', dishes: [D('pancitveg', 'Pancit canton', '@noodles', 'cabbage.'), D('sotanghon', 'Sotanghon', '@sotanghon', '@shrimp'), D('bihon', 'Pancit bihon', '@bihon', '@shrimp', 'cabbage.')] }
 };
-export const DISH = Object.fromEntries(Object.values(MENUS).flatMap((m) => m.dishes).map((d) => [d.id, d]));
+// Dishes only the easy level has: one thing to chop at the most, and never more than two things on the plate.
+const SIMPLE = [D('kamitlog', 'Kamatis at itlog', 'tomato.', 'redegg'), D('ubeyelo', 'Ube con yelo', 'ice.', 'ube'), D('monggoyelo', 'Monggo con yelo', 'ice.', 'beans'), D('manoklang', 'Adobong manok', '@adobomanok'), D('baboylang', 'Adobong baboy', '@adobobaboy'), D('bihongulay', 'Pancit bihon', '@bihon', 'cabbage.'), D('longkanin', 'Longganisa at kanin', '@rice', '@sausage'), D('tapa', 'Tapa', '@tapa'), D('hipon', 'Pritong hipon', '@shrimp'), D('flan', 'Leche flan', '@flan'), D('ubeflan', 'Ube at leche flan', 'ube', '@flan')];
+export const DISH = Object.fromEntries(Object.values(MENUS).flatMap((m) => m.dishes).concat(SIMPLE).map((d) => [d.id, d]));
+// What each level cooks and where, from the first round to the last: the menus and kitchens in the first list suit round one, those in the second list round two, and so on. So a game climbs, and an easy one stays easy to the end.
+// dishes = what's on each menu at this level.
+export const LEVELS = {
+  easy: { names: { ulam: 'Adobo', silog: 'Almusal', prito: 'Prito', himagas: 'Panghimagas' }, dishes: { ensalada: ['mangga', 'kamitlog'], halohalo: ['ubeyelo', 'monggoyelo'], ulam: ['manoklang', 'baboylang'], lumpia: ['toge', 'shanghai'], siopao: ['asado', 'manok'], pancit: ['pancitveg', 'bihongulay'], silog: ['eggrice', 'longkanin'], prito: ['tapa', 'hipon'], himagas: ['flan', 'ubeflan'] },
+    menus: [['ensalada', 'halohalo'], ['ulam', 'prito', 'himagas'], ['himagas', 'prito', 'lumpia'], ['lumpia', 'siopao'], ['pancit', 'silog']], rooms: [['corner', 'sliding'], ['sliding', 'belts'], ['belts', 'round', 'night'], ['round', 'night', 'deck'], ['deck', 'street']] },
+  medium: { dishes: { ensalada: ['mangga', 'ensmangga', 'ensitlog'], halohalo: ['mais', 'halo'], ulam: ['adomanok', 'adobaboy', 'humba'], lumpia: ['toge', 'shanghai', 'sariwa'], siopao: ['asado', 'manok', 'bola'], pancit: ['pancitveg', 'sotanghon'], silog: ['eggrice', 'longsilog'], sabaw: ['tinola', 'bulalo'], sinigang: ['sinhipon', 'sinbaka'] },
+    menus: [['ensalada', 'halohalo'], ['lumpia', 'halohalo', 'siopao'], ['siopao', 'halohalo', 'lumpia', 'pancit'], ['pancit', 'silog', 'halohalo'], ['sabaw', 'sinigang', 'ulam']], rooms: [['corner', 'sliding'], ['sliding', 'night'], ['street', 'belts', 'night'], ['belts', 'round', 'deck', 'street'], ['gate', 'haunt', 'round', 'deck']] },
+  hard: { dishes: { ensalada: ['ensmangga', 'ensitlog'] }, // every other menu has all of its dishes
+    menus: [['ensalada', 'halohalo'], ['siopao', 'lumpia', 'pancit'], ['halohalo', 'pancit', 'silog'], ['sinigang', 'silog', 'sabaw'], ['ulam', 'sabaw', 'sinigang']], rooms: [['corner', 'sliding'], ['street', 'belts', 'night'], ['deck', 'round', 'street'], ['gate', 'haunt', 'deck'], ['haunt', 'gate', 'round', 'night']] }
+};
+// A menu with a level's own dishes is a menu of its own: 'lumpia-easy'. So the crates, the pots, the recipes and the orders all follow by themselves.
+for (const [lv, L] of Object.entries(LEVELS)) for (const [m, ids] of Object.entries(L.dishes)) MENUS[`${m}-${lv}`] = Object.assign({}, MENUS[m], (L.names || {})[m] ? { name: L.names[m] } : {}, { dishes: ids.map((id) => DISH[id]) });
 export const needs = (d) => d.parts.flatMap((p) => (COOKED[p] ? COOKED[p].of : [p]));
 export const stuffOf = (menu) => [...new Set(MENUS[menu].dishes.flatMap(needs).map(whole))];
 export const potsOf = (menu) => { const L = [...new Set(MENUS[menu].dishes.flatMap((d) => d.parts).filter((p) => COOKED[p]).map((p) => COOKED[p].in))]; return L.sort().reverse(); };
@@ -78,12 +93,22 @@ export const sizeFor = (n) => (n <= 2 ? 0 : 1);
 const mix = (L, rnd = Math.random) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // A cook's next step (tip) is the number of a station, or from here on up the number of a piece of food on the floor.
 export const ON_FLOOR = 100;
-// Five menus in five different kitchens. It gets harder one step at a time: first ensalada, with nothing to cook, in a kitchen that stands still. Then one simple thing on the stove
-// in a kitchen without surprises for your feet. After that anything goes. seed = the orders, the same ones for both sides.
-const FIRST = { m: ['lumpia', 'siopao', 'halohalo', 'sabaw'], k: ['sliding', 'night'] };
-export function drawSimmer(G) {
-  const line = (all, start, then) => { const two = mix(then)[0]; return [start, two, ...mix(all.filter((x) => x !== start && x !== two))]; }, menus = line(Object.keys(MENUS), 'ensalada', FIRST.m), rooms = line(Object.keys(KITCHENS), 'corner', FIRST.k);
-  return { rounds: menus.slice(0, G.simmer.rounds).map((m, i) => ({ m, k: rooms[i % rooms.length], s: Math.floor(Math.random() * 1e6) })) };
+// Every device remembers which menus and kitchens it has had (seen.js), whatever the level was.
+const plain = (m) => m.split('-')[0];
+keep('simmer', { all: [...Object.keys(MENUS).filter((m) => !m.includes('-')), ...Object.keys(KITCHENS), 'prito', 'himagas'], of: (st) => (st.game === 'simmer' && st.phase === 'cook' && st.r ? [plain(st.r.m), st.r.k] : []) });
+const NIGHT = 12 * 36e5;
+// Five menus in five different kitchens, from this level's lists (LEVELS). What anybody here has had tonight comes back only when there's nothing else left, the longest ago first. After that it's the one that suits the round best.
+// s = the orders, the same ones for both sides. hot and wet: the first round with a stove, and the first with plates to wash, so that's when it's explained. saw = what the room has seen.
+export function drawSimmer(G, lv, saw = () => ({ n: 0, t: 0 })) {
+  const L = LEVELS[lv] || LEVELS.medium, T = Object.assign({}, G.simmer, (G.simmer.levels || {})[lv]), n = G.simmer.rounds, now = Date.now(), tonight = (x) => { const t = saw(x).t; return t && now - t < NIGHT ? t : 0; };
+  const line = (lists) => {
+    const all = [...new Set(lists.flat())], off = (x, i) => Math.min(...lists.map((l, j) => (l.includes(x) ? Math.abs(i - j) : 99))), home = (x) => lists.reduce((a, l, j) => (l.includes(x) ? [a[0] + j, a[1] + 1] : a), [0, 0]).reduce((a, b) => a / b), out = [];
+    for (let i = 0; i < n; i++) { const free = all.filter((x) => !out.includes(x)), order = leastSeen(free, saw), rank = (x) => (i || saw(x).n ? order.indexOf(x) : all.indexOf(x) - 99); out.push(free.sort((a, b) => tonight(a) - tonight(b) || off(a, i) - off(b, i) || rank(a) - rank(b))[0] || all[i % all.length]); }
+    // From easy to hard. What had to come back goes last: most games are decided before that.
+    return out.map((x) => [home(x) + (tonight(x) ? 10 + Math.random() * 1.6 : Math.random() * .4), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  };
+  const rooms = line(L.rooms); let hot = 0, wet = 0;
+  return { rounds: line(L.menus).map((m, i) => { const id = L.dishes[m] ? `${m}-${lv && LEVELS[lv] ? lv : 'medium'}` : m, r = { m: id, k: rooms[i], s: Math.floor(Math.random() * 1e6), hot: 0, wet: 0 }; if (!hot && potsOf(id).length) hot = r.hot = 1; if (!wet && T.dishes && !MENUS[id].easy) wet = r.wet = 1; return r; }) };
 }
 export const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 

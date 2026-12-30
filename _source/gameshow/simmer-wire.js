@@ -2,7 +2,7 @@
 import { FOOD, COOKED, DISH, TROUBLE } from './simmer-rules.js';
 const CODES = Object.keys(FOOD).flatMap((f) => (FOOD[f].chop ? [f, `${f}.`] : [f])).concat(Object.keys(COOKED)), CH = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOQRSTUVWYZ!*$', DISHES = Object.keys(DISH), HARM = Object.keys(TROUBLE);
 if (CODES.length > CH.length) throw new Error('Too many foods for one letter each');
-export const EVENTS = ['take', 'put', 'plate', 'plop', 'bin', 'smash', 'throw', 'catch', 'order', 'serve', 'send', 'lost', 'back', 'done', 'warn', 'fire', 'out', 'chop', 'cut', 'wash', 'clean', 'scrape', 'slide', 'wave', 'horn', 'bump', 'trouble', 'trap', 'steal', 'shoo'];
+export const EVENTS = ['take', 'put', 'plate', 'plop', 'bin', 'smash', 'throw', 'catch', 'order', 'serve', 'send', 'lost', 'back', 'done', 'warn', 'fire', 'out', 'chop', 'cut', 'wash', 'clean', 'scrape', 'slide', 'wave', 'horn', 'bump', 'trouble', 'trap', 'steal', 'shoo', 'mad'];
 const ch = (c) => CH[CODES.indexOf(c)] || '', un = (x) => CODES[CH.indexOf(x)], item = (c) => (!c ? '' : c === 'x' ? 'X' : c.startsWith('p:') ? `P${c.slice(2).split(',').filter(Boolean).map(ch).join('')}` : ch(c)), back = (t) => (!t ? '' : t === 'X' ? 'x' : t[0] === 'P' ? `p:${[...t.slice(1)].map(un).join()}` : un(t));
 const n36 = (n) => Math.max(0, Math.round(n)).toString(36), i36 = (t) => (t ? parseInt(t, 36) || 0 : 0), xy = (v) => n36((v + 6) * 50), yx = (t) => i36(t) / 50 - 6, pc = (v) => n36(v * 100), cp = (t) => i36(t) / 100;
 const dir = (d) => n36((((d / (Math.PI * 2)) % 1) + 1) % 1 * 100);

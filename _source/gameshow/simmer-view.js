@@ -1,5 +1,6 @@
 // How a kitchen looks. It draws one kitchen onto one canvas from what simmer-sim.js calls a snap (everything there is to see), so the big screen,
 // the leader's phone and everybody else's phone all draw the same thing. The pictures come from simmer-art.js.
+import { KNIFE } from './simmer-brief.js';
 import { FOOD, COOKED, DISH, MENUS, ON_FLOOR, FOOD as F, fits, stuffOf } from './simmer-rules.js';
 import { scenery, stir, hangings, LAMP } from './simmer-scene.js';
 import { SCARF, scarf, inner, station, vessel, FOLK, HAT, HATS, folkOf, TRIKE, FLAME, POT, PAN, STYLE, pic } from './simmer-art.js';
@@ -19,7 +20,7 @@ const TICK = '<circle r="40" fill="#23A45B"/><path d="M-18 1l13 13 24-27" fill="
 const FLOOR = { tile: [['#F9DDA4', '#F3CD84'], ['#DDCDF9', '#CFBBF4']], tile2: [['#F9DDA6', '#F1C877'], ['#D9C8F8', '#C2A8F0']], steel: [['#E6DCC8', '#DACDB3'], ['#CDC8E0', '#BFB9D6']], road: [['#F0E2C4', '#E6D4AE'], ['#E4DDF2', '#D7CDEB']], deck: [['#D9A262', '#CF9553'], ['#C3A0CF', '#B791C6']] };
 
 // look(id) = { name, face (an image or null), me }. zoom = tiles across at the most (phones follow their cook when the kitchen is wider), 0 = always all of it.
-export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '' }) {
+export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '', dim = .8 }) {
   const x = canvas.getContext('2d'), S = M.S; let W = 0, H = 0, t = 40, ox = 0, oy = 0, base = null, back = null, foot = FOOT, folks = {}, bits = [], pops = [], puffs = [], time = 0, cam = null, shake = 0; const mem = {}, hot = {};
   const X = (a) => ox + (a + .5) * t, Y = (b) => oy + (b + .5) * t * YS, tall = M.h * YS + WALL;
   function size(w, h, pad = [0, 0, 0, 0]) { // pad = what lies over the edges: top, right, bottom, left
@@ -37,7 +38,7 @@ export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '' }) {
   }
 
   /* ---------- pictures ---------- */
-  const food = (code, k = .66) => picture(`f:${code}`, [-50, -50, 100, 100], t * k, () => inner(code)), stat = (s) => picture(`s:${s.t}${s.ing || ''}${team}`, [0, -24, 100, 156], t, () => station(s.t, team, s.t === 'i' ? `<g transform="translate(50 41) scale(.82)">${inner(s.ing)}</g>` : ''));
+  const food = (code, k = .84) => picture(`f:${code}`, [-50, -50, 100, 100], t * k, () => inner(code)), stat = (s) => picture(`s:${s.t}${s.ing || ''}${team}`, [0, -24, 100, 156], t, () => station(s.t, team, s.t === 'i' ? `<g transform="translate(50 40) scale(1.02)">${inner(s.ing)}</g>` : ''));
   const pot = (s, v) => { const done = v.cook > 0 || v.burnt ? full(v.L, s.in) : v.L.length ? '' : ''; return picture(`v:${s.in}${v.L.join()}|${v.cook > .3 || s.in === 'pot' ? done : ''}|${v.burnt}`, [-55, -50, 124, 100], t * .98, () => vessel(s.in, v.L, v.cook > .3 || s.in === 'pot' ? done : '', v.burnt)); };
   const full = (L, kind) => Object.keys(COOKED).find((c) => COOKED[c].in === kind && COOKED[c].of.length === L.length && fits(L, COOKED[c].of)) || '';
   const put = (s, a, b, w = s.w) => { if (!s.ok) return; const h = w * s.h / s.w; x.drawImage(s.c, a - w / 2, b - h / 2, w, h); };
@@ -79,7 +80,7 @@ export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '' }) {
   function react(e) {
     const T = STYLE[team]; if (e.k === 'serve' && hot[e.id]) hot[e.id].joy = 1; if (e.k === 'steal') pop('Mine!', e.x, e.y - .9, '#fff', '#2F2A3A', .9); if (e.k === 'shoo') { pop('Shoo!', e.x, e.y - .9, '#fff', T.low, 1.1); spray(e.x, e.y - .2, ['#2F2A3A', '#fff'], 10, 2); } if (e.k === 'trap') { spray(e.x, e.y, ['#CDB8F3', '#fff'], 14, 2.2); puff(e.x, e.y - .2, .3, '#fff', .5, .5); }
     if (e.k === 'chop') spray(e.x, e.y - .35, ['#fff', '#CDEFA8', '#FFD0C0'], 4, 1.3); if (e.k === 'cut' || e.k === 'plate' || e.k === 'clean') spray(e.x, e.y - .4, ['#fff', T.line], 9, 1.7); if (e.k === 'wash') { spray(e.x, e.y - .4, ['#A5DAF7', '#fff'], 5, 1.3); } if (e.k === 'plop') spray(e.x, e.y - .6, ['#8CC5E8', '#fff'], 7, 1.4);
-    if (e.k === 'serve') { pop(`+₱${e.n}`, e.x, e.y - .7, '#fff', '#177A41', 1.5); spray(e.x, e.y - .3, ['#FFC93C', '#fff', T.front], 26, 3.4); } if (e.k === 'lost') { shake = .6; } if (e.k === 'done') { spray(e.x, e.y - .7, '#fff', 6, 1.4); }
+    if (e.k === 'serve') { pop(`+₱${e.n}`, e.x, e.y - .7, '#fff', '#177A41', 1.5); spray(e.x, e.y - .3, ['#FFC93C', '#fff', T.front], 26, 3.4); } if (e.k === 'lost') { shake = .6; } if (e.k === 'mad') pop('Hurry up!', e.x, e.y + .3, '#fff', '#B81E17', 1.1); if (e.k === 'done') { spray(e.x, e.y - .7, '#fff', 6, 1.4); }
     if (e.k === 'smash') { pop('Oops!', e.x, e.y - .5); spray(e.x, e.y, ['#fff', '#D9E0EB'], 16, 2.6); } if (e.k === 'bump') { pop('Beep beep!', e.x, e.y - .9, '#fff', '#B81E17', 1.2); shake = .5; spray(e.x, e.y, '#FFC93C', 12, 3); } if (e.k === 'fire') { shake = .5; spray(e.x, e.y - .4, ['#FF6A1E', '#FFC93C'], 14, 2.4); } if (e.k === 'out') { for (let i = 0; i < 7; i++) puff(e.x, e.y - .3, .22, '#fff', .8, 1); } if (e.k === 'catch') pop('Got it!', e.x, e.y - 1, '#fff', T.low, .8); if (e.k === 'scrape') spray(e.x, e.y - .4, ['#2B1A14', '#6B4A3A'], 5, 1.6);
   }
 
@@ -97,17 +98,17 @@ export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '' }) {
       if (v.burnt) over.push(() => v.prog && bar(a, cy - t * .62, v.prog, '#fff')); else if (on && v.cook < 1) over.push(() => bar(a, cy - t * .62, v.cook, '#FFC93C')); else if (on) over.push(() => { const w = v.over > .45, k = 1 + .12 * Math.sin(time * (v.over > .75 ? 22 : w ? 14 : 5)); if (!w || Math.sin(time * (v.over > .75 ? 24 : 13)) > -.55) put(w ? warn() : tick(), a, cy - t * .72, t * (w ? .52 : .42) * k); });
     } else if (s.t === 'r') { for (let i = 0; i < Math.min(5, v.n); i++) put(food('p:', .7), a, cy - t * (.12 + i * .075), t * .74); }
     else if (s.t === 'k') { for (let i = 0; i < Math.min(4, v.n); i++) put(food('dirty', .6), a - t * .06, cy - t * (.06 + i * .08), t * .6); if (v.prog) over.push(() => bar(a, cy - t * .6, v.prog, '#6CC7F5')); }
-    else if (v.item) { put(food(v.item, v.item[0] === 'p' ? .84 : .66), a - (s.t === 'b' ? t * .07 : 0), cy - t * (v.item[0] === 'p' ? .13 : v.item === 'x' ? .22 : .08), t * (v.item[0] === 'p' ? .84 : .66) * pop1); if (v.prog) over.push(() => bar(a, cy - t * .56, v.prog, '#7BD64B')); }
+    else if (v.item) { put(food(v.item, v.item[0] === 'p' ? .9 : .84), a - (s.t === 'b' ? t * .07 : 0), cy - t * (v.item[0] === 'p' ? .13 : v.item === 'x' ? .22 : .08), t * (v.item[0] === 'p' ? .9 : .84) * pop1); if (v.prog) over.push(() => bar(a, cy - t * .56, v.prog, '#7BD64B')); }
     if (v.fire > 0) { const k = Math.floor(time * 9 + s.i) % 2, f = picture(`fl${k}`, [-45, -95, 90, 100], t * .7, () => FLAME(k)); [[-.2, .1, .8], [.2, .12, .75], [0, .24, 1]].forEach(([u, w, z], i) => { if (f.ok) { const q = t * .72 * z * (.45 + .55 * v.fire) * (1 + .08 * Math.sin(time * 17 + i * 2)); x.drawImage(f.c, a + u * t - q / 2, cy + w * t - q * 1.1, q, q * 1.1); } }); if (Math.random() < .12) puff(s.x, s.y - .9, .22, '#4A3E40', 1, 1.2); }
     const mark = me ? (n.ring === s.i ? '#fff' : '') : aims[s.i]; if (mark) over.unshift(() => { const g = t * .04 * (1 + Math.sin(time * 7)); x.strokeStyle = mark; x.lineWidth = t * .075; rr(x, a - t / 2 - g, y0 - g, t + g * 2, t * .88 + g * 2, t * .16); x.stroke(); x.strokeStyle = STYLE[team].low; x.lineWidth = t * .03; rr(x, a - t / 2 - g - t * .045, y0 - g - t * .045, t + g * 2 + t * .09, t * .88 + g * 2 + t * .09, t * .19); x.stroke(); });
   }
-  const held = (code, a, b, k) => put(food(code, code[0] === 'p' ? .84 : .66), a, b, t * k);
+  const held = (code, a, b, k) => put(food(code, code[0] === 'p' ? .9 : .84), a, b, t * k);
   function drawCook(p, n, over, slot) {
     const L = look(p.id), m = hot[p.id] = hot[p.id] || { x: p.x, y: p.y, step: 0, go: 0, joy: 0 }, moved = Math.hypot(p.x - m.x, p.y - m.y); m.x = p.x; m.y = p.y; m.step += Math.min(moved, .3) * 5.6; m.go += ((moved > .008 ? 1 : 0) - m.go) * .25;
     const a = X(p.x), g = Y(p.y) + t * .2, up = Math.sin(p.dir) < -.45, sx = Math.cos(p.dir), sy = Math.sin(p.dir), k = t * .0094, hop = Math.abs(Math.sin(m.step)) * m.go * t * .05 + (m.joy > 0 && !calm ? Math.abs(Math.sin(m.joy * 9.4)) * t * .34 : 0), scared = !calm && !p.held && n.S.some((s, i) => s.fire > 0 && Math.hypot(S[i].x - p.x, S[i].y - p.y) < 2.6), busy = p.work && !calm ? Math.sin(time * (p.work === 1 ? 30 : 14)) : 0;
     m.joy = Math.max(0, m.joy - .017); shade(a, g, t * .32, t * .12); if (p.id === me) { x.strokeStyle = '#fff'; x.lineWidth = t * .07; x.beginPath(); x.ellipse(a, g, t * .42, t * .19, 0, 0, TAU); x.stroke(); }
     x.save(); x.translate(a, g - hop); if (p.down) x.rotate(1.35 * (sx < 0 ? -1 : 1)); else { x.rotate(sx * m.go * .07 + Math.sin(m.step) * m.go * .04 + (scared ? Math.sin(time * 40) * .05 : 0)); if (!calm) x.scale(1, 1 + Math.sin(time * 3.2 + slot * 2) * .018 * (1 - m.go)); }
-    const carry = () => { if (p.held) { const o = p.held[0] === 'p' ? .74 : .6; held(p.held, sx * t * .3, -t * .3 + sy * t * .13, o); } const hx = sx * t * .3, hy = -t * .24 + sy * t * .12, w = p.held ? (p.held[0] === 'p' ? .3 : .22) : .22; [-1, 1].forEach((q) => { x.fillStyle = '#FFE1C4'; x.strokeStyle = 'rgba(120,60,40,.35)'; x.lineWidth = t * .018; x.beginPath(); x.arc(hx * (p.held || p.work ? 1 : .35) + q * w * t, hy + (p.held ? t * .06 : p.work ? busy * q * t * .1 : t * .04 + Math.sin(m.step) * q * m.go * t * .05), t * .072, 0, TAU); x.fill(); x.stroke(); }); };
+    const carry = () => { if (p.held) { const o = p.held[0] === 'p' ? .86 : .8; held(p.held, sx * t * .3, -t * .3 + sy * t * .13, o); } const hx = sx * t * .3, hy = -t * .24 + sy * t * .12, w = p.held ? (p.held[0] === 'p' ? .3 : .22) : .22; [-1, 1].forEach((q) => { x.fillStyle = '#FFE1C4'; x.strokeStyle = 'rgba(120,60,40,.35)'; x.lineWidth = t * .018; x.beginPath(); x.arc(hx * (p.held || p.work ? 1 : .35) + q * w * t, hy + (p.held ? t * .06 : p.work ? busy * q * t * .1 : t * .04 + Math.sin(m.step) * q * m.go * t * .05), t * .072, 0, TAU); x.fill(); x.stroke(); }); };
     if (up) carry(); [-1, 1].forEach((q) => { x.fillStyle = '#2B2230'; x.beginPath(); x.ellipse(q * t * .12 + sx * Math.sin(m.step) * q * m.go * t * .08, -t * .02 - Math.max(0, Math.sin(m.step) * q) * m.go * t * .07, t * .1, t * .065, 0, 0, TAU); x.fill(); });
     const bd = body(slot); if (bd.ok) x.drawImage(bd.c, -bd.w / 2 * .94, -t * .52, bd.w * .94, bd.h * .94);
     const hy = -t * .76, r = t * .33, f = L.face && L.face.complete && L.face.naturalWidth, who = folkOf(p.id), nod = p.work ? Math.abs(busy) * t * .015 : 0;
@@ -154,7 +155,7 @@ export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '' }) {
     if (n.horn && M.street.length && Math.sin(time * 16) > -.2) { const b = (M.street[0] + M.street[M.street.length - 1]) / 2; [0, M.w - 1].forEach((a) => put(warn(), X(a) + (a ? -1 : 1) * t * .1, Y(b), t * .62)); }
     puffs = puffs.filter((q) => (q.age += dt) < q.life); puffs.forEach((q) => { q.y -= q.up * dt; q.x += (q.d + (q.vx || 0)) * dt; q.y += (q.vy || 0) * dt; const f = q.age / q.life; x.globalAlpha = (1 - f) * .7; x.fillStyle = q.c; x.beginPath(); x.arc(X(q.x), Y(q.y), t * q.r * (.6 + f * 1.1), 0, TAU); x.fill(); }); x.globalAlpha = 1;
     bits = bits.filter((q) => (q.life -= dt) > 0); bits.forEach((q) => { q.vy += 6 * dt; q.x += q.vx * dt; q.y += q.vy * dt; x.fillStyle = q.c; x.beginPath(); x.arc(X(q.x), Y(q.y), Math.max(1, t * q.r), 0, TAU); x.fill(); });
-    const out = M.k === 'night' ? clamp(Math.min((n.t % 19) - 12, 19 - (n.t % 19)) * 2, 0, 1) : 0; if (n.trouble === 'dark' || out) dark(n, n.trouble === 'dark' ? .93 : .8 * out); if (M.k === 'night') lanterns(); if (n.trouble === 'flare') { x.fillStyle = `rgba(255,96,20,${.13 + .05 * Math.sin(time * 9)})`; x.fillRect(ox, oy - WALL * t, M.w * t, tall * t); }
+    const out = M.k === 'night' ? clamp(Math.min((n.t % 19) - 12, 19 - (n.t % 19)) * 2, 0, 1) : 0; if (n.trouble === 'dark' || out) dark(n, n.trouble === 'dark' ? .93 : dim * out); if (M.k === 'night') lanterns(); if (n.trouble === 'flare') { x.fillStyle = `rgba(255,96,20,${.13 + .05 * Math.sin(time * 9)})`; x.fillRect(ox, oy - WALL * t, M.w * t, tall * t); }
     over.forEach((f) => f()); n.P.forEach((p, i) => { if (p.tip >= 0 && (me ? p.id === me : !/^(cpu|bot)-/.test(p.id))) arrow(p.tip, n, me ? '#fff' : SCARF[i % 5], me ? 1 : .78); }); pops = pops.filter((q) => (q.age += dt) < 1.25); pops.forEach((q) => { const g = Math.min(1, q.age * 8), s = t * .44 * q.big * (g + Math.sin(g * Math.PI) * .3); x.globalAlpha = Math.min(1, (1.25 - q.age) * 4); label(q.h, clamp(X(q.x), t * 1.2, W - t * 1.2), Y(q.y - q.age * .9), Math.max(1, s), q.c, q.line); }); x.globalAlpha = 1;
   }
   let night = null; function dark(n, deep) {
@@ -175,12 +176,16 @@ export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '' }) {
 
 /* ---------- the orders, along the top ---------- */
 const mini = (svg) => `<svg viewBox="-50 -50 100 100" aria-hidden="true">${svg}</svg>`;
-const card = (d) => `<div class="smd">${pic(`p:${d.parts.join()}`)}</div><div class="smn">${d.parts.map((c) => { const C = COOKED[c], L = C ? C.of : [c]; return `<span class="${C ? 'hot' : ''}">${L.map((f) => pic(f.replace('.', ''))).join('')}${C ? mini(C.in === 'pot' ? POT : PAN) : ''}</span>`; }).join('')}</div><i class="smb"></i>`;
+// The ingredients are the biggest thing on it: that's what everybody has to find. A knife on one means chop it, a pot or a pan beside them means cook it.
+const FACE = mini('<circle r="46" fill="#E5372B" stroke="#fff" stroke-width="8"/><path d="M-26-20l18 10M26-20L8-10" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="-14" cy="0" r="5.500" fill="#fff"/><circle cx="14" cy="0" r="5.500" fill="#fff"/><path d="M-16 25q16-16 32 0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>');
+const card = (d) => `<div class="smd">${pic(`p:${d.parts.join()}`)}</div><div class="smn">${d.parts.map((c) => { const C = COOKED[c], L = C ? C.of : [c]; return `<span class="${C ? 'hot' : ''}">${L.map((f) => `<u>${pic(f.replace('.', ''))}${f.includes('.') ? KNIFE : ''}</u>`).join('')}${C ? `<em>${mini(C.in === 'pot' ? POT : PAN)}</em>` : ''}</span>`; }).join('')}</div><i class="smb"></i><b class="smad">${FACE}</b>`;
 export function tickets(box, calm) {
-  const E = {}; return {
+  // The cards are as big as the rail allows: all of them get smaller together when there are many.
+  const E = {}; let had = ''; const fit = () => { const L = [...box.children].filter((e) => !e.matches('.gone,.lost')), C = getComputedStyle(box), room = box.clientWidth - parseFloat(C.paddingLeft) - parseFloat(C.paddingRight); box.style.setProperty('--k', 1); const most = +C.getPropertyValue('--grow') || 1, w = L.reduce((n, e) => n + e.offsetWidth, 0) + Math.max(0, L.length - 1) * parseFloat(C.columnGap || 0); box.style.setProperty('--k', w ? Math.max(.4, Math.min(most, room / w * .985)).toFixed(3) : 1); }; if (window.ResizeObserver) new ResizeObserver(fit).observe(box);
+  return {
     set(L) {
-      L.forEach((o) => { let e = E[o.id]; if (!e) { e = E[o.id] = document.createElement('div'); e.className = 'smt'; e.setAttribute('aria-label', DISH[o.d].name); e.innerHTML = card(DISH[o.d]); e._f = -1; box.append(e); } const f = Math.max(0, Math.round(o.f * 50) / 50); if (f !== e._f) { e._f = f; e.style.setProperty('--f', f); e.classList.toggle('mid', f <= .55 && f > .25); e.classList.toggle('late', f <= .25); } });
-      Object.keys(E).forEach((id) => { if (L.some((o) => String(o.id) === id)) return; const e = E[id], late = e._f <= .03; delete E[id]; e.classList.add(late ? 'lost' : 'gone'); setTimeout(() => e.remove(), calm ? 0 : 420); });
+      L.forEach((o) => { let e = E[o.id]; if (!e) { e = E[o.id] = document.createElement('div'); e.className = 'smt'; e.setAttribute('aria-label', DISH[o.d].name); e.innerHTML = card(DISH[o.d]); e._f = -1; box.append(e); } const f = Math.max(0, Math.round(o.f * 50) / 50); if (f !== e._f) { e._f = f; e.style.setProperty('--f', f); e.classList.toggle('mid', f <= .55 && f > .25); e.classList.toggle('late', f <= .25); e.classList.toggle('mad', f <= .04); } });
+      Object.keys(E).forEach((id) => { if (L.some((o) => String(o.id) === id)) return; const e = E[id], late = e._f <= .03; delete E[id]; e.classList.add(late ? 'lost' : 'gone'); setTimeout(() => e.remove(), calm ? 0 : 420); }); const now = L.map((o) => o.id).join(); if (now !== had) { had = now; fit(); }
     }
   };
 }

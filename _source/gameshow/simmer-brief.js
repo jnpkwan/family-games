@@ -2,7 +2,8 @@
 // Both the big screen (simmer.js) and the phones (simmer-phone.js) use it. Which station comes next is worked out by the same brain the computer's cooks use (simmer-cooks.js).
 import { FOOD, COOKED, KITCHENS, MENUS, ON_FLOOR, whole, raw } from './simmer-rules.js';
 import { pic, POT, PAN } from './simmer-art.js';
-const svg = (h, box = '-50 -50 100 100') => `<svg viewBox="${box}" aria-hidden="true">${h}</svg>`, KNIFE = svg('<circle r="48" fill="#3A1A10"/><g transform="rotate(38) scale(.86)"><path d="M-9 6V-42c17 6 22 26 18 48z" fill="#fff"/><rect x="-9" y="10" width="18" height="32" rx="6" fill="#FFB21E"/></g>');
+export const svg = (h, box = '-50 -50 100 100') => `<svg viewBox="${box}" aria-hidden="true">${h}</svg>`;
+export const KNIFE = svg('<circle r="48" fill="#3A1A10"/><g transform="rotate(38) scale(.86)"><path d="M-9 6V-42c17 6 22 26 18 48z" fill="#fff"/><rect x="-9" y="10" width="18" height="32" rx="6" fill="#FFB21E"/></g>');
 
 // One block for every part of a dish: what goes in, which of it gets chopped (with a knife on it), and what happens to it.
 function part(code) {
@@ -11,12 +12,12 @@ function part(code) {
   return `<span class="${C ? 'hot' : ''}"><i>${seen.map((f) => { const n = L.filter((x) => x === f).length; return `<u>${pic(whole(f))}${f.includes('.') ? KNIFE : ''}${n > 1 ? `<b>×${n}</b>` : ''}</u>`; }).join('')}${C ? `<u class="on">${svg(C.in === 'pot' ? POT : PAN)}</u>` : ''}</i><small>${word}</small></span>`;
 }
 export const recipes = (menu) => MENUS[menu].dishes.map((d) => `<li><div>${pic(`p:${d.parts.join()}`)}</div><section><b>${d.name}</b><p>${d.parts.map(part).join('<em>+</em>')}</p></section></li>`).join('');
-// n = which round. The first one teaches the basics, the second one the stove and the sink.
-export function news(n, r, dishes = true) {
-  const K = KITCHENS[r.k], heat = MENUS[r.m].dishes.flatMap((d) => d.parts).some((c) => COOKED[c]), L = [];
+// n = which round. The first one teaches the basics. The stove and the sink are explained in the first round that has them (hot and wet, from drawSimmer).
+export function news(n, r) {
+  const K = KITCHENS[r.k], L = [];
   if (n === 1) L.push('Take food from a crate and <b>chop</b> it on a board. Stay there until the bar is full.', 'Put everything on <b>one plate</b>, then <b>serve</b> it at the arrows.');
-  if (n === 2 && heat) L.push('<b>New: the stove.</b> Put the food in, wait for the green tick, then bring a plate to it. Leave it too long and it burns.');
-  if (n === 2 && dishes) L.push('<b>New: the sink.</b> Plates come back dirty. Wash them when you run out.');
+  if (r.hot) L.push('<b>New: the stove.</b> Put the food in, wait for the green tick, then bring a plate to it. Leave it too long and it burns.');
+  if (r.wet) L.push('<b>New: the sink.</b> Plates come back dirty. Wash them when you run out.');
   if (K.how) L.push(`<b>${K.name}.</b> ${K.how}`); return L.map((t) => `<p>${t}</p>`).join('');
 }
 
