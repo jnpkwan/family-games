@@ -226,6 +226,8 @@ flipBtn.onclick = () => {
   if (hand === 'phone') window.PLAYER.solve();
 };
 setInterval(drawBoard, 200);
+// The board itself takes no taps. In Petal people do tap the clue on it, and what they want is their card.
+document.addEventListener('click', (e) => { if (document.documentElement.classList.contains('see') && [document.body, document.documentElement, board].includes(e.target) && !flipBtn.hidden && flipBtn.textContent === 'My card') flipBtn.click(); });
 
 /* ---------- where my points came from ---------- */
 // Tap your score, in the top corner or under the board. It closes by itself when your turn starts.

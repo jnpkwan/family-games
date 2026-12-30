@@ -1,6 +1,6 @@
 // Petal on the big screen: the three numbers that are up, the bed of 50, the bouquet, and the referee. The cards are on the phones (bingo-phone.js).
 // Everybody keeps one of what's up, on their own phone. The phones send what they marked, so this page knows how far everybody is.
-// With a pack (packs.js) two clues are up instead, and the answers are on the cards. Just before the next ones come, the answers are told and it's too late to tap them.
+// With a pack (packs.js) one clue is up instead, and the answer is a word on some of the cards. Just before the next one comes, the answer is told and it's too late to tap it.
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for Tempo and Shade.
 import { fadeFrom } from './soft.js';
 import { COLS5, SHAPES, FREE, OPEN, PER, bloom, bunch, shapeSVG, turnShapes, cardState, step, calls, numberOf, plain, marksIn, markText, lastDraw, winnersOf, prizes, prizeFor, firstFor, colOf, cardsFor, best, pickText, picked, isCall, timeLeft, nextCall } from './bingo-rules.js';
@@ -58,12 +58,17 @@ export function makeBingo(H) {
       const late = H.joined().filter((p) => !st.cards.includes(p)); if (late.length && calls(st) <= 3) return void H.put({ cards: st.cards.concat(late) });
       if (!playing(st).length) return; if (!still(st).length) return finish();
       const L = callers(st); if (L.length) return void H.put({ phase: 'check', by: L[0].pid, t0: now, limit: B.checkSeconds * 1000 });
-      if (up) { if (last(st)) finish(); else draw(st, now); }
+      if (up) { if (last(st)) finish(); else draw(st, now); } else if (st.a && calls(st)) sooner(st, now);
     } else if (st.phase === 'check' && up) {
       // Two people can have it on the same number. Whoever calls while the card is being checked shares the prize.
       const L = callers(st); if (!L.length) return void H.put({ phase: 'drum', t0: now, limit: pace(st) });
       const wins = st.wins.concat({ p: L, n: calls(st) }); H.setPts(st.key, paid(Object.assign({}, st, { wins }))); H.put({ phase: 'won', wins, t0: now, limit: B.wonSeconds * 1000 });
     } else if (st.phase === 'won' && up) onward();
+  }
+  // With a pack nobody waits for nothing: once everybody who has the answer has tapped it, it's told and the next clue comes.
+  function sooner(st, now) {
+    const tell = B.tellSeconds * 1000, n = lastDraw(st)[0], C = H.around(still(st)).map((p) => card(st, p)), has = C.filter((c) => c.card.includes(n)); if (!C.length || !C.every((c) => c.need)) return;
+    if (st.t0 + st.limit - now > tell + 500 && now - st.t0 > (has.length ? B.readSeconds : B.readSeconds + 2) * 1000 && has.every((c) => c.marks.has(c.card.indexOf(n)))) H.put({ limit: now - st.t0 + tell });
   }
   function onward() { const st = H.st(); if (over(st) || last(st)) finish(); else draw(st, H.now()); }
   function finish() {
@@ -87,6 +92,8 @@ export function makeBingo(H) {
     el.innerHTML = `<div class="bg${st.a ? ' wq' : ''}"><div class="bhead"><div><p class="eyebrow"><b>${H.NAMES.bingo}</b> Round ${s.n} of ${s.of}${H.level()}${H.badge()}</p><h1>${S.name}</h1><p class="lede">${S.how}</p></div>${shapeSVG(st.r.k)}</div>
       <div class="bsky" id="bsky"><div class="bnow" id="bnow"></div></div><div class="bside"><p class="talk" id="btalk"></p><div class="bprize" id="bprize"></div></div>
       <div class="bbed"><div class="${st.a ? 'bwords' : 'bgrid'}" id="bgrid">${st.a ? words(st) : COLS5.map((l, k) => `<b><span>${l}</span></b>${Array.from({ length: PER }, (_, i) => `<i>${bloom(k * 15 + i + 1, 'shut').replace('<i ', `<i data-n="${k * 15 + i + 1}" `)}</i>`).join('')}`).join('')}</div></div>${drift(8)}<div class="bwin" id="bwin" hidden></div></div>`;
+    // On somebody's own screen a tap on the clue brings up their card, because that's where the answer goes. (On the other phones: phone.js.)
+    $('bnow').onclick = () => { const f = $('flip'); if (f && !f.hidden && f.textContent === 'My card') f.click(); };
   }
   // With a pack the bed is a list: the answers so far, each behind the letter of its column.
   const words = (st) => COLS5.map((l, k) => `<div class="bw">${flower(k, l)}<small>${H.esc(H.clues(st.pk)[k * 15].col)}</small><div>${st.a.slice(k * 15, k * 15 + 15).map((w, i) => `<span class="chip shut" data-n="${k * 15 + i + 1}">${H.esc(w)}</span>`).join('')}</div></div>`).join('');
@@ -107,7 +114,7 @@ export function makeBingo(H) {
     const L = lastDraw(st), box = $('bnow'); box.className = `bnow n${L.length}`; box.innerHTML = L.map((n) => bloom(n, 'lf', true)).join(''); if (H.calm) return; const h = box.offsetHeight;
     [...box.children].forEach((e, i) => { const s = i % 2 ? -1 : 1; e.animate([{ transform: `translate(${s * h * .9}px,${-h * 1.1}px) scale(.25) rotate(${s * 260}deg)`, easing: 'cubic-bezier(.3,.3,.5,1)' }, { transform: `translate(${-s * h * .22}px,${-h * .42}px) scale(.55) rotate(${s * 90}deg)`, offset: .45, easing: 'cubic-bezier(.5,0,.4,1)' }, { transform: 'scale(1.1) rotate(-5deg)', offset: .8, easing: 'ease-out' }, { transform: 'none' }], { duration: 1250, delay: i * 420, fill: 'backwards' }); });
   }
-  const READY = `<div class="cfree"><p>Know it? Tap it</p><small>Two clues at a time, and you keep one answer</small></div>`;
+  const READY = `<div class="cfree"><p>Find the answer on your card</p><small>One clue at a time. Not everybody has every answer</small></div>`;
   // A clue with its column in front of it, so everybody knows where to look. The answer comes up in the same place.
   const asked = (st) => `<div class="cq c${st.q.length}">${st.q.map(([col, q], i) => { const n = lastDraw(st)[i]; return `<div data-q="${n}" style="--l:${q.length}">${flower(colOf(n), COLS5[colOf(n)], 'lf')}<div><small>${H.esc(col)}</small><p>${H.esc(q)}</p><b class="ca" style="--a:${st.a[n - 1].length}" hidden>${H.esc(st.a[n - 1])}</b></div></div>`; }).join('')}</div>`;
   // Shortly before the next clue the answer is told. told = how many numbers were out when that happened.
@@ -125,10 +132,10 @@ export function makeBingo(H) {
   function chatter(st) {
     if (st.hold) return ['Paused'];
     if (st.phase === 'pick') { const L = H.around(playing(st)), wait = L.filter((p) => choice(p) < 0); return !wait.length ? ['Everybody has a card!', 'good'] : L.length > 1 && wait.length < 3 ? [`Waiting for ${names(wait)}`] : L.length > 1 && wait.length < L.length ? [`<b>${L.length - wait.length} of ${L.length}</b> have a card`] : ['Which card is closest?']; } if (st.phase === 'check') return [`<b>${H.who(st.by)}</b> calls it! Checking the card…`, 'good'];
-    if (!calls(st)) return [st.a ? 'The first clues are coming up' : 'Mark your first ones. Three more are coming!']; const now = H.around(still(st)).map((p) => ({ p, need: card(st, p).need }));
+    if (!calls(st)) return [st.a ? 'The first clue is coming up' : 'Mark your first ones. Three more are coming!']; const now = H.around(still(st)).map((p) => ({ p, need: card(st, p).need }));
     if (now.some((x) => !x.need)) return ['Somebody has it and hasn’t called it!', 'good'];
     if (last(st)) return ['Last call. Anybody?']; const one = now.filter((x) => x.need === 1).map((x) => x.p); if (one.length) return [`${names(one)} ${one.length > 1 ? 'need' : 'needs'} just one more`];
-    return [st.a ? 'Know one? Find it on your card!' : 'Keep one. Which do you need?'];
+    return [st.a ? 'Know it? Find it on your card!' : 'Keep one. Which do you need?'];
   }
   function live() {
     const st = H.st(); if (!$('bnow') || !st.balls) return; const fresh = was.n !== null && st.balls.length > was.n, first = was.n === null;
@@ -176,5 +183,7 @@ export function makeBingo(H) {
     if (st.tw === 'wild' && w < 0) { const b = best(st.r.k, (q) => d.includes(q)); if (b.need === 1) { w = b.way.find((i) => i !== FREE && !d.includes(i)); d.push(w); } }
     return send('M', d, w);
   }
-  return { is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: () => false, next, pause, holds, setSpeed, speed: () => speed };
+  // The music picks up once somebody needs just one more.
+  const hot = (st) => ['drum', 'check'].includes(st.phase) && calls(st) > 0 && playing(st).some((p) => card(st, p).need < 2);
+  return { hot, is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: () => false, next, pause, holds, setSpeed, speed: () => speed };
 }

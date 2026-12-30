@@ -64,7 +64,7 @@ export function cardState(st, pid, text) {
   const free = got.filter((i) => first.has(c[i])), kept = got.filter((i) => !first.has(c[i])).slice(0, calls(st)), on = new Set([...free, ...kept, w]); return Object.assign(best(st.r.k, (i) => on.has(i)), { card: c, marks: on });
 }
 // How many come up at a time, and how many times they have.
-export const step = (st) => (st.a ? 2 : 3), calls = (st) => Math.ceil((st.balls.length - st.open) / step(st));
+export const step = (st) => (st.a ? 1 : 3), calls = (st) => Math.ceil((st.balls.length - st.open) / step(st));
 export const lastDraw = (st) => (st.balls.length > st.open ? st.balls.slice(-step(st)) : []);
 export const winnersOf = (st) => (st.wins || []).flatMap((g) => g.p.map((x) => x.pid));
 // Up to three prizes, and always somebody left who didn't get one. Alone, there's one.
@@ -73,14 +73,17 @@ export const prizeFor = (st, B, i) => (B.prizes[i] || 0) * (st.tw === 'double' ?
 
 /* ---------- with a pack (packs.js): clues instead of numbers ---------- */
 // The host puts the pack's 75 answers in the round (st.a), the 50 that are in the bag (st.pool), and the clues that are up (st.q). A number is still a number underneath, it only looks like a word.
-// A few come up. With a pack, one of them is now and then something somebody can still use, because not everybody knows every answer, and everybody has the same chance to be that somebody. A number nobody kept can come back, so no card is ever dead.
+// What comes up next. With a pack it's one clue: one time something somebody needs, everybody with the same chance to be that somebody, the next time an answer that many people still have open, and best of all need. Otherwise half the clues would be no use to half the room. A number nobody kept can come back, so no card is ever dead.
 // L = the bag, with the ones that waited longest first. state(pid) = cardState.
 export function nextCall(st, people, L, state) {
+  const wanted = (B) => { const C = people.map(state), n = (x) => C.reduce((s, c) => { const i = c.card.indexOf(x); return s + (i < 0 || c.marks.has(i) ? 0 : c.way.includes(i) ? 3 : 1); }, 0); return B.sort((a, b) => n(b) - n(a))[0]; };
   const got = [], last = lastDraw(st), left = L.filter((n) => !st.balls.includes(n));
   // Without a pack that only starts when a round has gone on for a while: nobody gets it handed to them.
-  const help = st.a ? (SHAPES[st.r.k].long ? 1 + calls(st) % 2 : calls(st) % 2) : calls(st) >= 9 ? 1 : 0;
-  mix(people).slice(0, help).forEach((p) => { const c = state(p), miss = c.way.filter((i) => i !== FREE && !c.marks.has(i)).map((i) => c.card[i]).filter((n) => !last.includes(n) && !got.includes(n)); if (miss.length) got.push(miss[Math.floor(Math.random() * miss.length)]); });
-  while (got.length < step(st)) { const A = left.filter((n) => !got.includes(n)), B = A.length ? A.slice(0, 20) : L.filter((n) => !got.includes(n) && !last.includes(n)); got.push(B[Math.floor(Math.random() * B.length)]); }
+  const help = st.a ? (SHAPES[st.r.k].long || calls(st) % 2 ? 1 : 0) : calls(st) >= 9 ? 1 : 0;
+  // Late in a round with a pack it's for one of those who are closest, so the round finds its winners.
+  const who = mix(people); if (st.a && calls(st) >= 11) { const need = new Map(who.map((p) => [p, state(p).need])); who.sort((a, b) => need.get(a) - need.get(b)); }
+  who.slice(0, help).forEach((p) => { const c = state(p), miss = c.way.filter((i) => i !== FREE && !c.marks.has(i)).map((i) => c.card[i]).filter((n) => !last.includes(n) && !got.includes(n)); if (miss.length) got.push(miss[Math.floor(Math.random() * miss.length)]); });
+  while (got.length < step(st)) { const A = left.filter((n) => !got.includes(n)), B = A.length ? A.slice(0, 20) : L.filter((n) => !got.includes(n) && !last.includes(n)); got.push(st.a ? wanted(mix(B).slice(0, SHAPES[st.r.k].long ? 8 : 3)) : B[Math.floor(Math.random() * B.length)]); }
   return mix(got);
 }
 const safe = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);

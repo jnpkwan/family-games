@@ -30,7 +30,7 @@ window.SHOW = {
       shade: 'Tap the tile that doesn’t match, three times.',
       doodle: 'Draw a sun on your phone.',
       bingo: 'Tap the ones that light up. Three flowers come up, and you keep one. Row full? Tap the big button.',
-      bingoPack: 'Tap the ones that light up. Two clues come up, and you keep one answer. Row full? Tap the big button.', // with a pack
+      bingoPack: 'Tap the ones that light up. A clue comes up, and you tap the answer on your card. Row full? Tap the big button.', // with a pack
       differ: 'Find two things that aren’t the same in both pictures.',
       seek: 'Drag the picture around on your phone and tap what it asks for.'
     }
@@ -188,10 +188,11 @@ window.SHOW = {
     line: 'Three flowers come up. You keep one.\nFill a row before anyone else does.',
     solo: 'Three flowers come up. You keep one.\nHow fast can you fill a row?',
     seconds: 8,         // three numbers are up this long, and everybody keeps one. The host can pick Slow or Fast in the bar
-    clueSeconds: 17,    // with a pack: two clues are up this long
+    clueSeconds: 14,    // with a pack: one clue is up this long, or shorter when everybody who has the answer has tapped it
+    readSeconds: 4,     // but never shorter than this, to read it
     calls: 18,          // the round ends after this many calls, if there are still prizes left
-    clueCalls: 14,      // the same, with a pack
-    tellSeconds: 3,     // the answers are told this long before the next clues, and then it's too late to tap them
+    clueCalls: 22,      // the same, with a pack
+    tellSeconds: 3,     // the answers are told this long before the next clue, and then it's too late to tap them
     pickSeconds: 16,    // to pick one of three cards. It's over sooner when everybody has one
     sureSeconds: 3,     // to change your mind, once the last one has picked
     openSeconds: 8,     // to mark the few numbers that are out at the start

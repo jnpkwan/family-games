@@ -63,7 +63,7 @@
 /* ---------- the phones ---------- */
 .wait .em .five{font-size:62px;gap:2px}.wait .em .fl{margin:0 auto}.wait .em .bouq{font-size:min(20vw,9.6vh);margin:0 auto;line-height:1}
 [data-type=bingo] #card,[data-type=bingo] #card *{pointer-events:none}body[data-type=bingo] :is(#card,.w-card){opacity:1;background:linear-gradient(#0A5670,#0F8093 55%,#3DADB0)}body[data-type=bingo]{--soft:rgba(255,255,255,.92)}body[data-type=bingo] #app{height:100vh;height:100dvh}body[data-type=bingo] main{min-height:0}
-.qc{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;-webkit-user-select:none;user-select:none;isolation:isolate}.qc>.drifts{inset:0 -24px -40px}
+.qc{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;gap:12px;-webkit-user-select:none;user-select:none;isolation:isolate}.qc>.drifts{inset:0 -24px -40px;transition:opacity .6s}.qc.asks>.drifts{opacity:.3}
 .qtop{position:relative;z-index:4;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;min-height:88px;font-size:88px}.qtop.own{font-size:124px;min-height:126px}
 .qnow{position:relative;display:flex;margin-right:.09em;font-size:1em;line-height:1}.qnow.n2{font-size:.7em;gap:0;margin-left:-6px}.qnow .fl{animation:sway5 5s ease-in-out infinite alternate}.qnow b{font-size:.33em;width:1.55em;height:1.55em}.qnow em{display:grid;place-items:center;width:1em;height:1em;border-radius:50%;background:#fff;color:var(--ink);font-style:normal}
 .qnow::after{content:"";position:absolute;left:12%;right:12%;bottom:-7px;height:4px;border-radius:2px;background:rgba(255,255,255,.9);transform-origin:0;transform:scaleX(0)}.qnow.run::after{animation:wait5 var(--wait) var(--gone,0s) linear both}@keyframes wait5{from{transform:none}to{transform:scaleX(0)}}
@@ -76,7 +76,7 @@
 /* Three flowers, and you keep one: they stand over the card, and what to do is under them. */
 .qtop.three{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;font-size:min(88px,24vw)}.three .qnow{justify-content:space-between;margin:0;font-size:1em}.three .qside{grid-column:1/3;grid-row:2;text-align:center;min-height:1.25em}.three .qshape>span{display:none}
 .qnow>*{transition:opacity .35s}.qnow>.gone{opacity:.28}.qcard .new::before{box-shadow:inset 0 0 0 3px var(--c)}
-.qbox{flex:1;min-height:0;display:grid;place-items:center}.qcard{--z:60px;display:grid;grid-template:calc(var(--z)*.5) repeat(5,var(--z))/repeat(5,var(--z));padding:5px;border-radius:calc(var(--z)*.42);background:#fff;color:#0B3B44;box-shadow:0 26px 60px -14px rgba(0,50,70,.5);touch-action:none}
+.qbox{flex:1;min-height:0;position:relative;z-index:1;display:grid;place-items:center}.qcard{--z:60px;display:grid;grid-template:calc(var(--z)*.5) repeat(5,var(--z))/repeat(5,var(--z));padding:5px;border-radius:calc(var(--z)*.42);background:#fff;color:#0B3B44;box-shadow:0 26px 60px -14px rgba(0,50,70,.5);touch-action:none}
 .qcard>b{display:grid;place-items:center;color:var(--c);font-size:calc(var(--z)*.36);font-weight:700}
 .qcard button{position:relative;display:grid;place-items:center;background:none;z-index:0;padding:0;font-size:var(--z)}.qcard button::before{content:"";position:absolute;inset:3.5%;border-radius:26%;background:#F0F7F6;z-index:-2}.qcard .free::before{background:none}
 .qcard .fl::before{transition:none}.qcard .fl b{font-size:.29em;width:1.56em;height:1.56em}.qcard button:not(.in) .fl::before{opacity:.13}.qcard button:not(.in) b{background:none;box-shadow:none;font-size:.4em;font-weight:600}
@@ -84,7 +84,7 @@
 .qcard .free .fly{font-size:.92em}.qcard .wild::before{background:#FFF3CF;box-shadow:inset 0 0 0 3px #EFA500}
 .qcard .miss::before{background:#fff;animation:lit .8s ease-in-out infinite alternate}@keyframes lit{from{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 40%,#fff)}to{box-shadow:inset 0 0 0 4px var(--c)}}.qcard .near::before{box-shadow:inset 0 0 0 3px #EFA500}.qcard .made{animation:hop6 .7s var(--soft-spring) infinite alternate}@keyframes hop6{to{transform:scale(1.1) rotate(6deg)}}
 .qcall{flex:none}.qc .qcall:disabled{opacity:1;background:rgba(4,60,75,.34);color:#fff}.qcall.hot{animation:call .5s ease-in-out infinite alternate;font-size:26px;font-weight:700}@keyframes call{from{transform:scale(1)}to{transform:scale(1.035);box-shadow:0 0 0 8px rgba(255,255,255,.3)}}
-.qfall{position:absolute;left:0;top:0;z-index:3;font-size:58px;line-height:1;pointer-events:none}.qpet{position:absolute;z-index:4;width:15px;height:10px;border-radius:80% 10% 80% 20%;pointer-events:none}
+.qfall{position:absolute;left:0;top:0;z-index:0;font-size:58px;line-height:1;pointer-events:none}.qpet{position:absolute;z-index:4;width:15px;height:10px;border-radius:80% 10% 80% 20%;pointer-events:none}
 /* A card with words. The clue takes the top, and the card gets the sides of the page, so the words stay big. */
 .qc.wq .qbox{margin-inline:-15px}.wq .qcard .fl b:has(.wd){position:static}.wq .qcard .wd{font-size:min(.235em,calc(1.56em/var(--n)))}.wq .qcard button:not(.in) .wd{background:none;box-shadow:none}.wq .qcard button:not(.in) .fl::before{opacity:.1}
 .wq .qcard.no{opacity:.5}

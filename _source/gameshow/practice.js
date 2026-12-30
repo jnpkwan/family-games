@@ -58,9 +58,9 @@ export function makePractice(P) {
   function flowers() {
     const st = { key: 'n-try', phase: 'drum', r: { k: 'line', seed: any(1e9) }, cards: [P.me], picks: { [P.me]: 0 }, wins: [], balls: [], open: 0 }, card = cardsFor(st, P.me)[0], row = SHAPES.line.ways[2].filter((i) => i !== FREE).map((i) => card[i]);
     const free = [row[0], row[1], row[3]], up = [card[1 + any(3)], row[2]];
-    if (room.pk) { // with a pack there are words on the flowers, and two clues instead of three numbers
-      const a = Array(75).fill(''), L = WORDS24.slice().sort(() => Math.random() - .5); card.forEach((n) => { if (n) a[n - 1] = n === row[2] ? 'Green' : n === up[0] ? 'Milk' : L.pop(); });
-      return Object.assign(st, { a, q: [['Clue', 'White, and it comes from a cow'], ['Clue', 'The color of grass']], balls: [...free, ...up], open: 3, limit: 0 });
+    if (room.pk) { // with a pack there are words on the flowers, and one clue instead of three numbers
+      const a = Array(75).fill(''), L = WORDS24.slice().sort(() => Math.random() - .5); card.forEach((n) => { if (n) a[n - 1] = n === row[2] ? 'Green' : L.pop(); });
+      return Object.assign(st, { a, q: [['Clue', 'The color of grass']], balls: [...free, row[2]], open: 3, limit: 0 });
     }
     const other = plain.filter((n) => !card.includes(n)); return Object.assign(st, { balls: [...free, up[0], other[any(other.length)], up[1]], open: 3, limit: 0 });
   }

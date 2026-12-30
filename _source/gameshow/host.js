@@ -828,6 +828,7 @@ function music(type, now = 0) {
   if (type === 'feud') return feudMusic(now);
   if (type === 'final') return 0; if (['tide', 'simmer'].includes(type)) return null;
   if (!PLAYED.includes(type) || ['pick', 'done', 'twist', 'cards', 'night', 'dawn', 'talk', 'vote', 'verdict'].includes(st.phase)) return .5;
+  if (type === 'bingo') return Q.hot(st) ? 2 : 1;
   if (type === 'tempo') return .25; // a beat would count the seconds for everybody
   return st.limit >= 40000 && now > st.t0 + st.limit - 15000 ? 2 : 1;
 }
