@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game shows · Big Screen</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=a2a66e12c1">
-<link rel="stylesheet" href="quick.css?v=a2a66e12c1">
-<link rel="stylesheet" href="doodle.css?v=a2a66e12c1">
-<link rel="stylesheet" href="bingo.css?v=a2a66e12c1">
-<link rel="stylesheet" href="ruse.css?v=a2a66e12c1">
-<link rel="stylesheet" href="differ.css?v=a2a66e12c1">
-<link rel="stylesheet" href="seek.css?v=a2a66e12c1">
-<link rel="stylesheet" href="tide.css?v=a2a66e12c1">
-<link rel="stylesheet" href="simmer.css?v=a2a66e12c1">
-<link rel="stylesheet" href="turn-sign.css?v=a2a66e12c1">
-<link rel="stylesheet" href="carat.css?v=a2a66e12c1">
-<link rel="stylesheet" href="practice.css?v=a2a66e12c1">
-<link rel="stylesheet" href="winner.css?v=a2a66e12c1">
+<link rel="stylesheet" href="theme.css?v=d14f9cfbeb">
+<link rel="stylesheet" href="quick.css?v=d14f9cfbeb">
+<link rel="stylesheet" href="doodle.css?v=d14f9cfbeb">
+<link rel="stylesheet" href="bingo.css?v=d14f9cfbeb">
+<link rel="stylesheet" href="ruse.css?v=d14f9cfbeb">
+<link rel="stylesheet" href="differ.css?v=d14f9cfbeb">
+<link rel="stylesheet" href="seek.css?v=d14f9cfbeb">
+<link rel="stylesheet" href="tide.css?v=d14f9cfbeb">
+<link rel="stylesheet" href="simmer.css?v=d14f9cfbeb">
+<link rel="stylesheet" href="turn-sign.css?v=d14f9cfbeb">
+<link rel="stylesheet" href="carat.css?v=d14f9cfbeb">
+<link rel="stylesheet" href="practice.css?v=d14f9cfbeb">
+<link rel="stylesheet" href="winner.css?v=d14f9cfbeb">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    The dock at the bottom is for the host. It fades away when the mouse rests, and comes back when it moves. */
@@ -110,6 +110,10 @@ h1{font-size:calc(var(--u)*6.2)}
 .fnote{position:absolute;z-index:8;left:58%;bottom:calc(var(--u)*2.6 + 60px);translate:-50% 0;max-width:80%;padding:.35em 1em .4em;border-radius:2em;background:#fff;color:var(--ink);font-size:calc(var(--u)*2.7);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 12px 40px rgba(0,0,0,.35);animation:in .45s var(--pop) backwards;pointer-events:none}.fnote:has(+.fnote){display:none}.fnote b{font-weight:750}
 .ff .q.gone{opacity:.6;font-style:italic}
 .foot{display:flex;align-items:center;gap:2em}.foot .talk{flex:1;min-width:0;max-height:2.7em;overflow:hidden}.bank{flex:none;min-width:calc(var(--u)*11);height:calc(var(--u)*5.6);padding:0 .9em;border-radius:3em;display:grid;place-items:center;background:var(--glass2);box-shadow:var(--edge)}.bank b{font-weight:600;font-size:calc(var(--u)*2.9);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+/* A refused answer that means the same as one on the board (accept.js). Clear right after it was refused, and quiet once the round goes on. */
+.accept{flex:none;height:calc(var(--u)*4.4);min-height:44px;padding:0 1.3em;border-radius:3em;font:600 max(17px,calc(var(--u)*1.7))/1 var(--sans);letter-spacing:-.02em;white-space:nowrap;background:var(--glass2);color:#fff;box-shadow:var(--edge);transition:opacity .5s,background .3s,color .3s}.accept i{display:none;font-style:normal}.same h2+.row{margin-top:26px}.accept.fresh{background:#fff;color:var(--ink);animation:in .6s var(--pop)}.accept[hidden],.watch .accept{display:none}.idle:not(.seated) .accept:not(.fresh):not(:focus){opacity:0;pointer-events:none}
+.choose>.still.still{animation:none}@media (max-aspect-ratio:1/1){.foot:has(>.accept:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 1em}.foot:has(>.accept:not([hidden]))>.talk{grid-row:1/3}.foot:has(>.accept:not([hidden]))>.bank{height:44px}.accept{height:44px;padding:0 1.1em}.accept span{display:none}.accept i{display:inline}}
+.same{width:min(720px,calc(100vw - 32px))}.same.same h2{margin-bottom:12px;text-wrap:balance}.same p{color:var(--soft);font-size:20px;margin-bottom:22px;text-wrap:balance}.same p b{color:#fff;font-weight:600}.same form{display:flex;gap:10px}.same input{flex:1;min-width:0;height:60px;padding:0 22px;border-radius:30px;border:0;background:#fff;color:var(--ink);font:500 24px/1 var(--sans);-webkit-user-select:text;user-select:text}.same form button{height:60px;padding:0 28px;border-radius:30px;background:#fff;color:var(--ink);font-size:20px;font-weight:600}.same .no{min-height:1.4em;margin:14px 0 6px;color:#FFB3AD}.same .which{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:22px}.same .which button{font-size:18px;height:46px;padding:0 20px;border-radius:23px;background:rgba(255,255,255,.12);color:#fff}.same .which button[aria-pressed=true]{background:#fff;color:var(--ink)}.same.same .row button{width:auto;height:auto;padding:.6em 1.1em;border-radius:2em;font-size:21px}.same small{margin-left:.6em;opacity:.6}
 .choose{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);text-align:center}.choose>div{background:rgba(44,44,52,.86);box-shadow:var(--edge),var(--lift);border-radius:36px;padding:40px 48px;animation:in .6s var(--soft-spring)}.choose h2{font-size:32px;margin-bottom:26px}.choose .row{margin-bottom:22px}.choose .row button{width:74px;height:74px;padding:0;border-radius:50%;background:#fff;color:var(--ink);font-weight:600;font-size:30px}.choose>div>button{background:none;font-weight:500;font-size:17px;color:var(--soft)}
 /* Each game's own scenery, on the calm screens only: gems that drift past, or speech bubbles that pop up. */
 #deco{position:fixed;inset:0;background:var(--card);overflow:hidden;pointer-events:none;opacity:0;transition:opacity 1s}[data-type=lobby] #deco,[data-type=intro] #deco,[data-type=teams] #deco{opacity:1}[data-type=lobby] :is(#stage,.w-stage),[data-type=intro] :is(#stage,.w-stage),[data-type=teams] :is(#stage,.w-stage){--soft:rgba(255,255,255,.88);--glass:rgba(255,255,255,.18)}
@@ -214,7 +218,7 @@ html.asking,html.asking body{height:auto;overflow:visible}html.asking{background
 }
 /* iPhone, upright */
 @media (max-aspect-ratio:1/1) and (max-width:600px){
-  .dock{width:calc(100vw - 20px);bottom:max(10px,calc(env(safe-area-inset-bottom) - 8px));gap:2px;padding:0 6px}.dock>button{padding:0 9px;font-size:15px;white-space:normal;line-height:1.05;flex:0 1 auto;max-width:112px}.dock>#menu{width:42px;padding:0;flex:none}.dock>#flip{max-width:84px}.dock #next{margin-left:auto;flex:none;padding:0 17px;font-size:16px;max-width:140px}#counts:not([hidden])~#more{display:none}
+  .dock{width:calc(100vw - 20px);bottom:max(10px,calc(env(safe-area-inset-bottom) - 8px));gap:2px;padding:0 6px}.dock>button{padding:0 9px;font-size:15px;white-space:normal;line-height:1.05;flex:0 1 auto;max-width:112px}.dock>#menu{width:42px;padding:0;flex:none}.dock>#flip{max-width:84px}.dock #next{margin-left:auto;flex:none;padding:0 17px;font-size:16px;max-width:140px}
   @media (max-width:385px){.dock{gap:0;padding:0 5px}.dock>button{padding:0 7px;font-size:14px}.dock>#menu{width:36px}.dock #next{padding:0 13px;font-size:15px}}
   .two{grid-template-columns:minmax(0,1fr)}.teams{justify-content:safe center;overflow-y:auto}.teams h1{font-size:calc(var(--u)*5)}.tcard{padding:14px 16px}.tcard div{min-height:0;max-height:19vh;overflow-y:auto}.tcard button{font-size:15px;padding:.4em .8em .4em .45em}.tcard h2{margin-bottom:.45em}
   .tm h3{line-height:1.1}.tm p{font-size:14px}
@@ -231,7 +235,7 @@ html.asking,html.asking body{height:auto;overflow:visible}html.asking{background
   body{--dock:84px;--right:calc(var(--dock) + 14px + env(safe-area-inset-right));--u:min(calc((100vw - 98px - env(safe-area-inset-left) - env(safe-area-inset-right))/95),2.02vh);font-size:max(13px,calc(var(--u)*1.7))}
   .stage{padding:calc(var(--u)*2) calc(var(--right) + var(--u)*2) calc(var(--u)*1.6 + env(safe-area-inset-bottom)*.5) calc(var(--u)*2.4 + env(safe-area-inset-left))}
   .dock,.idle .dock:not(:focus-within){left:auto;right:max(8px,env(safe-area-inset-right));top:8px;bottom:max(8px,calc(env(safe-area-inset-bottom)*.6));height:auto;width:var(--dock);flex-direction:column;align-items:stretch;padding:6px;gap:4px;border-radius:24px;transform:none}
-  .dock>button{padding:0 4px;font-size:14px;white-space:normal;line-height:1.1;height:42px;flex:none;border-radius:18px}.dock>#menu{width:auto}.dock #next{margin-top:auto;padding:0 4px;font-size:16px;height:56px}#counts:not([hidden])~#more{display:none}
+  .dock>button{padding:0 4px;font-size:14px;white-space:normal;line-height:1.1;height:42px;flex:none;border-radius:18px}.dock>#menu{width:auto}.dock #next{margin-top:auto;padding:0 4px;font-size:16px;height:56px}
   #timerWrap{top:calc(var(--u)*1.4);right:calc(var(--right) + var(--u)*1.4);width:38px;height:38px}#timer{font-size:16px}
   .eyebrow{font-size:13px}.used{font-size:max(13px,calc(var(--u)*1.7));min-height:0}.url{font-size:14px}.nx,.tm p,.tcard small{font-size:13px}.up p:not(.nx){font-size:14px}.up h3{font-size:16px}.lede{font-size:max(17px,calc(var(--u)*2.5))}
   .lobby{gap:calc(var(--u)*4)}.join h1{font-size:calc(var(--u)*5);margin:.1em 0 .3em}.qr{width:calc(var(--u)*27);border-radius:18px;padding:10px}.float{font-size:max(13px,calc(var(--u)*2.1*var(--fit)))}
@@ -245,8 +249,8 @@ html.asking,html.asking body{height:auto;overflow:visible}html.asking{background
 .stage>div{transition:opacity .35s}.stage.twisting>div:not(.twist){opacity:0}.tw{display:inline-block;margin-left:.8em;padding:.12em .7em;border-radius:1em;background:var(--gold);color:var(--ink);font-weight:600;line-height:1.4}
 .url{line-height:1.45}.url b{font-size:1.45em;letter-spacing:.09em;color:#fff;margin-left:.15em}
 </style>
-<link rel="stylesheet" href="stage-sizes.css?v=a2a66e12c1">
-<link rel="stylesheet" href="desk.css?v=a2a66e12c1">
+<link rel="stylesheet" href="stage-sizes.css?v=d14f9cfbeb">
+<link rel="stylesheet" href="desk.css?v=d14f9cfbeb">
 </head>
 <script>
 // The page starts in the game's own color. Set any later, a first frame in the home blue could slip through.
@@ -268,7 +272,6 @@ document.write(`<body data-theme="${(/[?&]game=([a-z]+)/.exec(location.search) |
   <button id="menu" type="button" aria-label="More controls" aria-expanded="false"><i></i><i></i><i></i></button>
   <button id="desk0" type="button" aria-expanded="false" aria-label="Command center" title="Run the night: rounds, games, players, scores (d)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg><span>Command center</span></button>
   <span id="where"></span>
-  <button id="counts" type="button" hidden title="The last answer should have counted">That counts</button>
   <button id="flip" type="button" hidden>Board</button>
   <button id="skip" type="button" hidden title="Go to the next player">Skip player</button>
   <button id="hold" type="button" hidden title="Pause (p)">Pause</button>
@@ -292,9 +295,9 @@ document.write(`<body data-theme="${(/[?&]game=([a-z]+)/.exec(location.search) |
 <!-- Every step of the game in order. Nobody sees it: the tests jump with it. -->
 <select id="jump" hidden></select>
 <div id="gate" class="wait"><div><h1>Game Night</h1><p id="gateMsg">Check the internet, then try again.</p><button id="retry" type="button">Try again</button></div></div>
-<script src="content.js?v=a2a66e12c1"></script>
-<script src="decks.js?v=a2a66e12c1"></script>
-<script src="config.js?v=a2a66e12c1"></script>
-<script src="js/host.js?v=a2a66e12c1"></script>
+<script src="content.js?v=d14f9cfbeb"></script>
+<script src="decks.js?v=d14f9cfbeb"></script>
+<script src="config.js?v=d14f9cfbeb"></script>
+<script src="js/host.js?v=d14f9cfbeb"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
 // The second player hears the same questions and can't repeat an answer. Then the whole team gets the trophy.
 // The big screen runs it and judges it. Phases: pick (who plays), ready, quick (typing), tally (the answers open one by one), done (the trophy). Phones: fast() in phone.js.
 import { esc, fmt, match, norm, boardFor } from './common.js';
+import { hear } from './heard.js';
 import { av } from './faces.js';
 import { sign } from './turn-sign.js';
 import { hooray, lineUp } from './feud-stage.js';
@@ -56,7 +57,7 @@ export function makeFast(H) {
     const st = H.st(), a = (st.g[h] || [])[i]; if (!a || !a.text || a.pts || !['tally', 'done'].includes(st.phase)) return; const B = boardFor(qs()[i]), taken = ((st.g[1 - h] || [])[i] || {}).n, e = document.createElement('div'); e.className = 'choose';
     const rest = Math.max(1500, st.t0 + st.limit - H.now()), timed = st.limit; if (timed) H.put({ limit: 0 });
     e.innerHTML = `<div class="which"><h2>Which one is “${esc(a.text)}”?</h2><div class="row">${B.map((b, n) => (n === taken ? '' : `<button type="button" data-n="${n}">${esc(b.text)}<small>${b.pts}</small></button>`)).join('')}</div><button type="button" data-n="">Never mind</button></div>`; document.body.append(e);
-    e.onclick = (ev) => { const b = ev.target.closest('[data-n]'); if (!b) return; e.remove(); const back = timed ? { limit: rest, t0: H.now() } : {}; if (b.dataset.n === '') { if (timed) H.put(back); return; } const n = +b.dataset.n, g = H.st().g.map((L) => [...L]); g[h][i] = { text: a.text, n, pts: B[n].pts }; H.put(Object.assign({ g }, back)); if (H.st().phase === 'done') end(); };
+    e.onclick = (ev) => { const b = ev.target.closest('[data-n]'); if (!b) return; e.remove(); const back = timed ? { limit: rest, t0: H.now() } : {}; if (b.dataset.n === '') { if (timed) H.put(back); return; } const n = +b.dataset.n, g = H.st().g.map((L) => [...L]); g[h][i] = { text: a.text, n, pts: B[n].pts }; hear(qs()[i].q, B[n].text, a.text); H.put(Object.assign({ g }, back)); if (H.st().phase === 'done') end(); };
   }
 
   /* ---------- what the room sees ---------- */

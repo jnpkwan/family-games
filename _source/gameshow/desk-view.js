@@ -1,11 +1,12 @@
 // The command center: what's on and what's next, the few buttons that run the night, who is playing and on what, what was played, and the buttons that change something. The same panel opens on the big screen (host.js) and on the host's own phone (desk.js).
 // Nothing here changes the game itself. It calls act(op, [args]), and host.js does the work:
-//   again|packs|level|Tide's maps · go|game|packs|level|maps (another game, from the phone) · home · hold · board · next · name|player|new name · out|player · free|player (somebody else has their device) · sweep (everybody who went quiet) · same|from|to · side|player · drop|play · undrop · unscore · unfresh · close
+//   asked · count|refused answer|what it means, or #the number on the board · again|packs|level|Tide's maps · go|game|packs|level|maps (another game, from the phone) · home · hold · board · next · name|player|new name · out|player · free|player (somebody else has their device) · sweep (everybody who went quiet) · same|from|to · side|player · drop|play · undrop · unscore · unfresh · close
 import { gameAt, G, esc, fmt, NAMES, SIDES, ranking, nightOf, liveGame, isRound, nth, medal, TEAMS0 } from './common.js';
 import { gone, plays } from './ledger.js';
 import { av } from './faces.js';
 import { PACKS, NUMBERS, GAMES_WITH, packsOf } from './packs.js';
 import { MAPS } from './tide-rules.js';
+import { refused, leftOver, over, short } from './accept.js';
 
 const AWAKE = 30000, QUIET = 120000; // phones say "still here" every eight seconds
 // Whoever hasn't been heard of for two minutes: a phone in a pocket, or somebody who went home.
@@ -16,7 +17,7 @@ const midway = (st) => !!st && isRound(st.key) && !/-try$/.test(st.key) && st.ph
 // remote = this is the phone. me = the player who sits on this device. extra() = more sections at the bottom. last() = what clears or closes something, at the very end.
 // d.run = what the big screen is doing (brief in host.js). set = the settings of this screen, an element that stays the same one so a slider can be dragged.
 export function makeDesk({ root, data, act, remote, me = () => '', extra = () => '', last, join, lobby, set, shut = () => {} }) {
-  let open = '', inviting = false, naming = '', merging = '', choosing = false, held = false, sure = '', sureAt = 0, sureT = 0, note = '', noteT = 0, again = null, openedAt = 0;
+  let open = '', saying = 0, inviting = false, naming = '', merging = '', choosing = false, held = false, sure = '', sureAt = 0, sureT = 0, note = '', noteT = 0, again = null, openedAt = 0;
   // A button that takes something away asks first. The second tap has to be a tap of its own, not half of a double one.
   const btn = (op, text, ask, cls = '') => { const on = sure === op; return `<button type="button" class="${cls}${on ? ' ask' : ''}" data-dk="${esc(op)}"${ask ? ' data-ask' : ''}>${on ? ask : text}</button>`; };
   const small = (t) => `<small>${t}</small>`;
@@ -41,6 +42,14 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
   function shelf(d) {
     const cur = d.st && d.st.game, mid = midway(d.st);
     return `<section class="dk-now"><h3>Another game</h3><p>${mid ? 'A round is still on. If you go, that one round won’t count. All the other points stay.' : 'Everybody comes along, and the points stay.'}</p><div class="dk-games">${Object.keys(NAMES).map((g) => `<button type="button" class="dk-game" data-theme="${g}" data-dk="pick|${g}"><b>${NAMES[g]}</b>${g === cur ? small('On now') : ''}</button>`).join('')}</div></section><div class="dk-start">${btn('never', 'Never mind')}</div>`;
+  }
+
+  // Chorus: an answer the board refused, that means the same as one that's on it (accept.js). On the big screen that's a button of its own.
+  function answers(d) {
+    const { st } = d, L = remote && st && st.game === 'feud' ? refused(st) : [], T = st && st.game === 'feud' && st.tried; if (saying && !L.some((m) => m.n === saying)) saying = 0; if (!remote || (!L.length && !(T && T.ok))) return '';
+    const name = (p) => esc((d.players[p] || {}).name || ''), said = T ? T.ok ? `“${esc(short(T.t))}” counts as ${esc(T.ok)}.` : T.up ? `“${esc(T.w)}” is already up.` : `“${esc(T.w)}” isn’t on the board either.` : '';
+    const form = (m) => (over(st) ? `<div class="dk-tools"><p>Which one is it?</p>${leftOver(st).map((o) => btn(`count|${m.n}|#${o.i}`, `${esc(o.text)}${small(`${o.pts} points`)}`)).join('')}</div>` : `<div class="dk-tools"><p>What does it mean? If that’s on the board, it counts.</p></div><form class="dk-form" data-mean="${m.n}"><input maxlength="40" aria-label="What it means" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button class="main">Check</button></form>`);
+    return `<section><h3>Not on the board</h3>${said ? `<p role="status">${said}</p>` : L.length ? '<p>Accept one if it means the same as an answer that’s up there.</p>' : ''}${L.length ? `<ul>${L.map((m) => `<li class="${saying === m.n ? 'open' : ''}"><div class="dk-row"><span class="dk-name"><b>${esc(m.t)}</b><small>${name(m.p)}</small></span>${btn(`say|${m.n}`, saying === m.n ? 'Never mind' : 'Accept it?')}</div>${saying === m.n ? form(m) : ''}</li>`).join('')}</ul>` : ''}</section>`;
   }
 
   /* The same game once more: what it's about, how hard, and where. The points stay. Nothing changes until Start. */
@@ -87,9 +96,9 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
 
   function render() {
     if (root.hidden) return; const d = data(), box = root.querySelector('.dk-body'), typing = document.activeElement && document.activeElement.tagName === 'INPUT' && root.contains(document.activeElement);
-    if (typing && naming) return; // nobody loses what they're typing because somebody else joined
+    if (typing && (naming || (saying && document.activeElement.value))) return; // nobody loses what they're typing because somebody else joined
     if (again && d && (!d.st || d.st.game !== again.from)) again = null; if (choosing && !(d && d.st && NAMES[d.st.game])) choosing = false; // the big screen went on to something else
-    const h = d ? again ? replay(d) : choosing ? shelf(d) : `${note ? `<p class="dk-note" role="status">${note}</p>` : ''}${d.wiped ? `<div class="dk-undo"><span>The scores were cleared.</span>${btn('unfresh', 'Bring them back')}</div>` : ''}${now(d)}${people(d)}${games(d)}${extra(d, btn)}${set ? '<section class="dk-screen"><h3>This screen</h3></section>' : ''}${last ? `<section class="dk-last"><div class="dk-do">${last(d, btn)}</div></section>` : ''}` : `<p class="dk-note">${remote ? 'Looking for the big screen…' : ''}</p>`;
+    const h = d ? again ? replay(d) : choosing ? shelf(d) : `${note ? `<p class="dk-note" role="status">${note}</p>` : ''}${d.wiped ? `<div class="dk-undo"><span>The scores were cleared.</span>${btn('unfresh', 'Bring them back')}</div>` : ''}${now(d)}${answers(d)}${people(d)}${games(d)}${extra(d, btn)}${set ? '<section class="dk-screen"><h3>This screen</h3></section>' : ''}${last ? `<section class="dk-last"><div class="dk-do">${last(d, btn)}</div></section>` : ''}` : `<p class="dk-note">${remote ? 'Looking for the big screen…' : ''}</p>`;
     if (box._h === h || held) return; const y = box.scrollTop, f = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset.dk : ''; box._h = h; if (set) root.append(set); box.innerHTML = h; if (set && box.querySelector('.dk-screen')) box.querySelector('.dk-screen').append(set); box.scrollTop = y;
     const i = box.querySelector('.dk-form input'); if (i) { i.focus(); i.select(); } else if (f) { const e = [...box.querySelectorAll('[data-dk]')].find((b) => b.dataset.dk === f); if (e) e.focus({ preventScroll: true }); }
   }
@@ -110,15 +119,17 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
     if (what === 'maps') { again.all = true; return render(); }
     if (['pk', 'lv', 'map'].includes(what)) { choose(what, a[0]); return render(); }
     if (what === 'start') { const x = again, picks = [x.pk.join('-'), x.lv, x.maps.join('-')]; again = null; choosing = false; b.disabled = true; if (x.g === x.from) act('again', picks); else act('go', [x.g, ...picks]); render(); return top(); }
+    if (what === 'say') { saying = saying === +a[0] ? 0 : +a[0]; if (saying) act('asked', []); render(); return; }
     if (what === 'invite') { inviting = !inviting; return render(); }
     if (what === 'open') { open = open === a[0] ? '' : a[0]; naming = merging = ''; } else if (what === 'rename') naming = a[0]; else if (what === 'merge') merging = a[0]; else { if (['same', 'out', 'free'].includes(what)) open = merging = ''; b.disabled = true; setTimeout(() => { b.disabled = false; }, 1200); act(what, a); }
     render();
   });
+  root.addEventListener('submit', (e) => { const f = e.target.closest('[data-mean]'); if (!f) return; e.preventDefault(); const i = f.querySelector('input'), w = i.value.replace(/[|#]/g, ' ').replace(/\s+/g, ' ').trim(); if (!w) return; i.blur(); act('count', [f.dataset.mean, w]); root.querySelector('.dk-body')._h = ''; render(); });
   root.addEventListener('submit', (e) => { const f = e.target.closest('[data-rename]'); if (!f) return; e.preventDefault(); const n = f.querySelector('input').value.replace(/\|/g, ' ').replace(/\s+/g, ' ').trim(), pid = f.dataset.rename, d = data(), was = (d.players[pid] || {}).name; f.querySelector('input').blur(); naming = '';
     if (n && n !== was) { if (Object.entries(d.players).some(([p, x]) => p !== pid && x && String(x.name).toLowerCase() === n.toLowerCase())) say(`Somebody else is called ${esc(n)} already.`); else act('name', [pid, n]); } render(); });
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (naming) { naming = ''; e.target.blur(); render(); } else shut(); } });
   // Nothing is redrawn under a finger on the volume, or under an open list.
   if (set) { set.addEventListener('pointerdown', () => { held = true; }); set.addEventListener('focusin', (e) => { held = e.target.tagName === 'SELECT'; }); ['pointerup', 'pointercancel'].forEach((n) => addEventListener(n, () => { held = !!document.activeElement && document.activeElement.tagName === 'SELECT' && set.contains(document.activeElement); })); set.addEventListener('focusout', () => { held = false; }); }
   setInterval(render, 5000); // "Away for 3 min" keeps up
-  return { render, say, offer, reset: () => { again = null; choosing = held = false; inviting = false; open = naming = merging = ''; calmDown(); } };
+  return { render, say, offer, reset: () => { again = null; choosing = held = false; inviting = false; saying = 0; open = naming = merging = ''; calmDown(); } };
 }
