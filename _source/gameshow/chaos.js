@@ -1,5 +1,6 @@
 // The wild boards in Shade: every so often a board spins, goes dark, or gets a cat. Shade's own page gets this from build-home.mjs, the shared room through quick-phone.js.
 // Battle of the Generations (new-year) plays the same boards without any of it, because its scores have to compare. So nothing here changes what board() deals.
+import { performance } from './pause.js';
 import { rng, board, tiles, STUCK } from './shade-rules.js';
 export const CHAOS = { spin: 'Round and round', lights: 'Power cut', cat: 'A cat!', disco: 'Disco', zoom: 'In and out', hop: 'It won’t sit still', two: 'Find two', gold: 'Gold! Fast = −3 s' };
 export const SENT = { spin: 'a spin', lights: 'a power cut', cat: 'a cat', disco: 'a disco', zoom: 'the wobbles' }; // what players can send each other

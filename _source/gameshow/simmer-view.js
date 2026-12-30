@@ -1,5 +1,6 @@
 // How a kitchen looks. It draws one kitchen onto one canvas from what simmer-sim.js calls a snap (everything there is to see), so the big screen,
 // the leader's phone and everybody else's phone all draw the same thing. The pictures come from simmer-art.js.
+import { setTimeout } from './pause.js';
 import { KNIFE } from './simmer-brief.js';
 import { FOOD, COOKED, DISH, MENUS, ON_FLOOR, FOOD as F, fits, stuffOf } from './simmer-rules.js';
 import { scenery, stir, hangings, LAMP } from './simmer-scene.js';

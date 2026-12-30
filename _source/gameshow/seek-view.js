@@ -1,5 +1,6 @@
 // The picture in Seek: draws a scene on a canvas, moves what moves in it, and lets you drag it around and tap things.
 // Everything's place comes from the room's clock, so it's the same on every phone.
+import { setTimeout, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 import { landOf, baseOf } from './seek-scenes.js';
 import { W, H } from './seek-kit.js';
 

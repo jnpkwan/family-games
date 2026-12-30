@@ -1,5 +1,6 @@
 // Seek on a phone in the shared room: the scene to drag around in, the clue, and the taps.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
+import { setTimeout, setInterval, performance } from './pause.js';
 import { cluesFor, clueText, pictureOf, hintFor, sceneOf, fits, foundIn, wrongIn, packed, seekPoints, rulesAt } from './seek-rules.js';
 import { makeView } from './seek-view.js';
 import { makeMess, troubleFor } from './seek-chaos.js';

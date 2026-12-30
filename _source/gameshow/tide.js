@@ -1,6 +1,7 @@
 // Tide on the device that leads: the referee, the battle, and who took the round. On a big screen the players' phones are joysticks (tide-phone.js).
 // Without one (H.seated) this page stays behind the leader's own player page. It runs the battle and tells every phone (tide-wire.js), and the phones draw it.
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games.
+import { frozen, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 import { QUICK, isQuick } from './quick-rules.js';
 import { TEAMS, GOALS, amount, ended, filled, short, mapOf, readPad, readPick, packMe, CLASH } from './tide-rules.js';
 import { makeSim } from './tide-sim.js';
@@ -60,7 +61,8 @@ export function makeTide(H) {
   let self = ''; const pad = (pid, text) => {
     const c = readPad(text); if (!c) return; heard[pid] = performance.now(); const ms = +String(text).split(',')[4]; if (ms > 0) lags[pid] = ms; const p = sim && sim.get(pid), k = readPick(text); if (k >= 0) picks[pid] = k; if (!p) { presses[pid] = c.waves; return; }
     // A new weapon comes with the next start: right away while everybody's still waiting, otherwise after a splat.
-    if (k >= 0) { p.pick = k; if (gone() < 0) p.kit = k; } p.in = c; if (presses[pid] !== undefined && presses[pid] !== c.waves && gone() > 0) p.want = p.wave >= 100; presses[pid] = c.waves;
+    if (k >= 0) { p.pick = k; if (gone() < 0) p.kit = k; } if (frozen()) { p.in = Object.assign({}, c, { fire: false }); presses[pid] = c.waves; return; } p.in = c; // paused: only where the thumb is, for when it goes on
+    if (presses[pid] !== undefined && presses[pid] !== c.waves && gone() > 0) p.want = p.wave >= 100; presses[pid] = c.waves;
   }, link = answerPhones({ update: H.write, remove: H.erase }, pad, (pid, text) => { const st = H.st(); if (cast && text === `?${stampOf(st.at)}`) cast.all(pid); });
   const flush = (ms) => cast.tick(ms, sim.t, H.joined().filter((p) => !bot(p) && p !== self));
   function tell() { sim.P.forEach((p) => { if (!p.bot) link.tell(p.id, packMe(p)); }); }
@@ -68,7 +70,8 @@ export function makeTide(H) {
   /* ---------- the battle ---------- */
   const look = (pid, team) => ({ name: H.name(pid), head: H.bob(pid, team === undefined ? '' : TEAMS[team].c), av: (H.name(pid)[0] || '?').toUpperCase() });
   function open() {
-    const st = H.st(), who = st.who || lineup(st.teams || {}); at = `${st.at}`; feed = []; last = 0; lastFlip = 0; if (view) view.stop(); sim = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') || bot(id), kit: picks[id] })), map: st.r.m, goal: st.r.g, tw: st.tw, T, skill: Object.assign({ speed: T.botSpeed, brave: T.botBrave }, (T.levels || {})[st.lv]) }); view = null;
+    const st = H.st(), who = st.who || lineup(st.teams || {}); at = `${st.at}`; feed = []; last = 0; lastFlip = 0; if (view) view.stop(); sim = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') || bot(id), kit: picks[id] })), map: st.r.m, goal: st.r.g, tw: st.tw, T, skill: Object.assign({ speed: T.botSpeed, brave: T.botBrave }, (T.levels || {})[st.lv]) }); view = null; const kept = H.kept(); if (kept) { sim.load(kept); was = { go: 1, hide: !st.secs && long() - gone() <= T.hideSeconds ? 1 : 0 }; if ($('tdm')) { $('tdm').style.transition = 'none'; $('tdm').classList.add('off'); } } // reloaded while it was paused
+   
     if (H.seated) { window.TIDE = front; H.erase('ans/rtc-all'); cast = makeCast({ sim, who, stamp: stampOf(st.at), link, relay: (o) => H.write('ans/rtc-all', o) }); cast.crew(who, st.crew || 0); } else view = makeView({ floor: $('tda'), top: $('tdb'), sim, look, calm: H.calm }); if (/[?&]demo/.test(location.search)) window.__tide = sim; // a rehearsal can be looked into by a test
   }
   function react(e) {
@@ -121,7 +124,7 @@ export function makeTide(H) {
   }
   function live() {
     const st = H.st(); if (!$('tdf') || H.watching) return;
-    if (st.phase === 'fight' && at !== `${st.at}`) { if (gone() > 1.5 && H.mine()) return void H.put({ t0: H.now(), at: H.now(), lead: 4, limit: (4 + long()) * 1000 }); open(); if (!raf) raf = requestAnimationFrame(loop); } // reloaded in the middle: the round starts again
+    if (st.phase === 'fight' && at !== `${st.at}`) { if (gone() > 1.5 && H.mine() && !H.kept()) return void H.put({ t0: H.now(), at: H.now(), lead: 4, limit: (4 + long()) * 1000 }); open(); if (H.kept()) { cancelAnimationFrame(raf); told = -1e3; loop(performance.now()); /* one picture of how it stood, for the moment before it goes on */ } else if (!raf) raf = requestAnimationFrame(loop); } // reloaded in the middle: the round starts again
     if (st.phase === 'over' && !was.over && !H.seated) { was.over = 1; T0.card($('tdm')); $('tdc').textContent = ''; $('tdk').innerHTML = ''; }
     if (st.phase === 'done' && !was.done && !H.seated) { was.done = 1; results(st); }
   }
@@ -137,5 +140,5 @@ export function makeTide(H) {
     });
   }
   const intro = () => `<div class="intro tide"><div class="art">${CLASH}</div><div><h1>${esc(H.NAMES.tide)}</h1><p class="lede">${esc(T.line)}</p><ul class="tdq">${H.seated ? '' : '<li><b>Turn</b> your phone sideways. It’s your gamepad.</li>'}<li><b>Move</b> and you paint. You’re faster on your own color.</li><li><b>Splat</b> fires. A few hits and they’re out for a moment.</li><li><b>Wave</b> fills up as you paint. Let it go.</li><li><b>Close in</b> a patch and it’s all yours.</li><li><b>Pick</b> your weapon before every round.</li></ul></div></div>`;
-  return { is: isQuick, all: QUICK, start, finish, again: T0.again, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'fight' && now > st.t0 + st.limit - 10500 };
+  return { save: () => (sim && H.st().phase === 'fight' && gone() > 0 ? sim.save() : null), is: isQuick, all: QUICK, start, finish, again: T0.again, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'fight' && now > st.t0 + st.limit - 10500 };
 }

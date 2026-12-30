@@ -1,5 +1,6 @@
 // A pencil that draws a small picture, line by line. The opening screen and the home page both use it. No imports: the home page takes it in as it is.
 // box = an svg with <g class="ink"> and <g class="pen">. strokes = the lines, as path data. Runs done() when it's finished.
+import { requestAnimationFrame } from './pause.js';
 export function sketch(box, strokes, color, ms, done) {
   const ink = box.querySelector('.ink'), pen = box.querySelector('.pen'); ink.setAttribute('stroke', color); ink.innerHTML = strokes.map((d) => `<path d="${d}"/>`).join('');
   const L = [...ink.children].map((e) => ({ e, n: e.getTotalLength() })), all = L.reduce((t, l) => t + l.n, 0); let t0 = 0;

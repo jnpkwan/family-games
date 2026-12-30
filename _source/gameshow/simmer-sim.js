@@ -243,6 +243,13 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
     P: P.map((p) => ({ id: p.id, x: p.x, y: p.y, dir: p.dir, held: codeOf(p.held), work: p.work ? (p.work.t === 'k' ? 2 : p.work.t === 's' ? 3 : 1) : 0, down: p.down > 0 ? 1 : 0, spray: p.spray ? 1 : 0, verb: p.verb, aim: p.aim ? p.aim.i : -1, away: p.away ? 1 : 0, tip: !p.tip ? -1 : p.tip.s ? p.tip.s.i : ON_FLOOR + floor.indexOf(p.tip.f) })),
     S: S.map((s) => ({ item: codeOf(s.item), L: s.L || null, cook: s.cook || 0, over: s.over || 0, burnt: s.burnt ? 1 : 0, fire: s.fire, prog: s.prog, n: s.t === 'r' ? s.n : s.t === 'k' ? s.dirty : 0 })), floor: floor.map((f) => [f.c, f.x, f.y]), air: air.map((f) => [f.c, f.x, f.y, f.far])
   });
+  // The whole kitchen as plain text, for a page that's reloaded while the game is paused. Loading it into a new kitchen of the same round carries on right there.
+  const KEPT = ['tips', 'served', 'missed', 'mad', 'trouble', 'cat', 'horn', 'moving', 'sway', 'left'], at = (s) => (s ? s.i : -1);
+  kit.save = () => JSON.parse(JSON.stringify({ t, gx, gy, made, wait, gone, streak, ride, nextRide, sent, floor, orders, due, kit: Object.fromEntries(KEPT.map((k) => [k, kit[k]])), S, air: air.map((f) => Object.assign({}, f, { by: P.indexOf(f.by) })), P: P.map((p) => Object.assign({}, p, { work: at(p.work), aim: null, last: null, tip: null, act: null, ai: null, in: null })) }));
+  kit.load = (v) => {
+    ({ t, gx, gy, made, wait, gone, streak, ride, nextRide, sent } = v); const fill = (L, M1) => { L.length = 0; L.push(...M1); }; fill(floor, v.floor); fill(orders, v.orders); fill(due, v.due); KEPT.forEach((k) => { kit[k] = v.kit[k]; }); v.S.forEach((s, i) => { Object.keys(S[i]).forEach((k) => { if (!(k in s)) delete S[i][k]; }); Object.assign(S[i], s); });
+    fill(P, v.P.map((p) => Object.assign(p, { work: S[p.work] || null, ai: { wait: 0 }, in: { a: 0, m: 0, on: false }, press: 0 }))); fill(air, v.air.map((f) => Object.assign(f, { by: P[f.by] || null }))); places = solid.map((s) => [sx(s), sy(s)]); events = []; P.forEach(verb);
+  };
   kit.press = press; kit.take = () => { const e = events; events = []; return e; }; kit.takeSent = () => { const n = sent; sent = 0; return n; }; P.forEach(verb);
   return kit;
 }

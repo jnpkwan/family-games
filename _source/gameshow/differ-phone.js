@@ -1,5 +1,6 @@
 // Differ on a phone: the two pictures, and the finger. Everything is judged here, so a slow connection never costs anybody a find.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
+import { setTimeout, setInterval, requestAnimationFrame, performance } from './pause.js';
 import { EIGHT, W, H, changed, hit, pairOf, pieces, rulesOf, seen, there, unpiece, untwist, wayOf } from './differ-rules.js';
 import { closer, flicker, frame, play, ring } from './differ-look.js';
 import { fingers } from './fingers.js';

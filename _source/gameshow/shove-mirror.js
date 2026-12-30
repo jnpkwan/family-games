@@ -1,6 +1,7 @@
 // The fight as a phone sees it when there's no big screen. The phone that leads runs the real one and tells the rest (shove-wire.js). This turns what it says back into
 // something shove-view.js can draw: everybody glides from one word to the next, a tenth of a second behind. Your own toy doesn't wait: it moves the moment your thumb does,
 // by the same rules, and is nudged back to where the leader says it is. When it gets shoved, the leader decides.
+import { performance } from './pause.js';
 import { makeSim } from './shove-sim.js';
 import { R } from './shove-rules.js';
 import { readAll, readNews, fromText, stampOf } from './shove-wire.js';

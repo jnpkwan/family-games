@@ -5,6 +5,7 @@
 //   sign({ face, name, label, side, next })        The white sign that stays up for as long as the turn lasts. Put it where the game has room: .ts sizes itself with --ts.
 // On the phones, for free, once the game has a line in YOURS: the whole screen flashes, the top bar turns white and says it's your turn, and a white frame stays until the turn is over.
 //   The one who's up next reads "You're next" there. That comes from state.nx, which the referee keeps up to date (nextUp in host.js).
+import { setTimeout, clearTimeout } from './pause.js';
 import { draws } from './doodle-rules.js';
 
 const NUM = ['', '', 'Two', 'Three', 'Four', 'Five', 'Six'];

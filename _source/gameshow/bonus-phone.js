@@ -1,4 +1,5 @@
 // Carat's bonus round and its ending, on the phones. The rules are in bonus-rules.js, the big screen's side is bonus.js.
+import { setTimeout, clearTimeout } from './pause.js';
 import { VOWELS } from './common.js';
 import { BONUS_KEY, MEET, gemFor, picksOf } from './bonus-rules.js';
 import { DIAMOND } from './art.js';

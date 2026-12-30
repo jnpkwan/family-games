@@ -1,5 +1,6 @@
 // Tempo and Shade on a phone in the shared room. The clock and the tiles run here, on the phone, so a slow connection never changes a score.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
+import { setTimeout, clearTimeout, requestAnimationFrame, performance } from './pause.js';
 import { raced } from './quick-rules.js';
 import { GOAL, KINDS, timed } from './shade-rules.js';
 import { CHAOS, SENT, SENTFOR, GOLD, makeBoards } from './chaos.js';
@@ -23,7 +24,7 @@ export function makePlay(P) {
     const st = P.st(), s = st.r.s, tw = st.tw;
     if (st.phase === 'done') { const r = res(); return { key: `${base}|done`, html: !r || r.none ? big('⏱️', 'No stop this time', 'Next round!') : big(r.off <= .15 ? '🎯' : r.place === 1 && crowd() ? '🎉' : '⏱️', r.off === 0 ? 'Dead on!' : `${r.off.toFixed(2)} ${tw === 'twice' ? 'off' : +r.said > s ? 'too late' : 'too early'}`, `+${fmt(r.p)} points${crowd() ? `. ${r.place === 1 ? 'The closest!' : `${ord(r.place)} closest`}` : ''}`) }; }
     if (sent()) return { key: `${base}|in`, html: big('🤫', 'Locked in', 'Shh. Others are still counting.') };
-    if (firstTk !== st.tk) { firstTk = st.tk; first = null; }
+    if (firstTk !== `${st.tk}|${st.t0}`) { firstTk = `${st.tk}|${st.t0}`; first = null; } // t0 is new after a pause: it starts over
     const ask = (t) => (tw === 'twice' ? `${halfOf(s)}.00, then ${s.toFixed(2)}` : goal(t, st.r).toFixed(2)), flee = tw === 'flee';
     return {
       key: `${base}|clock${st.tk}`,

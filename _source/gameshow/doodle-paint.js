@@ -1,5 +1,6 @@
 // The paint around an Easel drawing. Drops fly off the pencil, land on the wall behind everything, run down a little and dry up.
 // One canvas for the whole page, behind it (the big screen and every phone have their own). It only works while there's paint to move.
+import { setTimeout, requestAnimationFrame, performance } from './pause.js';
 import { COLORS, RUBBER } from './doodle-rules.js';
 
 const rnd = (a, b) => a + Math.random() * (b - a), HOLD = 7, DRY = 5, MOST = 34; // seconds a splash stays, seconds it takes to fade, how many at once

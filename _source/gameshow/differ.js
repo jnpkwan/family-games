@@ -1,5 +1,6 @@
 // Echo, which the code calls differ on the big screen: both pictures, how far everybody is, and the referee. The tapping happens on the phones (differ-phone.js).
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games everybody plays at once.
+import { setTimeout, clearTimeout } from './pause.js';
 import { EIGHT, better, pairOf, rulesOf, seen, there } from './differ-rules.js';
 import { makeRows } from './quick.js';
 import { QUICK, isQuick } from './quick-rules.js';

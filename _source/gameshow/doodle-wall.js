@@ -1,5 +1,6 @@
 // The end of Easel on the big screen: a gallery. Every drawing hangs on one wall and draws itself again and again, the players walk past underneath, and everybody votes for the funniest.
 // The votes jump up onto the pictures one by one, and the winner comes off the wall. With two players it's the wall without the vote. It's an honor, not points.
+import { setTimeout, clearTimeout, setInterval } from './pause.js';
 import { WALL, hung, inOrder, countGap, countMs, inkAt, inkText, linesOf, isWide, across, WIDE, COLORS, SIDE, RUBBER } from './doodle-rules.js';
 import { makeReplay } from './doodle-replay.js';
 import { PENCIL_MAN } from './common.js';

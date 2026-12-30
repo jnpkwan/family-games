@@ -1,6 +1,7 @@
 // A kitchen as a phone sees it when there's no big screen. The leader's phone runs the real one and sends all of it, fifteen times a second (simmer-wire.js).
 // Everybody glides from one word to the next, a tenth of a second behind. Your own cook doesn't wait: it moves the moment your thumb does, by the same rules,
 // and is nudged to where the leader says it is.
+import { performance } from './pause.js';
 import { layout, walk } from './simmer-sim.js';
 import { sizeFor } from './simmer-rules.js';
 import { unpack, stampOf, glue } from './simmer-wire.js';

@@ -1,6 +1,7 @@
 // Simmer on the device that leads: the referee, both kitchens, and who took the round. On a big screen the players' phones are only a trackpad and a button (simmer-phone.js).
 // Without one (H.seated) this page stays behind the leader's own player page. It runs both kitchens and tells every phone what its own kitchen looks like.
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games.
+import { frozen, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 import { QUICK, isQuick } from './quick-rules.js';
 import { TEAMS, KITCHENS, MENUS, TROUBLE, readPad } from './simmer-rules.js';
 import { makeKitchen, troubles } from './simmer-sim.js';
@@ -61,7 +62,8 @@ export function makeSimmer(H) {
   /* ---------- the phones ---------- */
   // self = the leader's own player page, right in front of this one. It needs no line.
   let self = ''; const pad = (pid, text) => {
-    const c = readPad(text); if (!c) return; heard[pid] = performance.now(); const k = whose(pid), p = k && k.get(pid), old = presses[pid]; presses[pid] = c.n; if (!p) return; if (c.on && gone() < -.5) ready[pid] = 1; p.in = c; if (old !== undefined && old !== c.n && gone() > 0) p.press = 1;
+    const c = readPad(text); if (!c) return; heard[pid] = performance.now(); const k = whose(pid), p = k && k.get(pid), old = presses[pid]; presses[pid] = c.n; if (!p) return; if (frozen()) { p.in = Object.assign({}, c, { on: false }); return; } // paused: only where the thumb is, for when it goes on
+    if (c.on && gone() < -.5) ready[pid] = 1; p.in = c; if (old !== undefined && old !== c.n && gone() > 0) p.press = 1;
   }, link = answerPhones({ update: H.write, remove: H.erase }, pad);
   // Every phone gets its own kitchen (whoever is watching gets their team's), fifteen times a second. One without a straight line gets it through the database, four times a second.
   function tell(ms) {
@@ -78,6 +80,7 @@ export function makeSimmer(H) {
     const st = H.st(), who = st.who || lineup(st.teams || {}), n = st.z || who.filter((w) => !w[1]).length, t = T(); at = `${st.at}`; ready = {}; owed = 0; last = 0; events = [[], []]; if (st.z !== n) H.put({ z: n });
     kits = [0, 1].map((team) => makeKitchen({ team, k: st.r.k, menu: st.r.m, seed: st.r.s, T: t, spot: n, cooks: who.filter((w) => w[1] === team).map(([id]) => ({ id, bot: cpu(id) || bot(id) })) }));
     if (H.seated) { window.SIMMER = front; [0, 1].forEach((k) => H.erase(`ans/rtx-${k}`)); } else { views = kits.map((k) => makeView({ canvas: $(`smc${k.team}`), M: k.M, team: k.team, look, calm: H.calm, dim: t.dim })); slips = kits.map((k) => tickets($(`smo${k.team}`), H.calm)); }
+    const kept = H.kept(); if (kept) { kits.forEach((k, i) => k.load(kept[i])); was = { go: 1, end: G.simmer.seconds - gone() <= 20 ? 1 : 0 }; } // reloaded while it was paused
     if (/[?&]demo/.test(location.search)) window.__simmer = kits; // a rehearsal can be looked into by a test
   }
   const LOUD = { take: 'tap', put: 'tap', plate: 'clink', plop: 'plop', throw: 'whoosh', catch: 'pop', order: 'slip', serve: 'till', lost: 'nope', done: 'ding', warn: 'beep', fire: 'blaze', out: 'steam', trap: 'whoosh', steal: 'meow', shoo: 'meow', chop: 'chop', cut: 'pop', wash: 'splash', clean: 'clink', scrape: 'scrape', wave: 'swell', horn: 'honk', bump: 'bonk', smash: 'crash', slide: 'slide', bin: 'tap' };
@@ -122,9 +125,10 @@ export function makeSimmer(H) {
       <div class="smm" id="smm"><div class="smtwo"><div><p>Round ${s.n}: ${MENUS[s.r.m].name}</p><h1>${KITCHENS[s.r.k].name}</h1></div><div class="smnews">${news(s.n, s.r) || `<p>${KITCHENS[s.r.k].tip}</p>`}</div></div><ul class="smrec">${recipes(s.r.m)}</ul><p class="smwait" id="smwait"></p></div><div class="sms" id="sms"></div><div class="sml" id="sml"></div><div class="smz" id="smz"></div></div>`;
   }
   function live() {
-    const st = H.st(); if (!$('smf') || H.watching) return;
-    if (st.phase === 'cook' && at !== `${st.at}`) { if (gone() > 1.5 && H.mine()) return void H.put({ t0: H.now(), at: H.now(), lead: 4, go: 1, limit: (4 + G.simmer.seconds) * 1000 }); open(); if (!raf) raf = requestAnimationFrame(loop); } // reloaded in the middle: the round starts again
+    const st = H.st(); let again = false; if (!$('smf') || H.watching) return;
+    if (st.phase === 'cook' && at !== `${st.at}`) { if (gone() > 1.5 && H.mine() && !H.kept()) return void H.put({ t0: H.now(), at: H.now(), lead: 4, go: 1, limit: (4 + G.simmer.seconds) * 1000 }); open(); again = !!H.kept(); if (!again && !raf) raf = requestAnimationFrame(loop); } // reloaded in the middle: the round starts again
     if (!H.seated && !S.on) { S.on = 1; } if (!H.seated) { const u = innerWidth / 100, a = $('smo0'); S.pad = [a.offsetTop + a.offsetHeight + u * .4, u * .7, u * 1.2, u * .7]; }
+    if (again) { cancelAnimationFrame(raf); told = -1e3; const m = $('smm'); if (m) { m.style.transition = 'none'; m.classList.add('off'); } loop(performance.now()); } // one picture of how it stood, for the moment before it goes on
     if (st.phase === 'done' && !was.done && !H.seated) { was.done = 1; results(st); }
   }
   function results(st) {
@@ -138,5 +142,5 @@ export function makeSimmer(H) {
     });
   }
   const intro = () => `<div class="intro simmer"><div class="art">${STEAM}</div><div><h1>${esc(H.NAMES.simmer)}</h1><p class="lede">${esc(G.simmer.line)}</p><ul class="smi">${H.seated ? '' : '<li><b>Turn your phone sideways.</b> It’s your gamepad.</li>'}<li><b>Slide your thumb to walk.</b> Stop, and your cook stops. One button does the rest.</li><li><b>Read the order.</b> Chop it, cook it, plate it, send it out.</li>${T().trouble ? '<li><b>Four in a row</b> and the other kitchen gets trouble.</li>' : ''}<li><b>Watch the stove.</b> Food that waits too long catches fire.</li></ul></div></div>`;
-  return { is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'cook' && now > st.t0 + st.limit - 10500 };
+  return { save: () => (kits && H.st().phase === 'cook' && gone() > 0 ? kits.map((k) => k.save()) : null), is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'cook' && now > st.t0 + st.limit - 10500 };
 }

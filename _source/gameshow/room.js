@@ -8,11 +8,11 @@ const LETTERS = 'BCDFGHJKLMNPQRSTVWXZ'; // no vowels, so no words
 let auth = null; const signIn = () => auth || (auth = initializeAuth(net.app, { persistence: [browserLocalPersistence, indexedDBLocalPersistence] }));
 const mem = { get: () => { try { return localStorage.getItem(KEY) || ''; } catch { return ''; } }, set: (v) => { try { localStorage.setItem(KEY, v); } catch { /* private mode: a new room each time */ } } };
 const pick = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => LETTERS[n % LETTERS.length]).join('');
-const touch = (c) => { const t = net.now(); return net.raw({ [`g/rooms/${c}/at`]: t, [`g/when/${c}`]: t }); };
+const touch = (c) => { const t = net.real(); return net.raw({ [`g/rooms/${c}/at`]: t, [`g/when/${c}`]: t }); };
 const close = (c) => net.raw({ [`g/rooms/${c}`]: null, [`g/when/${c}`]: null });
 // The free Firebase plan has no timed jobs, so every big screen sweeps: when it opens, and every ten minutes after that.
 // The rules only show, and only let go of, rooms that have been idle that long, and only for a time on the full hour. The saved parties aren't in a room.
-async function sweep() { try { for (const c of await net.quiet(Math.floor((net.now() - 60e3) / HOUR) * HOUR - QUIET)) await close(c).catch(() => {}); } catch (e) { console.warn(e); } }
+async function sweep() { try { for (const c of await net.quiet(Math.floor((net.real() - 60e3) / HOUR) * HOUR - QUIET)) await close(c).catch(() => {}); } catch (e) { console.warn(e); } }
 // While the big screen is open, the room stays. If it was swept away (a laptop asleep for hours), start again with a new one.
 let closing = false;
 export function stayOpen(lost = () => location.reload()) {
@@ -30,12 +30,12 @@ export async function openRoom() {
   const me = a.currentUser.uid, old = mem.get();
   if (old) {
     useRoom(old); const [host, at] = await Promise.all([net.get('host'), net.get('at')]);
-    if (host === me && net.now() - at < QUIET) { await touch(old); return old; }
+    if (host === me && net.real() - at < QUIET) { await touch(old); return old; }
     if (host === me) await close(old).catch(() => {});
   }
   for (let i = 0; ; i++) {
     const c = pick(); useRoom(c);
     // The rules refuse a code that somebody else is using.
-    const t = net.now(); try { await net.raw({ [`g/rooms/${c}`]: { host: me, at: t }, [`g/when/${c}`]: t }); mem.set(c); return c; } catch (e) { if (i > 5) throw e; }
+    const t = net.real(); try { await net.raw({ [`g/rooms/${c}`]: { host: me, at: t }, [`g/when/${c}`]: t }); mem.set(c); return c; } catch (e) { if (i > 5) throw e; }
   }
 }

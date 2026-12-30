@@ -1,6 +1,7 @@
 // The mess in Seek. It lies over the picture on a phone: balloons, cream pies, a parade of penguins, an earthquake.
 // Trouble comes once a clue, to everybody at the same moment, while they're all still searching. The big screen says when (fuss in seek.js). The Balloon storm twist is a mess from beginning to end.
 // The pies and balloons come in the same places on every phone. Whoever has asked for less motion gets the same trouble, holding still (seek.css).
+import { setTimeout, clearTimeout, setInterval } from './pause.js';
 import { rng, penguin } from './seek-kit.js';
 import { toned } from './seek-tones.js';
 

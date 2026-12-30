@@ -1,5 +1,6 @@
 // A mansion as a phone sees it. The leader's device runs the real one and sends it fifteen times a second (heist-wire.js).
 // Everybody glides from one word to the next, a tenth of a second behind. Your own figure doesn't wait: it moves the moment your thumb does, by the same rules, and is nudged to where the leader says it is.
+import { performance } from './pause.js';
 import { plan, walk, speedOf, turnTo } from './heist-sim.js';
 import { DASH, LOOT } from './heist-rules.js';
 import { unpack, stampOf, glue } from './heist-wire.js';

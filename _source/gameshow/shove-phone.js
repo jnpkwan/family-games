@@ -1,6 +1,7 @@
 // Shove on a phone. The same thumbs both ways: a trackpad on the left, one big button on the right. On your feet it shoves, on the edge it climbs, on a saucer it throws.
 // With a big screen, the phone is only the controls, one big patch of your team's color. With no big screen it's the whole fight, with the controls under it.
 // phone.js follows the room and draws the page. It passes in what this needs as P, the same as for Tide (tide-phone.js). The patch, the stick and the cards are styled in tide.css; shove.css has the rest.
+import { setTimeout, clearTimeout, requestAnimationFrame, performance } from './pause.js';
 import { turnNote } from './turn-note.js';
 import { TEAMS, HAND, TSINELAS, placeOf, packPad, readMe } from './shove-rules.js';
 import { callScreen } from './tide-link.js';

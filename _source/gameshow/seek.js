@@ -1,5 +1,6 @@
 // Seek on the big screen: the scene, the clue, who has found it, and the referee. The hunting happens on the phones (seek-phone.js).
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for Tempo and Shade.
+import { setInterval } from './pause.js';
 import { QUICK, isQuick } from './quick-rules.js';
 import { makeRows } from './quick.js';
 import { PLACES, cluesFor, clueText, pictureOf, hintFor, sceneOf, foundIn, wrongIn, seekPoints, rulesAt } from './seek-rules.js';

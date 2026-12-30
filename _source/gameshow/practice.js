@@ -3,6 +3,7 @@
 // Tide, Shove and Snatch are tried together, as a short battle (battle-try.js). Ruse and Simmer already teach themselves before they start.
 // It never runs into the real game by itself. After a go, a player says "I'm ready" or practices again, and round one starts when everybody who's here is ready, or when the host presses Start.
 // The big screen says what to do and who is ready (host.js). What it says is in gameshow/content.js, under practice.
+import { setTimeout, clearTimeout } from './pause.js';
 import { G, ART, DIAMOND, WEDGES, hide, solves, match } from './common.js';
 import { PLACE, pairOf, seen } from './differ-rules.js';
 import { leastSeen } from './seen.js';

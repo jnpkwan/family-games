@@ -1,4 +1,5 @@
 // Projector motion: floating answers that bump into each other, bursts, confetti and snow.
+import { setTimeout, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 export const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const TAU = Math.PI * 2, rnd = (a, b) => a + Math.random() * (b - a);
 

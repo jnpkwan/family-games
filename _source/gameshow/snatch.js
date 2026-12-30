@@ -1,6 +1,7 @@
 // Snatch on the device that leads: the referee, the match, and who took the round. On a big screen the players' phones are gamepads (snatch-phone.js).
 // Without one (H.seated) this page stays behind the leader's own player page. It runs the match and tells every phone (snatch-wire.js), and the phones draw it.
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games.
+import { frozen, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 import { QUICK, isQuick } from './quick-rules.js';
 import { TEAMS, GOALS, short, mapOf, readPad, packMe, tally } from './snatch-rules.js';
 import { makeSim } from './snatch-sim.js';
@@ -63,7 +64,7 @@ export function makeSnatch(H) {
   // self = the leader's own player page, right in front of this one. It needs no line.
   let self = ''; const pad = (pid, text) => {
     const c = readPad(text); if (!c) return; heard[pid] = performance.now(); const p = sim && sim.get(pid); if (!p) { presses[pid] = c.n; return; }
-    p.in = c; if (presses[pid] !== undefined && presses[pid] !== c.n && gone() > 0) p.press = 1; presses[pid] = c.n;
+    p.in = c; if (frozen()) { presses[pid] = c.n; return; } /* paused: only where the thumb is, for when it goes on */ if (presses[pid] !== undefined && presses[pid] !== c.n && gone() > 0) p.press = 1; presses[pid] = c.n;
   }, link = answerPhones({ update: H.write, remove: H.erase }, pad);
   const flush = (ms) => cast.tick(ms, sim.t, H.joined().filter((p) => !bot(p) && p !== self));
   // What a phone's button would do, with a big screen: tag somebody, throw the flag, or just dash.

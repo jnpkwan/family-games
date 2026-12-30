@@ -1,5 +1,6 @@
 // Easel (doodle in the code) on the big screen. One player picks a word and draws it on their phone; this shows the drawing as it grows, judges what the others type,
 // and hands out the points. host.js owns the room and the run of show. It passes in what this needs as H.
+import { setTimeout, clearTimeout, setInterval, performance } from './pause.js';
 import { fadeFrom } from './soft.js';
 import { QUICK, isQuick, PENCIL, PENCIL_MAN, DOODLES } from './common.js';
 import { WORDS, artistsFor, makePaper, makePen, pieces, inkAt, inkText, judgeGuess, guessPays, artistPays, sheets, SIDE, across, COLORS, RUBBER } from './doodle-rules.js';

@@ -1,6 +1,7 @@
 // Heist on the device that leads: the referee, the mansion, and who took the round. On a big screen everybody sees what the guards see, and every thief sees themselves on their own phone (heist-phone.js).
 // Without one (H.seated) this page stays behind the leader's own player page. It runs the mansion and tells every phone what it may know.
 // A round is one mansion: one team steals, then they swap. host.js owns the room and the run of show, and passes in what this needs as H, the same way as for the other games.
+import { frozen, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 import { QUICK, isQuick } from './quick-rules.js';
 import { TEAMS, LOOT, robs, peso } from './heist-rules.js';
 import { mapOf } from './heist-maps.js';
@@ -55,7 +56,7 @@ export function makeHeist(H) {
   /* ---------- the phones ---------- */
   // self = the leader's own player page, right in front of this one. It needs no line.
   let self = ''; const pad = (pid, text) => {
-    const c = readPad(text); if (!c) return; heard[pid] = performance.now(); const p = sim && sim.P.find((q) => q.id === pid), old = presses[pid]; presses[pid] = c.n; if (c.ok && gone() < -.5) ready[pid] = 1; if (!p || p.bot) return; p.pad = c; const n = old === undefined ? 0 : (c.n - old + 256) % 256;
+    const c = readPad(text); if (!c) return; heard[pid] = performance.now(); const p = sim && sim.P.find((q) => q.id === pid), old = presses[pid]; presses[pid] = c.n; if (c.ok && gone() < -.5) ready[pid] = 1; if (!p || p.bot) return; p.pad = c; if (frozen()) return; /* paused: only where the thumb is, for when it goes on */ const n = old === undefined ? 0 : (c.n - old + 256) % 256;
     if (p.role === 'g' && !p.jail) p.btn = c.on; else { p.btn = false; if (n && n < 20 && gone() > 0) for (let i = 0; i < Math.min(n, 4); i++) sim.act(p); }
   }, link = answerPhones({ update: H.write, remove: H.erase }, pad);
   // Fifteen times a second. A phone without a straight line gets it through the database, four times a second. With a big screen only the thieves need the picture.

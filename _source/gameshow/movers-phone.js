@@ -1,6 +1,7 @@
 // Movers on a phone. Two ways, with the same thumbs: the whole screen is a trackpad that walks the mover, and one button on the right always says what it will do.
 // With a big screen the phone is only the controls. With no big screen your own house is above them.
 // phone.js follows the room and draws the page. It passes in what this needs as P. It works the same way as Simmer's (simmer-phone.js), and wears the same clothes (simmer.css, then movers.css).
+import { setTimeout, clearTimeout, requestAnimationFrame, performance } from './pause.js';
 import { TEAMS, HOUSES, packPad, sizeFor } from './movers-rules.js';
 import { callScreen } from './tide-link.js';
 import { makeMirror } from './movers-mirror.js';

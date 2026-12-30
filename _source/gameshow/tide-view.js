@@ -1,5 +1,6 @@
 // How the battle looks, on the big screen and on every phone that has no big screen to look at. This file has the camera and says what goes where; tide-gl.js draws it.
 // The paint on the floor is drawn from the same cells the game counts, so what you see is what scores. Names and shouts go on a second canvas on top.
+import { performance } from './pause.js';
 import { W, H, TEAMS, BASE, BASE_R, RING, short, mapOf } from './tide-rules.js';
 import { lookOf } from './tide-looks.js';
 import { CW, CH } from './tide-sim.js';

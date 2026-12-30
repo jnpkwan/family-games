@@ -1,5 +1,6 @@
 // Carat's bonus round and its ending, on the big screen. The top scorer gets six letters free, picks four more, and solves a short puzzle against the clock for what's in the box.
 // The phone's side is bonus-phone.js, the puzzles and the rules are in bonus-rules.js, the look is gameshow/carat.css.
+import { setTimeout } from './pause.js';
 import { ranking } from './common.js';
 import { sign } from './turn-sign.js';
 import { BONUS } from './packs.js';

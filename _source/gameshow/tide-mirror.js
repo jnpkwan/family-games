@@ -1,6 +1,7 @@
 // The battle as a phone sees it when there's no big screen. The phone that leads runs the real one and tells the rest (tide-wire.js). This turns what it says back into
 // something tide-view.js can draw: everybody glides from one word to the next, a tenth of a second behind. Your own player doesn't wait: it moves the moment your thumb does,
 // by the same rules, and is nudged back to where the leader says it is.
+import { performance } from './pause.js';
 import { makeSim, CW, CH, N } from './tide-sim.js';
 import { CELL } from './tide-rules.js';
 import { readAll, readPaint, readLine, readNews, fromText, stampOf } from './tide-wire.js';

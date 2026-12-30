@@ -1,4 +1,5 @@
 // A finished Easel drawing that draws itself again, line by line, waits a while, and starts over. The gallery on the big screen and the vote on the phones use it.
+import { requestAnimationFrame } from './pause.js';
 import { COLORS, WIDTHS, linesOf, isWide, lay } from './doodle-rules.js';
 
 const LIFT = 5, WASH = 450; // lifting the pencil takes as long as this many steps. WASH = milliseconds until the paper is white again

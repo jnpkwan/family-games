@@ -1,6 +1,7 @@
 // A house as a phone sees it when there's no big screen. The leader's phone runs the real one and sends all of it, fifteen times a second (movers-wire.js).
 // Everybody glides from one word to the next, a tenth of a second behind. Your own mover doesn't wait: it moves the moment your thumb does, by the same rules,
 // and is nudged to where the leader says it is. Pulling something big together happens at the leader's, because it takes everybody's hands to know where it goes.
+import { performance } from './pause.js';
 import { layout, makeGround, walk, LOOSE, HELD, AIR, R } from './movers-sim.js';
 import { sizeFor, stock, STUFF } from './movers-rules.js';
 import { unpack, stampOf, glue } from './movers-wire.js';

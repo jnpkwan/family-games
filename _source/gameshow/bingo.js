@@ -38,7 +38,7 @@ export function makeBingo(H) {
     if (!L.length) return; if (up) return deal(st, now); const here = H.around(L);
     if (here.length && here.every((p) => choice(p) >= 0) && left > B.sureSeconds * 1000) H.put({ t0: now, limit: B.sureSeconds * 1000 });
   }
-  function deal(st, now) { const picks = {}; st.cards.forEach((p) => { picks[p] = Math.max(0, choice(p)); }); H.put({ phase: 'drum', picks, tk: H.tk(), t0: now, limit: B.openSeconds * 1000, hold: undefined }); }
+  function deal(st, now) { const picks = {}; st.cards.forEach((p) => { picks[p] = Math.max(0, choice(p)); }); H.put({ phase: 'drum', picks, tk: H.tk(), t0: now, limit: B.openSeconds * 1000 }); }
   function draw(st, now) {
     const got = nextCall(st, still(st), st.a ? sorted(st).filter((n) => st.pool.includes(n)) : plain, (p) => card(st, p), st.a ? (n) => !H.tonight('bingo', clue(st, n)) : undefined), balls = st.balls.concat(got);
     const q = st.a ? { q: got.map((n) => { const c = clue(st, n); H.remember('bingo', c); return [c.col, c.q]; }) } : {};
@@ -51,7 +51,7 @@ export function makeBingo(H) {
   const paid = (st) => { const pts = {}; st.wins.forEach((g, i) => g.p.forEach(({ pid }) => { pts[pid] = prizeFor(st, B, i) + (i ? 0 : firstFor(st, B)); })); return pts; };
   function ref(now) {
     const st = H.st(), up = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (up) H.begin(); return; }
-    if (st.phase === 'done' || st.hold) return;
+    if (st.phase === 'done') return;
     if (st.phase === 'pick') return picking(st, now, up);
     if (st.phase === 'drum') {
       // Whoever comes in while the round is young still gets a card.
@@ -77,11 +77,9 @@ export function makeBingo(H) {
     const rest = still(st).map((pid) => ({ pid, need: card(st, pid).need })).sort((a, b) => a.need - b.need);
     rest.forEach((r) => { r.p = alone ? 0 : r.need < 2 ? B.close[0] : B.close[r.need - 1] || 0; if (r.p) pts[r.pid] = r.p; rows.push(r); });
     H.setPts(st.key, pts); const first = st.wins[0], b = firstFor(st, B); H.finished(st.key, Object.assign({ t: SHAPES[st.r.k].name }, first && b ? { b, to: first.p.map((x) => x.pid) } : {}));
-    H.put({ phase: 'done', res: rows, limit: 0, t0: H.now(), by: undefined, hold: undefined });
+    H.put({ phase: 'done', res: rows, limit: 0, t0: H.now(), by: undefined });
   }
   // The host's own two controls: pause, and how fast the numbers come.
-  const holds = () => { const st = H.st(); return !!st && ['pick', 'drum'].includes(st.phase); };
-  function pause() { const st = H.st(); if (!holds()) return; if (st.hold) H.put({ hold: undefined, t0: H.now(), limit: st.hold }); else H.put({ hold: Math.max(1200, st.t0 + st.limit - H.now()), limit: 0 }); }
   function setSpeed(v) { if (!SPEEDS[v]) return; speed = v; try { localStorage.setItem(PACE, v); } catch { /* until the page closes */ } }
   const next = () => { if (H.st().phase === 'pick') { deal(H.st(), H.now()); return true; } if (H.st().phase !== 'won') return false; onward(); return true; };
 
@@ -130,7 +128,6 @@ export function makeBingo(H) {
   const names = (L) => (L.length > 3 ? `${L.length} people` : L.map((p) => `<b>${H.who(p)}</b>`).join(L.length === 2 ? ' and ' : ', '));
   // The room likes to know who's close. Somebody who has it and hasn't noticed is only hinted at.
   function chatter(st) {
-    if (st.hold) return ['Paused'];
     if (st.phase === 'pick') { const L = H.around(playing(st)), wait = L.filter((p) => choice(p) < 0); return !wait.length ? ['Everybody has a card!', 'good'] : L.length > 1 && wait.length < 3 ? [`Waiting for ${names(wait)}`] : L.length > 1 && wait.length < L.length ? [`<b>${L.length - wait.length} of ${L.length}</b> have a card`] : ['Which card is closest?']; } if (st.phase === 'check') return [`<b>${H.who(st.by)}</b> calls it! Checking the card…`, 'good'];
     if (!calls(st)) return [st.a ? 'The first clue is coming up' : 'Mark your first ones. Three more are coming!']; const now = H.around(still(st)).map((p) => ({ p, need: card(st, p).need }));
     if (now.some((x) => !x.need)) return ['Somebody has it and hasn’t called it!', 'good'];
@@ -185,5 +182,5 @@ export function makeBingo(H) {
   }
   // The music picks up once somebody needs just one more.
   const hot = (st) => ['drum', 'check'].includes(st.phase) && calls(st) > 0 && playing(st).some((p) => card(st, p).need < 2);
-  return { hot, is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: () => false, next, pause, holds, setSpeed, speed: () => speed };
+  return { hot, is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: () => false, next, setSpeed, speed: () => speed };
 }

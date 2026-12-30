@@ -1,6 +1,7 @@
 // Petal in the shared room: bingo with a card on every phone. What the big screen and the phones both need to know: the cards, the shapes, and who has one.
 // In the code it's called bingo. The five columns carry the letters of its name, so a new name needs five letters.
 /* global GAME_NAMES */
+import { setInterval } from './pause.js';
 import { flower, bouquet, BUTTERFLY } from './quint-flowers.js';
 const NAME = (typeof GAME_NAMES === 'undefined' ? {} : GAME_NAMES).bingo || 'Petal';
 export const COLS5 = [...(NAME.length === 5 ? NAME : 'Bingo').toUpperCase()], HUES = ['#0F8C9A', '#F2503C', '#E89A00', '#6C4BEA', '#E33A86'];

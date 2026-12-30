@@ -2,6 +2,7 @@
 // The button is Dash. Next to somebody you can tag it says Tag, and with the flag in your hands it says Throw.
 // With a big screen, the phone is only the controls. With no big screen it's the whole match, and it follows you.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
+import { setTimeout, clearTimeout, requestAnimationFrame, performance } from './pause.js';
 import { turnNote } from './turn-note.js';
 import { SHIRT, crowd } from './snatch-people.js';
 import { bobs } from './faces.js';

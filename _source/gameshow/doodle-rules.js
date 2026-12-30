@@ -1,4 +1,5 @@
 // Easel (doodle in the code): what the big screen and the phones both need to know. How a drawing travels, how it's painted, and which guesses are right.
+import { requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 import { norm, lev } from './common.js';
 import { WORDS } from './doodle-words.js';
 export { WORDS };

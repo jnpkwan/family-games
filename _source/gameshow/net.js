@@ -3,6 +3,7 @@
 //  - a local demo store (localStorage + BroadcastChannel) that syncs tabs in one browser
 import { initializeApp } from 'firebase/app';
 import { getDatabase, ref, onValue, query, orderByValue, endAt, limitToFirst, get, set, update, remove } from 'firebase/database';
+import { gameTime, realClock } from './pause.js';
 
 // The game shows share a Firebase project with other games. They only touch their own data:
 //  - g/show holds the saved parties. Everybody can read them, only the owner's account can change them (edit.html)
@@ -96,6 +97,8 @@ function localNet() {
 }
 
 const base = live ? packed(firebaseNet()) : localNet();
+// real = what time it is. now = the game's own clock, which stands still while it's paused (pause.js).
+base.real = base.now; base.now = () => gameTime(base.real()); realClock(base.real);
 // Somebody else's board, shown on a player's phone (host.html?watch=<CODE>, see phone.js), only looks. It never writes anything.
 export const watching = big ? new URLSearchParams(location.search).get('watch') || '' : '';
 if (watching) ['set', 'update', 'remove', 'raw'].forEach((k) => { base[k] = () => Promise.resolve(); });

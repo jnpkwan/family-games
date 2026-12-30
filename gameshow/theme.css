@@ -54,6 +54,14 @@ button{cursor:pointer;touch-action:manipulation;transition:transform .45s var(--
 #gate[hidden]>div{visibility:hidden}#gate.wait:not([hidden])>div{visibility:hidden;animation:known 0s 8s forwards!important}@keyframes known{to{visibility:visible}}
 .stale p,#gate p{margin-top:12px;font-size:19px;color:var(--soft)}#gate h1{font-size:46px}.stale button,#gate button{margin-top:26px;font-weight:600;font-size:18px;color:var(--ink);background:#fff;border-radius:40px;padding:16px 30px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/*---------- paused (pause.js) ----------*/
+/* It covers the game. In the last seconds a kitchen or a battle shows through. */
+#paused{position:fixed;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3em;text-align:center;padding:24px;background:var(--bg);color:#fff;font-size:max(18px,min(3.4vw,5vh));touch-action:none;-webkit-user-select:none;user-select:none}
+#paused[hidden]{display:none}#paused::before{content:'';position:absolute;inset:0;z-index:-1;background:var(--card);opacity:.55}
+#paused h1{font-size:3.2em;line-height:1.05;letter-spacing:-.03em;margin:0}#paused p{margin:0;color:rgba(255,255,255,.8)}
+#paused button{font:600 max(17px,.8em)/1 var(--sans);margin-top:1.2em;min-height:52px;padding:0 1.8em;border:0;border-radius:99px;background:#fff;color:var(--ink)}#paused .pz-n{font-size:min(11em,60vh);line-height:1;font-weight:700;font-variant-numeric:tabular-nums}
+#paused.through{background:none;pointer-events:none}#paused.through::before{display:none}#paused.through .pz-n{text-shadow:0 .03em .16em rgba(0,0,0,.55)}
+.still .auto{visibility:hidden}
 /* Pick your team, in a game with its own two sides (sides.js). --t0 and --t1 are their colors, --p0 and --p1 a lighter one. */
 .teams.sided{gap:calc(var(--u)*2.4)}.sided .tcard div{min-height:5.4em}.sided .tcard button{background:rgba(255,255,255,.2);color:#fff}.sided .lede{max-width:none;font-size:max(16px,calc(var(--u)*2));text-align:center;text-wrap:balance}
 :is([data-theme=simmer],[data-theme=snatch],[data-theme=heist],[data-theme=tide],[data-theme=shove]) .pickteam.t0[aria-pressed=true]{background:linear-gradient(170deg,var(--p0),var(--t0))}:is([data-theme=simmer],[data-theme=snatch],[data-theme=heist],[data-theme=tide],[data-theme=shove]) .pickteam.t1[aria-pressed=true]{background:linear-gradient(170deg,var(--p1),var(--t1))}

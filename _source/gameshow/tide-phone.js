@@ -1,6 +1,7 @@
 // Tide on a phone. Two ways, with the same thumbs: a trackpad on the left, Splat and Wave on the right.
 // With a big screen, the phone is only the controls, one big patch of your team's color. With no big screen it's the whole battle, seen from right behind you.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
+import { setTimeout, clearTimeout, requestAnimationFrame, performance } from './pause.js';
 import { turnNote } from './turn-note.js';
 import { TEAMS, GOALS, amount, ended, filled, RING, KITS, mapOf, packPad, readMe } from './tide-rules.js';
 import { callScreen } from './tide-link.js';

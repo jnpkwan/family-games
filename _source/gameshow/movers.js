@@ -1,6 +1,7 @@
 // Movers on the device that leads: the referee, both houses, and who took the round. On a big screen the players' phones are only a trackpad and a button (movers-phone.js).
 // Without one (H.seated) this page stays behind the leader's own player page. It runs both houses and tells every phone what its own house looks like.
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games. It works the same way as Simmer (simmer.js).
+import { frozen, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 import { QUICK, isQuick } from './quick-rules.js';
 import { TEAMS, HOUSES, readPad } from './movers-rules.js';
 import { makeHouse } from './movers-sim.js';
@@ -62,7 +63,7 @@ export function makeMovers(H) {
   /* ---------- the phones ---------- */
   // self = the leader's own player page, right in front of this one. It needs no line.
   let self = ''; const pad = (pid, text) => {
-    const c = readPad(text); if (!c) return; heard[pid] = performance.now(); const k = whose(pid), p = k && k.get(pid), old = presses[pid]; presses[pid] = c.n; if (!p) return; if (c.on && gone() < -.5) ready[pid] = 1; p.in = c; if (old !== undefined && old !== c.n && gone() > 0) p.press = 1;
+    const c = readPad(text); if (!c) return; heard[pid] = performance.now(); const k = whose(pid), p = k && k.get(pid), old = presses[pid]; presses[pid] = c.n; if (!p) return; if (frozen()) { p.in = Object.assign({}, c, { on: false }); return; } /* paused: only where the thumb is, for when it goes on */ if (c.on && gone() < -.5) ready[pid] = 1; p.in = c; if (old !== undefined && old !== c.n && gone() > 0) p.press = 1;
   }, link = answerPhones({ update: H.write, remove: H.erase }, pad);
   // Every phone gets its own house (whoever is watching gets their team's), fifteen times a second. One without a straight line gets it through the database, four times a second.
   function tell(ms) {

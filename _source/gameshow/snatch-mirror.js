@@ -1,6 +1,7 @@
 // The match as a phone sees it when there's no big screen. The phone that leads runs the real one and tells the rest (snatch-wire.js). This turns what it says back into
 // something snatch-view.js can draw: everybody glides from one word to the next, a tenth of a second behind. Your own player doesn't wait: it runs and dashes the moment your thumb does,
 // by the same rules, and is nudged back to where the leader says it is.
+import { performance } from './pause.js';
 import { makeSim } from './snatch-sim.js';
 import { readAll, readNews, fromText, stampOf } from './snatch-wire.js';
 const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, turnTo = (a, b) => ((b - a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x));

@@ -1,6 +1,7 @@
 // Fingers on a picture: one moves it, two zoom it, and a short touch is a tap. The mouse and the trackpad do the same (pinch or ⌃ scroll zooms, scrolling moves).
 // This only says what the fingers do, in pixels on the screen. The game decides what that means for its picture.
 // o = { can(e): may this finger start, start(e): the first one is down, move(dx, dy), zoom(times, x, y): around the point between the fingers, tap(x, y, e), rest(): everything has come to a stop, calm: no gliding }
+import { setTimeout, clearTimeout, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 const SLOP = 10; // a finger that moves less than this was tapping
 export function fingers(el, o) {
   const F = new Map(); let far = 0, gap = 0, mid = null, vx = 0, vy = 0, last = 0, raf = 0, wheel = 0;

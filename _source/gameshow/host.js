@@ -1,5 +1,6 @@
 // Projector screen. The host is the referee: it moves the game along, judges the answers and writes the scores.
 import { qr, qrOf, typeIt, share } from './invite.js';
+import { setTimeout as gameTimeout, clearTimeout as clearGame, requestAnimationFrame as gameFrame, follow, frozen, paused, stop, goOn, carryOn, onPause, makeCover } from './pause.js';
 import { sending, sendingTo } from './send.js';
 import { net, rehearsal, roomCode, useRoom, watching } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
@@ -91,13 +92,13 @@ const TAB = Math.random().toString(36).slice(2, 9); // only one open projector s
 let st = null, players = {}, points = {}, ans = {}, meta = {}, here = {}, user = null, bots = false;
 const arrived = new Set(), ready = () => arrived.size >= 6;
 const fx = makeFx($('fx'), GAME === 'bingo' && PETALS), arena = makeArena((x, y) => { fx.burst(x, y); sfx.play('pop'); });
-let waits = []; const later = (ms, f) => waits.push(setTimeout(f, ms));
+let waits = []; const later = (ms, f) => waits.push(gameTimeout(f, ms));
 let raf = 0; const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
 
 const cur = () => steps.find((s) => st && s.key === st.key) || steps[0];
 const joined = () => Object.entries(players).filter(([, p]) => p && p.name).sort((a, b) => (a[1].at || 0) - (b[1].at || 0)).map(([pid]) => pid);
 // Phones say "still here" every few seconds, so nobody waits for a locked phone or someone who went home.
-const awake = (pid) => pid.startsWith('bot-') || net.now() - ((here[pid] || {}).t || 0) < 30000;
+const awake = (pid) => pid.startsWith('bot-') || net.real() - ((here[pid] || {}).t || 0) < 30000;
 const around = (L = joined()) => { const up = L.filter(awake); return up.length ? up : L; };
 const caller = makeCaller(calm); // the big sign at the start of somebody's turn (turn-sign.js)
 const tint = (i) => getComputedStyle(document.body).getPropertyValue(`--t${i}`).trim(); // a team's color, for its shirts
@@ -106,7 +107,8 @@ const nameOf = (pid) => esc((players[pid] || {}).name || 'Someone');
 const boom = (sel, n = 40, power = 1.5) => { const e = document.querySelector(sel); if (!e) return; const r = e.getBoundingClientRect(); fx.burst(r.left + r.width / 2, r.top + r.height / 2, n, power); };
 
 /* ---------- state ---------- */
-function put(patch, fresh) { if (watching) return Promise.resolve(); st = Object.assign(fresh ? {} : Object.assign({}, st), patch, { ref: TAB, v: VERSION }); Object.keys(st).forEach((k) => st[k] === undefined && delete st[k]); schedule(); return net.set('state', st); }
+// A new screen ends a pause, and the game's clock carries on from there (pause.js).
+function put(patch, fresh) { if (watching) return Promise.resolve(); if (!fresh && frozen() && patch.phase && patch.phase !== st.phase) patch = Object.assign({ ps: carryOn() }, patch); st = Object.assign(fresh ? { ps: carryOn() } : Object.assign({}, st), patch, { ref: TAB, v: VERSION }); Object.keys(st).forEach((k) => st[k] === undefined && delete st[k]); follow(st.ps); schedule(); return net.set('state', st); }
 const setMeta = (k, v) => { if (watching) return; meta = Object.assign({}, meta, { [k]: v }); net.set('meta', meta); };
 const setPts = (k, v) => { if (watching) return; points = Object.assign({}, points, { [k]: v }); const x = slim({ points, meta }, GAME); if (x.points !== points) return book(x); net.set('points', points); };
 const played = (k) => !!(meta.done || {})[k];
@@ -171,7 +173,7 @@ function takeTurn(L) {
 // Once a night for every game, and again when somebody new is in the room. Somebody who plays alone gets it the first time they play that game on this device.
 const HAD = `gameshow-tried${rehearsal ? '-demo' : ''}`, had = () => { try { return JSON.parse(localStorage.getItem(HAD) || '{}') || {}; } catch { return {}; } };
 const myId = () => { try { return new URLSearchParams(location.search).get('me') || localStorage.getItem('gameshow-me'); } catch { return ''; } }; // whose phone this board is on
-function hadTry() { setMeta('tried', Object.assign({}, meta.tried, { [GAME]: net.now() })); if (joined().length < 2) try { localStorage.setItem(HAD, JSON.stringify(Object.assign(had(), { [GAME]: 1 }))); } catch { /* private mode: it comes up again next time */ } }
+function hadTry() { setMeta('tried', Object.assign({}, meta.tried, { [GAME]: net.real() })); if (joined().length < 2) try { localStorage.setItem(HAD, JSON.stringify(Object.assign(had(), { [GAME]: 1 }))); } catch { /* private mode: it comes up again next time */ } }
 const needTry = () => { const L = joined(), t = (meta.tried || {})[GAME]; return tries(GAME) && !!L.length && (L.length < 2 ? !t && !had()[GAME] : !t || L.some((p) => (players[p].at || 0) > t)); };
 const triedIt = (p) => { const v = (ans[st.key] || {})[p]; return !!v && v.tk === st.tk; };
 const said = (p, L) => triedIt(p) && L.includes(ans[st.key][p].text), isReady = (p) => said(p, ['ready', 'skip']) || (!triedIt(p) && String(st.rdy || '').split(',').includes(p)); // skip = they pressed it on their own phone. st.rdy = they were ready before somebody wanted another battle (Tide)
@@ -448,7 +450,7 @@ function refFeud(now) {
 const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer, movers: makeMovers, heist: makeHeist, toss: makeToss, shove: makeShove, snatch: makeSnatch }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, isMe: (p) => document.body.classList.contains('seated') && myId() === p, badge: () => badge(), level: () => packTag() + levelName(st.lv), boom, rain: (on) => fx.rain(on), sfx: (n) => sfx.play(n), hide, awake, remember, shown, clues: (st) => (st.cl ? cluesIn(st.cl) : cluesOf(st.pk)), columns: (pick) => columnsOf(pick, (c) => tonight('bingo', c)), tonight, takeTurn: (L) => takeTurn(L), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${packTag()}${levelName(st.lv)}${badge()}`; },
   // Tide and Simmer keep their teams in meta, and talk to the phones themselves (tide-link.js).
-  meta: () => meta, setMeta, points: () => points, players: () => players, puzzle: (id) => pool.puzzles.find((p) => p.id === id) || pool.puzzles[0], tiles: () => tiles(), rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, cutOut, bob: bobs.head, band: (on, tune) => { if (!watching) sfx.band(on, tune); }, pen: (c, y) => { if (!watching) sfx.ink(c, y); }, write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),
+  meta: () => meta, setMeta, points: () => points, players: () => players, puzzle: (id) => pool.puzzles.find((p) => p.id === id) || pool.puzzles[0], tiles: () => tiles(), rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, cutOut, bob: bobs.head, band: (on, tune) => { if (!watching) sfx.band(on, tune); }, pen: (c, y) => { if (!watching) sfx.ink(c, y); }, kept: () => keptRound(), write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),
   // Without a big screen, or on somebody else's phone, this page only runs the battle or stays out of the way: the player pages draw it.
   get seated() { return seat.on || !!watching; }, watching: !!watching,
   // Ruse deals again when this device has lost the cards.
@@ -469,6 +471,7 @@ const taps = {}, twice = (id) => { const now = performance.now(), quick = now - 
 let leapt = -1e4; // when the game last moved on by itself. Whoever pressed Next at that same moment meant the screen that just left
 function next() { if (!ready() || !st || twice('next') || performance.now() - leapt < 1500) return; onNext(); }
 function onNext() {
+  if (paused()) return hold();
   if (st.wait) put({ wait: undefined });
   const s = cur(); if (st.phase === 'twist') return begin(); if (s.try) return open(after());
   if (st.phase === 'done' && Q.page && Q.page()) return; // Ruse plays back what really happened, a page at a time
@@ -498,13 +501,24 @@ const Auto = makeAuto({ A: G.auto, st: () => st, put, now: () => net.now(), type
   // Nobody sent an answer all round, or every phone has gone quiet. Tide and Simmer talk to the phones directly, so there only the second one counts.
   idle: () => !joined().some(awake) || (!isDirect(cur().type) && !Object.values(ans[st.key] || {}).some(Boolean)),
   moved: () => (cur().type === 'teams' ? JSON.stringify([meta.teams, meta.names, joined()]) : ''), go: () => { leapt = performance.now(); onNext(); } });
+// Pause, at any moment there's something going on: a round, or a screen that counts down (pause.js). In the middle of a round everybody gets three seconds to look up again.
+// The other kind of waiting is auto.js, when nobody has done anything for two rounds. Go on ends that one too.
+const stopped = () => paused() || (Auto.paused() && !frozen()), canHold = () => !watching && ready() && !!st && !st.wait && !['lobby', 'board', 'final'].includes(cur().type) && (frozen() || Auto.on() || !!st.limit || !!st.goAt || (isRound(st.key) && st.phase !== 'done'));
+function hold() {
+  if (!canHold()) return; if (st.ref !== TAB) put({}); if (!paused() && Auto.paused()) return Auto.pause();
+  if (!paused()) { put({ ps: stop() }); return keepRound(); } const more = Q.unpause && Q.unpause(st), ms = !more && (isRound(st.key) || cur().try) && st.phase !== 'done' ? 3000 : 0;
+  put(Object.assign({ ps: goOn(ms) }, more)); label();
+}
+// Simmer and Tide live on this page, not in the room. What's on their floor is written down when it's paused, so a reload brings it back.
+const KEEP = 'gameshow-paused', keepRound = () => { try { localStorage.removeItem(KEEP); const v = Q.save && Q.save(); if (v) localStorage.setItem(KEEP, JSON.stringify({ at: `${roomCode()}|${st.run}|${st.at}`, v })); } catch { /* no room for it: after a reload that round starts over */ } };
+const keptRound = () => { try { const k = JSON.parse(localStorage.getItem(KEEP) || 'null'); return frozen() && k && k.at === `${roomCode()}|${st.run}|${st.at}` ? k.v : null; } catch { return null; } };
 const soon = () => {
   const s = cur(); if (s.type === 'rule') return NAMES[GAME]; if (s.try) return 'We start'; if (['intro', 'teams'].includes(s.type) && !Q.pages && isTry(upNext())) return 'Practice'; if (s.type === 'intro') return Q.pages ? (Q.skipPages() ? 'Next page' : 'We deal the cards') : 'We start'; if (s.type === 'teams') return 'We start'; const own = Q.soon && Q.soon(st); if (own) return own;
   const n = steps[at(upNext())] || {}; return n.fast ? 'Final round' : n.bonus ? 'Bonus round' : n.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : n.type === 'board' ? 'Scores' : 'Next round';
 };
 const count = () => { const n = Auto.left(), e = $('auto'), p = Auto.paused(); e.hidden = n === null && !p; const t = p ? 'Paused' : n === null ? '' : `${soon()} in <b>${Math.max(1, n)}</b>`; if (e._h !== t) { e._h = t; e.innerHTML = t; } };
 const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || plain)) { b.textContent = t || plain; b.classList.toggle('ask', !!t); } };
-const label = () => { ask('next', sure && st && sure === st.at ? (Q.asks && Q.asks(st)) || 'End this round?' : '', st && cur().type === 'lobby' && over() ? 'Play again ›' : st && (st.wait || (seat.on && cur().type === 'lobby')) ? 'Start ›' : `${(st && ((cur().try && `${startWord()} ›`) || (Q.nextIs && Q.nextIs(st)))) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); };
+const label = () => { if (paused()) ask('next', '', 'Go on ›'); else ask('next', sure && st && sure === st.at ? (Q.asks && Q.asks(st)) || 'End this round?' : '', st && cur().type === 'lobby' && over() ? 'Play again ›' : st && (st.wait || (seat.on && cur().type === 'lobby')) ? 'Start ›' : `${(st && ((cur().try && `${startWord()} ›`) || (Q.nextIs && Q.nextIs(st)))) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); };
 const paged = (s) => (s.type === 'intro' || st.phase === 'done') && !!Q.skipPages && Q.skipPages(); // pages to read that can be skipped
 function skip() {
   const s = cur(); if (!st || twice('skip')) return; if (beforeTry()) return passTry(); if (paged(s)) return open(s.type === 'intro' ? upNext() : after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
@@ -602,7 +616,7 @@ function render() {
   if (!watching) note(GAME, st);
   if (!user || !ready() || !st) return;
   const s = cur(), key = `${st.run}|${st.key}|${st.at}`;
-  if (key !== built) { built = key; waits.forEach(clearTimeout); waits = []; sfx.stop(!!music(s.type)); crownNow = toTable = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); bowing = false; caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type === 'try' ? 'intro' : s.type; document.body.dataset.stake = s.x || (s.bonus ? 3 : ''); build(s); }
+  if (key !== built) { built = key; waits.forEach(clearGame); waits = []; sfx.stop(!!music(s.type)); crownNow = toTable = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); bowing = false; caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type === 'try' ? 'intro' : s.type; document.body.dataset.stake = s.x || (s.bonus ? 3 : ''); build(s); }
   live(s);
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
   const pages = paged(s), early = beforeTry(), skipName = early ? 'Skip practice' : pages ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
@@ -611,7 +625,7 @@ function render() {
   if (cb) { cb.hidden = !no.length; cb.classList.toggle('fresh', !!undo || shut(st)); if (no.length) { const t = no.length > 1 && (shut(st) || (undo && undo.face)) ? 'Accept an answer?' : `Accept “${clip(no[0].t, 18)}”?`; if (cb._t !== t) { cb._t = t; cb.innerHTML = `<span>${esc(t)}</span><i>${t.startsWith('Accept an') ? 'Accept one?' : 'Accept it?'}</i>`; } } }
   const inNow = joined().length; if (inNow > crowd && sending()) sendingTo(nameOf(joined().pop())); crowd = inNow; // the panel with the apps says who came in
   $('more').hidden = !['spin', 'letter', 'letters', 'solve', 'face', 'choice', 'quick', 'play', 'steal', 'draw'].includes(st.phase) && !(Q.more && Q.more(st));
-  $('hold').hidden = !(Q.holds && Q.holds()) && !Auto.on(); $('hold').textContent = st.hold || Auto.paused() ? 'Go on' : 'Pause'; $('pace').hidden = !Q.speed; $('big0').hidden = !seat.on;
+  $('hold').hidden = !canHold() || paused(); /* then the big button says Go on */ $('hold').textContent = stopped() ? 'Go on' : 'Pause'; $('pace').hidden = !Q.speed; $('big0').hidden = !seat.on;
   tellDesk(s); desk.render(); count(); label(); turnSeat(st, s, players); const now = `${st.key}|${st.phase}|${st.no}`; if (HELP && helpAt !== now) { helpAt = now; HELP.show(false); }
 }
 const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'rule' ? 'How the leaderboard works' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.try ? 'Practice round' : s.fast ? 'Final round' : s.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : s.bonus ? `${NAMES.wheel} · Bonus round` : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
@@ -690,7 +704,7 @@ function bars(box, rk, add) {
 const Winner = makeWinner({ av, calm, later: (ms, f) => later(ms, f), sfx: (n) => sfx.play(n), drum: (ms) => sfx.roll(ms), rain: (on) => fx.rain(on), cannons: (...a) => cannons(...a), boom: (...a) => boom(...a), crown: () => crownNow && crownNow(), teamOf: (W) => (GAME === 'feud' && W.length > 1 && W.every((r) => teamOf(r.pid) !== undefined && teamOf(r.pid) === teamOf(W[0].pid)) ? teamNames()[teamOf(W[0].pid)] : '') });
 function finale(el) {
   const show = Winner.build(el, ranking(players, night('').points)); if (!show) return;
-  crownNow = () => { waits.forEach(clearTimeout); waits = []; crownNow = null; show.crown(); };
+  crownNow = () => { waits.forEach(clearGame); waits = []; crownNow = null; show.crown(); };
   if (st.cut || calm || net.now() - st.t0 > FINALE - 1000) return crownNow(); show.start();
 }
 
@@ -755,7 +769,7 @@ function turnWheel() {
   const gone = net.now() - st.t0; if (st.phase !== 'turning' || (first && gone > 3000) || calm) return;
   const a = e.animate([{ transform: `rotate(${st.from}deg)` }, { transform: `rotate(${st.rot}deg)` }], { duration: 3500, easing: 'cubic-bezier(.13,.62,.12,1)' }); if (first) a.currentTime = gone;
   const pin = document.querySelector('.pin'), id = ++ticking; let was = null;
-  const look = () => { if (id !== ticking || a.playState !== 'running' || !e.isConnected) return; const m = new DOMMatrix(getComputedStyle(e).transform), d = Math.floor((Math.atan2(m.b, m.a) * 180 / Math.PI + 375) / 30); if (was !== null && d !== was) { sfx.play('clack'); pin.animate([{ transform: 'rotate(-16deg)' }, { transform: 'none' }], 110); } was = d; requestAnimationFrame(look); }; look();
+  const look = () => { if (id !== ticking || a.playState !== 'running' || !e.isConnected) return; const m = new DOMMatrix(getComputedStyle(e).transform), d = Math.floor((Math.atan2(m.b, m.a) * 180 / Math.PI + 375) / 30); if (was !== null && d !== was) { sfx.play('clack'); pin.animate([{ transform: 'rotate(-16deg)' }, { transform: 'none' }], 110); } was = d; gameFrame(look); }; look();
 }
 // A letter that isn't in the answer: it comes up big, and a red X lands beside it, so the letter stays readable.
 const notThere = (l) => `<span class="tile">${l}<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 30 70 70M70 30 30 70"/></svg></span><em>There’s no ${l}</em>`;
@@ -939,7 +953,7 @@ setInterval(() => {
   if (timed && st.limit) { $('timer').textContent = sec; $('ring').style.strokeDashoffset = 100 - 100 * Math.min(1, leftMs / st.limit); if (sec !== lastSec) { if (sec > 0 && sec <= 5) sfx.play('tick'); lastSec = sec; } }
   const band = music(s.type, now); if (band !== null && !watching) sfx.band(band, lookOf(GAME), GAME === 'seek' && st.r ? st.r.w : undefined);
   count(); if (watching) return; label();
-  if (st.ref !== TAB) return;
+  if (st.ref !== TAB || frozen()) return; // paused: nobody's time runs out
   if (bots) botTick(now);
   if (s.type === 'wheel') refWheel(now); else if (s.type === 'feud') refFeud(now); else if (s.type === 'try' || (s.try && st.phase === 'over')) refTry(); else if (Q.is(s.type)) Q.ref(now); else if (s.type === 'ending' && Q.wall) Q.wall.ref(now); else if (s.type === 'teams') { if (joined().some((p) => teamOf(p) === undefined)) fillTeams(); else moveTeams(); }
   Auto.ref(); const nx = nextUp(); if (nx !== (st.nx || '')) put({ nx: nx || undefined });
@@ -968,7 +982,7 @@ function botTick(now) {
   });
 }
 $('bots').hidden = net.live;
-$('bots').onclick = () => { const up = {}; BOTS.forEach((name, i) => { up[`bot-${i}`] = { name, team: 'solo', av: initial(name), at: net.now() + i, v: VERSION }; }); net.update('players', up); bots = true; $('bots').textContent = 'Pretend players: on'; $('bots').blur(); };
+$('bots').onclick = () => { const up = {}; BOTS.forEach((name, i) => { up[`bot-${i}`] = { name, team: 'solo', av: initial(name), at: net.real() + i, v: VERSION }; }); net.update('players', up); bots = true; $('bots').textContent = 'Pretend players: on'; $('bots').blur(); };
 
 /* ---------- controls ---------- */
 // While somebody steers a battle in Tide, the dock is only •••, and that brings the rest back.
@@ -977,7 +991,7 @@ $('menu').onclick = () => menu(!document.body.classList.contains('menu'));
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.dock')) menu(false); });
 $('how2').addEventListener('click', () => deskShow(false));
 const press = (id, f) => { $(id).onclick = () => { if (st && st.ref !== TAB) put({}); f(); $(id).blur(); }; };
-press('next', next); window.PASS = () => { if (st && cur().try) next(); }; /* the leader's own page in Tide, where the dock is out of the way */ press('games', goHome); press('flip', () => { flip(); schedule(); }); press('skip', skip); press('hold', () => Auto.pause() || (Q.pause && Q.pause())); press('more', () => put({ limit: st.limit + 30000 }));
+press('next', next); window.HOLD = () => hold(); window.PASS = () => { if (st && cur().try) next(); }; /* the leader's own page in Tide, where the dock is out of the way */ press('games', goHome); press('flip', () => { flip(); schedule(); }); press('skip', skip); press('hold', hold); press('more', () => put({ limit: st.limit + 30000 }));
 // The round waits while the host says what it means, then carries on with the time that was left.
 const Accept = makeAccept({ st: () => st, tryIt: (n, w) => { const r = tryIt(n, w); if (!r) resume(); return r; }, pick: (n, i) => { accept(n, i); resume(); }, go: () => resume(), who: (p) => (p ? `<b>${esc(nameIn(p) || 'the team')}</b>` : '<b>the team</b>'),
   wait: () => { picking = shut(st) ? 1 : Math.max(['said', 'hold'].includes(st.phase) ? 1500 : 8000, st.t0 + st.limit - net.now()); if (!shut(st)) put({ limit: 0 }); } });
@@ -1004,7 +1018,7 @@ document.addEventListener('click', (e) => {
 if (Q.speed) { $('speed').value = Q.speed(); $('speed').onchange = (e) => { Q.setSpeed(e.target.value); e.target.blur(); }; }
 $('jump').onchange = (e) => { const k = e.target.value; e.target.blur(); if (isRound(k) && played(k)) { if (st) e.target.value = st.key; return toast(`That round is finished, and its points stay. For new rounds, press Play again`); } open(k); };
 // The dock steps aside when the mouse rests, so the room only sees the game. In the lobby it stays.
-let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'rule', 'intro', 'try', 'board'].includes(cur().type) && !document.querySelector('.choose') && !deskOpen()) document.body.classList.add('idle'); else wake(); }, 3500); };
+let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'rule', 'intro', 'try', 'board'].includes(cur().type) && !document.querySelector('.choose') && !deskOpen() && !frozen()) document.body.classList.add('idle'); else wake(); }, 3500); };
 ['mousemove', 'pointerdown', 'keydown'].forEach((n) => document.addEventListener(n, wake)); wake();
 // Every button answers, unless what it does makes a sound already.
 document.addEventListener('click', (e) => { if (!watching && e.target.closest && e.target.closest('button,a,.opt')) sfx.touch(); });
@@ -1015,7 +1029,7 @@ $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchang
 document.addEventListener('keydown', (e) => {
   if (st && (seat.on && isDirect(cur().type) && !['twist', 'done'].includes(st.phase))) return; // the same keys steer
   if (e.repeat || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose') || sending()) return; if (deskOpen()) { if (e.key === 'Escape' || e.key === 'd') deskShow(false); return; } if (e.key === 'd') return deskShow(true);
-  if (e.key === 'p' && st && !$('hold').hidden) return $('hold').click(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && (cur().type === 'intro' || st.phase === 'done') && Q.pageBack && Q.pageBack())) back(); } else if (e.key === 'g') goHome(); else if (e.key === 'i' && st && cur().type !== 'lobby') { deskShow(true); desk.letIn(); } else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  if (e.key === 'p' && canHold()) return hold(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && (cur().type === 'intro' || st.phase === 'done') && Q.pageBack && Q.pageBack())) back(); } else if (e.key === 'g') goHome(); else if (e.key === 'i' && st && cur().type !== 'lobby') { deskShow(true); desk.letIn(); } else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
 });
 const blank = () => ({ key: 'lobby', game: GAME, run: newRun(), phase: 'show', t0: net.now(), at: net.now(), limit: 0 });
 
@@ -1036,11 +1050,11 @@ function brief(s = cur()) {
   const to = s.type === 'lobby' || s.type === 'board' ? (left && first ? steps[at(first.key)] : null) : s.type === 'final' ? null : steps[at(upNext())], lead = !to ? '' : to.try ? 'Start the practice' : to.fast ? 'Start the final round' : to.bonus ? 'Start the bonus round' : to.n ? `Start round ${to.n}` : (to.type === 'ending' && Q.wall ? 'Open the gallery' : LEAD[to.type]) || 'Next';
   const go = s.type === 'lobby' ? (!joined().length ? '' : over() ? 'Play again' : left === g.rounds.length ? `Start ${NAMES[GAME]}` : lead) : s.type === 'board' ? (toTable ? 'Show everybody’s scores' : left ? lead : 'Another game') : s.type === 'final' ? (st.cut ? 'Another game' : 'Show the winner') : s.try ? (startWord() === 'Start' ? lead : 'Skip practice') : step && (mid || step !== 'Next') ? (step === 'Show' ? 'Show the answer' : step === 'Next' ? 'Next one' : step) : (st.phase === 'twist' ? 'Start the round' : paged(s) ? 'Next page' : mid ? 'End this round' : s.type === 'ending' && Q.wall && st.phase === 'hang' ? 'Next' : lead);
   if (st.wait) return { pips, mid, hold: '', go: `Start ${NAMES[GAME]}`, now: 'Ready to start', next: called2(s.type === 'rule' ? steps[at(`i-${GAME}`)] : to) };
-  return { pips, mid, hold: (Q.holds && Q.holds()) || Auto.on() ? (st.hold || Auto.paused() ? 'G' : 'P') : '', go, now: s.type === 'lobby' ? 'In the lobby' : s.n && !s.try && !mid ? `${called2(s)} is over` : called2(s), next: called2(to) };
+  return { pips, mid, hold: canHold() ? (stopped() ? 'G' : 'P') : '', go: paused() ? 'Go on' : go, now: s.type === 'lobby' ? 'In the lobby' : s.n && !s.try && !mid ? `${called2(s)} is over` : called2(s), next: called2(to) };
 }
-let toldDesk = ''; const tellDesk = (s) => { if (watching || !claimed || !deskKey()) return; const b = brief(s), t = [b.pips, b.mid ? 1 : '', b.hold, b.go, b.now, b.next].join('|').slice(0, 80); if (t !== toldDesk) { toldDesk = t; net.set('ans/desk/now', { text: t, t: net.now() }); } };
+let toldDesk = ''; const tellDesk = (s) => { if (watching || !claimed || !deskKey()) return; const b = brief(s), t = [b.pips, b.mid ? 1 : '', b.hold, b.go, b.now, b.next].join('|').slice(0, 80); if (t !== toldDesk) { toldDesk = t; net.set('ans/desk/now', { text: t, t: net.real() }); } };
 const desk = makeDesk({ root: $('desk'), act: run, set: $('extra'), me: () => document.body.dataset.me || '', shut: () => deskShow(false),
-  data: () => (ready() && st ? { run: brief(), players, points, meta, here, st, N: G.night, now: () => net.now(), teams: teamNames(), few: few(), back: tookOut && tookOut.name, wiped: !!kept && !anyPoints(), scored: anyPoints() } : null),
+  data: () => (ready() && st ? { run: brief(), players, points, meta, here, st, N: G.night, now: () => net.real(), teams: teamNames(), few: few(), back: tookOut && tookOut.name, wiped: !!kept && !anyPoints(), scored: anyPoints() } : null),
   join: () => ({ qr: qr(), typed: typeIt(), send: share }),
   extra: (d, btn) => { const url = phoneCode && deskURL(); return `<section><h3>Use your phone</h3>${phoneCode ? (url ? `<div class="dk-qr">${qrOf(url)}<p>Scan it with your own phone. Whoever has this code can run the game, so put it away after.</p></div>${btn('phone', 'Put it away')}` : '<p>This browser doesn’t keep anything (private mode), so the phone can’t be linked.</p>') : `<p>The same command center on your own phone, so the big screen stays on the game.</p>${btn('phone', 'Use my phone for this')}`}</section>`; },
   last: (d, btn) => `${d.scored ? btn('unscore', 'Clear the scores', 'Clear everybody’s points?<small>Everybody stays in</small>', 'red') : ''}${btn('close', 'End the night', 'Delete the names, scores and photos?<small>This can’t be undone</small>', 'red')}` });
@@ -1053,7 +1067,7 @@ function run(op, a = [], away) {
   if (op === 'phone' && !away) { phoneCode = !phoneCode; desk.render(); tellDesk(cur()); }
   if (op === 'next') { if (midRound(st)) sure = st.at; leapt = -1e4; onNext(); }
   if (op === 'again' && again({ pack: a.length ? x || '' : undefined, level: y, maps: (a[2] || '').split('-').filter(Boolean) }) && !away) deskShow(false);
-  if (op === 'hold' && !$('hold').hidden) $('hold').click();
+  if (op === 'hold' && canHold()) hold();
   if (op === 'home' && !away) goHome();
   if (op === 'go' && NAMES[x]) goTo(x, a.slice(1));
   if (op === 'board' && !midRound(st)) { open('now'); if (!away) deskShow(false); }
@@ -1062,7 +1076,7 @@ function run(op, a = [], away) {
   if (op === 'name' && players[x] && y) { const n = a.slice(1).join(' ').trim().slice(0, 24), same = Object.keys(players).some((p) => p !== x && players[p] && String(players[p].name).toLowerCase() === n.toLowerCase()); if (n && !same) net.update(`players/${x}`, { name: n, av: initial(n) }); }
   if (op === 'out' && players[x]) { net.remove(`players/${x}`); dropFace(net, x); }
   if (op === 'free' && players[x]) { net.update(`players/${x}`, { team: 'free' }); net.remove(`here/${x}`); }
-  if (op === 'sweep') quietOnes({ players, here, now: () => net.now() }, document.body.dataset.me || '').forEach((p) => { net.remove(`players/${p}`); dropFace(net, p); });
+  if (op === 'sweep') quietOnes({ players, here, now: () => net.real() }, document.body.dataset.me || '').forEach((p) => { net.remove(`players/${p}`); dropFace(net, p); });
   if (op === 'same' && x !== y && nameIn(x) && players[y]) join2(x, y);
   if (op === 'side' && players[x] && teamOf(x) !== undefined && !midRound(st) && (SIDES[GAME] || side(teamOf(x)).length > 1)) { setMeta('teams', Object.assign({}, meta.teams, { [x]: 1 - teamOf(x) })); schedule(); }
   if (op === 'drop' && liveGame(st) !== x) { const t = takeOut({ points, meta }, x); tookOut = Object.assign(t.back, { name: pastGame(x) || x }); book(t); }
@@ -1082,7 +1096,8 @@ function oldNight() {
 }
 // Closing the game for good deletes the whole room at once: names, scores and photos.
 async function closeUp() { desk.say('Closing…', 0); wiping = true; keepNight(null); try { await closeRoom(); homeward(lookOf(GAME), card(), () => { location.href = HOME; }); } catch { wiping = false; desk.say('Not closed. Check the internet and try again.'); } }
-const hear = makeEar({ key: deskKey, room: () => (net.live ? roomCode() : 'DEMO'), now: () => net.now(), mine: () => !watching && ready() && !!st && st.ref === TAB, remove: (who) => net.remove(`ans/ctl/${who}`), run: (op, a) => run(op, a, true) });
+const hear = makeEar({ key: deskKey, room: () => (net.live ? roomCode() : 'DEMO'), now: () => net.real(), mine: () => !watching && ready() && !!st && st.ref === TAB, remove: (who) => net.remove(`ans/ctl/${who}`), run: (op, a) => run(op, a, true) });
+if (!watching) makeCover({ go: hold, through: () => isDirect(cur().type) }); onPause((f) => { sfx.freeze(f); if (!f) wake(); schedule(); }); // one Go on for everybody
 $('mode').textContent = net.live ? '' : 'Rehearsal';
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
@@ -1098,7 +1113,7 @@ const got = (k) => { arrived.add(k); if (ready() && user && !claimed && !watchin
   tellPhones(); keepRoster(); } schedule(); };
 function listen() {
   useDeck();
-  net.on('state', (v) => { st = v; got('state'); });
+  net.on('state', (v) => { st = v; follow(v && v.ps); got('state'); });
   net.on('players', (v) => { players = tag(v || {}); got('players'); keepRoster(); });
   net.on('points', (v) => { points = v || {}; got('points'); keepRoster(); });
   net.on('ans', (v) => { ans = v || {}; if (Q.read && !watching) Q.read(ans); got('ans'); hear(ans.ctl); });

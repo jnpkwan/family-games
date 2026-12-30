@@ -1,4 +1,5 @@
 // How Differ's pictures are put on a page. Used by the big screen (differ.js) and the phones (differ-phone.js).
+import { setTimeout } from './pause.js';
 import { EIGHT, W, H, COLS, ROWS, LIES, changed, fadeOf, pieces, wayOf } from './differ-rules.js';
 // The ring round a difference, as wide or as tall as the thing itself. mine = this player found it; otherwise it's the answer.
 export const ring = (s, cls = '') => { const a = Math.max(28, s.a + 7), b = Math.max(28, s.b + 7); return `<i class="rg ${cls}" style="left:${(s.x / W * 100).toFixed(2)}%;top:${(s.y / H * 100).toFixed(2)}%;width:${(a * 2 / W * 100).toFixed(2)}%;height:${(b * 2 / H * 100).toFixed(2)}%"><svg viewBox="${-a - 5} ${-b - 5} ${a * 2 + 10} ${b * 2 + 10}" preserveAspectRatio="none">${['b', 'a'].map((k) => `<rect class="${k}" x="${-a}" y="${-b}" width="${a * 2}" height="${b * 2}" rx="${Math.min(a, b)}" pathLength="1"/>`).join('')}</svg></i>`; };

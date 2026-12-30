@@ -1,5 +1,6 @@
 // Easel (doodle in the code) on a phone in the shared room: three words to pick from, the paper to draw on, or the blanks to guess on.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
+import { setTimeout, clearTimeout, setInterval } from './pause.js';
 import { WORDS, COLORS, WIDTHS, RUBBER, SIDE, across, along, makePaper, makePen, pieces, inkAt, inkText, judgeGuess, onBlanks, spotOn, sheets, draws } from './doodle-rules.js';
 import { PENCIL } from './common.js';
 import { turnNote } from './turn-note.js';

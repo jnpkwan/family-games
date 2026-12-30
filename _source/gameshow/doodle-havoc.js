@@ -1,5 +1,6 @@
 // What happens to a drawing in Easel when somebody makes trouble. Whoever has guessed it gets one thing to throw, and in Total mayhem they come by themselves.
 // The big screen keeps the list (st.mess = who, what, when). Every screen that shows the drawing plays it from there, so everybody sees the same.
+import { setTimeout } from './pause.js';
 import { splashOf } from './doodle-paint.js';
 import { COLORS } from './doodle-rules.js';
 

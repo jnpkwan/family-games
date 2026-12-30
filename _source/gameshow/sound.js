@@ -24,8 +24,9 @@ function unlock() {
   } catch (e) { grumble(e); ctx = null; }
 }
 // A mistake in the sound never stops a game, but it's said once in the console, so it can be found.
+let iced = false; // the game is paused (pause.js)
 let grumbled = false; const grumble = (e) => { if (!grumbled) { grumbled = true; console.warn('Sound trouble', e); } };
-const wakeUp = () => { if (ctx && ctx.state !== 'running') { const p = ctx.resume(); if (p && p.then) p.then(late, () => {}); } };
+const wakeUp = () => { if (ctx && !iced && ctx.state !== 'running') { const p = ctx.resume(); if (p && p.then) p.then(late, () => {}); } };
 // The first tap switches the sound on, and that takes a moment. What it should have played comes right after. The same goes for a phone that comes back from its camera.
 let owed = null; const late = () => { if (!owed || !ctx || ctx.state !== 'running') return; const [f, t] = owed; owed = null; if (performance.now() - t < 700) f(); };
 const listen = (doc) => ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((n) => doc.addEventListener(n, unlock, true));
@@ -76,9 +77,11 @@ const own = {
       const k = Math.max(0, Math.min(11, Math.round((1 - y / 1024) * 11))); P.kit.pen(c, 60 + 12 * (k / 5 | 0) + [0, 2, 4, 7, 9][k % 5], at, g);
     });
   },
+  // Paused: the music and every sound stop where they are, and go on from there.
+  freeze(on) { if (on === iced) return; iced = on; try { if (talker && on) talker.cancel(); if (!ctx) return; if (on) ctx.suspend(); else wakeUp(); } catch { /* never stop the game */ } },
   // keep = only what's over with this screen, and let the music go on.
   stop(keep) { if (!keep) this.band(0); if (P) P.wait(0); if (rolling) { try { rolling.s.stop(); rolling.lfo.stop(); } catch { /* already over */ } rolling = null; } },
-  get muted() { return muted; }, get vol() { return vol; }, get waiting() { return !ctx || ctx.state !== 'running'; },
+  get muted() { return muted; }, get vol() { return vol; }, get waiting() { return !iced && (!ctx || ctx.state !== 'running'); },
   set(v, m) { vol = Math.max(0, Math.min(1, v)); muted = m; save(); try { if (P) P.volume(level()); } catch { /* fine */ } if (m) this.stop(); onChange(); },
   onChange(f) { onChange = f; }
 };

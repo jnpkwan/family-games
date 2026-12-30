@@ -1,4 +1,5 @@
 // Phone screen. Type a name, take a selfie, then the phone follows the projector.
+import { setTimeout as gameTimeout, clearTimeout as clearGame, follow as keepTime, onPause, makeCover } from './pause.js';
 import { fadeFrom, onward } from './soft.js';
 import { net, isCode, useRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
@@ -86,7 +87,8 @@ const passed = () => !!st && (mine && mine.tk === st.tk ? ['skip', 'ready'].incl
 function pass() { if (!st) return; if (seat) { try { window.parent.PASS(); } catch { /* closing */ } return; } if (st.try) return practice.skip(); if (/-try$/.test(st.key) && !passed()) vote('skip'); }
 function vote(text) { mine = { tk: st.tk, t: net.now(), text }; net.set(`ans/${st.key}/${me}`, mine); render(); }
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-skip]')) { sfx.play('send'); pass(); } });
-const adopt = () => { const inn = !lobbyless && !!(myself && myself.name); st = (inn && practice.follow(raw)) || raw; follow(); };
+// Whoever still has to say who they are can do that while the game is paused.
+const adopt = () => { keepTime(raw && myself && myself.name && !leftNow ? raw.ps : null); const inn = !lobbyless && !!(myself && myself.name); st = (inn && practice.follow(raw)) || raw; follow(); };
 const quick = makePlay({ G, me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), nameOf: (p) => nameOf(p), send: (v) => send(v), tones: (L) => sfx.tones(L), near: (n) => near(n) }); // Tempo and Shade
 const sketch = makeSketch({ me, rival: () => { const L = Object.keys(players).filter((p) => p !== me && players[p] && players[p].name); return L.length === 1 ? nameOf(L[0]) : 'them'; }, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, points: () => points, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), av: (p) => av(players[p]), on: (p, f) => (st && st.try ? practice.quiet(f) : net.on(p, f)), update: (p, v) => { if (!(st && st.try)) net.update(p, v); }, tone: (L) => quick.tone(L), sfx, seat }); // Easel
 const gallery = makeVote({ me, esc, big: (...a) => big(...a), st: () => st, mine: () => mine, log: () => log, now: () => net.now(), send: (v) => send(v), nameOf: (p) => nameOf(p), on: (p, f) => net.on(p, f), redraw: () => render(), sfx }); // the end of Easel
@@ -420,7 +422,7 @@ function wheel() {
     return {
       still: 'hunch', key: `${base}|hunch${st.turn}${st.no}|${ph}|${l}|${can ? 1 : 0}|${st.used}|${coins < G.wheel.vowelCost}|${out}|${M.k || ''}|${(M.hu || []).includes(me)}|${nameOf(st.turn)}`,
       html: `${top}${Hunch.page({ st, now: net.now(), l, me, name: nameOf(st.turn), face: av(players[st.turn]), coins, said, know: out ? `<p class="know hno">Not quite. You can try again in ${out} turn${out > 1 ? 's' : ''}</p>` : know })}`,
-      live, bind: () => { bindKnow(); if (can && ph === 'letter') { clearTimeout(shutT); shutT = setTimeout(render, st.t0 + G.wheel.guessSeconds * 1000 - net.now() + 50); } document.querySelectorAll('[data-h]').forEach((b) => { b.onclick = () => { if (!canGuess()) return render(); if (navigator.vibrate) navigator.vibrate(20); guessedAt = net.now(); send({ letter: { tk: Hunch.ticket(st), l: b.dataset.h } }); }; }); }
+      live, bind: () => { bindKnow(); if (can && ph === 'letter') { clearGame(shutT); shutT = gameTimeout(render, st.t0 + G.wheel.guessSeconds * 1000 - net.now() + 50); } document.querySelectorAll('[data-h]').forEach((b) => { b.onclick = () => { if (!canGuess()) return render(); if (navigator.vibrate) navigator.vibrate(20); guessedAt = net.now(); send({ letter: { tk: Hunch.ticket(st), l: b.dataset.h } }); }; }); }
     };
   }
   return { key: `${base}|watch`, html: `${top}<p class="now" id="now"></p><button type="button" class="ghost" id="play" hidden>Your turn! Go play</button>${solveBox}`, live, bind: bindSolve };
@@ -433,7 +435,7 @@ function bindFlick() {
   const ang = (e) => { const r = box.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
   const go = () => {
     if (sent) return; sent = true; box.className = 'flick sent'; const to = (speed < 0 ? -1 : 1) * Math.min(1800, Math.max(720, Math.abs(speed) * 900)); sfx.play('whoosh');
-    if (w.animate) w.animate([{ transform: `rotate(${turn}deg)` }, { transform: `rotate(${turn + to}deg)` }], { duration: 2500, easing: 'cubic-bezier(.13,.62,.12,1)' }); if (navigator.vibrate) navigator.vibrate(30); const tk = st.tk; setTimeout(() => { if (st.tk === tk) send({ spin: tk }); }, 250);
+    if (w.animate) w.animate([{ transform: `rotate(${turn}deg)` }, { transform: `rotate(${turn + to}deg)` }], { duration: 2500, easing: 'cubic-bezier(.13,.62,.12,1)' }); if (navigator.vibrate) navigator.vibrate(30); const tk = st.tk; gameTimeout(() => { if (st.tk === tk) send({ spin: tk }); }, 250);
   };
   const tease = () => { box.className = 'flick'; void box.offsetWidth; box.className = 'flick tease'; }; if (sent) box.className = 'flick sent'; else tease();
   box.onpointerdown = (e) => {
@@ -553,7 +555,7 @@ document.addEventListener('click', (e) => {
   if (q('[data-new]')) { const n = asked; asked = ''; if (q('[data-new]').dataset.new === '1') newHere(n); else { joinName = n; render(); } }
   if (q('[data-album]')) album.click();
   if (q('[data-back]')) { fixing = true; joinName = null; shot = ''; camNote = ''; render(); }
-  if (q('[data-in]')) { const d = shot || kept(); if (holder(joinName) || full()) { sfx.play('oops'); joinName = null; render(); return; } if (d) keepFace(d); net.set(`players/${me}`, { name: joinName, team: dev, av: initial(joinName), at: net.now(), v: VERSION }); if (d) saveFace(net, me, d); if (!seat || cur().type !== 'lobby') sfx.play('welcome'); joinName = null; shot = ''; beat(); }
+  if (q('[data-in]')) { const d = shot || kept(); if (holder(joinName) || full()) { sfx.play('oops'); joinName = null; render(); return; } if (d) keepFace(d); net.set(`players/${me}`, { name: joinName, team: dev, av: initial(joinName), at: net.real(), v: VERSION }); if (d) saveFace(net, me, d); if (!seat || cur().type !== 'lobby') sfx.play('welcome'); joinName = null; shot = ''; beat(); }
 });
 // A selfie from before the bobbleheads, or from Flight, isn't cut out yet. This phone does it once, quietly, and everybody sees the new one.
 setTimeout(async () => {
@@ -565,12 +567,12 @@ setTimeout(async () => {
 const most = () => G.most - (alone() && st && st.key === 'trail' ? 1 : 0); // Passage's lead plays too, but isn't on this list until Carat or Chorus opens
 const full = () => !seat && !players[me] && Object.keys(players).filter((p) => players[p] && players[p].name && !p.startsWith('bot-')).length >= most();
 // Two people can take the last place in the same second. Then the one who was later gives it back.
-function squeeze() { const at = (myself || {}).at || 0; if (seat || !at || net.now() - at > 5000) return; const L = Object.keys(players).filter((p) => !p.startsWith('bot-')).sort((a, b) => (players[a].at || 0) - (players[b].at || 0) || (a < b ? -1 : 1)); if (L.indexOf(me) >= most()) { net.remove(`players/${me}`); dropFace(net, me); } }
+function squeeze() { const at = (myself || {}).at || 0; if (seat || !at || net.real() - at > 5000) return; const L = Object.keys(players).filter((p) => !p.startsWith('bot-')).sort((a, b) => (players[a].at || 0) - (players[b].at || 0) || (a < b ? -1 : 1)); if (L.indexOf(me) >= most()) { net.remove(`players/${me}`); dropFace(net, me); } }
 const holder = (name) => Object.keys(players).find((p) => p !== me && players[p] && String(players[p].name).toLowerCase() === String(name).toLowerCase());
 function walkIn() {
   if (holder(came) || full()) return; const d = kept();
   if (!d) { joinName = came; return; } // one selfie, the first time
-  net.set(`players/${me}`, { name: came, team: dev, av: initial(came), at: net.now(), v: VERSION }); saveFace(net, me, d);
+  net.set(`players/${me}`, { name: came, team: dev, av: initial(came), at: net.real(), v: VERSION }); saveFace(net, me, d);
 }
 // This phone played as somebody already. A new person on it gets a player of their own, and the first one's points stay theirs.
 const had = () => (!players[me] && who[me] && Object.values(points).some((r) => r && r[me] !== undefined) ? who[me] : '');
@@ -631,10 +633,11 @@ function hop() {
 setInterval(hop, 700); addEventListener('pageshow', (e) => { if (e.persisted) gone = false; });
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
+makeCover(Object.assign({ hint: 'The game goes on in a moment.', through: () => DIRECT.includes(cur().type) }, seat ? { hint: '', go: () => { try { window.parent.HOLD(); } catch { /* closing */ } } } : {})); onPause((f) => { if (!f && navigator.vibrate) navigator.vibrate(30); });
 keepAwake(); noZoom(); if (!seat) { goOutside('Game Night'); watchConnection(net); stayFresh(() => !!st && PLAYED.includes(cur().type) && st.phase !== 'done'); }
 let leftNow = false; // this page is about to reload as somebody new
 const kind = () => { const ua = navigator.userAgent; return /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'PC' : ''; }; // for the host's dashboard
-const beat = () => { if (myself && myself.name && !document.hidden && !leftNow) net.set(`here/${me}`, { d: kind(), t: net.now() }); };
+const beat = () => { if (myself && myself.name && !document.hidden && !leftNow) net.set(`here/${me}`, { d: kind(), t: net.real() }); };
 const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
 if (!net.live) useRoom('DEMO'); else if (isCode(code)) useRoom(code); else lobbyless = 'ask';
 setInterval(beat, 8000); document.addEventListener('visibilitychange', beat);

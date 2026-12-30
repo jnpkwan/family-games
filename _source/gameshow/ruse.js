@@ -1,5 +1,6 @@
 // Ruse on the big screen: a masked party where some of the guests are impostors. This page deals the cards, runs the nights and the votes, and hands out the points.
 // It's the only place that knows every card, and it never shows one before its owner has left. host.js owns the room; it passes in what this needs as H.
+import { setInterval } from './pause.js';
 import { fadeFrom } from './soft.js';
 import { QUICK, isQuick, mask } from './common.js';
 import { tale, pace, MARK } from './ruse-tale.js';

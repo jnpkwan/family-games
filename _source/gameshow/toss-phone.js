@@ -1,5 +1,6 @@
 // Glint on a phone: the clue, the answer as it fills up, what it's worth right now, and a box to type it in. The rules are in toss.js.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
+import { requestAnimationFrame } from './pause.js';
 import { tossWorth, boardOf } from './common.js';
 
 export function makeRace(P) {

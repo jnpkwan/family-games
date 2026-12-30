@@ -1,5 +1,6 @@
 // The trouble in Echo: parrots that sit down on the pictures, fog on the glass, a disco, pictures that run off, and a camera nobody can hold still.
 // Everybody in the room gets the same trouble at the same moment, so it costs nobody more than anybody else. It only comes from the others in Payback, and from whoever has all eight and sends some to somebody who's still looking.
+import { setTimeout } from './pause.js';
 import { rulesOf } from './differ-rules.js';
 
 const rng = (a) => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };

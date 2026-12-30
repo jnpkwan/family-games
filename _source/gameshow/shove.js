@@ -1,6 +1,7 @@
 // Shove on the device that leads: the referee, the fight, and who took the round. On a big screen the players' phones are controllers (shove-phone.js).
 // Without one (H.seated) this page stays behind the leader's own player page. It runs the fight and tells every phone (shove-wire.js), and the phones draw it.
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games.
+import { frozen, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 import { QUICK, isQuick } from './quick-rules.js';
 import { TEAMS, BUMP, gang, placeOf, short, readPad, packMe } from './shove-rules.js';
 import { makeSim } from './shove-sim.js';
@@ -61,6 +62,7 @@ export function makeShove(H) {
   // self = the leader's own player page, right in front of this one. It needs no line.
   let self = ''; const pad = (pid, text) => {
     const c = readPad(text); if (!c) return; heard[pid] = performance.now(); const ms = +String(text).split(',')[4]; if (ms > 0) lags[pid] = ms; const p = sim && sim.get(pid); if (!p) { presses[pid] = c.taps; return; }
+    if (frozen()) { p.taps = presses[pid] = c.taps; p.in = c; return; } // paused: only where the thumb is, for when it goes on
     if (presses[pid] === undefined || gone() < 0 || p.taps === undefined || p.fresh !== at) { p.fresh = at; p.taps = c.taps; } presses[pid] = c.taps; p.in = c; // a press from before the start doesn't count
   }, link = answerPhones({ update: H.write, remove: H.erase }, pad);
   const flush = (ms) => cast.tick(ms, H.joined().filter((p) => !bot(p) && p !== self));

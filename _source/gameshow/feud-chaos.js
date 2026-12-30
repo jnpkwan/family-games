@@ -1,5 +1,6 @@
 // The mischief in Chorus: the rounds that play tricks with the question, and what the waiting team throws at whoever has to answer.
 // The big screen keeps the list (st.mess = who, what, when, in which turn). Every screen plays it from there.
+import { setTimeout } from './pause.js';
 
 // name and does = on the button, did = what the big screen says, ms = how long it bothers them, sound = from sound.js
 export const TRICKS = {

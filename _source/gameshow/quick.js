@@ -1,5 +1,6 @@
 // Tempo and Shade on the big screen. Everybody plays at the same time on their own phone; this runs the round, shows who's in, and hands out the points.
 // host.js owns the room and the run of show. It passes in what this needs as H.
+import { requestAnimationFrame, cancelAnimationFrame } from './pause.js';
 import { QUICK, isQuick, offBy, tempoPoints, raced, behind, shadePoints } from './quick-rules.js';
 import { face, goal, halfOf } from './tempo-twists.js';
 import { SENT, SENTFOR } from './chaos.js';
@@ -53,6 +54,8 @@ export function makeQuick(H) {
     else if (L.length && L.every(done)) { allIn = allIn || now; if (now > allIn + 900) finish(); } else allIn = 0;
   }
   let allIn = 0;
+  // Nobody can stop counting in their head halfway and go on fairly. After a pause everybody who's still counting starts that one over; who has stopped already keeps it.
+  const unpause = (st) => (st.phase === 'clock' ? { t0: H.now() } : null);
   // Shade's trouble goes around: every time it's for whoever has had the least of it so far, the ones in front first, so nobody is left out and nobody gets it all.
   // It comes from whoever is furthest behind of the others. In a bigger group more people get it at once. had = how often everybody has had it.
   function zap(now, L) {
@@ -116,5 +119,5 @@ export function makeQuick(H) {
     if (st.phase !== 'race') return null; const r = raced(v && v.text), end = gone >= (st.limit - lead('shade')) / 1000 - 1; if (r.end || (!end && !due(st.tk + p + r.n, 900, 2600))) return null;
     return { tk: st.tk, t: now, text: r.n + 1 >= GOAL && !end ? `${GOAL},0,1,${gone.toFixed(1)}` : `${r.n + (end ? 0 : 1)},0${end ? ',1' : ''}` };
   }
-  return { is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: (st, now) => st.phase === 'race' && now >= st.t0 + lead('shade') };
+  return { unpause, is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: (st, now) => st.phase === 'race' && now >= st.t0 + lead('shade') };
 }

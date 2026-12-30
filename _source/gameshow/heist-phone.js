@@ -1,6 +1,7 @@
 // Heist on a phone. Two ways, with the same thumbs: a trackpad on the left to run, one big button on the right.
 // A thief always sees the house on their own phone, because on the big screen they're hidden. A guard looks up, and the phone is only the controls. With no big screen a guard's phone shows what the torches show.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
+import { setTimeout, clearTimeout, requestAnimationFrame, performance } from './pause.js';
 import { TEAMS, LOOT, robs, peso } from './heist-rules.js';
 import { mapOf } from './heist-maps.js';
 import { route } from './heist-sim.js';

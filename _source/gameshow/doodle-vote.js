@@ -1,4 +1,5 @@
 // The end of Easel on a phone: every drawing, small, to tap the funniest one. The wall itself is on the big screen (doodle-wall.js).
+import { setTimeout } from './pause.js';
 import { WALL, hung, countMs, inkAt, inkText } from './doodle-rules.js';
 import { makeReplay } from './doodle-replay.js';
 
