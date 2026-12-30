@@ -26,7 +26,8 @@ import * as Hunch from './hunch.js';
 import { makeFinale } from './bonus-phone.js';
 import { YOURS, makeMine } from './turn-sign.js';
 import { TRICKS, SAVED, questionOf, allAnswer, armed, owed, makeBother } from './feud-chaos.js';
-import { av, tag, watchFaces, saveFace, dropFace, hasFace, shrink, initial, faceURL } from './faces.js';
+import { av, tag, watchFaces, saveFace, dropFace, hasFace, takeHead, recut, preview, initial, cutOut, bobs } from './faces.js';
+import { getReady } from './cut.js';
 import { sfx } from './sound.js';
 import { share, PLUS } from './invite.js';
 import { sending, stopSending } from './send.js';
@@ -84,11 +85,11 @@ const card = makeCard({ G, NAMES, me, fmt, esc, big: (...a) => big(...a), st: ()
 const party = makeParty({ G, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), tell: (v) => { mine = Object.assign({}, mine, v); net.update(`ans/${cur().key}/${me}`, v); }, alone: () => alone(), av: (p) => av(players[p]), store: { get: () => store.get(`gameshow-ruse-${me}`), set: (v) => store.set(`gameshow-ruse-${me}`, v), locked: () => store.get(`gameshow-ruse-in-${me}`), lock: (tk) => store.set(`gameshow-ruse-in-${me}`, tk) } }); // Ruse
 const look = makeLook({ G, me, name: (p) => (players[p] || {}).name || 'Someone', esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), tone: (L) => quick.tone(L), av: (p) => av(players[p]), sfx: (n) => sfx.play(n) }); // Differ
 const hunt = makeHunt({ G, me, fmt, art: ART.seek, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), tone: (L) => quick.tone(L), near: (n) => near(n) }); // Seek
-const pad = makePad({ G, me, fmt, art: ART.tide, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, now: () => net.now(), nameOf: (p) => nameOf(p), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, tone: (L) => quick.tone(L), redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], passed, faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Tide
+const pad = makePad({ G, me, fmt, art: ART.tide, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, now: () => net.now(), nameOf: (p) => nameOf(p), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, tone: (L) => quick.tone(L), redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], passed, cutOut, bob: bobs.head, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Tide
 const gloves = makeGloves({ G, me, fmt, art: ART.shove, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, now: () => net.now(), nameOf: (p) => nameOf(p), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, tone: (L) => quick.tone(L), redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], passed, faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Shove
-const stove = makeStove({ G, me, fmt, art: ART.simmer, big: (...a) => big(...a), st: () => st, now: () => net.now(), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], faceURL, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Simmer
+const stove = makeStove({ G, me, av: (p) => av(players[p]), fmt, art: ART.simmer, big: (...a) => big(...a), st: () => st, now: () => net.now(), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], cutOut, bob: bobs.head, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Simmer
 const race = makeRace({ me, esc, fmt, art: ART.toss, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), sfx: (n) => sfx.play(n), near: (n) => near(n) }); // Glint
-const finale = makeFinale({ B: G.wheel.bonus, NAMES, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), face: (p) => av(players[p]), uid, mask: () => maskHTML(), carat: () => ranking(players, Object.fromEntries(Object.entries(points).filter(([k]) => k.startsWith('w-')))), sfx, redraw: () => render() }); // Carat's bonus round
+const finale = makeFinale({ B: G.wheel.bonus, NAMES, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), face: (p, pose) => av(players[p], pose), uid, mask: () => maskHTML(), carat: () => ranking(players, Object.fromEntries(Object.entries(points).filter(([k]) => k.startsWith('w-')))), sfx, redraw: () => render() }); // Carat's bonus round
 const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look, seek: hunt, tide: pad, simmer: stove, toss: race, shove: gloves }[cur().type] || quick);
 
 /* ---------- where I stand ---------- */
@@ -321,14 +322,14 @@ function view(s) {
   if (s.type === 'feud') return feud();
   if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse', 'differ', 'seek', 'toss', ...DIRECT].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);
   const r = onTable(), t = teams[me], score = r && r.score ? (night().on ? `You’re #${r.place} on the leaderboard with ${fmt(r.score)} points` : `${fmt(r.score)} points so far`) : '';
-  if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : '') + (s.game === 'ruse' ? '<button type="button" class="ghost" data-guide>How to play</button>' : '') + '<button type="button" class="ghost" data-invite>Invite a friend</button><button type="button" class="ghost" data-cam>Change my selfie</button>' + OTHER() + bigScreen() };
+  if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(av(myself, 'cheer'), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : '') + (s.game === 'ruse' ? '<button type="button" class="ghost" data-guide>How to play</button>' : '') + '<button type="button" class="ghost" data-invite>Invite a friend</button><button type="button" class="ghost" data-cam>Change my selfie</button>' + OTHER() + bigScreen() };
   if (s.type === 'rule') { const n = Object.values(players).filter((p) => p && p.name).length, two = twoTeams(st.game); return { key: `rule${n}`, html: big('🏆', 'Every game counts the same', `${cap(ladder(two ? 2 : n, G.night, fmt))}.${!two && n > 3 ? ' Everybody who plays gets points.' : ''}`) }; }
   if (s.type === 'intro' && s.game === 'ruse') { const k = Math.min(LAST, st.pg || 0), n = Object.values(players).filter((p) => p && p.name).length; return { key: `${s.key}${k}|${n}`, html: big(ART.ruse, STEPS[k].t, STEPS[k].p(n)) }; }
   if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (lookOf(s.game) === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc((Object.values(players).filter((p) => p && p.name).length > G[s.game].crowd && G[s.game].many) || G[s.game].line)) + (isDirect(s.game) && !alone() ? TURN : '') };
   if (s.type === 'teams') return t === undefined ? { key: 'teams', html: big('⏳', 'Picking teams…') } : pickTeam(t);
   if (s.type === 'final') {
     if (drum()) return { key: 'drum', html: big('<span class="shake">🥁</span>', 'And the winner is…') };
-    return { key: `final${r && r.place}${r && r.score}`, html: r && r.score && r.place <= 3 ? big(['🏆', '🥈', '🥉'][r.place - 1], ['You win the night!', 'Second place!', 'Third place!'][r.place - 1], `${fmt(r.score)} points`) : big('🎉', 'What a night!', r && r.score ? `You finished #${r.place} with ${fmt(r.score)} points` : 'Thanks for playing') };
+    return { key: `final${r && r.place}${r && r.score}`, html: r && r.score && r.place <= 3 ? big(av(myself, r.place === 1 ? 'trophy' : 'cheer'), ['You win the night!', 'Second place!', 'Third place!'][r.place - 1], `${fmt(r.score)} points`) : big(myself && myself.name ? av(myself, 'dance') : '🎉', 'What a night!', r && r.score ? `You finished #${r.place} with ${fmt(r.score)} points` : 'Thanks for playing') };
   }
   if (s.type === 'trail') return { key: 'trail', html: big('🧳', NAMES.trail, 'Taking you there…') };
   if (s.type === 'board') { const m = result(gameAt(s.key) || (st.going ? st.game : '')); if (m) return m; }
@@ -430,7 +431,7 @@ const told = (m) => {
 // The final round (feud-fast.js). The questions come one after the other in the same box, so the keyboard stays up.
 function fast() {
   const ph = st.phase, t = teams[me], base = `${st.run}|${st.key}|${st.at}`, ours = t === st.team, m = st.msg || {}, tell = (text) => { mine = { tk: st.tk, text, t: net.now() }; net.set(`ans/${st.key}/${me}`, mine); };
-  if (ph === 'done') { const p = (points[st.key] || {})[me] || 0; return { key: `${base}|done${p}`, html: `<div class="myteam t${t}">${ours ? big('🏆', alone() ? 'You did it!' : 'You’re the champions!', `+${fmt(p)} points`) : big('👏', `${TEAM(st.team)} wins!`, 'What a game. Rematch?')}</div>` }; }
+  if (ph === 'done') { const p = (points[st.key] || {})[me] || 0; return { key: `${base}|done${p}`, html: `<div class="myteam t${t}">${ours ? big(av(myself, 'trophy'), alone() ? 'You did it!' : 'You’re the champions!', `+${fmt(p)} points`) : big('👏', `${TEAM(st.team)} wins!`, 'What a game. Rematch?')}</div>` }; }
   if (ph === 'pick' && ours && !st.full) {
     if ((st.duo || []).includes(me)) return { key: `${base}|in`, html: big('💪', 'You’re in!', 'Waiting for one more') };
     return { key: `${base}|pick`, html: `<p class="hint">${TEAM(t)} plays the final round!</p><h1 class="q">Two of you answer ${G.feud.finalQuestions} quick questions for the whole team</h1><button type="button" class="go" id="illgo">I’ll go!</button>`, bind: () => { $('illgo').onclick = () => { sfx.play('send'); tell('go'); $('illgo').disabled = true; $('illgo').textContent = 'You’re in the running…'; }; } };
@@ -507,8 +508,8 @@ const askCode = () => ({
 const picker = (camera) => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.className = 'away'; i.tabIndex = -1; i.setAttribute('aria-hidden', 'true'); if (camera) i.setAttribute('capture', 'user'); document.body.appendChild(i); return i; };
 const cam = picker(true), album = picker(false); let camT = 0;
 cam.onchange = album.onchange = async (e) => {
-  const f = e.target.files && e.target.files[0]; if (!f) return; clearTimeout(camT); camNote = 'Getting your photo ready…'; render();
-  try { shot = await shrink(f); camNote = ''; sfx.play('snap'); } catch { sfx.play('oops'); shot = ''; noCam = true; camNote = 'That photo didn’t work. Try another.'; }
+  const f = e.target.files && e.target.files[0]; if (!f) return; clearTimeout(camT); camNote = 'Making your bobblehead…'; render();
+  try { shot = (await takeHead(f, 'cut/')).d; camNote = ''; sfx.play('snap'); } catch { sfx.play('oops'); shot = ''; noCam = true; camNote = 'That photo didn’t work. Try another.'; }
   cam.value = album.value = ''; if (shot && myself && myself.name) { saveFace(net, me, shot); keepFace(shot); shot = ''; } render();
 };
 const stuck = () => { if (!noCam) { noCam = true; render(); } };
@@ -524,6 +525,11 @@ document.addEventListener('click', (e) => {
   if (q('[data-back]')) { fixing = true; joinName = null; shot = ''; camNote = ''; render(); }
   if (q('[data-in]')) { const d = shot || kept(); if (holder(joinName) || full()) { sfx.play('oops'); joinName = null; render(); return; } net.set(`players/${me}`, { name: joinName, team: dev, av: initial(joinName), at: net.now(), v: VERSION }); if (d) { saveFace(net, me, d); keepFace(d); } if (!seat || cur().type !== 'lobby') sfx.play('welcome'); joinName = null; shot = ''; beat(); }
 });
+// A selfie from before the bobbleheads, or from Flight, isn't cut out yet. This phone does it once, quietly, and everybody sees the new one.
+setTimeout(async () => {
+  const d = kept(), mark = `${d.length}.${d.slice(-24)}`; if (!d || store.get('gameshow-cut') === mark) return; const got = await recut(d, 'cut/'); if (got === null || kept() !== d) return; if (!got) { store.set('gameshow-cut', mark); return; }
+  keepFace(got); if (myself && myself.name && hasFace(me)) saveFace(net, me, got); render();
+}, 2500);
 // Names are unique. Someone who comes back on another phone picks up their old player and points.
 // So many can play (most, in content.js). Whoever is in already can always come back, and the one who hosts always gets in.
 const most = () => G.most - (alone() && st && st.key === 'trail' ? 1 : 0); // Passage's lead plays too, but isn't on this list until Carat or Chorus opens
@@ -544,7 +550,7 @@ let asked = '', askedOf = ''; // the name somebody typed while this phone still 
 // What they won stays in the room, and Flight's stamps stay on the phone.
 function forget() {
   try {
-    ['gameshow-name', 'gamenight-name', 'gameshow-face', 'gameshow-claim', 'last-seen-in-phone'].forEach((k) => localStorage.removeItem(k)); ['party-back', 'party-name'].forEach((k) => sessionStorage.removeItem(k));
+    ['gameshow-name', 'gamenight-name', 'gameshow-face', 'gameshow-cut', 'gameshow-claim', 'last-seen-in-phone'].forEach((k) => localStorage.removeItem(k)); ['party-back', 'party-name'].forEach((k) => sessionStorage.removeItem(k));
     const f = JSON.parse(localStorage.getItem('last-seen-in-v1') || 'null'); if (f && (f.me || f.myName)) localStorage.setItem('last-seen-in-v1', JSON.stringify(Object.assign(f, { me: '', myName: '', room: '', lead: '', order: [], last: {}, roles: {} })));
   } catch { /* private mode: nothing is kept anyway */ }
 }
@@ -561,8 +567,8 @@ function join() {
   if (moved) return { key: `moved|${moved.id}`, html: `<div class="join"><h1>${esc(moved.name)} is on another device now</h1><p>The points went along. One player is on one device at a time.</p><button type="button" class="go" data-newhere>Join as somebody else</button><button type="button" class="ghost" data-takeback>Play as ${esc(moved.name)} here instead</button>${bigScreen()}</div>` };
   if (asked && askedOf) return { key: `asked|${asked}`, html: `<div class="join"><h1>Is ${esc(asked)} the same person as ${esc(askedOf)}?</h1><p>${esc(askedOf)} ${had() ? 'played on this device and has points.' : 'played on this device last.'}</p><button type="button" class="go" data-new="1">No, ${esc(asked)} is new</button><button type="button" class="ghost" data-new="0">Yes, just another name</button></div>` };
   if (joinName && !no) {
-    const face = shot || kept();
-    return { key: `face|${joinName}|${face.length}|${camNote}|${noCam}|${away()}`, html: `<div class="join"><h1>Hi ${esc(joinName)}!</h1>${face ? `<img class="shot" src="${esc(face)}" alt="Your selfie"><button type="button" class="go" data-in>Join the game</button><button type="button" class="ghost" data-cam>Take a new one</button>` : `<p>${alone() ? 'Your face goes next to your name. Smile!' : 'Your face goes up on the big screen. Smile!'}</p><button type="button" class="go" data-cam>Take a selfie</button>`}${camNote ? `<p>${esc(camNote)}</p>` : ''}${noCam && !face ? '<button type="button" class="ghost" data-album>Pick a photo instead</button>' : ''}${(noCam || away()) && !face ? '<button type="button" class="ghost" data-in>Join without a photo</button>' : ''}<button type="button" class="ghost" data-back>Change my name</button>${kept() && !seat ? `<button type="button" class="ghost" data-newhere>I’m not ${esc(joinName)}</button>` : ''}</div>` };
+    const face = shot || kept(); if (!face) getReady('cut/').catch(() => { /* asked again with the photo */ }); // what cuts the head out is here by the time the photo is
+    return { key: `face|${joinName}|${face.length}|${camNote}|${noCam}|${away()}`, html: `<div class="join"><h1>Hi ${esc(joinName)}!</h1>${face ? `<div class="shot">${preview(face, joinName)}</div><button type="button" class="go" data-in>Join the game</button><button type="button" class="ghost" data-cam>Take a new one</button>` : `<p>${alone() ? 'Your face goes next to your name. Smile!' : 'Your face goes up on the big screen. Smile!'}</p><button type="button" class="go" data-cam>Take a selfie</button>`}${camNote ? `<p>${esc(camNote)}</p>` : ''}${noCam && !face ? '<button type="button" class="ghost" data-album>Pick a photo instead</button>' : ''}${(noCam || away()) && !face ? '<button type="button" class="ghost" data-in>Join without a photo</button>' : ''}<button type="button" class="ghost" data-back>Change my name</button>${kept() && !seat ? `<button type="button" class="ghost" data-newhere>I’m not ${esc(joinName)}</button>` : ''}</div>` };
   }
   return {
     key: `name|${(info || {}).title || ''}|${no}`, html: `<form class="join" id="nameForm"><p class="hint">${esc((info || {}).title || 'Game Night')}</p><h1>${no ? 'This game is full' : 'What’s your name?'}</h1>${no ? `<p>It has ${G.most} players. A spot opens when somebody leaves.<br>Already in? Type your name to come back.</p>` : ''}<input id="nameIn" maxlength="24" placeholder="Your name" autocomplete="off" autocorrect="off" autocapitalize="words" spellcheck="false" enterkeyhint="next" value="${esc(store.get('gameshow-name') || store.get('gamenight-name'))}"><button class="go" id="nameGo">Next</button><p id="nameMsg"></p>${bigScreen()}</form>`,

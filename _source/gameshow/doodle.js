@@ -114,7 +114,7 @@ export function makeDoodle(H) {
   const rise = (e, i = 0) => { if (!H.calm) e.animate([{ transform: 'translateY(60%) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: i * 70, easing: H.SETTLE, fill: 'backwards' }); };
   // Everybody who guesses stands along the bottom, moving to the music. A guess makes them hop, and whoever got it keeps jumping.
   function crowd(st, got) {
-    const e = $('dcrowd'); if (st.phase === 'done') return; e._n = null; e.hidden = false; const L = H.joined().filter((p) => !artist(st, p)), sig = L.join(); if (e._s !== sig) { e._s = sig; e.innerHTML = L.map((p, i) => `<span data-p="${esc(p)}" style="--i:${i % 5}">${H.face(p)}</span>`).join(''); e.style.setProperty('--n', Math.min(10, Math.max(5, L.length))); }
+    const e = $('dcrowd'); if (st.phase === 'done') return; e._n = null; e.hidden = false; const L = H.joined().filter((p) => !artist(st, p)), sig = L.join(); if (e._s !== sig) { e._s = sig; e.innerHTML = L.map((p, i) => `<span data-p="${esc(p)}" style="--i:${i % 5}">${H.face(p, 'stand')}</span>`).join(''); e.style.setProperty('--n', Math.min(10, Math.max(5, L.length))); }
     [...e.children].forEach((c) => c.classList.toggle('yes', !!got[c.dataset.p]));
   }
   const faceOf = (p) => [...$('dcrowd').children].find((e) => e.dataset.p === p);
@@ -133,8 +133,8 @@ export function makeDoodle(H) {
     // Who draws after this. When that's several people it's a list instead of a sign.
     const N = String(st.nx || '').split(',').filter((p) => p && p !== st.turn && H.joined().includes(p)), nx = N[0] || '', soon = (t) => (N.length > 1 ? `<div class="dsoon"><small>${t}</small><b>${N.map((p) => H.nameOf(p)).join(', ')}</b></div>` : ''), all = !!st.all, C = crewOf(st);
     const turnSign = (label) => sign({ face: H.face(st.turn), name: H.nameOf(st.turn), label, next: N.length === 1 && H.who(nx) }) + soon('Drawing next');
-    if (st.phase === 'pick' && all) H.caller.call({ key: `${st.key}|${st.tk}`, many: C.map((p) => ({ face: H.face(p), name: H.nameOf(p) })), line: 'You’re all drawing!' }, H.now() - st.t0 > 1500);
-    else if (st.phase === 'pick' && st.turn) H.caller.call({ key: `${st.key}|${st.tk}`, face: H.face(st.turn), name: H.nameOf(st.turn), line: nx ? `You’re drawing! Then ${H.nameOf(nx)}` : 'You’re drawing!' }, H.now() - st.t0 > 1500); else H.caller.clear(true);
+    if (st.phase === 'pick' && all) H.caller.call({ key: `${st.key}|${st.tk}`, many: C.map((p) => ({ face: H.face(p, 'cheer'), name: H.nameOf(p) })), line: 'You’re all drawing!' }, H.now() - st.t0 > 1500);
+    else if (st.phase === 'pick' && st.turn) H.caller.call({ key: `${st.key}|${st.tk}`, face: H.face(st.turn, 'cheer'), name: H.nameOf(st.turn), line: nx ? `You’re drawing! Then ${H.nameOf(nx)}` : 'You’re drawing!' }, H.now() - st.t0 > 1500); else H.caller.clear(true);
     const by = `<b>${H.who(st.turn)}</b>`, got = st.got || {}, n = Object.keys(got).length;
     if (fresh && !first) { fadeFrom(top); fadeFrom(feed); } crowd(st, got);
     if (st.phase === 'pick') { set(top, all ? `<h1>They’re picking what to draw</h1>${soon('Drawing next')}` : st.turn ? turnSign('Picking what to draw') : '<h1>Waiting for players</h1>'); set(feed, ''); }

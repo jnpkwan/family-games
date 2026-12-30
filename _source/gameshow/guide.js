@@ -67,5 +67,10 @@ export function big(em, h, p = '') {
 // If it still doesn't fit (a small phone, a long name), everything gets a little smaller until it does. Nobody has to scroll to read what to do.
 export function fit() {
   const root = document.documentElement, app = document.getElementById('app'), small = () => { const e = app.querySelector('main:not(.passing) > .keys:has(~ #take) button, main:not(.passing) .fw'); return !!e && e.offsetHeight < (e.className === 'fw' ? Math.min(230, innerWidth * .56) : 38); }, over = () => app.offsetHeight > innerHeight + 1 || app.scrollHeight > innerHeight + 1 || small(); root.style.removeProperty('--k'); if (!document.querySelector('.wait,.now,.hkq,#take,.fw')) return;
+  // Measure how it's going to be: without the screen that's on its way out, and with everything that slides in already in its place.
+  const gone = [...app.querySelectorAll('.passing')], moving = (app.getAnimations ? app.getAnimations({ subtree: true }) : []).map((a) => [a, a.currentTime, a.effect && a.effect.getComputedTiming().endTime]).filter(([, t, end]) => t !== null && isFinite(end) && t < end);
+  gone.forEach((e) => { e.style.display = 'none'; }); moving.forEach(([a, , end]) => { a.currentTime = end - .01; });
   for (let k = .94; k > (small() ? .55 : .4) && over(); k -= .06) root.style.setProperty('--k', k.toFixed(2));
+  moving.forEach(([a, t]) => { a.currentTime = t; });
+  gone.forEach((e) => { e.style.display = ''; });
 }

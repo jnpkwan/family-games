@@ -104,8 +104,10 @@ else a=1.-smoothstep(1.-e,1.,r);o=vec4(c.rgb,c.a*a);}`;
 // Faces always look at you.
 const FACE_V = HEAD + `in vec2 p;in vec4 spot;in vec4 cell;in vec4 fill;uniform vec3 R,U;out vec2 q;out vec4 a;out vec4 b;void main(){q=p;a=cell;b=fill;vec3 w=spot.xyz+(R*p.x-U*p.y)*spot.w;gl_Position=M*vec4(w,1.);}`;
 const FACE_F = HEAD + `in vec2 q;in vec4 a;in vec4 b;out vec4 o;uniform sampler2D F;
-void main(){float r=length(q),e=fwidth(r);if(r>1.)discard;float in_=1.-smoothstep(.845-e,.845,r);vec4 t=texture(F,a.xy+(q/.845*.5+.5)*a.zw);vec3 c=t.rgb;
-float y=.845-1.69*b.a+sin(q.x*7.+time*6.)*.05;c=mix(c,b.rgb,step(.001,b.a)*smoothstep(y-e,y+e,q.y)*.86);
+void main(){bool cut=b.a>1.5;float hurt=cut?b.a-2.:b.a,r=length(q),e=fwidth(r);vec4 t=texture(F,a.xy+((cut?q:q/.845)*.5+.5)*a.zw);vec3 c=t.rgb;
+if(cut){if(t.a<.03)discard;float f=fwidth(q.y),y=.88-1.76*hurt+sin(q.x*7.+time*6.)*.05;c=mix(c,b.rgb,step(.001,hurt)*smoothstep(y-f,y+f,q.y)*.8);o=vec4(mix(vec3(1.),c,smoothstep(.8,1.,t.a)),t.a);return;}
+if(r>1.)discard;float in_=1.-smoothstep(.845-e,.845,r);
+float y=.845-1.69*hurt+sin(q.x*7.+time*6.)*.05;c=mix(c,b.rgb,step(.001,hurt)*smoothstep(y-e,y+e,q.y)*.86);
 c*=1.-.16*smoothstep(.1,.85,q.y);c+=vec3(1.)*.20*smoothstep(.80,.5,length((q-vec2(-.22,-.42))*vec2(1.1,1.7))/.62)*step(0.,-q.y);
 vec3 ring=vec3(1.)*(1.-.16*smoothstep(-.6,1.,q.y));o=vec4(mix(ring,c,in_),1.-smoothstep(1.-e*1.5,1.,r));}`;
 

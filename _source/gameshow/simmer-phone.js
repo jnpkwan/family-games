@@ -86,7 +86,7 @@ export function makeStove(P) {
   const BUSY = { Chop: 'Chopping', Wash: 'Washing', Scrape: 'Scraping' };
   function button() {
     const B = $('smbtn'); if (!B) return; const v = VERBS[mine.verb] || '', t = mine.work ? BUSY[v] || v : v === 'Throw' ? 'Hold to throw' : v || 'Take', e = $('smverb'); if (e.textContent !== t) e.textContent = t; B.classList.toggle('idle', !v || v === 'Throw' || v === 'Cooking'); B.classList.toggle('busy', !!mine.work); B.classList.toggle('hot', v === 'Serve' || v === 'Spray');
-    const h = $('smme'); if (h) { const s = `${animal(P.me, team(), slot())}<div>${mine.held ? pic(mine.held) : ''}</div>`; if (h._s !== mine.held) { h._s = mine.held; h.innerHTML = s; } }
+    const h = $('smme'); if (h) { const s = `${mug(team())}<div>${mine.held ? pic(mine.held) : ''}</div>`; if (h._s !== mine.held) { h._s = mine.held; h.innerHTML = s; } }
     const c = $('smcoach'), say = up() && since() > 0 ? mine.say || '' : ''; if (c && c._s !== say) { c._s = say; if (say) c.innerHTML = `${shown(say)}<span>${say}</span>`; c.classList.toggle('on', !!say); }
     if (mine.down && !was.down) buzz([90, 40, 160]); was.down = mine.down;
   }
@@ -96,7 +96,8 @@ export function makeStove(P) {
   [window, P.seat ? window.parent : null].filter(Boolean).forEach((w) => { w.addEventListener('keydown', key(true)); w.addEventListener('keyup', key(false)); w.addEventListener('blur', () => { if (down.size) { down.clear(); pad.m = 0; } }); });
 
   /* ---------- your kitchen, on this phone ---------- */
-  const faces = {}; function look(pid) { const url = P.faceURL(pid), f = faces[pid] = faces[pid] || {}; if (f.url !== url) { f.url = url; f.im = null; if (url) { f.im = new Image(); f.im.src = url; } } return { name: pid.startsWith('cpu-') ? '' : P.plain(pid), face: f.im }; }
+  const mug = (t) => (P.cutOut(P.me) ? P.av(P.me) : animal(P.me, t, slot())); // me, the way the kitchen shows me
+  const look = (pid) => ({ name: pid.startsWith('cpu-') ? '' : P.plain(pid), head: P.cutOut(pid) });
   const pips = (k, won) => Array.from({ length: T.wins }, (_, i) => `<i class="${i < won[k] ? 'on' : ''}"></i>`).join(''), won = () => { const st = P.st(); return st.won || P.won() || [0, 0]; };
   // My own team is always on the left.
   const cash = (k, i) => `<div class="smv t${k}"><small>${TEAMS[k].name}</small><strong id="smp${i}">₱0</strong><span class="pips" id="smw${i}">${pips(k, won())}</span></div>`;
@@ -149,7 +150,7 @@ export function makeStove(P) {
   function brief() {
     const e = $('smbrief'), st = P.st(), on = reading(), t = team(), cook = cooks(); if (!e) return; if (!on || t === undefined) { if (e.firstChild) { e.innerHTML = ''; e.className = ''; } return; }
     if (!e.firstChild) {
-      const n = +String(st.key).split('-')[1], keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches, who = P.alone() ? '' : `<div class="smyou">${animal(P.me, t, slot())}<p><b>${TEAMS[t].name}</b>${cook ? `This is you, on the ${t ? 'right' : 'left'} of the big screen.` : 'Your team’s kitchen. You’re watching this one.'}</p></div>`;
+      const n = +String(st.key).split('-')[1], keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches, who = P.alone() ? '' : `<div class="smyou">${mug(t)}<p><b>${TEAMS[t].name}</b>${cook ? `This is you, on the ${t ? 'right' : 'left'} of the big screen.` : 'Your team’s kitchen. You’re watching this one.'}</p></div>`;
       const walk = n > 1 || !cook ? '' : `<p>${keys ? 'Arrow keys to walk, <b>Space</b> for everything else.' : '<b>Slide your thumb</b> to walk. Your cook stops when you stop. The big button does everything else.'}</p>`;
       e.className = 'smbrief'; e.innerHTML = `<div class="smpage"><div><small>Round ${n}: ${MENUS[st.r.m].name}</small><h1>${KITCHENS[st.r.k].name}</h1>${who}<div class="smnews">${walk}${news(n, st.r)}</div></div><div><h2>How to make ${MENUS[st.r.m].dishes.length > 1 ? 'them' : 'it'}</h2><ul class="smrec">${recipes(st.r.m)}</ul></div></div>${cook && !P.alone() ? TURN : ''}${cook ? '<button type="button" class="smgot">Got it</button>' : '<p class="smgot off">Five cooks to a kitchen. You’re watching this one.</p>'}`; const b = e.querySelector('button'); if (b) b.onclick = ready;
     }

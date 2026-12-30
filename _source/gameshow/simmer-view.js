@@ -19,7 +19,7 @@ const CAT = '<path d="M-44-8C-62-20-60-44-46-48" fill="none" stroke="#2F2A3A" st
 const TICK = '<circle r="40" fill="#23A45B"/><path d="M-18 1l13 13 24-27" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>', WARN = '<path d="M0-40L44 34H-44z" fill="#E5372B" stroke="#E5372B" stroke-width="12" stroke-linejoin="round"/><path d="M0-16V10" stroke="#fff" stroke-width="12" stroke-linecap="round"/><circle cy="27" r="7" fill="#fff"/>';
 const FLOOR = { tile: [['#F9DDA4', '#F3CD84'], ['#DDCDF9', '#CFBBF4']], tile2: [['#F9DDA6', '#F1C877'], ['#D9C8F8', '#C2A8F0']], steel: [['#E6DCC8', '#DACDB3'], ['#CDC8E0', '#BFB9D6']], road: [['#F0E2C4', '#E6D4AE'], ['#E4DDF2', '#D7CDEB']], deck: [['#D9A262', '#CF9553'], ['#C3A0CF', '#B791C6']] };
 
-// look(id) = { name, face (an image or null), me }. zoom = tiles across at the most (phones follow their cook when the kitchen is wider), 0 = always all of it.
+// look(id) = { name, head (their cut-out head from bobble.js, or null for an animal), me }. zoom = tiles across at the most (phones follow their cook when the kitchen is wider), 0 = always all of it.
 export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '', dim = .8 }) {
   const x = canvas.getContext('2d'), S = M.S; let W = 0, H = 0, t = 40, ox = 0, oy = 0, base = null, back = null, foot = FOOT, folks = {}, bits = [], pops = [], puffs = [], time = 0, cam = null, shake = 0; const mem = {}, hot = {};
   const X = (a) => ox + (a + .5) * t, Y = (b) => oy + (b + .5) * t * YS, tall = M.h * YS + WALL;
@@ -111,10 +111,10 @@ export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '', dim =
     const carry = () => { if (p.held) { const o = p.held[0] === 'p' ? .86 : .8; held(p.held, sx * t * .3, -t * .3 + sy * t * .13, o); } const hx = sx * t * .3, hy = -t * .24 + sy * t * .12, w = p.held ? (p.held[0] === 'p' ? .3 : .22) : .22; [-1, 1].forEach((q) => { x.fillStyle = '#FFE1C4'; x.strokeStyle = 'rgba(120,60,40,.35)'; x.lineWidth = t * .018; x.beginPath(); x.arc(hx * (p.held || p.work ? 1 : .35) + q * w * t, hy + (p.held ? t * .06 : p.work ? busy * q * t * .1 : t * .04 + Math.sin(m.step) * q * m.go * t * .05), t * .072, 0, TAU); x.fill(); x.stroke(); }); };
     if (up) carry(); [-1, 1].forEach((q) => { x.fillStyle = '#2B2230'; x.beginPath(); x.ellipse(q * t * .12 + sx * Math.sin(m.step) * q * m.go * t * .08, -t * .02 - Math.max(0, Math.sin(m.step) * q) * m.go * t * .07, t * .1, t * .065, 0, 0, TAU); x.fill(); });
     const bd = body(slot); if (bd.ok) x.drawImage(bd.c, -bd.w / 2 * .94, -t * .52, bd.w * .94, bd.h * .94);
-    const hy = -t * .76, r = t * .33, f = L.face && L.face.complete && L.face.naturalWidth, who = folkOf(p.id), nod = p.work ? Math.abs(busy) * t * .015 : 0;
-    if (f) { x.save(); x.beginPath(); x.arc(sx * t * .02, hy + nod, r, 0, TAU); x.fillStyle = '#fff'; x.fill(); x.clip(); x.drawImage(L.face, -r + sx * t * .02, hy + nod - r, r * 2, r * 2); x.restore(); x.strokeStyle = '#fff'; x.lineWidth = t * .045; x.beginPath(); x.arc(sx * t * .02, hy + nod, r, 0, TAU); x.stroke(); }
+    const hy = -t * .76, r = t * .33, f = L.head, z = f ? r * 2.5 / (f.y - f.top) : 0, who = folkOf(p.id), nod = p.work ? Math.abs(busy) * t * .015 : 0;
+    if (f) x.drawImage(f.c, sx * t * .02 - f.x * z, hy + nod + r * 1.05 - f.y * z, f.size * z, f.size * z);
     else { const h = head(who); if (h.ok) x.drawImage(h.c, -h.w / 2 * .88 + sx * t * .03, hy - h.h * .52 + nod, h.w * .88, h.h * .88); }
-    const ht = hat(); if (ht.ok) x.drawImage(ht.c, -ht.w * .46 + sx * t * .03, hy + (f ? -r * .92 : (HATS[who] + 22) * k * .9) - ht.h * .74 + nod, ht.w * .92, ht.h * .92);
+    const ht = hat(); if (ht.ok) x.drawImage(ht.c, -ht.w * .46 + sx * t * .03, hy + (f ? -r * 1.08 : (HATS[who] + 22) * k * .9) - ht.h * .74 + nod, ht.w * .92, ht.h * .92);
     if (!up) carry(); x.restore();
     if (p.spray) for (let i = 0; i < 2; i++) puffs.push({ x: p.x + sx * .7, y: p.y - .35 + sy * .6, r: .1 + Math.random() * .14, c: '#fff', up: 0, life: .45, age: 0, d: 0, vx: sx * 4.5 + Math.random() - .5, vy: sy * 4.5 + Math.random() - .5 });
     if (scared && Math.random() < .12) bits.push({ x: p.x + (Math.random() - .5) * .5, y: p.y - 1, vx: (Math.random() - .5) * 2, vy: -1.4, r: .05, life: .45, c: '#9BDDF7' });

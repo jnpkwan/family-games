@@ -2,19 +2,19 @@
 // photo once and score updates never resend them. "New game" deletes them, and so do two hours without activity (room.js).
 // They're never written to a file or to this repo.
 import { esc } from './common.js';
-import { cutPhoto } from './cut.js';
+import { cutPhoto, outlineIn } from './cut.js';
 import { makeBobbles } from './bobble.js';
 
 const PATH = 'pics', MAX = 19500; // the database refuses anything over 20,000 characters
 const urls = {}, seen = {}; // player -> picture on this device, player -> the text it came from
-// Without a photo (no camera, still uploading, or taken off by the host) it's the first letter of the name on a colored circle.
-const TINTS = ['#C8203A', '#2B5C47', '#B25C1C', '#66792B', '#7E1D2E', '#8A5A12'];
-const plain = (pid, a) => (/^[\p{L}\p{N}]/u.test(a) ? `<u class="ini" style="background:${TINTS[[...String(pid || a)].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length]}">${esc(a)}</u>` : esc(a));
-const inside = (pid, p) => (urls[pid] ? `<img src="${urls[pid]}" alt="">` : plain(pid, (p && p.av) || '🎉'));
+// Everybody is a bobblehead (bobble.js): the head cut out of their selfie, or without one a drawn face under a cap with their letter.
+// No player at all: a letter or a sign. pose = the whole person and not only the head, in a shirt of that color.
+const inside = (pid, a, pose, shirt) => (!pid ? esc(a) : pose ? bobs.svg(pid, { pose, shirt }) : `<img src="${bobs.src(pid)}" alt=""${bobs.waiting(pid) ? ' style="opacity:0"' : ''}>`);
 export const initial = (name) => ([...String(name)].find((c) => /[\p{L}\p{N}]/u.test(c)) || '🎉').toUpperCase();
 
-// A player's face: their selfie, or their initial. A photo that arrives later slips into every one already on screen.
-export const av = (p) => `<span class="av" data-f="${esc((p && p.pid) || '')}" data-e="${esc((p && p.av) || '🎉')}">${inside(p && p.pid, p)}</span>`;
+// A player: only the head, or with a pose the whole bobblehead (stand, cheer, trophy, sulk … see figure() in bobble.js). A photo that arrives later slips into every one already on screen.
+export const av = (p, pose = '', shirt = '') => `<span class="av${pose ? ' full' : ''}" data-f="${esc((p && p.pid) || '')}" data-e="${esc((p && p.av) || '🎉')}" data-b="${pose}" data-c="${shirt}">${inside(p && p.pid, (p && p.av) || '🎉', pose, shirt || undefined)}</span>`;
+const redraw = (pid) => document.querySelectorAll('.av').forEach((e) => { if (e.dataset.f === pid) e.innerHTML = inside(pid, e.dataset.e, e.dataset.b, e.dataset.c || undefined); });
 export const hasFace = (pid) => !!urls[pid];
 export const faceURL = (pid) => urls[pid] || ''; // for a canvas (Tide)
 // So av() can tell whose player record it has, and a bobblehead without a photo knows its letter.
@@ -22,14 +22,20 @@ const letters = {};
 export function tag(players) { Object.entries(players).forEach(([pid, p]) => { if (p && typeof p === 'object') letters[pid] = /^[\p{L}\p{N}]/u.test(p.av || '') ? p.av : initial(p.name || ''); if (p && typeof p === 'object') Object.defineProperty(p, 'pid', { value: pid, configurable: true }); }); return players; }
 
 // Every player as a bobblehead: bobs.draw(canvas context, player, x, y of the feet, height, { t, pose, shirt, dir, vx … }) and bobs.svg(player, { pose, shirt }) for pages. See bobble.js.
-export const bobs = makeBobbles({ url: faceURL, letter: (pid) => (letters[pid] && letters[pid] !== '🎉' ? letters[pid] : '★') });
+export const bobs = makeBobbles({ url: faceURL, letter: (pid) => (letters[pid] && letters[pid] !== '🎉' ? letters[pid] : '★'), changed: (pid) => redraw(pid) });
+
+// The cut-out head of somebody with a photo, for a canvas (Simmer, Tide): { c, size, x, y, top, skin }, see makeHead(). Null without one, or while it loads.
+export const cutOut = (pid) => (urls[pid] && !bobs.waiting(pid) ? bobs.head(pid) : null);
+
+// Somebody who isn't in the game yet, with the photo they just took.
+export function preview(d, name) { urls['@me'] = d; letters['@me'] = initial(name); return av({ pid: '@me', av: letters['@me'] }, 'cheer'); }
 
 function show(pid, d) {
   if (seen[pid] === d) return; seen[pid] = d;
   if (urls[pid]) { const old = urls[pid]; setTimeout(() => URL.revokeObjectURL(old), 5000); delete urls[pid]; }
   const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(d || '');
   if (m) { try { const b = atob(m[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); urls[pid] = URL.createObjectURL(new Blob([a], { type: 'image/jpeg' })); } catch { /* the initial stays */ } }
-  document.querySelectorAll('.av').forEach((e) => { if (e.dataset.f === pid) e.innerHTML = inside(pid, { av: e.dataset.e }); });
+  redraw(pid);
 }
 export function watchFaces(net, changed) {
   net.on(PATH, (v) => { const all = v || {}; new Set([...Object.keys(all), ...Object.keys(seen)]).forEach((pid) => show(pid, all[pid] && typeof all[pid].d === 'string' ? all[pid].d : '')); if (changed) changed(); });
@@ -80,4 +86,9 @@ export async function takeHead(file, where) {
     if (got) return { d: got.d, cut: true };
   } catch (e) { console.warn('Not cut out', e); } finally { URL.revokeObjectURL(src); }
   return { d: await shrink(file), cut: false };
+}
+// An older selfie, cut out now. Gives the new picture, '' when there's nothing to do (it's cut already, or there's no face in it), or null when it couldn't try.
+export async function recut(d, where) {
+  if (outlineIn(d)) return '';
+  try { const img = await new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; i.src = d; }), got = await cutPhoto(img, 1, MAX, where); return got ? got.d : ''; } catch (e) { console.warn('Not cut out', e); return null; }
 }

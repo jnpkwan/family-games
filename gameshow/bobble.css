@@ -1,0 +1,35 @@
+/* Players as bobbleheads (_source/gameshow/bobble.js). This comes after every other style: whatever used to be a round photo is a cut-out head now, with its own white edge.
+   .av = the head. .av.full = the whole person: .bobf-b is everything, .bobf-h the head, which swings from the neck. */
+.av,.av.av.av{border-radius:0!important;box-shadow:none!important;background:none!important;overflow:visible!important}
+.av.av>img{border-radius:0!important;object-fit:contain!important;overflow:visible;transform:scale(1.22)}
+.tscf,.cbface{border-radius:0!important;box-shadow:none!important}
+.av .bobf{display:block;width:auto;height:100%;margin:0 auto}
+.bobf{overflow:visible}.bobf-b,.bobf-h{transform-origin:0 0}
+.bobf-h{animation:bbsway 2.6s ease-in-out infinite alternate}@keyframes bbsway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.bobf-cheer .bobf-b{animation:bbjump .46s cubic-bezier(.2,.6,.4,1) infinite alternate}@keyframes bbjump{from{transform:scale(1.03,.96)}to{transform:translateY(-22px) scale(.99,1.02)}}.bobf-cheer .bobf-h{animation:bbnod .46s ease-in-out infinite alternate}@keyframes bbnod{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.bobf-trophy .bobf-b{animation:bbjump .62s cubic-bezier(.2,.6,.4,1) infinite alternate}.bobf-trophy .bobf-h{animation:bbnod .62s ease-in-out infinite alternate}
+.bobf-dance .bobf-b{animation:bbswing .5s ease-in-out infinite alternate}@keyframes bbswing{from{transform:rotate(-6deg) translateX(-7px)}to{transform:rotate(6deg) translateX(7px)}}.bobf-dance .bobf-h{animation:bbnod .5s -.12s ease-in-out infinite alternate-reverse}
+.bobf-sulk .bobf-h{animation:bbsulk 2.4s ease-in-out infinite alternate}@keyframes bbsulk{from{transform:rotate(3deg)}to{transform:rotate(10deg)}}
+/* The lobby: everybody floats about, with their name under their feet. */
+.pill.bbp{flex-direction:column;gap:.1em;padding:0 .3em;background:none!important;box-shadow:none;border-radius:0!important}.pill.bbp i{font-size:1em}.pill.bbp .av{display:block;height:6.4em}.pill.bbp b{padding:.12em .7em;border-radius:1em;background:rgba(0,0,0,.28);font-weight:600}
+/* A new turn, on the big screen and on the player's own phone */
+.tscf .av.full{display:block;height:1.9em}
+/* The phone */
+.shot:has(.av){aspect-ratio:auto;height:min(260px,36vh);width:auto;border-radius:0;box-shadow:none;overflow:visible}.shot .av{display:block;height:100%}
+/* The teams, in their shirts */
+.tcard .tbobs{--r:1;--h:min(calc(var(--u)*11.4),21vh);justify-content:center;align-content:center;gap:calc(var(--u)*.5) 0;min-height:0}.tcard .tbobs:has(>:nth-child(5)){--h:min(calc(var(--u)*8),13.6vh)}.tcard.tcard .tbobs button{display:grid;justify-items:center;gap:.1em;padding:0;background:none;border-radius:.6em;color:var(--ink);width:calc(var(--h)*.8);font-size:min(calc(var(--u)*1.9),calc(var(--h)*.2))}.tcard .tbobs .av{display:block;height:var(--h);margin:0 -1em}.tcard .tbobs b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;line-height:1.25}
+@media (max-aspect-ratio:1/1){.tcard .tbobs.tbobs{--h:min(calc(var(--u)*15),11vh)}.tcard .tbobs.tbobs:has(>:nth-child(7)){--h:min(calc(var(--u)*12),9vh)}.tcard.tcard .tbobs button{font-size:max(14px,calc(var(--h)*.18))}}
+@media (max-aspect-ratio:1/1) and (max-width:600px){.tcard .tbobs.tbobs,.tcard .tbobs.tbobs:has(>:nth-child(7)){--h:8.4vh}.tcard .tbobs.tbobs:has(>:nth-child(6)){--h:6.6vh}}
+.tsr .av.full{height:1.7em}.tsr .av svg,.cbface .av svg{margin:0 auto}
+.cbface .av.full{height:1.5em}
+/* The winners. First place hops together with the crown, so the crown stays on. */
+.win .av.av.av{background:none!important}.win .p1 :is(.bobf-b,.bobf-h){animation:none}@media (min-aspect-ratio:1/1){.wp:is(.p2,.p3):not(.fwtie) .av.full{transform:scale(1.2);transform-origin:50% 100%}}
+@media (prefers-reduced-motion:no-preference){.live.crowned .p1 .wf.wf,.crowned .p1 .wf.wf{animation:bbhop .62s 1.7s cubic-bezier(.2,.6,.4,1) infinite alternate}@keyframes bbhop{to{transform:translateY(-7%)}}}
+@media (prefers-reduced-motion:reduce){.bobf-b,.bobf-h{animation:none!important}}
+/* Easel: everybody who guesses stands along the bottom, and in the gallery they walk past the drawings. Their feet stay where the round photo ended. */
+:is(.dcrowd [data-p],.wfloor) .av.av.av{position:relative}:is(.dcrowd [data-p],.wfloor) .av.av>.bobf{position:absolute;display:block;left:50%;bottom:0;width:calc(var(--f)*1.4);height:calc(var(--f)*1.554);margin:0 0 0 calc(var(--f)*-.7)}
+.dcrowd{row-gap:calc(var(--f)*.75);padding-top:calc(var(--f)*.7)}.wfloor .yes i{filter:drop-shadow(0 0 .5em var(--gold))}
+/* The phone: the player themselves, big */
+.em .av.full{display:block;height:1.7em;line-height:0}.em .av.full .bobf{height:100%;margin:0 auto}
+.smyou .av{flex:none;font-size:50px;line-height:1}.smyou .av img{margin:0}.smme .av{font-size:min(20vh,150px);line-height:1}
+.em .av.full:has(.bobf-trophy){height:1.5em;margin-top:.3em}

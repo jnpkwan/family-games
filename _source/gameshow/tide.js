@@ -64,7 +64,7 @@ export function makeTide(H) {
   function tell() { sim.P.forEach((p) => { if (!p.bot) link.tell(p.id, packMe(p)); }); }
 
   /* ---------- the battle ---------- */
-  const faces = {}; function look(pid) { const url = H.faceURL(pid), f = faces[pid] = faces[pid] || {}; if (f.url !== url) { f.url = url; f.im = null; if (url) { f.im = new Image(); f.im.src = url; } } return { name: H.name(pid), face: f.im, av: (H.name(pid)[0] || '?').toUpperCase() }; }
+  const look = (pid, team) => ({ name: H.name(pid), head: H.bob(pid, team === undefined ? '' : TEAMS[team].c), av: (H.name(pid)[0] || '?').toUpperCase() });
   function open() {
     const st = H.st(), who = st.who || lineup(st.teams || {}); at = `${st.at}`; feed = []; last = 0; lastFlip = 0; if (view) view.stop(); sim = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') || bot(id), kit: picks[id] })), map: st.r.m, goal: st.r.g, tw: st.tw, T, skill: Object.assign({ speed: T.botSpeed, brave: T.botBrave }, (T.levels || {})[st.lv]) }); view = null;
     if (H.seated) { window.TIDE = front; H.erase('ans/rtc-all'); cast = makeCast({ sim, who, stamp: stampOf(st.at), link, relay: (o) => H.write('ans/rtc-all', o) }); cast.crew(who, st.crew || 0); } else view = makeView({ floor: $('tda'), top: $('tdb'), sim, look, calm: H.calm }); if (/[?&]demo/.test(location.search)) window.__tide = sim; // a rehearsal can be looked into by a test

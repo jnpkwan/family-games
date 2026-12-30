@@ -73,7 +73,7 @@ export function makeSimmer(H) {
   }
 
   /* ---------- both kitchens ---------- */
-  const faces = {}; function look(pid) { const url = H.faceURL(pid), f = faces[pid] = faces[pid] || {}; if (f.url !== url) { f.url = url; f.im = null; if (url) { f.im = new Image(); f.im.src = url; } } return { name: cpu(pid) ? '' : H.name(pid), face: f.im }; }
+  const look = (pid) => ({ name: cpu(pid) ? '' : H.name(pid), head: H.cutOut(pid) });
   function open() {
     const st = H.st(), who = st.who || lineup(st.teams || {}), n = st.z || who.filter((w) => !w[1]).length, t = T(); at = `${st.at}`; ready = {}; owed = 0; last = 0; events = [[], []]; if (st.z !== n) H.put({ z: n });
     kits = [0, 1].map((team) => makeKitchen({ team, k: st.r.k, menu: st.r.m, seed: st.r.s, T: t, spot: n, cooks: who.filter((w) => w[1] === team).map(([id]) => ({ id, bot: cpu(id) || bot(id) })) }));

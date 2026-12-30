@@ -8,7 +8,7 @@ import { makeThings } from './tide-things.js';
 const TAU = Math.PI * 2, rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), WHITE = [1, 1, 1], GOLD = [1, .80, .30], NIGHT = [.03, .06, .22], STEEL = [.74, .80, .92];
 const FONT = '-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,"Segoe UI",Arial,sans-serif';
 
-// look(id) = { name, face (an image, or null), av (a letter) }.
+// look(id, team) = { name, head (their bobblehead's head, see bobble.js), av (a letter) }.
 // me = whose eyes: the camera follows them, with their own side at the bottom (or at the left on a wide screen). Without it, the whole floor is in the picture.
 export function makeView({ floor, top, sim, look, calm, me = '' }) {
   const C = TEAMS.map((t) => rgb(t.c)), D = TEAMS.map((t) => rgb(t.dark)), gl = makeGL(floor, { tex: sim.tex, walls: sim.walls, pools: sim.pools, belts: sim.nature.belts, slides: sim.movers(), look: mapOf(sim.map).look, colors: [C[0], C[1], D[0], D[1]], ice: sim.tw === 'ice' }) || plain(floor, sim), x = top.getContext('2d');
@@ -64,9 +64,9 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
   /* ---------- the faces ---------- */
   const eyes = (c, z, bg, mad) => { c.fillStyle = bg; c.fillRect(0, 0, z, z); c.fillStyle = '#141A3C'; [-1, 1].forEach((k) => { c.beginPath(); c.ellipse(z * (.5 + k * .17), z * .5, z * .068, z * .095, 0, 0, TAU); c.fill(); c.strokeStyle = '#141A3C'; c.lineWidth = z * .05; c.lineCap = 'round'; if (mad) { c.beginPath(); c.moveTo(z * (.5 + k * .29), z * .31); c.lineTo(z * (.5 + k * .11), z * .38); c.stroke(); } }); c.beginPath(); c.arc(z / 2, z * .60, z * .12, .25, Math.PI - .25); c.stroke(); c.fillStyle = '#fff'; [-1, 1].forEach((k) => { c.beginPath(); c.arc(z * (.5 + k * .17) + z * .02, z * .465, z * .024, 0, TAU); c.fill(); }); };
   function portrait(p) {
-    const L = look(p.id), f = L.face && L.face.complete && L.face.naturalWidth ? L.face : null, k = `${f ? f.src.length : ''}|${L.av}|${p.team}`; let s = slots[p.id]; if (s && s.k === k) return s.i;
-    if (!s) { const used = Object.keys(slots); if (used.length >= gl.room) { const gone = used.find((q) => !sim.get(q)); s = { i: gone ? slots[gone].i : 0 }; if (gone) delete slots[gone]; } else s = { i: used.length }; slots[p.id] = s; } s.k = k;
-    const [c, z] = gl.slot(s.i); if (f) { const n = Math.min(f.naturalWidth, f.naturalHeight); c.drawImage(f, (f.naturalWidth - n) / 2, (f.naturalHeight - n) / 2, n, n, 0, 0, z, z); } else if (p.bot && p.id.startsWith('cpu-')) eyes(c, z, p.team ? '#CFE0FF' : '#FFE0D6', true); else { c.fillStyle = TEAMS[p.team].c; c.fillRect(0, 0, z, z); c.fillStyle = '#fff'; c.font = `700 ${z * .56}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(L.av, z / 2, z * .53); }
+    const cpu = p.bot && p.id.startsWith('cpu-'), f = cpu ? null : look(p.id, p.team).head, k = `${p.team}`; let s = slots[p.id]; if (s && s.k === k && s.f === f) return s.i;
+    if (!s) { const used = Object.keys(slots); if (used.length >= gl.room) { const gone = used.find((q) => !sim.get(q)); s = { i: gone ? slots[gone].i : 0 }; if (gone) delete slots[gone]; } else s = { i: used.length }; slots[p.id] = s; } s.k = k; s.f = f;
+    const [c, z] = gl.slot(s.i); if (f) { const n = z * .84 / 122; c.drawImage(f.c, z / 2 - f.mid * n, z / 2 - (f.top + f.y) / 2 * n, f.size * n, f.size * n); } else eyes(c, z, p.team ? '#CFE0FF' : '#FFE0D6', true);
     gl.seen(s.i); return s.i;
   }
 
@@ -93,7 +93,7 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
     if (p.wave >= 100) gl.marks.put(p.x, p.y, r * (2.0 + .1 * Math.sin(t * 8)), .16, ...GOLD, .95, 2); else if (p.safe > 0 && !ready) gl.marks.put(p.x, p.y, r * 1.9, .13, 1, 1, 1, .85, 2);
     gl.big.put(p.x, p.y, r * .52 + hop, r * 1.12 * run * (1 + wob), r * 1.12 / Math.sqrt(run) * (1 + wob), r * .66 * (1 - wob), p.dir, .92, ...c, 1);
     weapon(p, r, r * .62 + hop, kick > 0);
-    gl.faces.put(p.x, p.y, r * 1.32 + (up || hop * 1.5), r * .93 * (1 + wob * .6), ...gl.cell(portrait(p)), ...C[1 - p.team], p.hp < 100 ? 1 - p.hp / 100 : 0);
+    const cell = gl.cell(portrait(p)), cut = !!slots[p.id].f; gl.faces.put(p.x, p.y, r * (cut ? 1.6 : 1.32) + (up || hop * 1.5), r * (cut ? 1.34 : .93) * (1 + wob * .6), ...cell, ...C[1 - p.team], (cut ? 2 : 0) + (p.hp < 100 ? 1 - p.hp / 100 : 0)); // 2 and up: a cut-out head and not a disc
   }
   const things = makeThings({ gl, sim, C, calm });
   // What stands around the deck.
@@ -182,7 +182,7 @@ function plain(c, sim) {
     S.marks.L.forEach((v) => { if (v[8] !== 1 && v[8] !== 2) return; x.beginPath(); for (let i = 0; i <= 32; i++) { const p = at(v[0] + Math.cos(i / 16 * Math.PI) * v[2], v[1] + Math.sin(i / 16 * Math.PI) * v[2]); x.lineTo(p[0], p[1]); } x.strokeStyle = css(v[4], v[5], v[6], v[7]); x.lineWidth = Math.max(1, v[2] * v[3] * at(v[0], v[1])[2]); x.stroke(); });
     S.big.L.forEach((v) => dot(v[0], v[1], v[2], v[4], css(v[8], v[9], v[10]))); S.small.L.forEach((v) => dot(v[0], v[1], v[2], v[4], css(v[8], v[9], v[10]))); S.waves.L.forEach((v) => { for (let o = -9; o <= 9; o += 3) dot(v[0] - Math.sin(v[2]) * o, v[1] + Math.cos(v[2]) * o, 1, 2.6, css(v[4], v[5], v[6])); });
     S.rods.L.forEach((v) => { const c = Math.cos(v[6]) * v[3], q = Math.sin(v[6]) * v[3], a = at(v[0] - c, v[1] - q, v[2]), b = at(v[0] + c, v[1] + q, v[2]); x.strokeStyle = css(v[8], v[9], v[10]); x.lineWidth = Math.max(1, v[4] * 2 * a[2]); x.beginPath(); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); x.stroke(); });
-    S.faces.L.forEach((v) => { dot(v[0], v[1], v[2], v[3], '#fff'); const p = at(v[0], v[1], v[2]), r = v[3] * p[2] * .85; if (F[v[4]]) { x.save(); x.beginPath(); x.arc(p[0], p[1], r, 0, TAU); x.clip(); x.drawImage(F[v[4]], p[0] - r, p[1] - r, r * 2, r * 2); if (v[11]) { x.fillStyle = css(v[8], v[9], v[10], .85); x.fillRect(p[0] - r, p[1] + r - r * 2 * v[11], r * 2, r * 2); } x.restore(); } }); Object.values(S).forEach((m) => { if (m.L) m.L.length = 0; });
+    S.faces.L.forEach((v) => { if (v[11] >= 2) { const p = at(v[0], v[1], v[2]), r = v[3] * p[2], hurt = v[11] - 2; if (F[v[4]]) x.drawImage(F[v[4]], p[0] - r, p[1] - r, r * 2, r * 2); if (hurt > .02) { x.fillStyle = css(v[8], v[9], v[10], .85); x.fillRect(p[0] - r * .7, p[1] + r, r * 1.4 * hurt, r * .2); } return; } dot(v[0], v[1], v[2], v[3], '#fff'); const p = at(v[0], v[1], v[2]), r = v[3] * p[2] * .85; if (F[v[4]]) { x.save(); x.beginPath(); x.arc(p[0], p[1], r, 0, TAU); x.clip(); x.drawImage(F[v[4]], p[0] - r, p[1] - r, r * 2, r * 2); if (v[11]) { x.fillStyle = css(v[8], v[9], v[10], .85); x.fillRect(p[0] - r, p[1] + r - r * 2 * v[11], r * 2, r * 2); } x.restore(); } }); Object.values(S).forEach((m) => { if (m.L) m.L.length = 0; });
   }
   return Object.assign(S, { draw, stop() {}, room: 25, cell: (i) => [i, 0, 0, 0], slot: () => { pen = document.createElement('canvas'); pen.width = pen.height = 192; return [pen.getContext('2d'), 192]; }, seen: (i) => { F[i] = pen; } });
 }

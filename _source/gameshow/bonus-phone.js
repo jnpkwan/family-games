@@ -45,7 +45,7 @@ export function makeFinale({ B, NAMES, me, esc, fmt, big, st, mine, now, send, a
   }
   function ending() {
     const L = carat(), r = L.find((q) => q.pid === me), w = L.filter((q) => q.score && q.place === 1), k = `${st().at}|end${r && r.place}${r && r.score}`, pts = r && r.score ? `${fmt(r.score)} points` : '', names = w.map((q) => nameOf(q.pid)).join(' & ');
-    if (r && r.score && r.place === 1) return { key: k, html: big('🏆', w.length > 1 ? `You share ${NAMES.wheel}!` : L.length === 1 ? `You finished ${NAMES.wheel}!` : `You win ${NAMES.wheel}!`, pts) };
+    if (r && r.score && r.place === 1) return { key: k, html: big(face(me, 'trophy'), w.length > 1 ? `You share ${NAMES.wheel}!` : L.length === 1 ? `You finished ${NAMES.wheel}!` : `You win ${NAMES.wheel}!`, pts) };
     return { key: k, html: big(r && r.score && r.place <= 3 ? ['🥈', '🥉'][r.place - 2] : '🎉', !w.length ? `That’s ${NAMES.wheel}!` : w.length > 3 ? `${w.length} people share it` : `${names} ${w.length > 1 ? 'share' : 'wins'} ${NAMES.wheel}!`, r && r.score ? `You finished #${r.place} with ${pts}` : 'Thanks for playing') };
   }
   // up() = this player has something to do. The clock only runs while they pick and while they solve.

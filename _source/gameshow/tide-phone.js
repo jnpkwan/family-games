@@ -94,8 +94,8 @@ export function makePad(P) {
   [window, P.seat ? window.parent : null].filter(Boolean).forEach((w) => { w.addEventListener('keydown', key(true)); w.addEventListener('keyup', key(false)); w.addEventListener('blur', () => { if (down.size) { down.clear(); pad.m = 0; } }); });
 
   /* ---------- the battle, on this phone ---------- */
-  let arena = null; const faces = {};
-  function face(pid) { const url = P.faceURL(pid), f = faces[pid] = faces[pid] || {}; if (f.url !== url) { f.url = url; f.im = null; if (url) { f.im = new Image(); f.im.src = url; } } const name = pid.startsWith('cpu-') ? 'Computer' : P.plain(pid); return { name, face: f.im, av: (name[0] || '?').toUpperCase() }; }
+  let arena = null;
+  function face(pid, team) { const name = pid.startsWith('cpu-') ? 'Computer' : P.plain(pid); return { name, head: P.bob(pid, team === undefined ? '' : TEAMS[team].c), av: (name[0] || '?').toUpperCase() }; }
   const pips = (k, won) => Array.from({ length: T.wins }, (_, i) => `<i class="${i < won[k] ? 'on' : ''}"></i>`).join('');
   // My own team is always on the left, and my own side of the floor at the bottom.
   const field = (st, t) => `<div class="pad tarena t${t}" id="pad"><div id="tfield"><canvas id="aa"></canvas><canvas id="ab"></canvas></div>
