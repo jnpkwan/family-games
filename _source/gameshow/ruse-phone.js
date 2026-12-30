@@ -39,22 +39,25 @@ export function makeParty(P) {
   }
 
   /* ---------- picking somebody ---------- */
-  function task(m) {
-    const st = P.st(), one = st.no === 1, vote = st.phase === 'vote';
+  // At night everybody has the same heading, the same list and a text of two lines, so a look at somebody's phone doesn't give their card away. What it's really about is in the small text.
+  const PICK = 'Pick a name', list = (L) => L.join(', ').replace(/, ([^,]*)$/, ' and $1');
+  function task(m, pals) {
+    const st = P.st(), one = st.no === 1, vote = st.phase === 'vote', any = 'Nobody leaves tonight, so pick any name.';
     if (vote) return ['Who’s an impostor?', playing() ? 'Whoever gets the most votes has to leave.' : 'Everyone who’s out votes together. It counts as one vote.'];
-    if (!playing() || !m || m.r === 'guest') return ['Who do you suspect?', `${one && playing() ? 'Just guess. ' : ''}The top name is shown in the morning, but not who picked it.`];
-    if (m.r === 'imp') return one ? ['Pick anybody', `${m.m.length ? `You and ${names(m.m)} are the impostors. ` : 'You’re the impostor. '}Nobody leaves tonight, so any name will do. It makes you look busy.`] : ['Who has to leave?', m.m.length ? 'Pick the same person together. If you can’t agree, the last pick decides.' : 'They’re out in the morning, unless the Guardian picks them too.'];
-    if (m.r === 'det') return ['Who do you check?', 'Lock it in, and you’ll see if they’re an impostor.'];
-    return one ? ['Pick anybody', 'You’re the Guardian. Nobody leaves tonight, so any name will do. It makes you look busy.'] : ['Who do you protect?', 'If the impostors pick them, nobody leaves.'];
+    if (!playing() || !m || m.r === 'guest') return [PICK, `Who do you suspect? ${one && playing() ? 'Just guess. ' : ''}The top name is shown in the morning.`];
+    if (m.r === 'imp') return [PICK, one ? `${m.m.length ? `You’re in this with ${names(m.m)}.` : 'You’re the impostor.'} ${any}` : `Who has to leave? ${pals.length ? `${list(pals.map(([k, x]) => `${name(k)} picked <b>${name(x)}</b>`))}.` : m.m.length ? 'If you can’t agree, the last pick decides.' : 'They’re out in the morning.'}`];
+    if (m.r === 'det') return [PICK, 'Who do you check? Lock it in, and you’ll see if they’re an impostor.'];
+    return [PICK, one ? `You’re the Guardian. ${any}` : 'Who do you protect? If the impostors pick them, nobody leaves.'];
   }
   function choose(base) {
     const st = P.st(), m = own(), me = seat(), vote = st.phase === 'vote', night = !vote; if (selTk !== st.tk) { selTk = st.tk; sel = null; }
-    const L = st.seats.map((s, i) => i).filter((i) => !st.out[i]), [h, p] = task(m), r = playing() && m ? m.r : '', pals = {}; if (r === 'imp' && night && st.no > 1) (m.k || []).forEach(([k, x]) => { (pals[x] = pals[x] || []).push(k); });
-    const no = (i) => (i === me && !(night && r === 'gua')) || (r === 'imp' && night && st.no > 1 && m.m.includes(i)) || (r === 'gua' && night && st.no > 1 && m.g === i);
+    const L = st.seats.map((s, i) => i).filter((i) => !st.out[i]), r = playing() && m ? m.r : '', pals = r === 'imp' && night && st.no > 1 ? (m.k || []).filter(([k, x]) => L.includes(k) && L.includes(x)) : [], [h, p] = task(m, pals);
+    // Why this name can't be picked. At night it only says so after a tap: a name that looks different gives a card away.
+    const no = (i) => (i === me && !(night && r === 'gua') ? 'You can’t pick yourself.' : r === 'imp' && night && st.no > 1 && m.m.includes(i) ? `${name(i)} is with you. Pick a guest.` : r === 'gua' && night && st.no > 1 && m.g === i ? `You protected ${i === me ? 'yourself' : name(i)} last night. Pick somebody else.` : '');
     return {
       still: `pick${st.tk}`, key: `${base}|pick${st.tk}|${sel}|${JSON.stringify(pals)}|${m ? m.r + (m.g === undefined ? '' : m.g) : ''}|${L.length}`,
-      html: `<div class="rpick"><h1>${h}</h1><p class="hint">${p}</p><div class="rnames${L.length > 12 ? ' many' : ''}">${L.map((i) => `<button type="button" data-x="${i}" class="${sel === i ? 'on' : ''}" ${no(i) ? 'disabled' : ''}>${P.av(st.seats[i].p)}<span>${i === me ? 'You' : name(i)}</span>${pals[i] ? `<em>${pals[i].map((k) => P.av(st.seats[k].p)).join('')}</em>` : ''}</button>`).join('')}</div><div class="racts">${vote ? `<button type="button" data-x="-1" class="ghost rnone${sel === -1 ? ' on' : ''}">Nobody</button>` : ''}<button type="button" class="go" id="rlock" ${sel === null ? 'disabled' : ''}>${sel === null ? 'Pick somebody' : 'Lock it in'}</button></div></div>`,
-      bind: () => { document.querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => { sel = +b.dataset.x; buzz(10); say(sel, false); }; }); $('rlock').onclick = () => { if (sel !== null) say(sel, true); }; }
+      html: `<div class="rpick"><h1>${h}</h1><p class="hint">${p}</p><div class="rnames${L.length > 12 ? ' many' : ''}">${L.map((i) => `<button type="button" data-x="${i}" class="${sel === i ? 'on' : ''}" ${vote && no(i) ? 'disabled' : ''}>${P.av(st.seats[i].p)}<span>${i === me ? 'You' : name(i)}</span></button>`).join('')}</div><div class="racts">${vote ? `<button type="button" data-x="-1" class="ghost rnone${sel === -1 ? ' on' : ''}">Nobody</button>` : ''}<button type="button" class="go" id="rlock" ${sel === null ? 'disabled' : ''}>${sel === null ? 'Pick somebody' : 'Lock it in'}</button></div></div>`,
+      bind: () => { document.querySelectorAll('[data-x]').forEach((b) => { b.onclick = () => { const why = no(+b.dataset.x); if (why) { document.querySelector('.rpick .hint').innerHTML = why; return; } sel = +b.dataset.x; buzz(10); say(sel, false); }; }); $('rlock').onclick = () => { if (sel !== null) say(sel, true); }; }
     };
   }
 
@@ -66,7 +69,7 @@ export function makeParty(P) {
       return { key: `${base}|done${p}`, html: big(`<span class="ruseart">${mask(Math.max(0, me))}</span>`, !r ? (st.won === 'imp' ? 'The impostors take over' : 'Every impostor is caught') : win ? 'Your side wins!' : 'Your side loses', p ? `+${fmt(p)} points` : look) };
     }
     if (st.phase === 'keys') return { key: `${base}|keys`, html: big(`<span class="ruseart">${mask(1)}</span>`, 'Dealing the cards…', 'Sit where nobody can see your phone.') };
-    if (me < 0 && !['night', 'vote'].includes(st.phase)) return { key: `${base}|late`, html: big(`<span class="ruseart">${mask(4)}</span>`, 'You’re in the next one', 'Until then you can vote with everyone who’s out. You get points when you’re right.') };
+    if (me < 0 && !['night', 'vote'].includes(st.phase)) return { key: `${base}|late`, html: big(`<span class="ruseart">${mask(4)}</span>`, st.last ? 'You can still vote' : 'You’re in the next one', st.last ? 'This party has started, and it’s the last one. Vote with everyone who’s out, and get points when you’re right.' : 'Until then you can vote with everyone who’s out. You get points when you’re right.') };
     if (st.phase === 'cards') {
       if (locked()) return { key: `${base}|kept${!!m}`, html: `<div class="rday"><h1>Keep it secret</h1><p class="hint">Waiting for the others. You can look again.</p>${card(m)}</div>`, bind: () => bindCard() };
       return { key: `${base}|card${!!m}`, html: `<div class="rday"><h1>Your secret card</h1><p class="hint">Hide your screen first.</p>${card(m)}<button type="button" class="go" id="rok" ${peeked ? '' : 'disabled'}>I know who I am</button></div>`, bind: () => { bindCard(() => { $('rok').disabled = false; }); $('rok').onclick = () => say(0, true); } };

@@ -15,7 +15,8 @@ export const ROLE = {
   gua: { name: 'Guardian', a: 'the Guardian' },
   guest: { name: 'Guest', a: 'a guest' }
 };
-export const impostors = (n) => (n >= 17 ? 4 : n >= 12 ? 3 : n >= 8 ? 2 : 1);
+// Never more than three. With a third one from 12 people on, or a fourth, the guests hardly ever won.
+export const impostors = (n) => (n >= 14 ? 3 : n >= 8 ? 2 : 1);
 const pick = (n) => { const a = new Uint32Array(1), top = Math.floor(4294967296 / n) * n; do crypto.getRandomValues(a); while (a[0] >= top); return a[0] % n; }; // fair, and nobody can guess it
 export function dealCards(n) {
   const L = [...Array(impostors(n)).fill('imp'), 'det', 'gua']; while (L.length < n) L.push('guest');

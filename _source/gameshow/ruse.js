@@ -50,13 +50,13 @@ export function makeRuse(H) {
 
   /* ---------- the referee ---------- */
   function start(s, base) {
-    const k = newKeys(); S = { hk: k.pub, sk: k.sk, roles: null, pubs: [], seen: [], last: -1, right: {}, missed: {}, saves: 0, log: [] }; keys = {}; picks = {}; save(); if (s.r.tw) { base.tw = s.r.tw; H.remember('ruse', { text: s.r.tw }, s.r.tw); }
+    const k = newKeys(); S = { hk: k.pub, sk: k.sk, roles: null, pubs: [], seen: [], last: -1, right: {}, missed: {}, saves: 0, log: [] }; keys = {}; picks = {}; save(); if (s.r.tw) { base.tw = s.r.tw; H.remember('ruse', { text: s.r.tw }, s.r.tw); } base.last = s.n === s.of; // the phones tell a latecomer whether there's another party
     H.put(H.announce(Object.assign(base, { phase: 'keys', hk: k.pub, tk: H.tk(), limit: 9000, no: 0, out: {}, seats: [] })), true);
   }
-  // Every phone that's here sends its key first. One that's locked or gone doesn't hold up the others.
-  function gather(now) {
+  // Every phone that's here sends its key first. One that's locked or gone doesn't hold up the others, and neither does the host's Next (hurry).
+  function gather(now, hurry) {
     const st = H.st(), L = H.joined().filter(pubOf), up = H.joined().filter(H.awake); if (L.length < R.least || now < st.t0 + 1200) return;
-    if (up.every(pubOf) || now > st.t0 + st.limit) {
+    if (hurry || up.every(pubOf) || now > st.t0 + st.limit) {
       S.roles = dealCards(L.length); S.pubs = L.map(pubOf); save(); picks = {};
       go({ phase: 'cards', seats: L.map((p) => ({ p, n: H.name(p) })), tk: H.tk(), t0: now, limit: R.cardSeconds * 1000, acted: [] });
     }
@@ -75,7 +75,7 @@ export function makeRuse(H) {
     const most = Math.max(0, ...Object.values(n)), hush = Object.keys(n).filter((k) => n[k] === most).map(Number); save();
     go({ phase: 'dawn', out: e.taken >= 0 ? Object.assign({}, st.out, { [e.taken]: leaves(e.taken, 'night') }) : st.out, tk: H.tk(), t0: H.now(), limit: R.dawnSeconds * 1000, acted: [], msg: { k: st.no === 1 ? 'first' : e.taken >= 0 ? 'taken' : e.saved ? 'saved' : 'quiet', i: e.taken, hush: most && hush.length <= 2 ? hush : [] } });
   }
-  const talk = () => { picks = {}; go({ phase: 'talk', tk: H.tk(), t0: H.now(), limit: (H.st().tw === 'short' ? R.shortSeconds : R.talkSeconds) * 1000, acted: [] }); };
+  const talk = () => { picks = {}; const st = H.st(), long = seats().length >= R.bigGroup && st.no > 1 ? Math.min(R.bigTalk, R.talkSeconds) : R.talkSeconds; go({ phase: 'talk', tk: H.tk(), t0: H.now(), limit: (st.tw === 'short' ? R.shortSeconds : long) * 1000, acted: [], msg: null }); }; // no msg: whoever just left is out like the others now
   const vote = () => { picks = {}; go({ phase: 'vote', tk: H.tk(), t0: H.now(), limit: R.voteSeconds * 1000, acted: [], msg: null }); };
   function verdict() {
     const st = H.st(), L = living(), v = {}, extra = []; L.forEach((i) => { v[i] = picks[seats()[i].p] ? picks[seats()[i].p].x : -1; });
@@ -94,7 +94,7 @@ export function makeRuse(H) {
   }
   // After a night or a vote: has somebody won?
   const on = (f) => { const w = winner(S.roles, H.st().out); if (w) done(w); else f(); };
-  const step = () => { const p = H.st().phase; if (!mine()) return; hear(); if (p === 'cards') night(); if (p === 'night') dawn(); if (p === 'dawn') on(talk); if (p === 'talk') vote(); if (p === 'vote') verdict(); if (p === 'verdict') on(night); };
+  const step = () => { const p = H.st().phase; if (!mine()) return; if (p === 'keys') return gather(H.now(), true); hear(); if (p === 'cards') night(); if (p === 'night') dawn(); if (p === 'dawn') on(talk); if (p === 'talk') vote(); if (p === 'vote') verdict(); if (p === 'verdict') on(night); };
   function ref(now) {
     const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; } if (st.phase === 'done') return;
     // This device has lost the cards (its storage was cleared): deal again, nobody gets points.
@@ -129,29 +129,42 @@ export function makeRuse(H) {
     was = {}; document.body.classList.remove('dark'); el.innerHTML = `<div class="rs"><p class="eyebrow"><b>${H.NAMES.ruse}</b> Party ${s.n} of ${s.of}${H.badge()}</p><p class="rloop" id="rloop" aria-hidden="true"><span>Night</span><span>Talk</span><span>Vote</span></p><div class="rtop" id="rtop"></div><p class="rask" id="rask"></p><div class="rgrid" id="rgrid"></div></div>`;
     clearInterval(asking); asking = setInterval(() => { if (!$('rask')) clearInterval(asking); else if (H.st().phase === 'talk') where(H.st()); }, 1000);
     if (watchSize) watchSize.disconnect(); watchSize = new ResizeObserver(fit); watchSize.observe($('rgrid'));
+    if (slips) slips.disconnect(); slips = new MutationObserver((L) => new Set(L.map((x) => x.target.closest && x.target.closest('.rwho') && x.target.closest('.rp')).filter(Boolean)).forEach(settle)); slips.observe($('rgrid'), { childList: true, subtree: true });
+  }
+  // Up to ten people are here from head to toe, when there's room for that. In a bigger group it's their heads, so everybody stays easy to recognize.
+  const WHOLE = 10, HEAD = 1.55, BODY = 1.72; /* how tall one person is, as in ruse.css */ let whole = false, slips = null;
+  function dress(e, i, pose) { const w = e.querySelector('.rwho'), p = (seats()[i] || {}).p, k = `${p}|${pose}`; if (!w || w._k === k) return; w._k = k; w.innerHTML = H.face(p, pose); settle(e); }
+  // The mask sits where the head is. That's a little different for everybody, and it changes when somebody's photo comes in.
+  function settle(e) {
+    const f = e.querySelector('.rface'), im = whole && f.querySelector('.rwho image.bobf-h'); if (!im) { if (!whole) f.style.removeProperty('--mw'); return; }
+    const n = (a) => +im.getAttribute(a) || 0, [x, y] = (/translate\(([-\d.]+)[ ,]+([-\d.]+)/.exec(im.parentNode.getAttribute('transform')) || [0, 0, 0]).slice(1).map(Number), z = n('width');
+    f.style.setProperty('--mw', `${z * .967 / 2}%`); f.style.setProperty('--mx', `${(x + n('x') + z * .0165 + 100) / 2}%`); f.style.setProperty('--my', `${(y + n('y') + z * .107 + 212) / 2.22}%`);
   }
   // As big as the space allows, with everybody on the screen.
   function fit() {
-    const e = $('rgrid'); if (!e) return; const n = e.children.length || 1, W = e.clientWidth, Ht = e.clientHeight; let best = 0, cols = 1;
-    for (let c = 1; c <= n; c++) { const z = Math.min(W / c, Ht / Math.ceil(n / c) / 1.36); if (z > best) { best = z; cols = c; } }
-    const z = Math.floor(Math.min(best, Ht * .62, 260)); e.style.setProperty('--z', `${z}px`); e.toggleAttribute('data-tiny', z < 84); // no room for the points next to the card: they're in the scores right after
+    const e = $('rgrid'); if (!e) return; const n = e.children.length || 1, W = e.clientWidth, Ht = e.clientHeight, was1 = whole;
+    const size = (k) => { let best = 0, cols = 1; for (let c = 1; c <= n; c++) { const z = Math.min(W / c, Ht / Math.ceil(n / c) / k); if (z > best) { best = z; cols = c; } } return [Math.floor(Math.min(best, 260)), cols]; };
+    let [z, cols] = size(BODY); whole = n <= WHOLE && z >= (whole ? 76 : 100); /* they don't change back and forth when the words above need more room */ if (!whole) [z, cols] = size(HEAD); e.classList.toggle('whole', whole); if (was1 !== whole) live();
+     e.style.setProperty('--z', `${z}px`); e.toggleAttribute('data-tiny', z < 84); // no room for the points next to the card: they're in the scores right after
     e.style.setProperty('--cols', cols);
   }
   const head = (h, p, cls = '') => { const e = $('rtop'), sig = `${cls}|${h}|${p}`; if (e._s === sig) return; const same = e._t === h; e._s = sig; e._t = h; e.className = `rtop ${cls}`; if (!same) { if (e.firstChild) fadeFrom(e, { ms: 320 }); e.innerHTML = `<h1>${h}</h1><p></p>`; if (!H.calm) e.firstChild.animate([{ transform: 'translateY(.35em) scale(.96)', opacity: 0, filter: 'blur(10px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 800, easing: H.SETTLE }); } e.lastChild.innerHTML = p || ''; };
   // Everybody at the party, each behind a mask. The mask comes off when they leave.
   function faces(st, open) {
-    const box = $('rgrid'), L = st.seats || []; if (box.children.length !== L.length) { box.innerHTML = L.map((s, i) => `<div class="rp" data-i="${i}" style="--i:${i}"><div class="rface">${H.face(s.p)}<div class="rmask">${mask(i)}</div></div><b>${esc(s.n)}</b><em></em><div class="rv"></div></div>`).join(''); fit(); }
+    const box = $('rgrid'), L = st.seats || []; if (box.children.length !== L.length) { box.innerHTML = L.map((s, i) => `<div class="rp" data-i="${i}" style="--i:${i}"><div class="rface"><div class="rbod"><div class="rwho"></div><div class="rmask">${mask(i)}</div></div></div><b>${esc(s.n)}</b><em></em><div class="rv"></div></div>`).join(''); fit(); }
     [...box.children].forEach((e, i) => {
       const o = (st.out || {})[i], hidden = o && !open && st.msg && st.msg.i === i && ['taken', 'verdict'].includes(st.msg.k), out = !!o && !hidden, r = st.phase === 'done' ? st.roles[i] : out && o.r;
       const inn = !out && (st.acted || []).includes((L[i] || {}).p) && ['cards', 'night', 'talk', 'vote'].includes(st.phase);
-      e.className = `rp${out ? ' out' : ''}${out && o.how !== 'left' || r ? ' bare' : ''}${r === 'imp' ? ' imp' : ''}${inn ? ' in' : ''}${out && st.msg && st.msg.i === i && st.phase !== 'done' ? ' now' : ''}`;
-      const p = st.phase === 'done' && (st.pts || {})[(L[i] || {}).p]; set(e.querySelector('em'), r ? `${ROLE[r].name}${p ? ` <i>+${fmt(p)}</i>` : ''}` : out ? (o.how === 'left' ? 'Left the game' : 'Left') : '');
+      const veil = st.phase === 'verdict' && out && !was.told && st.msg && st.msg.i === i; // the headline tells it first
+      e.className = `rp${out ? ' out' : ''}${out && o.how !== 'left' || r ? ' bare' : ''}${r === 'imp' && !veil ? ' imp' : ''}${inn ? ' in' : ''}${out && st.msg && st.msg.i === i && st.phase !== 'done' ? ' now' : ''}`;
+      dress(e, i, whole && st.phase === 'done' && !st.pg ? ((st.roles[i] === 'imp') === (st.won === 'imp') ? 'cheer' : 'sulk') : whole ? 'stand' : '');
+      const p = st.phase === 'done' && (st.pts || {})[(L[i] || {}).p]; set(e.querySelector('em'), veil ? '' : r ? `${ROLE[r].name}${p ? ` <i>+${fmt(p)}</i>` : ''}` : out ? (o.how === 'left' ? 'Left the game' : 'Left') : '');
     });
   }
   const count = (st) => { const L = Object.keys(st.seats).filter((i) => !(st.out || {})[i]), n = L.filter((i) => (st.acted || []).includes(st.seats[i].p)).length; return `<span class="rcount">${n} of ${L.length}</span>`; };
   function live() {
     const st = H.st(); if (!$('rtop')) return; const sig = `${st.phase}|${st.no}|${st.phase === 'keys' ? '' : st.t0}`, fresh = was.sig !== sig, first = !was.sig, gone = H.now() - st.t0; if (fresh) { was = { sig, moved: was.moved, open: false }; }
-    document.body.classList.toggle('dark', st.phase === 'night'); $('rgrid').className = `rgrid ${st.phase}`; where(st);
+    document.body.classList.toggle('dark', st.phase === 'night'); $('rgrid').className = `rgrid ${st.phase}${whole ? ' whole' : ''}`; where(st);
     const m = st.msg || {}, live = Object.keys(st.seats || {}).filter((i) => !(st.out || {})[i]).length, k = impostors((st.seats || []).length), still = (open) => { faces(st, open); };
     if (st.moved && was.moved !== st.moved.t) { if (!first && was.moved !== undefined || gone < 1500) H.toast(`<b>${name(st.moved.i)}</b> just opened the game on another phone`); was.moved = st.moved.t; } else if (!st.moved) was.moved = 0;
     if (st.phase === 'keys') { const n = H.joined().length; head(n < R.least ? `${H.NAMES.ruse} needs ${R.least} players` : 'Dealing the cards…', n < R.least ? `${n} here so far. We start when there are ${R.least}.` : 'Wake up your phone if it’s asleep.'); return; }
@@ -171,8 +184,8 @@ export function makeRuse(H) {
       const o = (st.out || {})[m.i] || {}, show = () => {
         if (was.sig !== sig || was.open) return; was.open = true;
         if (m.i < 0) { still(true); head(m.tie ? 'It’s a tie' : 'Nobody leaves', m.tie ? 'So nobody leaves.' : '“Nobody” got the most votes.'); if (!first) H.sfx('time'); return; }
-        still(true); if (!first) drop(m.i); if (!o.r) { head(`${name(m.i)} has to leave`, 'No goodbye, and no card. Were you right?'); if (!first) H.sfx('gasp'); return; }
-        head(`${name(m.i)} was…`, ''); H.later(H.calm || first ? 0 : 1700, () => { if (was.sig !== sig) return; const left = k - Object.values(st.out).filter((x) => x.r === 'imp').length; head(`${name(m.i)} was ${ROLE[o.r].a}${o.r === 'imp' ? '!' : ''}`, o.r === 'imp' ? (left ? `${left} still hiding.` : 'That was the last one.') : `${left} impostor${left > 1 ? 's' : ''} still at the party.`, o.r === 'imp' ? 'good' : ''); if (!first) { H.sfx(o.r === 'imp' ? 'toot' : 'nope'); if (o.r === 'imp') H.boom(`.rp[data-i="${m.i}"] .rface`, 110, 2.1); } });
+        still(true); if (!first) drop(m.i); if (!o.r) { was.told = true; head(`${name(m.i)} has to leave`, 'No goodbye, and no card. Were you right?'); if (!first) H.sfx('gasp'); return; }
+        head(`${name(m.i)} was…`, ''); H.later(H.calm || first ? 0 : 1700, () => { if (was.sig !== sig) return; was.told = true; still(true); const left = k - Object.values(st.out).filter((x) => x.r === 'imp').length; head(`${name(m.i)} was ${ROLE[o.r].a}${o.r === 'imp' ? '!' : ''}`, o.r === 'imp' ? (left ? `${left} still hiding.` : 'That was the last one.') : `${left} impostor${left > 1 ? 's' : ''} still at the party.`, o.r === 'imp' ? 'good' : ''); if (!first) { H.sfx(o.r === 'imp' ? 'toot' : 'nope'); if (o.r === 'imp') H.boom(`.rp[data-i="${m.i}"] .rface`, 110, 2.1); } });
       };
       if (fresh) { still(); ballots(st, m, first || H.calm); if (first && gone > 3000) show(); else { head('The votes are in', st.tw === 'secret' ? 'A secret ballot: only the totals show.' : ''); H.later(H.calm ? 1500 : 1100 + live * 250, show); } } else if (was.open) still(true);
     } else if (fresh) document.querySelectorAll('.rv').forEach((e) => { e.innerHTML = ''; });
@@ -188,7 +201,7 @@ export function makeRuse(H) {
   const stay = (st) => { const L = st.phase === 'done' && st.pg ? pagesOf(st) : [], P = L[st.pg - 1]; if (!P) return 0; const { first, each } = pace(L, R.taleSeconds); return (first + each * P.length + 700) / 1000; };
   function replay(st, fresh, sig) {
     const L = pagesOf(st), P = L[st.pg - 1]; if (!P) return; const { first, each } = pace(L, R.taleSeconds), T = (k) => first + each * k, gone = H.now() - st.t0;
-    const paint = () => { const b = P[was.line] || { hot: [], out: P[0].out, dark: P[0].dark }, box = $('rgrid'), out = {}; b.out.forEach((i) => { out[i] = { how: 'night' }; }); faces(Object.assign({}, st, { out, pts: null }), true); box.className = `rgrid done tale${b.hot.length ? ' spot' : ''}`; b.hot.forEach((i) => box.children[i] && box.children[i].classList.add('hot')); document.body.classList.toggle('dark', b.dark); };
+    const paint = () => { const b = P[was.line] || { hot: [], out: P[0].out, dark: P[0].dark }, box = $('rgrid'), out = {}; b.out.forEach((i) => { out[i] = { how: 'night' }; }); faces(Object.assign({}, st, { out, pts: null }), true); box.className = `rgrid done tale${whole ? ' whole' : ''}${b.hot.length ? ' spot' : ''}`; b.hot.forEach((i) => box.children[i] && box.children[i].classList.add('hot')); document.body.classList.toggle('dark', b.dark); };
     if (!fresh) return paint(); was.line = -1; [...$('rgrid').querySelectorAll('.rk')].forEach((e) => e.remove());
     const line = (k, quick) => {
       if (was.sig !== sig || !$('rtop')) return; const b = P[k]; was.line = k; paint(); const e = $('rtop').lastChild; e.innerHTML = b.t; if (!H.calm && !quick) e.animate([{ opacity: 0, transform: 'translateY(.5em)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: H.SETTLE });
@@ -222,7 +235,8 @@ export function makeRuse(H) {
   // Every vote travels from the voter to the person they picked. In a secret ballot only the counts show.
   function ballots(st, m, quick) {
     const L = Object.entries(m.v || {}).filter(([, x]) => x >= 0), at = (i) => document.querySelector(`.rp[data-i="${i}"]`); document.querySelectorAll('.rv').forEach((e) => { e.innerHTML = ''; });
-    const chip = (i, h, n, from) => { const box = at(i) && at(i).querySelector('.rv'); if (!box) return; const c = document.createElement('span'); c.innerHTML = h; box.append(c); if (quick) return; const a = from && from.getBoundingClientRect(), b = c.getBoundingClientRect(); c.animate([a ? { transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(2)`, opacity: 0 } : { transform: 'scale(0)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 500 + n * 250, easing: H.SETTLE, fill: 'backwards' }); H.later(900 + n * 250, () => H.sfx('pop')); };
+    const all = {}; L.forEach(([, x]) => { all[x] = (all[x] || 0) + 1; });
+    const chip = (i, h, n, from) => { const box = at(i) && at(i).querySelector('.rv'); if (!box) return; box.style.setProperty('--v', all[i] || 1); const c = document.createElement('span'); c.innerHTML = h; box.append(c); if (quick) return; const a = from && from.getBoundingClientRect(), b = c.getBoundingClientRect(); c.animate([a ? { transform: `translate(${a.left + a.width / 2 - b.left - b.width / 2}px,${a.top + a.height / 2 - b.top - b.height / 2}px) scale(2)`, opacity: 0 } : { transform: 'scale(0)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 500 + n * 250, easing: H.SETTLE, fill: 'backwards' }); H.later(900 + n * 250, () => H.sfx('pop')); };
     if (m.v) { L.forEach(([i, x], n) => chip(x, H.face(st.seats[i].p), n, at(i).querySelector('.rface'))); if (m.g !== undefined) chip(m.g, '<u class="all">All who left</u>', L.length); } else Object.entries(m.n || {}).filter(([x]) => x >= 0).forEach(([x, c], n) => chip(x, `<u>${c}</u>`, n));
   }
 
@@ -235,9 +249,11 @@ export function makeRuse(H) {
     const know = r === 'det' && st.phase === 'vote' ? S.seen.map((x) => x[1] && x[0]).filter((x) => L.includes(x)) : [], hunch = st.phase === 'vote' && r !== 'imp' && Math.random() < .3 ? L.filter(bad) : [];
     const x = ['cards', 'talk'].includes(st.phase) ? 0 : know.length ? any(know) : hunch.length ? any(hunch) : any(o); return { solve: key, tk: st.tk, t: now, text: seal(`${x === undefined ? -1 : x},1`, upOnce(st.tk, p, now), share(st.hk, k.sk), BOX.up) };
   }
+  // While the cards are being dealt, Next can't end the party. Only when the phones stay silent for a while, so nobody is stuck.
+  const dealing = (st) => st.phase === 'keys' && H.joined().length >= R.least && H.now() < st.t0 + 15000;
   const NEXT = { dawn: 'Next ›', talk: 'Vote now ›', verdict: 'Next ›' };
   return { is: isQuick, all: QUICK, start, finish: step, step, ref, build, live, bot, intro, pages, // The pages of how it works, and after a party the pages of what really happened.
     page: () => (H.st().phase === 'done' ? pg() < nights() && (leaf(pg() + 1), true) : at() < LAST && (turn(at() + 1), true)), pageBack: () => (H.st().phase === 'done' ? pg() > 0 && (leaf(pg() - 1), true) : at() > 0 && (turn(at() - 1), true)), skipPages: () => (H.st().phase === 'done' ? pg() < nights() : at() < LAST),
-    stay, soon: (st) => (st.phase === 'done' && pg() < nights() ? (pg() ? 'Next night' : 'What really happened') : ''),
-     racing: (st) => ['cards', 'night', 'talk', 'vote'].includes(st.phase), more: (st) => ['cards', 'night', 'talk', 'vote'].includes(st.phase), nextIs: (st) => NEXT[st.phase] || (st.phase === 'show' && String(st.key).startsWith('i-') && at() === LAST ? 'Deal the cards ›' : ''), asks: (st) => (['night', 'vote', 'cards'].includes(st.phase) ? 'Don’t wait for the others?' : '') };
+    stay, soon: (st) => (st.phase === 'done' && pg() < nights() ? (pg() ? 'Next night' : 'Replay') : ''),
+     racing: (st) => ['cards', 'night', 'talk', 'vote'].includes(st.phase), more: (st) => ['cards', 'night', 'talk', 'vote'].includes(st.phase), nextIs: (st) => NEXT[st.phase] || (dealing(st) ? 'Next ›' : '') || (st.phase === 'show' && String(st.key).startsWith('i-') && at() === LAST ? 'Deal the cards ›' : ''), asks: (st) => (['night', 'vote', 'cards'].includes(st.phase) ? 'Don’t wait for the others?' : '') };
 }

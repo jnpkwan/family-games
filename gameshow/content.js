@@ -232,6 +232,7 @@ window.SHOW = {
     nightSeconds: 40, nightLeast: 10, // a night is never shorter than nightLeast, so a quick one gives nothing away
     dawnSeconds: 9, verdictSeconds: 9, // how long what happened stays up
     talkSeconds: 120, shortSeconds: 60, // to argue. shortSeconds is for Hurry up
+    bigTalk: 75,        // with a big group, every talk after the first one
     voteSeconds: 30,
     taleSeconds: 3.2,   // at the end every night is played back. How long each line of it stays
     townWin: 600, impWin: 900, // for everybody on the winning side
