@@ -11,10 +11,11 @@ import { who as mover, faceOf } from './movers-people.js';
 import { pic, news, basics, odd, heavies, nextStep, button as says, how, alarm, LOUD, FEW, few } from './movers-brief.js';
 import { TURN } from './tide-phone.js';
 import { shout as shoutIn } from './simmer-say.js';
+import { makeLost, QUIET } from './gone.js';
 
 export function makeHands(P) {
   const { G, fmt, big } = P, T = G.movers, $ = (id) => document.getElementById(id), pad = { a: Math.PI / 2, m: 0, on: false, n: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let link = null, ref = '', mine = { verb: 0, held: '', say: '' }, got = '', sent = 0, wait = 0, was = {}, K = null;
+  let link = null, ref = '', mine = { verb: 0, held: '', say: '' }, got = '', sent = 0, wait = 0, was = {}, K = null; const lost = makeLost(); // “Waiting for the leader’s phone…”, for as long as it's away
   const buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); }, team = () => ((P.st() || {}).teams || {})[P.me], since = () => { const st = P.st(); return (P.now() - st.t0) / 1000 - (st.lead || T.leadSeconds); };
   const crew = () => Object.values((P.st() || {}).who || {}).some((w) => w[0] === P.me); // ten a house: everybody else watches this round
   const up = () => { const st = P.st(); return !!st && st.phase === 'move'; };
@@ -109,18 +110,18 @@ export function makeHands(P) {
     K = { at: `${st.at}`, dim: lv.dim, t, on: crew(), view: null, mirror: P.seat ? null : makeMirror({ r: st.r, z: st.z || 3, at: st.at, me: P.me, T: lv }), last: 0, off: null, from: 0, seen: 0, snap: null }; requestAnimationFrame(loop);
   }
   function loop(ms) {
-    const k = K, st = P.st(), c = $('smk'); if (!k || !c || !st || k.at !== `${st.at}`) return leave(); requestAnimationFrame(loop); const dt = k.last ? Math.min(.1, (ms - k.last) / 1000) : 0; k.last = ms; const g = since(), move = st.phase === 'move', b = boss(), M = k.mirror;
+    const k = K, st = P.st(), c = $('smk'); if (!k || !c || !st || k.at !== `${st.at}`) return leave(); requestAnimationFrame(loop); const dt = k.last ? Math.min(.1, (ms - k.last) / 1000) : 0; k.last = ms; const g = since(), move = st.phase === 'move', b = boss(), M = k.mirror, away = lost(!!M && move && g > 1 && g < T.seconds && M.quiet > QUIET); // everything keeps still until it's back
     let n = null, E = []; if (!P.seat) document.documentElement.classList.add('moving');
     if (M) {
       if (link && link.up()) { if (k.off) { k.off(); k.off = null; } k.from = ms; } else if (!k.off && ms - (k.from || (k.from = ms)) > 2500) k.off = P.net.on(`ans/rtx-${k.t}`, (v) => { if (!(link && link.up())) M.pieces(v); });
-      n = M.step(dt, pad, move && g > 0 && g < T.seconds, link ? link.rtt : 0); E = M.take(); k.kinds = M.kinds; if (n) { count(n.total - n.packed, M.theirs); if (move && g > 0) lastFew(n.total, n.total - n.packed, M.theirs); }
+      n = M.step(dt, pad, move && g > 0 && g < T.seconds && !away, link ? link.rtt : 0); E = M.take(); k.kinds = M.kinds; if (n) { count(n.total - n.packed, M.theirs); if (move && g > 0) lastFew(n.total, n.total - n.packed, M.theirs); }
     } else if (b && b.at === k.at) { const kit = b.kits[k.t]; n = kit.snap(); E = b.events(k.t).filter((e) => e.no > k.seen); if (E.length) k.seen = E[E.length - 1].no; count(kit.left, b.kits[1 - k.t].left); if (move && g > 0) lastFew(kit.total, kit.left, b.kits[1 - k.t].left); k.kinds = kit.kinds; if (!k.M) k.M = kit.M; }
     if (!k.view && (M ? M.M : k.M)) k.view = makeView({ canvas: c, M: M ? M.M : k.M, kinds: k.kinds, team: k.t, look, calm, zoom: k.on ? 8.8 : 0, me: k.on ? P.me : '', dim: k.dim, more: (st.r || {}).x });
     if (k.view) { const top = $('smtop'), B = $('smbtn') || $('smwatch'), wide = innerWidth > innerHeight, tall = innerHeight > 500; k.view.size(c.clientWidth, c.clientHeight, [top.offsetTop + top.offsetHeight + 6, wide && !tall ? innerWidth - B.offsetLeft + 8 : 4, wide && !(tall && $('smwatch')) ? 10 : innerHeight - B.offsetTop + 14, 4]); }
     if (n) { k.snap = n; const p = n.P.find((q) => q.id === P.me); if (p) { mine = { verb: p.verb, big: p.big, down: p.down, strain: p.strain, toss: p.toss, held: p.held < 0 ? '' : k.kinds[p.held], say: nextStep(k.kinds, n, p) }; button(); } E.forEach((e) => happened(e, p)); }
-    if (k.snap && k.view) { if (!move && !k.ended && st.win >= 0) { k.ended = 1; k.view.end(st.win === k.t ? 1 : -1); } k.view.frame(k.snap, Math.min(dt, .05), move ? Math.max(0, Math.min(1, (-g - 2.3) / .9)) : 0); } if (move) clock(g); else if (!k.res) { k.res = 1; result(st); }
+    if (k.snap && k.view) { if (!move && !k.ended && st.win >= 0) { k.ended = 1; k.view.end(st.win === k.t ? 1 : -1); } k.view.frame(k.snap, Math.min(dt, .05), move ? Math.max(0, Math.min(1, (-g - 2.3) / .9)) : 0); } if (move) { if (!away) clock(g); } else if (!k.res) { k.res = 1; result(st); }
   }
-  function leave() { document.documentElement.classList.remove('moving'); if (!K) return; if (K.off) K.off(); K = null; if (P.seat) { try { window.parent.MOVERS.band(0); } catch { /* closing */ } } }
+  function leave() { lost(false); document.documentElement.classList.remove('moving'); if (!K) return; if (K.off) K.off(); K = null; if (P.seat) { try { window.parent.MOVERS.band(0); } catch { /* closing */ } } }
   // The leader's phone plays the whole house. The others only play what happens right by their own mover, or a room full of phones would say everything ten times.
   function happened(e, p) {
     if (K.view) K.view.react(e); const near = P.seat || (p && Math.hypot(p.x - e.x, p.y - e.y) < 2.2 || ['load', 'smash', 'honk', 'horn', 'done', 'warn', 'rain', 'quake', 'snack', 'gift'].includes(e.k)); if (LOUD[e.k] && near) play(LOUD[e.k]);
@@ -133,8 +134,6 @@ export function makeHands(P) {
     const left = Math.max(0, Math.ceil(T.seconds - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('smx'), t = mmss(g < 0 ? T.seconds : left); if (c.textContent !== t) c.textContent = t; c.classList.toggle('hurry', left <= 10 && g > 0);
     if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); play('beep'); } was.n = n; } else if (!was.go) { was.go = 1; if (g < 2) { shout('Move it!', -1, 900); play('horn'); } }
     const b = boss(); if (b) b.band(g < 0 ? 0 : left <= 20 || was.few || was.few2 ? 2 : 1, 'movers'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; shout('Last 20 seconds!', -1, 1300); play('go'); }
-    // The leader's phone went quiet: it's locked, or somebody called.
-    if (K.mirror && g > 1 && K.mirror.quiet > 2500) { if (!was.lost) { was.lost = 1; hint('Waiting for the leader’s phone…'); } } else was.lost = 0;
   }
   // One of the houses is nearly empty. Both teams hear it once.
   function lastFew(total, us, them) {

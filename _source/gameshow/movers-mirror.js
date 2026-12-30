@@ -11,8 +11,9 @@ export function makeMirror({ r, z, at, me, T }) {
   const size = sizeFor(z), M = layout(r.h, size), G = makeGround(M), kinds = stock({ h: r.h, size, seed: r.s, n: z, T, x: r.x }).map((s) => s.k), IT = kinds.map((k) => STUFF[k]), X = surprises(r.x), light = !!HOUSES[r.h].light, stamp = stampOf(at), snaps = [], events = []; let now = 0, off = null, gap = .066, heard = 0, seen = 0, theirs = 0, my = null, free = false, past = [], lag = .06, still = true;
   function hear(text) {
     const [s, t, ...rest] = String(text).split('~'); if (s !== stamp) return; const n = unpack(rest.join('~')), end = snaps[snaps.length - 1]; if (!n || n.I.length !== kinds.length) return; heard = performance.now(); theirs = +t || 0;
-    n.ev.forEach((e) => { if (e.no > seen) { seen = e.no; events.push(e); } }); if (end && n.t <= end.t) return;
-    const o = n.t - now; if (off === null || Math.abs(o - off) > .6) off = o; else off += (o - off) * .08; if (end && n.t - end.t < 2) gap = gap * .85 + (n.t - end.t) * .15; snaps.push(n); if (snaps.length > 12) snaps.shift(); const p = n.P.find((q) => q.id === me); if (p && my && free) correct(p);
+    if (end && n.t < end.t - .5) { snaps.length = 0; off = null; seen = 0; my = null; free = false; past = []; } // the leader's page was reloaded, and the round goes on from a moment ago
+    n.ev.forEach((e) => { if (e.no > seen) { seen = e.no; events.push(e); } }); if (snaps.length && n.t <= end.t) return;
+    const o = n.t - now; if (off === null || Math.abs(o - off) > .6) off = o; else off += (o - off) * .08; if (snaps.length && n.t - end.t < 2) gap = gap * .85 + (n.t - end.t) * .15; snaps.push(n); if (snaps.length > 12) snaps.shift(); const p = n.P.find((q) => q.id === me); if (p && my && free) correct(p);
   }
   // Where was I when the leader last heard from me? The difference is worked in a little at a time, so it never shows. While you stand still a small one stays: nothing should move that you didn't move.
   function correct(p) {
