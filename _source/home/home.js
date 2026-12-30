@@ -5,6 +5,10 @@ const SPRING = 'cubic-bezier(.3,1.5,.5,1)', OUT = 'cubic-bezier(.22,1,.36,1)';
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const cards = all('.card'), [trail, carat, chorus, easel, quint, ruse] = ['trail', 'carat', 'chorus', 'easel', 'quint', 'ruse'].map(c => $('.card.' + c));
 
+// The newest games stand below the others, as high as the big cards above them (home.css).
+const newest = cards.slice(12);
+if (newest.length) { const fit = () => { const b = document.body.style; b.setProperty('--big', getComputedStyle(carat).height); b.setProperty('--rows', new Set(newest.map(c => c.offsetTop)).size); }; fit(); new ResizeObserver(fit).observe(carat); addEventListener('resize', fit); }
+
 // A rehearsal stays a rehearsal.
 if (new URLSearchParams(location.search).has('demo')) { document.querySelectorAll('a[href*="game="]').forEach(c => { c.href += '&demo'; }); $('#players').href += '?demo'; }
 

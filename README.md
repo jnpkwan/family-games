@@ -12,7 +12,7 @@ Games for one screen, or a big screen and everybody's phone.
 
 The names people see are in `_source/names.json`; build after a change. Folders and web addresses keep their first names (`last-seen-in`, `gameshow`), so old links work.
 
-The home page (`index.html`) is the only place to choose a game: one card each. Source: `_source/home/`. It borrows the birds and the wheel from the games. Build: `node _source/build-home.mjs`.
+The home page (`index.html`) is the only place to choose a game: one card each. Source: `_source/home/`. It borrows the birds and the wheel from the games. Build: `node _source/build-home.mjs`. The first twelve cards keep their places and sizes. Every card after them goes in a full-size row of its own at the bottom, so a new game is added last in `page.html` (rules in `home.css`, "The newest games").
 
 ## The shared database
 
