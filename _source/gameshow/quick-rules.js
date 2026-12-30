@@ -13,6 +13,8 @@ import { drawTide, CLASH } from './tide-rules.js';
 import { drawSimmer } from './simmer-rules.js';
 import { STEAM } from './simmer-art.js';
 export const QUICK = ['tempo', 'shade', 'doodle', 'bingo', 'ruse', 'differ', 'seek', 'tide', 'simmer'], KEY = { wheel: 'w', feud: 'f', tempo: 't', shade: 'h', doodle: 'd', bingo: 'n', ruse: 'm', differ: 'x', seek: 'k', tide: 'a', simmer: 's' }; // KEY = what a game's round keys start with
+// The games where two teams steer their players straight from the phone (tide-link.js). They run themselves: the referee is on the leading device, and only that one writes to the room.
+export const DIRECT = ['tide', 'simmer'], isDirect = (g) => DIRECT.includes(g);
 export const PLAYED = Object.keys(KEY); // every game with rounds, by its id
 // The game a step belongs to, from its key: t-3 is a round of Tempo, i-tempo and b-tempo are the screens before and after it.
 export const gameAt = (key) => PLAYED.find((g) => String(key).startsWith(`${KEY[g]}-`) || /^[a-z]-/.test(key) && String(key).slice(2) === g) || '';

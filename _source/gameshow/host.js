@@ -13,7 +13,7 @@ import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
 import { makeWinner } from './winner.js';
-import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, ladder, nth, medal, payOf } from './common.js';
+import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, DIRECT, isDirect, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, ladder, nth, medal, payOf } from './common.js';
 import { keeps, note, whoSaw } from './seen.js';
 import { makeDraw, drawDoodle, drawRuse, drawDiffer, remember, shown, tonight, newLeft, leftNote, withBank, withPacks } from './draw.js';
 import { PACKS, NUMBERS, GAMES_WITH, packName, packsOf, cluesOf, cluesIn, columnsOf } from './packs.js';
@@ -453,7 +453,7 @@ const Auto = makeAuto({ A: G.auto, st: () => st, put, now: () => net.now(), type
   page: () => cur().type === 'intro' && !!Q.pages, busy: () => document.body.classList.contains('menu') || deskOpen() || sending() || !!document.querySelector('.choose,.tcard h2 input,#invite:not([hidden])'),
   stay: () => (Q.stay ? Q.stay(st) : 0),
   // Nobody sent an answer all round, or every phone has gone quiet. Tide and Simmer talk to the phones directly, so there only the second one counts.
-  idle: () => !joined().some(awake) || (!['tide', 'simmer'].includes(cur().type) && !Object.values(ans[st.key] || {}).some(Boolean)),
+  idle: () => !joined().some(awake) || (!isDirect(cur().type) && !Object.values(ans[st.key] || {}).some(Boolean)),
   moved: () => (cur().type === 'teams' ? JSON.stringify([meta.teams, meta.names, joined()]) : ''), go: () => { leapt = performance.now(); onNext(); } });
 const soon = () => {
   const s = cur(); if (s.type === 'rule') return NAMES[GAME]; if (s.type === 'try') return 'We start'; if (['intro', 'teams'].includes(s.type) && !Q.pages && isTry(upNext())) return 'Practice'; if (s.type === 'intro') return Q.pages ? (Q.skipPages() ? 'Next page' : 'We deal the cards') : 'We start'; if (s.type === 'teams') return 'We start'; const own = Q.soon && Q.soon(st); if (own) return own;
@@ -658,7 +658,7 @@ $('deco').innerHTML = GAME === 'bingo' ? [[-5, 66, 17, 0], [92, 76, 18, 1], [95,
   : GAME === 'ruse' ? [[4, 66, 17, 1], [84, 6, 15, 3], [44, 86, 12, 0], [92, 58, 13, 2], [24, -4, 11, 4], [64, -5, 9, 5]].map(([x, y, s, n], i) => `<i class="rm" style="--x:${x}%;--y:${y}%;--s:${s};--t:${11 + i * 2}s;--d:${-i * 3.1}s">${mask(n)}</i>`).join('')
   : GAME === 'differ' ? [[-7, 60, 26], [84, -12, 24], [90, 70, 17], [36, 88, 13], [22, -9, 12]].map(([x, y, s], i) => `<i class="dfr" style="--x:${x}%;--y:${y}%;--s:${s};--t:${9 + i * 2}s;--d:${-i * 2.6}s"></i>`).join('')
   : GAME === 'seek' ? [[8, 20], [34, 12], [62, 16], [22, 9], [78, 24]].map(([y, s], i) => `<i class="far6" style="--x:0%;--y:${y}%;--s:${s};--t:${46 + i * 13}s;--d:${-i * 17 - 9}s"></i>`).join('')
-  : ['tide', 'simmer'].includes(GAME) ? ''
+  : isDirect(GAME) ? ''
   : GAME === 'wheel'
   ? [0, 4, 11, 9, 1, 3, 5, 7, 10].map((n, i) => { const near = i % 3; return `<i class="drift" style="--y:${[4, 78, 40, 88, 16, 62, 30, 70, 52][i]}%;--s:${[3.4, 5.5, 9][near]};--b:${[0, .12, .4][near]};--t:${[80, 60, 44][near]}s;--d:${-i * 9.7}s">${WEDGES[n].f}</i>`; }).join('')
     + [[8, 12], [31, 90], [47, 18], [58, 70], [72, 8], [83, 46], [94, 82], [40, 52]].map(([x, y], i) => `<i class="glint" style="--x:${x}%;--y:${y}%;--s:${2.4 + i % 3};--t:${4 + i % 4}s;--d:${-i * 1.3}s"></i>`).join('')
@@ -677,7 +677,7 @@ function live(s) {
   if (T && !shown) { const e = document.createElement('div'); e.id = 'twist'; e.className = 'twist'; e.innerHTML = `<p>${s.type === 'wheel' ? climbLine(s) : st.tw === 'chaos' && GAME === 'feud' ? 'Last round' : 'This round has a twist'}</p><h1>${esc(T[0])}</h1><p>${esc(st.all ? plural(T[1]) : T[1])}</p>`; $('stage').append(e); if (GAME === 'feud' && st.tw !== 'chaos' && net.now() - st.t0 < 1500) rollName(e.children[1], Object.values(F.twists).map((x) => x[0]), T[0], { calm, tick: () => sfx.play('tick'), done: () => { sfx.play('start'); boom('#twist h1', 70, 1.8); } }); else { sfx.play('start'); if (st.tw === 'chaos') { sfx.play('horn'); later(500, () => sfx.play('cheer')); } later(350, () => boom('#twist h1', 70, 1.8)); } } else if (!T && shown) { fadeFrom(shown, { ms: 320, to: { transform: 'scale(1.06)', filter: 'blur(14px)' } }); shown.remove(); }
   if (T) return; if (s.type === 'final' && st.cut && crownNow) crownNow(); if (s.type === 'board' && st.cut && toTable) toTable();
   // The round makes way for its results. Easel and Ruse keep their screen and change only what's different.
-  if (Q.is(s.type) && !['doodle', 'ruse', 'tide', 'simmer'].includes(s.type) && st.phase === 'done' && phaseWas && phaseWas !== 'done') fadeFrom($('stage').firstElementChild, { ms: 380, rise: 420 });
+  if (Q.is(s.type) && !['doodle', 'ruse', ...DIRECT].includes(s.type) && st.phase === 'done' && phaseWas && phaseWas !== 'done') fadeFrom($('stage').firstElementChild, { ms: 380, rise: 420 });
   if (s.type === 'seek' && phaseWas === 'show' && st.phase === 'look') fadeFrom($('skv'), { ms: 450 }); // the picture goes to another part of the scene
   phaseWas = st.phase;
   if (s.type === 'lobby') {
@@ -876,7 +876,7 @@ function wheelMusic(s, now) {
 }
 function music(type, now = 0) {
   if (type === 'feud') return feudMusic(now); if (type === 'wheel') return wheelMusic(cur(), now);
-  if (type === 'final') return 0; if (['tide', 'simmer'].includes(type)) return null;
+  if (type === 'final') return 0; if (isDirect(type)) return null;
   if (!PLAYED.includes(type) || ['pick', 'done', 'twist', 'cards', 'night', 'dawn', 'talk', 'vote', 'verdict'].includes(st.phase)) return .5;
   if (type === 'bingo') return Q.hot(st) ? 2 : 1;
   if (type === 'tempo') return .25; // a beat would count the seconds for everybody
@@ -976,7 +976,7 @@ let asleep = true; $('snd').addEventListener('pointerdown', () => { asleep = $('
 $('snd').onclick = () => { if (asleep && !sfx.muted) { asleep = false; setTimeout(() => sfx.play('beep'), 150); } else sfx.set(sfx.vol || .7, !sfx.muted); $('snd').blur(); };
 $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchange = (e) => { sfx.play('pop'); e.target.blur(); }; sfx.onChange(sound); sound();
 document.addEventListener('keydown', (e) => {
-  if (st && ((window.TIDE && st.phase === 'fight') || (window.SIMMER && st.phase === 'cook'))) return; // the same keys steer
+  if (st && (seat.on && isDirect(cur().type) && !['twist', 'done'].includes(st.phase))) return; // the same keys steer
   if (e.repeat || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose') || sending()) return; if (deskOpen()) { if (e.key === 'Escape' || e.key === 'd') deskShow(false); return; } if (e.key === 'd') return deskShow(true);
   if (e.key === 'p' && st && !$('hold').hidden) return $('hold').click(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && (cur().type === 'intro' || st.phase === 'done') && Q.pageBack && Q.pageBack())) back(); } else if (e.key === 'g') goHome(); else if (e.key === 'i' && !$('invite0').hidden) invite.flip(); else if (e.key === 'Escape') invite.show(false); else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
 });
