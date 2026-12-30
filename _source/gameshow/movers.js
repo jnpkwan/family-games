@@ -8,7 +8,7 @@ import { makeHouse } from './movers-sim.js';
 import { makeView } from './movers-view.js';
 import { VAN } from './movers-van.js';
 import { pack, stampOf, pieces, packMine } from './movers-wire.js';
-import { news, heavies, nextStep, how, LOUD } from './movers-brief.js';
+import { news, heavies, nextStep, how, alarm, LOUD } from './movers-brief.js';
 import { answerPhones } from './tide-link.js';
 import { shout as shoutIn } from './simmer-say.js';
 
@@ -78,8 +78,8 @@ export function makeMovers(H) {
   const look = (pid) => ({ name: cpu(pid) ? '' : H.name(pid) });
   function open() {
     const st = H.st(), who = st.who || lineup(st.teams || {}), n = st.z || who.filter((w) => !w[1]).length, t = T(); at = `${st.at}`; ready = {}; owed = 0; last = 0; over = null; events = [[], []]; if (st.z !== n) H.put({ z: n });
-    kits = [0, 1].map((team) => makeHouse({ team, h: st.r.h, seed: st.r.s, T: t, n, crew: who.filter((w) => w[1] === team).map(([id]) => ({ id, bot: cpu(id) || bot(id) })) })); kits.forEach((k) => { k.kinds = k.I.map((i) => i.k); });
-    if (H.seated) { window.MOVERS = front; [0, 1].forEach((k) => H.erase(`ans/rtx-${k}`)); } else views = kits.map((k) => makeView({ canvas: $(`smc${k.team}`), M: k.M, kinds: k.kinds, team: k.team, look, calm: H.calm, dim: t.dim }));
+    kits = [0, 1].map((team) => makeHouse({ team, h: st.r.h, seed: st.r.s, x: st.r.x, T: t, n, crew: who.filter((w) => w[1] === team).map(([id]) => ({ id, bot: cpu(id) || bot(id) })) })); kits.forEach((k) => { k.kinds = k.I.map((i) => i.k); });
+    if (H.seated) { window.MOVERS = front; [0, 1].forEach((k) => H.erase(`ans/rtx-${k}`)); } else views = kits.map((k) => makeView({ canvas: $(`smc${k.team}`), M: k.M, kinds: k.kinds, team: k.team, look, calm: H.calm, dim: t.dim, more: st.r.x }));
     const kept = H.kept(); if (kept) { kits.forEach((k, i) => k.load(kept[i])); was = { go: 1, end: G.movers.seconds - gone() <= 20 ? 1 : 0 }; } // reloaded while it was paused
     if (/[?&]demo/.test(location.search) || location.hostname === '127.0.0.1') window.__movers = kits; // a rehearsal can be looked into by a test
   }
@@ -88,10 +88,13 @@ export function makeMovers(H) {
     while (owed >= step) { owed -= step; if (left <= 0 || over) continue; kits.forEach((k) => k.step(step)); const D = kits.filter((k) => k.done); if (D.length) { over = { win: D.length > 1 ? -1 : D[0].team, t: kits[0].t, at: ms }; if (views) views.forEach((v, k) => v.end(D.includes(kits[k]) ? 1 : -1)); } }
     kits.forEach((k) => {
       const E = k.take(); E.forEach((e) => { e.no = ++no; e.at = ms; }); events[k.team] = events[k.team].filter((e) => ms - e.at < 600).concat(E);
-      if (!H.seated) E.forEach((e) => { views[k.team].react(e); if (LOUD[e.k]) H.sfx(LOUD[e.k]); });
+      if (!H.seated) E.forEach((e) => { views[k.team].react(e); if (LOUD[e.k] && !(k.team && BOTH.includes(e.k))) H.sfx(LOUD[e.k]); if (e.k === 'warn' && !k.team) flash(e.n); });
     });
     if (over && ms - over.at > 900 && !over.sent && H.mine()) { over.sent = 1; finish(); }
   }
+  // A surprise is coming, for both houses. It says so over the gardens at the back, for as long as it takes to read.
+  const BOTH = ['warn', 'rain', 'quake', 'snack', 'gift', 'toot', 'growl'];
+  function flash(n) { const e = $('mvx'); if (!e) return; e.innerHTML = alarm(n); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); H.later(4600, () => e.classList.remove('on')); }
   const shout = (t, k = -1, ms = 1100) => shoutIn(k < 0 ? $('sms') : $(`sms${k}`), t, k, ms, H.calm);
   function loop(ms) {
     raf = 0; const st = H.st(); if (!$('smf') || !kits || !st) { H.band(0); return; } const dt = last ? (ms - last) / 1000 : 0, g = gone(), move = st.phase === 'move'; last = ms;
@@ -123,7 +126,7 @@ export function makeMovers(H) {
     if (H.seated) { el.innerHTML = '<div id="smf"></div>'; return; } // the phones draw this one
     const side = (k) => `<div class="smk t${k}"><canvas id="smc${k}"></canvas><div class="sms" id="sms${k}"></div></div>`, name = (k) => `<div class="smg t${k}"><b>${TEAMS[k].name}</b><span class="pips" id="smw${k}">${pips(k, won)}</span></div>`, load = (k) => `<div class="mvl t${k}"><i id="smy${k}"></i><strong id="smp${k}"></strong></div>`, big = heavies(s.r, st.z || 6, T());
     el.innerHTML = `<div class="smr mv"><div class="smf" id="smf">${side(0)}${side(1)}</div><div class="smh">${name(0)}${load(0)}<strong class="smx" id="smx"></strong>${load(1)}${name(1)}</div>
-      <div class="smm" id="smm"><div class="smtwo"><div><p>Round ${s.n}</p><h1>${HOUSES[s.r.h].name}</h1></div><div class="smnews">${news(s.n, s.r)}</div></div><h2>The big ones, and how many it takes</h2>${big.html}<p class="smwait" id="smwait"></p></div><div class="sms" id="sms"></div><div class="sml" id="sml"></div><div class="smz" id="smz"></div></div>`;
+      <div class="smm" id="smm"><div class="smtwo"><div><p>Round ${s.n}</p><h1>${HOUSES[s.r.h].name}</h1></div><div class="smnews">${news(s.n, s.r)}</div></div><h2>The big ones, and how many it takes</h2>${big.html}<p class="smwait" id="smwait"></p></div><div class="mvx" id="mvx"></div><div class="sms" id="sms"></div><div class="sml" id="sml"></div><div class="smz" id="smz"></div></div>`;
   }
   function live() {
     const st = H.st(); let again = false; if (!$('smf') || H.watching) return;

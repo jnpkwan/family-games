@@ -61,7 +61,43 @@ export const HOUSES = {
     [['bbbbBBBBkkkk', 'bbbbBBBBkkkk', 'bbbbBBBBkkkk', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', ...FIELD, ...WIDE], '1,2v 2,2v 5,2v 6,2v 9,2v 10,2v 4,6v 5,6v 6,6v', '1,6v 9,6v']], { ghosts: [1, 2] }),
   brownout: H('Brownout', 'It’ll be back in a minute. It always says that.', 'The lights go out now and then. You carry a flashlight, so you still see what’s close to you.', [
     [['kkkkkkbbbb', 'kkkkkkbbbb', 'ssssssbbbb', 'ssssssbbbb', 'sssssscccc', 'sssssscccc', ...LAWN, ...TRUCK], '2,1v 3,1v 5,2> 7,3v 5,5> 3,5v 4,5v', '1,5v 8,5v'],
-    [['kkkkkkkbbbbb', 'kkkkkkkbbbbb', 'kkkkkkkbbbbb', 'sssssssbbbbb', 'sssssssccccc', 'sssssssccccc', 'sssssssccccc', ...FIELD, ...WIDE], '2,2v 3,2v 6,3> 9,3v 6,5> 3,6v 4,6v 5,6v', '1,6v 9,6v']], { dark: [16, 6] })
+    [['kkkkkkkbbbbb', 'kkkkkkkbbbbb', 'kkkkkkkbbbbb', 'sssssssbbbbb', 'sssssssccccc', 'sssssssccccc', 'sssssssccccc', ...FIELD, ...WIDE], '2,2v 3,2v 6,3> 9,3v 6,5> 3,6v 4,6v 5,6v', '1,6v 9,6v']], { dark: [16, 6] }),
+  tramp: H('The Trampoline', 'The kids left it behind. Lucky you.', 'Put anything on a trampoline and it flies into your truck. Yes, the sofa too.', [
+    [['kkkkbbbbbb', 'kkkkbbbbbb', 'ssssssssss', 'ssssssssss', ...LAWN, ...LAWN, ...TRUCK], '1,1v 2,1v 6,1v 7,1v 4,3v 5,3v', '2,3v 7,3v', { tramp: '1.6,5.3 7.4,5.3' }],
+    [['kkkkkbbbbbbb', 'kkkkkbbbbbbb', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', ...FIELD, ...FIELD, ...WIDE], '1,1v 2,1v 7,1v 8,1v 5,4v 6,4v', '2,4v 9,4v', { tramp: '2,6.3 9,6.3' }]], { load: 1.15 }),
+  wind: H('Habagat', 'Hold on to your plants.', 'The wind outside keeps turning. When it blows toward the truck, let go and it helps. When it blows back, hold on.', [
+    [['bbbbbbkkkk', 'bbbbbbkkkk', 'ssssssssss', 'ssssssssss', 'ssssssssss', '..........', ...LAWN, ...TRUCK], '2,1v 3,1v 7,1v 8,1v 4,4v 5,4v', '1,4v 8,4v'],
+    [['bbbbbbbkkkkk', 'bbbbbbbkkkkk', 'bbbbbbbkkkkk', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', '............', ...FIELD, ...WIDE], '2,2v 3,2v 8,2v 9,2v 4,5v 5,5v 6,5v', '1,5v 9,5v']]),
+  dog: H('Beware of Bantay', 'He’s a good boy. He just takes his job seriously.', 'Bantay naps, then wakes up. When he’s awake he chases anybody inside his circle, and they drop what they’re holding. Go around it, or go while he naps.', [
+    [['bbbbkkkkkk', 'bbbbkkkkkk', 'ssssssssss', 'ssssssssss', ...LAWN, ...LAWN, ...TRUCK], '1,1v 2,1v 6,1v 7,1v 1,3v 2,3v 7,3v 8,3v', '4,3v 5,3v', { dog: '4.5,5.4,2.4' }],
+    [['bbbbbkkkkkkk', 'bbbbbkkkkkkk', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', ...FIELD, ...FIELD, ...WIDE], '2,1v 3,1v 7,1v 8,1v 1,4v 2,4v 9,4v 10,4v', '5,4v 6,4v', { dog: '5.5,6.3,2.8' }]], { load: .95 }),
+  spin: H('The Lazy Susan', 'They built the house around the table.', 'The middle of the floor turns. Put something on it and it comes around to the front door by itself.', [
+    [['bbbbbkkkkk', 'bbbbbkkkkk', 'ssssssssss', 'ssssssssss', 'ssssssssss', 'ssssssssss', 'ssssssssss', '..........', ...TRUCK], '3,1v 4,1v 5,1v 6,1v 4,6v 5,6v', '1,6v 8,6v', { spin: '4.5,4,2.35' }],
+    [['bbbbbbkkkkkk', 'bbbbbbkkkkkk', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', ...FIELD, ...WIDE], '3,1v 4,1v 7,1v 8,1v 5,6v 6,6v', '2,6v 9,6v', { spin: '5.5,4,2.4' }]]),
+  ledge: H('The Balcony', 'The stairs are for going up.', 'Push things off the front edge and they land right by the truck. Nothing breaks. To get back in, take the stairs on the left.', [
+    [['bbbbkkkkkk', 'bbbbkkkkkk', 'bbbbkkkkkk', 'ssssssssss', 'ssssssssss', 'ssssssssss', ...LAWN, ...TRUCK], '1,2v 2,2v 6,2v 7,2v 0,5v 1,5v', '', { ledge: '3,5v 4,5v 5,5v 6,5v 7,5v 8,5v' }],
+    [['bbbbbkkkkkkk', 'bbbbbkkkkkkk', 'bbbbbkkkkkkk', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', ...FIELD, ...WIDE], '2,2v 3,2v 8,2v 9,2v 0,6v 1,6v', '', { ledge: '3,6v 4,6v 5,6v 6,6v 7,6v 8,6v 9,6v 10,6v' }]], { load: 1.2 }),
+  moon: H('House on the Moon', 'Great view. Terrible commute.', 'Nothing weighs much up here. You can carry a sofa alone. You can also throw it.', [
+    [['bbbbbkkkkk', 'bbbbbkkkkk', 'bbbbbkkkkk', 'ssssssssss', 'ssssssssss', 'ssssssssss', ...LAWN, ...TRUCK], '2,2v 3,2v 6,2v 7,2v 4,5v 5,5v', '1,5v 2,5v 7,5v 8,5v'],
+    [['bbbbbbkkkkkk', 'bbbbbbkkkkkk', 'bbbbbbkkkkkk', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', ...FIELD, ...WIDE], '2,2v 3,2v 8,2v 9,2v 5,6v 6,6v', '1,6v 2,6v 9,6v 10,6v']], { load: 1.9, light: 1, skip: ['rain'] }),
+  shrink: H('The Shrinking Machine', 'Your uncle said not to touch it.', 'Pull something big into the machine in the corner and it comes out tiny. Then one person can carry it, or throw it.', [
+    [['hhhbbbbbbb', 'hhhbbbbbbb', 'hhhbbbbbbb', 'sssssskkkk', 'sssssskkkk', 'sssssskkkk', ...LAWN, ...TRUCK], '2,1> 0,2v 1,2v 2,2v 7,2v 8,2v 5,3> 5,4> 3,5v 4,5v', '1,5v 7,5v', { zap: '1,.8' }],
+    [['hhhhbbbbbbbb', 'hhhhbbbbbbbb', 'hhhhbbbbbbbb', 'ssssssskkkkk', 'ssssssskkkkk', 'ssssssskkkkk', 'ssssssskkkkk', ...FIELD, ...WIDE], '3,1> 0,2v 1,2v 2,2v 8,2v 9,2v 6,4> 6,5> 4,6v 5,6v 6,6v', '1,6v 9,6v', { zap: '1.5,.8' }]], { load: 1.15 }),
+  mat: H('Hold the Door', 'Somebody has to. Or something.', 'The front door only stays open while a yellow mat is pressed. There’s one inside and one outside. Stand on it, or leave something on it.', [
+    [['bbbbbkkkkk', 'bbbbbkkkkk', 'bbbbbkkkkk', 'ssssssssss', 'ssssssssss', 'ssssssssss', ...LAWN, ...TRUCK], '2,2v 3,2v 6,2v 7,2v', '8,5v', { a: '4,5v 5,5v', mat: '2.2,4.3 1.3,6.4' }],
+    [['bbbbbbkkkkkk', 'bbbbbbkkkkkk', 'bbbbbbkkkkkk', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', ...FIELD, ...WIDE], '2,2v 3,2v 8,2v 9,2v', '9,6v', { a: '4,6v 5,6v 6,6v', mat: '2.4,5.3 1.4,7.4' }]], { load: .95 }),
+  maze: H('The Hedge Maze', 'It’s lovely until you’re holding a fridge.', 'The front garden is a maze. Big things go around. Small things fly right over the hedges.', [
+    [['bbbbkkkkkk', 'bbbbkkkkkk', 'ssssssssss', 'ssssssssss', ...LAWN, ...LAWN, ...TRUCK], '1,1v 2,1v 6,1v 7,1v 3,3v 4,3v', '7,3v', { hedge: '0,4v 1,4v 2,4v 3,4v 4,4v 5,4v 6,4v 3,6v 4,6v 5,6v 6,6v 7,6v 8,6v 9,6v' }],
+    [['bbbbbkkkkkkk', 'bbbbbkkkkkkk', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', ...FIELD, ...FIELD, ...WIDE], '2,1v 3,1v 7,1v 8,1v 3,4v 4,4v 5,4v', '9,4v', { hedge: '0,5v 1,5v 2,5v 3,5v 4,5v 5,5v 6,5v 7,5v 4,7v 5,7v 6,7v 7,7v 8,7v 9,7v 10,7v 11,7v' }]], { load: .62 }),
+  ferry: H('On the Ferry', 'The captain says it’s calm today.', 'The boat leans one way, then the other, and whatever nobody’s holding slides along. You don’t.', [
+    [['bbbbbkkkkk', 'bbbbbkkkkk', 'ssssssssss', 'ssssssssss', 'ssssssssss', '..........', ...LAWN, ...TRUCK], '1,1v 2,1v 7,1v 8,1v 3,4v 4,4v 5,4v 6,4v', '1,4v 8,4v'],
+    [['bbbbbbkkkkkk', 'bbbbbbkkkkkk', 'bbbbbbkkkkkk', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', '............', ...FIELD, ...WIDE], '2,2v 3,2v 8,2v 9,2v 4,5v 5,5v 6,5v 7,5v', '1,5v 10,5v']], { sway: 1 }),
+  train: H('The Little Train', 'Next stop: the truck.', 'A toy train runs through the house and past your truck. Leave things on its track. It picks them up and delivers them.', [
+    [['bbbbbkkkkk', 'bbbbbkkkkk', 'bbbbbkkkkk', 'ssssssssss', 'ssssssssss', 'ssssssssss', ...LAWN, ...TRUCK], '4,1> 1,2v 2,2v 7,2v 8,2v 1,5v 2,5v 7,5v 8,5v', '4,5v 5,5v', { track: '1.5,1 1.5,6.3 7.5,6.3 7.5,1' }],
+    [['bbbbbbkkkkkk', 'bbbbbbkkkkkk', 'bbbbbbkkkkkk', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', ...FIELD, ...WIDE], '5,1> 1,2v 2,2v 9,2v 10,2v 1,6v 2,6v 9,6v 10,6v', '5,6v 6,6v', { track: '1.5,1 1.5,7.3 9.5,7.3 9.5,1' }]], { load: 1.45 }),
+  homesick: H('Homesick', 'The furniture likes it here.', 'Leave something outside and it walks back into the house. Keep hold of it until it’s in the truck.', [
+    [['kkkkbbbbbb', 'kkkkbbbbbb', 'ssssssssss', 'ssssssssss', 'ssssssssss', '..........', ...LAWN, ...TRUCK], '1,1v 2,1v 6,1v 7,1v 4,4v 5,4v', '1,4v 8,4v'],
+    [['kkkkkbbbbbbb', 'kkkkkbbbbbbb', 'kkkkkbbbbbbb', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', '............', ...FIELD, ...WIDE], '1,2v 2,2v 7,2v 8,2v 5,5v 6,5v', '2,5v 9,5v']], { home: 1 })
 };
 export const sizeFor = (n) => (n <= 3 ? 0 : 1);
 export const roomOf = (ch) => (/[a-z]/i.test(ch) && ch !== 'T' ? ch : '');
@@ -70,13 +106,16 @@ export const INSIDE = (ch) => !!roomOf(ch) && ch !== 'y';
 /* ---------- how much there is to move ---------- */
 // The same things in the same places for both teams. n = movers a side. What doesn't fit on the floor waits in the attic (later) and comes down when there's room.
 const pickOne = (L, r) => L[Math.floor(r() * L.length)];
-export const needOf = (kind, T) => Math.min(STUFF[kind].w, T.heaviest || 3);
-export function stock({ h, size, seed, n, T }) {
+export const needOf = (kind, T, h = '') => ((HOUSES[h] || {}).light ? 1 : Math.min(STUFF[kind].w, T.heaviest || 3));
+// x = the round's surprises. When there's a late delivery its boxes come last, and they aren't there yet (gift).
+export function stock({ h, size, seed, n, T, x }) {
   const K = HOUSES[h], M = K.maps[size], rows = M.rows, r = rng(seed), rooms = {}, out = [], used = new Set(), key = (x, y) => `${x},${y}`, near = new Set();
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (roomOf(ch)) (rooms[ch.toLowerCase()] = rooms[ch.toLowerCase()] || []).push([x, y, ch]); }));
   // Nothing stands in front of a door, on a belt or on the chute.
   `${M.doors} ${M.a || ''} ${M.b || ''}`.split(' ').filter(Boolean).forEach((t) => { const [, x, y, s] = t.match(/(\d+),(\d+)([v>])/); near.add(key(+x, +y)); near.add(s === 'v' ? key(+x, +y + 1) : key(+x + 1, +y)); });
   beltsOf(M).forEach(([x, y]) => near.add(key(x, y))); chutesOf(M).forEach((c) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) near.add(key(c[0] + a, c[1] + b)); });
+  const keepOff = (a, b, d) => rows.forEach((row, y) => [...row].forEach((ch, i) => { if (Math.hypot(i - a, y - b) < d) near.add(key(i, y)); }));
+  spots(M.tramp).concat(spots(M.zap), spots(M.mat)).forEach(([a, b]) => keepOff(a, b, 1.05)); spots(M.spin).forEach(([a, b, d]) => keepOff(a, b, d)); if (M.track) { const q = trackOf(M); for (let s = 0; s < q.len; s += .5) keepOff(...q.at(s), .7); }
   const total = Math.round((T.things[0] + T.things[1] * n) * (K.load || 1)), pets = (K.pets || []).slice(0, Math.max(3, Math.round(total * .3))).filter((p) => n > 3 || p !== 'pig'), big3 = n < 3 ? 0 : Math.max(1, Math.round(total * T.huge)), big2 = Math.round(total * T.big), have = Object.keys(rooms), fits = (k) => [...STUFF[k].in].some((c) => rooms[c]) && !STUFF[k].run;
   const of = (w) => { let bag = []; return () => { if (!bag.length) bag = KINDS.filter((k) => STUFF[k].w === w && fits(k) && k !== 'lechon'); const k = pickOne(bag, r); bag.splice(bag.indexOf(k), 1); return k; }; }, a3 = of(3), a2 = of(2), a1 = of(1), list = [];
   // There's a lechon in every house.
@@ -92,26 +131,43 @@ export function stock({ h, size, seed, n, T }) {
   };
   list.map((k, i) => [k, i]).filter(([, i]) => !first.includes(i)).sort((p, q) => STUFF[q[0]].w * 9 + (STUFF[q[0]].long ? 5 : 0) - STUFF[p[0]].w * 9 - (STUFF[p[0]].long ? 5 : 0)).forEach(([k]) => { const p = place(k); out.push(p ? { k, x: p[0], y: p[1], a: p[2], later: false } : { k, x: 0, y: 0, a: 0, later: true }); });
   pets.forEach((k) => { const p = place(k); out.push(p ? { k, x: p[0], y: p[1], a: 0, later: false } : { k: 'box', x: 0, y: 0, a: 0, later: true }); });
-  first.forEach((i) => out.push({ k: list[i], x: 0, y: 0, a: 0, later: true })); return out;
+  first.forEach((i) => out.push({ k: list[i], x: 0, y: 0, a: 0, later: true }));
+  for (let i = surprises(x).some((e) => e[1] === 'gift') ? (n > 3 ? 4 : 2) : 0; i > 0; i--) out.push({ k: 'box', x: 0, y: 0, a: 0, gift: true }); return out;
 }
 export const beltsOf = (M) => String(M.belts || '').split(' ').filter(Boolean).flatMap((t) => { const [, x, y, n, d] = t.match(/(\d+),(\d+),(\d+)([v^])/); return Array.from({ length: +n }, (_, i) => [+x, +y + i, d]); });
+// '1.5,4 7,4' : places in a house, as numbers.
+export const spots = (t) => String(t || '').split(' ').filter(Boolean).map((q) => q.split(',').map(Number));
+// The train's track: a loop. at(s) = where you are after s tiles, and which way it goes there.
+export function trackOf(M) {
+  const P = spots(M.track), L = P.map((p, i) => { const q = P[(i + 1) % P.length]; return { p, q, n: Math.hypot(q[0] - p[0], q[1] - p[1]) }; }), len = L.reduce((a, l) => a + l.n, 0);
+  return { len, P, at: (s) => { s = ((s % len) + len) % len; for (const l of L) { if (s <= l.n) return [l.p[0] + (l.q[0] - l.p[0]) * s / l.n, l.p[1] + (l.q[1] - l.p[1]) * s / l.n, Math.atan2(l.q[1] - l.p[1], l.q[0] - l.p[0])]; s -= l.n; } return [...P[0], 0]; } };
+}
 export const chutesOf = (M) => String(M.chute || '').split(' ').filter(Boolean).map((t) => t.split(/[,:]/).map(Number));
 
 /* ---------- the draw of a game ---------- */
 // Which houses suit which round, from the first to the last. Every house is somebody's favourite, so easy has nearly all of them too: what makes it easy is in content.js.
 export const LEVELS = {
-  easy: [['first', 'belts'], ['farm', 'wax', 'chute'], ['belts', 'street', 'wax', 'farm'], ['flood', 'parking', 'chute', 'street'], ['ghost', 'flood', 'doors', 'parking']],
-  medium: [['first', 'belts', 'wax'], ['street', 'farm', 'chute'], ['flood', 'parking', 'doors'], ['ghost', 'hallway', 'farm', 'flood'], ['brownout', 'ghost', 'hallway', 'parking']],
-  hard: [['street', 'first', 'chute'], ['hallway', 'parking', 'farm'], ['flood', 'doors', 'belts'], ['ghost', 'hallway', 'wax', 'street'], ['brownout', 'doors', 'ghost', 'flood']]
+  easy: [['first', 'belts', 'tramp', 'ledge'], ['farm', 'wax', 'chute', 'train', 'moon'], ['belts', 'street', 'wax', 'farm', 'spin', 'shrink'], ['flood', 'parking', 'chute', 'street', 'ferry', 'wind'], ['ghost', 'flood', 'doors', 'parking', 'dog', 'homesick']],
+  medium: [['first', 'belts', 'wax', 'tramp', 'ledge'], ['street', 'farm', 'chute', 'train', 'spin', 'wind'], ['flood', 'parking', 'doors', 'shrink', 'moon', 'dog'], ['ghost', 'hallway', 'farm', 'flood', 'ferry', 'maze'], ['brownout', 'ghost', 'hallway', 'parking', 'mat', 'homesick']],
+  hard: [['street', 'first', 'chute', 'spin', 'wind'], ['hallway', 'parking', 'farm', 'dog', 'ferry'], ['flood', 'doors', 'belts', 'maze', 'shrink', 'moon'], ['ghost', 'hallway', 'wax', 'street', 'mat', 'train'], ['brownout', 'doors', 'ghost', 'flood', 'homesick', 'maze']]
 };
+// Surprises: they hit both houses at the same moment, so nobody can say it wasn't fair. [the name, what to do about it]. Each one is announced WARN seconds ahead. How many a round has is in content.js.
+export const SURPRISES = {
+  rain: ['Downpour!', 'Walking outside is slow. Throw things!'], tita: ['Tita’s back!', 'She’s taking something back. Walk into her!'], quake: ['Videoke next door!', 'The bass makes everything jump around.'],
+  snack: ['Merienda!', 'Touch the turon and your team gets fast.'], gift: ['One more delivery!', 'Boxes are about to land in the yard.']
+};
+export const WARN = 2.2, LASTS = { rain: 11, quake: 3.4, snack: 8 };
+export const surprises = (x) => Object.values(x || {}).map((e) => Object.values(e));
 keep('movers', { all: Object.keys(HOUSES), of: (st) => (st.game === 'movers' && st.phase === 'move' && st.r ? [st.r.h] : []) });
-const NIGHT = 12 * 36e5;
+const NIGHT = 12 * 36e5, shuffle = (L) => L.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]);
 // Five different houses. What anybody here has had tonight comes back only when there's nothing else left. h = the house, s = what's in it.
 export function drawMovers(G, lv, saw = () => ({ n: 0, t: 0 })) {
   const lists = LEVELS[lv] || LEVELS.medium, n = G.movers.rounds, now = Date.now(), tonight = (x) => { const t = saw(x).t; return t && now - t < NIGHT ? t : 0; }, all = Object.keys(HOUSES), listed = new Set(lists.flat()), out = [];
   const off = (x, i) => Math.min(9, ...lists.map((l, j) => (l.includes(x) ? Math.abs(i - j) : 9)));
   // The very first game starts in the First House.
   for (let i = 0; i < n; i++) { const free = all.filter((x) => !out.includes(x)), order = leastSeen(free, saw), rank = (x) => (!i && x === 'first' && !saw(x).n && lv !== 'hard' ? -1 : order.indexOf(x)); out.push(free.sort((a, b) => tonight(a) - tonight(b) || listed.has(b) - listed.has(a) || off(a, i) - off(b, i) || rank(a) - rank(b))[0] || all[i % all.length]); }
-  return { rounds: out.map((h) => ({ h, s: Math.floor(Math.random() * 1e6) })) };
+  // None in the first round. After that they take turns, so all five come by before one comes back.
+  const many = ((G.movers.levels || {})[lv] || {}).surprises ?? G.movers.surprises ?? 0; let bag = []; const next = (no) => { for (let j = 0; j < 2; j++) { const i = bag.findIndex((k) => !no.includes(k)); if (i >= 0) return bag.splice(i, 1)[0]; bag = bag.concat(shuffle(Object.keys(SURPRISES))); } return ''; };
+  return { rounds: out.map((h, i) => { const x = []; if (i) for (let j = 0; j < many; j++) { const k = next((HOUSES[h].skip || []).concat(x.map((e) => e[1]))); if (k) x.push([Math.round(20 + j * 28 + Math.random() * 8), k]); } return Object.assign({ h, s: Math.floor(Math.random() * 1e6) }, x.length ? { x } : {}); }) };
 }
 export const VERBS = ['', 'Grab', 'Put down', 'Let go', 'Catch'];

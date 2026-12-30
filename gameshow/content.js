@@ -329,9 +329,9 @@ window.SHOW = {
     seconds: 180,       // at the most. The round is over as soon as one house is empty
     fewest: 3, side: 10, // movers in a house, at the least and at the most. The computer fills the empty places
     levels: {           // the names and lines on the How hard? screen, and what changes. Which houses a level has is in LEVELS (_source/gameshow/movers-rules.js)
-      easy: { name: 'One box at a time', note: 'Fewer things, and nothing takes more than two', crew: .36, heaviest: 2, drag: .75, things: [10, 3.4], tired: 1.6, ghost: 1.1, traffic: 9, toss: .2, dim: .5, coach: 99 },
+      easy: { name: 'One box at a time', note: 'Fewer things, and nothing takes more than two', crew: .36, heaviest: 2, drag: .75, things: [10, 3.4], tired: 1.6, ghost: 1.1, traffic: 9, toss: .2, dim: .5, coach: 99, surprises: 1, bark: 5 },
       medium: { name: 'Full truck', note: 'Pianos take three' },
-      hard: { name: 'Everything must go', note: 'More of it, and the other crew doesn’t rest', crew: .9, drag: .3, things: [14, 5], ghost: 1.9, traffic: 4, ponder: .3, toss: .8, dim: .92, coach: 1 }
+      hard: { name: 'Everything must go', note: 'More of it, and the other crew doesn’t rest', crew: .9, drag: .3, things: [14, 5], surprises: 3, bark: 8, ghost: 1.9, traffic: 4, ponder: .3, toss: .8, dim: .92, coach: 1 }
     },
     speed: 7, robot: 4.4,       // tiles a second: you, and the computer's movers (times crew)
     crew: .65, ponder: .5,      // how fast the computer's movers work, and how long they think
@@ -344,6 +344,8 @@ window.SHOW = {
     coach: 3,                   // an arrow shows everybody what's next until their truck has this many in it, and after that whoever does nothing for four seconds
     tired: .9,                  // how long an animal rests after running away
     ghost: 1.5, traffic: 6, dim: .84, // how fast the ghosts are, seconds between two jeepneys, how dark a brownout is
+    surprises: 2,               // how many surprises (rain, a tita, videoke, merienda, a late delivery) hit both houses in a round, from the second round on
+    bark: 6.5,                  // how many seconds Bantay stays awake
     win: 300,                   // for everybody on the team that takes the round
     each: 16, most: 400         // for everything you carried into the truck: once for a small thing, twice or three times for a big one. The most from it in one round
   },

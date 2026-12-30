@@ -8,7 +8,7 @@ import { makeMirror } from './movers-mirror.js';
 import { makeView } from './movers-view.js';
 import { readMine } from './movers-wire.js';
 import { who as mover } from './movers-people.js';
-import { pic, news, heavies, nextStep, button as says, how, LOUD } from './movers-brief.js';
+import { pic, news, heavies, nextStep, button as says, how, alarm, LOUD } from './movers-brief.js';
 import { TURN } from './tide-phone.js';
 import { shout as shoutIn } from './simmer-say.js';
 
@@ -101,7 +101,7 @@ export function makeHands(P) {
   // My own team is always on the left.
   const load = (k, i) => `<div class="smv t${k}"><small>${TEAMS[k].name}</small><strong id="smp${i}"></strong><span class="pips" id="smw${i}">${pips(k, won())}</span></div>`;
   const last = (st) => +String(st.key).split('-')[1] >= T.rounds;
-  const house = (st, t, on) => `<div class="stove mv full t${t}" id="stove"><canvas id="smk"></canvas><div class="smtop" id="smtop"><div class="smbar">${load(t, 0)}<strong class="smx" id="smx"></strong>${load(1 - t, 1)}</div></div>${on ? thumbs() : `<div class="smwatch" id="smwatch"><b>${last(st) ? 'You’re watching this one' : 'You carry next round'}</b>Ten movers to a house. Point, shout, take the credit.</div>`}<div class="smhint" id="smhint"></div><div class="smout" id="smout"></div><div class="sms" id="sms"></div><div class="smz" id="smz"></div><div id="smbrief"></div></div>`;
+  const house = (st, t, on) => `<div class="stove mv full t${t}" id="stove"><canvas id="smk"></canvas><div class="smtop" id="smtop"><div class="smbar">${load(t, 0)}<strong class="smx" id="smx"></strong>${load(1 - t, 1)}</div></div>${on ? thumbs() : `<div class="smwatch" id="smwatch"><b>${last(st) ? 'You’re watching this one' : 'You carry next round'}</b>Ten movers to a house. Point, shout, take the credit.</div>`}<div class="smhint" id="smhint"></div><div class="mvx" id="mvx"></div><div class="smout" id="smout"></div><div class="sms" id="sms"></div><div class="smz" id="smz"></div><div id="smbrief"></div></div>`;
   function enter() {
     const st = P.st(), t = team() || 0; if (K && K.off) K.off(); const lv = Object.assign({}, T, (T.levels || {})[st.lv]);
     K = { at: `${st.at}`, dim: lv.dim, t, on: crew(), view: null, mirror: P.seat ? null : makeMirror({ r: st.r, z: st.z || 3, at: st.at, me: P.me, T: lv }), last: 0, off: null, from: 0, seen: 0, snap: null }; requestAnimationFrame(loop);
@@ -113,7 +113,7 @@ export function makeHands(P) {
       if (link && link.up()) { if (k.off) { k.off(); k.off = null; } k.from = ms; } else if (!k.off && ms - (k.from || (k.from = ms)) > 2500) k.off = P.net.on(`ans/rtx-${k.t}`, (v) => { if (!(link && link.up())) M.pieces(v); });
       n = M.step(dt, pad, move && g > 0 && g < T.seconds, link ? link.rtt : 0); E = M.take(); k.kinds = M.kinds; if (n) count(n.total - n.packed, M.theirs);
     } else if (b && b.at === k.at) { const kit = b.kits[k.t]; n = kit.snap(); E = b.events(k.t).filter((e) => e.no > k.seen); if (E.length) k.seen = E[E.length - 1].no; count(kit.left, b.kits[1 - k.t].left); k.kinds = kit.kinds; if (!k.M) k.M = kit.M; }
-    if (!k.view && (M ? M.M : k.M)) k.view = makeView({ canvas: c, M: M ? M.M : k.M, kinds: k.kinds, team: k.t, look, calm, zoom: k.on ? 8.8 : 0, me: k.on ? P.me : '', dim: k.dim });
+    if (!k.view && (M ? M.M : k.M)) k.view = makeView({ canvas: c, M: M ? M.M : k.M, kinds: k.kinds, team: k.t, look, calm, zoom: k.on ? 8.8 : 0, me: k.on ? P.me : '', dim: k.dim, more: (st.r || {}).x });
     if (k.view) { const top = $('smtop'), B = $('smbtn') || $('smwatch'), wide = innerWidth > innerHeight, tall = innerHeight > 500; k.view.size(c.clientWidth, c.clientHeight, [top.offsetTop + top.offsetHeight + 6, wide && !tall ? innerWidth - B.offsetLeft + 8 : 4, wide && !(tall && $('smwatch')) ? 10 : innerHeight - B.offsetTop + 14, 4]); }
     if (n) { k.snap = n; const p = n.P.find((q) => q.id === P.me); if (p) { mine = { verb: p.verb, big: p.big, down: p.down, strain: p.strain, toss: p.toss, held: p.held < 0 ? '' : k.kinds[p.held], say: nextStep(k.kinds, n, p) }; button(); } E.forEach((e) => happened(e, p)); }
     if (k.snap && k.view) { if (!move && !k.ended && st.win >= 0) { k.ended = 1; k.view.end(st.win === k.t ? 1 : -1); } k.view.frame(k.snap, Math.min(dt, .05), move ? Math.max(0, Math.min(1, (-g - 2.3) / .9)) : 0); } if (move) clock(g); else if (!k.res) { k.res = 1; result(st); }
@@ -121,8 +121,8 @@ export function makeHands(P) {
   function leave() { document.documentElement.classList.remove('moving'); if (!K) return; if (K.off) K.off(); K = null; if (P.seat) { try { window.parent.MOVERS.band(0); } catch { /* closing */ } } }
   // The leader's phone plays the whole house. The others only play what happens right by their own mover, or a room full of phones would say everything ten times.
   function happened(e, p) {
-    if (K.view) K.view.react(e); const near = P.seat || (p && Math.hypot(p.x - e.x, p.y - e.y) < 2.2 || ['load', 'smash', 'honk', 'horn', 'done'].includes(e.k)); if (LOUD[e.k] && near) play(LOUD[e.k]);
-    if (e.k === 'bump' && e.id === P.me) { hint('The jeepney got you'); buzz([90, 40, 160]); } else if (e.k === 'steal' && e.id === P.me) { hint('The ghost took it! Walk into it'); buzz(60); } else if (e.k === 'load' && e.id === P.me) buzz([25, 25, 40]); else if (e.k === 'honk') hint('The truck is moving to the other side'); else if (e.k === 'gong') hint('The front doors are about to swap'); else if (e.k === 'ready' && mine.big) buzz(30);
+    if (K.view) K.view.react(e); const near = P.seat || (p && Math.hypot(p.x - e.x, p.y - e.y) < 2.2 || ['load', 'smash', 'honk', 'horn', 'done', 'warn', 'rain', 'quake', 'snack', 'gift'].includes(e.k)); if (LOUD[e.k] && near) play(LOUD[e.k]);
+    if (e.k === 'bump' && e.id === P.me) { hint('The jeepney got you'); buzz([90, 40, 160]); } else if (e.k === 'steal' && e.id === P.me) { hint('The ghost took it! Walk into it'); buzz(60); } else if (e.k === 'load' && e.id === P.me) buzz([25, 25, 40]); else if (e.k === 'warn') { const x = $('mvx'); x.innerHTML = alarm(e.n); x.classList.remove('on'); void x.offsetWidth; x.classList.add('on'); setTimeout(() => x.classList.remove('on'), 4200); buzz([40, 40, 40]); } else if (e.k === 'bark' && e.id === P.me) { hint('Bantay got you. Stay out of his circle!'); buzz([90, 40, 160]); } else if (e.k === 'growl') hint('Bantay is waking up'); else if (e.k === 'yum') hint('Turon! Your whole team is fast now'); else if (e.k === 'hand' && e.id === P.me) hint('Tita: “Fine. You take it.”'); else if (e.k === 'mine') hint('Tita has something. Walk into her!'); else if (e.k === 'zap' && mine.big) hint('Tiny! Now you can throw it'); else if (e.k === 'honk') hint('The truck is moving to the other side'); else if (e.k === 'gong') hint('The front doors are about to swap'); else if (e.k === 'ready' && mine.big) buzz(30);
   }
   const shout = (t, k = -1, ms = 1100) => shoutIn($('sms'), t, k, ms, calm);
   let hinted = 0; function hint(t) { const e = $('smhint'); if (!e) return; clearTimeout(hinted); e.textContent = t; e.classList.add('on'); hinted = setTimeout(() => e.classList.remove('on'), 2600); }

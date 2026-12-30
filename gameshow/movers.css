@@ -15,6 +15,11 @@
 .mvbig{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*1);margin:calc(var(--u)*1.1) 0 calc(var(--u)*1.4)}.mvbig li{flex:1 1 0;min-width:calc(var(--u)*11);max-width:calc(var(--u)*16);display:grid;justify-items:center;align-content:end;gap:.35em;padding:.7em .5em .8em;border-radius:1.2em;background:#EEF4F8;font-size:calc(var(--u)*1.45);line-height:1.1;text-align:center}.mvbig b{font-weight:600}.mvbig .mvp{height:4.6em;width:100%;object-fit:contain}
 .mvn{display:flex;gap:.12em}.mvn svg{width:1.05em;height:1.26em;fill:#E5372B}
 
+/* A surprise is coming: what it is, and what to do about it. */
+.mvx{position:absolute;z-index:3;left:50%;top:calc(var(--top) - var(--u)*.7);display:flex;align-items:center;gap:.7em;width:max-content;max-width:94%;padding:.42em .5em .42em .5em;border-radius:9em;background:#1D2230;color:#fff;font-size:calc(var(--u)*1.85);line-height:1.15;pointer-events:none;opacity:0;transform:translate(-50%,-1.4em) scale(.92);transition:opacity .25s,transform .35s var(--soft-spring);box-shadow:0 .5em 1.4em rgba(10,14,30,.35)}.mvx.on{opacity:1;transform:translate(-50%,0)}.mvx b{padding:.32em .8em .36em;border-radius:9em;background:#FFC93C;color:#1D2230;font-weight:700;letter-spacing:-.03em;font-size:1.15em;white-space:nowrap}.mvx span{padding-right:.8em;font-weight:600;letter-spacing:-.015em}
+.stove .mvx{top:calc(env(safe-area-inset-top) + 66px);font-size:14px;gap:8px;padding:4px 12px 4px 4px;width:max-content;max-width:calc(100% - 16px)}.stove .mvx span{padding:0;text-wrap:balance}.stove .mvx b{font-size:1em}
+@media (max-height:500px) and (min-aspect-ratio:1/1){.stove .mvx{top:12px;max-width:calc(100% - 330px)}}
+
 /* ---------- the phones ---------- */
 .wait .em .movervan{width:220px;margin:0 auto}.myteam.movers{color:#fff;border-radius:34px}.myteam.movers h1{color:#fff!important}.myteam.movers.t0{--vc:#0B7F6C}.myteam.movers.t1{--va:#FF8DB4;--vb:#FFC4D8;--vc:#C22A62}.myteam.movers.t0{background:linear-gradient(170deg,#0FA88D,#07705F)}.myteam.movers.t1{background:linear-gradient(170deg,#E0447E,#A3124C)}.myteam.movers .wait.wait p{color:#fff}
 body[data-type=movers]{overflow:hidden;position:fixed;inset:0}body[data-type=movers] header{position:relative;z-index:2;width:100%}body[data-type=movers] #app:has(.stove){max-width:none}
