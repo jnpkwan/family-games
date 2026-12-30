@@ -13,9 +13,9 @@ const D = { players: null, points: null, meta: null, here: {}, st: null, info: n
 const ready = () => D.players && D.points && D.meta;
 const desk = makeDesk({
   root, remote: true, act: order,
-  data: () => (there && ready() ? { players: D.players, points: D.points, meta: D.meta, here: D.here, st: D.st, N: G.night, now: () => net.now(), teams: ((D.info || {}).teams || []).map((t) => t.name), few: (D.info || {}).few } : null),
+  data: () => (there && ready() ? { run: D.run, players: D.players, points: D.points, meta: D.meta, here: D.here, st: D.st, N: G.night, now: () => net.now(), teams: ((D.info || {}).teams || []).map((t) => t.name), few: (D.info || {}).few } : null),
   join: () => ({ qr: qr(), typed: typeIt() }),
-  extra: () => '<section><p class="dk-end">Clearing the scores and ending the night are only on the big screen’s dashboard.</p></section>'
+  extra: () => '<section><p class="dk-end">Clearing the scores and ending the night are only on the big screen.</p></section>'
 });
 let waiting = 0;
 async function order(op, a) {
@@ -26,13 +26,15 @@ async function order(op, a) {
 }
 const stop = (h, p) => { there = false; box._h = ''; box.innerHTML = `<section class="dk-stop"><h3>${h}</h3><p>${p}</p></section>`; };
 keepAwake(); noZoom(); watchConnection(net); stayFresh(() => false);
-if ((net.live && !isCode(code)) || !isKey(key)) stop('Scan the code again', 'On the big screen, open Dashboard and tap “Use my phone for this”.');
+if ((net.live && !isCode(code)) || !isKey(key)) stop('Scan the code again', 'On the big screen, open Command center and tap “Use my phone for this”.');
 else {
   useRoom(room); const mine = (v) => { try { if (net.live) localStorage.setItem('gameshow-remote', v); } catch { /* private mode */ } }; mine(JSON.stringify({ c: room, k: key })); // so the Players card on this phone's home page comes back here (lobby.js)
   root.querySelector('.dk-code').textContent = room;
   const on = (p, k, or, f = (v) => v) => net.on(p, (v) => { D[k] = f(v || or); if (there) desk.render(); });
-  if (net.live) net.on('host', (v) => { if (!v) mine(''); if (!v) stop('This game is closed', 'Open a new one on the big screen, then scan its dashboard code.'); });
+  if (net.live) net.on('host', (v) => { if (!v) mine(''); if (!v) stop('This game is closed', 'Open a new one on the big screen, then scan its command center code.'); });
   on('players', 'players', {}, tag); on('points', 'points', {}); on('meta', 'meta', {}); on('here', 'here', {}); on('state', 'st', null); on('info', 'info', null);
+  // What the big screen is doing, in its own words (brief in host.js).
+  net.on('ans/desk/now', (v) => { const t = v && typeof v.text === 'string' ? v.text.split('|') : null; D.run = t && t.length > 4 ? { pips: t[0].replace(/[^01c]/g, ''), mid: !!t[1], hold: t[2], go: t[3], now: t[4], next: t[5] || '' } : null; if (there) desk.render(); });
   net.on(MINE, (v) => { if (!v) clearTimeout(waiting); }); watchFaces(net, desk.render); desk.render();
 }
 

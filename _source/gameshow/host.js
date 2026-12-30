@@ -3,7 +3,7 @@ import { qr, qrOf, typeIt, share, makeInvite, PLUS } from './invite.js';
 import { sending } from './send.js';
 import { net, rehearsal, roomCode, useRoom, watching } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
-import { fadeFrom, nextScreen, homeward } from './soft.js';
+import { fadeFrom, nextScreen, homeward, onward } from './soft.js';
 import { makeBonus } from './bonus.js';
 import { makeShake, shakeSays } from './shake.js';
 import * as Hunch from './hunch.js';
@@ -426,6 +426,7 @@ const taps = {}, twice = (id) => { const now = performance.now(), quick = now - 
 let leapt = -1e4; // when the game last moved on by itself. Whoever pressed Next at that same moment meant the screen that just left
 function next() { if (!ready() || !st || twice('next') || performance.now() - leapt < 1500) return; onNext(); }
 function onNext() {
+  if (st.wait) put({ wait: undefined });
   const s = cur(); if (st.phase === 'twist') return begin(); if (s.try) return open(after());
   if (st.phase === 'done' && Q.page && Q.page()) return; // Ruse plays back what really happened, a page at a time
   const wall = s.type === 'ending' && Q.wall; if (wall && st.phase === 'hang') return wall.step();
@@ -460,7 +461,7 @@ const soon = () => {
 };
 const count = () => { const n = Auto.left(), e = $('auto'), p = Auto.paused(); e.hidden = n === null && !p; const t = p ? 'Paused' : n === null ? '' : `${soon()} in <b>${Math.max(1, n)}</b>`; if (e._h !== t) { e._h = t; e.innerHTML = t; } };
 const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || plain)) { b.textContent = t || plain; b.classList.toggle('ask', !!t); } };
-const label = () => { ask('next', sure && st && sure === st.at ? (Q.asks && Q.asks(st)) || 'End this round?' : '', st && cur().type === 'lobby' && over() ? 'Play again ›' : seat.on && st && cur().type === 'lobby' ? 'Start ›' : `${(st && ((cur().try && !joined().every(triedIt) && 'Skip practice ›') || (Q.nextIs && Q.nextIs(st)))) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); ask('back', quitLobby ? 'Leave this round?' : '', 'Lobby'); };
+const label = () => { ask('next', sure && st && sure === st.at ? (Q.asks && Q.asks(st)) || 'End this round?' : '', st && cur().type === 'lobby' && over() ? 'Play again ›' : st && (st.wait || (seat.on && cur().type === 'lobby')) ? 'Start ›' : `${(st && ((cur().try && !joined().every(triedIt) && 'Skip practice ›') || (Q.nextIs && Q.nextIs(st)))) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); };
 const paged = (s) => (s.type === 'intro' || st.phase === 'done') && !!Q.skipPages && Q.skipPages(); // pages to read that can be skipped
 function skip() {
   const s = cur(); if (!st || twice('skip')) return; if (beforeTry()) return passTry(); if (paged(s)) return open(s.type === 'intro' ? upNext() : after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
@@ -495,7 +496,7 @@ function again(how = {}) {
 const anyPoints = () => Object.values(points).some((r) => r && Object.values(r).some(Boolean));
 function zero(b) {
   if (!anyPoints()) return book(b); const all = PLAYED.reduce((x, g) => bank(x, g), b); keepNight({ points: all.points, meta: { win: all.meta.win, who: meta.who } }); tookOut = null;
-  book({ points: {}, meta: Object.assign({}, b.meta, { win: {}, done: {}, log: {}, who: {} }) }); toast('Everybody starts from zero. To undo it, open the Dashboard');
+  book({ points: {}, meta: Object.assign({}, b.meta, { win: {}, done: {}, log: {}, who: {} }) }); toast('Everybody starts from zero. To undo it, open the command center');
 }
 function begins() {
   // Once a night, before the first game that has anybody to beat: how the leaderboard works. After that a line on every game's own page says it again.
@@ -515,9 +516,17 @@ function goHome() {
   if (seat.on && joined().length > 1) way('own'); // friends came in after all, so the next game is for everyone too
   drop(); if (leavingHome) return; leavingHome = true; const said = !st || !ready() || !user ? 0 : Promise.race([net.set('state', { key: 'menu', run: st.run, phase: 'show', t0: net.now(), at: net.now(), limit: 0, ref: TAB, v: VERSION }), new Promise((yes) => { setTimeout(yes, 1500); })]); homeward(GAME, card(), () => Promise.resolve(said).catch(() => 0).then(() => { location.href = HOME; }));
 }
+// Straight to another game, from the command center: everybody comes along, and what was already picked isn't asked again.
+function goTo(g, [pk, lv, maps] = []) {
+  if (leavingHome || watching) return; if (seat.on && joined().length > 1) way('own'); drop(); leavingHome = true;
+  const u = new URL(g === 'trail' ? '../last-seen-in/' : 'host.html', location.href); if (rehearsal) u.searchParams.set('demo', ''); if (g !== 'trail') u.searchParams.set('game', g);
+  if (GAMES_WITH.includes(g) && pk !== undefined) u.searchParams.set('pack', pk || 'usual'); if (lv) u.searchParams.set('level', lv); if (maps) u.searchParams.set('maps', maps);
+  const said = Promise.race([net.set('state', { key: 'menu', run: st.run, phase: 'show', t0: net.now(), at: net.now(), limit: 0, ref: TAB, v: VERSION }), new Promise((yes) => { setTimeout(yes, 1500); })]);
+  onward(card(), () => said.catch(() => 0).then(() => { location.href = u.href; }));
+}
 function back() {
   if (!st || cur().type === 'lobby' || twice('back')) return;
-  if (midRound(st) && !quitLobby) { quitLobby = true; label(); setTimeout(() => { quitLobby = false; label(); }, 4000); return; }
+  if (midRound(st) && !quitLobby) { quitLobby = true; toast('Press ← again to leave this round'); setTimeout(() => { quitLobby = false; }, 4000); return; }
   quitLobby = false; drop(); open('lobby');
 }
 // A game that was left in the middle starts from its first round when somebody opens it again, with new rounds. What was played counts as a game of its own (ledger.js).
@@ -535,7 +544,11 @@ function arrive() {
   const same = st && st.game === GAME && at(st.key) >= 0, nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
   if (same && (!['board', 'final', 'ending'].includes(cur().type) || (nav && nav.type === 'reload'))) return put({});
   drop(); put(Object.assign(blank(), st && st.run ? { run: st.run } : {}), true);
+  // Everybody's in already, from the Players card or from the last game: no code to scan again. It opens on how to play, and waits there for the host, the way the lobby did (st.wait).
+  if (inAlready() && !tooFew()) { if (!progress(mine()) && !over()) { begins(); if (cur().type !== 'lobby') put({ wait: 1 }); } }
 }
+// Enough people to skip the code. With somebody's own phone as the host, that somebody alone may still be waiting for the others.
+const inAlready = () => !watching && joined().length >= Math.max(least, seat.on && !seat.crowd ? 1 : 2);
 
 /* ---------- screens ---------- */
 let called = ''; // the last Chorus turn that filled the screen
@@ -552,11 +565,10 @@ function render() {
   const pages = paged(s), early = beforeTry(), skipName = early ? 'Skip practice' : pages ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
   document.body.classList.toggle('pretry', early); document.body.classList.toggle('intry', !!s.try); $('skip').hidden = !(early || pages || (s.bonus && X.skips()) || (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'choice', 'play', 'pick', 'quick'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
   $('counts').hidden = !(s.type === 'feud' && undo && (undo.face || undo.a.text) && st.phase !== 'done');
-  $('back').hidden = $('invite0').hidden = s.type === 'lobby'; if (s.type === 'lobby') invite.show(false); else invite.look();
-  $('scores').hidden = midRound(st) || ['board', 'final', 'ending'].includes(s.type);
+  $('invite0').hidden = s.type === 'lobby'; if (s.type === 'lobby') invite.show(false); else invite.look();
   $('more').hidden = !['spin', 'letter', 'letters', 'solve', 'face', 'choice', 'quick', 'play', 'steal', 'draw'].includes(st.phase) && !(Q.more && Q.more(st));
-  $('hold').hidden = !(Q.holds && Q.holds()) && !Auto.on(); $('hold').textContent = st.hold || Auto.paused() ? 'Go on' : 'Pause'; $('pace').hidden = !Q.speed;
-  desk.render(); count(); label(); turnSeat(st, s, players); const now = `${st.key}|${st.phase}|${st.no}`; if (HELP && helpAt !== now) { helpAt = now; HELP.show(false); }
+  $('hold').hidden = !(Q.holds && Q.holds()) && !Auto.on(); $('hold').textContent = st.hold || Auto.paused() ? 'Go on' : 'Pause'; $('pace').hidden = !Q.speed; $('big0').hidden = !seat.on;
+  tellDesk(s); desk.render(); count(); label(); turnSeat(st, s, players); const now = `${st.key}|${st.phase}|${st.no}`; if (HELP && helpAt !== now) { helpAt = now; HELP.show(false); }
 }
 const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'rule' ? 'How the leaderboard works' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.try ? 'Practice round' : s.fast ? 'Final round' : s.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : s.bonus ? `${NAMES.wheel} · Bonus round` : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
 // The old screen moves toward you and out of focus while the new one arrives from behind it. The wheel game rolls in, the answers game pops in.
@@ -914,14 +926,13 @@ $('bots').onclick = () => { const up = {}; BOTS.forEach((name, i) => { up[`bot-$
 // The code to scan, in the middle of a game. The lobby has its own.
 const invite = makeInvite({ button: $('invite0'), count: () => joined().length, newest: () => nameOf(joined().pop()) });
 $('invite0').innerHTML = `${PLUS}<span>Invite</span>`; $('invite0').onclick = () => { invite.flip(); $('invite0').blur(); };
-// On iPad and iPhone the less-used controls sit behind •••. Picking one closes it, except the ones you press twice or slide.
+// While somebody steers a battle in Tide, the dock is only •••, and that brings the rest back.
 const menu = (on) => { document.body.classList.toggle('menu', on); $('menu').setAttribute('aria-expanded', String(on)); };
 $('menu').onclick = () => menu(!document.body.classList.contains('menu'));
-document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#extra,#menu')) menu(false); });
-$('extra').addEventListener('click', (e) => { const b = e.target.closest('button,a'); if (b && b.id !== 'snd' && !b.classList.contains('ask')) menu(false); });
-$('extra').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') menu(false); });
+document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.dock')) menu(false); });
+$('how2').addEventListener('click', () => deskShow(false));
 const press = (id, f) => { $(id).onclick = () => { if (st && st.ref !== TAB) put({}); f(); $(id).blur(); }; };
-press('next', next); window.PASS = () => { if (st && cur().try) next(); }; /* the leader's own page in Tide, where the dock is out of the way */ press('back', back); press('games', goHome); press('scores', () => open('now')); press('flip', () => { flip(); schedule(); }); press('skip', skip); press('hold', () => Auto.pause() || (Q.pause && Q.pause())); press('more', () => put({ limit: st.limit + 30000 }));
+press('next', next); window.PASS = () => { if (st && cur().try) next(); }; /* the leader's own page in Tide, where the dock is out of the way */ press('games', goHome); press('flip', () => { flip(); schedule(); }); press('skip', skip); press('hold', () => Auto.pause() || (Q.pause && Q.pause())); press('more', () => put({ limit: st.limit + 30000 }));
 press('counts', () => {
   // The round waits while the host picks the number, then carries on with the time that was left.
   const u = undo; if (!u) return; const rest = Math.max(['said', 'hold'].includes(st.phase) ? 1500 : 5000, st.t0 + st.limit - net.now()); picking = true; put({ limit: 0 });
@@ -937,8 +948,8 @@ press('counts', () => {
 });
 document.addEventListener('click', (e) => {
   const q = (x) => e.target.closest && e.target.closest(x); let b;
-  if (q('#ways')) return askAgain();
-  if (q('#tobig')) return toBig();
+  if (q('#ways,[data-ways]')) return askAgain();
+  if (q('#tobig,[data-tobig]')) return toBig();
   if (q('[data-pass]')) return void (!watching && st && cur().try && next());
   if (q('[data-home]')) return goHome();
   if (q('[data-again]')) return void (watching || twice('again') || offer());
@@ -971,7 +982,7 @@ document.addEventListener('keydown', (e) => {
 });
 const blank = () => ({ key: 'lobby', game: GAME, run: newRun(), phase: 'show', t0: net.now(), at: net.now(), limit: 0 });
 
-/* ---------- the dashboard (desk-view.js): players, devices, what was played, and the end of the night ---------- */
+/* ---------- the command center (desk-view.js): what's on, players, devices, what was played, and the end of the night ---------- */
 // It opens over the big screen with the button in the dock or the D key, and on the host's own phone (desk.html), which sends signed orders (desk-wire.js).
 let tookOut = null, kept = null, wiping = false, phoneCode = false;
 // Cleared scores can be brought back for as long as this tab is open and nobody has scored again.
@@ -979,11 +990,22 @@ const KEPT = 'gameshow-kept', keepNight = (v) => { kept = v; try { if (v) sessio
 try { kept = JSON.parse(sessionStorage.getItem(KEPT) || 'null'); } catch { /* nothing kept */ }
 const deskKey = () => keyOf(roomCode(), rehearsal), deskURL = () => urlOf(roomCode(), rehearsal);
 const deskOpen = () => !$('desk').hidden;
-const deskShow = (on) => { if (watching || on === deskOpen()) return; $('desk').hidden = !on; $('desk0').setAttribute('aria-expanded', String(on)); if (on) { menu(false); invite.show(false); $('desk').querySelector('.dk-code').textContent = rehearsal ? 'Rehearsal' : roomCode(); desk.render(); $('desk').querySelector('.dk-x').focus({ preventScroll: true }); } else { phoneCode = false; desk.reset(); } wake(); };
-const desk = makeDesk({ root: $('desk'), act: run, me: () => document.body.dataset.me || '', shut: () => deskShow(false),
-  data: () => (ready() && st ? { players, points, meta, here, st, N: G.night, now: () => net.now(), teams: teamNames(), few: few(), back: tookOut && tookOut.name, wiped: !!kept && !anyPoints(), scored: anyPoints() } : null),
+const deskShow = (on) => { if (watching || on === deskOpen()) return; $('desk').hidden = !on; $('desk0').setAttribute('aria-expanded', String(on)); if (on) { menu(false); invite.show(false); $('desk').querySelector('.dk-code').textContent = rehearsal ? 'Rehearsal' : roomCode(); desk.render(); $('desk').querySelector('.dk-body').scrollTop = 0; $('desk').querySelector('.dk-x').focus({ preventScroll: true }); } else { phoneCode = false; desk.reset(); } wake(); };
+// What's on and what's next, in words: for the command center here, and as one short line for the one on the host's phone (ans/desk/now, 80 characters at most).
+const called2 = (x) => (!x ? '' : x.fast ? 'The final round' : x.bonus ? 'The bonus round' : x.try ? 'A practice round' : x.n ? `Round ${x.n}` : x.type === 'intro' ? 'How to play' : x.type === 'final' ? 'The final scores' : x.type === 'board' ? 'The scores' : where(x));
+const LEAD = { intro: 'Show how to play', rule: 'Show how points work', teams: 'Pick the teams', ending: 'Show the winner', board: 'Show the scores', final: 'Show the final scores' };
+function brief(s = cur()) {
+  const g = mine(), mid = midRound(st), left = g.rounds.length - progress(g), first = g.rounds.find((r) => !played(r.key)), step = ((Q.nextIs && Q.nextIs(st)) || '').replace(/ ?›$/, ''), pips = g.rounds.map((r) => (r.key === st.key ? (mid ? 'c' : '1') : played(r.key) ? '1' : '0')).join('');
+  const to = s.type === 'lobby' || s.type === 'board' ? (left && first ? steps[at(first.key)] : null) : s.type === 'final' ? null : steps[at(upNext())], lead = !to ? '' : to.try ? 'Start the practice' : to.fast ? 'Start the final round' : to.bonus ? 'Start the bonus round' : to.n ? `Start round ${to.n}` : (to.type === 'ending' && Q.wall ? 'Open the gallery' : LEAD[to.type]) || 'Next';
+  const go = s.type === 'lobby' ? (!joined().length ? '' : over() ? 'Play again' : left === g.rounds.length ? `Start ${NAMES[GAME]}` : lead) : s.type === 'board' ? (toTable ? 'Show everybody’s scores' : left ? lead : 'Another game') : s.type === 'final' ? (st.cut ? 'Another game' : 'Show the winner') : s.try ? (joined().every(triedIt) ? lead : 'Skip practice') : step && (mid || step !== 'Next') ? (step === 'Show' ? 'Show the answer' : step === 'Next' ? 'Next one' : step) : (st.phase === 'twist' ? 'Start the round' : paged(s) ? 'Next page' : mid ? 'End this round' : s.type === 'ending' && Q.wall && st.phase === 'hang' ? 'Next' : lead);
+  if (st.wait) return { pips, mid, hold: '', go: `Start ${NAMES[GAME]}`, now: 'Ready to start', next: called2(s.type === 'rule' ? steps[at(`i-${GAME}`)] : to) };
+  return { pips, mid, hold: (Q.holds && Q.holds()) || Auto.on() ? (st.hold || Auto.paused() ? 'G' : 'P') : '', go, now: s.type === 'lobby' ? 'In the lobby' : s.n && !s.try && !mid ? `${called2(s)} is over` : called2(s), next: called2(to) };
+}
+let toldDesk = ''; const tellDesk = (s) => { if (watching || !claimed || !deskKey()) return; const b = brief(s), t = [b.pips, b.mid ? 1 : '', b.hold, b.go, b.now, b.next].join('|').slice(0, 80); if (t !== toldDesk) { toldDesk = t; net.set('ans/desk/now', { text: t, t: net.now() }); } };
+const desk = makeDesk({ root: $('desk'), act: run, set: $('extra'), me: () => document.body.dataset.me || '', shut: () => deskShow(false),
+  data: () => (ready() && st ? { run: brief(), players, points, meta, here, st, N: G.night, now: () => net.now(), teams: teamNames(), few: few(), back: tookOut && tookOut.name, wiped: !!kept && !anyPoints(), scored: anyPoints() } : null),
   join: () => ({ qr: qr(), typed: typeIt() }),
-  extra: (d, btn) => { const url = phoneCode && deskURL(); return `<section><h3>Use your phone</h3>${phoneCode ? (url ? `<div class="dk-qr">${qrOf(url)}<p>Scan it with your own phone. Whoever has this code can run the game, so put it away after.</p></div>${btn('phone', 'Put it away')}` : '<p>This browser doesn’t keep anything (private mode), so the phone can’t be linked.</p>') : `<p>This same dashboard on your own phone, so the big screen stays on the game.</p>${btn('phone', 'Use my phone for this')}`}</section>`; },
+  extra: (d, btn) => { const url = phoneCode && deskURL(); return `<section><h3>Use your phone</h3>${phoneCode ? (url ? `<div class="dk-qr">${qrOf(url)}<p>Scan it with your own phone. Whoever has this code can run the game, so put it away after.</p></div>${btn('phone', 'Put it away')}` : '<p>This browser doesn’t keep anything (private mode), so the phone can’t be linked.</p>') : `<p>The same command center on your own phone, so the big screen stays on the game.</p>${btn('phone', 'Use my phone for this')}`}</section>`; },
   last: (d, btn) => `${d.scored ? btn('unscore', 'Clear the scores', 'Clear everybody’s points?<small>Everybody stays in</small>', 'red') : ''}${btn('close', 'End the night', 'Delete the names, scores and photos?<small>This can’t be undone</small>', 'red')}` });
 $('desk0').onclick = () => { deskShow(!deskOpen()); $('desk0').blur(); };
 $('desk').querySelector('.dk-x').onclick = () => deskShow(false);
@@ -991,9 +1013,11 @@ const nameIn = (pid) => (players[pid] || {}).name || (meta.who || {})[pid];
 // away = it came from the host's phone. Whatever wipes the room only works on this screen.
 function run(op, a = [], away) {
   if (watching || !ready() || !st) return; if (st.ref !== TAB) put({}); const [x, y] = a;
-  if (op === 'phone' && !away) { phoneCode = !phoneCode; desk.render(); }
+  if (op === 'phone' && !away) { phoneCode = !phoneCode; desk.render(); tellDesk(cur()); }
   if (op === 'next') { if (midRound(st)) sure = st.at; leapt = -1e4; onNext(); }
   if (op === 'again' && again({ pack: a.length ? x || '' : undefined, level: y, maps: (a[2] || '').split('-').filter(Boolean) }) && !away) deskShow(false);
+  if (op === 'hold' && !$('hold').hidden) $('hold').click();
+  if (op === 'go' && NAMES[x]) goTo(x, a.slice(1));
   if (op === 'board' && !midRound(st)) { open('now'); if (!away) deskShow(false); }
   if (op === 'name' && players[x] && y) { const n = a.slice(1).join(' ').trim().slice(0, 24), same = Object.keys(players).some((p) => p !== x && players[p] && String(players[p].name).toLowerCase() === n.toLowerCase()); if (n && !same) net.update(`players/${x}`, { name: n, av: initial(n) }); }
   if (op === 'out' && players[x]) { net.remove(`players/${x}`); dropFace(net, x); }
@@ -1029,7 +1053,8 @@ const few = () => { const F = Object.entries(PACKS).map(([id]) => [id, id && GAM
 function tellPhones() { if (!user || !claimed) return; const i = { few: few(), title: NAMES[GAME], alone: seat.on || undefined, teams: teamNames().map((name) => ({ name })), wheel: GAMES[0].rounds.map((r) => r.key), feud: GAMES[1].rounds.map((r) => r.key) }, j = JSON.stringify(i); if (j !== told) { told = j; net.set('info', i); } }
 let claimed = false, told = '';
 const got = (k) => { arrived.add(k); if (ready() && user && !claimed && !watching) { claimed = true;
-  if (!dealt()) deal(); else if (wasLeft()) anew(); else relevel(); arrive();
+  { const u = new URL(location.href), m = u.searchParams.get('maps'); if (m) { wanted = m.split('-'); u.searchParams.delete('maps'); history.replaceState(null, '', u); } } // Tide's maps, picked in the command center (goTo)
+  if (!dealt()) deal(); else if (wanted.length || wasLeft()) anew(); else relevel(); wanted = []; arrive();
   tellPhones(); keepRoster(); } schedule(); };
 function listen() {
   useDeck();

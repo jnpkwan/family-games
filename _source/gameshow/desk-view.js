@@ -1,6 +1,6 @@
-// The host's dashboard: who is playing and on what, what was played, and the buttons that change something. The same panel opens on the big screen (host.js) and on the host's own phone (desk.js).
+// The command center: what's on and what's next, the few buttons that run the night, who is playing and on what, what was played, and the buttons that change something. The same panel opens on the big screen (host.js) and on the host's own phone (desk.js).
 // Nothing here changes the game itself. It calls act(op, [args]), and host.js does the work:
-//   again|packs|level|Tide's maps · board · next · name|player|new name · out|player · free|player (somebody else has their device) · sweep (everybody who went quiet) · same|from|to · side|player · drop|play · undrop · unscore · unfresh · close
+//   again|packs|level|Tide's maps · go|game|packs|level|maps (another game) · hold · board · next · name|player|new name · out|player · free|player (somebody else has their device) · sweep (everybody who went quiet) · same|from|to · side|player · drop|play · undrop · unscore · unfresh · close
 import { gameAt, G, esc, fmt, NAMES, SIDES, ranking, nightOf, liveGame, isRound, nth, medal, TEAMS0 } from './common.js';
 import { gone, plays } from './ledger.js';
 import { av } from './faces.js';
@@ -14,32 +14,47 @@ const ago = (ms) => { const m = Math.round(ms / 60000); return m < 1 ? 'less tha
 const midway = (st) => !!st && isRound(st.key) && !/-try$/.test(st.key) && st.phase !== 'done';
 
 // remote = this is the phone. me = the player who sits on this device. extra() = more sections at the bottom. last() = what clears or closes something, at the very end.
-export function makeDesk({ root, data, act, remote, me = () => '', extra = () => '', last, join, lobby, shut = () => {} }) {
-  let open = '', inviting = false, naming = '', merging = '', sure = '', sureAt = 0, sureT = 0, note = '', noteT = 0, again = null, openedAt = 0;
+// d.run = what the big screen is doing (brief in host.js). set = the settings of this screen, an element that stays the same one so a slider can be dragged.
+export function makeDesk({ root, data, act, remote, me = () => '', extra = () => '', last, join, lobby, set, shut = () => {} }) {
+  let open = '', inviting = false, naming = '', merging = '', choosing = false, held = false, sure = '', sureAt = 0, sureT = 0, note = '', noteT = 0, again = null, openedAt = 0;
   // A button that takes something away asks first. The second tap has to be a tap of its own, not half of a double one.
   const btn = (op, text, ask, cls = '') => { const on = sure === op; return `<button type="button" class="${cls}${on ? ' ask' : ''}" data-dk="${esc(op)}"${ask ? ' data-ask' : ''}>${on ? ask : text}</button>`; };
   const small = (t) => `<small>${t}</small>`;
 
+  const played = (d, g) => plays(d.points).some((x) => x.game === g);
+  const ICON = { hold: '<path d="M8 5v14M16 5v14"/>', on: '<path d="M8 5l11 7-11 7z"/>', board: '<path d="M5 20v-7M12 20V5M19 20v-11"/>', replay: '<path d="M20 11a8 8 0 1 0-2.300 6.700M20 5v6h-6"/>', games: '<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/>' };
+  const tile = (op, icon, text, off) => `<button type="button" class="dk-tile" data-dk="${op}"${off ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg>${text}</button>`;
+
+  // What's on, what's next, and what a host does about it. The four tiles never move; one that can't be used right now is dim.
   function now(d) {
-    const { st, meta, points } = d, g = st && NAMES[st.game] ? st.game : '', mid = midway(st), any = g && Object.keys(points).some((k) => points[k] && isRound(k) && plays({ [k]: 1 })[0].game === g), on = st && st.key !== 'menu' && st.key !== 'trail';
-    const n = Object.keys(meta.done || {}).filter((k) => meta.done[k] && isRound(k) && plays({ [k]: 1 })[0].game === g).length;
-    if (lobby) return g && on && st.key !== 'lobby' ? `<section class="dk-now"><p>${NAMES[g]} was left open. Open it again from Games to carry on where it was.</p></section>` : '';
-    const what = !st || st.key === 'menu' ? 'Choosing the next game' : st.key === 'trail' ? NAMES.trail : NAMES[g] || 'Lobby', line = !on ? (st && st.key === 'trail' ? 'Flight has its own controls on the big screen.' : 'Pick the next game on the big screen.') : mid ? 'A round is on.' : st.key === 'lobby' ? 'In the lobby.' : n ? `${n} round${n > 1 ? 's' : ''} played.` : 'About to start.';
-    return `<section class="dk-now"><h3>${what}</h3><p>${line}</p>${on ? `<div class="dk-do">${remote ? btn('next', 'Next ›', mid && 'End this round?', 'main') : ''}${any || mid || st.key !== 'lobby' ? btn('replay', `Play ${NAMES[g]} again${small(`${choices(g)}. Everybody keeps their points`)}`, '', remote ? '' : 'main') : ''}${mid ? '' : btn('board', 'Show the scores')}</div>` : ''}</section>`;
+    const { st } = d, g = st && NAMES[st.game] ? st.game : '', on = st && !['menu', 'trail'].includes(st.key), R = on && d.run;
+    if (lobby) return `<section class="dk-now">${g && on && st.key !== 'lobby' ? `<p>${NAMES[g]} was left open. Open it again from Games within 15 minutes and it carries on.</p>` : ''}</section>`.replace('<section class="dk-now"></section>', '');
+    if (!on) return `<section class="dk-now"><h3>${st && st.key === 'trail' ? NAMES.trail : 'Between games'}</h3><p>${st && st.key === 'trail' ? 'Flight has its own controls on the big screen.' : 'Pick the next game on the big screen.'}</p></section>`;
+    if (!R) return `<section class="dk-now"><h3>${NAMES[g] || 'Lobby'}</h3></section>`;
+    const again2 = R.pips.includes('1') || R.mid;
+    return `<section class="dk-now"><h3>${NAMES[g]}</h3>${R.pips.length > 1 ? `<div class="dk-pips" role="img" aria-label="${[...R.pips].filter((x) => x === '1').length} of ${R.pips.length} rounds played">${[...R.pips].map((x) => `<i class="dk-p${x}"></i>`).join('')}</div>` : ''}
+      <dl><div><dt>Now</dt><dd>${esc(R.now)}</dd></div>${R.next ? `<div><dt>Next</dt><dd>${esc(R.next)}</dd></div>` : ''}</dl>
+      <div class="dk-do">${R.go === '' ? `<button type="button" class="main" disabled>Waiting for players</button>` : btn(R.go === 'Another game' ? 'games' : R.go === 'Play again' ? 'replay' : 'next', esc(R.go), R.mid && R.go === 'End this round' && 'End it now?', R.mid && R.go === 'End this round' ? '' : 'main')}</div>
+      <div class="dk-tiles">${tile('hold', R.hold === 'G' ? 'on' : 'hold', R.hold === 'G' ? 'Go on' : 'Pause', !R.hold)}${tile('board', 'board', 'Scores', R.mid)}${tile('replay', 'replay', again2 || played(d, g) ? 'Play again' : GAMES_WITH.includes(g) ? 'Change pack' : g === 'tide' ? 'Pick maps' : levelsOf(g) ? 'Change level' : 'Play again', !again2 && !played(d, g) && !GAMES_WITH.includes(g) && !levelsOf(g))}${tile('games', 'games', 'Another game')}</div></section>`;
+  }
+  // Every game, in its own color. Flight has its own page, so it opens straight away.
+  function shelf(d) {
+    const cur = d.st && d.st.game, mid = midway(d.st);
+    return `<section class="dk-now"><h3>Another game</h3><p>${mid ? 'A round is still on. If you go, that one round won’t count. All the other points stay.' : 'Everybody comes along, and the points stay.'}</p><div class="dk-games">${Object.keys(NAMES).map((g) => `<button type="button" class="dk-game" data-theme="${g}" data-dk="pick|${g}"><b>${NAMES[g]}</b>${g === cur ? small('On now') : ''}</button>`).join('')}</div></section><div class="dk-start">${btn('never', 'Never mind')}</div>`;
   }
 
   /* The same game once more: what it's about, how hard, and where. The points stay. Nothing changes until Start. */
   const levelsOf = (g) => (G[g] || {}).levels, choices = (g) => (GAMES_WITH.includes(g) ? 'New questions or another pack' : g === 'tide' ? 'Pick the maps' : levelsOf(g) ? 'New rounds, another level' : 'New rounds');
   const scored = (d) => Object.values(d.points).some((r) => r && Object.values(r).some(Boolean));
-  function ready2(d) { const g = d.st.game, D = (d.meta.draw || {})[g] || {}; return { g, pk: packsOf(D.pk), lv: levelsOf(g) ? D.lv || 'medium' : '', maps: [] }; }
+  function ready2(d, g = d.st.game) { const D = (d.meta.draw || {})[g] || {}; return { g, pk: packsOf(D.pk), lv: levelsOf(g) ? D.lv || 'medium' : '', maps: [], from: d.st.game }; }
   function replay(d) {
     const { g, pk, lv, maps } = again, L = levelsOf(g), most = G.tide.rounds, D = (d.meta.draw || {})[g] || {}, mid = midway(d.st), any = scored(d), last = g === 'tide' ? (D.rounds || []).filter((r, i) => Object.keys(d.meta.done || {}).some((k) => d.meta.done[k] && isRound(k) && gameAt(k) === g && +k.split('-')[1] === i + 1)).map((r) => r.m) : [];
     const pick = (op, on, name, note, off) => `<button type="button" class="dk-pick" data-dk="${op}" aria-pressed="${on}"${off ? ' disabled' : ''}><b>${name}</b>${note ? small(note) : ''}</button>`, group = (h, line, L, cls = '') => `<section><h3>${h}</h3>${line ? `<p>${line}</p>` : ''}<div class="dk-picks${cls}" role="group" aria-label="${h}">${L.join('')}</div></section>`;
-    return `<section class="dk-now"><h3>Play ${NAMES[g]} again</h3>${any ? '<p>Everybody keeps their points, and this game counts on top.</p>' : ''}${mid ? '<p>A round is still on. If you start, that one round won’t count.</p>' : ''}</section>${
+    return `<section class="dk-now"><h3>Play ${NAMES[g]}${g === d.st.game && (mid || played(d, g)) ? ' again' : ''}</h3>${any ? '<p>Everybody keeps their points, and this game counts on top.</p>' : ''}${mid ? '<p>A round is still on. If you start, that one round won’t count.</p>' : ''}</section>${
       GAMES_WITH.includes(g) ? group('What’s it about?', `Pick one, or mix a few. ${g === 'bingo' ? 'The ones you haven’t seen come first.' : 'Nothing comes up twice tonight.'}`, Object.entries(PACKS).map(([id, p]) => { const x = !id && g === 'bingo' ? NUMBERS : p; return pick(`pk|${id}`, id ? pk.includes(id) : !pk.length, x.name, (d.few || {})[id] || x.note); })) : ''}${
       g === 'tide' ? group('Which maps?', maps.length ? `${maps.length} of ${most} picked.${maps.length < most ? ' We fill up the rest.' : ''}` : again.all ? `Pick up to ${most}.` : `There are ${Object.keys(MAPS).length}. Leave it to us, and you get ones you haven’t played.`, again.all || maps.length ? Object.entries(MAPS).map(([id, m]) => pick(`map|${id}`, maps.includes(id), m.name, last.includes(id) ? 'Just played' : '', maps.length >= most && !maps.includes(id))) : [btn('maps', 'Pick them myself')]) : ''}${
       L ? group('How hard?', '', ['easy', 'medium', 'hard'].map((id) => pick(`lv|${id}`, lv === id, L[id].name, pk.length ? L[id].note.split(',')[0] : L[id].note)), ' dk-one') : ''}
-      <div class="dk-start">${btn('start', 'Start', '', 'main')}${btn('never', 'Never mind')}</div>`;
+      <div class="dk-start">${btn('never', 'Never mind')}${btn('start', 'Start', '', 'main')}</div>`;
   }
   function choose(what, x) {
     if (what === 'pk') again.pk = x ? (again.pk.includes(x) ? again.pk.filter((p) => p !== x) : packsOf(again.pk.concat(x).join('-'))) : [];
@@ -73,25 +88,28 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
   function render() {
     if (root.hidden) return; const d = data(), box = root.querySelector('.dk-body'), typing = document.activeElement && document.activeElement.tagName === 'INPUT' && root.contains(document.activeElement);
     if (typing && naming) return; // nobody loses what they're typing because somebody else joined
-    if (again && d && (!d.st || d.st.game !== again.g)) again = null; // the big screen went on to something else
-    const h = d ? again ? replay(d) : `${note ? `<p class="dk-note" role="status">${note}</p>` : ''}${d.wiped ? `<div class="dk-undo"><span>The scores were cleared.</span>${btn('unfresh', 'Bring them back')}</div>` : ''}${now(d)}${people(d)}${games(d)}${extra(d, btn)}${last ? `<section class="dk-last"><div class="dk-do">${last(d, btn)}</div></section>` : ''}` : `<p class="dk-note">${remote ? 'Looking for the big screen…' : ''}</p>`;
-    if (box._h === h) return; const y = box.scrollTop, f = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset.dk : ''; box._h = h; box.innerHTML = h; box.scrollTop = y;
+    if (again && d && (!d.st || d.st.game !== again.from)) again = null; if (choosing && !(d && d.st && NAMES[d.st.game])) choosing = false; // the big screen went on to something else
+    const h = d ? again ? replay(d) : choosing ? shelf(d) : `${note ? `<p class="dk-note" role="status">${note}</p>` : ''}${d.wiped ? `<div class="dk-undo"><span>The scores were cleared.</span>${btn('unfresh', 'Bring them back')}</div>` : ''}${now(d)}${people(d)}${games(d)}${extra(d, btn)}${set ? '<section class="dk-screen"><h3>This screen</h3></section>' : ''}${last ? `<section class="dk-last"><div class="dk-do">${last(d, btn)}</div></section>` : ''}` : `<p class="dk-note">${remote ? 'Looking for the big screen…' : ''}</p>`;
+    if (box._h === h || held) return; const y = box.scrollTop, f = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset.dk : ''; box._h = h; if (set) root.append(set); box.innerHTML = h; if (set && box.querySelector('.dk-screen')) box.querySelector('.dk-screen').append(set); box.scrollTop = y;
     const i = box.querySelector('.dk-form input'); if (i) { i.focus(); i.select(); } else if (f) { const e = [...box.querySelectorAll('[data-dk]')].find((b) => b.dataset.dk === f); if (e) e.focus({ preventScroll: true }); }
   }
   const say = (t, ms = 6000) => { note = t; clearTimeout(noteT); if (t && ms) noteT = setTimeout(() => { note = ''; render(); }, ms); render(); };
   const top = () => { const b = root.querySelector('.dk-body'); b.scrollTop = 0; if (remote) scrollTo(0, 0); };
   // direct = it was opened for this, so Never mind closes it all.
-  const offer = (direct) => { const d = data(); if (!d || !d.st || !NAMES[d.st.game]) return; again = Object.assign(ready2(d), { direct }); openedAt = performance.now(); calmDown(); render(); top(); const b = root.querySelector('[data-dk=start]'); if (b && !remote) b.focus({ preventScroll: true }); };
+  const offer = (direct, g) => { const d = data(); if (!d || !d.st || !NAMES[d.st.game]) return; again = Object.assign(ready2(d, g), { direct }); openedAt = performance.now(); calmDown(); render(); top(); const b = root.querySelector('[data-dk=start]'); if (b && !remote) b.focus({ preventScroll: true }); };
   const calmDown = () => { sure = ''; clearTimeout(sureT); };
   root.addEventListener('click', (e) => {
-    if (again && performance.now() - openedAt < 450) return; // the second half of a double tap, wherever it lands
+    if ((again || choosing) && performance.now() - openedAt < 450) return; // the second half of a double tap, wherever it lands
     if (e.target === root) return shut(); const b = e.target.closest('[data-dk]'); if (!b) return; e.stopPropagation(); const op = b.dataset.dk, [what, ...a] = op.split('|');
     if (b.dataset.ask !== undefined) { if (sure !== op) { sure = op; sureAt = performance.now(); clearTimeout(sureT); sureT = setTimeout(() => { sure = ''; render(); }, 4500); return render(); } if (performance.now() - sureAt < 500) return; }
     calmDown(); if (what === 'shut') return shut();
-    if (what === 'replay') return offer(false); if (what === 'never') { const x = again.direct; again = null; if (x) return shut(); render(); return top(); }
+    if (what === 'replay') return offer(false); if (what === 'never') { const x = again && again.direct; if (again) again = null; else choosing = false; if (x) return shut(); render(); return top(); }
+    if (what === 'games') { choosing = true; openedAt = performance.now(); render(); return top(); }
+    // Another game: what there is to pick first, if anything.
+    if (what === 'pick') { const g = a[0]; if (g !== 'trail' && (g === data().st.game || GAMES_WITH.includes(g) || levelsOf(g) || g === 'tide')) return offer(false, g); choosing = false; b.disabled = true; act('go', [g]); render(); return; }
     if (what === 'maps') { again.all = true; return render(); }
     if (['pk', 'lv', 'map'].includes(what)) { choose(what, a[0]); return render(); }
-    if (what === 'start') { const x = again; again = null; b.disabled = true; act('again', [x.pk.join('-'), x.lv, x.maps.join('-')]); render(); return top(); }
+    if (what === 'start') { const x = again, picks = [x.pk.join('-'), x.lv, x.maps.join('-')]; again = null; choosing = false; b.disabled = true; if (x.g === x.from) act('again', picks); else act('go', [x.g, ...picks]); render(); return top(); }
     if (what === 'invite') { inviting = !inviting; return render(); }
     if (what === 'open') { open = open === a[0] ? '' : a[0]; naming = merging = ''; } else if (what === 'rename') naming = a[0]; else if (what === 'merge') merging = a[0]; else { if (['same', 'out', 'free'].includes(what)) open = merging = ''; b.disabled = true; setTimeout(() => { b.disabled = false; }, 1200); act(what, a); }
     render();
@@ -99,6 +117,8 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
   root.addEventListener('submit', (e) => { const f = e.target.closest('[data-rename]'); if (!f) return; e.preventDefault(); const n = f.querySelector('input').value.replace(/\|/g, ' ').replace(/\s+/g, ' ').trim(), pid = f.dataset.rename, d = data(), was = (d.players[pid] || {}).name; f.querySelector('input').blur(); naming = '';
     if (n && n !== was) { if (Object.entries(d.players).some(([p, x]) => p !== pid && x && String(x.name).toLowerCase() === n.toLowerCase())) say(`Somebody else is called ${esc(n)} already.`); else act('name', [pid, n]); } render(); });
   root.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); if (naming) { naming = ''; e.target.blur(); render(); } else shut(); } });
+  // Nothing is redrawn under a finger on the volume, or under an open list.
+  if (set) { set.addEventListener('pointerdown', () => { held = true; }); set.addEventListener('focusin', (e) => { held = e.target.tagName === 'SELECT'; }); ['pointerup', 'pointercancel'].forEach((n) => addEventListener(n, () => { held = !!document.activeElement && document.activeElement.tagName === 'SELECT' && set.contains(document.activeElement); })); set.addEventListener('focusout', () => { held = false; }); }
   setInterval(render, 5000); // "Away for 3 min" keeps up
-  return { render, say, offer, reset: () => { again = null; inviting = false; open = naming = merging = ''; calmDown(); } };
+  return { render, say, offer, reset: () => { again = null; choosing = held = false; inviting = false; open = naming = merging = ''; calmDown(); } };
 }

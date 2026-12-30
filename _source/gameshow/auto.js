@@ -7,7 +7,7 @@ export function makeAuto({ A, st, put, now, type, typeAt, crowd, page, stay, bus
   const key = (s) => `${s.at}|${s.phase}|${s.pg || 0}`, mark = () => { const s = st(); return s.au && s.au.k === key(s) ? s.au : null; };
   // How long this screen stays up. 0 = it waits for the host.
   function span() {
-    const s = st(); if (!s || !A || !A.on) return 0; const t = type(); if (t === 'rule') return A.rule * 1000;
+    const s = st(); if (!s || !A || !A.on || s.wait) return 0; const t = type(); if (t === 'rule') return A.rule * 1000;
     if (t === 'intro') return (page() ? A.page : A.intro) * 1000;
     if (t === 'try') return s.limit || 0; // the practice round (practice.js)
     if (t === 'teams') return A.teams * 1000; if (t === 'ending') return (['hang', 'vote'].includes(s.phase) ? 0 : s.key === 'e-doodle' ? A.wall : A.ending) * 1000; // Easel's gallery has a clock of its own until the winner's up

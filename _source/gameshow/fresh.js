@@ -5,6 +5,8 @@ const page = new URL('.', location.href).href, KEY = 'gameshow-reload';
 let latest = VERSION, box = null;
 const tries = (v, n) => { try { if (n === undefined) { const o = JSON.parse(sessionStorage.getItem(KEY) || '{}'); return o.v === v ? o.n : 0; } sessionStorage.setItem(KEY, JSON.stringify({ v, n })); } catch { /* private mode */ } return 9; };
 const reload = () => { const u = new URL(location.href); u.searchParams.set('v', latest); u.searchParams.set('r', Date.now().toString(36)); location.replace(u); };
+// The browser may still have yesterday's page while the script is new already. They only fit together, so then the page comes in again.
+{ const src = document.currentScript && document.currentScript.src, v = src && new URL(src).searchParams.get('v'); if (v && v !== VERSION && tries(VERSION) < 2) { tries(VERSION, tries(VERSION) + 1); reload(); } }
 // busy() = don't pull the page away right now (in the middle of a race).
 export function stayFresh(busy) {
   const act = () => {
