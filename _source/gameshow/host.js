@@ -426,7 +426,7 @@ function refFeud(now) {
   }
 }
 
-/* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Petal: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js. Tide: tide.js. Simmer: simmer.js. Toss-up: toss.js ---------- */
+/* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Petal: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js. Tide: tide.js. Simmer: simmer.js. Glint: toss.js ---------- */
 const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer, toss: makeToss }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, isMe: (p) => document.body.classList.contains('seated') && myId() === p, badge: () => badge(), level: () => packTag() + levelName(st.lv), boom, rain: (on) => fx.rain(on), sfx: (n) => sfx.play(n), hide, awake, remember, shown, clues: (st) => (st.cl ? cluesIn(st.cl) : cluesOf(st.pk)), columns: (pick) => columnsOf(pick, (c) => tonight('bingo', c)), tonight, takeTurn: (L) => takeTurn(L), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${packTag()}${levelName(st.lv)}${badge()}`; },
   // Tide and Simmer keep their teams in meta, and talk to the phones themselves (tide-link.js).
@@ -652,7 +652,7 @@ function scores(el, s) {
   if (!show || st.cut || (!going && left < 1000)) return table();
   const teams = teamsIn(g), L = R.rows.filter((r) => players[r.pid]), pays = (r) => `<em class="pay">+${fmt(r.pay)}</em>`;
   const card = (t) => { const P = L.filter((r) => r.team === t), place = ((meta.win || {})[g] || { p: [1, 1] }).p[t], X = team(t); return { place, h: `<div class="tcard t${t} won${place}"><h2>${X.crew}<span>${X.name}</span></h2><p><b>${medal(place)} ${nth(place)}</b>${P.length ? `<em class="pay">+${fmt(payOf(place, G.night))}${P.length > 1 ? '<small>each</small>' : ''}</em>` : ''}</p><div>${P.map((r) => `<span>${who(r.pid)}</span>`).join('') || '<span>The computer</span>'}</div></div>` }; };
-  el.innerHTML = `<div class="board ends"><p class="eyebrow">${going ? 'If it ended now' : 'Points for the leaderboard'}</p><h1>${going ? `${NAMES[g]} so far` : `How ${NAMES[g]} finished`}</h1><p class="line">${same(teams ? 2 : L.length)}</p>${teams ? `<div class="two" data-of="${g}">${[0, 1].map(card).sort((a, b) => a.place - b.place).map((c) => c.h).join('')}</div>` : `<div class="bars" id="bars">${L.map((r, i) => `<div class="bar p${r.place}" style="--i:${i}"><span class="pl">${nth(r.place)}</span><span class="bn">${who(r.pid)}</span><small>${fmt(r.raw)}<span> in ${NAMES[g]}</span></small>${pays(r)}</div>`).join('')}</div>`}<div class="row">${going && !old ? '' : '<button type="button" data-table>See the leaderboard</button>'}</div></div>`;
+  el.innerHTML = `<div class="board ends"><p class="eyebrow">${going ? 'If it ended now' : 'Points for the leaderboard'}</p><h1>${going ? `${NAMES[g]} so far` : `How ${NAMES[g]} finished`}</h1><p class="line">${same(teams ? 2 : L.length)}</p>${teams ? `<div class="two" data-of="${g}">${[0, 1].map(card).sort((a, b) => a.place - b.place).map((c) => c.h).join('')}</div>` : `<div class="bars" id="bars">${L.map((r, i) => `<div class="bar p${r.zero ? 0 : r.place}" style="--i:${i}"><span class="pl">${r.zero ? '' : nth(r.place)}</span><span class="bn">${who(r.pid)}</span><small>${fmt(r.raw)}<span> in ${NAMES[g]}</span></small>${pays(r)}</div>`).join('')}</div>`}<div class="row">${going && !old ? '' : '<button type="button" data-table>See the leaderboard</button>'}</div></div>`;
   if (!teams) grid($('bars'), L.length); sfx.play('climb'); toTable = () => { sfx.play('start'); fadeFrom(el.firstElementChild, { ms: 320, to: { transform: 'scale(1.04)', filter: 'blur(12px)' } }); table(); };
   if (going) { if (!old) toTable = null; } else later(left, () => toTable && toTable());
 }
@@ -702,7 +702,7 @@ function live(s) {
   const T = st.phase === 'twist' && twistOf(GAME, st.tw), shown = $('twist'); $('stage').classList.toggle('twisting', !!T);
   if (T && !shown) { const e = document.createElement('div'); e.id = 'twist'; e.className = 'twist'; e.innerHTML = `<p>${s.type === 'wheel' ? climbLine(s) : st.tw === 'chaos' && GAME === 'feud' ? 'Last round' : 'This round has a twist'}</p><h1>${esc(T[0])}</h1><p>${esc(st.all ? plural(T[1]) : T[1])}</p>`; $('stage').append(e); if (GAME === 'feud' && st.tw !== 'chaos' && net.now() - st.t0 < 1500) rollName(e.children[1], Object.values(F.twists).map((x) => x[0]), T[0], { calm, tick: () => sfx.play('tick'), done: () => { sfx.play('start'); boom('#twist h1', 70, 1.8); } }); else { sfx.play('start'); if (st.tw === 'chaos') { sfx.play('horn'); later(500, () => sfx.play('cheer')); } later(350, () => boom('#twist h1', 70, 1.8)); } } else if (!T && shown) { fadeFrom(shown, { ms: 320, to: { transform: 'scale(1.06)', filter: 'blur(14px)' } }); shown.remove(); }
   if (T) return; if (s.type === 'final' && st.cut && crownNow) crownNow(); if (s.type === 'board' && st.cut && toTable) toTable();
-  // The round makes way for its results. Easel, Ruse and Toss-up keep their screen and change only what's different.
+  // The round makes way for its results. Easel, Ruse and Glint keep their screen and change only what's different.
   if (Q.is(s.type) && !['doodle', 'ruse', 'toss', ...DIRECT].includes(s.type) && st.phase === 'done' && phaseWas && phaseWas !== 'done') fadeFrom($('stage').firstElementChild, { ms: 380, rise: 420 });
   if (s.type === 'seek' && phaseWas === 'show' && st.phase === 'look') fadeFrom($('skv'), { ms: 450 }); // the picture goes to another part of the scene
   phaseWas = st.phase;
@@ -906,7 +906,7 @@ function music(type, now = 0) {
   if (!PLAYED.includes(type) || ['pick', 'done', 'twist', 'cards', 'night', 'dawn', 'talk', 'vote', 'verdict'].includes(st.phase)) return .5;
   if (type === 'toss' && st.phase === 'done') return st.won && now < st.t0 + 8000 ? 3 : .5;
   if (type === 'bingo') return Q.hot(st) ? 2 : 1;
-  if (type === 'toss') return (st.mask.match(/_/g) || []).length <= st.mask.length * .45 || cur().r.x > 2 ? 2 : 1; // the board is filling up
+  if (type === 'toss') return (st.mask.match(/_/g) || []).length <= st.mask.length * .45 ? 2 : 1; // the board is filling up
   if (type === 'tempo') return .25; // a beat would count the seconds for everybody
   return st.limit >= 40000 && now > st.t0 + st.limit - 15000 ? 2 : 1;
 }

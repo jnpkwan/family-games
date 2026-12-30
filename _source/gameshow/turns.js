@@ -15,7 +15,7 @@ export function front(st, type, p, crowd) {
 // Switching by hand lasts until the game moves on: another screen, the end of the round, or somebody else's turn to be in front.
 export const spell = (st, want) => `${want}|${st.key}|${st.phase === 'done'}`;
 // What the button that switches by hand says: always what it opens. '' = there's nothing worth seeing there, so no button.
-// During a round of Tempo, Shade, Easel, Echo, Seek, Tide, Simmer and Toss-up the player page has everything, so only these four have something on the board to look up.
+// During a round of Tempo, Shade, Easel, Echo, Seek, Tide, Simmer and Glint the player page has everything, so only these four have something on the board to look up.
 const SEE = { lobby: 'Invite', wheel: 'See the wheel', feud: 'See the board', bingo: 'See the board', ruse: 'See the table', teams: 'See both teams', board: 'See the scores', final: 'See the winners', ending: 'See the winner' };
 // p.label() is the name of the player page right now (phone.js). want = the page the game itself would show.
 export function other(st, type, now, want, p) {

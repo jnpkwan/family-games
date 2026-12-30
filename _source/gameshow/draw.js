@@ -81,5 +81,5 @@ export function makeDraw(deck, game, pack = '', many = G.rounds) {
   const fast = game === 'feud' ? rest(L).slice(0, G.feud.finalQuestions).map((x) => x.id) : undefined;
   return Object.assign({ ids: L.map((x) => x.id), tw }, fast ? { fast } : {}, game === 'wheel' ? { bonus: BONUS.indexOf(line('wheel-bonus', ...[about, (p, x) => pack && !x.pack].map((test) => oldest(BONUS.filter((x) => test(pack, x)), (x) => seen('wheel-bonus')[mark(x)])))[0]) } : {});
 }
-// Toss-up plays Carat's puzzles, out of the same memory, so a night with both never has one twice. x = what a round's points are multiplied by.
-export const drawToss = (deck, pack) => { const X = G.toss.prizes; return { rounds: makeDraw(deck, 'wheel', pack, G.toss.rounds).ids.map((id, i) => ({ id, x: X[Math.min(i, X.length - 1)] || 1 })) }; };
+// Glint plays Carat's puzzles, out of the same memory, so a night with both never has one twice.
+export const drawToss = (deck, pack) => ({ rounds: makeDraw(deck, 'wheel', pack, G.toss.rounds).ids.map((id) => ({ id })) });

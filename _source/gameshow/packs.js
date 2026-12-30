@@ -1,4 +1,4 @@
-// The packs: a whole game of Carat, Chorus, Easel or Petal about one thing. Toss-up plays Carat's puzzles. Each one is a file of its own (how it's put together is in pack-trivia.js).
+// The packs: a whole game of Carat, Chorus, Easel or Petal about one thing. Glint plays Carat's puzzles. Each one is a file of its own (how it's put together is in pack-trivia.js).
 // A new pack gets a line here and one in doodle-words.js. The order here is the order on the page where the host picks.
 // Only the big screen loads this: the phones know Easel's words by number, and nothing else.
 import * as trivia from './pack-trivia.js';

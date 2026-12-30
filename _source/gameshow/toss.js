@@ -1,7 +1,7 @@
-// Toss-up on the big screen: a round of Carat that became a game of its own. There's a clue, the answer fills up letter by letter by itself, and whoever types it first takes the round.
+// Glint on the big screen: Carat's Toss-up as a game of its own. There's a clue, the answer fills up letter by letter by itself, and whoever types it first takes the round.
 // What it pays, how fast it goes and how long a wrong answer costs are Carat's own numbers (tossMost and the rest under wheel in gameshow/content.js), and so are its puzzles and packs (draw.js), so neither game repeats the other's.
 // host.js owns the room and the run of show. It passes in what this needs as H.
-import { QUICK, isQuick, SETTLE, POP, hide, solves, tossWorth, xText, ranking, gameAt } from './common.js';
+import { QUICK, isQuick, SETTLE, POP, hide, solves, tossWorth, ranking, gameAt } from './common.js';
 
 const HOLD = 500;   // somebody has it: this long the board waits, in case somebody else was faster but their phone wasn't
 const READ = 1800;  // time to read the clue before the first letter
@@ -12,8 +12,8 @@ export function makeToss(H) {
   /* ---------- the referee ---------- */
   let since = 0; // when the first right answer came in
   function start(s, base) {
-    const p = H.puzzle(s.r.id), mask = hide(p.text), x = s.r.x > 1 ? s.r.x : undefined; since = 0; H.remember('wheel', p); H.setMeta('now', { p });
-    H.put(Object.assign(base, { phase: 'toss', hint: p.hint, mask, x, no: 1, tk: H.tk(), tries: {}, said: [], t0: base.t0 + READ, limit: Math.max(900, Math.min(2200, W.tossSeconds * 1000 / hidden(mask))) }), true);
+    const p = H.puzzle(s.r.id), mask = hide(p.text); since = 0; H.remember('wheel', p); H.setMeta('now', { p });
+    H.put(Object.assign(base, { phase: 'toss', hint: p.hint, mask, no: 1, tk: H.tk(), tries: {}, said: [], t0: base.t0 + READ, limit: Math.max(900, Math.min(2200, W.tossSeconds * 1000 / hidden(mask))) }), true);
   }
   function finish(pid) {
     const st = H.st(), p = H.meta().now.p, pay = pid ? tossWorth(st) : 0; since = 0;
@@ -33,8 +33,8 @@ export function makeToss(H) {
   /* ---------- the screen ---------- */
   let told = '', faces = '', was = 0;
   function build(el, s) {
-    const x = s.r.x || 1; told = faces = ''; was = 0; document.body.dataset.stake = x;
-    el.innerHTML = `<div class="tu"><p class="eyebrow">${H.eyebrow()}${x > 1 ? `<span class="tw cbx">${xText(x)} points</span>` : ''}</p><h2 id="hint"></h2><div class="discs" id="discs"></div><div class="tuf" id="tuf"></div></div>`; if (H.st().phase === 'toss') H.sfx('lead');
+    told = faces = ''; was = 0; document.body.dataset.stake = 1;
+    el.innerHTML = `<div class="tu"><p class="eyebrow">${H.eyebrow()}</p><h2 id="hint"></h2><div class="discs" id="discs"></div><div class="tuf" id="tuf"></div></div>`; if (H.st().phase === 'toss') H.sfx('lead');
   }
   const set = (e, h) => { if (e._h === h) return false; e._h = h; e.innerHTML = h; return true; };
   const rise = (e, i = 0) => { if (!H.calm) e.animate([{ transform: 'translateY(60%) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 600, delay: i * 80, easing: SETTLE, fill: 'backwards' }); };

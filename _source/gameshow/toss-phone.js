@@ -1,6 +1,6 @@
-// Toss-up on a phone: the clue, the answer as it fills up, what it's worth right now, and a box to type it in. The rules are in toss.js.
+// Glint on a phone: the clue, the answer as it fills up, what it's worth right now, and a box to type it in. The rules are in toss.js.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
-import { tossWorth, xText, boardOf } from './common.js';
+import { tossWorth, boardOf } from './common.js';
 
 export function makeRace(P) {
   const { esc, fmt, big } = P, $ = (id) => document.getElementById(id); let draft = '', at = '', last = 0, told = 0;
@@ -19,7 +19,7 @@ export function makeRace(P) {
     const L = st.mask.split(' '), many = st.mask.length;
     return {
       key: `${base}|race${st.tk}`,
-      html: `<div class="tup" style="--n:${Math.max(...L.map((w) => w.length))};--t:${many}"><p class="hint">${st.x > 1 ? `<b class="tw cbx">${xText(st.x)}</b> ` : ''}<span>${esc(st.hint)}</span></p><div class="mask" id="mask"></div><p class="tuv"><small>First one wins</small><b id="tuv"></b></p><form id="tuform"><input id="tuin" maxlength="60" placeholder="Know it? Type it!" aria-label="Type the answer" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send"><button>Send</button></form><p class="tun" id="tun" aria-live="polite"></p></div>`,
+      html: `<div class="tup" style="--n:${Math.max(...L.map((w) => w.length))};--t:${many}"><p class="hint"><span>${esc(st.hint)}</span></p><div class="mask" id="mask"></div><p class="tuv"><small>First one wins</small><b id="tuv"></b></p><form id="tuform"><input id="tuin" maxlength="60" placeholder="Know it? Type it!" aria-label="Type the answer" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send"><button>Send</button></form><p class="tun" id="tun" aria-live="polite"></p></div>`,
       live: () => {
         const s = P.st(), e = $('mask'), m = tiles(); if (!e) return; if (e._h !== m) { e._h = m; e.innerHTML = m; } const v = fmt(tossWorth(s)); if ($('tuv').textContent !== v) $('tuv').textContent = v;
         const n = out(), w = waits(), form = $('tuform'); form.classList.toggle('shut', !!(n || w)); form.querySelector('button').disabled = !!(n || w);

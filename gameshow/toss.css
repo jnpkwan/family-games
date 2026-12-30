@@ -1,4 +1,4 @@
-/* Toss-up. The top half is for the big screen (_source/gameshow/toss.js), the bottom half for the phones (toss-phone.js). The round tiles are Carat's (.discs in host.html). */
+/* Glint. The top half is for the big screen (_source/gameshow/toss.js), the bottom half for the phones (toss-phone.js). The round tiles are Carat's (.discs in host.html). */
 .tu{display:flex;flex-direction:column;gap:calc(var(--u)*1.1);min-height:0}.tu #hint{font-size:calc(var(--u)*4.6);text-wrap:balance;padding-right:calc(var(--u)*8)}
 .tu .discs{align-items:center}.tu .discs div{justify-content:center}
 .tuf{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:calc(var(--u)*4);min-height:calc(var(--u)*13)}

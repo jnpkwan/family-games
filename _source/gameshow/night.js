@@ -1,7 +1,7 @@
 // The leaderboard of the night. Every game keeps its own points, as big or small as it likes. When a game is over, everybody gets leaderboard points for the place they finished in,
 // so no game counts for more than another. What a place pays is in gameshow/content.js, under night.
 // Nothing about this is saved except who was on which team (meta.win): it's worked out from the rounds that were played, so it can't get out of step with them.
-// Somebody who was there but never scored has a 0 in points (finished in host.js), so they count as having played.
+// Somebody who was there but never scored has a 0 in points (finished in host.js), so they count as having played: that pays least, and they have no place.
 import { gameAt, isRound, PLAYED } from './quick-rules.js';
 import { pastGame } from './ledger.js';
 
@@ -23,7 +23,8 @@ export function nightOf({ players, points, win, live, N }) {
     const w = (win || {})[g], S = w && w.s.map((s) => s.split(',')), alone = L.length < 2, none = !L.some((p) => by[p] > 0);
     const rows = L.map((pid) => {
       const team = S ? S.findIndex((s) => s.includes(pid)) : -1, place = S ? (team < 0 ? Math.max(...w.p) : w.p[team]) : 1 + L.filter((q) => by[q] > by[pid]).length;
-      return { pid, raw: by[pid], place, pay: alone || none ? 0 : payOf(place, N), team };
+      const zero = !S && by[pid] <= 0; // everybody without a point would tie for the next place, so they get what's for playing along instead. A team shares its place, whoever scored
+      return { pid, raw: by[pid], place, zero, pay: alone || none ? 0 : zero ? N.least : payOf(place, N), team };
     }).sort((a, b) => a.place - b.place || b.raw - a.raw);
     games[g] = { rows, live: g === live, alone, none }; if (g !== live) rows.forEach((r) => { sum[r.pid] = (sum[r.pid] || 0) + r.pay; });
   });

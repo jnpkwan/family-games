@@ -35,7 +35,7 @@ export function chooseSeat({ game, home, joinURL, own, together, levels, packs, 
   if (own && !['phones', 'big'].includes(asked)) return lend(begin, game);
   if ($('lent')) { $('lent').remove(); asking(false); } const known = asked && !(together && asked === 'phone'); if (known && !askLevel && !askPack) return begin();
   const box = document.createElement('div'); box.id = 'how'; box.dataset.game = lookOf(game); box.classList.toggle('hard', !!known);
-  // Toss-up is a game inside Carat, so Carat's page asks which one before it asks what it's about. The other one is a page of its own that knows all the answers already, so it goes straight on.
+  // Glint is a game inside Carat, so Carat's page asks which one before it asks what it's about. The other one is a page of its own that knows all the answers already, so it goes straight on.
   const both = packs && INSIDE[lookOf(game)]; let one = game; const which = () => `<h2>Which one?</h2>${both.map(([id, name, note]) => `<button type="button" class="way" data-one="${id}"><b>${name}</b><span>${note}</span></button>`).join('')}<div class="go"><button type="button" data-ways>Back</button></div>`, first = () => (both ? which() : abouts());
   const ways = `<h2>How do you want to play?</h2>
     ${together ? '' : '<button type="button" class="way" data-how="phone"><b>Just this device</b><span>Play alone. Friends can still join later.</span></button>'}

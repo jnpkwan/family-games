@@ -39,15 +39,14 @@ window.SHOW = {
   // The leaderboard that all the games share. Every game counts the same: it pays for the place you finish in, not for how many points the game itself gave.
   night: {
     pay: [1000, 800, 650, 500, 400, 300, 250, 200, 150], // 1st, 2nd, 3rd...
-    least: 100,         // every place after those. Whoever played gets this at least
+    least: 100,         // every place after those, and whoever played without scoring
     seconds: 12         // how long "How Carat finished" stays up, before the leaderboard takes over
   },
-  // Toss-up: Carat's puzzles without the wheel. What a round pays, how fast the letters come and what a wrong answer costs are Carat's: tossMost, tossLeast, tossSeconds and lockTurns, below.
+  // Glint: Carat's puzzles without the wheel. Every round is worth the same. What a round pays, how fast the letters come and what a wrong answer costs are Carat's: tossMost, tossLeast, tossSeconds and lockTurns, below.
   toss: {
     line: 'The answer fills up, letter by letter. The first to type it wins the round.',
     solo: 'The answer fills up, letter by letter. The sooner you type it, the more you get.',
-    rounds: 10,
-    prizes: [1, 1, 1, 1, 2, 2, 2, 3, 3, 3] // what each round's points are multiplied by
+    rounds: 10
   },
   wheel: {
     line: 'Spin, pick a letter, get paid. Know the answer? Anyone can solve it, any time.',
@@ -72,7 +71,7 @@ window.SHOW = {
     },
     shakeOdds: .7, shakeSeconds: 4.2, // how likely one is when the wheel moves on, and how long its card stays up
     rainPays: 100,      // a shower gives everybody one to five times this
-    tossMost: 1500, tossLeast: 300, tossSeconds: 45, // Toss-up: what it pays with everything hidden, what it pays at the end, and how long the board takes to fill
+    tossMost: 1500, tossLeast: 300, tossSeconds: 45, // Toss-up, and every round of Glint: what it pays with everything hidden, what it pays at the end, and how long the board takes to fill
     hotPays: 1000,      // the lucky letter
     guessPays: 100,     // while somebody else is up, everybody can guess which letter they'll call. What a right guess pays, if it's in the puzzle. 0 turns it off
     guessSeconds: 5,    // guessing stays open this long after the wheel stops

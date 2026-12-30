@@ -14,7 +14,7 @@ import { SHAPES, FREE, cardsFor, plain, isCall } from './bingo-rules.js';
 
 const id = () => Math.random().toString(36).slice(2, 9), any = (n) => Math.floor(Math.random() * n);
 export const PRACTICE = { tiles: 3, finds: 2 }; // how much of Shade and Echo there is to it
-const PUZZLE = { hint: 'Something people sing', text: 'HAPPY BIRTHDAY' }, SPIN = 1, SHOUT = { hint: 'Something you shout at a party', text: 'LET’S EAT' }; // Carat's puzzle, the gem the wheel stops at, and Toss-up's puzzle
+const PUZZLE = { hint: 'Something people sing', text: 'HAPPY BIRTHDAY' }, SPIN = 1, SHOUT = { hint: 'Something you shout at a party', text: 'LET’S EAT' }; // Carat's puzzle, the gem the wheel stops at, and Glint's puzzle
 const FRUIT = { q: 'Name a fruit', slots: [['Mango', 'mangga'], ['Banana', 'saging'], ['Apple', 'mansanas'], ['Orange', 'dalandan', 'ponkan'], ['Grapes', 'ubas'], ['Watermelon', 'pakwan'], ['Pineapple', 'pinya']].map(([text, ...also]) => ({ text, also })) };
 
 /* ---------- the big screen's part ---------- */
