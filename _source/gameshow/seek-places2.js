@@ -183,12 +183,11 @@ function field(seed) {
   K.fill({ low: [[18, tint('ball', D7)], [12, dogOne], [10, catOne], [9, birdOne], [9, tint('drum', D7)], [8, giftOne], [8, teddyOne], [6, one('cone')], [5, tint('kite', D7)], [5, monk], [4, peng]], shelf: [[1, teddyOne]], tree: PETS, water: PETS, mix: {}, dress: (o, R, pk) => { const v = R(); if (v < .22) { o.top = 'red'; o.stripe = pk(['yellow', 0, 0]); if (o.hat && o.hat[0] === 'woolly') o.hat = ['cap', 'red']; } else if (v < .44) { o.top = 'blue'; o.stripe = pk(['white', 0, 0]); } if (R() < .16) o.scarf = pk(['red', 'blue', 'yellow']); if (R() < .14) o.hold = [pk(['flag', 'flag', 'horn']), pk(['red', 'blue', 'yellow'])]; return o; } }); return K;
 }
 
-const SOME = ['clown', 'cat', 'queen', 'santa', 'stripes', 'gift'];
 export const MORE2 = {
-  air: { name: 'The airport', make: air, land: airLand, base: ['#86C4EA', '#8D97A6'], finds: [...SOME, 'pirate', 'astro', 'caveman', 'fox', 'hen', 'robot', 'knight', 'teddy', 'ghost', 'starcase'] },
-  ship: { name: 'The cruise ship', make: ship, land: shipLand, base: ['#7CC9EE', '#4796BE'], finds: [...SOME, 'pirate', 'mermaid', 'crabhat', 'shell', 'knight', 'penguin', 'cool', 'teddy', 'yeti', 'monkey'] },
-  spook: { name: 'The haunted house', make: spook, land: spookLand, base: ['#2C2A55', '#8F7F6C'], finds: [...SOME, 'ghost', 'happy', 'wizard', 'pirate', 'astro', 'sheep', 'yeti', 'robot', 'teddy', 'pig'] },
-  candy: { name: 'Candy land', make: candy, land: candyLand, base: ['#A9DDEB', '#EBBE9A'], finds: [...SOME, 'bluegum', 'gingerhat', 'cool', 'penguin', 'pirate', 'cake', 'monkey', 'ghost', 'teddy', 'knight'] },
-  isle: { name: 'Pirate island', make: isle, land: isleLand, base: ['#63C3E2', '#3F9FC0'], finds: ['clown', 'cat', 'queen', 'santa', 'gift', 'ghost', 'pirate', 'crabhat', 'birdtie', 'mermaid', 'monkey', 'astro', 'shell', 'cool', 'teddy', 'knight'] },
-  field: { name: 'The stadium', make: field, land: fieldLand, base: ['#7FC2EA', '#8E8778'], finds: [...SOME, 'pirate', 'referee', 'sheep', 'astro', 'penguin', 'robot', 'caveman', 'monkey', 'teddy', 'ghost'] }
+  air: { name: 'The airport', make: air, land: airLand, base: ['#86C4EA', '#8D97A6'] },
+  ship: { name: 'The cruise ship', make: ship, land: shipLand, base: ['#7CC9EE', '#4796BE'] },
+  spook: { name: 'The haunted house', make: spook, land: spookLand, base: ['#2C2A55', '#8F7F6C'] },
+  candy: { name: 'Candy land', make: candy, land: candyLand, base: ['#A9DDEB', '#EBBE9A'] },
+  isle: { name: 'Pirate island', make: isle, land: isleLand, base: ['#63C3E2', '#3F9FC0'] },
+  field: { name: 'The stadium', make: field, land: fieldLand, base: ['#7FC2EA', '#8E8778'] }
 };

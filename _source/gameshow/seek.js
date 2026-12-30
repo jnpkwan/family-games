@@ -3,7 +3,7 @@
 import { setInterval } from './pause.js';
 import { QUICK, isQuick } from './quick-rules.js';
 import { makeRows } from './quick.js';
-import { PLACES, cluesFor, clueText, pictureOf, hintFor, sceneOf, foundIn, wrongIn, seekPoints, rulesAt } from './seek-rules.js';
+import { PLACES, cluesFor, clueText, pictureOf, hintFor, sceneOf, foundIn, wrongIn, seekPoints, wasFirst, rulesAt } from './seek-rules.js';
 import { makeView } from './seek-view.js';
 import { troubleFor } from './seek-chaos.js';
 
@@ -18,29 +18,37 @@ export function makeSeek(H) {
 
   /* ---------- the referee ---------- */
   function start(s, base) { set(base); if (s.r.tw) base.tw = s.r.tw; H.put(H.announce(Object.assign(base, { phase: 'look', r: s.r, n: 0, tk: H.tk(), limit: (T.firstSeconds + T.seconds) * 1000 })), true); }
-  const show = () => H.put({ phase: 'show', t0: H.now(), limit: T.showSeconds * 1000 });
+  // Whoever was first is written down when the answer comes up, so every phone can say so. Not when there's nobody to beat, and not for a bluff: that has its own bonus.
+  function show() {
+    const st = H.st(); set(st); const F = H.joined().map((p) => [p, got(p, st.n)]).filter((x) => x[1] !== null), m = Math.min(...F.map((x) => x[1])), L = H.joined().length > 1 && !clues(st)[st.n].gone ? F.filter((x) => x[1] === m).map((x) => x[0]) : [];
+    H.put(Object.assign({ phase: 'show', t0: H.now(), limit: T.showSeconds * 1000, left: undefined }, L.length ? { won: Object.assign({}, st.won, { [`c${st.n}`]: L.join() }) } : {}));
+  }
   function onward() { const st = H.st(); if (st.n + 1 >= clues(st).length) finish(); else H.put({ phase: 'look', n: st.n + 1, t0: H.now(), limit: (T.leadSeconds + T.seconds) * 1000 }); }
   function finish() {
     const st = H.st(); set(st); const g = st.tw === 'gone' ? clues(st).findIndex((q) => q.gone) : -1, calls = H.joined().map((p) => got(p, g)).filter((s) => s !== null), quick = H.joined().length > 1 ? Math.min(...calls) : -1;
     // In No-show the first to call the bluff gets extra, and wrong calls cost.
-    const L = H.joined().map((pid) => { const F = list(pid).slice(0, T.clues).filter((s) => s !== null), v = (H.ans()[st.key] || {})[pid], bad = st.tw === 'gone' && v && v.tk === st.tk ? wrongIn(v.text).slice(0, T.clues).filter(Boolean).length : 0; return { pid, n: F.length, s: Math.round(F.reduce((a, b) => a + b, 0) * 10) / 10, p: Math.max(0, F.reduce((a, s) => a + seekPoints(s, T), 0) + (got(pid, g) === quick ? T.bluff : 0) - bad * T.wrongCall), none: !((H.ans()[st.key] || {})[pid] || {}).text }; });
+    const L = H.joined().map((pid) => { const F = list(pid).slice(0, T.clues).filter((s) => s !== null), v = (H.ans()[st.key] || {})[pid], bad = st.tw === 'gone' && v && v.tk === st.tk ? wrongIn(v.text).slice(0, T.clues).filter(Boolean).length : 0; return { pid, n: F.length, s: Math.round(F.reduce((a, b) => a + b, 0) * 10) / 10, p: Math.max(0, F.reduce((a, s) => a + seekPoints(s, T), 0) + clues(st).filter((_, i) => wasFirst(st, i, pid)).length * T.ahead + (got(pid, g) === quick ? T.bluff : 0) - bad * T.wrongCall), none: !((H.ans()[st.key] || {})[pid] || {}).text }; });
     const good = L.filter((r) => r.n), top = Math.max(0, ...good.map((r) => r.p)), pts = {}, best = L.length > 1 ? good.filter((r) => r.p === top) : [];
     best.forEach((r) => { r.p += T.first; r.top = 1; }); good.forEach((r) => { pts[r.pid] = r.p; });
     good.sort((a, b) => b.p - a.p); good.forEach((r, i) => { r.place = i && good[i - 1].p === r.p ? good[i - 1].place : i + 1; });
     H.setPts(st.key, pts); H.finished(st.key, Object.assign({ t: PLACES[st.r.w].name }, best.length ? { b: T.first, to: best.map((r) => r.pid) } : {})); H.put({ phase: 'done', res: good.concat(L.filter((r) => !r.n)), limit: 0, t0: H.now() });
   }
-  let allIn = '', since = 0;
+  let allIn = '', since = 0, told = 0;
   function ref(now) {
     const st = H.st(); set(st); const over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; }
     if (st.phase === 'show') { if (over) onward(); return; } if (st.phase !== 'look') return;
     const L = H.around(), F = H.joined().map((p) => got(p, st.n)).filter((s) => s !== null), id = `${st.at}|${st.n}`;
     // Trouble, for everybody at once or for nobody: not anymore when somebody has it already.
-    const after = L.length > 1 ? T.troubleAt : T.troubleAfter; if (after && !F.length && (!st.fuss || st.fuss.n !== st.n) && now > st.t0 + lead(st) + after * 1000 && troubleFor(st, T)) return void H.put({ fuss: { n: st.n, t: now } });
+    const after = L.length > 1 ? T.troubleAt : T.troubleAfter; if (after && !F.length && (!st.fuss || st.fuss.n !== st.n) && now > st.t0 + lead(st) + after * 1000 && troubleFor(st, T, clues(st)[st.n].c)) return void H.put({ fuss: { n: st.n, t: now } });
     if (now > st.t0 + st.limit + 900) return show(); // the last finds need a moment to arrive
     if (L.length && L.every((p) => got(p, st.n) !== null)) { if (allIn !== id) { allIn = id; since = now; } if (now > since + 700) show(); return; } allIn = '';
     // Once somebody has it, the others have a little longer.
     if (F.length && !st.hurry) { const to = lead(st) + (Math.min(...F) + T.moreSeconds) * 1000; if (to < st.limit) return void H.put({ hurry: st.n + 1, limit: Math.max(to, now - st.t0 + 3000) }); }
-    else if (st.hurry && st.hurry !== st.n + 1) H.put({ hurry: undefined });
+    else if (st.hurry && st.hurry !== st.n + 1) return void H.put({ hurry: undefined });
+    // Once most of them have it, the last ones get a few seconds. Nobody with a find sits and waits for long.
+    if (L.length > 2 && F.length * 5 >= L.length * 3 && st.last !== st.n + 1) return void H.put({ last: st.n + 1, limit: Math.min(st.limit, now - st.t0 + T.lastSeconds * 1000) });
+    // Who's still looking, for the phones that are done.
+    const left = F.length ? `${st.n}|${L.filter((p) => got(p, st.n) === null).join()}` : undefined; if (left !== st.left && now > told + 700) { told = now; H.put({ left }); }
   }
 
   /* ---------- the screen ---------- */
@@ -66,7 +74,7 @@ export function makeSeek(H) {
     }
     const fuss = st.phase === 'look' && st.fuss && st.fuss.n === st.n && H.now() < st.fuss.t + T.troubleSeconds * 1000; if (fuss && was.fuss !== st.fuss.t) { was.fuss = st.fuss.t; H.sfx('time'); }
     $('skv').classList.toggle('flashes', st.tw === 'grey' && st.phase === 'look');
-    const d = C.map((_, i) => `<i class="${i < st.n ? 'was' : i === st.n ? 'on' : ''}"></i>`).join('') + (st.phase === 'show' ? `<span>${F.length ? `${names(F.slice(0, 1).map((x) => x.pid))} ${q.gone ? 'called the bluff' : st.tw === 'run' ? 'caught it' : 'found it'} first` : q.gone ? 'Nobody called it' : st.tw === 'run' ? 'It got away' : 'Nobody found it'}</span>` : F.length ? `<span>${names(F.slice(0, 1).map((x) => x.pid))} ${st.tw === 'gone' ? 'has it' : st.tw === 'run' ? 'caught it' : 'found it'}! Who’s next?</span>` : fuss ? `<span>${T.trouble[troubleFor(st, T)].replace(/!.*/, '!')}</span>` : `<span>${T.hintSeconds && t > T.hintSeconds * 1000 ? bluffing(st, C) ? 'Is it even there?' : hintFor(sceneOf(st.r.w, st.r.seed, T.clues, st.tw, T.ask), q.at, st.tw === 'flip') : PLACES[st.r.w].name}</span>`);
+    const d = C.map((_, i) => `<i class="${i < st.n ? 'was' : i === st.n ? 'on' : ''}"></i>`).join('') + (st.phase === 'show' ? `<span>${F.length ? `${names(F.slice(0, 1).map((x) => x.pid))} ${q.gone ? 'called the bluff first' : `${st.tw === 'run' ? 'caught it' : 'found it'} first${st.won && st.won[`c${st.n}`] ? `, +${T.ahead}` : ''}`}` : q.gone ? 'Nobody called it' : st.tw === 'run' ? 'It got away' : 'Nobody found it'}</span>` : F.length ? `<span>${names(F.slice(0, 1).map((x) => x.pid))} ${st.tw === 'gone' ? 'has it' : st.tw === 'run' ? 'caught it' : 'found it'}! Who’s next?</span>` : fuss ? `<span>${T.trouble[troubleFor(st, T, q.c)].replace(/!.*/, '!')}</span>` : `<span>${T.hintSeconds && t > T.hintSeconds * 1000 ? bluffing(st, C) ? 'Is it even there?' : hintFor(sceneOf(st.r.w, st.r.seed, T.clues, st.tw, T.ask), q.at, st.tw === 'flip') : PLACES[st.r.w].name}</span>`);
     if ($('skd')._h !== d) { $('skd')._h = d; $('skd').innerHTML = d; }
     const h = F.map((x) => `<span>${H.who(x.pid)}<b>${x.s.toFixed(1)}</b></span>`).join(''), e = $('skw'); if (e._h !== h) { if (F.length > (was.f || 0) && st.phase === 'look') H.sfx('pop'); e._h = h; e.innerHTML = h; e.classList.toggle('many', F.length > 8); } was.f = F.length;
   }

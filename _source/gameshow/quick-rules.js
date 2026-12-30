@@ -34,7 +34,7 @@ const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { 
 // lv = the level, for the games whose rounds depend on it.
 export function drawQuick(game, G, saw, maps, lv) {
   if (game === 'bingo') return drawBingo(G);
-  if (game === 'seek') return drawSeek(G, saw);
+  if (game === 'seek') return drawSeek(G, saw, lv);
   if (game === 'snatch') return drawSnatch(G, saw, maps);
   if (game === 'tide') return drawTide(G, saw, maps);
   if (game === 'simmer') return drawSimmer(G, lv, saw);

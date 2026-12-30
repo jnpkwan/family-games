@@ -1,7 +1,7 @@
 // Seek on a phone in the shared room: the scene to drag around in, the clue, and the taps.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
 import { setTimeout, setInterval, performance } from './pause.js';
-import { cluesFor, clueText, pictureOf, hintFor, sceneOf, fits, foundIn, wrongIn, packed, seekPoints, rulesAt } from './seek-rules.js';
+import { cluesFor, clueText, pictureOf, hintFor, sceneOf, fits, foundIn, wrongIn, packed, seekPoints, wasFirst, rulesAt } from './seek-rules.js';
 import { makeView } from './seek-view.js';
 import { makeMess, troubleFor } from './seek-chaos.js';
 import { minus, plus, zoomers } from './zoom-buttons.js';
@@ -62,18 +62,22 @@ export function makeHunt(P) {
   // Trouble comes once a clue, when the big screen says so, and it ends at the same moment on every phone.
   function trouble(st, s) {
     const id = `${st.at}|${st.n}`; if (st.phase !== 'look' || s !== null) { if (mess.kind) mess.clear(); return; }
-    const F = st.fuss, left = F && F.n === st.n ? T.troubleSeconds - (P.now() - F.t) / 1000 : 0; if (hit_ === id || busy || left < 1.5) return; hit_ = id; const k = troubleFor(st, T); if (k && mess.start(k, left, st.r.seed * 5 + st.n)) said = performance.now();
+    const F = st.fuss, left = F && F.n === st.n ? T.troubleSeconds - (P.now() - F.t) / 1000 : 0; if (hit_ === id || busy || left < 1.5) return; hit_ = id; const k = troubleFor(st, T, clues(st)[st.n].c); if (k && mess.start(k, left, st.r.seed * 5 + st.n)) said = performance.now();
   }
   const set = (id, h) => { const e = $(id); if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
+  // Who's still looking, for whoever is done: 'Still looking: Ana, Ben and 4 more'.
+  const others = (st) => { const [n, L = ''] = String(st.left || '').split('|'), W = Number(n) === st.n ? L.split(',').filter((p) => p && p !== P.me).map((p) => P.nameOf(p)) : []; return !W.length ? '' : `Still looking: ${W.length < 4 ? W.join(', ').replace(/, ([^,]*)$/, ' & $1') : `${W.slice(0, 2).join(', ')} and ${W.length - 2} more`}`; };
+  // What this round has brought so far, for the points at the top. The bonus for the best of the round comes at the end.
+  function sofar() { const st = state(); if (!st || st.try || !up()) return 0; const X = wrong(), C = clues(st), g = st.tw === 'gone' ? C.findIndex((q) => q.gone) : -1; return Math.max(0, C.reduce((a, _, i) => a + seekPoints(mine(i), T) + (wasFirst(st, i, P.me) ? T.ahead : 0) - (g >= 0 && X[i] ? T.wrongCall : 0), 0)); }
   function live() {
     const st = state(); if (!$('hunt') || !view || !up()) return; ends(); const C = clues(st), q = C[st.n], s = mine(st.n), out = st.phase === 'show', text = clueText(q.c), sig = `${st.n}|${st.phase}`; trouble(st, s); $('hbox').classList.toggle('flashes', st.tw === 'grey' && !out && s === null);
-    if (was !== sig) { const fresh = !!was; was = sig; off = 0; $('hbox').classList.remove('off'); if (out && fresh) P.near(mine(st.n) !== null ? 'good' : 'time'); if (out) { if (!busy) view.spot(spotted[st.n] !== undefined ? spotted[st.n] : ran[st.n] ? q.to : q.at); } else { view.mark(-1); view.spot(-1); if (st.n || since() < 1.5) P.tone([659, 880]); } $('hq').classList.toggle('found', false); if (!calm && !out) $('hc').animate([{ transform: 'translateY(.4em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+    if (was !== sig) { const fresh = !!was; was = sig; off = 0; $('hbox').classList.remove('off'); if (out && fresh) P.near(mine(st.n) !== null ? 'good' : 'time'); if (out) { if (!busy) view.spot(spotted[st.n] !== undefined ? spotted[st.n] : ran[st.n] ? q.to : q.at); } else { view.mark(-1); view.spot(-1); if (st.n || since() < 1.5) P.tone([659, 880]); } $('hq').classList.toggle('found', false); $('hq').classList.toggle('out', out); if (!calm && !out) $('hc').animate([{ transform: 'translateY(.4em)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: 'cubic-bezier(.22,1,.36,1)' }); }
     const Q = text[0].toUpperCase() + text.slice(1), glance = st.tw === 'peek' && !out && s === null ? (since() < T.peekSeconds ? 2 : 1) : 0, stuck = !out && s === null && T.hintSeconds > 0 && since() > T.hintSeconds;
-    set('hs', s !== null ? `<b>${q.gone ? 'Bluff called' : ran[st.n] ? 'Caught it' : 'Found it'} in ${s.toFixed(1)} seconds</b> +${fmt(seekPoints(s, T))}` : out ? `<b>${q.gone ? 'It was a bluff!' : 'There it was!'}</b>` : ran[st.n] ? `${P.badge()}<b>It ran off!</b>` : `${P.badge()}I spy`); set('hc', glance ? (glance === 2 ? `this one${pictureOf(q.c, st.r.w)}` : 'what you just saw') : out && q.gone ? `${Q} was never there` : s !== null || out ? Q : text);
+    set('hs', s !== null ? `<b>${wasFirst(st, st.n, P.me) ? 'First! Found it' : q.gone ? 'Bluff called' : ran[st.n] ? 'Caught it' : 'Found it'} in ${s.toFixed(1)} s</b> +${fmt(seekPoints(s, T) + (wasFirst(st, st.n, P.me) ? T.ahead : 0))}` : out ? `<b>${q.gone ? 'It was a bluff!' : 'There it was!'}</b>` : ran[st.n] ? `${P.badge()}<b>It ran off!</b>` : `${P.badge()}I spy`); set('hc', glance ? (glance === 2 ? `this one${pictureOf(q.c, st.r.w)}` : 'what you just saw') : out && q.gone ? `${Q} was never there` : s !== null || out ? Q : text);
     const no = wrong()[st.n], b = $('hno'), can = bluffing(st) && !out && s === null; b.hidden = !can || since() < T.callSeconds; b.disabled = !!no; $('hq').classList.toggle('bluff', can); set('hno', no ? `It’s there! −${T.wrongCall}` : 'Not here!'); $('hq').classList.toggle('found', s !== null);
     set('hd', C.map((_, i) => `<i class="${mine(i) !== null ? 'got' : i < st.n || (i === st.n && out) ? 'miss' : i === st.n ? 'on' : ''}"></i>`).join(''));
     // A line under the clue, only when there's something to say.
-    set('hh', out ? '' : mess.kind && performance.now() - said < 3500 ? T.trouble[mess.kind] : s !== null ? (P.alone() && !st.hurry ? '' : 'Others are still looking') : busy ? 'Hey! It’s running!' : ran[st.n] ? 'Go after it!' : stuck && bluffing(st) ? 'Is it even there?' : stuck ? hintFor(view.scene, q.at, st.tw === 'flip') : st.hurry === st.n + 1 ? 'Somebody has it! Quick!' : '');
+    set('hh', out ? '' : mess.kind && performance.now() - said < 3500 ? T.trouble[mess.kind] : s !== null ? P.esc(others(st)) : busy ? 'Hey! It’s running!' : ran[st.n] ? 'Go after it!' : stuck && bluffing(st) ? 'Is it even there?' : stuck ? hintFor(view.scene, q.at, st.tw === 'flip') : st.hurry === st.n + 1 ? 'Somebody has it! Quick!' : '');
   }
-  return { up, hunting, view: view_ };
+  return { up, hunting, sofar, view: view_ };
 }

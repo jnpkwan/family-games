@@ -198,12 +198,11 @@ function site(seed) {
   K.fill({ low: [[20, () => [CONE('orange'), 38, 50, 'cone']], [13, dogOne], [11, catOne], [9, () => [BARREL(), 46, 54, 'barrel']], [9, giftOne], [8, birdOne], [8, teddyOne], [7, A('mouse')], [6, tint('ball', D7)], [5, monk], [4, A('banana')]], shelf: [[1, teddyOne]], tree: PETS, water: PETS, mix: {}, dress: (o, R, pk) => { if (R() < .56) { o.hat = ['hard', pk(['yellow', 'yellow', 'white', 'orange', 'blue', 'red'])]; if (R() < .4) { o.top = 'orange'; o.stripe = 'yellow'; } } if (o.hold && ['ice', 'umbrella', 'balloon'].includes(o.hold[0])) o.hold = null; return o; } }); return K;
 }
 
-const SOME = ['clown', 'cat', 'queen', 'santa', 'stripes', 'gift', 'pirate', 'ghost', 'teddy'];
 export const MORE3 = {
-  west: { name: 'The wild west', make: west, land: westLand, base: ['#86C6E2', '#C99A60'], finds: [...SOME, 'cacthat', 'hen', 'pig', 'cool', 'astro', 'knight', 'birdtie'] },
-  souk: { name: 'The desert market', make: souk, land: soukLand, base: ['#7EC4DC', '#DDB67A'], finds: [...SOME, 'camel', 'monkey', 'mermaid', 'fox', 'astro', 'hen', 'wizard'] },
-  bloom: { name: 'Blossom town', make: bloom, land: bloomLand, base: ['#A5D3EA', '#CDBB98'], finds: [...SOME, 'blackkoi', 'fox', 'cool', 'monkey', 'penguin', 'robot', 'shell'] },
-  mine: { name: 'The gold mine', make: mine, land: mineLand, base: ['#8FCBE6', '#6A4E40'], finds: [...SOME, 'mole', 'caveman', 'gold', 'cool', 'robot', 'yeti', 'astro'] },
-  shop: { name: 'The supermarket', make: shop, land: shopLand, base: ['#DCE7E4', '#A3A9B3'], finds: [...SOME, 'cart', 'penguin', 'cake', 'cool', 'caveman', 'monkey', 'fox'] },
-  site: { name: 'The building site', make: site, land: siteLand, base: ['#90C8E4', '#8D97A6'], finds: [...SOME, 'bluecone', 'knight', 'penguin', 'astro', 'monkey', 'robot', 'birdtie'] }
+  west: { name: 'The wild west', make: west, land: westLand, base: ['#86C6E2', '#C99A60'] },
+  souk: { name: 'The desert market', make: souk, land: soukLand, base: ['#7EC4DC', '#DDB67A'] },
+  bloom: { name: 'Blossom town', make: bloom, land: bloomLand, base: ['#A5D3EA', '#CDBB98'] },
+  mine: { name: 'The gold mine', make: mine, land: mineLand, base: ['#8FCBE6', '#6A4E40'] },
+  shop: { name: 'The supermarket', make: shop, land: shopLand, base: ['#DCE7E4', '#A3A9B3'] },
+  site: { name: 'The building site', make: site, land: siteLand, base: ['#90C8E4', '#8D97A6'] }
 };

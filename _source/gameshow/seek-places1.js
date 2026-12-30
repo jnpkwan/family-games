@@ -198,12 +198,11 @@ function fiesta(seed) {
   K.fill({ low: [[16, BIRD], [14, dogOne], [11, catOne], [9, () => [PIG(0), 96, 66, 'pig']], [8, giftOne], [8, tint('ball', D7)], [7, A('goat')], [6, teddyOne], [5, birdOne], [5, tint('kite', D7)], [4, A('banana')]], shelf: [[1, teddyOne]], tree: PETS, water: PETS, mix: {}, dress: (o, R, pk) => { if (R() < .34) o.hat = [pk(['sun', 'cap', 'sun', 'party']), pk(['yellow', 'orange', 'white', 'red', 'green', 'pink'])]; if (R() < .1) o.hold = [pk(['flag', 'balloon', 'horn', 'umbrella']), pk(D7)]; return o; } }); return K;
 }
 
-const SOME = ['clown', 'cat', 'queen', 'santa', 'stripes', 'gift'];
 export const MORE1 = {
-  beach: { name: 'The beach', make: beach, land: beachLand, base: ['#6CC4EA', '#A87A45'], finds: [...SOME, 'pirate', 'crabhat', 'knight', 'astro', 'cool', 'teddy', 'penguin', 'yeti', 'ghost', 'shell'] },
-  city: { name: 'The city', make: city, land: cityLand, base: ['#8CC6E6', '#5D5563'], finds: [...SOME, 'pirate', 'fox', 'sheep', 'caveman', 'wizard', 'teddy', 'robot', 'ghost', 'cake', 'birdtie'] },
-  reef: { name: 'Under the sea', make: reef, land: reefLand, base: ['#9ADBE8', '#C9B27A'], finds: ['clown', 'cat', 'queen', 'santa', 'gift', 'pirate', 'mermaid', 'octohat', 'shell', 'bluefish', 'crabhat', 'cool', 'penguin', 'knight', 'teddy', 'ghost'] },
-  moon: { name: 'The moon', make: moon, land: moonLand, base: ['#1B1F3A', '#8E8CA6'], finds: [...SOME, 'three', 'alienbow', 'robot', 'eye', 'pirate', 'sheep', 'caveman', 'ghost', 'teddy', 'wizard'] },
-  castle: { name: 'The castle', make: castle, land: castleLand, base: ['#86C8E8', '#C7A874'], finds: [...SOME, 'wizard', 'gold', 'purpledragon', 'ghost', 'pig', 'hen', 'astro', 'robot', 'teddy', 'pirate'] },
-  fiesta: { name: 'The fiesta', make: fiesta, land: fiestaLand, base: ['#74C6E8', '#B99A66'], finds: [...SOME, 'carabao', 'hen', 'pig', 'birdtie', 'pirate', 'astro', 'monkey', 'cake', 'ghost', 'teddy'] }
+  beach: { name: 'The beach', make: beach, land: beachLand, base: ['#6CC4EA', '#A87A45'] },
+  city: { name: 'The city', make: city, land: cityLand, base: ['#8CC6E6', '#5D5563'] },
+  reef: { name: 'Under the sea', make: reef, land: reefLand, base: ['#9ADBE8', '#C9B27A'] },
+  moon: { name: 'The moon', make: moon, land: moonLand, base: ['#1B1F3A', '#8E8CA6'] },
+  castle: { name: 'The castle', make: castle, land: castleLand, base: ['#86C8E8', '#C7A874'] },
+  fiesta: { name: 'The fiesta', make: fiesta, land: fiestaLand, base: ['#74C6E8', '#B99A66'] }
 };

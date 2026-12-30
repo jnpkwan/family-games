@@ -289,25 +289,27 @@ window.SHOW = {
   // Seek: everybody gets the same clue and the same crowded scene, and drags it around to find what's asked for.
   seek: {
     line: 'Everybody gets the same clue. Drag the picture around and be the first to find it.',
-    rounds: 3,          // three of the six worlds
+    rounds: 3,          // three of the thirty places
     clues: 5,           // things to find in a round
     firstSeconds: 5, leadSeconds: 2.5, // to read the clue before the clock starts. The first one also shows the scene
     seconds: 75,        // to find it
     hintSeconds: 30,    // after this long, whoever is still looking hears where to look
     peekSeconds: 2.5,   // how long you see it in the One look round
     moreSeconds: 15,    // what the others still get once somebody has it
+    lastSeconds: 7,     // and what the last ones still get once most people have it
     showSeconds: 5,     // how long the answer stays up
     wrong: 1.5,         // seconds a wrong tap costs
-    best: 120, least: 40, // for a find: the faster, the more
+    best: 120, least: 20, half: 12, // for a find: every second counts, and it's halfway down after this many
+    ahead: 30,          // extra for whoever finds something first
     first: 100,         // extra for the best of the round
     bluff: 100,         // extra for the first to call the bluff in No-show
     callSeconds: 5, wrongCall: 100,      // what a wrong call costs there
     troubleSeconds: 8, troubleAt: 3, // how long trouble lasts, and how many seconds into a clue it hits everybody at once. 0 = never
     troubleAfter: 18,   // the same for somebody who plays alone
     levels: {           // the names and lines on the How hard? screen, and what's different from the numbers above. hintSeconds 0 = no hints. ask = which of the things in the picture: the ones that show the most, any, or the ones that show the least
-      easy: { name: 'In plain sight', note: 'Easier to spot, hints and extra time', seconds: 110, hintSeconds: 12, moreSeconds: 25, wrong: 1, troubleAfter: 0, ask: 'most' },
+      easy: { name: 'In plain sight', note: 'Easier to spot, hints and extra time', seconds: 110, hintSeconds: 12, moreSeconds: 25, lastSeconds: 12, wrong: 1, troubleAfter: 0, ask: 'most' },
       medium: { name: 'Lost in the crowd', note: 'Well hidden, with a hint if stuck' },
-      hard: { name: 'Without a trace', note: 'Barely showing, no hints, less time', seconds: 45, hintSeconds: 0, moreSeconds: 10, wrong: 3, troubleAfter: 9, ask: 'least' }
+      hard: { name: 'Without a trace', note: 'Barely showing, no hints, less time', seconds: 45, hintSeconds: 0, moreSeconds: 10, lastSeconds: 5, wrong: 3, troubleAfter: 9, ask: 'least' }
     },
     trouble: {          // what can happen to everybody while they search, and what their phone says
       splat: 'Cream pies! Tap them away', parade: 'Make way for the penguins!', storm: 'Balloons! Pop them', turn: 'Whoa, upside down!', quake: 'Earthquake!', grey: 'Who took the color?'

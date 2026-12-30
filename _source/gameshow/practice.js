@@ -7,7 +7,7 @@ import { setTimeout, clearTimeout } from './pause.js';
 import { G, ART, DIAMOND, WEDGES, hide, solves, match } from './common.js';
 import { PLACE, pairOf, seen } from './differ-rules.js';
 import { leastSeen } from './seen.js';
-import { WORLDS6, foundIn } from './seek-rules.js';
+import { WORLDS6, foundIn, freshSeed } from './seek-rules.js';
 import { SPOTS } from './seek-spots.js';
 import { WORDS } from './doodle-rules.js';
 import { KEY, offBy, raced } from './quick-rules.js';
@@ -27,7 +27,7 @@ export const tryKey = (game) => (G.practice.seconds[game] ? `${KEY[game]}-try` :
 export function pictureFor(game, rounds, saw) {
   const used = rounds.map((r) => (r.r || {})[game === 'differ' ? 's' : 'w']);
   if (game === 'differ') { const L = PLACE.filter((_, i) => !used.includes(i)), r = { s: Math.max(0, PLACE.indexOf(leastSeen(L, saw)[0])), seed: any(1e9), lv: 'easy' }; pairOf(r); return r; }
-  if (game === 'seek') { const L = WORLDS6.filter((w) => !used.includes(w)), w = leastSeen(L, saw)[0] || WORLDS6[0]; return { w, seed: any(SPOTS[w].length) * 1000 + any(1000) }; }
+  if (game === 'seek') { const L = WORLDS6.filter((w) => !used.includes(w)), w = leastSeen(L, saw)[0] || WORLDS6[0]; return { w, seed: freshSeed(w, any(SPOTS[w].length), rounds.flatMap((r) => (r.r || {}).q || []), new Map(), '', 'most').seed }; }
   return undefined;
 }
 

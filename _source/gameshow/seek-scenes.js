@@ -7,6 +7,7 @@ import { MORE1 } from './seek-places1.js';
 import { MORE2 } from './seek-places2.js';
 import { MORE3 } from './seek-places3.js';
 import { MORE4 } from './seek-places4.js';
+import { CASTS } from './seek-cast.js';
 
 export const free = (...B) => (x, y) => B.some(([a, b, d, f]) => x > a && x < d && y > b && y < f), but = (dye, L = D7) => L.filter((d) => !dye.includes(d));
 export const sky = (a, b) => `<linearGradient id="sk" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><rect width="${W}" height="420" fill="url(#sk)"/>`;
@@ -233,19 +234,19 @@ function toys(seed) {
 }
 
 /* ---------- all of them ---------- */
-// finds = what can be asked for there (seek-finds.js).
-const COMMON = ['pirate', 'clown', 'cat', 'queen', 'ghost', 'santa', 'stripes', 'gift'];
+// What can be asked for in each place is in seek-cast.js.
 export const PLACES = {
-  fair: { name: 'The fair', make: fair, land: fairLand, base: ['#7CCBEF', '#C9B48E'], finds: [...COMMON, 'teddy', 'penguin', 'monkey', 'astro', 'cake', 'cool', 'fox', 'robot'] },
-  farm: { name: 'The farm', make: farm, back: 1, land: farmLand, base: ['#76C9EF', '#C9A36A'], finds: [...COMMON, 'sheep', 'pig', 'hen', 'cake', 'astro', 'fox', 'teddy', 'scare'] },
-  snow: { name: 'Snow day', make: snow, back: 1, land: snowLand, base: ['#6FB9E8', '#B9CDE0'], finds: [...COMMON, 'penguin', 'nose', 'purple', 'yeti', 'teddy', 'fox', 'astro', 'robot'] },
-  safari: { name: 'Safari', make: safari, land: safariLand, base: ['#62BFE4', '#C99F62'], finds: [...COMMON, 'zebra', 'flamingo', 'lion', 'monkey', 'penguin', 'teddy', 'astro', 'robot'] },
-  dinos: { name: 'Dinosaur park', make: dinos, back: 1, land: dinoLand, base: ['#69C3E4', '#B59C70'], finds: [...COMMON, 'hatch', 'caveman', 'party', 'cake', 'monkey', 'teddy', 'astro', 'robot'] },
-  toys: { name: 'The toy shop', make: toys, land: toyLand, base: ['#FBE3C0', '#8FCB74'], finds: [...COMMON, 'soldier', 'eye', 'letter', 'teddy', 'robot', 'astro', 'penguin', 'cake'] },
+  fair: { name: 'The fair', make: fair, land: fairLand, base: ['#7CCBEF', '#C9B48E'] },
+  farm: { name: 'The farm', make: farm, back: 1, land: farmLand, base: ['#76C9EF', '#C9A36A'] },
+  snow: { name: 'Snow day', make: snow, back: 1, land: snowLand, base: ['#6FB9E8', '#B9CDE0'] },
+  safari: { name: 'Safari', make: safari, land: safariLand, base: ['#62BFE4', '#C99F62'] },
+  dinos: { name: 'Dinosaur park', make: dinos, back: 1, land: dinoLand, base: ['#69C3E4', '#B59C70'] },
+  toys: { name: 'The toy shop', make: toys, land: toyLand, base: ['#FBE3C0', '#8FCB74'] },
   ...MORE1,
   ...MORE2,
   ...MORE3,
   ...MORE4
 };
+Object.keys(PLACES).forEach((w) => { PLACES[w].finds = CASTS[w]; });
 export const landOf = (w) => toned(w, (PLACES[w].back ? `<g transform="translate(${W} 0) scale(-1 1)">${PLACES[w].land()}</g>` : PLACES[w].land()));
 export const baseOf = (w) => PLACES[w].base.map((h) => toned(w, h));
