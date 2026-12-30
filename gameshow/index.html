@@ -10,18 +10,18 @@
 <meta property="og:description" content="Tap to join, then type your name.">
 <meta property="og:image" content="https://jnpkwan.github.io/family-games/icon.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=0b0e1e8f4d">
-<link rel="stylesheet" href="quick.css?v=0b0e1e8f4d">
-<link rel="stylesheet" href="doodle.css?v=0b0e1e8f4d">
-<link rel="stylesheet" href="bingo.css?v=0b0e1e8f4d">
-<link rel="stylesheet" href="ruse.css?v=0b0e1e8f4d">
-<link rel="stylesheet" href="differ.css?v=0b0e1e8f4d">
-<link rel="stylesheet" href="seek.css?v=0b0e1e8f4d">
-<link rel="stylesheet" href="tide.css?v=0b0e1e8f4d">
-<link rel="stylesheet" href="simmer.css?v=0b0e1e8f4d">
-<link rel="stylesheet" href="turn-sign.css?v=0b0e1e8f4d">
-<link rel="stylesheet" href="carat.css?v=0b0e1e8f4d">
-<link rel="stylesheet" href="practice.css?v=0b0e1e8f4d">
+<link rel="stylesheet" href="theme.css?v=813c0f59bb">
+<link rel="stylesheet" href="quick.css?v=813c0f59bb">
+<link rel="stylesheet" href="doodle.css?v=813c0f59bb">
+<link rel="stylesheet" href="bingo.css?v=813c0f59bb">
+<link rel="stylesheet" href="ruse.css?v=813c0f59bb">
+<link rel="stylesheet" href="differ.css?v=813c0f59bb">
+<link rel="stylesheet" href="seek.css?v=813c0f59bb">
+<link rel="stylesheet" href="tide.css?v=813c0f59bb">
+<link rel="stylesheet" href="simmer.css?v=813c0f59bb">
+<link rel="stylesheet" href="turn-sign.css?v=813c0f59bb">
+<link rel="stylesheet" href="carat.css?v=813c0f59bb">
+<link rel="stylesheet" href="practice.css?v=813c0f59bb">
 <style>
 /* The phones. One thing to do per screen, in big plain letters. The waiting screens wear the game's card color. */
 body::before{transition:opacity 1s}.first,.first :is(body,#card){transition:none!important}body[data-type=lobby],body[data-type=intro]{--soft:rgba(255,255,255,.88);--glass:rgba(255,255,255,.18);--glass2:rgba(255,255,255,.24)}body :is(#card,.w-card){position:fixed;inset:0;z-index:-1;background:var(--card);opacity:0;transition:opacity 1s}body:is([data-type=lobby],[data-type=intro]) :is(#card,.w-card){opacity:1}
@@ -31,7 +31,9 @@ header{display:flex;justify-content:space-between;align-items:center;gap:12px;pa
 header button:not(.score){background:none;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:8px 0}header .score{flex:none;white-space:nowrap;font-weight:600;font-size:.94em;font-variant-numeric:tabular-nums;padding:7px 13px;border-radius:18px;background:var(--glass);box-shadow:var(--edge)}
 main{flex:1;display:flex;flex-direction:column;gap:16px;padding:10px 20px calc(20px + env(safe-area-inset-bottom))}
 /* Every new screen comes into focus from slightly below. */
-main>*{animation:focus .7s var(--soft-spring) backwards}main>:nth-child(2){animation-delay:.05s}main>:nth-child(3){animation-delay:.1s}main>:nth-child(4){animation-delay:.15s}main.same>*,main.held>:is(.hint,.mask){animation:none}
+main>*{animation:focus .7s var(--soft-spring) backwards}main>:nth-child(2){animation-delay:.05s}main>:nth-child(3){animation-delay:.1s}main>:nth-child(4){animation-delay:.15s}main>.flick{animation-name:rise}main.same>*,main.held>:is(.hint,.mask){animation:none}
+/* The wheel comes in without the blur: it's already turning by itself, and Safari left it blurry. Nothing that comes into focus may have a filter of its own, for the same reason. */
+@keyframes rise{from{opacity:0;transform:translateY(22px) scale(.97)}}
 @keyframes focus{from{opacity:0;transform:translateY(22px) scale(.97);filter:blur(10px)}}
 h1{font-size:clamp(34px,10.4vw,46px)}h1.q{font-size:clamp(28px,8vw,36px);line-height:1.1;text-wrap:balance}
 .wait h1{text-wrap:balance}.wait{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;overflow-wrap:anywhere}.wait .em{font-size:104px;line-height:1.2;animation:land .9s var(--pop)}.wait p{font-size:20px;color:var(--soft);max-width:17em;text-wrap:balance}
@@ -115,13 +117,13 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 }
 @supports(height:1dvh){.flick{width:min(100%,46dvh,340px)}@media (min-width:700px) and (min-height:600px){.flick{width:min(100%,46dvh,480px)}}@media (max-height:500px) and (min-aspect-ratio:1/1){main>.flick{width:min(100%,calc(100dvh - 118px))}.keys button{height:calc((100dvh - 150px)/4)}}}
 </style>
-<link rel="stylesheet" href="sizes.css?v=0b0e1e8f4d">
-<link rel="stylesheet" id="guidecss" href="guide.css?v=0b0e1e8f4d">
+<link rel="stylesheet" href="sizes.css?v=813c0f59bb">
+<link rel="stylesheet" id="guidecss" href="guide.css?v=813c0f59bb">
 </head>
 <body data-theme="home">
 <div id="card"></div><div id="app"></div>
-<script src="content.js?v=0b0e1e8f4d"></script>
-<script src="config.js?v=0b0e1e8f4d"></script>
-<script src="js/phone.js?v=0b0e1e8f4d"></script>
+<script src="content.js?v=813c0f59bb"></script>
+<script src="config.js?v=813c0f59bb"></script>
+<script src="js/phone.js?v=813c0f59bb"></script>
 </body>
 </html>
