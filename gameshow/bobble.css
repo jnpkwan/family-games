@@ -4,7 +4,8 @@
 .av.av>img{border-radius:0!important;object-fit:contain!important;overflow:visible;transform:scale(1.22)}
 .tscf,.cbface{border-radius:0!important;box-shadow:none!important}
 .av .bobf{display:block;width:auto;height:100%;margin:0 auto}
-.bobf{overflow:visible}.bobf-b,.bobf-h{transform-origin:0 0}
+/* Never a shadow or another filter on the figure itself: Safari then cuts off the head and the hands wherever they move out of its box. */
+.bobf{overflow:visible;filter:none!important}.bobf-b,.bobf-h{transform-origin:0 0}
 .bobf-h{animation:bbsway 2.6s ease-in-out infinite alternate}@keyframes bbsway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
 .bobf-cheer .bobf-b{animation:bbjump .46s cubic-bezier(.2,.6,.4,1) infinite alternate}@keyframes bbjump{from{transform:scale(1.03,.96)}to{transform:translateY(-22px) scale(.99,1.02)}}.bobf-cheer .bobf-h{animation:bbnod .46s ease-in-out infinite alternate}@keyframes bbnod{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 .bobf-trophy .bobf-b{animation:bbjump .62s cubic-bezier(.2,.6,.4,1) infinite alternate}.bobf-trophy .bobf-h{animation:bbnod .62s ease-in-out infinite alternate}
