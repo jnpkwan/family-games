@@ -44,7 +44,7 @@ export function makeWall(H, paint) {
   const by = (d) => { const l = d.by.filter((p) => H.joined().includes(p)); return l.length > 2 ? `${H.nameOf(l[0])} +${l.length - 1}` : l.length ? names(l) : '&nbsp;'; };
   // How many letters wide a word is under its picture: a long one goes on two lines.
   const wide = (w) => (w.length < 16 ? w.length : Math.max(Math.ceil(w.length / 2) + 2, ...w.split(' ').map((x) => x.length)));
-  // Several people drew the same word: their pictures hang together, two or three in a row, under that word. sets = the rounds, each with its pictures.
+  // Several people drew the same word: their pictures hang together, one to three in a row, under that word. sets = the rounds, each with its pictures.
   const sets = (L) => L.reduce((R, d) => { const k = d.k.split('-')[1], r = R[R.length - 1]; if (r && r.k === k) r.L.push(d); else R.push({ k, L: [d] }); return R; }, []), many = (L) => sets(L).some((r) => r.L.length > 1);
   let was = '', shown = '', L = [], first = true;
   const broad = (d) => isWide(ink(d));
@@ -55,7 +55,7 @@ export function makeWall(H, paint) {
     const R = sets(L), of = (r, q) => { const s = r.L.map((d) => (broad(d) ? WIDE : 1) + .2), z = Math.min(q, s.length); const T = s.map((x, i) => s.slice(i - i % z, i - i % z + z).reduce((t, y) => t + y, 0)), w = Math.max(...T), full = s.length - s.length % z; return { w, h: Math.ceil(s.length / z), each: s.map((x, i) => `${(99.9 * x / (i < full ? T[i] : w)).toFixed(2)}%`) }; }, W = box.clientWidth, cap = box.querySelector('figcaption').offsetHeight, top = box.querySelector('h2').offsetHeight, u = cap / 3; box.style.paddingBottom = 0;
     // The floor is higher than the faces on it, so the wall ends where the floor starts.
     const all = box.clientHeight, T = Math.min(all, innerHeight - parseFloat(getComputedStyle($('wall'), '::before').height) - box.getBoundingClientRect().top - u * .6); if (!W || !all) return; box.style.paddingBottom = `${Math.max(0, all - T)}px`; let best = [0, 1, []];
-    for (const q of [2, 3]) for (let c = 1, S = R.map((r) => of(r, q)); c <= S.length; c++) { const N = Math.ceil(S.length / c); let a = 1e9, high = 0; for (let k = 0; k < N; k++) { const r = S.slice(k * c, k * c + c); a = Math.min(a, (W - r.length * u * 3) / r.reduce((t, x) => t + x.w, 0)); high += Math.max(...r.map((x) => x.h)); } a = Math.min(a, (T - N * (top + u) - high * cap) / (high * 1.35)); if (a > best[0]) best = [a, c, S]; }
+    for (const q of [1, 2, 3]) for (let c = 1, S = R.map((r) => of(r, q)); c <= S.length; c++) { const N = Math.ceil(S.length / c); let a = 1e9, high = 0; for (let k = 0; k < N; k++) { const r = S.slice(k * c, k * c + c); a = Math.min(a, (W - r.length * u * 3) / r.reduce((t, x) => t + x.w, 0)); high += Math.max(...r.map((x) => x.h)); } a = Math.min(a, (T - N * (top + u) - high * cap) / (high * 1.35)); if (a > best[0]) best = [a, c, S]; }
     box.style.setProperty('--a', `${Math.floor(best[0])}px`); box.style.setProperty('--c', best[1]); [...box.children].forEach((e, i) => { const w = best[2][i].w * best[0] + u * 1.5; e.querySelectorAll('.wart').forEach((x, j) => { x.style.width = best[2][i].each[j]; }); e.style.width = `${w.toFixed(1)}px`; e.style.setProperty('--w', `${w.toFixed(1)}px`); });
   }
   // The picture draws itself, with the pencil on it. While it does, its light is on.
