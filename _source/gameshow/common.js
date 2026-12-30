@@ -86,7 +86,12 @@ export function boardOf(st) {
 export const hide = (text, used = '') => text.toUpperCase().replace(/[A-Z]/g, (c) => (used.includes(c) ? c : '_'));
 export const bare = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/&/g, 'AND').replace(/[^A-Z0-9]/g, '');
 // A typo or two in a long answer is forgiven.
+// Some answers in the packs end with whose song or book it is: "Hello by Adele". In Glint "Hello" is enough. '' = there's nothing to leave out.
+export const titleOf = (p) => { const m = p && p.pack && /^(.+?) (?:by|from) (?:the )?[A-Z]/.exec(p.text); return m ? m[1] : ''; };
 export const solves = (guess, text) => { const a = bare(guess), b = bare(text); return !!a && lev(a, b) <= (b.length >= 16 ? 2 : b.length >= 8 ? 1 : 0); };
+
+// Nearly right: a typo or two more than what's forgiven. Short words don't get this, because there it would give too much away.
+export const nearly = (guess, text) => { const a = bare(guess), b = bare(text), d = b.length < 6 ? 9 : lev(a, b); return !solves(guess, text) && d <= (b.length >= 16 ? 4 : b.length >= 8 ? 3 : 1); };
 
 /* ---------- the answers game: which answers count as the same ---------- */
 export function lev(a, b) {

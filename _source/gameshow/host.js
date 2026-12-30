@@ -141,6 +141,7 @@ function open(key) {
   if (s.try || (st && isTry(st.key))) hadTry();
   const now = net.now(), base = { key, game: GAME, run: (st && st.run) || newRun(), phase: 'show', t0: now, at: now, limit: 0 };
   if (seat.level) base.lv = seat.level; if (packed()) base.pk = packed();
+  if (isRound(key) && !isRound((steps[at(key) + 1] || {}).key)) base.fin = 1; // the last round: nobody has to wait for another one (guide.js)
   if (key === 'now' && underway()) base.going = 1;
   undo = null; picking = 0; askT = 0; Accept.close(); if (!isRound(key)) tellPhones(); // some packs may have few new ones left by now. Not during a round: the phones draw themselves again for it
   if (Q.is(s.type)) { net.remove(`ans/${s.key}`); ans = Object.assign({}, ans, { [s.key]: null }); setPts(s.key, null); setMeta('done', Object.assign({}, meta.done, { [s.key]: null })); return Q.start(s, base); }
@@ -843,7 +844,7 @@ function tiles() {
     const old = lastMask || (st.phase === 'done' && st.was) || ''; discs(board); if (!lastMask) { refit.disconnect(); refit.observe($('discs')); }
     if (old && old.length === board.length && !calm) {
       const flat = board.replace(/ /g, ''), was = old.replace(/ /g, ''), off = (c) => c === '_' || c === '•', fresh = [...flat].map((c, i) => (was[i] !== c && !off(c) && !(was[i] === '•' && st.phase !== 'done') ? i : -1)).filter((i) => i >= 0), gap = st.phase === 'done' ? 45 : 260;
-      fresh.forEach((i, n) => { const e = document.querySelector(`#discs [data-i="${i}"]`); e.animate([{ transform: 'scale(.4)', opacity: 0, filter: 'blur(8px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 900, delay: n * gap, easing: POP, fill: 'backwards' }); if (st.phase !== 'done') later(n * gap, () => sfx.play('ding')); });
+      fresh.forEach((i, n) => { const e = document.querySelector(`#discs [data-i="${i}"]`); e.animate([{ transform: 'scale(.4)', opacity: 0, filter: 'blur(8px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 900, delay: n * gap, easing: POP, fill: 'backwards' }); if (st.phase !== 'done') later(n * gap, () => (cur().type === 'toss' ? sfx.rising(1 - (board.match(/_/g) || []).length / flat.length) : sfx.play('ding'))); });
     }
     lastMask = board;
   }

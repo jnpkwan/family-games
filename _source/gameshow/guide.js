@@ -42,7 +42,7 @@ const LINES = {
   movers: ({ ph, plays }) => (ph === 'move' ? (plays ? '' : ['look', 'Watch the big screen. You carry next']) : undefined),
   shove: ({ st, ph, plays, now }) => (ph === 'over' ? '' : ph === 'done' && now < st.t0 + 1100 ? LOOK : ph === 'fight' ? (plays ? '' : ['look', 'Watch the big screen. You’re in the next one']) : undefined),
   snatch: ({ st, ph, plays, now }) => (ph === 'over' ? '' : ph === 'done' && now < st.t0 + 2500 ? LOOK : ph === 'run' ? (plays ? '' : ['look', 'Watch the big screen. You’re in the next one']) : undefined),
-  toss: ({ st, ph, me }) => (ph === 'toss' ? ((st.got || []).includes(me) ? OTHERS : ((st.tries || {})[me] || {}).until > st.no ? ['wait', 'Wait for the next letter'] : ['do', 'Know it? Type it fast!']) : undefined)
+  toss: ({ st, ph, me }) => (ph === 'toss' ? ((st.got || []).includes(me) ? OTHERS : ['do', 'Know it? Type it fast!']) : undefined)
 };
 
 // What the line says right now. c: st, type (the kind of screen), ph = phase, mine = it's this player's turn, next = they're after that, up = this phone has something to do,
@@ -55,7 +55,7 @@ function lineFor(c) {
   if (type === 'lobby') return ['wait', 'Wait here. We start soon']; if (type === 'intro' || type === 'rule') return LOOK;
   if (type === 'teams') return ['do', 'Sit with your team. Tap to switch']; if (type === 'ending' && ph === 'vote') return c.up ? '' : OTHERS; if (['board', 'final', 'ending'].includes(type)) return LOOK;
   if (ph === 'twist') return ['next', 'Get ready!']; const own = LINES[type] ? LINES[type](c) : undefined; if (own !== undefined) return own;
-  return ph === 'done' || more ? ROUND : LOOK;
+  return (ph === 'done' && !c.st.fin) || more ? ROUND : LOOK; // fin = that was the last round, so what comes next is on the big screen
 }
 export const guideHTML = ([kind, text]) => `<i aria-hidden="true">${ICON[kind]}</i><b>${text}</b>`;
 

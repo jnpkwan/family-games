@@ -43,10 +43,10 @@ window.SHOW = {
     least: 100,         // every place after those, and whoever played without scoring
     seconds: 12         // how long "How Carat finished" stays up, before the leaderboard takes over
   },
-  // Glint: Carat's puzzles without the wheel. Every round is worth the same. What a round pays, how fast the letters come and what a wrong answer costs are Carat's: tossMost, tossLeast, tossSeconds and lockTurns, below.
+  // Glint: Carat's puzzles without the wheel. Every round is worth the same. What a round pays and how fast the letters come are Carat's: tossMost, tossLeast and tossSeconds, below. A wrong answer costs nothing.
   toss: {
-    line: 'The answer fills up, letter by letter. The first to type it gets the most.',
-    solo: 'The answer fills up, letter by letter. The sooner you type it, the more you get.',
+    line: 'The answer fills up, letter by letter. The first to type it gets the most. There’s nothing to send: it counts the moment it’s right.',
+    solo: 'The answer fills up, letter by letter. The sooner you type it, the more you get. There’s nothing to send.',
     rounds: 10,
     // After the first right answer the letters stop for a moment, and the next ones can still score. The last one never does: two players have one prize, three have two.
     shares: [.5, .25],  // what second and third get of what first got. [] = only the first one scores

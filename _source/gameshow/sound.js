@@ -50,6 +50,8 @@ const own = {
   play(name) { sound(() => { if (P.kit.has(name)) P.kit.play(name); }); },
   // A few notes in a row, for a phone's own taps.
   tones(L) { sound(() => P.kit.tones(L)); },
+  // A letter in Glint. x = how full the board is, 0 to 1.
+  rising(x) { sound(() => P.kit.rising(x)); },
   // Somebody joined. Every new face plays the next note of the family call.
   joins(n) { sound(() => P.kit.joins(n)); },
   // A plain tap, unless that same tap already made a sound of its own.

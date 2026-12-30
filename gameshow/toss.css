@@ -6,8 +6,7 @@
 /* Everybody who plays. Whoever was wrong is dim until they can try again. */
 .tur{display:flex;justify-content:flex-end;gap:calc(var(--u)*.8);--f:min(calc(var(--u)*7),calc((100vw - var(--u)*42)/var(--n) - var(--u)*.8))}.tur span{display:grid;justify-items:center;gap:.3em;width:var(--f);transition:opacity .3s,transform .4s var(--pop)}
 .tur i{font-style:normal;font-size:calc(var(--f)/1.2);line-height:1}.tur i>*,.tuwin i>*{display:block;margin:0!important;vertical-align:0!important}.tur :is(img,.ini),.tuwin :is(img,.ini){margin:0!important;vertical-align:top!important}
-.tur b{max-width:calc(100% + var(--u)*.8);font-size:max(11px,calc(var(--u)*1.4));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tur .out{opacity:.35;transform:scale(.88)}
-.tuq{position:fixed;z-index:4;transform:translateX(-50%);max-width:46vw;padding:.4em .9em;border-radius:1.4em;background:#fff;color:var(--ink);font-size:max(17px,calc(var(--u)*2.2));font-weight:600;line-height:1.2;quotes:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:var(--lift);animation:tuq .5s var(--pop) backwards}@keyframes tuq{from{opacity:0;transform:translateX(-50%) translateY(40%) scale(.6)}}
+.tur b{max-width:calc(100% + var(--u)*.8);font-size:max(11px,calc(var(--u)*1.4));font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tur.many{flex-wrap:wrap;row-gap:calc(var(--u)*.7);--f:min(calc(var(--u)*5.4),calc((100vw - var(--u)*42)/var(--n) - var(--u)*.9))}.tur.many span{gap:.15em}
 /* Six tiles that turn over one by one, for how to play and the practice round. */
 .trickle{display:grid;justify-items:center;gap:.14em;font-size:calc(var(--u)*9.5);line-height:1}.trickle p{display:flex;gap:.14em;margin:0}.trickle i{width:1em;height:1em;border-radius:50%;background:rgba(255,255,255,.22);font-style:normal;display:grid}.trickle b{display:grid;place-items:center;border-radius:50%;background:#fff;color:#1D1D1F;animation:trickle 6.6s calc(var(--i)*.55s) cubic-bezier(.2,1.3,.4,1) infinite backwards}.trickle b{font-weight:700}@keyframes trickle{0%{transform:scale(0)}7%,78%{transform:none;animation-timing-function:ease-in}84%,100%{transform:scale(0)}}
@@ -27,12 +26,12 @@ main:has(>.tup){min-height:0}.tup{flex:1;min-height:0;display:flex;flex-directio
 /* What it's worth. While they sit out, that's what this line says. */
 .tus{display:grid;place-items:center}.tus>*{grid-area:1/1}.tus:has(.tun:not(:empty)) .tuv{visibility:hidden}.tun{font-size:22px;font-weight:600;color:#fff}
 .tuv{display:flex;align-items:baseline;gap:.5em;line-height:1}.tuv small{font-size:20px;color:var(--soft)}.tuv b{font-size:clamp(34px,11vw,52px);font-weight:700;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
-#tuform{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;width:100%;max-width:620px}#tuform input{width:100%;min-width:0;height:60px;padding:0 20px;font-size:20px;border-radius:30px}#tuform button{height:60px;padding:0 24px;border-radius:30px;background:#fff;color:var(--ink);font-weight:700;font-size:19px;transition:opacity .2s}#tuform.shut button{opacity:.35}
-@media (min-width:700px) and (min-height:600px){.tup{gap:24px}.tup .hint{font-size:42px}#tuform input,#tuform button{height:76px;border-radius:38px;font-size:25px}.tuv small,.tun{font-size:26px}}
-@media (max-height:500px) and (min-aspect-ratio:1/1){.tup{display:grid;grid-template:auto auto 1fr/minmax(0,1.1fr) minmax(0,1fr);column-gap:22px;row-gap:8px;align-items:center}.tup .hint{grid-area:1/1;font-size:21px}.tup .mask.mask{grid-area:2/1/4/2;height:100%}.tus{grid-area:1/2}.tuv b{font-size:32px}#tuform{grid-area:2/2}#tuform input,#tuform button{height:50px;padding-inline:16px}}
-.typing .tup{gap:8px}.typing .tup .hint{font-size:clamp(21px,6.4vw,27px)}.short .tup .hint{font-size:20px}.short .tuv b{font-size:28px}.short .tuv small,.short .tun{font-size:18px}.short #tuform :is(input,button){height:50px}
-@media (max-aspect-ratio:1/1){.tiny .tuv{display:none}.tiny .tus:not(:has(.tun:not(:empty))){display:none}.tiny .tup{gap:4px}.tiny #tuform :is(input,button){height:44px}}
-@media (prefers-reduced-motion:reduce){.tup .mask i:not(.off):not(.mark),.tuq,.trickle b{animation:none}}
+#tuform{width:100%;max-width:620px}#tuform input{width:100%;min-width:0;height:60px;padding:0 20px;font-size:20px;border-radius:30px}
+@media (min-width:700px) and (min-height:600px){.tup{gap:24px}.tup .hint{font-size:42px}#tuform input{height:76px;border-radius:38px;font-size:25px}.tuv small,.tun{font-size:26px}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){.tup{display:grid;grid-template:auto auto 1fr/minmax(0,1.1fr) minmax(0,1fr);column-gap:22px;row-gap:8px;align-items:center}.tup .hint{grid-area:1/1;font-size:21px}.tup .mask.mask{grid-area:2/1/4/2;height:100%}.tus{grid-area:1/2}.tuv b{font-size:32px}#tuform{grid-area:2/2}#tuform input{height:50px;padding-inline:16px}}
+.typing .tup{gap:8px}.typing .tup .hint{font-size:clamp(21px,6.4vw,27px)}.short .tup .hint{font-size:20px}.short .tuv b{font-size:28px}.short .tuv small,.short .tun{font-size:18px}.short #tuform input{height:50px}
+@media (max-aspect-ratio:1/1){.tiny .tuv{display:none}.tiny .tus:not(:has(.tun:not(:empty))){display:none}.tiny .tup{gap:4px}.tiny #tuform input{height:44px}}
+@media (prefers-reduced-motion:reduce){.tup .mask i:not(.off):not(.mark),.trickle b{animation:none}}
 /* Whoever has it already, and second and third */
 .tur .got{transform:scale(1.12)}.tur .got i>*{border-radius:50%;box-shadow:0 0 0 .07em var(--gold)}
 .tuwin .tumore{display:flex;flex-wrap:wrap;gap:0 1.1em;margin-top:.35em;font-size:max(16px,calc(var(--u)*2.2));font-weight:500;letter-spacing:-.02em;line-height:1.35;color:#fff}.tumore span{white-space:nowrap}

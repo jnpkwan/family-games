@@ -124,6 +124,8 @@ export function makeKit(D, T) {
     play(name, x) { const t = now(); if (t - (last[name] === undefined ? -1 : last[name]) < .045) return; last[name] = t; if (DUCK[name]) D.duck(...DUCK[name]); F[name](x); },
     // A few notes in a row, for a phone's own taps, given as they'd be in C.
     tones(L, gap = .06) { L.forEach((f, i) => { const low = f < 262; on(low ? K.low : K.lead, 69 + 12 * Math.log2(f / 440) + K.key + (low && !['pizz', 'harp', 'ep', 'marimba', 'brass'].includes(K.low) ? -12 : 0), i * gap, .34, .3); }); },
+    // Glint: every letter that comes is a step higher than the one before, and louder, so everybody hears the prize run out. x = how full the board is, 0 to 1.
+    rising(x) { const i = Math.round(Math.max(0, Math.min(1, x)) * 14) - 3; P('bright', i + 4, 0, .3 + x * .3, .8); P('lead', i, 0, .14 + x * .26, .35); if (x > .7) drum('boom', 0, (x - .7) * 1.6); },
     // Somebody joined. The next note of the family call, a step higher each time around, so the lobby slowly plays the whole tune.
     joins(n) { const k = Math.max(0, n - 1), i = CALL[k % 5] + Math.min(1, k / 5 | 0) * 2; P('lead', i, 0, .32, .14); P('lead', i + 2, .08, .28, .14); P('bright', i + 4, .16, .28, .6); jingle(.2, .08); },
     /** A stroke in Easel. m = which note (60 = middle C), at = seconds from now. */
