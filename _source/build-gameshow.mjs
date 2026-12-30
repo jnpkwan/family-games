@@ -4,6 +4,8 @@ import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 const here = (p) => new URL(p, import.meta.url), PAGES = ['../gameshow/host.html', '../gameshow/index.html', '../gameshow/edit.html', '../gameshow/desk.html', '../gameshow/lobby.html', '../gameshow/bobble.html'];
+// Never build on top of a merge that isn't finished: its marks would show up as text on the page.
+PAGES.forEach((p) => { if (/^(<{7}|>{7}) /m.test(readFileSync(here(p), 'utf8'))) { console.error(`STOP: ${p} still has merge marks (<<<<<<<). Take one side of them, then build again.`); process.exit(1); } });
 const plain = (t) => t.replace(/\?v=\w+/g, '?v=0');
 const h = createHash('sha256');
 ['gameshow', 'sound'].forEach((dir) => readdirSync(here(`./${dir}/`)).sort().forEach((f) => h.update(readFileSync(here(`./${dir}/${f}`)))));
