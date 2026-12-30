@@ -420,19 +420,19 @@ window.SHOW = {
     },
     grip: 26, stop: 42, iceGrip: 2.4,    // how sharply players turn and how dead they stop. Higher is less slippery
     speed: 21, fast: 1.3, slow: .5,      // on bare floor. Faster on your own color, slower on theirs
-    shotEvery: .14, shotSpeed: 72, range: 24, shotInk: 4.5, shotHurt: 34, aimHelp: .42, // three hits splat somebody
+    shotEvery: .14, shotSpeed: 72, range: 24, shotInk: 4.5, shotHurt: 21, aimHelp: .42, // five hits splat somebody
     refill: 11, refillHome: 34,          // ink per second, and on your own color
-    splatSize: 7, backSeconds: 4,
+    splatSize: 4.5, backSeconds: 3, safeSeconds: 3, // how wide somebody bursts, how long they're out, and how long nobody can touch them when they're back
     // The weapons. Whatever one of these doesn't say is as above, so the brush is the plain one.
     // trail = how wide you paint as you run, run = how fast, fan = drops per shot, spread = how far they fan out, boom = how wide it lands,
     // near = what it does to somebody right beside, line = how often a shot drips on its way, load = how fast the wave fills up.
     kits: [
       { name: 'Brush', note: 'Good at everything' },
-      { name: 'Roller', note: 'Paints wide, only reaches close up', trail: 1.95, run: .97, shotEvery: .55, range: 13, shotSpeed: 58, shotInk: 10, shotHurt: 34, fan: 5, spread: 1.1, load: .75 },
-      { name: 'Bucket', note: 'One big slosh, then a pause', run: .97, shotEvery: .64, range: 22, shotSpeed: 52, shotInk: 13, shotHurt: 70, boom: 5, near: 40, aimHelp: .5 },
-      { name: 'Jet', note: 'Hits from far away in a straight line', run: .97, shotEvery: .5, range: 46, shotSpeed: 125, shotInk: 12, shotHurt: 55, line: 1.5, loose: .02, aimHelp: .24 }
+      { name: 'Roller', note: 'Paints wide, only reaches close up', trail: 1.95, run: .97, shotEvery: .55, range: 13, shotSpeed: 58, shotInk: 10, shotHurt: 21, fan: 5, spread: 1.1, load: .75 },
+      { name: 'Bucket', note: 'One big slosh, then a pause', run: .97, shotEvery: .64, range: 22, shotSpeed: 52, shotInk: 13, shotHurt: 43, boom: 5, near: 25, aimHelp: .5 },
+      { name: 'Jet', note: 'Hits from far away in a straight line', run: .97, shotEvery: .5, range: 46, shotSpeed: 125, shotInk: 12, shotHurt: 34, line: 1.5, loose: .02, aimHelp: .24 }
     ],
-    waveCharge: .11, waveSpeed: 62, waveFar: 58, waveWide: 9,
+    waveCharge: .05, waveSpeed: 62, waveFar: 40, waveWide: 7,
     dropAt: [62, 30], bigSeconds: 8,     // when a giant brush lands, by seconds left, and how long it lasts
     mostClosedIn: .12,  // the biggest patch that can be closed in, as a part of the floor
     win: 300, paint: 3, splat: 25,       // points: for everybody on the winning team, for every percent of the floor, for every splat

@@ -7,12 +7,13 @@ import { TEAMS, GOALS, amount, ended, filled, RING, KITS, mapOf, packPad, readMe
 import { callScreen } from './tide-link.js';
 import { makeMirror } from './tide-mirror.js';
 import { makeView } from './tide-view.js';
+import { makeEars, cueOf, OUT } from './tide-ears.js';
 
 // With a big screen the phone is a gamepad, and that's best sideways. A web page can't turn an iPhone, so it asks (tide.css shows this only on a phone held upright). Upright works too.
 export const TURN = turnNote();
 
 export function makePad(P) {
-  const { G, fmt, big } = P, T = G.tide, $ = (id) => document.getElementById(id), pad = { a: 0, m: 0, fire: false, waves: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const { G, big } = P, T = G.tide, $ = (id) => document.getElementById(id), pad = { a: 0, m: 0, fire: false, waves: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   let link = null, ref = '', me = {}, was = {}, sent = 0, wait = 0, stick = 0;
   // The weapon I want next. It stays the same until I pick another.
   let pick = 0; try { pick = Math.min(T.kits.length - 1, Math.max(0, +localStorage.getItem('tide-kit') || 0)); } catch { /* private window */ }
@@ -56,13 +57,13 @@ export function makePad(P) {
   function done(base) {
     const st = P.st(), left = P.alone() ? 0 : st.t0 + 3400 - P.now(); clearTimeout(wait); if (left > 0) { wait = setTimeout(P.redraw, left + 30); return { key: `${base}|time`, html: big(P.art, 'Time!', 'Look up. Who has more?') }; }
     const r = Object.values(st.res || {}).find((x) => x.pid === P.me); if (!r) return { key: `${base}|done`, html: big(P.art, 'Next battle!') };
-    return { still: 'done', key: `${base}|done${P.side()}`, html: `<div class="myteam tide t${r.team}">${big(P.art, headline(st, r.team), `${r.p ? `+${fmt(r.p)} points. ` : ''}${tally(r)}`)}${swap(st)}</div>` };
+    return { still: 'done', key: `${base}|done${P.side()}`, html: `<div class="myteam tide t${r.team}">${big(P.art, headline(st, r.team), tally(r))}${swap(st)}</div>` };
   }
   // Between two rounds everybody can go to the other side (phone.js sends it). Not when I'm the only one here.
   const last = (st) => +String(st.key).split('-')[1] >= T.rounds;
   const swap = (st) => { const t = P.side(), n = (st.teams || {})[P.me]; if (over(st) || last(st) || t === undefined || Object.keys(st.teams || {}).length < 2) return ''; return `<button type="button" class="tdside" data-team="${1 - t}">${t === n ? `Switch to ${TEAMS[1 - t].name}` : `You’re ${TEAMS[t].name} next round. Undo`}</button>`; };
   const over = (st) => Math.max(...st.won) >= T.wins, headline = (st, t) => (st.win < 0 ? 'Dead even!' : st.win === t ? (over(st) ? `${TEAMS[t].name} wins the battle!` : `${TEAMS[t].name} takes it!`) : over(st) ? 'They won this time' : 'They got this one');
-  const tally = (r) => `${r.k ? `You splatted ${r.k}` : 'No splats'}${r.d ? ` and got splatted ${r.d === 1 ? 'once' : r.d === 2 ? 'twice' : `${r.d} times`}.` : '.'}`;
+  const deeds = (r) => `You ${r.k ? `splatted ${r.k}` : 'splatted nobody'}${r.d ? ` and got splatted ${r.d === 1 ? 'once' : r.d === 2 ? 'twice' : `${r.d} times`}` : ''}.`, tally = (r) => `You painted ${r.a}% of the floor. ${deeds(r)}`;
 
   /* ---------- the thumbs ---------- */
   const LEASH = 20; let slid = false;
@@ -107,7 +108,7 @@ export function makePad(P) {
     const st = P.st(); if (arena && arena.view) arena.view.stop(); const t = team() || 0, b = P.seat, mirror = b ? null : makeMirror({ who: st.who || Object.entries(st.teams || {}), crew: st.crew || 0, map: st.r.m, goal: st.r.g, tw: st.tw, T, me: P.me, at: st.at });
     arena = { at: `${st.at}`, t, mirror, view: null, sim: mirror && mirror.sim, last: 0, line: -1, asked: 0, kills: 0, hits: 0, shot: 0, map: 0, res: false, off: null }; if (mirror) show(mirror.sim); requestAnimationFrame(loop);
   }
-  function show(sim) { arena.sim = sim; arena.view = makeView({ floor: $('aa'), top: $('ab'), sim, look: face, calm, me: P.me }); }
+  function show(sim) { arena.sim = sim; arena.view = makeView({ floor: $('aa'), top: $('ab'), sim, look: face, calm, me: P.me }); arena.ears = makeEars(sim, play, P.me); }
   function loop(ms) {
     const A = arena, box = $('tfield'), st = P.st(); if (!A || !box || !st || A.at !== `${st.at}`) { leave(); return; } requestAnimationFrame(loop); const dt = A.last ? Math.min(.1, (ms - A.last) / 1000) : 0; A.last = ms; const g = since(), fight = st.phase === 'fight', b = boss();
     if (!A.view) { if (!b || b.at !== A.at) return; show(b.sim); } if (b && b.at === A.at && b.sim !== A.sim) { A.view.stop(); $('aa').replaceWith(Object.assign(document.createElement('canvas'), { id: 'aa' })); show(b.sim); }
@@ -118,7 +119,7 @@ export function makePad(P) {
       if (straight) { if (A.off) { A.off(); A.off = null; } if (link.lines !== A.line) { A.line = link.lines; M.again(); } if (!M.full && ms - A.asked > 450) { A.asked = ms; link.ask(`?${M.stamp}`); } } else if (!A.off && ms - (A.since || (A.since = ms)) > 2500) A.off = P.net.on('ans/rtc-all', (v) => { if (!(link && link.up())) M.pieces(v); });
       M.step(dt, pad, on, link ? link.rtt : 0); E = M.sim.take();
     } else if (b) E = b.take();
-    E.forEach(happened); const p = A.sim.get(P.me); if (p) mine({ ink: p.ink, wave: p.wave, dead: p.dead > 0 ? Math.max(1, Math.ceil(p.dead)) : 0, by: M ? A.by : p.by, hits: M ? A.hits : p.hits, kills: M ? A.kills : p.kills, big: p.big > 0 ? 1 : 0, kit: p.kit });
+    E.forEach(happened); if (on) A.ears(); const p = A.sim.get(P.me); if (p) mine({ ink: p.ink, wave: p.wave, dead: p.dead > 0 ? Math.max(1, Math.ceil(p.dead)) : 0, by: M ? A.by : p.by, hits: M ? A.hits : p.hits, kills: M ? A.kills : p.kills, big: p.big > 0 ? 1 : 0, kit: p.kit });
     const near = fight && g > -2.4; A.view.wide(!near); $('pad').classList.toggle('far', fight && !near); const hud = document.querySelector('.ahud'), low = near ? 0 : dock(); A.view.size(box.clientWidth, box.clientHeight, [near ? hud.offsetTop + hud.offsetHeight : roof(hud.offsetTop + hud.offsetHeight), near ? 0 : 6, near ? (innerHeight > innerWidth ? innerHeight * .24 : 0) : low, near ? 0 : 6]);
     // The stick keeps pointing the same way on the screen when the phone is turned.
     if (pad.m && $('pstick').classList.contains('on')) pad.a = stick + A.view.turn(); A.view.frame(Math.min(dt, .05), fight && g < 0);
@@ -131,9 +132,9 @@ export function makePad(P) {
   function happened(e) {
     const A = arena, my = e.id === P.me, by = e.by === P.me, now = performance.now(); A.view.react(e);
     if (e.k === 'shot') { if (my && now - A.shot > 95) { A.shot = now; play('squirt'); } } else if (e.k === 'hit') { if (my) A.hits++; }
-    else if (e.k === 'splat') { if (my) A.by = e.by; if (by) A.kills++; if (my || by || P.seat) play('splat'); }
+    else if (e.k === 'splat') { if (my) A.by = e.by; if (by) A.kills++; if (my || by || P.seat) { play('splat'); if (OUT[e.how]) play(OUT[e.how]); } }
     else if (e.k === 'wave') { if (my || P.seat) play('surge'); } else if (e.k === 'big') { if (my || P.seat) play('climb'); if (my) shout('Giant brush!', A.t); } else if (e.k === 'drop') { play('lead'); hint('A giant brush is landing!'); }
-    else if (e.k === 'tide') { play('surge'); hint(e.say); } else if (e.k === 'hold') { if (e.team >= 0) { play('closed'); hint(e.team === A.t ? 'You have the ring!' : 'They have the ring!'); } }
+    else if (e.k === 'spout') play('splash'); else if (e.k === 'tide') { play(cueOf(mapOf(P.st().r.m))); hint(e.say); } else if (e.k === 'hold') { if (e.team >= 0) { play('closed'); hint(e.team === A.t ? 'You have the ring!' : 'They have the ring!'); } }
     else if (e.k === 'flip') { if (e.team === A.t) play('closed'); } else if (e.k === 'wipe') { if (e.team === A.t) shout('You wiped them out!', e.team, 1500); else hint('They wiped you out!'); play('hit'); }
   }
   function shout(t, k = -1, ms = 1100) { const b = $('tds'); if (!b) return; b.innerHTML = `<b class="${k < 0 ? '' : `t${k}`}">${t}</b>`; const e = b.firstChild; e.animate(calm ? [{ opacity: 1 }, { opacity: 1, offset: .9 }, { opacity: 0 }] : [{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(.94)', opacity: 1, offset: .16 }, { transform: 'scale(1)', opacity: 1, offset: .26 }, { transform: 'scale(1.03)', opacity: 1, offset: .84 }, { transform: 'scale(1.25)', opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' }).onfinish = () => { if (e.isConnected) e.remove(); }; }
@@ -163,7 +164,7 @@ export function makePad(P) {
     later(1300, () => { if (b && !old) b.roll(1500); const t0 = performance.now(), go = () => { if (!$('abar')) return; const k = old || calm ? 1 : Math.min(1, (performance.now() - t0) / 1500), q = 1 - (1 - k) ** 2; bar(a[t] * q, a[1 - t] * q); if (k < 1) requestAnimationFrame(go); }; go(); });
     later(3000, () => {
       if (!$('tdo')) return; $('ap0').innerHTML = pips(t, st.won); $('ap1').innerHTML = pips(1 - t, st.won); const best = (k) => { const q = Math.max(0, ...L.map((x) => x[k])); return q ? L.filter((x) => x[k] === q)[0] : null; }, row = (h, k, unit) => { const x = best(k); return x ? `<p><small>${h}</small><span>${P.who(x.pid)}</span><b>${x[k]}${unit}</b></p>` : ''; };
-      $('tdo').innerHTML = `<div class="tdw ${st.win < 0 ? '' : `t${st.win}`}"><h1>${headline(st, t)}</h1><p>${ringy() ? 'Held the ring ' : ''}${ended(a, secs())}. ${over(st) ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p>${r ? `<p class="yours"><b>+${fmt(r.p)}</b>${tally(r)}</p>` : ''}${L.length > 1 ? `<div class="tda">${row('Most paint', 'a', '%')}${row('Most splats', 'k', '')}</div>` : ''}<div id="tdswap"></div></div>`; live(); if (!old) { buzz(st.win === t ? [40, 60, 40, 60, 120] : 60); play(st.win === t || P.seat ? (over(st) ? 'fanfare' : 'toot') : 'time'); }
+      $('tdo').innerHTML = `<div class="tdw ${st.win < 0 ? '' : `t${st.win}`}"><h1>${headline(st, t)}</h1><p>${ringy() ? 'Held the ring ' : ''}${ended(a, secs())}. ${over(st) ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p>${r ? `<p class="yours"><b>${r.a}%</b>of the floor, painted by you. ${deeds(r)}</p>` : ''}${L.length > 1 ? `<div class="tda">${row('Most paint', 'a', '%')}${row('Most splats', 'k', '')}</div>` : ''}<div id="tdswap"></div></div>`; live(); if (!old) { buzz(st.win === t ? [40, 60, 40, 60, 120] : 60); play(st.win === t || P.seat ? (over(st) ? 'fanfare' : 'toot') : 'time'); }
     });
   }
 
@@ -173,7 +174,7 @@ export function makePad(P) {
     e.classList.toggle('dead', me.dead > 0); e.classList.toggle('big', !!me.big); $('pfire').style.setProperty('--ink', `${me.ink === undefined ? 100 : me.ink}%`); $('pfire').classList.toggle('dry', me.ink < (T.kits[holding()].shotInk || T.shotInk));
     // The shelf is up until just before the start, and while I'm out.
     set('tsk', skipper()); const early = g < (arena ? -2.4 : -1.2), K = $('pkit'); set('pnow', KITS[early ? pick : holding()]); set('pkit', shelf(g > 0 && !me.dead && holding() !== pick)); K.classList.toggle('on', early || (g > 0 && me.dead > 0)); K.classList.toggle('mid', !early); if (!arena) e.classList.toggle('far', early); $('pwave').style.setProperty('--ink', `${me.wave || 0}%`); $('pwave').classList.toggle('full', me.wave >= 100);
-    if (arena) { const first = !!st.secs || +String(st.key).split('-')[1] === 1; return set('pout', g < -3 ? `<div class="aside"><p>${st.secs ? 'Practice. Nothing counts yet' : `Round ${esc(String(st.key).split('-')[1])}, ${it}`}</p><h1>You’re ${TEAMS[t].name}</h1><p>${first ? (document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Arrow keys to run and paint. Space to splat, Shift for a wave.' : 'Slide your thumb to run and paint. Hold Splat to shoot. Tap Wave when it glows.') : `<b>${goal[0]}.</b> ${goal[1]}`}</p>${first ? '' : `<p>${mapOf(st.r.m).say}</p>`}${P.badge()}</div>` : g > 0 && me.dead ? `<h1>Splatted${me.by ? ` by ${who}` : ''}!</h1><h2>${me.dead}</h2>` : ''); }
+    if (arena) { const how = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches ? 'Arrow keys to run and paint. Space to splat, Shift for a wave.' : 'Slide your thumb to run and paint. Hold Splat to shoot. Tap Wave when it glows.'; return set('pout', g < -3 ? `<div class="aside"><p>${st.secs ? 'Practice. Nothing counts yet' : `Round ${esc(String(st.key).split('-')[1])}, ${it}`}</p><h1>You’re ${TEAMS[t].name}</h1><p>${st.secs ? how : `<b>${goal[0]}.</b> ${goal[1]}`}</p>${st.secs ? '' : `<p>${mapOf(st.r.m).say}</p>`}${P.badge()}</div>` : g > 0 && me.dead ? `<h1>Splatted${me.by ? ` by ${who}` : ''}!</h1><h2>${me.dead}</h2>` : ''); }
     set('pside', `<b>${TEAMS[t].name}</b>${st.secs ? '<span class="ptry">Practice. Nothing counts yet</span>' : me.big ? 'You have the giant brush!' : P.badge() || (ringy() ? GOALS.hold[0] : it)}`);
     set('pout', g < 0 ? `<h1>You’re ${TEAMS[t].name}</h1><p>You start on the ${t ? 'right' : 'left'}. Find your face!</p><h2>${n}</h2>` : me.dead ? `<h1>Splatted${me.by ? ` by ${who}` : ''}!</h1><h2>${me.dead}</h2>` : '');
   }

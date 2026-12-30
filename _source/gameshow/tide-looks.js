@@ -1,5 +1,6 @@
 // How each of Tide's places looks (tide-rules.js says which map has which). Only colors: tide-gl.js draws every place with the same shapes.
 // sea = what the deck lies in: 0 water, 1 lava, 2 clouds, 3 stars, 4 ground (grass, sand, snow, a street). around = what stands around the deck.
+import { TIDE } from './tone.js';
 const L = {
   day: { sea: 0, sky: ['#DBF2FF', '#4D8CF2'], tile: ['#F4ECDD', '#ECE2D1'], line: '#FFFFFF', water: ['#0854A3', '#0985C4', '#1FB3D6'], foam: '#F2FCFF', wall: ['#E8ECFA', '#5766A8'], rim: '#FFFBF2', under: ['#1A2B6B', '#243B85'], around: 'buoys' },
   lagoon: { sea: 0, sky: ['#E2FFF6', '#36B6E8'], tile: ['#FBF1D0', '#F3E5BB'], line: '#FFFFFF', water: ['#0A7F95', '#10B0B4', '#5CE6CF'], foam: '#FFFFFF', wall: ['#F7F2E6', '#8A7A58'], rim: '#C98F55', under: ['#7A4E2B', '#8C5C34'], around: 'bushes', green: ['#2FA45A', '#57C46B'] },
@@ -42,6 +43,9 @@ const L = {
   power: { sea: 3, sky: ['#D8F4FF', '#1C2C4C'], tile: ['#8A98A8', '#7F8D9D'], line: '#C8D8E8', water: ['#0A1424', '#143050', '#48C8E8'], foam: '#FFFFFF', wall: ['#F2B632', '#3E4A5A'], rim: '#4C5A6C', under: ['#24303E', '#2F3C4B'], around: 'coils', green: ['#8CA0B4', '#5CE0FF'] },
   storm: { sea: 0, sky: ['#C4D0DC', '#465566'], tile: ['#A5AFB8', '#9AA4AE'], line: '#E3E9EE', water: ['#13242F', '#234250', '#4A7482'], foam: '#DCEBF0', wall: ['#F2A541', '#8A4A22'], rim: '#D94F3D', under: ['#2A333C', '#343E48'], around: 'buoys' }
 };
+// Whatever the place is, it lies in the colors of Tide's card: only the deck, its walls and what's on it are its own. Lava and goo still glow in their cracks.
+const each = (o, k, keep) => { if (o[k]) o[k] = Array.isArray(o[k]) ? o[k].map((c) => TIDE(c, keep)) : TIDE(o[k], keep); };
+Object.values(L).forEach((l) => { each(l, 'sky', .12); l.water = l.water.map((c, i) => TIDE(c, l.sea === 1 && i ? (l === L.volcano ? .95 : .45) : .1)); each(l, 'under', .12); each(l, 'rim', .5); each(l, 'green', .45); });
 export const lookOf = (n) => L[n] || L.day;
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 // In the order the shaders know them: sky low and high, two slabs, the lines, the sea far, near and at the edge, foam, a wall's top and side, the rim, two colors underneath.

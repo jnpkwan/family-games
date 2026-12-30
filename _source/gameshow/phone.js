@@ -108,6 +108,8 @@ const finale = makeFinale({ B: G.wheel.bonus, NAMES, me, esc, fmt, big: (...a) =
 const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look, seek: hunt, tide: pad, simmer: stove, movers: hands, heist: loft, toss: race, shove: gloves, snatch: snatcher }[cur().type] || quick);
 
 /* ---------- where I stand ---------- */
+// In Tide the whole team earns the same for the night, so its phones say how many rounds each team has, mine first.
+const rounds = () => { if (cur().game !== 'tide' || teams[me] === undefined || !night().on || night().cup) return ''; const w = (st && st.won) || won || [0, 0], t = teams[me] ? 1 : 0; return `Rounds ${w[t]}–${w[1 - t]}`; };
 // While a game is on, that's its own points. In between it's the leaderboard, where every game counts the same (night.js).
 let nightWas = [], nightNow = null;
 const night = () => { const live = liveGame(st), k = [players, points, win, live]; if (!nightNow || k.some((x, i) => x !== nightWas[i])) { nightWas = k; nightNow = nightOf({ players, points, win, live, N: G.night }); nightNow.table = ranking(players, nightNow.points); nightNow.here = !nightNow.on ? nightNow.table : !live ? nightNow.table : ranking(players, Object.fromEntries(Object.entries(points).filter(([x]) => isRound(x) && gameAt(x) === live))); nightNow.cup = nightNow.on && !live; } return nightNow; };
@@ -186,7 +188,7 @@ function head() {
   if (drum() && $('head').innerHTML) return; const up = turnNow();
   if (st && (st.try || /-try$/.test(st.key))) { const h = `<b class="tryon">Practice</b><b class="tryon no">${passed() && (st.phase === 'over' || (mine && mine.tk === st.tk)) ? 'Waiting for the others' : 'Nothing counts yet'}</b><span id="clock" hidden></span>${seat || st.phase === 'over' || passed() ? '' : '<button type="button" class="score" data-skip aria-label="Skip practice">Skip</button>'}`; if ($('head')._h !== h) { $('head')._h = h; $('head').innerHTML = h; clock(); } return; }
   const r = standing(), cup = night().cup ? '🏆 ' : '', t = cur().game === 'feud' && teams[me] !== undefined ? `<i class="side t${teams[me] ? 1 : 0}"></i>` : '';
-  const h = `${up ? `<b class="tsyou">${up.word}</b>` : `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button>${isNext() ? '<b class="tsnx">You’re next</b>' : ''}`}<span id="clock" hidden></span>${up || isNext() ? '' : ADD}<button type="button" class="score" data-score aria-label="Your points, round by round">${cup}${r && r.score && !up && !isNext() ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>${cur().game === 'ruse' ? '<button type="button" class="score help" data-guide aria-label="How to play">?</button>' : ''}`;
+  const h = `${up ? `<b class="tsyou">${up.word}</b>` : `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button>${isNext() ? '<b class="tsnx">You’re next</b>' : ''}`}<span id="clock" hidden></span>${up || isNext() ? '' : ADD}<button type="button" class="score" data-score aria-label="Your points, round by round">${rounds() || `${cup}${r && r.score && !up && !isNext() ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts`}</button>${cur().game === 'ruse' ? '<button type="button" class="score help" data-guide aria-label="How to play">?</button>' : ''}`;
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
 }
 // The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
@@ -273,7 +275,7 @@ function drawBoard() {
   let now = up ? hand || want : 'phone', t = up && !mine_ ? other(st, s.type, now, want, window.PLAYER) : ''; if (up && !t && now !== want) { hand = ''; now = want; t = other(st, s.type, now, want, window.PLAYER); }
   const h = document.documentElement; h.classList.toggle('seat', seat || !!t); h.classList.toggle('see', now === 'board'); $('app').inert = now === 'board'; flipBtn.hidden = !t; scoreBtn.hidden = addBtn.hidden = now !== 'board'; helpBtn.hidden = now !== 'board' || s.game !== 'ruse';
   if (t && flipBtn.textContent !== t) flipBtn.textContent = t;
-  if (up) { const r = standing(), p = `${night().cup ? '🏆 ' : ''}${fmt(r ? r.score : 0)} pts`; if (!drum() && scoreBtn.textContent !== p) scoreBtn.textContent = p; }
+  if (up) { const r = standing(), p = rounds() || `${night().cup ? '🏆 ' : ''}${fmt(r ? r.score : 0)} pts`; if (!drum() && scoreBtn.textContent !== p) scoreBtn.textContent = p; }
 }
 flipBtn.onclick = () => {
   hand = document.documentElement.classList.contains('see') ? 'phone' : 'board'; if (hand === 'board' && document.activeElement) document.activeElement.blur(); drawBoard();

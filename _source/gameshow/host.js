@@ -14,7 +14,7 @@ import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
 import { makeWinner } from './winner.js';
-import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, lookOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, DIRECT, isDirect, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, ladder, nth, medal, payOf } from './common.js';
+import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, lookOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, DIRECT, isDirect, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, teamsPlayed, ladder, nth, medal, payOf } from './common.js';
 import { keeps, note, whoSaw } from './seen.js';
 import { makeDraw, drawDoodle, drawRuse, drawDiffer, drawToss, remember, shown, tonight, newLeft, leftNote, withBank, withPacks } from './draw.js';
 import { PACKS, NUMBERS, GAMES_WITH, packName, packsOf, cluesOf, cluesIn, columnsOf } from './packs.js';
@@ -116,6 +116,7 @@ const setPts = (k, v) => { if (watching) return; points = Object.assign({}, poin
 const played = (k) => !!(meta.done || {})[k];
 // A round is over. note = what it was and who got its bonus, for the players who tap their score (scores.js). Notes on rounds that were cleared go.
 const finished = (k, note) => {
+  if (SIDES[GAME]) note = Object.assign({ s: [side(0).join(), side(1).join()] }, note);
   const done = Object.assign({}, meta.done, { [k]: 1 }), log = Object.assign({}, meta.log, { [k]: note }); Object.keys(log).forEach((x) => { if (!done[x]) delete log[x]; });
   if (watching) return; meta = Object.assign({}, meta, { done, log }); meta.win = winNow();
   meta = trim(meta, GAME);
@@ -124,10 +125,10 @@ const finished = (k, note) => {
   const seen = new Set(Object.keys(points).filter((x) => points[x] && gameAt(x) === GAME).flatMap((x) => Object.keys(points[x]))), more = joined().filter((p) => awake(p) && !seen.has(p));
   if (more.length) setPts(k, Object.assign({}, points[k], Object.fromEntries(more.map((p) => [p, 0]))));
 };
-// Who's ahead in a game of two teams, and who is on them. It's kept, because the next game mixes the teams again.
+// Who's ahead in a game of two teams, and who is on them (whoever changed sides counts for the team they played most for, night.js). It's kept, because the next game mixes the teams again.
 function winNow() {
   const W = Object.assign({}, meta.win), log = meta.log || {}, L = mine().rounds.filter((r) => played(r.key) && log[r.key]); if (GAME !== 'feud' && !SIDES[GAME]) return W;
-  delete W[GAME]; if (L.length) W[GAME] = { p: teamPlaces(L.filter((r) => !r.fast).map((r) => ({ w: log[r.key].w, b: SIDES[GAME] ? 1 : log[r.key].b || 0 })), log['f-fast'] && played('f-fast') && GAME === 'feud' ? log['f-fast'] : null), s: [side(0).join(), side(1).join()] };
+  delete W[GAME]; if (L.length) W[GAME] = { p: teamPlaces(L.filter((r) => !r.fast).map((r) => ({ w: log[r.key].w, b: SIDES[GAME] ? 1 : log[r.key].b || 0 })), log['f-fast'] && played('f-fast') && GAME === 'feud' ? log['f-fast'] : null), s: SIDES[GAME] ? teamsPlayed(L.map((r) => log[r.key]), [side(0), side(1)]) : [side(0).join(), side(1).join()] };
   return W;
 }
 const night = (live = liveGame(st)) => nightOf({ players, points, win: meta.win, live, N: G.night }), underway = () => { const n = progress(mine()); return n > 0 && n < mine().rounds.length; };

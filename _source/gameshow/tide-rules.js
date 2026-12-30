@@ -24,6 +24,8 @@ keep('tide', { all: Object.keys(MAPS), of: (st) => (st.r && !st.secs && MAPS[st.
 // Five places. want = the ones somebody picked: they come first, because a game can be over after three. Then what the fewest people here have played, and what was longest ago. The second and fourth round are about the ring, the third and the last have a surprise.
 export function drawTide(G, saw, want = []) {
   const all = Object.keys(MAPS), ours = mix(all.filter((m) => want.includes(m))), maps = [...ours, ...leastSeen(all.filter((m) => !ours.includes(m)), saw)].slice(0, G.tide.rounds), tw = mix(Object.keys(G.tide.twists));
+  // Every other round is about the ring. A place where that doesn't work trades places with the round before it.
+  maps.forEach((m, i) => { if (i % 2 && MAPS[m].noRing) [maps[i - 1], maps[i]] = [maps[i], maps[i - 1]]; });
   return { rounds: maps.map((m, i) => Object.assign({ m }, i % 2 ? { g: 'hold' } : {}, G.twists && i && i % 2 === 0 ? { tw: tw.splice(Math.max(0, tw.findIndex((t) => t !== MAPS[m].like)), 1)[0] } : {})) };
 }
 

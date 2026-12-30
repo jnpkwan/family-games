@@ -10,3 +10,5 @@ export const HAVEN = toner([[0, '#35102C'], [.35, '#6E2850'], [.55, '#A8486A'], 
 export const HAVEN_IN = toner([[0, '#6E2850'], [.4, '#C9788A'], [.6, '#EBB3A8'], [.75, '#FAD6C4'], [.9, '#FFEEE2'], [1, '#FFF9F4']]);
 // Stealth's floors turn creamy at the light end, so a torch is warm on them and the dark stays teal.
 export const STEALTH = toner([[0, '#03191F'], [.3, '#083F47'], [.5, '#14716F'], [.72, '#6FB3A0'], [.9, '#CFE0C4'], [1, '#F8F6E2']]);
+// Tide lies in the indigo of its card, by day and by night: the sea, the sky and what's under the deck. The deck itself keeps its own colors.
+export const TIDE = toner([[0, '#060A2E'], [.3, '#141D66'], [.55, '#2A3AA8'], [.8, '#5563D8'], [1, '#9FAAF3']]);

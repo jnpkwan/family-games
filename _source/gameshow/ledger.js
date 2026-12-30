@@ -47,8 +47,9 @@ export function restore({ points, meta }, back) {
 // Two players turn out to be one person. Everything `from` has goes to `to`. If both played the same round, the better of the two counts, so nobody gets paid twice.
 export function merge({ points, meta }, from, to) {
   const P = Object.fromEntries(Object.entries(points || {}).filter(([, r]) => r).map(([k, r]) => { if (r[from] === undefined) return [k, r]; const x = Object.assign({}, r); x[to] = x[to] === undefined ? x[from] : Math.max(+x[to] || 0, +x[from] || 0); delete x[from]; return [k, x]; }));
-  const win = Object.fromEntries(Object.entries(meta.win || {}).map(([k, w]) => { const L = w.s.map((s) => s.split(',').filter(Boolean)), there = L.some((s) => s.includes(to)); return [k, Object.assign({}, w, { s: L.map((s) => s.map((p) => (p === from ? (there ? '' : to) : p)).filter(Boolean).join()) })]; }));
-  const log = Object.fromEntries(Object.entries(meta.log || {}).map(([k, e]) => [k, e && (e.to || []).includes(from) ? Object.assign({}, e, { to: [...new Set(e.to.map((p) => (p === from ? to : p)))] }) : e]));
+  const sides = (w) => { const L = w.s.map((s) => s.split(',').filter(Boolean)), there = L.some((s) => s.includes(to)); return Object.assign({}, w, { s: L.map((s) => s.map((p) => (p === from ? (there ? '' : to) : p)).filter(Boolean).join()) }); };
+  const win = Object.fromEntries(Object.entries(meta.win || {}).map(([k, w]) => [k, sides(w)]));
+  const log = Object.fromEntries(Object.entries(meta.log || {}).map(([k, e]) => [k, e && (e.to || []).includes(from) ? Object.assign({}, e, { to: [...new Set(e.to.map((p) => (p === from ? to : p)))] }) : e]).map(([k, e]) => [k, e && e.s ? sides(e) : e]));
   const teams = Object.assign({}, meta.teams), who = Object.assign({}, meta.who); if (teams[to] === undefined && teams[from] !== undefined) teams[to] = teams[from]; delete teams[from]; delete who[from];
   return { points: P, meta: Object.assign({}, meta, { win, log, teams, who }) };
 }

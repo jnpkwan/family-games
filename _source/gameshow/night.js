@@ -38,6 +38,14 @@ export function teamPlaces(L, last) {
   return t < 0 ? [1, 1] : t ? [2, 1] : [1, 2];
 }
 
+// Who counts for which team, where people may change sides between rounds: the team somebody played most rounds for. As many for both: the one they played for last.
+// Crossing over to the leaders before the last round doesn't pay, and nobody loses what they won with their old team. L = the notes of its rounds in order, each with s = who was on which side; now = the sides as they are, for whoever is in none of them.
+export function teamsPlayed(L, now) {
+  const n = {}; L.forEach((r) => (r.s || []).forEach((s, t) => s.split(',').filter(Boolean).forEach((p) => { const x = n[p] = n[p] || [0, 0, t]; x[t]++; x[2] = t; })));
+  const out = [[], []]; [...new Set([...now[0], ...now[1], ...Object.keys(n)])].forEach((p) => { const x = n[p]; out[x ? (x[0] === x[1] ? x[2] : x[0] > x[1] ? 0 : 1) : now[0].includes(p) ? 0 : 1].push(p); });
+  return out.map((s) => s.join());
+}
+
 /* ---------- in words ---------- */
 // "1st place gets 1,000, 2nd gets 800, 3rd gets 650." Never more places than there are players or teams.
 export const ladder = (n, N, fmt) => N.pay.slice(0, Math.max(2, Math.min(3, n))).map((p, i) => `${nth(i + 1)} ${i ? '' : 'place '}gets ${fmt(p)}`).join(', ');

@@ -1,18 +1,19 @@
 // Tide on the device that leads: the referee, the battle, and who took the round. On a big screen the players' phones are joysticks (tide-phone.js).
 // Without one (H.seated) this page stays behind the leader's own player page. It runs the battle and tells every phone (tide-wire.js), and the phones draw it.
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games.
-import { frozen, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
+import { setTimeout, frozen, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 import { QUICK, isQuick } from './quick-rules.js';
 import { TEAMS, GOALS, amount, ended, filled, short, mapOf, readPad, readPick, packMe, CLASH } from './tide-rules.js';
 import { makeSim } from './tide-sim.js';
 import { makeView } from './tide-view.js';
+import { makeEars, cueOf, OUT } from './tide-ears.js';
 import { answerPhones } from './tide-link.js';
 import { makeBattleTry } from './battle-try.js';
 import { makeCast, stampOf } from './tide-wire.js';
 
 export function makeTide(H) {
   const { G, fmt, esc } = H, T = G.tide, $ = (id) => document.getElementById(id);
-  let sim = null, view = null, cast = null, at = '', raf = 0, last = 0, picks = {}, heard = {}, presses = {}, lags = {}, told = 0, was = {}, feed = [], lastShot = 0, lastFlip = 0;
+  let sim = null, view = null, ears = null, cast = null, at = '', raf = 0, last = 0, picks = {}, heard = {}, presses = {}, lags = {}, told = 0, was = {}, feed = [], lastShot = 0, lastFlip = 0;
   const lead = (st) => (st.lead || T.leadSeconds) * 1000, gone = () => { const st = H.st(); return (H.now() - st.t0 - lead(st)) / 1000; };
   const long = () => H.st().secs || T.seconds; // the practice battle is a short one
 
@@ -72,13 +73,13 @@ export function makeTide(H) {
   function open() {
     const st = H.st(), who = st.who || lineup(st.teams || {}); at = `${st.at}`; feed = []; last = 0; lastFlip = 0; if (view) view.stop(); sim = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') || bot(id), kit: picks[id] })), map: st.r.m, goal: st.r.g, tw: st.tw, T, skill: Object.assign({ speed: T.botSpeed, brave: T.botBrave }, (T.levels || {})[st.lv]) }); view = null; const kept = H.kept(); if (kept) { sim.load(kept); was = { go: 1, hide: !st.secs && long() - gone() <= T.hideSeconds ? 1 : 0 }; if ($('tdm')) { $('tdm').style.transition = 'none'; $('tdm').classList.add('off'); } } // reloaded while it was paused
    
-    if (H.seated) { window.TIDE = front; H.erase('ans/rtc-all'); cast = makeCast({ sim, who, stamp: stampOf(st.at), link, relay: (o) => H.write('ans/rtc-all', o) }); cast.crew(who, st.crew || 0); } else view = makeView({ floor: $('tda'), top: $('tdb'), sim, look, calm: H.calm }); if (/[?&]demo/.test(location.search)) window.__tide = sim; // a rehearsal can be looked into by a test
+    if (H.seated) { window.TIDE = front; H.erase('ans/rtc-all'); cast = makeCast({ sim, who, stamp: stampOf(st.at), link, relay: (o) => H.write('ans/rtc-all', o) }); cast.crew(who, st.crew || 0); } else view = makeView({ floor: $('tda'), top: $('tdb'), sim, look, calm: H.calm }); ears = makeEars(sim, H.sfx); if (/[?&]demo/.test(location.search)) window.__tide = sim; // a rehearsal can be looked into by a test
   }
   function react(e) {
     if (H.seated) return; view.react(e); const now = performance.now(), P = (id) => (id.startsWith('cpu-') ? 'Computer' : esc(short(H.name(id))));
-    if (e.k === 'shot') { if (now - lastShot > 95) { lastShot = now; H.sfx('squirt'); } } else if (e.k === 'splat') { H.sfx('splat'); if (![e.id, e.by].every((q) => !q || q.startsWith('cpu-'))) say(`${e.by ? `<b class="t${e.team}">${P(e.by)}</b> splatted ` : ''}<b class="t${1 - e.team}">${P(e.id)}</b>${e.by ? '' : ` ${{ jeep: 'got run over', bowl: 'got bowled over', trap: 'fell in' }[e.how] || 'is out'}`}`); }
+    if (e.k === 'shot') { if (now - lastShot > 95) { lastShot = now; H.sfx('squirt'); } } else if (e.k === 'splat') { H.sfx('splat'); if (OUT[e.how]) H.sfx(OUT[e.how]); if (![e.id, e.by].every((q) => !q || q.startsWith('cpu-'))) say(`${e.by ? `<b class="t${e.team}">${P(e.by)}</b> splatted ` : ''}<b class="t${1 - e.team}">${P(e.id)}</b>${e.by ? '' : ` ${{ jeep: 'got run over', bowl: 'got bowled over', trap: 'fell in' }[e.how] || 'is out'}`}`); }
     else if (e.k === 'wave') H.sfx('surge'); else if (e.k === 'big') { H.sfx('climb'); say(`<b class="t${e.team}">${P(e.id)}</b> has the giant brush!`); } else if (e.k === 'drop') { H.sfx('lead'); say('A <b>giant brush</b> is landing!'); }
-    else if (e.k === 'tide') { H.sfx('surge'); say(`<b>${e.say}</b>`); } else if (e.k === 'hold') { if (e.team >= 0) { H.sfx('closed'); say(`<b class="t${e.team}">${TEAMS[e.team].name}</b> has the ring!`); } }
+    else if (e.k === 'spout') H.sfx('splash'); else if (e.k === 'tide') { H.sfx(cueOf(mapOf(sim.map))); say(`<b>${e.say}</b>`); } else if (e.k === 'hold') { if (e.team >= 0) { H.sfx('closed'); say(`<b class="t${e.team}">${TEAMS[e.team].name}</b> has the ring!`); } }
     else if (e.k === 'flip') { if (now - lastFlip > 400) H.sfx('closed'); lastFlip = now; } else if (e.k === 'wipe') { shout(`${TEAMS[e.team].name} wiped them out!`, e.team, 1500); H.sfx('hit'); }
   }
   function say(h) { feed.push({ h, t: performance.now() }); feed = feed.slice(-2); } // two next to each other, on the water below the floor
@@ -86,13 +87,13 @@ export function makeTide(H) {
   // As far as the time since the last picture, in steps no longer than a fiftieth of a second.
   function advance(dt, left) { const all = Math.min(dt, .1), n = Math.ceil(all / .02); if (left > 0) for (let i = 0; i < n; i++) sim.step(all / n, left); }
   function loop(ms) {
-    raf = 0; const box = $('tdf'), st = H.st(); if (!box || !sim || !st) { H.band(0); return; } if (H.seated) return behind(ms); raf = requestAnimationFrame(loop); const dt = last ? (ms - last) / 1000 : 0; last = ms; const g = gone(), fight = st.phase === 'fight';
+    raf = 0; const box = $('tdf'), st = H.st(); if (!box || !sim || !st) { H.band(0); return; } if (H.seated) return behind(ms); raf = requestAnimationFrame(loop); const dt = last ? (ms - last) / 1000 : 0; last = ms; const g = gone(), fight = st.phase === 'fight' && at === `${st.at}`; // not the next one yet
     // This tab was hidden: the round waits for it.
     if (fight && dt > 1) { H.put({ t0: st.t0 + dt * 1000 }); return; }
     view.size(innerWidth, innerHeight, [$('tdh').offsetHeight + $('tdh').offsetTop, 0, $('tdk').offsetHeight, 0]);
-    if (fight && g > 0) { advance(dt, long() - g); sim.take().forEach(react); }
+    if (fight && g > 0) { advance(dt, long() - g); sim.take().forEach(react); ears(); }
     if (fight && ms - told > 90) { told = ms; tell(); clock(g); }
-    view.frame(Math.min(dt, .05), fight && g < 0);
+    view.frame(Math.min(dt, .05), fight && g < 0); unkeep();
   }
   // The battle without a picture: this page is behind the leader's own.
   let news = []; function behind(ms) {
@@ -116,11 +117,14 @@ export function makeTide(H) {
 
   /* ---------- the screen ---------- */
   const pips = (k, won) => `<span class="pips">${Array.from({ length: T.wins }, (_, i) => `<i class="${i < won[k] ? 'on' : ''}"></i>`).join('')}</span>`;
+  // The last picture of a round stays until the next one is drawn, and then fades. Otherwise the screen would be empty for a moment. The old screen is still on its way out (soft.js), so it keeps one too, and one lies behind both while they change places.
+  const behind_ = []; let still = null, kept = 0; const keep = () => { if (view && !H.seated) { still = view.still(); kept = performance.now(); if (still) { const b = document.createElement('canvas'); b.width = still.width; b.height = still.height; b.getContext('2d').drawImage(still, 0, 0); $('deco').append(b); behind_.push(b); } } else if (performance.now() - kept > 5000) still = null; };
+  const unkeep = () => { behind_.splice(0).forEach((b) => setTimeout(() => b.remove(), 900)); const c = still; if (!c) return; still = null; c.className = 'gone'; setTimeout(() => c.remove(), H.calm ? 0 : 600); };
   function build(el, s) {
-    cancelAnimationFrame(raf); raf = 0; if (view) view.stop(); sim = view = cast = null; at = ''; news = []; was = {}; const st = H.st(), won = st.phase === 'done' ? st.won : wins();
+    cancelAnimationFrame(raf); raf = 0; keep(); if (view) view.stop(); sim = view = cast = null; at = ''; news = []; was = {}; const st = H.st(), won = st.phase === 'done' ? st.won : wins();
     if (H.seated) { el.innerHTML = '<div id="tdf"></div>'; return; } // the phones draw this one
     el.innerHTML = `<div class="td${st.secs ? ' trial' : ''}"><div class="tdf" id="tdf"><canvas id="tda"></canvas><canvas id="tdb"></canvas></div><div class="tdh" id="tdh"><div class="tdt t0"><b>${TEAMS[0].name}</b><span id="tdp0">${pips(0, won)}</span></div><div class="tdr" id="tdr"><i></i><i></i><b id="tdn0"></b><b id="tdn1"></b><strong id="tdc"></strong></div><div class="tdt t1"><span id="tdp1">${pips(1, won)}</span><b>${TEAMS[1].name}</b></div></div>
-      <div class="tdm" id="tdm">${s.try ? '<p>Practice round</p><h1>Try it first</h1><p>Slide to run, hold Splat to shoot, tap Wave when it glows.</p><p><b>Nothing counts yet.</b></p><button type="button" data-pass id="trygo">Skip practice</button>' : `<p>Round ${s.n}${H.badge()}</p><h1>${mapOf(s.r.m).name}</h1><p><b>${GOALS[s.r.g || 'cover'][0]}.</b> ${GOALS[s.r.g || 'cover'][1]}</p><p>${mapOf(s.r.m).say}</p>`}</div><div class="tdk" id="tdk"></div><div class="tds" id="tds"></div><div class="tdl" id="tdl"${/[?&]lag/.test(location.search) ? '' : ' hidden'}></div><div class="tdo" id="tdo"></div></div>`;
+      <div class="tdm" id="tdm">${s.try ? '<p>Practice round</p><h1>Try it first</h1><p>Slide to run, hold Splat to shoot, tap Wave when it glows.</p><p><b>Nothing counts yet.</b></p><button type="button" data-pass id="trygo">Skip practice</button>' : `<p>Round ${s.n}${H.badge()}</p><h1>${mapOf(s.r.m).name}</h1><p><b>${GOALS[s.r.g || 'cover'][0]}.</b> ${GOALS[s.r.g || 'cover'][1]}</p><p>${mapOf(s.r.m).say}</p>`}</div><div class="tdk" id="tdk"></div><div class="tds" id="tds"></div><div class="tdl" id="tdl"${/[?&]lag/.test(location.search) ? '' : ' hidden'}></div><div class="tdo" id="tdo"></div></div>`; if (still) $('tdf').append(still);
   }
   function live() {
     const st = H.st(); if (!$('tdf') || H.watching) return;
@@ -135,7 +139,7 @@ export function makeTide(H) {
     later(1300, () => { if (!old) H.roll(1500); const t0 = performance.now(), go = () => { if (!$('tdr')) return; const k = old || H.calm ? 1 : Math.min(1, (performance.now() - t0) / 1500), q = 1 - (1 - k) ** 2; bar(a[0] * q, a[1] * q); if (k < 1) requestAnimationFrame(go); }; go(); });
     later(3000, () => {
       if (!$('tdo')) return; [0, 1].forEach((k) => { $(`tdp${k}`).innerHTML = pips(k, st.won); }); const head = st.win < 0 ? 'Dead even!' : over ? `${TEAMS[st.win].name} wins the battle!` : `${TEAMS[st.win].name} takes it!`;
-      box.innerHTML = `<div class="tdw ${st.win < 0 ? '' : `t${st.win}`}"><h1>${head}</h1><p>${ringy() ? 'Held the ring ' : ''}${ended(a, secs())}. ${over ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p><div class="tda">${say('Most paint', 'a', '%')}${say('Most splats', 'k', '')}${L.length ? `<p><small>Best score</small><span>${H.who(L[0].pid)}</span><b>+${fmt(L[0].p)}</b></p>` : ''}</div></div>`;
+      box.innerHTML = `<div class="tdw ${st.win < 0 ? '' : `t${st.win}`}"><h1>${head}</h1><p>${ringy() ? 'Held the ring ' : ''}${ended(a, secs())}. ${over ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p><div class="tda">${say('Most paint', 'a', '%')}${say('Most splats', 'k', '')}</div></div>`;
       if (!old) { H.sfx(over ? 'fanfare' : 'toot'); H.boom('.tdw h1', over ? 160 : 90, 2.2); }
     });
   }

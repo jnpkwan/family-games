@@ -50,7 +50,7 @@ export function makeSim({ people, map, goal = '', tw = '', T, rnd = Math.random,
 
   /* ---------- the players ---------- */
   // Everybody has their own place at home, in two columns, so they can find themselves.
-  function start(p) { const L = P.filter((q) => q.team === p.team), n = Math.max(0, L.indexOf(p)), many = Math.max(L.length, 1), rows = Math.ceil(many / 2), gap = Math.min(13, (H - 14) / rows), one = many < 4, col = one ? 0 : n % 2, row = one ? n - (many - 1) / 2 : (n >> 1) - (rows - 1) / 2 + (col ? .5 : 0) - .25; p.x = p.team ? W - (one ? 10 : 6 + col * 9.5) : one ? 10 : 6 + col * 9.5; p.y = clamp(H / 2 + row * gap, R, H - R); p.vx = p.vy = 0; p.dir = p.team ? Math.PI : 0; p.hp = 100; p.ink = 100; p.dead = 0; p.safe = 1.6; p.big = 0; p.kx = p.ky = p.warp = 0; p.hop = null; p.kit = p.pick; }
+  function start(p) { const L = P.filter((q) => q.team === p.team), n = Math.max(0, L.indexOf(p)), many = Math.max(L.length, 1), rows = Math.ceil(many / 2), gap = Math.min(13, (H - 14) / rows), one = many < 4, col = one ? 0 : n % 2, row = one ? n - (many - 1) / 2 : (n >> 1) - (rows - 1) / 2 + (col ? .5 : 0) - .25; p.x = p.team ? W - (one ? 10 : 6 + col * 9.5) : one ? 10 : 6 + col * 9.5; p.y = clamp(H / 2 + row * gap, R, H - R); p.vx = p.vy = 0; p.dir = p.team ? Math.PI : 0; p.hp = 100; p.ink = 100; p.dead = 0; p.safe = T.safeSeconds; p.big = 0; p.kx = p.ky = p.warp = 0; p.hop = null; p.kit = p.pick; }
   function add({ id, team, bot, kit: k = bot ? Math.floor(rnd() * KITS.length) : 0 }) { const p = { id, team, bot: !!bot, kit: k, pick: k, r: R, wave: 0, area: 0, mine: new Uint8Array(N), kills: 0, deaths: 0, hits: 0, cool: 0, rest: 9, in: { a: 0, m: 0, fire: false }, want: false, ai: { t: 0 } }; P.push(p); start(p); return p; }
   function remove(id) { const i = P.findIndex((p) => p.id === id); if (i >= 0) P.splice(i, 1); }
   people.forEach(add); P.forEach(start);
@@ -83,11 +83,11 @@ export function makeSim({ people, map, goal = '', tw = '', T, rnd = Math.random,
     p.x += n.wind[0] * dt; p.y += n.wind[1] * dt; const heavy = p.big > 0 ? .4 : 1;
     nature.discs.forEach(([x, y, r, w]) => { const dx = p.x - x, dy = p.y - y; if (dx * dx + dy * dy < r * r) { const a = w * dt, c = Math.cos(a), q = Math.sin(a); p.x = x + dx * c - dy * q; p.y = y + dx * q + dy * c; p.dir += a; } });
     nature.pulls.forEach(([x, y, r, inward, around]) => { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || 1; if (d > r) return; const f = Math.min(1, (r - d) / r * 1.6) * dt * heavy; p.x += (-dx * inward - dy * around) / d * f; p.y += (-dy * inward + dx * around) / d * f; });
-    const knock = (x, y, v) => { p.kx = x * v * heavy; p.ky = y * v * heavy; p.knocked = true; };
-    n.blows.forEach((b) => { if (!b.on) return; const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || 1; if (d < b.r) knock(dx / d, dy / d, 80); });
+    const knock = (x, y, v, by) => { p.kx = x * v * heavy; p.ky = y * v * heavy; p.knocked = by; }; // by = what it was, for the ears (tide-ears.js)
+    n.blows.forEach((b) => { if (!b.on) return; const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || 1; if (d < b.r) knock(dx / d, dy / d, 80, 'blow'); });
     p.x += (p.kx || 0) * dt; p.y += (p.ky || 0) * dt; const worn = Math.exp(-dt * 5); p.kx = (p.kx || 0) * worn; p.ky = (p.ky || 0) * worn;
-    posts.forEach(([x, y, r, still]) => { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || .01, o = r + p.r - d; if (o <= 0) return; p.x += dx / d * o; p.y += dy / d * o; const into = Math.min(0, (p.vx * dx + p.vy * dy) / d); p.vx -= dx / d * into; p.vy -= dy / d * into; if (!still) knock(dx / d, dy / d, 62); });
-    n.bodies.forEach((b) => { if (b.does !== 'push') return; const [x, y, d] = fromBody(p.x, p.y, b); if (d >= p.r) return; p.x += x * (p.r - d); p.y += y * (p.r - d); knock(x, y, b.k === 'puck' ? 48 : 60); });
+    posts.forEach(([x, y, r, still]) => { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || .01, o = r + p.r - d; if (o <= 0) return; p.x += dx / d * o; p.y += dy / d * o; const into = Math.min(0, (p.vx * dx + p.vy * dy) / d); p.vx -= dx / d * into; p.vy -= dy / d * into; if (!still) knock(dx / d, dy / d, 62, 'post'); });
+    n.bodies.forEach((b) => { if (b.does !== 'push') return; const [x, y, d] = fromBody(p.x, p.y, b); if (d >= p.r) return; p.x += x * (p.r - d); p.y += y * (p.r - d); knock(x, y, b.k === 'puck' ? 48 : 60, b.k); });
     n.arms.forEach((a) => { const [x, y, d] = fromBox(p.x, p.y, ...a); if (d >= p.r) return; p.x += x * (p.r - d); p.y += y * (p.r - d); const into = Math.min(0, p.vx * x + p.vy * y); p.vx -= x * into; p.vy -= y * into; });
     [walls, pools, n.hard].forEach((L) => L.forEach(([a, b, w, h]) => {
       const qx = clamp(p.x, a, a + w), qy = clamp(p.y, b, b + h); let dx = p.x - qx, dy = p.y - qy, d = Math.hypot(dx, dy); if (d >= p.r) return;
@@ -115,7 +115,7 @@ export function makeSim({ people, map, goal = '', tw = '', T, rnd = Math.random,
     if (Math.hypot(p.vx, p.vy) > 2) credit(p, paint(p.team, p.x, p.y, p.r * wide(p), p));
     p.ink = Math.min(100, p.ink + dt * (firing ? 0 : mine ? T.refillHome : T.refill)); if (p.rest > 1.6 && !theirs) p.hp = Math.min(100, p.hp + dt * 45);
     if (firing) p.aim = aim(p);
-    if (firing && p.cool <= 0) { p.ink -= K.shotInk; p.shot = t; shots.push(...launch(p, p.aim)); events.push({ k: 'shot', id: p.id, team: p.team }); }
+    if (firing && p.cool <= 0) { p.ink -= K.shotInk; p.shot = t; p.safe = Math.min(p.safe, 1); shots.push(...launch(p, p.aim)); events.push({ k: 'shot', id: p.id, team: p.team }); }
     if (p.want) { p.want = false; if (p.wave >= 100) { p.wave = 0; const a = aim(p); waves.push({ x: p.x, y: p.y, a, gone: 0, team: p.team, by: p, hit: new Set() }); p.safe = Math.max(p.safe, .5); events.push({ k: 'wave', id: p.id, team: p.team, x: p.x, y: p.y, a }); } }
   }
   const wide = (p) => (p.big > 0 ? 2.3 : Math.min(2.6, kit(p).trail * (giant ? 2 : 1)));
@@ -235,6 +235,7 @@ export function makeSim({ people, map, goal = '', tw = '', T, rnd = Math.random,
     fill(P, v.P.map((p) => { const mine = new Uint8Array(N); unrun(p.mine, (i, o) => { mine[i] = o; }); return Object.assign(p, { mine, ai: { t: 0 }, in: { a: 0, m: 0, fire: false }, want: false }); }));
     fill(shots, v.shots.map((s) => Object.assign(s, { by: P[s.by] }))); fill(waves, v.waves.map((w) => Object.assign(w, { by: P[w.by], hit: new Set(w.hit.map((i) => P[i])) }))); events = [];
   }
+  const zapped = (p) => zone('zap', p.x, p.y);
   const share = () => (ring.length ? held.map((s) => s / T.holdSeconds) : [count[0] / open, count[1] / open]);
-  return { tex, solid, walls, pools, nature, now, clock: () => clock(), movers, noGo, glide, place, goal, flood: () => nature.flood(clock()), setClock(f) { clock = f; }, get holder() { return holder; }, done: () => ring.length > 0 && held.some((s) => s >= T.holdSeconds), news: () => { const e = events; events = []; return e; }, run, aim, launch, kit, wide, under, inWall, owner, P, shots, waves, drops, R, get, add, remove, step, save, load, share, map, tw, take: () => { const e = events; events = []; return e; }, paint, get t() { return t; }, open, count };
+  return { tex, solid, walls, pools, nature, now, clock: () => clock(), movers, noGo, glide, place, goal, flood: () => nature.flood(clock()), setClock(f) { clock = f; }, get holder() { return holder; }, done: () => ring.length > 0 && held.some((s) => s >= T.holdSeconds), news: () => { const e = events; events = []; return e; }, run, aim, launch, kit, wide, under, inWall, owner, P, shots, waves, drops, R, get, add, remove, step, save, load, share, zapped, map, tw, take: () => { const e = events; events = []; return e; }, paint, get t() { return t; }, open, count };
 }

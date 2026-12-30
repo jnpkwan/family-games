@@ -7,7 +7,7 @@
 // arms = [x, y, length, thick, seconds around]. posts = [x, y, size, 1 = doesn't throw you]. gates = [x, y, w, h, seconds, when (0-1)]. traps = the same, but a floor that opens.
 // jeeps = [x, which way, every so many seconds, when]. lanes = [x, y, which way, every, when]. balls = [kind, x, y, speed x, speed y, size]. karts = [x, y, across, down, seconds around, how many].
 // doors = [x, y, x, y], both ways. pads = [from x, y, to x, y]. founts = [x, y, size, every, when]. blows = the same, but it throws people. pulls = [x, y, size, how hard, around]. discs = [x, y, size, how fast].
-// zones = [ice, mud or zap, x, y, w, h]. wind = [how hard, turns after]. dark = [every, for how long]. dry = paint shrinks, or grows with -1. far = how much farther shots go. float = how slippery. gifts = when a giant brush lands. bounce = how often a shot bounces. like = the round's surprise that would be the same thing again.
+// zones = [ice, mud or zap, x, y, w, h]. wind = [how hard, turns after]. dark = [every, for how long]. dry = paint shrinks, or grows with -1. far = how much farther shots go. float = how slippery. gifts = when a giant brush lands. bounce = how often a shot bounces. noRing = never a round about the ring: the river would keep washing it clean. like = the round's surprise that would be the same thing again.
 export const MAPS = {
   harbor: { name: 'Harbor', look: 'day', say: 'Mind the sliding crates.', walls: [[40, 18, 6, 18], [40, 56, 16, 6], [68, 34, 10, 6]], movers: [[76, 7, 8, 8, 20, 0, 9]] },
   lagoon: { name: 'Lagoon', look: 'lagoon', say: 'You can shoot across the water.', walls: [[54, 37, 6, 6]], pools: [[44, 12, 25, 18], [44, 50, 25, 18]] },
@@ -32,7 +32,7 @@ export const MAPS = {
   desert: { name: 'Desert', look: 'desert', say: 'The sun dries up the paint. Keep painting.', walls: [[42, 13, 10, 7], [47, 52, 7, 12], [70, 24, 7, 6]], dry: 1 },
   lab: { name: 'Slime Lab', look: 'lab', say: 'This paint is alive. It grows by itself.', walls: [[43, 12, 6, 15], [43, 53, 6, 15]], posts: [[64, 40, 3.5, 1], [80, 16, 3.5, 1]], dry: -1 },
   cliff: { name: 'Windy Cliff', look: 'cliff', say: 'The wind pushes you and your shots. Then it turns.', walls: [[46, 8, 5, 20], [46, 52, 5, 20], [68, 31, 5, 18]], wind: [8, 12] },
-  river: { name: 'River Crossing', look: 'river', say: 'The river bursts through the middle and takes the paint.', walls: [[40, 22, 6, 10], [40, 48, 6, 10], [58, 6, 6, 10], [58, 64, 6, 10]], flood: 14, how: 'middle' },
+  river: { name: 'River Crossing', look: 'river', say: 'The river bursts through the middle and takes the paint.', walls: [[40, 22, 6, 10], [40, 48, 6, 10], [58, 6, 6, 10], [58, 64, 6, 10]], flood: 14, how: 'middle', noRing: true },
   ship: { name: 'Sinking Ship', look: 'ship', say: 'The water keeps rising. The floor gets smaller.', walls: [[46, 32, 6, 16], [70, 22, 16, 5]], flood: 22, how: 'rise' },
   stage: { name: 'Magic Stage', look: 'stage', say: 'When a trapdoor shakes, get off it.', walls: [[32, 34, 4, 12]], traps: [[38, 9, 15, 15, 10, 0], [38, 56, 15, 15, 10, .5], [58, 32, 13, 16, 10, .25], [72, 7, 16, 13, 10, .7]] },
   bowling: { name: 'Bowling Alley', look: 'bowling', say: 'Balls roll out of the middle. Jump aside.', walls: [[36, 32, 22, 3], [36, 61, 22, 3]], lanes: [[80, 14, -1, 6.5, 0], [80, 48, -1, 6.5, .5]] },

@@ -12,8 +12,23 @@ const FONT = '-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,"Segoe UI",Ar
 // look(id, team) = { name, head (their bobblehead's head, see bobble.js), av (a letter) }.
 // me = whose eyes: the camera follows them, with their own side at the bottom (or at the left on a wide screen). Without it, the whole floor is in the picture.
 export function makeView({ floor, top, sim, look, calm, me = '' }) {
-  const C = TEAMS.map((t) => rgb(t.c)), D = TEAMS.map((t) => rgb(t.dark)), gl = makeGL(floor, { tex: sim.tex, walls: sim.walls, pools: sim.pools, belts: sim.nature.belts, slides: sim.movers(), look: mapOf(sim.map).look, colors: [C[0], C[1], D[0], D[1]], ice: sim.tw === 'ice' }) || plain(floor, sim), x = top.getContext('2d');
+  const C = TEAMS.map((t) => rgb(t.c)), D = TEAMS.map((t) => rgb(t.dark)), x = top.getContext('2d');
   let bits = [], pops = [], rings = [], shake = 0, night = null, wide = 1, tall = 1, dpr = 1, box = [0, 0, 0, 0], cam = null, whole = true, slow = 0, quality = 1, drawn = {}, slots = {}; const lifts = {}, squash = {}, lean = {}, tilt = {};
+
+  /* ---------- the graphics ---------- */
+  // A busy phone or TV stick can take a page's graphics away in the middle of a round. They're made again right away, and the paint comes back from the cells the game counts.
+  let gl = null, things = null, over = false, lost = 0, times = 0;
+  function make() {
+    try { gl = makeGL(floor, { tex: sim.tex, walls: sim.walls, pools: sim.pools, belts: sim.nature.belts, slides: sim.movers(), look: mapOf(sim.map).look, colors: [C[0], C[1], D[0], D[1]], ice: sim.tw === 'ice' }); } catch (e) { if (!times) throw e; gl = null; }
+    if (!gl) { if (!floor.getContext('2d')) swap(); gl = plain(floor, sim); } things = makeThings({ gl, sim, C, calm }); slots = {}; brush = -1; lost = 0;
+  }
+  function watch() {
+    const mine = floor; mine.addEventListener('webglcontextlost', (e) => { if (over || mine !== floor) return; e.preventDefault(); lost = 1; if (++times > 1) quality = Math.max(.5, quality * .8); });
+    mine.addEventListener('webglcontextrestored', () => { if (!over && mine === floor) make(); });
+  }
+  const swap = () => { const c = floor.cloneNode(false); floor.replaceWith(c); floor = c; watch(); };
+  // A device that doesn't give them back within half a second gets a new canvas, and after three times the flat picture that needs none.
+  const mend = () => { if (lost && ++lost > 30) { swap(); if (times > 3) floor.getContext('2d'); make(); } };
 
   /* ---------- the camera ---------- */
   // inset = what lies over the picture: [top, right, bottom, left], in pixels.
@@ -96,7 +111,6 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
     weapon(p, r, r * .62 + hop, kick > 0);
     const cell = gl.cell(portrait(p)), cut = !!slots[p.id].f; gl.faces.put(p.x, p.y, r * (cut ? 1.6 : 1.32) + (up || hop * 1.5), r * (cut ? 1.34 : .93) * (1 + wob * .6), ...cell, ...C[1 - p.team], (cut ? 2 : 0) + (p.hp < 100 ? 1 - p.hp / 100 : 0)); // 2 and up: a cut-out head and not a disc
   }
-  const things = makeThings({ gl, sim, C, calm });
   // What stands around the deck.
   const mixed = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), LOOK = lookOf(mapOf(sim.map).look), GREEN = (LOOK.green || ['#fff', '#fff']).map(rgb), GLOW = rgb(LOOK.glow || '#FFD873'), POST = rgb(LOOK.wall[1]);
   function around(t) {
@@ -159,12 +173,17 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
   function frame(dt, ready) {
     // A phone that can't keep up gets a slightly coarser picture instead of a slower one.
     slow = slow * .96 + (dt > .0235 ? .04 : 0); if (slow > .55 && quality > .5 && dt > 0) { quality *= .82; slow = 0; }
-    aim(dt); shake = Math.max(0, shake - dt * 2.6); const t = performance.now() / 1000, s = calm ? 0 : shake * shake * .012, V = matrix(Object.assign({}, cam, { sx: cam.sx + Math.sin(t * 71) * s, sy: cam.sy + Math.cos(t * 83) * s }));
+    mend(); aim(dt); shake = Math.max(0, shake - dt * 2.6); const t = performance.now() / 1000, s = calm ? 0 : shake * shake * .012, V = matrix(Object.assign({}, cam, { sx: cam.sx + Math.sin(t * 71) * s, sy: cam.sy + Math.cos(t * 83) * s }));
     const alive = sim.P.filter((p) => !(p.dead > 0)).sort((a, b) => (a.x - b.x) * -Math.cos(cam.up) + (a.y - b.y) * -Math.sin(cam.up)); scene(t, dt, ready, alive); gl.draw(V, t, spot, top, { movers: sim.movers(), flood: sim.flood(), how: sim.nature.how, belts: sim.now().belts, zones: things.zones(), holes: things.holes() }); x.clearRect(0, 0, top.width, top.height); words(V, alive, ready, dt);
+  }
+  watch(); make();
+  // How it looks right now, as a plain picture. The canvas goes blank when its graphics are given back (stop), so where it still stands it's replaced by the same picture.
+  function still() {
+    if (lost || over || !floor.width) return null; frame(0, false); const copy = () => { const c = document.createElement('canvas'); c.width = floor.width; c.height = floor.height; c.getContext('2d').drawImage(floor, 0, 0); return c; }, c = copy(), old = copy(); old.className = floor.className; over = true; floor.replaceWith(old); return c;
   }
   // Where a stick pushed on this screen points on the floor.
   const turn = () => (me ? north() + Math.PI / 2 : 0);
-  return { size, frame, react, turn, stop: gl.stop, wide: (on) => { whole = on; }, get wideNow() { return whole; }, get quality() { return quality; } };
+  return { size, frame, still, react, turn, stop: () => { over = true; gl.stop(); }, wide: (on) => { whole = on; }, get wideNow() { return whole; }, get quality() { return quality; } };
 }
 
 // Without WebGL 2: flat paint, the same places.
