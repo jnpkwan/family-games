@@ -83,7 +83,7 @@ export function makePractice(P) {
     if (!T || T.phase === 'over') return; const W = G.wheel, off = T.game === 'tempo' ? offBy(v.text, T) : 0;
     const F = {
       wheel: () => {
-        if (v.solve) return solves(v.solve.text, PUZZLE.text) ? over('🎉', 'You solved it!', 'Anybody can do that, at any time.') : over(DIAMOND, 'Not quite', `In the game, a wrong answer means you can’t try again for ${W.lockTurns} turns.`);
+        if (v.solve) return solves(v.solve.text, PUZZLE.text) ? over(P.meUp('dance'), 'You solved it!', 'Anybody can do that, at any time.') : over(DIAMOND, 'Not quite', `In the game, a wrong answer means you can’t try again for ${W.lockTurns} turns.`);
         if (T.phase === 'spin' && v.spin === T.tk) { T = Object.assign({}, T, { phase: 'turning', t0: P.now() }); return soon(1700, () => put({ phase: 'letter', wedge: SPIN, tk: id(), t0: P.now() })); }
         const l = T.phase === 'letter' && v.letter && v.letter.tk === T.tk ? v.letter.l : ''; if (!l) return undefined; const n = PUZZLE.text.split(l).length - 1, pay = n * WEDGES[SPIN].v;
         T = Object.assign({}, T, { phase: 'said', used: l, mask: hide(PUZZLE.text, l), msg: { k: n ? 'hit' : 'miss', pid: P.me, l, n, pay } });

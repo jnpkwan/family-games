@@ -11,7 +11,7 @@ const hash = (t) => [...String(t)].reduce((h, c) => (Math.imul(h ^ c.charCodeAt(
 export const shirtOf = (pid) => SHIRTS[hash(pid) % SHIRTS.length];
 
 /* ---------- the pose ---------- */
-// pose: stand, walk, carry (something in front), lift (something overhead), push, cheer, trophy, sulk, dance, down. s = the step (goes up while they walk), t = seconds, dir = 1 to the right, -1 to the left, 0 to the front.
+// pose: stand, walk, carry (something in front), lift (something overhead), push, cheer, trophy, sulk, dance, hope (fingers crossed), down. s = the step (goes up while they walk), t = seconds, dir = 1 to the right, -1 to the left, 0 to the front.
 // Hands and feet are [x, y] from the middle of the feet. held = where something in their hands goes.
 export function figure(pose, t = 0, s = 0, dir = 0) {
   const w = Math.sin(s), up = Math.abs(Math.cos(s)), f = { y: 0, lean: 0, tilt: 0, nod: 0, foot: [[-13, 0], [13, 0]], hand: [[-33, -40], [33, -40]], squash: 1, held: null, front: true }, breath = Math.sin(t * 2.4);
@@ -26,6 +26,7 @@ export function figure(pose, t = 0, s = 0, dir = 0) {
   else if (pose === 'dance') { const k = Math.sin(t * 6), j = Math.sin(t * 3); f.y = -Math.abs(k) * 7; f.lean = j * .1; f.hand = j > 0 ? [[-44, -46 + k * 8], [64, -122 + k * 10]] : [[-64, -122 - k * 10], [44, -46 - k * 8]]; f.foot = [[-15, j > .3 ? -8 : 0], [15, j < -.3 ? -8 : 0]]; f.tilt = -j * .14; }
   // (The next ones are only for pages: this is where they begin, bobble.css moves every arm and leg.)
   else if (pose === 'wave') f.hand = [[-33, -40], [66, -128]];
+  else if (pose === 'hope') { f.hand = [[-80, -104], [80, -104]]; f.cross = true; } // both hands up, fingers crossed
   else if (pose === 'jacks') f.hand = [[-36, -34], [36, -34]];
   else if (pose === 'floss') f.hand = [[-42, -28], [42, -28]];
   else if (pose === 'run') f.hand = [[-44, -66], [44, -66]];
@@ -149,11 +150,13 @@ function parts(f, { shirt, skin, letter, edge, rim = '#fff', still }) {
   const torso = `M${n(-15 + tip)} ${n(sh - 11)}H${n(15 + tip)}Q${n(27 + tip)} ${n(sh - 9)} ${n(26 + tip * .8)} ${n(sh + 10)}L22 ${n(hip - 2)}Q21 ${n(hip + 9)} 10 ${n(hip + 9)}H-10Q-21 ${n(hip + 9)} -22 ${n(hip - 2)}L${n(-26 + tip * .8)} ${n(sh + 10)}Q${n(-27 + tip)} ${n(sh - 9)} ${n(-15 + tip)} ${n(sh - 11)}Z`;
   const shoe = (g) => `M${n(g.a - 9)} ${n(g.by + 3)}Q${n(g.a - 9)} ${n(g.by - 6)} ${n(g.a)} ${n(g.by - 6)}T${n(g.a + 10)} ${n(g.by + 3)}Q${n(g.a)} ${n(g.by + 7)} ${n(g.a - 9)} ${n(g.by + 3)}Z`, ball = (a, b, r) => `M${n(a - r)} ${n(b)}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
   const legs = [leg(0), leg(1)], arms = [arm(0), arm(1)];
+  // Two fingers of a hand, one over the other.
+  const fingers = (g, i) => { const k = i ? 1 : -1, p = (x, q) => `${n(g.a + k * x)} ${n(g.Y + q)}`; return [`M${p(5, -8)}Q${p(5, -24)} ${p(-7, -40)}`, `M${p(-5, -8)}Q${p(-3, -26)} ${p(9, -43)}`]; };
   // The edge first, all the way around, so it reads as one sticker.
-  if (edge) { legs.forEach((g, i) => { white.push({ g: `l${i}`, d: g.d, s: rim, w: 15 + edge * 2 }, { g: `l${i}`, d: shoe(g), f: rim, s: rim, w: edge * 2 }); }); if (still) white.push({ d: `M-10 ${n(hip)}H10L${n(legs[1].a)} ${n(legs[1].by + 5)}H${n(legs[0].a)}Z`, f: rim }); white.push({ d: torso, f: rim, s: rim, w: edge * 2 }); arms.forEach((g, i) => white.push({ g: `a${i}`, d: g.d, s: rim, w: 14 + edge * 2 }, { g: `a${i}`, d: ball(g.a, g.Y, 9), f: rim, s: rim, w: edge * 2 })); }
+  if (edge) { legs.forEach((g, i) => { white.push({ g: `l${i}`, d: g.d, s: rim, w: 15 + edge * 2 }, { g: `l${i}`, d: shoe(g), f: rim, s: rim, w: edge * 2 }); }); if (still) white.push({ d: `M-10 ${n(hip)}H10L${n(legs[1].a)} ${n(legs[1].by + 5)}H${n(legs[0].a)}Z`, f: rim }); white.push({ d: torso, f: rim, s: rim, w: edge * 2 }); arms.forEach((g, i) => white.push({ g: `a${i}`, d: g.d, s: rim, w: 14 + edge * 2 }, { g: `a${i}`, d: ball(g.a, g.Y, f.cross ? 13 : 9), f: rim, s: rim, w: edge * 2 }, ...(f.cross ? [{ g: `a${i}`, d: fingers(g, i).join(''), s: rim, w: 12 + edge * 2 }] : []))); }
   legs.forEach((g, i) => { L.push({ g: `l${i}`, d: g.d, s: pants, w: 15 }, { g: `l${i}`, d: shoe(g), f: '#fff', s: '#1C2038', w: 3 }); });
   L.push({ d: torso, f: shirt }, { d: `M${n(8 + tip)} ${n(sh - 11)}H${n(15 + tip)}Q${n(27 + tip)} ${n(sh - 9)} ${n(26 + tip * .8)} ${n(sh + 10)}L22 ${n(hip - 2)}Q21 ${n(hip + 9)} 10 ${n(hip + 9)}H4Q16 ${n((sh + hip) / 2)} ${n(8 + tip)} ${n(sh - 11)}Z`, f: dark }, { k: 'text', x: n(tip * .5 - 1), y: n((sh + hip) / 2 + 7), a: f.lean, t: letter, c: 'rgba(255,255,255,.95)' });
-  const hands = arms.flatMap((g, i) => [{ g: `a${i}`, d: g.d, s: i ? dark : mix(shirt, '#ffffff', .08), w: 14 }, { g: `a${i}`, d: ball(g.a, g.Y, 9), f: sk, s: mix(sk, '#5A2A1A', .3), w: 1.6 }]);
+  const line = mix(sk, '#5A2A1A', .3), hands = arms.flatMap((g, i) => [{ g: `a${i}`, d: g.d, s: i ? dark : mix(shirt, '#ffffff', .08), w: 14 }, { g: `a${i}`, d: ball(g.a, g.Y, f.cross ? 13 : 9), f: sk, s: line, w: 1.6 }, ...(f.cross ? [...fingers(g, i).flatMap((d) => [{ g: `a${i}`, d, s: line, w: 13 }, { g: `a${i}`, d, s: sk, w: 10 }]), { g: `a${i}`, d: `M${n(g.a - 9)} ${n(g.Y - 4)}Q${n(g.a)} ${n(g.Y + 5)} ${n(g.a + 9)} ${n(g.Y - 3)}`, s: line, w: 2 }] : [])]);
   L.push({ d: `M${n(-15 + tip)} ${n(sh - 9)}Q${n(tip)} ${n(sh + 9)} ${n(15 + tip)} ${n(sh - 9)}Z`, f: 'rgba(20,10,40,.22)' });
   return [...white, ...L, ...hands, { k: 'head', x: n(tip * 1.25), y: n(NECK * f.squash + y + f.nod), a: f.tilt + f.lean * .4 }, ...(f.held ? [{ k: 'held', x: f.held[0], y: f.held[1] + y }] : [])];
 }
