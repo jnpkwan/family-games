@@ -11,8 +11,6 @@
 .bobf-trophy .bobf-b{animation:bbjump .62s cubic-bezier(.2,.6,.4,1) infinite alternate}.bobf-trophy .bobf-h{animation:bbnod .62s ease-in-out infinite alternate}
 .bobf-dance .bobf-b{animation:bbswing .5s ease-in-out infinite alternate}@keyframes bbswing{from{transform:rotate(-6deg) translateX(-7px)}to{transform:rotate(6deg) translateX(7px)}}.bobf-dance .bobf-h{animation:bbnod .5s -.12s ease-in-out infinite alternate-reverse}
 .bobf-sulk .bobf-h{animation:bbsulk 2.4s ease-in-out infinite alternate}@keyframes bbsulk{from{transform:rotate(3deg)}to{transform:rotate(10deg)}}
-/* Hoping, with fingers crossed: a nervous little bounce, and the hands squeeze up and down. */
-.bobf-hope .bobf-b{animation:bbhope .21s ease-in-out infinite alternate}@keyframes bbhope{from{transform:scale(1.012,.985)}to{transform:translateY(-5px)}}.bobf-hope .bobf-l:is(.bobf-a0,.bobf-a1){animation:bbbeg .42s ease-in-out infinite alternate}@keyframes bbbeg{from{transform:translateY(5px) rotate(-2deg)}to{transform:translateY(-7px) rotate(2deg)}}.bobf-hope .bobf-h{--p:-6deg;--q:6deg;animation:bbturn .84s ease-in-out infinite alternate}
 /* The dance and the walk are drawn by bobble.js itself (LIVE). */
 .bobf-live.bobf-live.bobf-live :is(.bobf-b,.bobf-h){animation:none}
 /* The moves people pick (MOVES in bobble.js). a0 and a1 are the arms, l0 and l1 the legs, each turning at the shoulder or the hip. faces.js keeps every screen at the same moment of the same move: names begin with bb. */
@@ -46,7 +44,7 @@
 /* The phone: the player themselves, big */
 .em .av.full{display:block;height:1.7em;line-height:0}.em .av.full .bobf{height:100%;margin:0 auto}
 .smyou .av{flex:none;font-size:50px;line-height:1}.smyou .av img{margin:0}.smme .av{font-size:min(20vh,150px);line-height:1}
-.em .av.full:has(.bobf-trophy){height:1.5em;margin-top:.3em}.em .av.full:has(.bobf-hope){height:1.58em}
+.em .av.full:has(.bobf-trophy){height:1.5em;margin-top:.3em}
 /* Your own bobblehead on your phone, with two buttons at its feet: another move, another shirt. */
 .tee{position:relative;width:fit-content;margin:0 auto;font:inherit}.tfig{display:block;height:100%;margin:0;padding:0;background:none;box-shadow:none;border-radius:1em;color:inherit;font:inherit}.shot .tee{height:calc(100% - 12px);margin-top:12px}.tee .bobf{will-change:transform}
 .tee>.tbtn{position:absolute;left:-26px;bottom:2px;display:grid;place-items:center;width:48px;height:48px;min-height:0;margin:0;padding:0;border-radius:50%;background:#fff;box-shadow:0 4px 14px rgba(0,0,0,.28)}.tee>.tbtn.r{left:auto;right:-26px}.tbtn svg{width:28px;height:28px;fill:none;stroke:#1D1D1F;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.tee>.tbtn:active{transform:scale(.9)}
