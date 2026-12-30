@@ -15,10 +15,10 @@ window.SHOW = {
     ending: 20,         // Carat's champion, before the scores
     wall: 26,           // Easel's gallery once the votes are in, or without a vote
     many: 8, manyMore: 4, // more players than this: this much longer, because there's more to read
-    done: { any: 12, wheel: 10, bonus: 14, toss: 9, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16, heist: 16, shove: 13 } // how a round went, by game
+    done: { any: 12, wheel: 10, bonus: 14, toss: 9, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16, movers: 16, heist: 16, shove: 13 } // how a round went, by game
   },
   // Before the first round everybody tries the game once, on their own phone. Nothing counts. Everybody practices for as long as they like and says when they're ready. Then it starts, or as soon as the host presses Start.
-  // Once a night for each game, and again when somebody new has come in. Ruse and Simmer teach themselves, so they have none. Take a game out of the two lists and it has none either.
+  // Once a night for each game, and again when somebody new has come in. Ruse, Simmer and Movers teach themselves, so they have none. Take a game out of the two lists and it has none either.
   practice: {
     on: 1,              // 0 = no practice rounds at all
     games: ['wheel', 'feud', 'tempo', 'shade', 'doodle', 'bingo', 'differ', 'seek', 'toss'], // everybody at their own pace, on their own phone. It lasts until everybody's ready, or the host presses Start
@@ -319,6 +319,33 @@ window.SHOW = {
       peek: ['One look', 'You see what to find, but only for a moment.'],
       flip: ['Upside down', 'The whole picture stands on its head.']
     }
+  },
+  // Movers: two crews each empty a house into a truck. Tiles are the squares of the floor. Seconds everywhere, unless it says otherwise.
+  movers: {
+    line: 'Two houses, two trucks. Get everything out before they do.',
+    rounds: 5, wins: 3, // first to three rounds takes it
+    leadSeconds: 6,     // before it starts, when nobody has to read anything
+    briefSeconds: 45,   // to read what's odd about the house, at the most. It starts as soon as everybody has tapped Got it
+    seconds: 180,       // at the most. The round is over as soon as one house is empty
+    fewest: 3, side: 10, // movers in a house, at the least and at the most. The computer fills the empty places
+    levels: {           // the names and lines on the How hard? screen, and what changes. Which houses a level has is in LEVELS (_source/gameshow/movers-rules.js)
+      easy: { name: 'One box at a time', note: 'Fewer things, and nothing takes more than two', crew: .36, heaviest: 2, drag: .75, things: [10, 3.4], tired: 1.6, ghost: 1.1, traffic: 9, toss: .2, dim: .5, coach: 99 },
+      medium: { name: 'Full truck', note: 'Pianos take three' },
+      hard: { name: 'Everything must go', note: 'More of it, and the other crew doesn’t rest', crew: .9, drag: .3, things: [14, 5], ghost: 1.9, traffic: 4, ponder: .3, toss: .8, dim: .92, coach: 1 }
+    },
+    speed: 7, robot: 4.4,       // tiles a second: you, and the computer's movers (times crew)
+    crew: .65, ponder: .5,      // how fast the computer's movers work, and how long they think
+    toss: .5,                   // how often they throw
+    things: [14, 4.4],          // how much is in a house: this many, and this many more for every mover
+    floor: [12, 19],            // how much stands around at once, in a small house and in a big one. The rest comes down from upstairs
+    big: .34, huge: .1,         // how much of it takes two, and how much takes three
+    heaviest: 3,
+    drag: .4,                   // one hand short: this much of the usual speed
+    coach: 3,                   // an arrow shows everybody what's next until their truck has this many in it, and after that whoever does nothing for four seconds
+    tired: .9,                  // how long an animal rests after running away
+    ghost: 1.5, traffic: 6, dim: .84, // how fast the ghosts are, seconds between two jeepneys, how dark a brownout is
+    win: 300,                   // for everybody on the team that takes the round
+    each: 16, most: 400         // for everything you carried into the truck: once for a small thing, twice or three times for a big one. The most from it in one round
   },
   // Simmer: two kitchens race through the same orders. Seconds everywhere, unless it says otherwise.
   heist: {

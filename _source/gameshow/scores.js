@@ -15,6 +15,7 @@ export const BOOK = {
   tide: { pre: 'a-', one: 'Round', bonus: 'Your team took it', rest: 'Paint and splats' },
   heist: { pre: 'j-', one: 'Mansion', bonus: 'Your team won', rest: 'Loot, catches and rescues' },
   simmer: { pre: 's-', one: 'Round', bonus: 'Your kitchen won', rest: 'What you did' },
+  movers: { pre: 'v-', one: 'Round', bonus: 'Your team won', rest: 'What you moved' },
   toss: { pre: 'o-', one: 'Round', bonus: 'First to get it', rest: 'Your answer' },
   shove: { pre: 'z-', one: 'Round', bonus: 'Your team won it', rest: 'Knocked off, pulled up, still standing' }
 };

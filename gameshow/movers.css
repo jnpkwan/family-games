@@ -1,0 +1,30 @@
+/* Movers. It wears the same clothes as Simmer (simmer.css): the header, the phones, the page before a round. Here is only what's different: the colors, the load in each truck, the big things and how many they take. */
+[data-theme=movers]{--t0:#14C8A8;--t1:#FF5C93;--p0:#7BE8D4;--p1:#FFA3C2}
+[data-theme=movers] .pickteam.t0[aria-pressed=true]{background:linear-gradient(170deg,var(--p0),var(--t0))}[data-theme=movers] .pickteam.t1[aria-pressed=true]{background:linear-gradient(170deg,var(--p1),var(--t1))}
+[data-type=movers] #timerWrap{display:none!important}
+.movervan{display:block;overflow:visible}.intro .movervan{width:calc(var(--u)*42);margin-left:auto;filter:drop-shadow(0 30px 50px rgba(0,20,40,.35))}.movervan .pile{animation:mvjig .5s ease-in-out infinite alternate}@keyframes mvjig{from{transform:translateY(-2px) rotate(-.7deg)}to{transform:translateY(2px) rotate(.7deg)}}
+:is(.smr,.stove).mv{--m0:#0C8E79;--m1:#D43A70;--d0:#075E52;--d1:#A3124C}
+
+/* ---------- the big screen ---------- */
+.mv .smk{background:linear-gradient(#0B4F48,#12806F)}.mv .smk.t1{background:linear-gradient(#6E0C34,#B82A62)}
+.mv .smh::before,.mv .smh::after{content:"";position:absolute;inset:0 50% 0 0;background:var(--d0);z-index:-1}.mv .smh::after{inset:0 0 0 50%;background:var(--d1)}.mv .smh{z-index:1;isolation:isolate}
+.mvl{position:relative;overflow:hidden;width:calc(var(--u)*21);height:calc(var(--u)*4.4);border-radius:9em;background:rgba(0,0,0,.3);display:grid;place-items:center}.mvl i{position:absolute;inset:0;background:#fff;opacity:.36;transform-origin:0 50%;transform:scaleX(var(--f,0));transition:transform .4s var(--soft-spring)}.mvl.t1 i{transform-origin:100% 50%}.mvl strong{position:relative;font-size:calc(var(--u)*2.7);font-weight:700;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.mv .smx{color:#1D2230}.mv .smm{background:#fff;color:#1D2230}.mv .smm h2{margin-top:calc(var(--u)*1.5);font-size:calc(var(--u)*1.8);font-weight:700;letter-spacing:-.02em}.mv .smtwo>div:first-child p,.mv .smnews,.mv .smpage>div>small,.mv .smyou p{color:#5A6274}.mv .smnews b,.mv .smwait b,.mv .smyou b,.mv .smpage h2{color:#1D2230}.mv .smtwo{font-size:calc(var(--u)*1.7)}
+.mv .sms b{-webkit-text-stroke-color:#1D2230}.mv .sml{background:rgba(29,34,48,.8)}.mv .smq{background:#1D2230}.mv .smq.t0{background:linear-gradient(170deg,#0FA88D,#07705F 70%)}.mv .smq.t1{background:linear-gradient(170deg,#E0447E,#A3124C 70%)}.mv .smb3 p{color:#1D2230}.mv .smb3 small{color:#5A6274}
+/* The big things in this house. */
+.mvbig{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:calc(var(--u)*1);margin:calc(var(--u)*1.1) 0 calc(var(--u)*1.4)}.mvbig li{flex:1 1 0;min-width:calc(var(--u)*11);max-width:calc(var(--u)*16);display:grid;justify-items:center;align-content:end;gap:.35em;padding:.7em .5em .8em;border-radius:1.2em;background:#EEF4F8;font-size:calc(var(--u)*1.45);line-height:1.1;text-align:center}.mvbig b{font-weight:600}.mvbig .mvp{height:4.6em;width:100%;object-fit:contain}
+.mvn{display:flex;gap:.12em}.mvn svg{width:1.05em;height:1.26em;fill:#E5372B}
+
+/* ---------- the phones ---------- */
+.wait .em .movervan{width:220px;margin:0 auto}.myteam.movers{color:#fff;border-radius:34px}.myteam.movers h1{color:#fff!important}.myteam.movers.t0{--vc:#0B7F6C}.myteam.movers.t1{--va:#FF8DB4;--vb:#FFC4D8;--vc:#C22A62}.myteam.movers.t0{background:linear-gradient(170deg,#0FA88D,#07705F)}.myteam.movers.t1{background:linear-gradient(170deg,#E0447E,#A3124C)}.myteam.movers .wait.wait p{color:#fff}
+body[data-type=movers]{overflow:hidden;position:fixed;inset:0}body[data-type=movers] header{position:relative;z-index:2;width:100%}body[data-type=movers] #app:has(.stove){max-width:none}
+.seated[data-type=movers] #flip,.moving #flip{display:none!important}
+.stove.mv{--b1:#07453D;--b2:#12907C;--btn:#2FE0C0;--on:#03332C}.stove.mv.t1{--b1:#6E0C34;--b2:#D43A70;--btn:#FFA3C2;--on:#4A0522}
+.mv .smbtn small{display:block;font-size:.58em;font-weight:600;letter-spacing:-.01em;line-height:1.15;margin-top:.25em}.mv .smbtn small:empty{display:none}.mv .smbtn.hot{background:#FFC93C;color:#3A2400}
+.mv .smcoach,.mv .smhint{color:#1D2230}.mv .smpage{color:#1D2230}.mv .smyou,.mv .smrec li{background:#EEF4F8}.mv .smyou .cook{width:64px;height:72px}.mv .smwatch{color:#5A6274}.mv .smside,.myteam.movers .smside{color:#1D2230}
+.stove .mvbig{gap:8px;margin:0;justify-content:flex-start}.stove .mvbig li{flex:1 1 28%;min-width:86px;max-width:none;font-size:14px;padding:8px 4px 9px;border-radius:16px}.stove .mvbig .mvp{height:58px}
+.mv .smme .cook{overflow:visible}.mv .smme div{width:118px}.mv .smme div .mvp{display:block;width:118px;max-height:128px;object-fit:contain}
+[data-theme=movers] .pturn{color:#1D2230}[data-theme=movers] .pturn svg rect{fill:rgba(20,200,168,.35)}[data-theme=movers] .pturn small{color:#5A6274}
+@media (max-aspect-ratio:1/1){.intro .movervan{margin:0 auto;width:min(66vw,30vh)}.smr .mvbig li{font-size:max(13px,calc(var(--u)*1.5))}.mvl{width:calc(var(--u)*16)}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){body[data-type=movers] #app:has(.stove.only) header{display:none}.only.mv .smme div,.only.mv .smme div .mvp{width:min(28vh,104px);max-height:36vh}.stove .mvbig li{flex-basis:22%}.stove .mvbig .mvp{height:46px}.wait .em .movervan{width:140px}}
+@media (prefers-reduced-motion:reduce){.movervan .pile{animation:none}}

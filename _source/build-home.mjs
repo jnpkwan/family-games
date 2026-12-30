@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 globalThis.window ??= {};
 const load = async f => import('data:text/javascript;base64,' + fs.readFileSync(new URL(f, import.meta.url)).toString('base64'));
-const { BIRDS, bird } = await load('./last-seen-in/birds.js'), { PLANET } = await load('./last-seen-in/planet.js'), { WEDGES, wheelSVG, DOODLES, PENCIL_MAN, masked, PEOPLE } = await load('./gameshow/art.js'), { worlds } = await load('./gameshow/worlds.js'), { petals, GRADS } = await load('./gameshow/quint-flowers.js'), { seekCard } = await import('./gameshow/seek-world.js'), { tideWorld } = await import('./gameshow/tide-world.js'), { simmerWorld } = await import('./gameshow/simmer-world.js'), { heistWorld } = await import('./gameshow/heist-world.js'), { shoveWorld } = await import('./gameshow/shove-world.js');
+const { BIRDS, bird } = await load('./last-seen-in/birds.js'), { PLANET } = await load('./last-seen-in/planet.js'), { WEDGES, wheelSVG, DOODLES, PENCIL_MAN, masked, PEOPLE } = await load('./gameshow/art.js'), { worlds } = await load('./gameshow/worlds.js'), { petals, GRADS } = await load('./gameshow/quint-flowers.js'), { seekCard } = await import('./gameshow/seek-world.js'), { tideWorld } = await import('./gameshow/tide-world.js'), { simmerWorld } = await import('./gameshow/simmer-world.js'), { moversWorld } = await import('./gameshow/movers-world.js'), { heistWorld } = await import('./gameshow/heist-world.js'), { shoveWorld } = await import('./gameshow/shove-world.js');
 const NAMES = JSON.parse(fs.readFileSync(new URL('./names.json', import.meta.url), 'utf8'));
 const read = f => fs.readFileSync(new URL('./home/' + f, import.meta.url), 'utf8');
 
@@ -15,7 +15,7 @@ const icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.
 const js = `{const BIRDS=${JSON.stringify(BIRDS.map(b => bird(b)))},GEMS=${JSON.stringify(WEDGES.map(w => w.f))},DOODLES=${JSON.stringify(DOODLES)};\n${read('../outside.js').replace(/^export /gm, '')}\ngoOutside();\n${BAND}\n${read('../gameshow/sketch.js').replace(/^export /gm, '')}\n${read('home.js')}}`;
 if (js.includes('</script')) throw new Error('The script contains a closing script tag.');
 const WORLDS = worlds({ PEOPLE, WEDGES, masked, K: Object.fromEntries([...'QUINT'].map((l, i) => [l, () => petals(i)])), DEFS: `<svg width="0" height="0" style="position:absolute"><defs>${GRADS}</defs></svg>` });
-WORLDS.TIDE = tideWorld(); WORLDS.SIMMER = simmerWorld(); WORLDS.SHOVE = shoveWorld(); WORLDS.SEEK = seekCard(); WORLDS.HEIST = heistWorld();
+WORLDS.TIDE = tideWorld(); WORLDS.SIMMER = simmerWorld(); WORLDS.MOVERS = moversWorld(); WORLDS.SHOVE = shoveWorld(); WORLDS.SEEK = seekCard(); WORLDS.HEIST = heistWorld();
 
 // How many can play, on every card. The most, and what Ruse needs, are the game's own settings (gameshow/content.js), so after a change there run this again.
 // Easel needs two (least in gameshow/host.js). All the others can be played alone, with or without a big screen.
@@ -27,7 +27,7 @@ const seats = page => page.replace(/<a class="card[^"]*" href="([^"]*)">[\s\S]*?
   return card.replace(/<\/a>$/, `  <div class="seats"><i class="one"></i>${range}${said}<em aria-hidden="true"> players</em></div>\n  </a>`);
 });
 const html = seats(read('page.html')).replace('FAVICON', () => icon).replace('STYLE', () => read('home.css').replace('WORLDS\n', () => read('../gameshow/worlds.css'))).replace('PLANET', () => PLANET).replace('WHEEL', () => wheelSVG()).replace('SCRIPT', () => js)
-  .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace('NAME-TWINS', NAMES.differ).replace('NAME-SPY', NAMES.seek).replace('NAME-PAINT', NAMES.tide).replace('NAME-COOK', NAMES.simmer).replace('NAME-LOOT', NAMES.heist).replace('NAME-PUSH', NAMES.shove).replace(/(CARAT|CHORUS|EASEL|QUINT|RUSE|TEMPO|DIFFER|SEEK|TIDE|SIMMER|HEIST|SHOVE)\.([a-z]+[0-9]?)/g, (_, world, part) => WORLDS[world][part]);
+  .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace('NAME-TWINS', NAMES.differ).replace('NAME-SPY', NAMES.seek).replace('NAME-PAINT', NAMES.tide).replace('NAME-COOK', NAMES.simmer).replace('NAME-MOVE', NAMES.movers).replace('NAME-LOOT', NAMES.heist).replace('NAME-PUSH', NAMES.shove).replace(/(CARAT|CHORUS|EASEL|QUINT|RUSE|TEMPO|DIFFER|SEEK|TIDE|SIMMER|MOVERS|HEIST|SHOVE)\.([a-z]+[0-9]?)/g, (_, world, part) => WORLDS[world][part]);
 fs.writeFileSync(new URL('../index.html', import.meta.url), html);
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);
 

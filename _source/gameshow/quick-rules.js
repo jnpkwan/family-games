@@ -1,5 +1,5 @@
-// The games everybody plays at the same time in the shared room: Tempo, Shade, Easel (doodle in the code), Petal (bingo), Ruse, Echo (differ), Seek, Tide, Simmer, Heist, Glint and Shove. Their rounds, and the scoring and tiles of Tempo and Shade.
-// Easel's own rules are in doodle-rules.js, Petal's in bingo-rules.js, Ruse's in ruse-rules.js, Differ's in differ-rules.js, Seek's in seek-rules.js, Tide's in tide-rules.js, Simmer's in simmer-rules.js, Heist's in heist-rules.js, Shove's in shove-rules.js. Glint plays Carat's puzzles, so its draw is in draw.js.
+// The games everybody plays at the same time in the shared room: Tempo, Shade, Easel (doodle in the code), Petal (bingo), Ruse, Echo (differ), Seek, Tide, Simmer, Movers, Heist, Glint and Shove. Their rounds, and the scoring and tiles of Tempo and Shade.
+// Easel's own rules are in doodle-rules.js, Petal's in bingo-rules.js, Ruse's in ruse-rules.js, Differ's in differ-rules.js, Seek's in seek-rules.js, Tide's in tide-rules.js, Simmer's in simmer-rules.js, Movers' in movers-rules.js, Heist's in heist-rules.js, Shove's in shove-rules.js. Glint plays Carat's puzzles, so its draw is in draw.js.
 // Playing alone is a page of its own (spark/ and shade/), with the same rounds and no room.
 import { PENCIL, MASK } from './art.js';
 import { drawBingo, FIVE } from './bingo-rules.js';
@@ -10,14 +10,16 @@ import { TWINS } from './differ-rules.js';
 import { drawSeek } from './seek-rules.js';
 import { GLASS } from './seek-art.js';
 import { drawTide, CLASH } from './tide-rules.js';
+import { drawMovers } from './movers-rules.js';
+import { VAN } from './movers-van.js';
 import { drawSimmer } from './simmer-rules.js';
 import { STEAM } from './simmer-art.js';
 import { drawShove, BUMP } from './shove-rules.js';
 import { drawHeist } from './heist-draw.js';
 import { CAPER } from './heist-art.js';
-export const QUICK = ['tempo', 'shade', 'doodle', 'bingo', 'ruse', 'differ', 'seek', 'tide', 'simmer', 'heist', 'toss', 'shove'], KEY = { wheel: 'w', feud: 'f', tempo: 't', shade: 'h', doodle: 'd', bingo: 'n', ruse: 'm', differ: 'x', seek: 'k', tide: 'a', simmer: 's', heist: 'j', toss: 'o', shove: 'z' }; // KEY = what a game's round keys start with
+export const QUICK = ['tempo', 'shade', 'doodle', 'bingo', 'ruse', 'differ', 'seek', 'tide', 'simmer', 'movers', 'heist', 'toss', 'shove'], KEY = { wheel: 'w', feud: 'f', tempo: 't', shade: 'h', doodle: 'd', bingo: 'n', ruse: 'm', differ: 'x', seek: 'k', tide: 'a', simmer: 's', movers: 'v', heist: 'j', toss: 'o', shove: 'z' }; // KEY = what a game's round keys start with
 // The games where two teams steer their players straight from the phone (tide-link.js). They run themselves: the referee is on the leading device, and only that one writes to the room.
-export const DIRECT = ['tide', 'simmer', 'heist', 'shove'], isDirect = (g) => DIRECT.includes(g);
+export const DIRECT = ['tide', 'simmer', 'movers', 'heist', 'shove'], isDirect = (g) => DIRECT.includes(g);
 export const PLAYED = Object.keys(KEY); // every game with rounds, by its id
 // The game a step belongs to, from its key: t-3 is a round of Tempo, i-tempo and b-tempo are the screens before and after it.
 export const gameAt = (key) => PLAYED.find((g) => String(key).startsWith(`${KEY[g]}-`) || /^[a-z]-/.test(key) && String(key).slice(2) === g) || '';
@@ -35,6 +37,7 @@ export function drawQuick(game, G, saw, maps, lv) {
   if (game === 'simmer') return drawSimmer(G, lv, saw);
   if (game === 'heist') return drawHeist(G, saw, maps);
   if (game === 'shove') return drawShove(G, saw);
+  if (game === 'movers') return drawMovers(G, lv, saw);
   const n = G[game].rounds;
   if (game === 'shade') return { rounds: Array.from({ length: n }, () => ({ seed: Math.floor(Math.random() * 1e9) })) };
   // All different, and nothing that anybody here had tonight. Most of them, never the first, are played another way: those are Tempo's twists.
@@ -68,4 +71,4 @@ const tile = (x, y, c, odd) => `<g transform="translate(${x} ${y})"><rect x="-46
 export const TILES = `<svg class="tiles4" viewBox="-104 -104 208 208" aria-hidden="true">${tile(-52, -52, '#DB3D24')}${tile(52, -52, '#DB3D24')}${tile(-52, 52, '#DB3D24')}${tile(52, 52, '#F47B66', true)}</svg>`;
 // Glint: Carat's round tiles, turning over one by one in any order.
 const TRICKLE = `<div class="trickle" aria-hidden="true"><p>${[...'GLINT'].map((c, i) => `<i style="--i:${[3, 0, 4, 1, 2][i]}"><b><u>${c}</u></b></i>`).join('')}</p></div>`;
-export const ART = { tempo: ALARM, shade: TILES, doodle: PENCIL, bingo: FIVE, ruse: MASK, differ: TWINS, seek: GLASS, tide: CLASH, simmer: STEAM, heist: CAPER, toss: TRICKLE, shove: BUMP };
+export const ART = { tempo: ALARM, shade: TILES, doodle: PENCIL, bingo: FIVE, ruse: MASK, differ: TWINS, seek: GLASS, tide: CLASH, simmer: STEAM, movers: VAN, heist: CAPER, toss: TRICKLE, shove: BUMP };

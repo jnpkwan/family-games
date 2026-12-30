@@ -5,6 +5,7 @@
 // A world has a shadow root of its own, so its styles and the big screen's never touch.
 import { tideWorld } from './tide-world.js';
 import { simmerWorld } from './simmer-world.js';
+import { moversWorld } from './movers-world.js';
 import { heistWorld } from './heist-world.js';
 import { shoveWorld } from './shove-world.js';
 import { NAMES, WEDGES, PEOPLE, wheelSVG, esc, DOODLES, PENCIL_MAN, masked } from './common.js';
@@ -34,6 +35,7 @@ const art = {
   seek: [game === 'seek' ? seekWorld() : {}, (w) => `${w.far}${w.hill}${w.back}${w.mid}${w.front}${w.spy}`],
   tide: [tideWorld(), (w) => w.far],
   simmer: [simmerWorld(), (w) => w.far],
+  movers: [moversWorld(), (w) => w.far],
   shove: [shoveWorld(), (w) => w.far],
   heist: [heistWorld(), (w) => w.far]
 };
@@ -116,5 +118,7 @@ export function play(box, game) {
   const bash = () => { const [a, b] = [[6, 5], [5, 5], [5, 4], [4, 3], [3, 1]][n++ % 5]; line.innerHTML = `<span>Guava ${a}, Pandan ${b}</span>`; if (calm) return; const e = $('.scene'); e.classList.add('bash'); later(900, () => e.classList.remove('bash')); later(2200, bash); };
   // One getaway after the other, and with each one the light sweeps over the lawn.
   const sneak = () => { const [w, p] = [['The lechon', 600], ['Lolo’s watch', 150], ['The rice cooker', 250], ['The karaoke machine', 600], ['The last ube', 300]][n++ % 5]; line.innerHTML = `<span>${w} is gone! ₱${p}</span>`; if (calm) return; const e = $('.scene'); e.classList.add('found'); later(1600, () => e.classList.remove('found')); later(3400, sneak); };
-  ({ heist: sneak, tide: push, simmer: cookUp, shove: bash, differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek })[game]();
+  // The sofa goes up, and the two under it say so.
+  const heave = () => { const t = ['Sofa. It takes two.', 'Piano. It takes three.', 'Chicken. Good luck.', 'Lamp. Out the window.', 'Fridge. Mind the door.'][n++ % 5]; line.innerHTML = `<span>${t}</span>`; if (calm) return; const e = $('.scene'); e.classList.add('heave'); later(950, () => e.classList.remove('heave')); later(2800, heave); };
+  ({ heist: sneak, tide: push, simmer: cookUp, movers: heave, shove: bash, differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek })[game]();
 }

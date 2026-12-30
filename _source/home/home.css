@@ -38,6 +38,7 @@ main:has(>:nth-child(13)){grid-auto-rows:var(--big,270px)}body:has(.card:nth-chi
 .differ{background:linear-gradient(#A56C00,#D69A00 60%,#FFD23C);--glow:rgba(170,126,0,.5)}
 .seek{background:linear-gradient(#2C6B33,#4F9A45 60%,#A9D47A);--glow:rgba(50,110,50,.5)}
 .simmer{background:linear-gradient(#3A1A10,#7E3517 55%,#C0622F);--glow:rgba(120,50,20,.5)}
+.movers{background:linear-gradient(#0B4F7A,#1C86B8 55%,#7CCBEA);--glow:rgba(20,100,150,.5)}
 .heist{background:linear-gradient(#0B0B3A,#2A2278 55%,#5B45B5);--glow:rgba(50,40,130,.5)}
 .card.heist p{max-width:11em}
 .shove{background:linear-gradient(#B5380A,#EE7414 55%,#FFB93F);--glow:rgba(190,80,15,.5)}
@@ -131,6 +132,8 @@ WORLDS
 /* In a low, wide card the counter sinks, so the words stay clear of it. In a narrow one there's no room for the lid. */
 @media (max-aspect-ratio:1/1) and (min-width:601px){.simmer .scene{translate:0 14%}}
 @container (max-width:250px){.lidoff{display:none}}
+/* On a phone held upright, and in a row with only one or two more, the words need the room where the first truck stands. */
+@media (max-aspect-ratio:1/1) and (max-width:600px){.movers .truckl{display:none}}@media (min-aspect-ratio:1/1){main:not(:has(>:nth-child(16))) .movers :is(.truckl,.drift:first-child){display:none}}
 /* A phone on its side: the first three fill the screen, the rest are one swipe down. */
 @media (max-height:520px) and (min-aspect-ratio:1/1){body{--side:18px;--gap:12px;padding-block:14px calc(12px + env(safe-area-inset-bottom))}main,main:has(>:nth-child(8)){grid-template-rows:repeat(4,129px);grid-auto-rows:130px}main:has(>:nth-child(13)) .card.card:nth-child(n+13){grid-row:auto/span 2}body:has(.card:nth-child(13)){min-height:100dvh}main:has(>:nth-child(10)) .card.wide{grid-column:span 6}main:has(>:nth-child(11)) .card.wide.wide{grid-column:span 4}main:has(>:nth-child(12)) .card.wide.wide{grid-column:span 6}.card{border-radius:28px}.words{padding:18px 18px 0}h2{font-size:clamp(28px,12cqw,36px)}.wide h2{font-size:27px}.card p{font-size:16px;margin-top:.3em}.wide p{font-size:14.5px}.wide .words{padding:14px 0 0 16px;width:56%}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.cloud.a{left:8%}.cloud.b{left:66%}.cloud.c{left:40%}}
