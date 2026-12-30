@@ -8,7 +8,7 @@ import { WORDS as nineties } from './pack-nineties.js';
 const EASY = `Cat|kitten,pusa
 Dog|puppy,aso
 Fish|isda
-Elephant
+Elephant|elepante
 Giraffe
 Snake|ahas
 Turtle|pagong
@@ -31,7 +31,7 @@ Lion|leon
 Snail|suso
 Bat|paniki
 Bear|oso
-Mouse|rat,daga
+Mouse|rat,daga,mice
 Bird|ibon
 Worm|uod
 Jellyfish
@@ -39,25 +39,25 @@ Starfish
 Ladybug
 Dinosaur|t rex
 Unicorn
-Airplane|plane,eroplano
-Boat|bangka
+Airplane|plane,eroplano,aeroplane
+Boat|bangka,ship,sailboat
 Rocket|spaceship
 Car|kotse
-Truck
+Truck|lorry
 Bicycle|bike,bisikleta
 Bus
 Train|mrt,lrt
-Hot air balloon
+Hot air balloon|air balloon
 House|bahay
 Castle|palace,kastilyo
 Tent
 Igloo
 Pyramid
 Volcano|bulkan,mayon
-Mountain|bundok
+Mountain|bundok,hill
 Rainbow|bahaghari
-Lightning|kidlat
-Tornado|ipo ipo
+Lightning|kidlat,thunder,thunderbolt
+Tornado|ipo ipo,twister
 Cloud|ulap
 Rain|ulan
 Sun|araw
@@ -86,16 +86,16 @@ Egg|itlog
 Fried egg|sunny side up
 Burger|hamburger
 Pizza
-Hotdog
+Hotdog|sausage
 French fries|fries
 Donut|doughnut
 Birthday cake|cake
 Cupcake
 Ice cream|sorbetes
-Popsicle|ice candy
-Lollipop
+Popsicle|ice candy,ice pop,ice lolly
+Lollipop|lolly
 Candy|kendi
-Cookie
+Cookie|biscuit,biskwit
 Cheese|keso
 Spoon|kutsara
 Fork|tinidor
@@ -105,12 +105,12 @@ Bottle|bote
 Frying pan|pan
 Electric fan|fan,bentilador
 Television|tv
-Computer
-Cellphone|phone,mobile phone
+Computer|pc,desktop
+Cellphone|phone,mobile phone,smartphone,iphone
 Camera
-Headphones|headset
+Headphones|headset,earphones
 Guitar|gitara
-Drums|drum
+Drums|drum,drumset,drum set,drum kit
 Clock|alarm clock,wall clock,orasan
 Light bulb|bulb
 Candle|kandila
@@ -119,15 +119,15 @@ Slippers|tsinelas,flip flops
 Shoe|shoes,sneakers
 Socks|sock,medyas
 T-shirt|shirt
-Pants|jeans
-Dress
+Pants|jeans,trousers
+Dress|gown,bestida
 Hat|cap,sumbrero
 Crown|korona
 Glasses|eyeglasses,salamin
 Ring|singsing
 Necklace|kwintas
-Backpack
-Money|pera,cash
+Backpack|school bag,knapsack
+Money|pera,cash,peso
 Toothbrush
 Comb|suklay
 Scissors|gunting
@@ -138,7 +138,7 @@ Chair|upuan
 Table|mesa
 Door|pinto
 Window|bintana
-Stairs|hagdan
+Stairs|hagdan,staircase,steps
 Ladder
 Key|susi
 Padlock|lock
@@ -147,7 +147,7 @@ Pencil|lapis
 Book|libro
 Envelope|letter,sobre
 Gift|present,regalo
-Christmas tree
+Christmas tree|xmas tree
 Parol|christmas lantern,lantern
 Balloon|lobo
 Kite|saranggola
@@ -173,10 +173,10 @@ Sword|espada
 Bow and arrow
 Anchor
 Flag|watawat
-Fire|apoy
+Fire|apoy,flame
 Swing
 Slide
-Trophy
+Trophy|award
 Spider web|cobweb
 Fish bowl|aquarium
 Ball|bola
@@ -209,7 +209,7 @@ Submarine
 Motorcycle|motorbike,motor
 Ambulance
 Fire truck
-Taxi
+Taxi|cab
 Traffic light|stoplight
 Skateboard
 Bahay kubo|nipa hut
@@ -222,7 +222,7 @@ Lighthouse
 Bridge|tulay
 Eiffel Tower
 Island|isla
-Beach
+Beach|seaside,dagat
 Waterfall|falls
 Typhoon|bagyo,storm
 Flood|baha
@@ -256,7 +256,7 @@ Sushi
 Taco
 Chopsticks
 Rice cooker
-Refrigerator|ref,fridge
+Refrigerator|ref,fridge,freezer
 Washing machine
 Aircon|air conditioner
 Remote control|remote
@@ -276,7 +276,7 @@ Barong
 Swimsuit|bikini
 Sunglasses|shades
 Handbag|bag,purse
-Suitcase|luggage,maleta
+Suitcase|luggage,maleta,baggage
 Balikbayan box
 Wallet|pitaka
 Piggy bank
@@ -288,7 +288,7 @@ Toilet paper|tissue
 Tabo|dipper
 Walis tingting|broom,walis,walis tambo
 Hammock|duyan
-Sofa|couch
+Sofa|couch,settee
 Saw|lagari
 Paintbrush
 Newspaper|dyaryo
@@ -319,12 +319,12 @@ Princess
 Superhero
 Astronaut
 Clown|payaso
-Police|policeman,pulis
-Doctor|doktor
+Police|policeman,pulis,cop
+Doctor|doktor,physician
 Teacher|guro
 Chef|cook
 Farmer|magsasaka
-Grandmother|lola,grandma
+Grandmother|lola,grandma,granny,grandmom
 Bride|wedding,kasal
 Beard|balbas
 Muscles|muscle
@@ -346,7 +346,7 @@ Tug of war
 Treasure chest|treasure
 Treasure map|map
 Magnet
-Trash can|garbage,basurahan
+Trash can|garbage,basurahan,trash bin,trashbin,rubbish bin,dustbin
 Campfire
 Ferris wheel
 Roller coaster

@@ -22,6 +22,23 @@ export const inkAt = (key) => `ink-${key}`, PIECE = 80;
 export const artistsFor = (n, D) => Math.max(1, Math.min(D.artists, Math.floor(n / D.each)));
 // The rounds that takes: everybody draws the same number of times where it can. 0 = one artist, so the usual count.
 export const roundsFor = (n, D) => { const k = artistsFor(n, D), r = Math.ceil(n / k); return k < 2 ? 0 : r < D.fewest && k <= 4 ? r * 2 : Math.max(D.fewest, r); };
+// Who draws together. Everybody draws equally often, and the groups change: whoever has drawn together before, or has only just drawn, is kept apart where that's possible.
+// up = who's here, k = how many draw, times = how often each has drawn, past = the groups so far, the last one at the end. With the same input it always says the same, so "Drawing next" is right.
+export function nextCrew({ up, k, times = {}, past = [], seed = '' }) {
+  let s = [...`${seed}${up.length}`].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261); const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const n = (p) => times[p] || 0, pair = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`), met = {}, last = past[past.length - 1] || [], P = [...up].sort();
+  past.forEach((c) => c.forEach((a, i) => c.slice(i + 1).forEach((b) => { met[pair(a, b)] = (met[pair(a, b)] || 0) + 1; })));
+  const tiers = [...new Set(P.map(n))].sort((a, b) => a - b).map((x) => P.filter((p) => n(p) === x)), mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  let best = null, least = Infinity;
+  for (let t = 0; t < 300 && least > 0; t++) { // it looks at the whole turn ahead, or the last ones left over would always be the same
+    const L = tiers.flatMap(mix), first = L.slice(0, k); let cost = first.filter((p) => last.includes(p)).length * 6;
+    for (let i = 0; i + k <= L.length; i += k) L.slice(i, i + k).forEach((a, x, C) => C.slice(x + 1).forEach((b) => { cost += (met[pair(a, b)] || 0) ** 2; }));
+    if (cost < least) { least = cost; best = first; }
+  }
+  return best || P.slice(0, k);
+}
+/** times, once the ones in crew have had their turn. Somebody who came in late doesn't have to catch up. */
+export function countTurn(times, crew, up) { const rest = up.filter((p) => !crew.includes(p)).map((p) => times[p] || 0), low = rest.length ? Math.min(...rest) - 1 : 0; return Object.assign({}, times, Object.fromEntries(crew.map((p) => [p, Math.max(times[p] || 0, low) + 1]))); }
 const NUMBERS = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six'];
 export const introLine = (n, D) => { const k = artistsFor(n, D); return k > 1 ? D.many.replace('#', NUMBERS[k]) : D.line; };
 export const sheets = (st) => (st.all ? Object.values(st.crew || {}).map((p, i) => ({ p, i, key: `${st.key}-${i}` })) : [{ p: st.turn, i: 0, key: st.key }]);
@@ -119,11 +136,16 @@ export function onBlanks(mask, typed) {
 }
 // Letter for letter one of the answers.
 export const spotOn = (text, word) => !!flat(text) && [word.text, ...word.also].some((a) => flat(a) === flat(text));
+// The same word in another form: "swim" for Swimming, "raining" for Rain, "babies" for Baby.
+const VOWEL = /[aeiouy]/, forms = (w) => {
+  const F = [w]; if (w.length > 4 && /ies?$/.test(w)) F.push(w.replace(/ies?$/, 'y')); /* norm has taken the s off already */ const b = w.slice(0, -3); if (w.length > 5 && w !== 'ghosting' && w.endsWith('ing') && VOWEL.test(b)) F.push(b, `${b}e`, ...(b[b.length - 1] === b[b.length - 2] ? [b.slice(0, -1)] : [])); return F;
+};
+const sameWord = (a, b) => { const A = a.split(' '), B = b.split(' '); return A.length === B.length && A.every((x, i) => { const F = forms(x); return forms(B[i]).some((y) => F.includes(y)); }); };
 // 2 = that's it, 1 = close, 0 = no. Small typos in long words are fine, but a house is not a horse.
 export function judgeGuess(text, word) {
   const g = norm(text), gf = flat(text), said = g.split(' '); if (!gf) return 0; let close = 0;
   for (const a of [word.text, ...word.also]) {
-    const w = norm(a), f = flat(a), d = lev(gf, f), ws = w.split(' '); if (d <= (f.length >= 10 ? 2 : f.length >= 7 ? 1 : 0)) return 2;
+    const w = norm(a), f = flat(a), d = lev(gf, f), ws = w.split(' '); if (d <= (f.length >= 10 ? 2 : f.length >= 7 ? 1 : 0) || sameWord(g, w)) return 2;
     if (said.length <= ws.length + 2 && ws.every((x) => said.includes(x))) return 2; // "a big cat"
     if ((f.length >= 4 && d === 1) || (f.length >= 7 && d === 2) || (ws.length > 1 && ws.some((x) => x.length > 3 && said.includes(x)))) close = 1;
   }

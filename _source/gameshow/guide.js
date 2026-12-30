@@ -25,7 +25,7 @@ const LINES = {
   shade: ({ ph, up }) => (ph === 'race' ? (up ? '' : OTHERS) : undefined),
   bingo: ({ ph, up }) => (ph !== 'done' ? (up ? '' : LOOK) : undefined),
   doodle: ({ st, ph, me, mine, next, up }) => {
-    if (ph === 'pick') return mine ? (up ? '' : ['next', 'Get ready to draw!']) : ['next', 'Get ready to guess']; if (ph === 'done') return next ? ['next', 'Get ready. You draw next!'] : ['wait', 'Wait for the next drawing']; if (ph !== 'draw') return undefined;
+    if (ph === 'pick') return mine ? (up ? '' : ['next', 'Get ready to draw!']) : ['next', 'Get ready to guess']; if (ph === 'done') return next ? ['next', 'Get ready. You draw next!'] : st.fin ? ['look', 'The gallery is next. Look up!'] : ['wait', 'Wait for the next drawing']; if (ph !== 'draw') return undefined;
     const L = Object.values(st.crew || {}); if (!mine && L.includes(me)) return (L.indexOf(me) - st.leg % L.length + L.length) % L.length === 1 ? NEXT : ['wait', 'Wait for the pencil']; // pass the pencil
     return up ? '' : OTHERS;
   },

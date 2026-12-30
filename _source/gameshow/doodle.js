@@ -17,18 +17,20 @@ export function makeDoodle(H) {
   let heard = {}, allIn = 0; // heard = the last guess judged from each player, so none is judged twice
   // How many draw at the same time: one for every three players (artistsFor). At least half of the people who are here guess.
   const artists = () => { const up = H.around(H.joined()).length, n = Math.min(artistsFor(H.joined().length, D), Math.floor(up / 2)); return n > 1 ? n : 1; };
-  // Whoever has waited longest, and is here. not = players who can't be picked.
-  function gather(L, k, not = L) { const up = H.around(H.joined()), out = [...L]; while (out.length < k) { const left = up.filter((p) => !out.includes(p) && !not.includes(p)), p = left.length ? H.takeTurn(left) : ''; if (!p) break; out.push(p); } return out; }
-  const turn = () => { const k = artists(), L = k > 1 ? gather([], k) : [H.takeTurn() || '']; return { phase: 'pick', turn: L[0] || '', tk: H.tk(), limit: D.pickSeconds * 1000, got: {}, said: [], mess: [], crew: k > 1 ? L : null, all: k > 1 ? 1 : undefined, leg: 0 }; };
+  // Whoever has drawn the least, and is here, in new groups every time (nextCrew). not = players who can't be picked.
+  function gather(L, k, not = L) { const up = H.around(H.joined()), out = [...L]; while (out.length < k) { const C = H.takeCrew(k - out.length, up.filter((p) => !out.includes(p) && !not.includes(p))); if (!C.length) break; out.push(...C); } return out; }
+  const turn = () => { const k = artists(), L = k > 1 ? H.takeCrew(k) : [H.takeTurn() || '']; return { phase: 'pick', turn: L[0] || '', tk: H.tk(), limit: D.pickSeconds * 1000, got: {}, said: [], mess: [], crew: k > 1 ? L : null, all: k > 1 ? 1 : undefined, leg: 0 }; };
   const wipe = (key) => { H.wipe(inkAt(key)); for (let i = 0; i < D.artists; i++) if (H.ans()[inkAt(`${key}-${i}`)]) H.wipe(inkAt(`${key}-${i}`)); };
   // Pass the pencil has more artists than the one who's drawing right now (turn). With four at a time (all) everybody in the crew is.
   const crewOf = (st) => (st.crew ? Object.values(st.crew) : [st.turn]), artist = (st, p) => crewOf(st).includes(p);
   function start(s, base) {
-    const t = turn(); if (s.r.tw) base.tw = s.r.tw === 'relay' && (t.all || H.joined().length < 4) ? 'shaky' : s.r.tw; heard = {}; allIn = 0; wipe(s.key); s.r.w.forEach((i) => H.remember('doodle', WORDS[i]));
+    const t = turn(); if (s.n === s.of) base.fin = 1; if (s.r.tw) base.tw = s.r.tw === 'relay' && (t.all || H.joined().length < 4) ? 'shaky' : s.r.tw; heard = {}; allIn = 0; wipe(s.key); s.r.w.forEach((i) => H.remember('doodle', WORDS[i]));
     H.put(H.announce(Object.assign(base, t, { offer: s.r.w })), true);
   }
-  // Somebody else draws instead, with the same three words to pick from.
-  function pass() { const st = H.st(); heard = {}; allIn = 0; wipe(st.key); H.put(Object.assign(turn(), { t0: H.now(), w: undefined, mask: undefined, used: undefined })); }
+  // Somebody else draws instead. Once the drawing has begun they get three other words, because everybody has seen a part of it.
+  function pass() { const st = H.st(), W = st.phase === 'draw' ? H.moreWords(Object.values(st.offer)) : [], offer = W.length === 3 ? W : st.offer; if (offer === W) W.forEach((i) => H.remember('doodle', WORDS[i])); heard = {}; allIn = 0; wipe(st.key); H.put(Object.assign(turn(), { offer, t0: H.now(), w: undefined, mask: undefined, used: undefined })); }
+  // Skip player. If somebody has guessed it already the round is over instead, and they keep their points: the same as when the artist leaves.
+  const skip = () => { const st = H.st(); if (st.phase === 'draw' && Object.keys(st.got || {}).length) finish(); else pass(); };
   const drawFor = () => (H.st().tw === 'rush' ? D.quickSeconds : D.drawSeconds) * 1000;
   function draw(w) {
     const st = H.st(), more = {}; allIn = 0;
@@ -179,5 +181,5 @@ export function makeDoodle(H) {
     if (artist(st, p)) return null; if (st.got[p]) return due(`${st.tk}${p}throw`, 1500, 9000) ? { tk: st.tk, t: now, text: `*${KINDS[Math.floor(Math.random() * KINDS.length)]}` } : null; const n = (heard[p] && Object.values(st.said).filter((x) => x.p === p).length) || 0; if (!due(`${st.tk}${p}${n}${heard[p] || ''}`, 4000, 26000)) return null;
     return { tk: st.tk, t: now, text: Math.random() < .45 ? WORDS[st.w].text : WORDS[Math.floor(Math.random() * WORDS.length)].text };
   }
-  return { is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: (st) => ['draw', 'vote'].includes(st.phase), more: (st) => st.phase === 'vote', asks: (st) => (st.phase === 'vote' ? 'Count the votes now?' : ''), wall, skips: (st) => ['pick', 'draw'].includes(st.phase), skip: pass, artists };
+  return { is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: (st) => ['draw', 'vote'].includes(st.phase), more: (st) => st.phase === 'vote', asks: (st) => (st.phase === 'vote' ? 'Count the votes now?' : ''), wall, skips: (st) => ['pick', 'draw'].includes(st.phase), skip, artists };
 }

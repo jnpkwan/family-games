@@ -16,12 +16,12 @@ import { openRoom, stayOpen, closeRoom } from './room.js';
 import { makeWinner } from './winner.js';
 import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, lookOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, DIRECT, isDirect, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, teamsPlayed, ladder, nth, medal, payOf } from './common.js';
 import { keeps, note, whoSaw } from './seen.js';
-import { makeDraw, drawDoodle, drawRuse, drawDiffer, drawToss, remember, shown, tonight, newLeft, leftNote, withBank, withPacks } from './draw.js';
+import { makeDraw, drawDoodle, moreWords, drawRuse, drawDiffer, drawToss, remember, shown, tonight, newLeft, leftNote, withBank, withPacks } from './draw.js';
 import { PACKS, NUMBERS, GAMES_WITH, packName, packsOf, cluesOf, cluesIn, columnsOf } from './packs.js';
 import { av, tag, watchFaces, dropFace, initial, cutOut, bobs, dress } from './faces.js';
 import { makeQuick } from './quick.js';
 import { makeDoodle } from './doodle.js';
-import { introLine, plural } from './doodle-rules.js';
+import { introLine, plural, nextCrew, countTurn } from './doodle-rules.js';
 import { makeBingo } from './bingo.js';
 import { makeFast } from './feud-fast.js';
 import { makeAccept, addMiss, refused, leftOver, over as shut, short as clip } from './accept.js';
@@ -172,6 +172,10 @@ function takeTurn(L) {
   const t = meta.turns || {}; setMeta('turns', Object.assign({}, t, { [pid]: Math.max(0, ...Object.values(t)) + 1 })); return pid;
 }
 
+// Several artists at once in Easel: the next k of them, out of L. The groups so far are in the log, and the one that's drawing right now isn't in there yet.
+const crewNext = (k, L) => { const G_ = Object.entries(meta.log || {}).filter(([x, n]) => x.startsWith('d-') && n && n.all).sort((a, b) => a[0].slice(2) - b[0].slice(2)).map(([, n]) => Object.values(n.a || {})), past = st && st.all && st.crew && !(meta.log || {})[st.key] ? G_.concat([Object.values(st.crew)]) : G_, times = meta.draws || {}; return nextCrew({ up: around(L), k, times, past, seed: `${(st || {}).run || ''}${Object.values(times).reduce((a, b) => a + b, 0)}` }); };
+function takeCrew(k, L = joined()) { if (!L.length) return []; const C = crewNext(k, L); setMeta('draws', countTurn(meta.draws || {}, C, around())); C.forEach((p) => takeTurn([p])); return C; }
+
 /* ---------- the practice round (practice.js) ---------- */
 // Once a night for every game, and again when somebody new is in the room. Somebody who plays alone gets it the first time they play that game on this device.
 const HAD = `gameshow-tried${rehearsal ? '-demo' : ''}`, had = () => { try { return JSON.parse(localStorage.getItem(HAD) || '{}') || {}; } catch { return {}; } };
@@ -295,7 +299,7 @@ function nextUp() {
   if (cur().type === 'feud') { if (cur().fast) return ''; return st.phase === 'play' && st.tw !== 'all' ? line(side(st.team).filter((p) => p !== st.turn))[0] || '' : ''; }
   if (GAME === 'doodle' && cur().type === 'doodle') { // the next drawing, or in Pass the pencil the next artist
     if (st.phase === 'twist') return st.all ? Object.values(st.crew || {}).join() : st.turn || ''; // while the twist is announced: the ones about to draw
-    const L4 = mine().rounds, k = Q.artists(); if (k > 1) return !st.turn || L4[L4.length - 1].key === st.key ? '' : line(joined()).slice(0, k).join(); // four at a time: their names, with commas
+    const L4 = mine().rounds, k = Q.artists(); if (k > 1) return !st.turn || L4[L4.length - 1].key === st.key ? '' : crewNext(k, joined()).join(); // several at a time: their names, with commas
     if (!st.turn) return ''; if (st.crew && st.phase === 'draw') { const C = Object.values(st.crew); return C[((st.leg || 0) + 1) % C.length]; }
     const L = mine().rounds; return L[L.length - 1].key === st.key ? '' : line(joined().filter((p) => p !== st.turn))[0] || '';
   }
@@ -459,7 +463,7 @@ function refFeud(now) {
 }
 
 /* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Petal: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js. Tide: tide.js. Simmer: simmer.js. Snatch: snatch.js. Movers: movers.js. Heist: heist.js. Glint: toss.js. Shove: shove.js ---------- */
-const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer, movers: makeMovers, heist: makeHeist, toss: makeToss, shove: makeShove, snatch: makeSnatch }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, isMe: (p) => document.body.classList.contains('seated') && myId() === p, badge: () => badge(), level: () => packTag() + levelName(st.lv), boom, rain: (on) => fx.rain(on), sfx: (n) => sfx.play(n), hide, awake, remember, shown, clues: (st) => (st.cl ? cluesIn(st.cl) : cluesOf(st.pk)), columns: (pick) => columnsOf(pick, (c) => tonight('bingo', c)), tonight, takeTurn: (L) => takeTurn(L), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
+const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer, movers: makeMovers, heist: makeHeist, toss: makeToss, shove: makeShove, snatch: makeSnatch }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, isMe: (p) => document.body.classList.contains('seated') && myId() === p, badge: () => badge(), level: () => packTag() + levelName(st.lv), boom, rain: (on) => fx.rain(on), sfx: (n) => sfx.play(n), hide, awake, remember, shown, clues: (st) => (st.cl ? cluesIn(st.cl) : cluesOf(st.pk)), columns: (pick) => columnsOf(pick, (c) => tonight('bingo', c)), tonight, takeTurn: (L) => takeTurn(L), takeCrew: (k, L) => takeCrew(k, L), moreWords: (not) => moreWords(((meta.draw || {}).doodle || {}).lv || seat.level || undefined, packed(), mine().rounds.flatMap((r) => r.w).concat(not)), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${packTag()}${levelName(st.lv)}${badge()}`; },
   // Tide and Simmer keep their teams in meta, and talk to the phones themselves (tide-link.js).
   meta: () => meta, setMeta, points: () => points, players: () => players, puzzle: (id) => pool.puzzles.find((p) => p.id === id) || pool.puzzles[0], tiles: () => tiles(), rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, cutOut, bob: bobs.head, band: (on, tune) => { if (!watching) sfx.band(on, tune); }, pen: (c, y) => { if (!watching) sfx.ink(c, y); }, kept: () => keptRound(), write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),
