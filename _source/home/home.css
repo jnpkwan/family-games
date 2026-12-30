@@ -40,6 +40,8 @@ main:has(>:nth-child(13)){grid-auto-rows:var(--big,270px)}body:has(.card:nth-chi
 .snatch{background:linear-gradient(100deg,#C08400,#EDB21A 50%,#2B2A8C 50%);--glow:rgba(90,60,120,.5)}
 .simmer{background:linear-gradient(#2A0A18,#6A1A38 55%,#A83E58);--glow:rgba(120,30,60,.5)}
 .movers{background:linear-gradient(#A8426A,#E08596 55%,#FFD9D2);--glow:rgba(190,80,110,.5)}
+/* On a phone the words reach further down and across the card, so the light ends of these two hold back. */
+@media (max-aspect-ratio:1/1){.movers{background:linear-gradient(#A03A62,#BE5674 66%,#F0B4B0)}.snatch #snsk stop{stop-color:#B47A00}.snatch #snsk stop:nth-child(2){stop-color:#C08400}.snatch #snsk stop:last-child{stop-color:#F2C24A}}
 .heist{background:linear-gradient(#03191F,#0A3F48 55%,#1F7A78);--glow:rgba(8,64,74,.5)}
 .card.heist p{max-width:11em}
 .shove{background:linear-gradient(#3F45B0,#5C63D6 58%,#838AEE);--glow:rgba(80,86,190,.5)}
