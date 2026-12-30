@@ -12,6 +12,7 @@ import { makeArena, makeFx, countUp, slam, coins, calm } from './motion.js';
 import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
+import { makeWinner } from './winner.js';
 import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, ladder, nth, medal, payOf } from './common.js';
 import { keeps, note, whoSaw } from './seen.js';
 import { makeDraw, drawDoodle, drawRuse, drawDiffer, remember, shown, withBank, withPacks } from './draw.js';
@@ -624,15 +625,12 @@ function bars(box, rk, add) {
   E.forEach((e, i) => { const [x, y] = spots[from.indexOf(rk[i].pid)] || spots[i], at = `translate(${x - spots[i][0]}px,${y - spots[i][1]}px)`; e.style.animation = 'none'; e.animate([{ transform: at }, { transform: 'none' }], { duration: 1300, delay: 1700, easing: SETTLE, fill: 'backwards' }); });
   countUp(box.querySelectorAll('[data-n]'), 700, 1300); later(700, () => sfx.play('climb'));
 }
+// Third, second and the winner, as big as the screen (winner.js).
+const Winner = makeWinner({ av, calm, later: (ms, f) => later(ms, f), sfx: (n) => sfx.play(n), drum: (ms) => sfx.roll(ms), rain: (on) => fx.rain(on), cannons: (...a) => cannons(...a), boom: (...a) => boom(...a), crown: () => crownNow && crownNow(), teamOf: (W) => (GAME === 'feud' && W.length > 1 && W.every((r) => teamOf(r.pid) !== undefined && teamOf(r.pid) === teamOf(W[0].pid)) ? teamNames()[teamOf(W[0].pid)] : '') });
 function finale(el) {
-  const rk = ranking(players, night('').points), three = [3, 2, 1].map((p) => ({ p, L: rk.filter((r) => r.score && r.place === p) })), w = three[2].L;
-  const pod = [2, 1, 3].map((p) => { const L = rk.filter((r) => r.score && r.place === p); return `<div class="pod p${p}">${L.length ? `<div class="wn${L.length > 8 ? ' many everyone' : L.length > 3 ? ' many' : ''}">${L.map((r) => `<span><i>${av(r.p)}</i>${esc(r.p.name)}</span>`).join('')}</div>` : ''}<div class="step"><b>${p}</b>${L.length ? `<small>${fmt(L[0].score)}</small>` : ''}</div></div>`; }).join('');
-  el.innerHTML = `<div class="final"><h1 id="champ">${w.length ? 'And the winner is…' : 'No scores yet'}</h1><div class="pods">${pod}</div></div>`;
-  if (!w.length) return;
-  const show = (p) => { const e = document.querySelector(`.p${p}`); if (e) e.classList.add('on'); }, crown = () => { [3, 2, 1].forEach(show); $('champ').innerHTML = GAME === 'feud' && w.length > 1 && w.every((r) => teamOf(r.pid) !== undefined && teamOf(r.pid) === teamOf(w[0].pid)) ? `${team(teamOf(w[0].pid)).name} wins the night!` : w.length > 3 ? `${w.length} people tie for first!` : `${w.map((r) => esc(r.p.name)).join(' & ')} ${w.length > 1 ? 'share it' : 'wins the night'}!`; sfx.play('fanfare'); fx.rain(true); [300, 1000, 1700].forEach((m) => later(m, () => boom('.p1 .wn', 90, 2))); };
-  crownNow = () => { waits.forEach(clearTimeout); waits = []; crownNow = null; crown(); };
-  const gone = net.now() - st.t0; if (st.cut || calm || gone > FINALE - 1000) return crownNow();
-  sfx.roll(1900); later(2000, () => { show(3); sfx.play('hit'); }); later(2900, () => sfx.roll(1500)); later(4500, () => { show(2); sfx.play('hit'); }); later(5200, () => sfx.roll(2300)); later(FINALE, crownNow);
+  const show = Winner.build(el, ranking(players, night('').points)); if (!show) return;
+  crownNow = () => { waits.forEach(clearTimeout); waits = []; crownNow = null; show.crown(); };
+  if (st.cut || calm || net.now() - st.t0 > FINALE - 1000) return crownNow(); show.start();
 }
 function drawParties() { const p = $('party'); if (document.activeElement !== p) p.innerHTML = Object.entries(decks).map(([id, d]) => `<option value="${esc(id)}"${id === active ? ' selected' : ''}>${esc(d.name)}</option>`).join(''); }
 
