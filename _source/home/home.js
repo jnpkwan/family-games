@@ -6,7 +6,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 const cards = all('.card'), [trail, carat, chorus, easel, quint, ruse] = ['trail', 'carat', 'chorus', 'easel', 'quint', 'ruse'].map(c => $('.card.' + c));
 
 // A rehearsal stays a rehearsal.
-if (new URLSearchParams(location.search).has('demo')) document.querySelectorAll('a[href*="game="]').forEach(c => { c.href += '&demo'; });
+if (new URLSearchParams(location.search).has('demo')) { document.querySelectorAll('a[href*="game="]').forEach(c => { c.href += '&demo'; }); $('#players').href += '?demo'; }
 
 /* ---------- The travel mystery: a suspect hurries around the world. Look too closely and another takes over ---------- */
 const walker = $('.walker'), planet = $('.planet');

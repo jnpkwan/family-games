@@ -19,3 +19,10 @@ export function makeEar({ key, room, now, mine, remove, run }) {
     remove(from); if (!good) return; last[from] = t; const [op, ...a] = text.split('|'); run(op, a);
   });
 }
+
+// The key belongs to the room, and this device keeps it. deskURL is what the QR code for the host's phone says.
+export const deskKey = (code, demo) => { try { const o = JSON.parse(localStorage.getItem(`gameshow-desk${demo ? '-demo' : ''}`) || '{}'); return o.c === code ? o.k : ''; } catch { return ''; } };
+export function deskURL(code, demo) {
+  let k = deskKey(code, demo); if (!k) { k = makeKey(); try { localStorage.setItem(`gameshow-desk${demo ? '-demo' : ''}`, JSON.stringify({ c: code, k })); } catch { return ''; } }
+  const u = new URL('desk.html', location.href); u.search = demo ? '?demo' : `?c=${code}`; u.hash = k; return u.href;
+}

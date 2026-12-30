@@ -126,6 +126,11 @@ WORLDS
 @media (max-height:520px) and (min-aspect-ratio:1/1){body{--side:18px;--gap:12px;padding-block:14px calc(12px + env(safe-area-inset-bottom))}main,main:has(>:nth-child(8)){grid-template-rows:repeat(4,129px);grid-auto-rows:130px}main:has(>:nth-child(10)) .card.wide{grid-column:span 6}main:has(>:nth-child(11)) .card.wide.wide{grid-column:span 4}main:has(>:nth-child(12)) .card.wide.wide{grid-column:span 6}.card{border-radius:28px}.words{padding:18px 18px 0}h2{font-size:clamp(28px,12cqw,36px)}.wide h2{font-size:27px}.card p{font-size:16px;margin-top:.3em}.wide p{font-size:14.5px}.wide .words{padding:14px 0 0 16px;width:56%}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.cloud.a{left:8%}.cloud.b{left:66%}.cloud.c{left:40%}}
 
+/* The players' lobby (gameshow/lobby.html): a small white card above the games. */
+#players{flex:none;align-self:center;display:flex;align-items:center;gap:10px;min-height:52px;margin:0 0 var(--gap);padding:8px 22px 8px 12px;border-radius:26px;background:#fff;color:var(--ink);text-decoration:none;box-shadow:0 1px 2px rgba(0,0,0,.06),0 14px 32px -14px rgba(0,0,0,.28);font-size:17px;touch-action:manipulation;transition:transform .35s var(--settle)}
+#players svg{width:62px;height:30px;flex:none}#players b{font-weight:700;letter-spacing:-.025em}#players span{color:#5F5F65}#players:active{transform:scale(.97)}#players:focus-visible{outline:4px solid #0071E3;outline-offset:3px}html.back #players{visibility:hidden}
+@media (hover:hover) and (pointer:fine){#players:hover{transform:translateY(-2px)}}@media (min-aspect-ratio:1/1){#players{margin-top:calc(clamp(18px,6vh,76px)*-.5)}}@media (max-width:600px),(max-height:520px){#players{min-height:46px;font-size:16px}}@media (max-height:520px) and (min-aspect-ratio:1/1){#players{margin-top:-4px}}
+
 /* The music's switch. Until the browser lets the sound start, it breathes. */
 #mu{position:fixed;z-index:5;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.86);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1),0 8px 24px -8px rgba(0,0,0,.35);cursor:pointer;touch-action:manipulation}
 #mu:focus-visible{outline:4px solid #0071E3;outline-offset:3px}

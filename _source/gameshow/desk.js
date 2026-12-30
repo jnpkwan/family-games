@@ -5,6 +5,7 @@ import { G, uid, keepAwake, watchConnection } from './common.js';
 import { stayFresh, noZoom } from './fresh.js';
 import { tag, watchFaces } from './faces.js';
 import { makeDesk } from './desk-view.js';
+import { qr, typeIt } from './invite.js';
 import { sign, isKey, FRESH } from './desk-wire.js';
 
 const root = document.getElementById('desk'), box = root.querySelector('.dk-body'), code = (new URLSearchParams(location.search).get('c') || '').toUpperCase(), key = location.hash.slice(1), from = `d${uid()}`, room = net.live ? code : 'DEMO', MINE = `ans/ctl/${from}`;
@@ -13,7 +14,8 @@ const ready = () => D.players && D.points && D.meta;
 const desk = makeDesk({
   root, remote: true, act: order,
   data: () => (there && ready() ? { players: D.players, points: D.points, meta: D.meta, here: D.here, st: D.st, N: G.night, now: () => net.now(), teams: ((D.info || {}).teams || []).map((t) => t.name), few: (D.info || {}).few } : null),
-  extra: () => '<section><p class="dk-end">Starting a new night or closing the game wipes everybody’s scores, so that’s only on the big screen’s own dashboard.</p></section>'
+  join: () => ({ qr: qr(), typed: typeIt() }),
+  extra: () => '<section><p class="dk-end">Clearing the scores and ending the night are only on the big screen’s dashboard.</p></section>'
 });
 let waiting = 0;
 async function order(op, a) {
@@ -26,9 +28,10 @@ const stop = (h, p) => { there = false; box._h = ''; box.innerHTML = `<section c
 keepAwake(); noZoom(); watchConnection(net); stayFresh(() => false);
 if ((net.live && !isCode(code)) || !isKey(key)) stop('Scan the code again', 'On the big screen, open Dashboard and tap “Use my phone for this”.');
 else {
-  useRoom(room); root.querySelector('.dk-code').textContent = room;
+  useRoom(room); const mine = (v) => { try { if (net.live) localStorage.setItem('gameshow-remote', v); } catch { /* private mode */ } }; mine(JSON.stringify({ c: room, k: key })); // so the Players card on this phone's home page comes back here (lobby.js)
+  root.querySelector('.dk-code').textContent = room;
   const on = (p, k, or, f = (v) => v) => net.on(p, (v) => { D[k] = f(v || or); if (there) desk.render(); });
-  if (net.live) net.on('host', (v) => { if (!v) stop('This game is closed', 'Open a new one on the big screen, then scan its dashboard code.'); });
+  if (net.live) net.on('host', (v) => { if (!v) mine(''); if (!v) stop('This game is closed', 'Open a new one on the big screen, then scan its dashboard code.'); });
   on('players', 'players', {}, tag); on('points', 'points', {}); on('meta', 'meta', {}); on('here', 'here', {}); on('state', 'st', null); on('info', 'info', null);
   net.on(MINE, (v) => { if (!v) clearTimeout(waiting); }); watchFaces(net, desk.render); desk.render();
 }

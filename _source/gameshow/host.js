@@ -35,8 +35,8 @@ import { makeSimmer } from './simmer.js';
 import { makeAuto } from './auto.js';
 import { tries, tryKey, isTry, pictureFor } from './practice.js';
 import { bank, takeOut, restore, merge, roster, slim, fit as trim, pastGame } from './ledger.js';
-import { makeDesk } from './desk-view.js';
-import { makeEar, makeKey } from './desk-wire.js';
+import { makeDesk, quietOnes } from './desk-view.js';
+import { makeEar, deskKey as keyOf, deskURL as urlOf } from './desk-wire.js';
 import { seat, way, chooseSeat, askAgain, pickPack, pickLevel, toBig, standUp, sit, turnSeat, flip, drawn } from './seat.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
@@ -150,7 +150,8 @@ function open(key) {
 // A round with a twist shows it first, then starts for real. next = what it starts with.
 const announce = (x) => (x.tw ? Object.assign(x, { next: { phase: x.phase, limit: x.limit }, phase: 'twist', limit: G.twistSeconds * 1000 }) : x);
 const begin = () => put(Object.assign({}, st.next, { next: undefined, t0: net.now() }));
-const after = () => (steps[at(cur().key) + 1] || {}).key;
+// The next thing on the list. A round that was finished already is passed by: opening it again would take its points away.
+const after = () => { let i = at(cur().key) + 1; while (steps[i] && isRound(steps[i].key) && played(steps[i].key)) i++; return (steps[i] || {}).key; };
 // Whoever has waited longest goes next. Someone who just joined hasn't had a turn, so they're up soon.
 const hash = (t) => [...t].reduce((h, c) => (Math.imul(h ^ c.charCodeAt(0), 16777619)) >>> 0, 2166136261);
 const line = (L) => { const t = meta.turns || {}; return around(L).sort((a, b) => (t[a] || 0) - (t[b] || 0) || hash(st.run + a) - hash(st.run + b)); };
@@ -482,19 +483,19 @@ function startGame() {
   deal(); begins();
 }
 // The same game from the start, at any moment. Every round that was finished keeps counting (ledger.js); only a round that's still going is dropped.
-// The dashboard asks first what it should be about and what happens to the points (desk-view.js). how = { wipe, pack, level, maps }, and without any of it all stays as it was.
+// The dashboard asks first what it should be about (desk-view.js). how = { pack, level, maps }, and without any of it all stays as it was.
 const canAgain = () => ready() && !!st && !watching && mine().rounds.length > 0 && !tooFew();
 function offer() { if (!canAgain()) return; deskShow(true); desk.offer(true); }
 function again(how = {}) {
   if (!canAgain()) return false;
   if (how.pack !== undefined && GAMES_WITH.includes(GAME)) pickPack(packsOf(how.pack).join('-')); if (((G[GAME] || {}).levels || {})[how.level]) pickLevel(how.level);
-  drop(); setMeta('win', winNow()); const b = bank({ points, meta }, GAME); if (how.wipe) zero(b); else book(b); wanted = how.maps || []; deal(); wanted = []; begins(); return true;
+  drop(); setMeta('win', winNow()); const b = bank({ points, meta }, GAME); book(b); wanted = how.maps || []; deal(); wanted = []; begins(); return true;
 }
 // Everybody starts from zero, and stays in. The points are kept on this screen until somebody scores, in case it was a mistake (oldNight).
 // By then every game may have been started anew, so they come back as earlier plays, which can't get mixed up with the rounds of now.
 const anyPoints = () => Object.values(points).some((r) => r && Object.values(r).some(Boolean));
 function zero(b) {
-  if (!anyPoints()) return book(b); const all = PLAYED.reduce((x, g) => bank(x, g), b); keepNight({ soft: 1, points: all.points, meta: { win: all.meta.win, who: meta.who } }); tookOut = null;
+  if (!anyPoints()) return book(b); const all = PLAYED.reduce((x, g) => bank(x, g), b); keepNight({ points: all.points, meta: { win: all.meta.win, who: meta.who } }); tookOut = null;
   book({ points: {}, meta: Object.assign({}, b.meta, { win: {}, done: {}, log: {}, who: {} }) }); toast('Everybody starts from zero. To undo it, open the Dashboard');
 }
 function begins() {
@@ -947,7 +948,7 @@ document.addEventListener('click', (e) => {
   if ((b = q('.crowd .float'))) { const p = b.dataset.id; if (out === p) { out = ''; net.remove(`players/${p}`); dropFace(net, p); } else { out = p; setTimeout(() => { out = ''; schedule(); }, 4000); } schedule(); }
 });
 if (Q.speed) { $('speed').value = Q.speed(); $('speed').onchange = (e) => { Q.setSpeed(e.target.value); e.target.blur(); }; }
-$('jump').onchange = (e) => { open(e.target.value); e.target.blur(); };
+$('jump').onchange = (e) => { const k = e.target.value; e.target.blur(); if (isRound(k) && played(k)) { if (st) e.target.value = st.key; return toast(`That round is finished, and its points stay. For new rounds, press Play again`); } open(k); };
 document.addEventListener('change', (e) => { if (e.target.id === 'party') { net.set('deck', e.target.value); e.target.blur(); } });
 // The dock steps aside when the mouse rests, so the room only sees the game. In the lobby it stays.
 let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'rule', 'intro', 'try', 'board'].includes(cur().type) && !document.querySelector('.choose') && !deskOpen()) document.body.classList.add('idle'); else wake(); }, 3500); };
@@ -968,18 +969,17 @@ const blank = () => ({ key: 'lobby', game: GAME, run: newRun(), phase: 'show', t
 /* ---------- the dashboard (desk-view.js): players, devices, what was played, and the end of the night ---------- */
 // It opens over the big screen with the button in the dock or the D key, and on the host's own phone (desk.html), which sends signed orders (desk-wire.js).
 let tookOut = null, kept = null, wiping = false, phoneCode = false;
-// A new night can be taken back for as long as this tab is open and nobody has scored again.
-const KEPT = 'gameshow-kept', keepNight = (v) => { kept = v; try { if (v) sessionStorage.setItem(KEPT, JSON.stringify(Object.assign({}, v, { pics: undefined }))); else sessionStorage.removeItem(KEPT); } catch { /* only until this page reloads, then */ } };
+// Cleared scores can be brought back for as long as this tab is open and nobody has scored again.
+const KEPT = 'gameshow-kept', keepNight = (v) => { kept = v; try { if (v) sessionStorage.setItem(KEPT, JSON.stringify(v)); else sessionStorage.removeItem(KEPT); } catch { /* only until this page reloads, then */ } };
 try { kept = JSON.parse(sessionStorage.getItem(KEPT) || 'null'); } catch { /* nothing kept */ }
-const DESK = `gameshow-desk${rehearsal ? '-demo' : ''}`;
-const deskKey = () => { let k = ''; try { const o = JSON.parse(localStorage.getItem(DESK) || '{}'); if (o.c === roomCode()) k = o.k; } catch { /* a new one */ } return k; };
-const deskURL = () => { let k = deskKey(); if (!k) { k = makeKey(); try { localStorage.setItem(DESK, JSON.stringify({ c: roomCode(), k })); } catch { return ''; } } const u = new URL('desk.html', location.href); u.search = rehearsal ? '?demo' : `?c=${roomCode()}`; u.hash = k; return u.href; };
+const deskKey = () => keyOf(roomCode(), rehearsal), deskURL = () => urlOf(roomCode(), rehearsal);
 const deskOpen = () => !$('desk').hidden;
 const deskShow = (on) => { if (watching || on === deskOpen()) return; $('desk').hidden = !on; $('desk0').setAttribute('aria-expanded', String(on)); if (on) { menu(false); invite.show(false); $('desk').querySelector('.dk-code').textContent = rehearsal ? 'Rehearsal' : roomCode(); desk.render(); $('desk').querySelector('.dk-x').focus({ preventScroll: true }); } else { phoneCode = false; desk.reset(); } wake(); };
 const desk = makeDesk({ root: $('desk'), act: run, me: () => document.body.dataset.me || '', shut: () => deskShow(false),
-  data: () => (ready() && st ? { players, points, meta, here, st, N: G.night, now: () => net.now(), teams: teamNames(), few: few(), back: tookOut && tookOut.name, wiped: !!kept && !!kept.soft && !anyPoints() } : null),
+  data: () => (ready() && st ? { players, points, meta, here, st, N: G.night, now: () => net.now(), teams: teamNames(), few: few(), back: tookOut && tookOut.name, wiped: !!kept && !anyPoints(), scored: anyPoints() } : null),
+  join: () => ({ qr: qr(), typed: typeIt() }),
   extra: (d, btn) => { const url = phoneCode && deskURL(); return `<section><h3>Use your phone</h3>${phoneCode ? (url ? `<div class="dk-qr">${qrOf(url)}<p>Scan it with your own phone. Whoever has this code can run the game, so put it away after.</p></div>${btn('phone', 'Put it away')}` : '<p>This browser doesn’t keep anything (private mode), so the phone can’t be linked.</p>') : `<p>This same dashboard on your own phone, so the big screen stays on the game.</p>${btn('phone', 'Use my phone for this')}`}</section>`; },
-  last: (d, btn) => `<h3>End of the night</h3>${kept && !kept.soft && !Object.keys(points).some((k) => points[k]) ? `<div class="dk-undo"><span>The last night was cleared.</span>${btn('unfresh', 'Bring it back')}</div>` : ''}<p>Clearing the scores keeps everybody in. A new night clears the names too. Closing deletes the whole room.</p><div class="dk-do">${Object.values(d.points).some((r) => r && Object.values(r).some(Boolean)) ? btn('unscore', 'Clear the scores', 'Clear everybody’s points?', 'bad') : ''}${btn('fresh', 'Start a new night', 'Clear all names and scores?', 'bad')}${btn('close', 'Close the game', 'Delete names, scores and photos?', 'bad')}</div>` });
+  last: (d, btn) => `${d.scored ? btn('unscore', 'Clear the scores', 'Clear everybody’s points?<small>Everybody stays in</small>', 'red') : ''}${btn('close', 'End the night', 'Delete the names, scores and photos?<small>This can’t be undone</small>', 'red')}` });
 $('desk0').onclick = () => { deskShow(!deskOpen()); $('desk0').blur(); };
 $('desk').querySelector('.dk-x').onclick = () => deskShow(false);
 const nameIn = (pid) => (players[pid] || {}).name || (meta.who || {})[pid];
@@ -988,15 +988,17 @@ function run(op, a = [], away) {
   if (watching || !ready() || !st) return; if (st.ref !== TAB) put({}); const [x, y] = a;
   if (op === 'phone' && !away) { phoneCode = !phoneCode; desk.render(); }
   if (op === 'next') { if (midRound(st)) sure = st.at; leapt = -1e4; onNext(); }
-  if (op === 'again' && again({ wipe: x === 'wipe', pack: a.length ? y || '' : undefined, level: a[2], maps: (a[3] || '').split('-').filter(Boolean) }) && !away) deskShow(false);
+  if (op === 'again' && again({ pack: a.length ? x || '' : undefined, level: y, maps: (a[2] || '').split('-').filter(Boolean) }) && !away) deskShow(false);
   if (op === 'board' && !midRound(st)) { open('now'); if (!away) deskShow(false); }
   if (op === 'name' && players[x] && y) { const n = a.slice(1).join(' ').trim().slice(0, 24), same = Object.keys(players).some((p) => p !== x && players[p] && String(players[p].name).toLowerCase() === n.toLowerCase()); if (n && !same) net.update(`players/${x}`, { name: n, av: initial(n) }); }
   if (op === 'out' && players[x]) { net.remove(`players/${x}`); dropFace(net, x); }
+  if (op === 'free' && players[x]) { net.update(`players/${x}`, { team: 'free' }); net.remove(`here/${x}`); }
+  if (op === 'sweep') quietOnes({ players, here, now: () => net.now() }, document.body.dataset.me || '').forEach((p) => { net.remove(`players/${p}`); dropFace(net, p); });
   if (op === 'same' && x !== y && nameIn(x) && players[y]) join2(x, y);
   if (op === 'side' && players[x] && teamOf(x) !== undefined && !midRound(st) && (SIDES[GAME] || side(teamOf(x)).length > 1)) { setMeta('teams', Object.assign({}, meta.teams, { [x]: 1 - teamOf(x) })); schedule(); }
   if (op === 'drop' && liveGame(st) !== x) { const t = takeOut({ points, meta }, x); tookOut = Object.assign(t.back, { name: pastGame(x) || x }); book(t); }
   if (op === 'undrop' && tookOut) { const t = tookOut; tookOut = null; book(restore({ points, meta }, t)); }
-  if (op === 'unscore' && !away) { drop(); setMeta('win', winNow()); zero({ points, meta }); deal(); put(blank(), true); } if (op === 'fresh' && !away) newNight(); if (op === 'unfresh' && !away && kept) oldNight(); if (op === 'close' && !away) closeUp();
+  if (op === 'unscore' && !away) { drop(); setMeta('win', winNow()); zero({ points, meta }); deal(); put(blank(), true); } if (op === 'unfresh' && !away && kept) oldNight(); if (op === 'close' && !away) closeUp();
   desk.render();
 }
 // Two players who are one person (ledger.js): a phone that joined twice, or somebody who came back on another one.
@@ -1006,16 +1008,8 @@ let rosterT = 0; const keepRoster = () => { clearTimeout(rosterT); rosterT = set
 function roll2() {
   if (watching || !claimed || wiping || !st || st.ref !== TAB) return; const r = roster({ points, meta }, players); if (r.who) setMeta('who', r.who); r.back.forEach(([old, now]) => join2(old, now));
 }
-async function newNight() {
-  if (wiping) return; wiping = true; const old = { players, points, meta, pics: null }; try { old.pics = await Promise.race([net.get('pics'), new Promise((yes) => { setTimeout(yes, 3000); })]); } catch { /* without the photos, then */ }
-  keepNight(Object.keys(points).some((k) => points[k]) ? old : kept); bots = false; $('bots').textContent = 'Add pretend players'; tookOut = null;
-  try { await net.clear(); } catch { wiping = false; return desk.say('Not cleared. Check the internet and try again.'); }
-  meta = {}; points = {}; ans = {}; st = null; wiping = false; deal(); put(blank(), true); desk.say('A new night. Everybody joins again with the same code.');
-}
 function oldNight() {
-  const o = kept; keepNight(null); if (o.soft) { if (anyPoints()) return; book({ points: Object.assign({}, points, o.points), meta: Object.assign({}, meta, { win: Object.assign({}, meta.win, o.meta.win), who: Object.assign({}, o.meta.who, meta.who) }) }); return desk.say('Everybody has their points back.'); }
-  // The people come last: their phones answer the moment they're in again, and by then everything else is there.
-  book({ points: o.points, meta: o.meta }); useDeck(); if (!dealt()) deal(); put(blank(), true); net.update('players', Object.fromEntries(Object.entries(o.players || {}).filter(([p]) => !players[p]))); if (o.pics) net.update('pics', o.pics); desk.say('Everything is back.');
+  const o = kept; keepNight(null); if (anyPoints()) return; book({ points: Object.assign({}, points, o.points), meta: Object.assign({}, meta, { win: Object.assign({}, meta.win, o.meta.win), who: Object.assign({}, o.meta.who, meta.who) }) }); desk.say('Everybody has their points back.');
 }
 // Closing the game for good deletes the whole room at once: names, scores and photos.
 async function closeUp() { desk.say('Closing…', 0); wiping = true; keepNight(null); try { await closeRoom(); homeward(GAME, card(), () => { location.href = HOME; }); } catch { wiping = false; desk.say('Not closed. Check the internet and try again.'); } }
