@@ -17,9 +17,9 @@
 /* Everybody who took it stands on top of the card and jumps. */
 .svwin{--h:calc(var(--u)*17);display:flex;justify-content:center;align-items:flex-end;height:var(--h);margin-top:calc(var(--h)*-1 - var(--u)*1.4)}.svwin.n2{--h:calc(var(--u)*13)}.svwin .svb{flex:none;height:var(--h);width:calc(var(--h)*.9);margin:0 calc(var(--h)*-.1);overflow:visible;filter:drop-shadow(0 .25em .3em rgba(20,6,30,.3))}.svwin.n2 .svb{margin:0 calc(var(--h)*-.16)}.svb.svb{display:block;padding:0;border-radius:0;background:none;box-shadow:none}.svwin .crew{height:var(--h);overflow:visible}
 .shv .tdw{margin-top:calc(var(--u)*12)}.shv .tdw:not(:has(.svwin)){margin-top:0}
-.svb.bb-cheer .bbb,.svb.bb-trophy .bbb{animation:svhop .5s cubic-bezier(.2,0,.5,1) infinite alternate}.svb.b1 .bbb{animation-delay:-.31s}.svb.b2 .bbb{animation-delay:-.7s}.svb .bbh{transform-box:fill-box;transform-origin:50% 95%;animation:svnod 1s ease-in-out infinite alternate}.svb.b1 .bbh{animation-delay:-.4s}@keyframes svhop{to{transform:translateY(-22px)}}@keyframes svnod{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.svb.bobf-cheer .bobf-b,.svb.bobf-trophy .bobf-b{animation:svhop .5s cubic-bezier(.2,0,.5,1) infinite alternate}.svb.b1 .bobf-b{animation-delay:-.31s}.svb.b2 .bobf-b{animation-delay:-.7s}.svb .bobf-h{transform-box:fill-box;transform-origin:50% 95%;animation:svnod 1s ease-in-out infinite alternate}.svb.b1 .bobf-h{animation-delay:-.4s}@keyframes svhop{to{transform:translateY(-22px)}}@keyframes svnod{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
 .svme .svb{height:min(30vh,230px);overflow:visible}.svwin.n0{--h:120px}.tarena.shove .tdw{margin-top:110px}
-@media (prefers-reduced-motion:reduce){.svb .bbb,.svb .bbh{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.svb .bobf-b,.svb .bobf-h{animation:none!important}}
 
 /* ---------- the phones ---------- */
 .myteam.shove.t0{background:linear-gradient(170deg,#FF86AF,#D9306D)}.myteam.shove.t1{background:linear-gradient(170deg,#1FA08E,#066457)}
