@@ -3,7 +3,7 @@
 import { G, climbAt, bare, puzzleIssue, questionIssue } from './common.js';
 import { rehearsal } from './net.js';
 import { PUZZLES, QUESTIONS } from './bank.js';
-import { BONUS, PUZZLES as PACK_PUZZLES, QUESTIONS as PACK_QUESTIONS } from './packs.js';
+import { BONUS, packsOf, PUZZLES as PACK_PUZZLES, QUESTIONS as PACK_QUESTIONS } from './packs.js';
 import { WORDS } from './doodle-words.js';
 import { ruseRounds } from './ruse-rules.js';
 import { differRounds } from './differ-rules.js';
@@ -35,7 +35,7 @@ export const shown = (game, x) => seen(game)[mark(x)] || 0; // when it was shown
 /* ---------- the draw ---------- */
 // Easel (doodle in the code): how many drawings (rounds, or by how many are playing), three words a round to pick from, all of the level and the pack somebody chose, and the twists: every round after the first has one, never the same twice, and the last one is always Total mayhem.
 export function drawDoodle(players, level = 'medium', rounds = 0, pack = '') {
-  const D = G.doodle, many = players > D.crowd, n = rounds || Math.max(D.fewest, many ? Math.ceil(players / D.artists) : Math.min(D.rounds, players > 4 ? players : players * 2)), L = oldest(WORDS.map((w, i) => i).filter((i) => WORDS[i].level === level && WORDS[i].pack === pack), (i) => seen('doodle')[mark(WORDS[i])]);
+  const D = G.doodle, had = new Set(), many = players > D.crowd, n = rounds || Math.max(D.fewest, many ? Math.ceil(players / D.artists) : Math.min(D.rounds, players > 4 ? players : players * 2)), L = turns(oldest(WORDS.map((w, i) => i).filter((i) => WORDS[i].level === level && about(pack, WORDS[i])), (i) => seen('doodle')[mark(WORDS[i])]), (i) => WORDS[i].pack).filter((i) => { const m = mark(WORDS[i]); return !had.has(m) && had.add(m); }); // two packs can have the same word
   const list = Array.from({ length: n }, (_, i) => ({ w: L.slice(i * 3, i * 3 + 3) })); if (G.twists) { const kinds = oldest(Object.keys(D.twists).filter((t) => t !== 'mayhem' && (t !== 'relay' || (players > 3 && !many))), (t) => seen('doodle-twists')[t]); list.slice(1).forEach((r, i) => { r.tw = i === n - 2 && D.twists.mayhem ? 'mayhem' : kinds[i % kinds.length]; seen('doodle-twists')[r.tw] = Date.now() + i; }); }
   return { rounds: list };
 }
@@ -44,13 +44,17 @@ export const drawRuse = (players) => ruseRounds(G, oldest(Object.keys(G.ruse.twi
 export function drawDiffer(people, saw) { const P = seen('differ'), d = differRounds(G, oldest, (k) => P[k], people, saw); d.rounds.forEach((r) => { if (r.tw) P[r.tw] = Date.now(); }); try { localStorage.setItem(KEY, JSON.stringify(past)); } catch { /* same */ } return d; }
 const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const oldest = (L, when) => mix(L).sort((a, b) => (when(a) || 0) - (when(b) || 0)); // never shown comes first, in random order
+// Is this round from what was picked? Without a pack that's the ones that belong to none.
+const about = (pick, x) => (packsOf(pick).length ? packsOf(pick).includes(x.pack) : !x.pack);
+// With more than one pack they take turns, so each gets its share of the game. The order inside a pack stays.
+const turns = (L, of) => { const by = {}; L.forEach((x) => { (by[of(x) || ''] = by[of(x) || ''] || []).push(x); }); const P = mix(Object.values(by)), out = []; for (let i = 0; out.length < L.length; i++) P.forEach((p) => { if (i < p.length) out.push(p[i]); }); return out; };
 // The rounds somebody wrote for this party go first, while they're new. The ones that came with the starter parties are part of the pool.
-// pack = one of the packs (packs.js), and then the game plays nothing else. not = the ids of rounds that can't come again, because they're already in this game.
+// pack = one or more of the packs (packs.js), and then the game plays nothing else. not = the ids of rounds that can't come again, because they're already in this game.
 export function makeDraw(deck, game, pack = '', not = []) {
   const k = LIST[game], issue = game === 'wheel' ? puzzleIssue : questionIssue, when = (x) => seen(game)[mark(x)];
   const stock = new Set((window.STARTERS || []).flatMap((s) => s[k].map((r) => bare(game === 'wheel' ? r[1] : r[0]))).concat(BANK[k].map(words)));
-  const all = (pack ? withPacks({ puzzles: [], questions: [] })[k].filter((x) => x.pack === pack) : withBank(deck)[k]).filter((x) => !issue(x) && !not.includes(x.id)), own = pack ? [] : mix(all.filter((x) => !stock.has(words(x)) && !when(x)));
-  const L = mix(own.concat(oldest(all.filter((x) => !own.includes(x)), when)).slice(0, G.rounds));
+  const all = (pack ? withPacks({ puzzles: [], questions: [] })[k].filter((x) => about(pack, x)) : withBank(deck)[k]).filter((x) => !issue(x) && !not.includes(x.id)), own = pack ? [] : mix(all.filter((x) => !stock.has(words(x)) && !when(x)));
+  const share = (L) => (pack ? turns(L, (x) => x.pack) : L), L = mix(own.concat(share(oldest(all.filter((x) => !own.includes(x)), when))).slice(0, G.rounds));
   // Twists stay out of the first two rounds, so newcomers learn the plain game first.
   const kinds = oldest(Object.keys(G[game].twists).filter((t) => !G[game].climb || !G[game].climb.some((c) => c.kind === t)), (t) => seen(`${game}-twists`)[t]), tw = {};
   // Carat builds up: every puzzle has its place in the plan (climb in content.js).
@@ -59,6 +63,6 @@ export function makeDraw(deck, game, pack = '', not = []) {
   else if (game === 'feud' && G.twists) { const K = kinds.filter((k) => k !== 'chaos'); L.slice(1).forEach((x, i, all) => { tw[x.id] = i === all.length - 1 ? 'chaos' : K[i % K.length]; }); }
   else mix(L.slice(2)).slice(0, G.twists).forEach((x, i) => { tw[x.id] = kinds[i % kinds.length]; });
   // The questions of Chorus's final round: others than the ones on the boards.
-  const fast = game === 'feud' ? oldest(all.filter((x) => !L.includes(x)), when).slice(0, G.feud.finalQuestions).map((x) => x.id) : undefined;
-  return Object.assign({ ids: L.map((x) => x.id), tw }, fast ? { fast } : {}, game === 'wheel' ? { bonus: BONUS.indexOf(oldest(BONUS.filter((x) => x.pack === pack), (x) => seen('wheel-bonus')[mark(x)])[0]) } : {});
+  const fast = game === 'feud' ? share(oldest(all.filter((x) => !L.includes(x)), when)).slice(0, G.feud.finalQuestions).map((x) => x.id) : undefined;
+  return Object.assign({ ids: L.map((x) => x.id), tw }, fast ? { fast } : {}, game === 'wheel' ? { bonus: BONUS.indexOf(oldest(BONUS.filter((x) => about(pack, x)), (x) => seen('wheel-bonus')[mark(x)])[0]) } : {});
 }

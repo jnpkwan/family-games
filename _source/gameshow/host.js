@@ -15,7 +15,7 @@ import { openRoom, stayOpen, closeRoom } from './room.js';
 import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, ladder, nth, medal, payOf } from './common.js';
 import { keeps, note, whoSaw } from './seen.js';
 import { makeDraw, drawDoodle, drawRuse, drawDiffer, remember, shown, withBank, withPacks } from './draw.js';
-import { PACKS, NUMBERS, CLUES, GAMES_WITH, packName } from './packs.js';
+import { PACKS, NUMBERS, GAMES_WITH, packName, packsOf, cluesOf } from './packs.js';
 import { av, tag, watchFaces, dropFace, initial, faceURL } from './faces.js';
 import { makeQuick } from './quick.js';
 import { makeDoodle } from './doodle.js';
@@ -64,8 +64,8 @@ function deal(keep) {
   const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length, packed()) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length, whoSaw('differ', ans, joined())) : QK ? drawQuick(GAME, G, keeps(GAME) ? whoSaw(GAME, ans, joined()) : undefined) : makeDraw(deck, GAME, packed(), (keep || []).filter(Boolean)); if (keep && QK) now.rounds = now.rounds.map((r, i) => keep[i] || r); else if (keep) keepRounds(now, keep);
   meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, seat.level ? { lv: seat.level } : {}, packed() ? { pk: packed() } : {}, now) }) }); net.set('meta', meta); useDeck(); tellPhones();
 }
-// The pack this game plays (packs.js), '' for the usual rounds. Without an answer to the question it stays as it was.
-const packed = () => { const p = seat.pack === undefined ? ((meta.draw || {})[GAME] || {}).pk || '' : seat.pack; return GAMES_WITH.includes(GAME) && PACKS[p] ? p : ''; };
+// The pack this game plays (packs.js), or a few of them, '' for the usual rounds. Without an answer to the question it stays as it was.
+const packed = () => { const p = seat.pack === undefined ? ((meta.draw || {})[GAME] || {}).pk || '' : seat.pack; return GAMES_WITH.includes(GAME) ? packsOf(p).join('-') : ''; };
 const packTag = () => { const n = packName(((meta.draw || {})[GAME] || {}).pk); return n ? ` · ${esc(n)}` : ''; };
 // Carat and Chorus: the rounds that were played go back in their places, each with its own twist.
 function keepRounds(now, keep) {
@@ -73,8 +73,10 @@ function keepRounds(now, keep) {
   now.ids = Array.from({ length: Math.max(now.ids.length, keep.length) }, (_, i) => { const id = keep[i]; if (!id) return now.ids[i]; const tw = now.tw[now.ids[i]]; delete now.tw[now.ids[i]]; if (old[id] || tw) now.tw[id] = old[id] || tw; return id; }).filter(Boolean);
 }
 // Somebody came back to a game that's half played and picked another level or pack: the rounds still to come are drawn again for it.
+// With another pack, a round that was left halfway goes too: nobody who picks Trivia should get the question that was still up from Church.
 function relevel() {
   const d = (meta.draw || {})[GAME], lv = seat.level, pack = (d.pk || '') !== packed(), stays = (r) => played(r.key) || (st && st.key === r.key);
+  if (pack && st && st.game === GAME && (isTry(st.key) || mine().rounds.some((r) => r.key === st.key && !played(r.key)))) { drop(); put(Object.assign(blank(), st.run ? { run: st.run } : {}), true); }
   if (QK) { if (!Array.isArray(d.rounds) || !(pack || (lv && (d.lv || 'medium') !== lv))) return; return deal(mine().rounds.map((r) => (stays(r) ? r.r : null))); }
   if (pack) deal(mine().rounds.filter((r) => r.key.slice(2) !== 'bonus' && r.key !== 'f-fast').map((r) => (stays(r) ? (r.p || r.q).id : null)));
 }
@@ -401,7 +403,7 @@ function refFeud(now) {
 }
 
 /* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Petal: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js. Tide: tide.js. Simmer: simmer.js ---------- */
-const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, isMe: (p) => document.body.classList.contains('seated') && myId() === p, badge: () => badge(), level: () => packTag() + levelName(st.lv), boom, rain: (on) => fx.rain(on), sfx: (n) => sfx.play(n), hide, awake, remember, shown, clues: (id) => CLUES[id], takeTurn: (L) => takeTurn(L), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
+const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, isMe: (p) => document.body.classList.contains('seated') && myId() === p, badge: () => badge(), level: () => packTag() + levelName(st.lv), boom, rain: (on) => fx.rain(on), sfx: (n) => sfx.play(n), hide, awake, remember, shown, clues: cluesOf, takeTurn: (L) => takeTurn(L), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${packTag()}${levelName(st.lv)}${badge()}`; },
   // Tide and Simmer keep their teams in meta, and talk to the phones themselves (tide-link.js).
   meta: () => meta, setMeta, rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, faceURL, band: (on, tune) => { if (!watching) sfx.band(on, tune); }, pen: (c, y) => { if (!watching) sfx.ink(c, y); }, write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),

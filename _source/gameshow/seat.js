@@ -20,7 +20,8 @@ const HARD = ['easy', 'medium', 'hard'], LAST = 'party-level', last = (v) => { t
 const listed = (levels) => HARD.map((id) => `<label class="opt"><input type="radio" name="level" value="${id}"${id === (HARD.includes(last()) ? last() : 'medium') ? ' checked' : ''}><span><b>${levels[id].name}</b>${seat.pack ? levels[id].note.split(',')[0] : levels[id].note}</span></label>`).join('');
 const pickLevel = (id) => { seat.level = id; last(id); const u = new URL(location.href); u.searchParams.set('level', id); history.replaceState(null, '', u); };
 
-/* What's it about? A game that can play packs (packs.js) asks this too, every time it's opened. seat.pack is the answer: '' for the usual rounds, undefined as long as nobody was asked. */
+/* What's it about? A game that can play packs (packs.js) asks this too, every time it's opened. seat.pack is the answer: '' for the usual rounds, one pack or a few ('trivia-songs'), undefined as long as nobody was asked.
+   The usual is what's ticked first. Ticking a pack takes its place, and without any pack it's back. */
 const pickPack = (id) => { seat.pack = id; const u = new URL(location.href); u.searchParams.set('pack', id || 'usual'); history.replaceState(null, '', u); };
 
 // Runs begin() once we know how this screen is used. joinURL is the page that asks for a code.
@@ -29,7 +30,7 @@ const pickPack = (id) => { seat.pack = id; const u = new URL(location.href); u.s
 // levels = this game's easy, medium and hard, from content.js. packs = the packs it can play.
 export function chooseSeat({ game, home, joinURL, own, together, levels, packs }, begin) {
   const set = new URLSearchParams(location.search).get('level'); if (levels && HARD.includes(set)) seat.level = set;
-  const about = new URLSearchParams(location.search).get('pack'); if (packs && about !== null) seat.pack = packs[about] ? about : ''; const askPack = !!packs && seat.pack === undefined, askLevel = levels && !seat.level;
+  const about = new URLSearchParams(location.search).get('pack'); if (packs && about !== null) seat.pack = about.split('-').filter((id) => id && packs[id]).join('-'); const askPack = !!packs && seat.pack === undefined, askLevel = levels && !seat.level;
   if (own && !['phones', 'big'].includes(asked)) return lend(begin, game);
   if ($('lent')) { $('lent').remove(); asking(false); } const known = asked && !(together && asked === 'phone'); if (known && !askLevel && !askPack) return begin();
   const box = document.createElement('div'); box.id = 'how'; box.dataset.game = game; box.classList.toggle('hard', !!known);
@@ -38,18 +39,21 @@ export function chooseSeat({ game, home, joinURL, own, together, levels, packs }
     <button type="button" class="way" data-how="phones"><b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span></button>
     <button type="button" class="way" data-how="big"><b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span></button>
     <a class="code" href="${joinURL}">I have a code to join</a>`, hard = () => `<h2>How hard?</h2><fieldset aria-label="How hard?">${listed(levels)}</fieldset><div class="go"><button type="button" data-start>Start</button><button type="button" ${packs ? 'data-abouts' : 'data-ways'}>Back</button></div>`,
-    abouts = () => `<h2>What’s it about?</h2><div class="packs">${Object.entries(packs).map(([id, p]) => `<button type="button" class="way" data-pack="${id}"><b>${p.name}</b><span>${p.note}</span></button>`).join('')}</div><div class="go"><button type="button" data-ways>Back</button></div>`;
+    abouts = () => `<h2>What’s it about?</h2><p class="mix">Pick one, or mix a few.</p><div class="packs" role="group" aria-label="What’s it about?">${Object.entries(packs).map(([id, p]) => `<label class="way"><input type="checkbox" name="pack" value="${id}"${(seat.pack || '').split('-').includes(id) ? ' checked' : ''}><b>${p.name}</b><span>${p.note}</span></label>`).join('')}</div><div class="go"><button type="button" data-about>${levels ? 'Next' : 'Start'}</button><button type="button" data-ways>Back</button></div>`;
   box.innerHTML = `${opening(game)}<a class="up" href="${home}">‹ Games</a><section class="pick">${!known ? ways : askPack ? abouts() : hard()}</section>`;
   document.body.append(box); asking(true); play(box, game);
+  // The next question comes up in the same spot, so the second half of a double tap would answer it before anybody has read it.
+  let since = performance.now(); const early = (e) => e.detail > 0 && performance.now() - since < 450;
+  box.onchange = (e) => { if (e.target.name !== 'pack') return; const L = [...box.querySelectorAll('[name=pack]')], on = e.target.value && L.some((x) => x.value && x.checked); L.forEach((x) => { if (!on) x.checked = !x.value; else if (!x.value) x.checked = false; }); };
   box.onclick = (e) => {
-    if (goingHome(e, game)) return;
-    const b = e.target.closest('[data-how],[data-start],[data-ways],[data-pack],[data-abouts]'), pick = box.querySelector('.pick'); if (!b || box.inert) return;
+    if (goingHome(e, game)) return; if (early(e)) return e.preventDefault();
+    const b = e.target.closest('[data-how],[data-start],[data-ways],[data-about],[data-abouts]'), pick = box.querySelector('.pick'); if (!b || box.inert) return;
     // The next question takes the place of this one, on the same sheet.
-    const small = matchMedia('(max-aspect-ratio:1/1) and (max-width:600px)').matches, turn = (h, on) => { scrollTo(0, 0); fadeFrom(small ? box : pick, { ms: 260 }); if (!small) pick.style.minHeight = `${pick.offsetHeight}px`; box.classList.toggle('hard', on); pick.innerHTML = h; dispatchEvent(new Event('resize')); (pick.querySelector(':checked') || pick.querySelector('button')).focus({ preventScroll: true }); };
+    const small = matchMedia('(max-aspect-ratio:1/1) and (max-width:600px)').matches, turn = (h, on) => { since = performance.now(); scrollTo(0, 0); fadeFrom(small ? box : pick, { ms: 260 }); if (!small) pick.style.minHeight = `${pick.offsetHeight}px`; box.classList.toggle('hard', on); pick.innerHTML = h; dispatchEvent(new Event('resize')); (pick.querySelector(':checked') || pick.querySelector('button')).focus({ preventScroll: true }); };
     if (b.dataset.ways !== undefined) return turn(ways, false);
     if (b.dataset.abouts !== undefined) return turn(abouts(), true);
     if (b.dataset.how) { settle(b.dataset.how); if (packs) return turn(abouts(), true); if (levels) return turn(hard(), true); }
-    else if (b.dataset.pack !== undefined) { pickPack(b.dataset.pack); if (levels) return turn(hard(), true); }
+    else if (b.dataset.about !== undefined) { pickPack([...pick.querySelectorAll('[name=pack]:checked')].map((x) => x.value).filter(Boolean).join('-')); if (levels) return turn(hard(), true); }
     else pickLevel(pick.querySelector('[name=level]:checked').value);
     box.inert = true; const y = scrollY; asking(false); box.style.cssText = `position:fixed;top:${-y}px;left:0;width:100%`; begin(); drawn(() => away(box));
   };
