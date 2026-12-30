@@ -5,24 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game shows · Big Screen</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="quick.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="doodle.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="bingo.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="ruse.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="differ.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="seek.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="tide.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="heist.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="simmer.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="snatch.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="toss.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="shove.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="movers.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="turn-sign.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="carat.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="practice.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="winner.css?v=b4f40d4e9f">
+<link rel="stylesheet" href="theme.css?v=029d574e8b">
+<link rel="stylesheet" href="quick.css?v=029d574e8b">
+<link rel="stylesheet" href="doodle.css?v=029d574e8b">
+<link rel="stylesheet" href="bingo.css?v=029d574e8b">
+<link rel="stylesheet" href="ruse.css?v=029d574e8b">
+<link rel="stylesheet" href="differ.css?v=029d574e8b">
+<link rel="stylesheet" href="seek.css?v=029d574e8b">
+<link rel="stylesheet" href="tide.css?v=029d574e8b">
+<link rel="stylesheet" href="heist.css?v=029d574e8b">
+<link rel="stylesheet" href="simmer.css?v=029d574e8b">
+<link rel="stylesheet" href="snatch.css?v=029d574e8b">
+<link rel="stylesheet" href="toss.css?v=029d574e8b">
+<link rel="stylesheet" href="shove.css?v=029d574e8b">
+<link rel="stylesheet" href="movers.css?v=029d574e8b">
+<link rel="stylesheet" href="turn-sign.css?v=029d574e8b">
+<link rel="stylesheet" href="carat.css?v=029d574e8b">
+<link rel="stylesheet" href="practice.css?v=029d574e8b">
+<link rel="stylesheet" href="winner.css?v=029d574e8b">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    The dock at the bottom is for the host. It fades away when the mouse rests, and comes back when it moves. */
@@ -151,7 +151,7 @@ h1{font-size:calc(var(--u)*6.2)}
 /* While it's up, the page itself scrolls, as Flight's does, so the world runs on behind Safari's address bar. A box that scrolls by itself would stop above it.
    --s is the screen with the bar showing and --l without it. The strip between the two is ground, so nothing you need ends up under the bar. */
 html.asking,html.asking body{height:auto;overflow:visible}html.asking{background:none}html.asking body{background:var(--earth);transition:none}html.asking body::before,html.asking body::after,html.asking body>:not(#how,#lent){display:none!important}html.asking #lent{position:relative;display:block;height:var(--tall,100vh)}
-[data-theme=wheel]{--earth:#35105F}[data-theme=feud]{--earth:#3A0712}[data-theme=doodle]{--earth:#6B0D42}[data-theme=bingo]{--earth:#075A5C}[data-theme=ruse]{--earth:#12081F}[data-theme=seek]{--earth:#8CC22B}[data-theme=tide]{--earth:#0C1238}[data-theme=snatch]{--earth:#284F85}[data-theme=simmer]{--earth:#6B2A12}[data-theme=movers]{--earth:#565C6E}[data-theme=heist]{--earth:#0B0D33}[data-theme=shove]{--earth:#4F7A0A}[data-theme=differ]{--earth:#A06A00}[data-theme=tempo]{--earth:#F2FFF8}[data-theme=shade]{--earth:#1B2632}
+[data-theme=wheel]{--earth:#35105F}[data-theme=feud]{--earth:#3A0712}[data-theme=doodle]{--earth:#6B0D42}[data-theme=bingo]{--earth:#075A5C}[data-theme=ruse]{--earth:#12081F}[data-theme=seek]{--earth:#8CC22B}[data-theme=tide]{--earth:#0C1238}[data-theme=snatch]{--earth:#284F85}[data-theme=simmer]{--earth:#6B2A12}[data-theme=movers]{--earth:#565C6E}[data-theme=heist]{--earth:#0B0D33}[data-theme=shove]{--earth:#3A3F9E}[data-theme=differ]{--earth:#A06A00}[data-theme=tempo]{--earth:#F2FFF8}[data-theme=shade]{--earth:#1B2632}
 #lent{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:31;background:var(--card);transition:opacity .5s}:is(#lent,#how).gone{opacity:0;pointer-events:none}#how{transition:opacity .5s}#how>*{animation:rise0 .5s ease-out backwards}@keyframes rise0{from{opacity:0}}
 #how{--s:100vh;--l:100vh;--span:60%;--floor:calc(100% - var(--l) + var(--s));--text:28.5vw;position:relative;min-height:var(--l);z-index:31;background:var(--card);color:#fff;font-size:18px;line-height:1.35;display:grid;grid-template:minmax(0,1fr) calc(var(--l) - var(--s))/1.5fr 1fr;isolation:isolate}
 @supports(height:1svh){#how{--s:100svh;--l:100lvh}}
@@ -247,9 +247,9 @@ html.asking,html.asking body{height:auto;overflow:visible}html.asking{background
 .stage>div{transition:opacity .35s}.stage.twisting>div:not(.twist){opacity:0}.tw{display:inline-block;margin-left:.8em;padding:.12em .7em;border-radius:1em;background:var(--gold);color:var(--ink);font-weight:600;line-height:1.4}
 .url{line-height:1.45}.url b{font-size:1.45em;letter-spacing:.09em;color:#fff;margin-left:.15em}
 </style>
-<link rel="stylesheet" href="stage-sizes.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="desk.css?v=b4f40d4e9f">
-<link rel="stylesheet" href="bobble.css?v=b4f40d4e9f">
+<link rel="stylesheet" href="stage-sizes.css?v=029d574e8b">
+<link rel="stylesheet" href="desk.css?v=029d574e8b">
+<link rel="stylesheet" href="bobble.css?v=029d574e8b">
 </head>
 <script>
 // The page starts in the game's own color. Set any later, a first frame in the home blue could slip through.
@@ -293,9 +293,9 @@ document.write(`<body data-theme="${(/[?&]game=([a-z]+)/.exec(location.search) |
 <!-- Every step of the game in order. Nobody sees it: the tests jump with it. -->
 <select id="jump" hidden></select>
 <div id="gate" class="wait"><div><h1>Game Night</h1><p id="gateMsg">Check the internet, then try again.</p><button id="retry" type="button">Try again</button></div></div>
-<script src="content.js?v=b4f40d4e9f"></script>
-<script src="decks.js?v=b4f40d4e9f"></script>
-<script src="config.js?v=b4f40d4e9f"></script>
-<script src="js/host.js?v=b4f40d4e9f"></script>
+<script src="content.js?v=029d574e8b"></script>
+<script src="decks.js?v=029d574e8b"></script>
+<script src="config.js?v=029d574e8b"></script>
+<script src="js/host.js?v=029d574e8b"></script>
 </body>
 </html>
