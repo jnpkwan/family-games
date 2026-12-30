@@ -23,12 +23,34 @@ WORLDS.TIDE = tideWorld(); WORLDS.SIMMER = simmerWorld(); WORLDS.SNATCH = snatch
 await load('../gameshow/content.js');
 const most = window.SHOW.most, LEAST = { ruse: window.SHOW.ruse.least, doodle: 2 };
 if (!(most > 1) || !(LEAST.ruse > 0)) throw new Error('gameshow/content.js has lost most or ruse.least');
-const seats = page => page.replace(/<a class="card[^"]*" href="([^"]*)">[\s\S]*?<\/a>/g, (card, href) => {
+// When each card flies in: one after the other, in the order of page.html. Every card gets its turn here by itself, also one that's added later.
+// However many there are, the last one leaves LAST seconds after the page opens: with more than sixteen they follow each other a little faster.
+const LAST = 1.42, beat = i => i < 3 ? i * .1 : .2 + (i - 2) * .08, turnOf = (i, n) => +(.18 + beat(i) * Math.min(1, (LAST - .18) / beat(n - 1))).toFixed(3);
+const CARD = /<a (?:style="[^"]*" )?class="card([^"]*)" href="([^"]*)">[\s\S]*?<\/a>/g;
+const seats = page => { const n = [...page.matchAll(CARD)].length; let i = 0; return page.replace(CARD, (card, _, href) => {
   const least = LEAST[(href.match(/game=(\w+)/) || [])[1]] || 1, range = `<b aria-hidden="true">${least}–${most}</b>`, said = `<span class="said">${least} to ${most} players</span>`;
-  return card.replace(/<\/a>$/, `  <div class="seats"><i class="one"></i>${range}${said}<em aria-hidden="true"> players</em></div>\n  </a>`);
-});
+  return card.replace('<a ', `<a style="--at:${turnOf(i++, n)}s" `).replace(/<\/a>$/, `  <div class="seats"><i class="one"></i>${range}${said}<em aria-hidden="true"> players</em></div>\n  </a>`);
+}); };
+// No card without its movement. Each needs a line in LOOKED (what it does when somebody looks) and one in CAST (who jumps) in home.js, and something in its picture that never stands still.
+// These do it in a way of their own: JUMPS has the jump inside its LOOKED, and MOVES gets its moving picture from home.js (Shade's tiles).
+const JUMPS = ['trail', 'tide'], MOVES = ['shade'];
+const checkCards = page => {
+  const code = read('home.js'), keys = name => { const m = code.match(new RegExp(`^const ${name} = \\{(.*)\\};$`, 'm')); if (!m) throw new Error(`home.js has lost its line const ${name} = {…}, which says how the cards move.`); return [...m[1].matchAll(/(\w+): \[/g)].map(k => k[1]); };
+  const looked = keys('LOOKED'), cast = [...keys('CAST'), ...JUMPS], css = html.match(/<style>\/\* The page where[\s\S]*?<\/style>/)[0].replace(/\/\*[\s\S]*?\*\//g, '');
+  const busy = new Set([...css.matchAll(/([^{}]+)\{[^{}]*animation:[^{};]*infinite/g)].flatMap(m => m[1].split(',').map(s => (s.trim().split(/[\s>+~]+/).pop().match(/\.([\w-]+)/) || [])[1])).filter(Boolean));
+  const found = [...page.matchAll(CARD)], all = (page.match(/<a\b[^>]*\bclass="card\b/g) || []).length, wrong = [];
+  if (!all || found.length !== all) wrong.push(`${all - found.length} of the ${all} cards isn't written like the others: <a class="card name" href="…">`);
+  for (const [card, names] of found) {
+    const own = names.trim().split(/\s+/), name = own.filter(c => c !== 'wide').join(' ') || 'a card without a name', has = L => own.some(c => L.includes(c));
+    if (!has(looked)) wrong.push(`${name}: no line in LOOKED, so nothing happens when somebody looks at it`);
+    if (!has(cast)) wrong.push(`${name}: no line in CAST, so nobody on it jumps`);
+    if (!has(MOVES) && ![...card.matchAll(/class="([^"]*)"/g)].some(m => m[1].split(/\s+/).some(c => busy.has(c)))) wrong.push(`${name}: nothing in its picture moves by itself`);
+  }
+  if (wrong.length) throw new Error(`The home page isn't built, because a card would stand still:\n  ${wrong.join('\n  ')}`);
+};
 const html = seats(read('page.html')).replace('FAVICON', () => icon).replace('STYLE', () => read('home.css').replace('WORLDS\n', () => read('../gameshow/worlds.css'))).replace('PLANET', () => PLANET).replace('WHEEL', () => wheelSVG()).replace('SCRIPT', () => js)
   .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace('NAME-TWINS', NAMES.differ).replace('NAME-SPY', NAMES.seek).replace('NAME-PAINT', NAMES.tide).replace('NAME-COOK', NAMES.simmer).replace('NAME-FLAG', NAMES.snatch).replace('NAME-MOVE', NAMES.movers).replace('NAME-LOOT', NAMES.heist).replace('NAME-PUSH', NAMES.shove).replace(/(CARAT|CHORUS|EASEL|QUINT|RUSE|TEMPO|DIFFER|SEEK|TIDE|SIMMER|SNATCH|MOVERS|HEIST|SHOVE)\.([a-z]+[0-9]?)/g, (_, world, part) => WORLDS[world][part]);
+checkCards(html);
 fs.writeFileSync(new URL('../index.html', import.meta.url), html);
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);
 
