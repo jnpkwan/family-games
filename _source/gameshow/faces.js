@@ -9,11 +9,13 @@ const PATH = 'pics', MAX = 19500; // the database refuses anything over 20,000 c
 const urls = {}, seen = {}; // player -> picture on this device, player -> the text it came from
 // Everybody is a bobblehead (bobble.js): the head cut out of their selfie, or without one a drawn face under a cap with their letter.
 // No player at all: a letter or a sign. pose = the whole person and not only the head, in a shirt of that color.
-const inside = (pid, a, pose, shirt) => (!pid ? esc(a) : pose ? bobs.svg(pid, { pose, shirt }) : `<img src="${bobs.src(pid)}" alt=""${bobs.waiting(pid) ? ' style="opacity:0"' : ''}>`);
+const inside = (pid, a, pose, shirt) => (!pid ? esc(a) : pose ? bobs.svg(pid, { pose, shirt }) : `<img src="${shirt ? bobs.face(pid, shirt) : bobs.src(pid)}" alt=""${bobs.waiting(pid) ? ' style="opacity:0"' : ''}>`);
 export const initial = (name) => ([...String(name)].find((c) => /[\p{L}\p{N}]/u.test(c)) || '🎉').toUpperCase();
 
 // A player: only the head, or with a pose the whole bobblehead (stand, cheer, trophy, sulk … see figure() in bobble.js). A photo that arrives later slips into every one already on screen.
-export const av = (p, pose = '', shirt = '') => `<span class="av${pose ? ' full' : ''}" data-f="${esc((p && p.pid) || '')}" data-e="${esc((p && p.av) || '🎉')}" data-b="${pose}" data-c="${shirt}">${inside(p && p.pid, (p && p.av) || '🎉', pose, shirt || undefined)}</span>`;
+// While two teams play, everybody can wear their team's color wherever they show up: dress((pid) => a color, or '' for their own).
+let worn = () => ''; export const dress = (f) => { worn = f; };
+export const av = (p, pose = '', color = '') => { const shirt = color || (p && p.pid && worn(p.pid)) || ''; return `<span class="av${pose ? ' full' : ''}" data-f="${esc((p && p.pid) || '')}" data-e="${esc((p && p.av) || '🎉')}" data-b="${pose}" data-c="${shirt}">${inside(p && p.pid, (p && p.av) || '🎉', pose, shirt || undefined)}</span>`; };
 const redraw = (pid) => document.querySelectorAll('.av').forEach((e) => { if (e.dataset.f === pid) e.innerHTML = inside(pid, e.dataset.e, e.dataset.b, e.dataset.c || undefined); });
 export const hasFace = (pid) => !!urls[pid];
 export const faceURL = (pid) => urls[pid] || ''; // for a canvas (Tide)

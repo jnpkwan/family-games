@@ -17,7 +17,8 @@ export const packsOf = (pick) => Object.keys(FILES).filter((id) => String(pick |
 export const packName = (pick) => { const L = packsOf(pick); return L.length > 2 ? `Mix of ${L.length}` : L.map((id) => PACKS[id].name).join(' + '); };
 // Every round knows its pack by its id. ours = the board may show fewer answers (host.js), unless the pack says it has them all.
 export const PUZZLES = Object.entries(FILES).flatMap(([pack, f]) => f.PUZZLES.map(([hint, text, ref], i) => Object.assign({ id: `${pack}${i}`, pack, hint, text }, ref ? { ref } : {})));
-export const QUESTIONS = Object.entries(FILES).flatMap(([pack, f]) => f.QUESTIONS.map(([q, answers, all], i) => Object.assign({ id: `${pack}${i}`, pack, q, answers }, all ? {} : { ours: true })));
+// even = a short, fixed list, like the four seasons. No answer is better than another, so each pays the same (boardFor in common.js).
+export const QUESTIONS = Object.entries(FILES).flatMap(([pack, f]) => f.QUESTIONS.map(([q, answers, all], i) => Object.assign({ id: `${pack}${i}`, pack, q, answers }, all ? (answers.trim().split('\n').length < 8 ? { even: true } : {}) : { ours: true })));
 // Carat's bonus puzzles, the usual ones first. A game remembers its own by its place in this list.
 export const BONUS = USUAL.map((x) => Object.assign({ pack: '' }, x)).concat(Object.entries(FILES).flatMap(([pack, f]) => f.BONUS.map(([hint, text]) => ({ pack, hint, text }))));
 // Petal's clues, ten columns of 15 (a round uses five, columnsOf): col = the name of the column, a = the answer, q = the clue, text = what the draw remembers it by.

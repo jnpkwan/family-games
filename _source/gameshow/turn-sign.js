@@ -14,7 +14,7 @@ export const YOURS = {
   // Chorus: the face-off, play or pass, your own answer, a steal (the whole team at once) and the two in the final round, whose key stays the same for all their questions.
   feud: (st, me, team) => {
     const turn = (word, line, key = st.tk) => ({ key: `${st.key}|${st.at}|${key}`, word, line }), mine = st.turn === me;
-    if (st.key === 'f-fast') return mine && ['ready', 'quick'].includes(st.phase) ? turn('You’re up!', 'Quick questions. Type fast!', `h${st.h}`) : null;
+    if (st.key === 'f-fast') return Object.values(st.duo || {}).includes(me) && ['ready', 'quick'].includes(st.phase) ? turn('You’re up!', 'Quick questions. Type fast!', 'fast') : null;
     if (st.phase === 'face') return (st.face || []).includes(me) ? turn('Face-off!', 'Be higher on the board') : null;
     if (st.phase === 'choice') return mine ? turn('Your call!', 'Play or pass?') : null;
     if (st.phase === 'play' && st.tw === 'all') return team === st.team ? turn('All together!', 'Your whole team answers') : null;

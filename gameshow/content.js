@@ -106,9 +106,10 @@ window.SHOW = {
     fewest: 4,          // boards change size from round to round, from this many answers up. A question you wrote yourself always shows all of its answers
     foundIt: 100,       // extra for the person who found an answer
     faceSeconds: 20, answerSeconds: 25, stealSeconds: 30, chooseSeconds: 12, // choose = play or pass
-    // The final round: the team that's ahead sends two players in. Each gets the same questions and a clock for all of them together.
-    finalQuestions: 6, pickSeconds: 25, fastFirst: 60, fastSecond: 70,
-    goal: 2000, goalBonus: 1000, // what the two need together, and what the whole team gets on top
+    againSeconds: 5, // what's left at least after the first answer in a turn that was already up
+    // The final round: one player from each team, the same questions at the same time, on one clock. What they score goes on top of what their team has, and the higher total wins.
+    finalQuestions: 6, pickSeconds: 25, fastSeconds: 60, fastPays: 2, // fastPays = every answer pays double
+    goal: 1000, goalBonus: 1000, // for somebody who plays alone: what they need, and what they get on top
     holdSeconds: 1, holdLong: 1.5, // the drumroll before the board shows. The long one is for the last miss and for a steal
     quickSeconds: 10,   // the clock in Ten seconds
     twists: {           // one in every round but the first

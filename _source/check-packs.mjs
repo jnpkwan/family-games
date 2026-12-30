@@ -5,7 +5,7 @@
 import { build } from 'esbuild';
 import { readFileSync, readdirSync } from 'node:fs';
 const here = (p) => new URL(p, import.meta.url).pathname;
-globalThis.window = { matchMedia: () => ({ matches: false }) }; new Function('window', readFileSync(here('../gameshow/content.js'), 'utf8'))(window);
+globalThis.window = Object.assign(Object.create(globalThis), { matchMedia: () => ({ matches: false }), requestAnimationFrame: setTimeout, cancelAnimationFrame: clearTimeout, setTimeout, clearTimeout, setInterval, clearInterval }); new Function('window', readFileSync(here('../gameshow/content.js'), 'utf8'))(window);
 const out = await build({ stdin: { contents: "export * as P from './packs.js'; export { WORDS } from './doodle-words.js'; export { G, puzzleIssue, questionIssue, readBoard, match, norm, bare } from './common.js'; export { judgeGuess } from './doodle-rules.js';", resolveDir: here('./gameshow') }, bundle: true, write: false, format: 'esm' });
 const { P, WORDS, G, puzzleIssue, questionIssue, readBoard, match, norm, bare, judgeGuess } = await import(`data:text/javascript;base64,${Buffer.from(out.outputFiles[0].text).toString('base64')}`);
 let bad = 0; const no = (...a) => { bad++; console.log('  FIX', ...a); }, ids = Object.keys(P.PACKS).filter(Boolean), twice = (L) => L.filter((x, i) => L.indexOf(x) !== i);

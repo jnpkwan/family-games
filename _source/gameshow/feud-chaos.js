@@ -94,6 +94,9 @@ export function fling(m, { from, to, face, stage, clock, calm, sfx, name }) {
   e.animate([{ transform: at(x0, y0, 0, .4), easing: 'cubic-bezier(.2,.6,.5,1)' }, { transform: at((x0 + x1) / 2, Math.max(40, up), 330, 1.35), easing: 'cubic-bezier(.5,0,.8,.4)', offset: .5 }, { transform: at(x1, y1, 720, 1) }], { duration: 780, fill: 'forwards' }).onfinish = () => { e.remove(); land(); };
 }
 
+/** The final round: the ticket of one player's answer to question n. Both play at their own pace, so each question has its own. */
+export const fastTk = (st, n) => `${st.tk}.${n}`;
+export const ROLL = 2600; // by then it has landed, also on a slow computer
 /** The twist is drawn like a prize on a wheel: the names roll by, slower and slower, and the last one stays. */
 export function rollName(h1, names, last, { calm, tick, done }) {
   if (calm) return done(); const line = h1.nextElementSibling, L = [...names].sort(() => Math.random() - .5).filter((n) => n !== last); if (line) line.style.visibility = 'hidden'; h1.style.animation = 'none'; let i = 0;

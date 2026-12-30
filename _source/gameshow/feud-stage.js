@@ -11,7 +11,7 @@ const person = (p, t, pose = 'stand') => `<div class="fpb"><i class="fph">${av(p
 
 // Where everybody stands, as [x, y, size, how far in front]. The one who's up stands in the middle, big, right behind the desk. The others fill the rows around and above them, front row first.
 // UP = how much of somebody shows above the desk (OUT for whoever is up: their name shows too), ROW = how far the next row stands higher, STEP = how close they stand, FEET = where their shoes are. All in heads.
-const UP = 1.14, OUT = 1.25, ROW = .82, STEP = .98, FEET = 1.46;
+const UP = 1.14, OUT = 1.36, ROW = .82, STEP = .98, FEET = 1.46;
 export function places(n, W, H, lead) {
   const L = lead ? (n ? Math.min(W * .45, H * (W > H * 1.2 ? .7 : .43)) : Math.min(W * .74, H / OUT)) : 0, top = H - UP * L, out = [], steps = [];
   const rowsAt = (s, over) => { // over = nobody next to the one who's up, everybody behind them

@@ -31,3 +31,5 @@ main:has(>.now)>.mask{--m:clamp(21px,6.9vw,32px);gap:8px 13px}
 #app:has(input:focus) .now{font-size:24px}#app:has(input:focus) .now>:is(.av,.shake):first-child{display:inline-block;vertical-align:middle;margin:0 .3em 0 0;font-size:34px}
 /* Carat's bonus round on a small phone: there's room for the letters and the keys at a size people can read */
 @media (max-height:700px) and (min-height:560px) and (max-aspect-ratio:1/1){body main:has(>.cbk){gap:12px}body main:has(>.cbk)>.won{font-size:19px}body main:has(>.cbk)>.mask{--m:27px;gap:7px 14px}body main:has(>.cbk)>.keys button{height:min(46px,calc((100vh - 350px)/5.6));font-size:22px}}
+/* The two who play Chorus's final round, side by side. */
+.fpair{display:inline-flex;gap:.1em;font-size:.62em}

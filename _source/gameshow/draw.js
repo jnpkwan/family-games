@@ -76,7 +76,9 @@ export function makeDraw(deck, game, pack = '', many = G.rounds) {
   // Carat builds up: every puzzle has its place in the plan (climb in content.js).
   if (game === 'wheel') { let n = 0; if (G.twists) L.forEach((x, i) => { const { kind } = climbAt(i, L.length); if (kind) tw[x.id] = kind === 'any' ? kinds[n++ % kinds.length] : kind; }); }
   // Chorus has one in every round but the first, and always ends in Total chaos.
-  else if (game === 'feud' && G.twists) { const K = kinds.filter((k) => k !== 'chaos'); L.slice(1).forEach((x, i, all) => { tw[x.id] = i === all.length - 1 ? 'chaos' : K[i % K.length]; }); }
+  else if (game === 'feud' && G.twists) { const K = kinds.filter((k) => k !== 'chaos'); L.slice(1).forEach((x, i, all) => { tw[x.id] = i === all.length - 1 ? 'chaos' : K[i % K.length]; });
+    // Upside down and Lucky draw need answers that pay differently, so they trade places with another round's twist.
+    const P = L.slice(1, -1), odd = (x) => ['flip', 'lucky'].includes(tw[x.id]); P.filter((x) => x.even && odd(x)).forEach((x) => { const y = P.find((z) => !z.even && !odd(z)); if (y) [tw[x.id], tw[y.id]] = [tw[y.id], tw[x.id]]; }); }
   else mix(L.slice(2)).slice(0, G.twists).forEach((x, i) => { tw[x.id] = kinds[i % kinds.length]; });
   // The questions of Chorus's final round: others than the ones on the boards.
   const fast = game === 'feud' ? rest(L).slice(0, G.feud.finalQuestions).map((x) => x.id) : undefined;

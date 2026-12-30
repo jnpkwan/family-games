@@ -135,7 +135,9 @@ export function makeBobbles({ url, letter, changed, twin = (pid) => pid, live })
   const moveOf = (pid) => head(pid).move || MOVES[hash(`${twin(pid)}moves`) % MOVES.length];
   const teeOf = (pid) => head(pid).tee || shirtOf(twin(pid)); // the shirt they wear when no team decides
   const src = (pid) => head(pid).src, waiting = (pid) => { const h = head(pid); return h.busy && !h.blob; };
-  return { draw, svg, src, teeOf, moveOf, wear, waiting, head: dressed, forget: (pid) => { delete heads[pid]; delete moves[pid]; } };
+  // The head alone in a team's color: on the cap of a drawn one, around the edge of a photo.
+  const face = (pid, color) => { const h = head(pid), is = dressed(pid, color, h.img ? color : ''); return is === h.is ? h.src : is.src || (is.src = is.c.toDataURL('image/png')); };
+  return { draw, svg, src, face, teeOf, moveOf, wear, waiting, head: dressed, forget: (pid) => { delete heads[pid]; delete moves[pid]; } };
 }
 export const CUP = `<g transform="translate(0 -6)"><path d="M-24 -62H24V-46Q24 -20 4 -15V-6H15V4H-15V-6H-4V-15Q-24 -20 -24 -46Z" fill="#FFC93C" stroke="#fff" stroke-width="12"/><path d="M-24 -55H-36Q-37 -33 -19 -31M24 -55H36Q37 -33 19 -31" fill="none" stroke="#F0A21A" stroke-width="6"/><path d="M-24 -62H24V-46Q24 -20 4 -15V-6H15V4H-15V-6H-4V-15Q-24 -20 -24 -46Z" fill="#FFC93C"/><path d="M6 -62H24V-46Q24 -20 4 -15Z" fill="#F0A21A"/><path d="M-15 -55V-42" stroke="#FFF3C9" stroke-width="5"/></g>`;
 

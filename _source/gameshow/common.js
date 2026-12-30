@@ -118,7 +118,7 @@ export function match(text, slots) {
 }
 // The board for one question, best answer first. Some twists change what the answers are worth.
 export const boardFor = (q, tw, n = G.feud.points.length) => {
-  const B = readBoard(q.answers).slice(0, n), pts = G.feud.points.slice(0, B.length); if (tw === 'flip') pts.reverse(); if (tw === 'lucky') pts.sort(() => Math.random() - .5);
+  const B = readBoard(q.answers).slice(0, n), pts = G.feud.points.slice(0, B.length); if (q.even) pts.fill(Math.round(pts.reduce((a, b) => a + b, 0) / pts.length / 25) * 25); if (tw === 'flip') pts.reverse(); if (tw === 'lucky') pts.sort(() => Math.random() - .5);
   return B.map((a, i) => Object.assign(a, { also: a.also.concat(heard(q.q, a.text)), pts: pts[i] * (['double', 'chaos'].includes(tw) ? 2 : 1) }));
 };
 // This round's surprise rule, as [name, line], or null.

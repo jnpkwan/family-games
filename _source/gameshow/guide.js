@@ -15,8 +15,8 @@ const LINES = {
     if (guess) return ['do', 'Guess the letter'];
     return ['spin', 'turning', 'letter', 'said'].includes(ph) ? (mine && ph === 'turning' ? LOOK : mine && (ph !== 'said' || st.go === 'again') ? '' : next ? NEXT : ['wait', 'Wait for your turn']) : undefined;
   },
-  feud: ({ st, ph, mine, next, team, up, name, did, arms }) => {
-    if (st.key === 'f-fast') { if (ph === 'pick') return team !== st.team ? LOOK : up ? (did ? OTHERS : ['do', 'Tap I’ll go, or wait']) : OTHERS; if (mine) return ''; if (next) return NEXT; return ph === 'quick' && team === st.team ? ['wait', 'Wait. No helping!'] : LOOK; }
+  feud: ({ st, ph, me, mine, next, team, up, name, did, arms }) => {
+    if (st.key === 'f-fast') { const in_ = Object.values(st.duo || {}).includes(me); if (ph === 'pick') return up ? (did ? OTHERS : ['do', 'Tap I’ll go, or wait']) : OTHERS; if (in_ && ['ready', 'quick'].includes(ph)) return up || ph === 'ready' ? '' : OTHERS; return ph === 'quick' ? ['wait', 'Wait. No helping!'] : LOOK; }
     if (did && ['face', 'choice', 'play', 'steal'].includes(ph)) return LOOK; if (up) return ''; if (arms) return ['do', ph === 'done' ? 'Pick something to throw' : 'Throw something at them!']; if (ph === 'choice') return LOOK; if (ph === 'hold' || ph === 'said') return LOOK;
     if (ph === 'face') return ['look', 'Watch the face-off']; if (ph === 'steal') return ['wait', team === st.team ? 'Wait. They’re trying to steal' : 'Wait for your team'];
     return ph === 'play' ? (next ? NEXT : team === st.team ? ['wait', 'Wait for your turn'] : ['wait', st.turn ? `Wait. ${name(st.turn)}’s team is playing` : 'Wait. The other team is playing']) : undefined;
