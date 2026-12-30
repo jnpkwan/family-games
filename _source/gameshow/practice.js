@@ -14,7 +14,7 @@ import { SHAPES, FREE, cardsFor, plain, isCall } from './bingo-rules.js';
 
 const id = () => Math.random().toString(36).slice(2, 9), any = (n) => Math.floor(Math.random() * n);
 export const PRACTICE = { tiles: 3, finds: 2 }; // how much of Shade and Echo there is to it
-const PUZZLE = { hint: 'Something people sing', text: 'HAPPY BIRTHDAY' }, SPIN = 1; // Carat's puzzle, and the gem the wheel stops at
+const PUZZLE = { hint: 'Something people sing', text: 'HAPPY BIRTHDAY' }, SPIN = 1, SHOUT = { hint: 'Something you shout at a party', text: 'LET’S EAT' }; // Carat's puzzle, the gem the wheel stops at, and Toss-up's puzzle
 const FRUIT = { q: 'Name a fruit', slots: [['Mango', 'mangga'], ['Banana', 'saging'], ['Apple', 'mansanas'], ['Orange', 'dalandan', 'ponkan'], ['Grapes', 'ubas'], ['Watermelon', 'pakwan'], ['Pineapple', 'pinya']].map(([text, ...also]) => ({ text, also })) };
 
 /* ---------- the big screen's part ---------- */
@@ -48,12 +48,15 @@ export function makePractice(P) {
       shade: () => ({ key: 'h-try', phase: 'race', r: { seed: any(1e9) }, goal: PRACTICE.tiles }),
       doodle: () => ({ key: 'd-try', phase: 'draw', turn: P.me, w: Math.max(0, WORDS.findIndex((w) => w.text === 'Sun')) }),
       bingo: flowers,
+      toss: () => ({ key: 'o-try', phase: 'toss', hint: SHOUT.hint, mask: hide(SHOUT.text), no: 1, tries: {} }),
       differ: () => ({ key: 'x-try', phase: 'look', r: room.r, lv: 'easy' }),
       seek: () => ({ key: 'k-try', phase: 'look', r: room.r, lv: 'easy', n: 0 })
     }[g];
     const calm = ['tempo', 'shade', 'differ'].includes(g) ? 2500 : 0; // they have just read on the big screen what to do, so three, two, one comes a bit later
-    T = Object.assign({ try: 1, game: g, run: room.run, at, t0: P.now() + calm, tk: id(), limit: left - calm, alone: room.alone }, make());
+    T = Object.assign({ try: 1, game: g, run: room.run, at, t0: P.now() + calm, tk: id(), limit: left - calm, alone: room.alone }, make()); if (g === 'toss') drip();
   }
+  // The letters come by themselves, all but the last two.
+  function drip() { soon(1900, () => { const at = [...T.mask].map((c, i) => (c === '_' ? i : -1)).filter((i) => i >= 0); if (T.phase !== 'toss' || at.length < 3) return; const i = at[any(at.length)]; put({ mask: T.mask.slice(0, i) + SHOUT.text[i] + T.mask.slice(i + 1), no: T.no + 1 }); drip(); }); }
   // A card of Petal where the middle row is there for the taking: three numbers to tap and the butterfly in the middle. Then three flowers come up. Two of them are on the card, and one of those fills the row.
   function flowers() {
     const st = { key: 'n-try', phase: 'drum', r: { k: 'line', seed: any(1e9) }, cards: [P.me], picks: { [P.me]: 0 }, wins: [], balls: [], open: 0 }, card = cardsFor(st, P.me)[0], row = SHAPES.line.ways[2].filter((i) => i !== FREE).map((i) => card[i]);
@@ -87,6 +90,7 @@ export function makePractice(P) {
       shade: () => { if (raced(v.text).n >= PRACTICE.tiles) over('👀', `All ${PRACTICE.tiles}!`, `In the game there are ${GOAL}, and they get harder to see.`); },
       doodle: () => over('☀️', 'Nice sun!', 'In the game, the others guess what you’re drawing while you draw it.'),
       bingo: () => isCall(v.text) && over('💐', `${P.NAMES.bingo}!`, 'In the game, whoever calls it first gets the most.'),
+      toss: () => (solves(v.text, SHOUT.text) ? over('🎉', 'You got it!', 'In the game, only the first one to type it gets the points.') : over('🙈', 'Not quite', `In the game, a wrong answer means you sit out the next ${W.lockTurns} letters.`)),
       differ: () => { const n = seen(v.text).n; if (n >= PRACTICE.finds) over('👀', `You found ${n}!`, 'In the game there are eight.', 900); else if (seen(v.text).end) over('👀', 'That’s how it goes', 'Every one you find is worth points.'); },
       seek: () => { const s = foundIn(v.text)[0]; if (typeof s === 'number') over(ART.seek, 'You found it!', 'In the game, the faster you are, the more it pays.', 1800); }
     }[T.game]; F();

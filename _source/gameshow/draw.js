@@ -34,8 +34,9 @@ export const shown = (game, x) => seen(game)[mark(x)] || 0; // when it was shown
 // Nothing comes up twice on the same night, whatever game or pack it's from. A night = the last 14 hours, so tomorrow's party starts with everything again.
 const NIGHT = 14 * 36e5; export const tonight = (game, x) => Date.now() - shown(game, x) < NIGHT;
 // How many of a pack are still new tonight, and how many one game takes. Easel counts the level with the fewest left, because nobody has picked one yet.
-export const NEEDS = { wheel: G.rounds, feud: G.rounds + G.feud.finalQuestions, doodle: G.doodle.rounds * 3, bingo: 80 };
+export const NEEDS = { wheel: G.rounds, feud: G.rounds + G.feud.finalQuestions, doodle: G.doodle.rounds * 3, bingo: 80, toss: G.toss.rounds };
 export function newLeft(game, pack) {
+  if (game === 'toss') return newLeft('wheel', pack); // the same puzzles, so what was up in one is gone in the other
   const new1 = (L) => L.filter((x) => x.pack === pack && !tonight(game, x)).length;
   if (game === 'doodle') return Math.min(...['easy', 'medium', 'hard'].map((l) => new1(WORDS.filter((w) => w.level === l))));
   return game === 'bingo' ? CLUES[pack].filter((x) => !tonight(game, x)).length : new1(game === 'wheel' ? PACK_PUZZLES : PACK_QUESTIONS);
@@ -64,11 +65,11 @@ const turns = (L, of) => { const by = {}; L.forEach((x) => { (by[of(x) || ''] = 
 const line = (game, L, spare = [], it = (x) => x) => { const now = (x) => tonight(game, it(x)); return turns(L.filter((x) => !now(x)), (x) => it(x).pack).concat(spare.filter((x) => !now(x)), L.filter(now)); };
 // The rounds somebody wrote for this party go first, while they're new. The ones that came with the starter parties are part of the pool.
 // pack = one or more of the packs (packs.js), and then the game plays nothing else, unless they run out for tonight: the usual ones fill up.
-export function makeDraw(deck, game, pack = '') {
+export function makeDraw(deck, game, pack = '', many = G.rounds) {
   const k = LIST[game], issue = game === 'wheel' ? puzzleIssue : questionIssue, when = (x) => seen(game)[mark(x)];
   const stock = new Set((window.STARTERS || []).flatMap((s) => s[k].map((r) => bare(game === 'wheel' ? r[1] : r[0]))).concat(BANK[k].map(words)));
   const good = (L) => L.filter((x) => !issue(x)), all = good(pack ? withPacks({ puzzles: [], questions: [] })[k].filter((x) => about(pack, x)) : withBank(deck)[k]), had = new Set(all.map(words)), extra = pack ? oldest(good(withBank(deck)[k]), when).filter((x) => !had.has(words(x))) : [], own = pack ? [] : mix(all.filter((x) => !stock.has(words(x)) && !when(x)));
-  const rest = (not) => line(game, oldest(all.filter((x) => !not.includes(x)), when), extra.filter((x) => !not.some((y) => words(y) === words(x)))), L = mix(own.concat(rest(own)).slice(0, G.rounds));
+  const rest = (not) => line(game, oldest(all.filter((x) => !not.includes(x)), when), extra.filter((x) => !not.some((y) => words(y) === words(x)))), L = mix(own.concat(rest(own)).slice(0, many));
   // Twists stay out of the first two rounds, so newcomers learn the plain game first.
   const kinds = oldest(Object.keys(G[game].twists).filter((t) => !G[game].climb || !G[game].climb.some((c) => c.kind === t)), (t) => seen(`${game}-twists`)[t]), tw = {};
   // Carat builds up: every puzzle has its place in the plan (climb in content.js).
@@ -80,3 +81,5 @@ export function makeDraw(deck, game, pack = '') {
   const fast = game === 'feud' ? rest(L).slice(0, G.feud.finalQuestions).map((x) => x.id) : undefined;
   return Object.assign({ ids: L.map((x) => x.id), tw }, fast ? { fast } : {}, game === 'wheel' ? { bonus: BONUS.indexOf(line('wheel-bonus', ...[about, (p, x) => pack && !x.pack].map((test) => oldest(BONUS.filter((x) => test(pack, x)), (x) => seen('wheel-bonus')[mark(x)])))[0]) } : {});
 }
+// Toss-up plays Carat's puzzles, out of the same memory, so a night with both never has one twice. x = what a round's points are multiplied by.
+export const drawToss = (deck, pack) => { const X = G.toss.prizes; return { rounds: makeDraw(deck, 'wheel', pack, G.toss.rounds).ids.map((id, i) => ({ id, x: X[Math.min(i, X.length - 1)] || 1 })) }; };

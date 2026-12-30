@@ -1,7 +1,7 @@
 // The command center: what's on and what's next, the few buttons that run the night, who is playing and on what, what was played, and the buttons that change something. The same panel opens on the big screen (host.js) and on the host's own phone (desk.js).
 // Nothing here changes the game itself. It calls act(op, [args]), and host.js does the work:
 //   asked · count|refused answer|what it means, or #the number on the board · again|packs|level|Tide's maps · go|game|packs|level|maps (another game, from the phone) · home · hold · board · next · name|player|new name · out|player · free|player (somebody else has their device) · sweep (everybody who went quiet) · same|from|to · side|player · drop|play · undrop · unscore · unfresh · close
-import { gameAt, G, esc, fmt, NAMES, SIDES, ranking, nightOf, liveGame, isRound, nth, medal, TEAMS0 } from './common.js';
+import { gameAt, lookOf, INSIDE, G, esc, fmt, NAMES, SIDES, ranking, nightOf, liveGame, isRound, nth, medal, TEAMS0 } from './common.js';
 import { gone, plays } from './ledger.js';
 import { av } from './faces.js';
 import { PACKS, NUMBERS, GAMES_WITH, packsOf } from './packs.js';
@@ -40,8 +40,8 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
   }
   // Every game, in its own color. Flight has its own page, so it opens straight away.
   function shelf(d) {
-    const cur = d.st && d.st.game, mid = midway(d.st);
-    return `<section class="dk-now"><h3>Another game</h3><p>${mid ? 'A round is still on. If you go, that one round won’t count. All the other points stay.' : 'Everybody comes along, and the points stay.'}</p><div class="dk-games">${Object.keys(NAMES).map((g) => `<button type="button" class="dk-game" data-theme="${g}" data-dk="pick|${g}"><b>${NAMES[g]}</b>${g === cur ? small('On now') : ''}</button>`).join('')}</div></section><div class="dk-start">${btn('never', 'Never mind')}</div>`;
+    const cur = d.st && lookOf(d.st.game), mid = midway(d.st);
+    return `<section class="dk-now"><h3>Another game</h3><p>${mid ? 'A round is still on. If you go, that one round won’t count. All the other points stay.' : 'Everybody comes along, and the points stay.'}</p><div class="dk-games">${Object.keys(NAMES).filter((g) => lookOf(g) === g).map((g) => `<button type="button" class="dk-game" data-theme="${g}" data-dk="pick|${g}"><b>${NAMES[g]}</b>${g === cur ? small('On now') : ''}</button>`).join('')}</div></section><div class="dk-start">${btn('never', 'Never mind')}</div>`;
   }
 
   // Chorus: an answer the board refused, that means the same as one that's on it (accept.js). On the big screen that's a button of its own.
@@ -60,6 +60,7 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
     const { g, pk, lv, maps } = again, L = levelsOf(g), most = G.tide.rounds, D = (d.meta.draw || {})[g] || {}, mid = midway(d.st), any = scored(d), last = g === 'tide' ? (D.rounds || []).filter((r, i) => Object.keys(d.meta.done || {}).some((k) => d.meta.done[k] && isRound(k) && gameAt(k) === g && +k.split('-')[1] === i + 1)).map((r) => r.m) : [];
     const pick = (op, on, name, note, off) => `<button type="button" class="dk-pick" data-dk="${op}" aria-pressed="${on}"${off ? ' disabled' : ''}><b>${name}</b>${note ? small(note) : ''}</button>`, group = (h, line, L, cls = '') => `<section><h3>${h}</h3>${line ? `<p>${line}</p>` : ''}<div class="dk-picks${cls}" role="group" aria-label="${h}">${L.join('')}</div></section>`;
     return `<section class="dk-now"><h3>Play ${NAMES[g]}${g === d.st.game && (mid || played(d, g)) ? ' again' : ''}</h3>${any ? '<p>Everybody keeps their points, and this game counts on top.</p>' : ''}${mid ? '<p>A round is still on. If you start, that one round won’t count.</p>' : ''}</section>${
+      INSIDE[lookOf(g)] ? group('Which one?', '', INSIDE[lookOf(g)].map(([id, name, note]) => pick(`one|${id}`, g === id, name, note)), ' dk-one') : ''}${
       GAMES_WITH.includes(g) ? group('What’s it about?', `Pick one, or mix a few. ${g === 'bingo' ? 'The ones you haven’t seen come first.' : 'Nothing comes up twice tonight.'}`, Object.entries(PACKS).map(([id, p]) => { const x = !id && g === 'bingo' ? NUMBERS : p; return pick(`pk|${id}`, id ? pk.includes(id) : !pk.length, x.name, (d.few || {})[id] || x.note); })) : ''}${
       g === 'tide' ? group('Which maps?', maps.length ? `${maps.length} of ${most} picked.${maps.length < most ? ' We fill up the rest.' : ''}` : again.all ? `Pick up to ${most}.` : `There are ${Object.keys(MAPS).length}. Leave it to us, and you get ones you haven’t played.`, again.all || maps.length ? Object.entries(MAPS).map(([id, m]) => pick(`map|${id}`, maps.includes(id), m.name, last.includes(id) ? 'Just played' : '', maps.length >= most && !maps.includes(id))) : [btn('maps', 'Pick them myself')]) : ''}${
       L ? group('How hard?', '', ['easy', 'medium', 'hard'].map((id) => pick(`lv|${id}`, lv === id, L[id].name, pk.length ? L[id].note.split(',')[0] : L[id].note)), ' dk-one') : ''}
@@ -67,7 +68,7 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
   }
   function choose(what, x) {
     if (what === 'pk') again.pk = x ? (again.pk.includes(x) ? again.pk.filter((p) => p !== x) : packsOf(again.pk.concat(x).join('-'))) : [];
-    if (what === 'lv') again.lv = x; if (what === 'map') again.maps = again.maps.includes(x) ? again.maps.filter((m) => m !== x) : again.maps.concat(x);
+    if (what === 'one') again.g = x; if (what === 'lv') again.lv = x; if (what === 'map') again.maps = again.maps.includes(x) ? again.maps.filter((m) => m !== x) : again.maps.concat(x);
   }
 
   function people(d) {
@@ -117,7 +118,7 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
     // Another game: what there is to pick first, if anything.
     if (what === 'pick') { const g = a[0]; if (g !== 'trail' && (g === data().st.game || GAMES_WITH.includes(g) || levelsOf(g) || g === 'tide')) return offer(false, g); choosing = false; b.disabled = true; act('go', [g]); render(); return; }
     if (what === 'maps') { again.all = true; return render(); }
-    if (['pk', 'lv', 'map'].includes(what)) { choose(what, a[0]); return render(); }
+    if (['one', 'pk', 'lv', 'map'].includes(what)) { choose(what, a[0]); return render(); }
     if (what === 'start') { const x = again, picks = [x.pk.join('-'), x.lv, x.maps.join('-')]; again = null; choosing = false; b.disabled = true; if (x.g === x.from) act('again', picks); else act('go', [x.g, ...picks]); render(); return top(); }
     if (what === 'say') { saying = saying === +a[0] ? 0 : +a[0]; if (saying) act('asked', []); render(); return; }
     if (what === 'invite') { inviting = !inviting; return render(); }

@@ -52,7 +52,9 @@ export function buildSteps(deck, game, draw = {}) {
   s.push({ type: 'board', key: 'b-feud', game: 'feud' }, { type: 'final', key: 'final' });
   return game ? s.filter((x) => !x.game || x.game === game) : s;
 }
-export const themeOf = (s) => (!['board', 'rule'].includes(s.type) && s.game) || 'home';
+export const themeOf = (s) => (!['board', 'rule'].includes(s.type) && lookOf(s.game)) || 'home';
+// Toss-up lives inside Carat: it has rounds and a score of its own, and Carat's colors, pictures and music. It's picked on Carat's own page (seat.js) and in the command center (desk-view.js), so it has no card on the home page.
+export const lookOf = (g) => (g === 'toss' ? 'wheel' : g), INSIDE = { wheel: [['wheel', 'Carat', 'The whole show: the wheel, the gems and the bonus round.'], ['toss', 'Toss-up', 'No wheel. Letters trickle in, and the first to guess it wins.']] };
 export const FINALE = 7600; // how long the finale holds the winner back. Phones wait too
 
 /* ---------- scores ---------- */

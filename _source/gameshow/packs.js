@@ -1,4 +1,4 @@
-// The packs: a whole game of Carat, Chorus, Easel or Petal about one thing. Each one is a file of its own (how it's put together is in pack-trivia.js).
+// The packs: a whole game of Carat, Chorus, Easel or Petal about one thing. Toss-up plays Carat's puzzles. Each one is a file of its own (how it's put together is in pack-trivia.js).
 // A new pack gets a line here and one in doodle-words.js. The order here is the order on the page where the host picks.
 // Only the big screen loads this: the phones know Easel's words by number, and nothing else.
 import * as trivia from './pack-trivia.js';
@@ -10,7 +10,7 @@ const FILES = { trivia, songs, church, nineties };
 
 // '' is what the games play without a pack: the party's own rounds and the big pool (bank.js).
 export const PACKS = Object.assign({ '': { name: 'The usual', note: 'Family life, food and everyday things' } }, ...Object.entries(FILES).map(([id, f]) => ({ [id]: f.ABOUT })));
-export const GAMES_WITH = ['wheel', 'feud', 'doodle', 'bingo']; // the games that can play one
+export const GAMES_WITH = ['wheel', 'feud', 'doodle', 'bingo', 'toss']; // the games that can play one
 export const NUMBERS = { name: 'Numbers', note: 'The usual one, from 1 to 50' }; // what Petal calls it when there's no pack
 // More than one can be picked for the same game. Then the choice is their names with a dash in between, in the order of this page: 'trivia-songs'.
 export const packsOf = (pick) => Object.keys(FILES).filter((id) => String(pick || '').split('-').includes(id));

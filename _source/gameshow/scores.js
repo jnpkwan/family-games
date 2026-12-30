@@ -13,7 +13,8 @@ export const BOOK = {
   differ: { pre: 'x-', one: 'Round', bonus: 'The best eye', rest: 'Differences you found' },
   seek: { pre: 'k-', one: 'Round', bonus: 'The sharpest eyes', rest: 'Things you found' },
   tide: { pre: 'a-', one: 'Round', bonus: 'Your team took it', rest: 'Paint and splats' },
-  simmer: { pre: 's-', one: 'Round', bonus: 'Your kitchen won', rest: 'What you did' }
+  simmer: { pre: 's-', one: 'Round', bonus: 'Your kitchen won', rest: 'What you did' },
+  toss: { pre: 'o-', one: 'Round', bonus: 'First to get it', rest: 'Your answer' }
 };
 export const gameOf = (key) => Object.keys(BOOK).find((g) => String(key).startsWith(BOOK[g].pre)) || '';
 // order = { game: [round keys, as played] }. now = the round that's still going, if there is one.

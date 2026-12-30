@@ -4,7 +4,7 @@ import { makePlayer } from '../sound/player.js';
 const KEY = 'gameshow-sound', PAGE = new URLSearchParams(location.search).get('game') || '';
 // The host's own player page lies over the big screen (seat.js). It plays through that page, so there's one volume and one mute button.
 const boss = (() => { try { return window.parent !== window && new URLSearchParams(location.search).has('seat') && window.parent.SOUND || null; } catch { return null; } })();
-let vol = .7, muted = false, ctx = null, P = null, onChange = () => {}, whose = PAGE || 'wheel';
+let vol = .7, muted = false, ctx = null, P = null, onChange = () => {}, whose = PAGE === 'toss' ? 'wheel' : PAGE || 'wheel';
 try { const s = JSON.parse(localStorage.getItem(KEY) || '{}'); if (s.vol >= .1 && s.vol <= 1) vol = s.vol; } catch { /* private mode */ }
 // Sound is always on when a game opens. Muting lasts for that one game in this tab, also when the page is reloaded, and a volume turned all the way down isn't kept either.
 try { muted = sessionStorage.getItem(KEY) === `muted ${PAGE}`; } catch { /* private mode */ }

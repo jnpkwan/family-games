@@ -13,9 +13,9 @@ import { sfx } from './sound.js';
 import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
 import { makeWinner } from './winner.js';
-import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, DIRECT, isDirect, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, ladder, nth, medal, payOf } from './common.js';
+import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, lookOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, DIRECT, isDirect, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, ladder, nth, medal, payOf } from './common.js';
 import { keeps, note, whoSaw } from './seen.js';
-import { makeDraw, drawDoodle, drawRuse, drawDiffer, remember, shown, tonight, newLeft, leftNote, withBank, withPacks } from './draw.js';
+import { makeDraw, drawDoodle, drawRuse, drawDiffer, drawToss, remember, shown, tonight, newLeft, leftNote, withBank, withPacks } from './draw.js';
 import { PACKS, NUMBERS, GAMES_WITH, packName, packsOf, cluesOf, cluesIn, columnsOf } from './packs.js';
 import { av, tag, watchFaces, dropFace, initial, faceURL } from './faces.js';
 import { makeQuick } from './quick.js';
@@ -34,6 +34,7 @@ import { makeDiffer } from './differ.js';
 import { makeSeek } from './seek.js';
 import { makeTide } from './tide.js';
 import { makeSimmer } from './simmer.js';
+import { makeToss } from './toss.js';
 import { makeAuto } from './auto.js';
 import { tries, tryKey, isTry, pictureFor } from './practice.js';
 import { bank, takeOut, restore, merge, roster, slim, fit as trim, pastGame } from './ledger.js';
@@ -46,7 +47,7 @@ if (!watching) { window.SOUND = sfx; window.TO_BIG = toBig; } // the host's own 
 // Each game has its own card on the home page, and its own address: ?game=wheel or ?game=feud. Without one there's nothing to open, so go and pick.
 const HOME = `../${rehearsal ? '?demo' : ''}`, asked = new URLSearchParams(location.search).get('game'), GAME = asked === 'feud' || isQuick(asked) ? asked : 'wheel', QK = isQuick(GAME), lost = !['wheel', 'feud'].includes(asked) && !QK;
 if (lost) location.replace(HOME);
-document.title = `${NAMES[GAME]} · Big Screen`; document.body.dataset.theme = $('deco').dataset.theme = GAME; $('gate').querySelector('h1').textContent = NAMES[GAME];
+document.title = `${NAMES[GAME]} · Big Screen`; document.body.dataset.theme = $('deco').dataset.theme = lookOf(GAME); $('gate').querySelector('h1').textContent = NAMES[GAME];
 // The usual rounds: the starter ones in decks.js (deck) and the big pool in bank.js. Packs come from packs.js. What was saved on the edit page isn't played for now (README).
 const decks = Object.values(starters()).map(readDeck), deck = decks[0] || readDeck(null); let pool = deck, steps = buildSteps(deck, GAME), GAMES = [];
 const at = (key) => steps.findIndex((s) => s.key === key);
@@ -64,7 +65,7 @@ let wanted = []; // the maps somebody picked for Tide, while its rounds are draw
 // keep = rounds that stay as they are, in their own places (not in Carat and Chorus: those only ever get a whole new draw).
 function deal(keep) {
   const d = Object.assign({}, meta.done); if (!keep) mine().rounds.forEach((r) => { delete d[r.key]; });
-  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length, packed()) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length, whoSaw('differ', ans, joined())) : QK ? drawQuick(GAME, G, keeps(GAME) ? whoSaw(GAME, ans, joined()) : undefined, wanted, seat.level) : makeDraw(deck, GAME, packed()); if (keep) now.rounds = now.rounds.map((r, i) => keep[i] || r);
+  const now = GAME === 'toss' ? drawToss(deck, packed()) : GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length, packed()) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length, whoSaw('differ', ans, joined())) : QK ? drawQuick(GAME, G, keeps(GAME) ? whoSaw(GAME, ans, joined()) : undefined, wanted, seat.level) : makeDraw(deck, GAME, packed()); if (keep) now.rounds = now.rounds.map((r, i) => keep[i] || r);
   meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({}, seat.level ? { lv: seat.level } : {}, packed() ? { pk: packed() } : {}, now) }) }); net.set('meta', meta); useDeck(); tellPhones();
 }
 // The pack this game plays (packs.js), or a few of them, '' for the usual rounds. Without an answer to the question it stays as it was.
@@ -176,7 +177,7 @@ function passTry() { const k = upNext(); hadTry(); open((steps[at(k) + 1] || {})
 const SKIP = '<button type="button" data-pass>Skip practice</button>';
 // What to do, and who has had a go.
 function buildTry(el) {
-  const art = ART[GAME] || (GAME === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`);
+  const art = ART[GAME] || (lookOf(GAME) === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`);
   el.innerHTML = `<div class="intro ${GAME} trying"><div class="art">${art}</div><div><p class="eyebrow">Practice round</p><h1>Try it first</h1><p class="lede">${esc(G.practice.say[GAME === 'bingo' && packed() ? 'bingoPack' : GAME])}<br><b>Nothing counts yet.</b></p><div class="tryers" id="tryers"></div><div class="row">${SKIP}</div></div></div>`; sfx.play('start');
 }
 function liveTry() {
@@ -425,11 +426,11 @@ function refFeud(now) {
   }
 }
 
-/* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Petal: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js. Tide: tide.js. Simmer: simmer.js ---------- */
-const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, isMe: (p) => document.body.classList.contains('seated') && myId() === p, badge: () => badge(), level: () => packTag() + levelName(st.lv), boom, rain: (on) => fx.rain(on), sfx: (n) => sfx.play(n), hide, awake, remember, shown, clues: (st) => (st.cl ? cluesIn(st.cl) : cluesOf(st.pk)), columns: (pick) => columnsOf(pick, (c) => tonight('bingo', c)), tonight, takeTurn: (L) => takeTurn(L), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
+/* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Petal: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js. Tide: tide.js. Simmer: simmer.js. Toss-up: toss.js ---------- */
+const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer, toss: makeToss }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, isMe: (p) => document.body.classList.contains('seated') && myId() === p, badge: () => badge(), level: () => packTag() + levelName(st.lv), boom, rain: (on) => fx.rain(on), sfx: (n) => sfx.play(n), hide, awake, remember, shown, clues: (st) => (st.cl ? cluesIn(st.cl) : cluesOf(st.pk)), columns: (pick) => columnsOf(pick, (c) => tonight('bingo', c)), tonight, takeTurn: (L) => takeTurn(L), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${packTag()}${levelName(st.lv)}${badge()}`; },
   // Tide and Simmer keep their teams in meta, and talk to the phones themselves (tide-link.js).
-  meta: () => meta, setMeta, rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, faceURL, band: (on, tune) => { if (!watching) sfx.band(on, tune); }, pen: (c, y) => { if (!watching) sfx.ink(c, y); }, write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),
+  meta: () => meta, setMeta, points: () => points, players: () => players, puzzle: (id) => pool.puzzles.find((p) => p.id === id) || pool.puzzles[0], tiles: () => tiles(), rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, faceURL, band: (on, tune) => { if (!watching) sfx.band(on, tune); }, pen: (c, y) => { if (!watching) sfx.ink(c, y); }, write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),
   // Without a big screen, or on somebody else's phone, this page only runs the battle or stays out of the way: the player pages draw it.
   get seated() { return seat.on || !!watching; }, watching: !!watching,
   // Ruse deals again when this device has lost the cards.
@@ -538,7 +539,7 @@ function goHome() {
   if (twice('home')) return;
   if (midRound(st) && !quit) { quit = true; label(); setTimeout(() => { quit = false; label(); }, 4000); return; }
   if (seat.on && joined().length > 1) way('own'); // friends came in after all, so the next game is for everyone too
-  drop(); if (leavingHome) return; leavingHome = true; const said = !st || !ready() || !user ? 0 : Promise.race([net.set('state', { key: 'menu', run: st.run, phase: 'show', t0: net.now(), at: net.now(), limit: 0, ref: TAB, v: VERSION }), new Promise((yes) => { setTimeout(yes, 1500); })]); homeward(GAME, card(), () => Promise.resolve(said).catch(() => 0).then(() => { location.href = HOME; }));
+  drop(); if (leavingHome) return; leavingHome = true; const said = !st || !ready() || !user ? 0 : Promise.race([net.set('state', { key: 'menu', run: st.run, phase: 'show', t0: net.now(), at: net.now(), limit: 0, ref: TAB, v: VERSION }), new Promise((yes) => { setTimeout(yes, 1500); })]); homeward(lookOf(GAME), card(), () => Promise.resolve(said).catch(() => 0).then(() => { location.href = HOME; }));
 }
 // Straight to another game, from the command center: everybody comes along, and what was already picked isn't asked again.
 function goTo(g, [pk, lv, maps] = []) {
@@ -613,7 +614,7 @@ function build(s) {
     el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${packTag().slice(3)}</p><h1>${watching ? 'You’re in!' : seat.on ? 'Invite friends' : 'Grab your phone'}</h1>${watching ? '<p class="lede">We start soon. Friends can scan this too.</p>' : ''}<div class="qr" id="qr">${qr()}</div><p class="url">${typeIt()}</p><div class="row"><button type="button" id="share">Send the link</button>${seat.on ? '<button type="button" id="tobig">Make this the big screen</button>' : ''}<button type="button" id="ways">Change how we play</button></div>${mine().rounds.length ? '' : '<p class="none" id="none">The rounds didn’t load. Reload this page to try again.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
   } else if (s.type === 'rule') rules(el); else if (s.type === 'try') buildTry(el);
   else if (s.type === 'intro' && Q.intro) { el.innerHTML = Q.intro(); sfx.play('start'); } else if (s.type === 'intro') {
-    el.innerHTML = `<div class="intro ${s.game}"><div class="art">${ART[s.game] || (s.game === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`)}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc((solo() && G[s.game].solo) || (joined().length > G[s.game].crowd && G[s.game].many) || G[s.game].line)}</p></div></div>`;
+    el.innerHTML = `<div class="intro ${lookOf(s.game)}"><div class="art">${ART[s.game] || (lookOf(s.game) === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`)}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc((solo() && G[s.game].solo) || (joined().length > G[s.game].crowd && G[s.game].many) || G[s.game].line)}</p></div></div>`;
     sfx.play('start');
   } else if (s.type === 'teams') el.innerHTML = `<div class="teams${SIDES[GAME] ? ' sided' : ''}"><h1>${SIDES[GAME] ? 'Pick your team' : 'Meet the teams'}</h1><div class="two" id="two"></div>${SIDES[GAME] ? `<p class="lede">Choose on your phone. ${SIDES[GAME].hint}</p>` : ''}<div class="row"><button type="button" id="shuffle">Shuffle the teams</button></div></div>`;
   else if (Q.is(s.type)) Q.build(el, s);
@@ -684,7 +685,7 @@ $('deco').innerHTML = GAME === 'bingo' ? [[-5, 66, 17, 0], [92, 76, 18, 1], [95,
   : GAME === 'differ' ? [[-7, 60, 26], [84, -12, 24], [90, 70, 17], [36, 88, 13], [22, -9, 12]].map(([x, y, s], i) => `<i class="dfr" style="--x:${x}%;--y:${y}%;--s:${s};--t:${9 + i * 2}s;--d:${-i * 2.6}s"></i>`).join('')
   : GAME === 'seek' ? [[8, 20], [34, 12], [62, 16], [22, 9], [78, 24]].map(([y, s], i) => `<i class="far6" style="--x:0%;--y:${y}%;--s:${s};--t:${46 + i * 13}s;--d:${-i * 17 - 9}s"></i>`).join('')
   : isDirect(GAME) ? ''
-  : GAME === 'wheel'
+  : lookOf(GAME) === 'wheel'
   ? [0, 4, 11, 9, 1, 3, 5, 7, 10].map((n, i) => { const near = i % 3; return `<i class="drift" style="--y:${[4, 78, 40, 88, 16, 62, 30, 70, 52][i]}%;--s:${[3.4, 5.5, 9][near]};--b:${[0, .12, .4][near]};--t:${[80, 60, 44][near]}s;--d:${-i * 9.7}s">${WEDGES[n].f}</i>`; }).join('')
     + [[8, 12], [31, 90], [47, 18], [58, 70], [72, 8], [83, 46], [94, 82], [40, 52]].map(([x, y], i) => `<i class="glint" style="--x:${x}%;--y:${y}%;--s:${2.4 + i % 3};--t:${4 + i % 4}s;--d:${-i * 1.3}s"></i>`).join('')
   : [[2, 78, 9], [90, 6, 11, 1], [44, 3, 6], [36, 82, 7, 1], [86, 74, 10, 1], [57, 88, 5], [50, 44, 5, 1], [95, 42, 6, 1]].map(([x, y, s, r], i) => `<i class="bub${r ? ' r' : ''}" style="--x:${x - (r ? 6 : 0)}%;--y:${y}%;--s:${s};--t:${9 + i % 3 * 2}s;--d:${-i * 2.7}s"></i>`).join('');
@@ -701,8 +702,8 @@ function live(s) {
   const T = st.phase === 'twist' && twistOf(GAME, st.tw), shown = $('twist'); $('stage').classList.toggle('twisting', !!T);
   if (T && !shown) { const e = document.createElement('div'); e.id = 'twist'; e.className = 'twist'; e.innerHTML = `<p>${s.type === 'wheel' ? climbLine(s) : st.tw === 'chaos' && GAME === 'feud' ? 'Last round' : 'This round has a twist'}</p><h1>${esc(T[0])}</h1><p>${esc(st.all ? plural(T[1]) : T[1])}</p>`; $('stage').append(e); if (GAME === 'feud' && st.tw !== 'chaos' && net.now() - st.t0 < 1500) rollName(e.children[1], Object.values(F.twists).map((x) => x[0]), T[0], { calm, tick: () => sfx.play('tick'), done: () => { sfx.play('start'); boom('#twist h1', 70, 1.8); } }); else { sfx.play('start'); if (st.tw === 'chaos') { sfx.play('horn'); later(500, () => sfx.play('cheer')); } later(350, () => boom('#twist h1', 70, 1.8)); } } else if (!T && shown) { fadeFrom(shown, { ms: 320, to: { transform: 'scale(1.06)', filter: 'blur(14px)' } }); shown.remove(); }
   if (T) return; if (s.type === 'final' && st.cut && crownNow) crownNow(); if (s.type === 'board' && st.cut && toTable) toTable();
-  // The round makes way for its results. Easel and Ruse keep their screen and change only what's different.
-  if (Q.is(s.type) && !['doodle', 'ruse', ...DIRECT].includes(s.type) && st.phase === 'done' && phaseWas && phaseWas !== 'done') fadeFrom($('stage').firstElementChild, { ms: 380, rise: 420 });
+  // The round makes way for its results. Easel, Ruse and Toss-up keep their screen and change only what's different.
+  if (Q.is(s.type) && !['doodle', 'ruse', 'toss', ...DIRECT].includes(s.type) && st.phase === 'done' && phaseWas && phaseWas !== 'done') fadeFrom($('stage').firstElementChild, { ms: 380, rise: 420 });
   if (s.type === 'seek' && phaseWas === 'show' && st.phase === 'look') fadeFrom($('skv'), { ms: 450 }); // the picture goes to another part of the scene
   phaseWas = st.phase;
   if (s.type === 'lobby') {
@@ -903,20 +904,22 @@ function music(type, now = 0) {
   if (type === 'feud') return feudMusic(now); if (type === 'wheel') return wheelMusic(cur(), now);
   if (type === 'final') return 0; if (isDirect(type)) return null;
   if (!PLAYED.includes(type) || ['pick', 'done', 'twist', 'cards', 'night', 'dawn', 'talk', 'vote', 'verdict'].includes(st.phase)) return .5;
+  if (type === 'toss' && st.phase === 'done') return st.won && now < st.t0 + 8000 ? 3 : .5;
   if (type === 'bingo') return Q.hot(st) ? 2 : 1;
+  if (type === 'toss') return (st.mask.match(/_/g) || []).length <= st.mask.length * .45 || cur().r.x > 2 ? 2 : 1; // the board is filling up
   if (type === 'tempo') return .25; // a beat would count the seconds for everybody
   return st.limit >= 40000 && now > st.t0 + st.limit - 15000 ? 2 : 1;
 }
 
 /* ---------- the clock ---------- */
 // Before there's a round (how to play, what it's about, how hard, signing in) the game's own music plays softly. Tempo and Shade ask on a page of their own, which has its own music.
-const waitingMusic = () => { if (!watching && !lost && !leavingHome && !$('lent')) sfx.band(.5, GAME); };
+const waitingMusic = () => { if (!watching && !lost && !leavingHome && !$('lent')) sfx.band(.5, lookOf(GAME)); };
 setInterval(() => {
   if (!st || !ready() || !user) return waitingMusic();
   turnSeat(st, cur(), players); const s = cur(), now = net.now(), timed = ['spin', 'letter', 'letters', 'solve', 'face', 'choice', 'quick', ...(cur().fast ? ['pick'] : []), 'play', 'steal'].includes(st.phase) || Q.racing(st, now), leftMs = st.limit ? Math.max(0, st.t0 + st.limit - now) : 0, sec = Math.ceil(leftMs / 1000);
   $('timerWrap').hidden = !timed || !st.limit; $('timerWrap').classList.toggle('hurry', timed && sec <= 5);
   if (timed && st.limit) { $('timer').textContent = sec; $('ring').style.strokeDashoffset = 100 - 100 * Math.min(1, leftMs / st.limit); if (sec !== lastSec) { if (sec > 0 && sec <= 5) sfx.play('tick'); lastSec = sec; } }
-  const band = music(s.type, now); if (band !== null && !watching) sfx.band(band, GAME, GAME === 'seek' && st.r ? st.r.w : undefined);
+  const band = music(s.type, now); if (band !== null && !watching) sfx.band(band, lookOf(GAME), GAME === 'seek' && st.r ? st.r.w : undefined);
   count(); if (watching) return; label();
   if (st.ref !== TAB) return;
   if (bots) botTick(now);
@@ -1063,7 +1066,7 @@ function oldNight() {
   const o = kept; keepNight(null); if (anyPoints()) return; book({ points: Object.assign({}, points, o.points), meta: Object.assign({}, meta, { win: Object.assign({}, meta.win, o.meta.win), who: Object.assign({}, o.meta.who, meta.who) }) }); desk.say('Everybody has their points back.');
 }
 // Closing the game for good deletes the whole room at once: names, scores and photos.
-async function closeUp() { desk.say('Closing…', 0); wiping = true; keepNight(null); try { await closeRoom(); homeward(GAME, card(), () => { location.href = HOME; }); } catch { wiping = false; desk.say('Not closed. Check the internet and try again.'); } }
+async function closeUp() { desk.say('Closing…', 0); wiping = true; keepNight(null); try { await closeRoom(); homeward(lookOf(GAME), card(), () => { location.href = HOME; }); } catch { wiping = false; desk.say('Not closed. Check the internet and try again.'); } }
 const hear = makeEar({ key: deskKey, room: () => (net.live ? roomCode() : 'DEMO'), now: () => net.now(), mine: () => !watching && ready() && !!st && st.ref === TAB, remove: (who) => net.remove(`ans/ctl/${who}`), run: (op, a) => run(op, a, true) });
 $('mode').textContent = net.live ? '' : 'Rehearsal';
 

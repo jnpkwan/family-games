@@ -15,13 +15,13 @@ window.SHOW = {
     ending: 20,         // Carat's champion, before the scores
     wall: 26,           // Easel's gallery once the votes are in, or without a vote
     many: 8, manyMore: 4, // more players than this: this much longer, because there's more to read
-    done: { any: 12, wheel: 10, bonus: 14, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16 } // how a round went, by game
+    done: { any: 12, wheel: 10, bonus: 14, toss: 9, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16 } // how a round went, by game
   },
   // Before the first round everybody tries the game once, on their own phone. Nothing counts. It's over sooner when everybody has had a go, and Next skips it.
   // Once a night for each game, and again when somebody new has come in. Ruse and Simmer teach themselves, so they have none. Take a game out of seconds and it has none either.
   practice: {
     on: 1,              // 0 = no practice rounds at all
-    seconds: { wheel: 30, feud: 25, tempo: 20, shade: 25, doodle: 30, bingo: 25, differ: 35, seek: 35, tide: 20 }, // at the most
+    seconds: { wheel: 30, feud: 25, tempo: 20, shade: 25, doodle: 30, bingo: 25, differ: 35, seek: 35, tide: 20, toss: 25 }, // at the most
     floor: 'harbor',    // where Tide's practice battle is
     say: {              // on the big screen
       wheel: 'Spin the wheel on your phone, then pick a letter.',
@@ -32,7 +32,8 @@ window.SHOW = {
       bingo: 'Tap the ones that light up. Three flowers come up, and you keep one. Row full? Tap the big button.',
       bingoPack: 'Tap the ones that light up. A clue comes up, and you tap the answer on your card. Row full? Tap the big button.', // with a pack
       differ: 'Find two things that aren’t the same in both pictures.',
-      seek: 'Drag the picture around on your phone and tap what it asks for.'
+      seek: 'Drag the picture around on your phone and tap what it asks for.',
+      toss: 'Letters come up by themselves. Know the answer? Type it on your phone.'
     }
   },
   // The leaderboard that all the games share. Every game counts the same: it pays for the place you finish in, not for how many points the game itself gave.
@@ -40,6 +41,13 @@ window.SHOW = {
     pay: [1000, 800, 650, 500, 400, 300, 250, 200, 150], // 1st, 2nd, 3rd...
     least: 100,         // every place after those. Whoever played gets this at least
     seconds: 12         // how long "How Carat finished" stays up, before the leaderboard takes over
+  },
+  // Toss-up: Carat's puzzles without the wheel. What a round pays, how fast the letters come and what a wrong answer costs are Carat's: tossMost, tossLeast, tossSeconds and lockTurns, below.
+  toss: {
+    line: 'The answer fills up, letter by letter. The first to type it wins the round.',
+    solo: 'The answer fills up, letter by letter. The sooner you type it, the more you get.',
+    rounds: 10,
+    prizes: [1, 1, 1, 1, 2, 2, 2, 3, 3, 3] // what each round's points are multiplied by
   },
   wheel: {
     line: 'Spin, pick a letter, get paid. Know the answer? Anyone can solve it, any time.',

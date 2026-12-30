@@ -6,6 +6,7 @@ import { fadeFrom, onward, homeward } from './soft.js';
 import { calm } from './motion.js';
 import { front, other, spell } from './turns.js';
 import { sfx } from './sound.js';
+import { lookOf, INSIDE } from './common.js';
 const $ = (id) => document.getElementById(id);
 // Kept for as long as this tab is open, under the names Passage uses: 'one' device, 'own' phones, or 'phones' round a big screen.
 const WAY = 'party-way', HOW = { one: 'phone', own: 'phones', phones: 'big' };
@@ -33,35 +34,38 @@ export function chooseSeat({ game, home, joinURL, own, together, levels, packs, 
   const about = new URLSearchParams(location.search).get('pack'); if (packs && about !== null) seat.pack = about.split('-').filter((id) => id && packs[id]).join('-'); const askPack = !!packs && seat.pack === undefined, askLevel = levels && !seat.level;
   if (own && !['phones', 'big'].includes(asked)) return lend(begin, game);
   if ($('lent')) { $('lent').remove(); asking(false); } const known = asked && !(together && asked === 'phone'); if (known && !askLevel && !askPack) return begin();
-  const box = document.createElement('div'); box.id = 'how'; box.dataset.game = game; box.classList.toggle('hard', !!known);
+  const box = document.createElement('div'); box.id = 'how'; box.dataset.game = lookOf(game); box.classList.toggle('hard', !!known);
+  // Toss-up is a game inside Carat, so Carat's page asks which one before it asks what it's about. The other one is a page of its own that knows all the answers already, so it goes straight on.
+  const both = packs && INSIDE[lookOf(game)]; let one = game; const which = () => `<h2>Which one?</h2>${both.map(([id, name, note]) => `<button type="button" class="way" data-one="${id}"><b>${name}</b><span>${note}</span></button>`).join('')}<div class="go"><button type="button" data-ways>Back</button></div>`, first = () => (both ? which() : abouts());
   const ways = `<h2>How do you want to play?</h2>
     ${together ? '' : '<button type="button" class="way" data-how="phone"><b>Just this device</b><span>Play alone. Friends can still join later.</span></button>'}
     <button type="button" class="way" data-how="phones"><b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span></button>
     <button type="button" class="way" data-how="big"><b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span></button>
     <a class="code" href="${joinURL}">I have a code to join</a>`, hard = () => `<h2>How hard?</h2><fieldset aria-label="How hard?">${listed(levels)}</fieldset><div class="go"><button type="button" ${packs ? 'data-abouts' : 'data-ways'}>Back</button><button type="button" data-start>Start</button></div>`,
-    abouts = () => `<h2>What’s it about?</h2><p class="mix">Pick one, or mix a few.</p><div class="packs" role="group" aria-label="What’s it about?">${Object.entries(packs).map(([id, p]) => `<label class="way"><input type="checkbox" name="pack" value="${id}"${(seat.pack || '').split('-').includes(id) ? ' checked' : ''}><b>${p.name}</b><span${few[id] ? ' class="few"' : ''}>${few[id] || p.note}</span></label>`).join('')}</div><div class="go"><button type="button" data-ways>Back</button><button type="button" data-about>${levels ? 'Next' : 'Start'}</button></div>`;
-  box.innerHTML = `${opening(game)}<a class="up" href="${home}">‹ Games</a><section class="pick">${!known ? ways : askPack ? abouts() : hard()}</section>`;
-  document.body.append(box); asking(true); play(box, game);
+    abouts = () => `<h2>What’s it about?</h2><p class="mix">Pick one, or mix a few.</p><div class="packs" role="group" aria-label="What’s it about?">${Object.entries(packs).map(([id, p]) => `<label class="way"><input type="checkbox" name="pack" value="${id}"${(seat.pack || '').split('-').includes(id) ? ' checked' : ''}><b>${p.name}</b><span${few[id] ? ' class="few"' : ''}>${few[id] || p.note}</span></label>`).join('')}</div><div class="go"><button type="button" ${both ? 'data-which' : 'data-ways'}>Back</button><button type="button" data-about>${levels ? 'Next' : 'Start'}</button></div>`;
+  box.innerHTML = `${opening(lookOf(game))}<a class="up" href="${home}">‹ Games</a><section class="pick">${!known ? ways : askPack ? first() : hard()}</section>`;
+  document.body.append(box); asking(true); play(box, lookOf(game));
   // The next question comes up in the same spot, so the second half of a double tap would answer it before anybody has read it.
   let since = performance.now(); const early = (e) => e.detail > 0 && e.timeStamp - since < (e.detail > 1 ? 900 : 450); // when it was tapped, not when a busy phone got to it
   box.onchange = (e) => { if (e.target.name !== 'pack') return; const L = [...box.querySelectorAll('[name=pack]')], on = e.target.value && L.some((x) => x.value && x.checked); L.forEach((x) => { if (!on) x.checked = !x.value; else if (!x.value) x.checked = false; }); };
   box.onclick = (e) => {
     if (goingHome(e, game)) return; if (early(e)) return e.preventDefault();
-    const b = e.target.closest('[data-how],[data-start],[data-ways],[data-about],[data-abouts]'), pick = box.querySelector('.pick'); if (!b || box.inert) return;
+    const b = e.target.closest('[data-how],[data-start],[data-ways],[data-about],[data-abouts],[data-which],[data-one]'), pick = box.querySelector('.pick'); if (!b || box.inert) return;
     // The next question takes the place of this one, on the same sheet.
     const small = matchMedia('(max-aspect-ratio:1/1) and (max-width:600px)').matches, turn = (h, on) => { since = performance.now(); scrollTo(0, 0); fadeFrom(small ? box : pick, { ms: 260 }); if (!small) pick.style.minHeight = `${pick.offsetHeight}px`; box.classList.toggle('hard', on); pick.innerHTML = h; dispatchEvent(new Event('resize')); (pick.querySelector(':checked') || pick.querySelector('button')).focus({ preventScroll: true }); };
     if (b.dataset.ways !== undefined) return turn(ways, false);
+    if (b.dataset.which !== undefined) return turn(which(), true); if (b.dataset.one) { one = b.dataset.one; return turn(abouts(), true); }
     if (b.dataset.abouts !== undefined) return turn(abouts(), true);
-    if (b.dataset.how) { settle(b.dataset.how); if (packs) return turn(abouts(), true); if (levels) return turn(hard(), true); }
+    if (b.dataset.how) { settle(b.dataset.how); if (packs) return turn(first(), true); if (levels) return turn(hard(), true); }
     else if (b.dataset.about !== undefined) { pickPack([...pick.querySelectorAll('[name=pack]:checked')].map((x) => x.value).filter(Boolean).join('-')); if (levels) return turn(hard(), true); }
     else pickLevel(pick.querySelector('[name=level]:checked').value);
-    box.inert = true; const y = scrollY; asking(false); box.style.cssText = `position:fixed;top:${-y}px;left:0;width:100%`; begin(); drawn(() => away(box));
+    box.inert = true; if (one !== game) { const u = new URL(location.href); u.searchParams.set('game', one); return onward(getComputedStyle($('deco')).getPropertyValue('--card'), () => location.replace(u)); } const y = scrollY; asking(false); box.style.cssText = `position:fixed;top:${-y}px;left:0;width:100%`; begin(); drawn(() => away(box));
   };
 }
 // "‹ Games" on that page.
 function goingHome(e, game) {
   const up = e.target.closest('.up'); if (!up || e.metaKey || e.ctrlKey || e.shiftKey) return false;
-  e.preventDefault(); homeward(game, getComputedStyle($('deco')).getPropertyValue('--card').trim(), () => { location.href = up.href; }); return true;
+  e.preventDefault(); homeward(lookOf(game), getComputedStyle($('deco')).getPropertyValue('--card').trim(), () => { location.href = up.href; }); return true;
 }
 // While the question is up, the page itself scrolls (host.html), so the world runs on behind the phone's address bar.
 const asking = (on) => { document.documentElement.classList.toggle('asking', on); scrollTo(0, 0); };
