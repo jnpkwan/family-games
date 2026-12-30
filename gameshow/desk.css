@@ -38,5 +38,6 @@
 .dk-page .desk header{padding-top:calc(16px + env(safe-area-inset-top))}.dk-page .dk-body{overflow:visible;padding-bottom:calc(32px + env(safe-area-inset-bottom))}.dk-page .dk-name b{white-space:normal}
 @media (max-width:600px),(max-height:500px){.desk:not(.dk-page *) .dk-panel{inset:auto 0 0;top:max(8px,env(safe-area-inset-top));width:auto;border-radius:28px 28px 0 0}.desk:not(.dk-page *) .dk-body{padding-bottom:calc(20px + env(safe-area-inset-bottom))}.desk:not(.dk-page *) .dk-panel{animation-name:dkrise}}@keyframes dkrise{from{transform:translateY(60px)}}
 .dk-page .dk-start{bottom:0;margin-bottom:0;padding-bottom:calc(14px + env(safe-area-inset-bottom));background:linear-gradient(#15131C00,#15131C 14px)}
-@media (max-width:380px){.dk-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.desk .dk-tile{min-height:72px}}
+.dk-tiles.dk-three{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:380px){.dk-tiles:not(.dk-three){grid-template-columns:repeat(2,minmax(0,1fr))}.desk .dk-tile{min-height:72px}}
 @media (max-width:430px){.desk h2{font-size:23px}.desk header{gap:8px;padding-left:20px}.dk-code{min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:15px;letter-spacing:.04em}.dk-x{flex:none}}

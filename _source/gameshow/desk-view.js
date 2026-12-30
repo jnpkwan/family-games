@@ -1,6 +1,6 @@
 // The command center: what's on and what's next, the few buttons that run the night, who is playing and on what, what was played, and the buttons that change something. The same panel opens on the big screen (host.js) and on the host's own phone (desk.js).
 // Nothing here changes the game itself. It calls act(op, [args]), and host.js does the work:
-//   again|packs|level|Tide's maps · go|game|packs|level|maps (another game) · hold · board · next · name|player|new name · out|player · free|player (somebody else has their device) · sweep (everybody who went quiet) · same|from|to · side|player · drop|play · undrop · unscore · unfresh · close
+//   again|packs|level|Tide's maps · go|game|packs|level|maps (another game, from the phone) · home · hold · board · next · name|player|new name · out|player · free|player (somebody else has their device) · sweep (everybody who went quiet) · same|from|to · side|player · drop|play · undrop · unscore · unfresh · close
 import { gameAt, G, esc, fmt, NAMES, SIDES, ranking, nightOf, liveGame, isRound, nth, medal, TEAMS0 } from './common.js';
 import { gone, plays } from './ledger.js';
 import { av } from './faces.js';
@@ -25,7 +25,7 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
   const ICON = { hold: '<path d="M8 5v14M16 5v14"/>', on: '<path d="M8 5l11 7-11 7z"/>', board: '<path d="M5 20v-7M12 20V5M19 20v-11"/>', replay: '<path d="M20 11a8 8 0 1 0-2.300 6.700M20 5v6h-6"/>', games: '<path d="M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z"/>' };
   const tile = (op, icon, text, off) => `<button type="button" class="dk-tile" data-dk="${op}"${off ? ' disabled' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg>${text}</button>`;
 
-  // What's on, what's next, and what a host does about it. The four tiles never move; one that can't be used right now is dim.
+  // What's on, what's next, and what a host does about it. The tiles never move; one that can't be used right now is dim. Another game is only on the host's phone: the big screen has Games in its dock.
   function now(d) {
     const { st } = d, g = st && NAMES[st.game] ? st.game : '', on = st && !['menu', 'trail'].includes(st.key), R = on && d.run;
     if (lobby) return `<section class="dk-now">${g && on && st.key !== 'lobby' ? `<p>${NAMES[g]} was left open. Open it again from Games within 15 minutes and it carries on.</p>` : ''}</section>`.replace('<section class="dk-now"></section>', '');
@@ -34,8 +34,8 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
     const again2 = R.pips.includes('1') || R.mid;
     return `<section class="dk-now"><h3>${NAMES[g]}</h3>${R.pips.length > 1 ? `<div class="dk-pips" role="img" aria-label="${[...R.pips].filter((x) => x === '1').length} of ${R.pips.length} rounds played">${[...R.pips].map((x) => `<i class="dk-p${x}"></i>`).join('')}</div>` : ''}
       <dl><div><dt>Now</dt><dd>${esc(R.now)}</dd></div>${R.next ? `<div><dt>Next</dt><dd>${esc(R.next)}</dd></div>` : ''}</dl>
-      <div class="dk-do">${R.go === '' ? `<button type="button" class="main" disabled>Waiting for players</button>` : btn(R.go === 'Another game' ? 'games' : R.go === 'Play again' ? 'replay' : 'next', esc(R.go), R.mid && R.go === 'End this round' && 'End it now?', R.mid && R.go === 'End this round' ? '' : 'main')}</div>
-      <div class="dk-tiles">${tile('hold', R.hold === 'G' ? 'on' : 'hold', R.hold === 'G' ? 'Go on' : 'Pause', !R.hold)}${tile('board', 'board', 'Scores', R.mid)}${tile('replay', 'replay', again2 || played(d, g) ? 'Play again' : GAMES_WITH.includes(g) ? 'Change pack' : g === 'tide' ? 'Pick maps' : levelsOf(g) ? 'Change level' : 'Play again', !again2 && !played(d, g) && !GAMES_WITH.includes(g) && !levelsOf(g))}${tile('games', 'games', 'Another game')}</div></section>`;
+      <div class="dk-do">${R.go === '' ? `<button type="button" class="main" disabled>Waiting for players</button>` : btn(R.go === 'Another game' ? (remote ? 'games' : 'home') : R.go === 'Play again' ? 'replay' : 'next', R.go === 'Another game' && !remote ? 'Back to all the games' : esc(R.go), R.mid && R.go === 'End this round' && 'End it now?', R.mid && R.go === 'End this round' ? '' : 'main')}</div>
+      <div class="dk-tiles${remote ? '' : ' dk-three'}">${tile('hold', R.hold === 'G' ? 'on' : 'hold', R.hold === 'G' ? 'Go on' : 'Pause', !R.hold)}${tile('board', 'board', 'Scores', R.mid)}${tile('replay', 'replay', again2 || played(d, g) ? 'Play again' : GAMES_WITH.includes(g) ? 'Change pack' : g === 'tide' ? 'Pick maps' : levelsOf(g) ? 'Change level' : 'Play again', !again2 && !played(d, g) && !GAMES_WITH.includes(g) && !levelsOf(g))}${remote ? tile('games', 'games', 'Another game') : ''}</div></section>`;
   }
   // Every game, in its own color. Flight has its own page, so it opens straight away.
   function shelf(d) {

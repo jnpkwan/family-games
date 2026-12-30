@@ -1017,6 +1017,7 @@ function run(op, a = [], away) {
   if (op === 'next') { if (midRound(st)) sure = st.at; leapt = -1e4; onNext(); }
   if (op === 'again' && again({ pack: a.length ? x || '' : undefined, level: y, maps: (a[2] || '').split('-').filter(Boolean) }) && !away) deskShow(false);
   if (op === 'hold' && !$('hold').hidden) $('hold').click();
+  if (op === 'home' && !away) goHome();
   if (op === 'go' && NAMES[x]) goTo(x, a.slice(1));
   if (op === 'board' && !midRound(st)) { open('now'); if (!away) deskShow(false); }
   if (op === 'name' && players[x] && y) { const n = a.slice(1).join(' ').trim().slice(0, 24), same = Object.keys(players).some((p) => p !== x && players[p] && String(players[p].name).toLowerCase() === n.toLowerCase()); if (n && !same) net.update(`players/${x}`, { name: n, av: initial(n) }); }
