@@ -1,7 +1,7 @@
 // Echo, which the code calls differ on the big screen: both pictures, how far everybody is, and the referee. The tapping happens on the phones (differ-phone.js).
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games everybody plays at once.
 import { setTimeout, clearTimeout } from './pause.js';
-import { EIGHT, better, pairOf, rulesOf, seen, there } from './differ-rules.js';
+import { EIGHT, better, pairOf, restFor, rulesOf, seen, there } from './differ-rules.js';
 import { makeRows } from './quick.js';
 import { QUICK, isQuick } from './quick-rules.js';
 import { flicker, frame, play } from './differ-look.js';
@@ -30,7 +30,7 @@ export function makeDiffer(H) {
   let allIn = 0, had = null; // had = what everybody has found so far, for Payback
   // Payback: somebody found one, so everybody else gets trouble. Never more than one at a time.
   function payback(st, now) {
-    const t = (now - st.t0 - LEAD) / 1000, L = H.joined().map(of), was = had; if (st.tw !== 'payback' || t < 0) return; if (was && st.hit && t < st.hit.t + D.paybackSeconds + 1.5) return;
+    const t = (now - st.t0 - LEAD) / 1000, L = H.joined().map(of), was = had; if (st.tw !== 'payback' || t < 0) return; if (was && st.hit && t < st.hit.t + D.paybackSeconds + restFor(D, H.around().length)) return;
     had = Object.fromEntries(L.map((r) => [r.pid, r.n])); const by = was && L.filter((r) => r.n > (was[r.pid] || 0)).sort((a, b) => a.at - b.at)[0]; if (by) H.put({ hit: { n: ((st.hit || {}).n || 0) + 1, by: by.pid, t: Math.round(t * 10) / 10 } });
   }
   function ref(now) {

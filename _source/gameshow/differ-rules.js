@@ -82,6 +82,10 @@ export function unpiece(at, x, y) { const a = W / COLS, b = H / ROWS, c = Math.m
 /* ---------- the rounds ---------- */
 // The clock, the hints and the price of a wrong tap for this level, over what every level shares.
 export const rulesOf = (D, lv) => Object.assign({}, D, (D.levels || {})[lv]);
+// How long a wrong tap holds somebody up. row = how many in a row, this one included. Without this, tapping everywhere finds almost everything.
+export const waitFor = (D, row) => { const L = D.waitLong || []; return row < 3 || !L.length ? D.waitSeconds : Math.max(D.waitSeconds, L[Math.min(row - 3, L.length - 1)]); };
+// Payback: how long it stays quiet between two troubles. The more people, the more finds, so the longer.
+export const restFor = (D, people) => { const [two, most, more] = D.paybackRest; return Math.min(most, two + Math.max(0, people - 2) * more); };
 // Which places everybody has seen (seen.js). What a device remembered before every phone did, by the place's number, still counts.
 export const PLACE = SCENES.map((s) => s.key || 'fiesta');
 keep('differ', { all: PLACE, of: (st) => (st.r && ['look', 'done'].includes(st.phase) ? [PLACE[st.r.s]].filter(Boolean) : []), before: (demo) => { try { const P = (JSON.parse(localStorage.getItem(demo ? 'gameshow-past-demo' : 'gameshow-past') || '{}') || {}).differ || {}; return Object.fromEntries(PLACE.map((k, i) => [k, P[`s${i}`]]).filter(([, t]) => t)); } catch { return {}; } } });

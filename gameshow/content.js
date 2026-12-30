@@ -249,6 +249,7 @@ window.SHOW = {
     lastSeconds: 30,    // what's left for everybody else once somebody has all eight
     rushSeconds: 75,    // the clock in Quick look
     waitSeconds: 2,     // how long a wrong tap holds you up
+    waitLong: [4, 7, 10], waitForget: 15, // the third wrong tap in a row, the fourth, and every one after that. A find starts it over, and so does waitForget seconds without a wrong tap
     helpSeconds: 45,    // after this long without finding one, a glow passes over one you're missing
     each: 50,           // for every difference
     first: 200,         // extra for whoever found the most, and soonest
@@ -257,6 +258,7 @@ window.SHOW = {
     tumbleSeconds: 7,   // Somersault: how long the second picture lies still
     fadeSeconds: 9,     // Fading echo: how often the second picture comes back by itself
     paybackSeconds: 5,  // Payback: how long the trouble lasts that somebody else's find brings
+    paybackRest: [1.5, 8, 1.1], // and how long it's quiet after that: with two players, at most, and how much more for every player over two
     troubleEvery: 38, troubleSeconds: 8, // in the other rounds: how often trouble comes, and how long it lasts. troubleEvery 0 = never
     sendSeconds: 5, sendLasts: 5, sendRest: 3, // whoever has all eight sends trouble to the others: how soon they can send the next one, how long it lasts, and how long somebody is left alone after it
     // Easy, medium and hard. What a level doesn't mention is as above. How well the changes hide is in differ-rules.js.

@@ -52,7 +52,7 @@ export function makePractice(P) {
       doodle: () => ({ key: 'd-try', phase: 'draw', turn: P.me, w: Math.max(0, WORDS.findIndex((w) => w.text === 'Sun')) }),
       bingo: flowers,
       toss: () => ({ key: 'o-try', phase: 'toss', hint: SHOUT.hint, mask: hide(SHOUT.text), no: 1, tries: {} }),
-      differ: () => ({ key: 'x-try', phase: 'look', r: room.r, lv: 'easy' }),
+      differ: () => ({ key: 'x-try', phase: 'look', r: room.r, lv: 'easy', need: PRACTICE.finds }),
       seek: () => ({ key: 'k-try', phase: 'look', r: room.r, lv: 'easy', n: 0 })
     }[g];
     const calm = ['tempo', 'shade', 'differ'].includes(g) ? 2500 : 0; // they have just read on the big screen what to do, so three, two, one comes a bit later
