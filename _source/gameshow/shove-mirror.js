@@ -14,7 +14,9 @@ export function makeMirror({ who, crew, map, seed, n, T, skill, trial, goal, me,
   /* ---------- what the leader says ---------- */
   function all(v) {
     const m = readAll(v); if (m.stamp !== stamp || m.crew !== (no & 255)) return; heard = performance.now(); full = true;
-    const o = m.t - now; if (off === null || Math.abs(o - off) > .6) off = o; else off += (o - off) * .08; if (m.t > lastAt) { if (lastAt && m.t - lastAt < 2) gap = gap * .85 + (m.t - lastAt) * .15; lastAt = m.t; } else if (m.t < lastAt - .02) return;
+    const o = m.t - now; if (off === null || Math.abs(o - off) > .6) off = o; else off += (o - off) * .08; if (m.t > lastAt) { if (lastAt && m.t - lastAt < 2) gap = gap * .85 + (m.t - lastAt) * .15; lastAt = m.t; }
+    else if (m.t < lastAt - .5) { lastAt = m.t; lastNews = -1; about.length = 0; past = []; Object.keys(B).forEach((k) => delete B[k]); } // the leader's page was reloaded, and the round goes on from a moment ago
+    else if (m.t < lastAt - .02) return;
     m.L.forEach((s, i) => { const w = list[m.from + i], p = w && base.get(w[0]); if (!p) return; s.t = m.t; const L = B[p.id] = B[p.id] || []; L.push(s); if (L.length > 8) L.shift(); if (p.id === me) correct(p, s); });
   }
   let lag = .06; const calm = (s) => s.how === 'u' && Math.hypot(s.kx, s.ky) < 7 && !(s.daze && !s.dash) && s.z < 4;
@@ -44,8 +46,8 @@ export function makeMirror({ who, crew, map, seed, n, T, skill, trial, goal, me,
     if (b === a) { const k = clamp(t - a.t, 0, .12), m = a.how === 'u' || a.how === 'f' ? 1 : 0; p.x = a.x + (a.vx + a.kx) * k * m; p.y = a.y + (a.vy + a.ky) * k * m; p.z = a.z; p.dir += turnTo(p.dir, a.dir) * Math.min(1, dt * 16); } else { const k = clamp((t - a.t) / (b.t - a.t), 0, 1), jump = Math.hypot(b.x - a.x, b.y - a.y) > 16 || Math.abs(a.z - b.z) > 40; p.x = jump ? b.x : lerp(a.x, b.x, k); p.y = jump ? b.y : lerp(a.y, b.y, k); p.z = jump ? b.z : lerp(a.z, b.z, k); p.dir = a.dir + turnTo(a.dir, b.dir) * k; } p.vx = b.vx; p.vy = b.vy; p.kx = b.kx; p.ky = b.ky;
   }
   function self(p, dt, pad, on) {
-    const L = B[me], s = L && L[L.length - 1]; p.in = pad; if (!s) return; p.away = false; if (!calm(s) || rough > now) {
-      // Shoved, hanging or out: the leader knows, and I follow it as closely as I can. A press still has to count once I'm back.
+    const L = B[me], s = L && L[L.length - 1]; p.in = pad; if (!s) return; p.away = false; if (!calm(s) || rough > now || (s.away && pad.m < .05 && !pad.fire)) {
+      // Shoved, hanging or out: the leader knows, and I follow it as closely as I can. The same when the phone was put down and the computer plays for me. A press still has to count once I'm back.
       const k = Math.min(1, dt * 18), x = s.x + (s.how === 'u' ? s.kx * lag : 0), y = s.y + (s.how === 'u' ? s.ky * lag : 0), jump = Math.hypot(x - p.x, y - p.y) > 22; wear(p, s); p.x = jump ? x : lerp(p.x, x, k); p.y = jump ? y : lerp(p.y, y, k); p.z = Math.abs(s.z - p.z) > 30 ? s.z : lerp(p.z, s.z, k); p.dir += turnTo(p.dir, s.dir) * k; p.vx = s.vx; p.vy = s.vy; p.kx = s.kx; p.ky = s.ky; p.taps = pad.taps; past = []; return;
     }
     if (p.how !== 'u') { p.how = 'u'; p.hang = null; p.n = 0; p.z = s.z; p.dash = null; p.taps = pad.taps; } if (!on) { p.vx = p.vy = 0; p.x = s.x; p.y = s.y; p.dir = s.dir; p.taps = pad.taps; return; } p.safe = s.safe; const had = p.dash; base.walk(p, dt, true); if (p.dash && !had) seen = now; base.take().forEach((e) => { if (e.k === 'shove') events.push(e); }); past.push({ t: now, x: p.x, y: p.y }); if (past.length > 90) past.shift();

@@ -13,7 +13,7 @@ import { makeCast, stampOf } from './shove-wire.js';
 
 export function makeShove(H) {
   const { G, fmt, esc } = H, T = G.shove, $ = (id) => document.getElementById(id);
-  let sim = null, view = null, cast = null, at = '', raf = 0, last = 0, heard = {}, presses = {}, lags = {}, told = 0, was = {}, feed = [];
+  let sim = null, view = null, cast = null, touched = {}, began = 0, at = '', raf = 0, last = 0, heard = {}, presses = {}, lags = {}, told = 0, was = {}, feed = [];
   const lead = (st) => (st.lead || T.leadSeconds) * 1000, gone = () => { const st = H.st(); return (H.now() - st.t0 - lead(st)) / 1000; };
   const long = () => H.st().secs || longest(T, H.st().r.g) + 12, skill = (st) => T.levels[st.lv] || T.levels.medium; // it never gets that far: the floor is gone long before
 
@@ -45,11 +45,12 @@ export function makeShove(H) {
     sim.P.filter((p) => !p.id.startsWith('cpu-') && !L.includes(p.id)).forEach((p) => { p.id = `cpu-${p.team}x${H.tk()}`; p.bot = true; });
     if (ids() !== was_) { const who = sim.P.map((p) => [p.id, p.team]), crew = (st.crew || 0) + 1; H.put({ who, crew }); if (cast) cast.crew(who, crew); }
     // A phone that went quiet: the computer steers until it's back.
-    sim.P.forEach((p) => { if (!p.bot && p.id !== self) p.away = !H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000) || link.gone(p.id); });
+    // And one that's still there but was put down: nobody has touched it for a while. It's theirs again at the first touch.
+    sim.P.forEach((p) => { if (p.bot) return; const quiet = p.id !== self && (!H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000) || link.gone(p.id)), down = !st.secs && gone() > T.idleSeconds && performance.now() - Math.max(touched[p.id] || 0, began) > T.idleSeconds * 1000; if (down && !p.idle) p.in = { a: p.dir, m: 0, fire: false, taps: p.taps }; p.idle = down; p.away = quiet || down; });
   }
   function finish() {
     const st = H.st(); if (st.secs) return T0.finish(); if (!sim) return void H.put({ phase: 'done', left: [0, 0], win: -1, won: wins(), res: [], who: undefined, limit: 0, t0: H.now() });
-    const left = sim.points(), g = sim.goal.kind, o = sim.over(), win = o ? o.win : left[0] === left[1] ? -1 : left[0] > left[1] ? 0 : 1, won = [...wins()], pts = {}; if (win >= 0) won[win]++;
+    const left = sim.points(), g = sim.goal.kind, o = sim.decided(), win = o ? o.win : left[0] === left[1] ? -1 : left[0] > left[1] ? 0 : 1, won = [...wins()], pts = {}; if (win >= 0) won[win]++;
     const res = sim.P.filter((p) => !p.id.startsWith('cpu-')).map((p) => { const up = p.how === 'u' || p.how === 'h', u = up && g === 'stand', d = Math.floor(p.goals + 1e-6); return { pid: p.id, team: p.team, k: p.kos, s: p.saves, u: u ? 1 : 0, g: d, p: p.kos * T.ko + p.saves * T.save + (u ? T.stand : 0) + d * (T.did[g] || 0) + (p.team === win ? T.win : 0) }; }).sort((a, b) => b.p - a.p);
     res.forEach((r) => { if (r.p) pts[r.pid] = r.p; }); H.setPts(st.key, pts); H.finished(st.key, Object.assign({ t: placeOf(st.r.m).name }, win < 0 ? {} : { b: T.win, w: win, to: res.filter((r) => r.team === win).map((r) => r.pid) }));
     H.setMeta('shove', Object.assign({}, book(), { won })); if (Math.max(...won) >= T.wins) H.setMeta('done', Object.assign({}, H.meta().done, Object.fromEntries(H.rounds().map((k) => [k, 1])))); // decided: the rounds that are left aren't needed
@@ -61,8 +62,9 @@ export function makeShove(H) {
   /* ---------- the phones ---------- */
   // self = the leader's own player page, right in front of this one. It needs no line.
   let self = ''; const pad = (pid, text) => {
-    const c = readPad(text); if (!c) return; heard[pid] = performance.now(); const ms = +String(text).split(',')[4]; if (ms > 0) lags[pid] = ms; const p = sim && sim.get(pid); if (!p) { presses[pid] = c.taps; return; }
+    const c = readPad(text); if (!c) return; heard[pid] = performance.now(); const ms = +String(text).split(',')[4]; if (ms > 0) lags[pid] = ms; const p = sim && sim.get(pid), touch = c.m > 0 || c.fire || (presses[pid] !== undefined && c.taps !== presses[pid]); if (touch) touched[pid] = performance.now(); if (!p) { presses[pid] = c.taps; return; }
     if (frozen()) { p.taps = presses[pid] = c.taps; p.in = c; return; } // paused: only where the thumb is, for when it goes on
+    if (p.idle) { if (!touch) return; p.idle = p.away = false; p.taps = presses[pid] === undefined ? c.taps : presses[pid]; } // the computer has it until somebody touches it
     if (presses[pid] === undefined || gone() < 0 || p.taps === undefined || p.fresh !== at) { p.fresh = at; p.taps = c.taps; } presses[pid] = c.taps; p.in = c; // a press from before the start doesn't count
   }, link = answerPhones({ update: H.write, remove: H.erase }, pad);
   const flush = (ms) => cast.tick(ms, H.joined().filter((p) => !bot(p) && p !== self));
@@ -71,7 +73,7 @@ export function makeShove(H) {
   /* ---------- the fight ---------- */
   const look = (pid) => ({ name: pid.startsWith('cpu-') ? 'Computer' : H.name(pid) });
   function open() {
-    const st = H.st(), who = st.who || lineup(st.teams || {}); at = `${st.at}`; feed = []; last = 0; if (view) view.stop(); sim = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') || bot(id) })), map: st.r.m, seed: st.r.s, n: st.size || who.length, T, skill: skill(st), trial: !!st.secs, goal: st.r.g }); view = null; const kept = H.kept(); if (kept) { sim.restore(kept); was = { go: 1, last: sim.t > sim.T.lastSeconds - 8 ? 1 : 0, end: sim.over() ? 1.3 : 0 }; if ($('tdm')) { $('tdm').style.transition = 'none'; $('tdm').classList.add('off'); } } // reloaded while it was paused
+    const st = H.st(), who = st.who || lineup(st.teams || {}); at = `${st.at}`; began = performance.now() + Math.max(0, -gone() * 1000); feed = []; last = 0; if (view) view.stop(); sim = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') || bot(id) })), map: st.r.m, seed: st.r.s, n: st.size || who.length, T, skill: skill(st), trial: !!st.secs, goal: st.r.g }); view = null; const kept = H.kept(); if (kept) { sim.restore(kept); was = { go: 1, last: sim.t > sim.T.lastSeconds - 8 ? 1 : 0, end: sim.over() ? 1.3 : 0 }; if ($('tdm')) { $('tdm').style.transition = 'none'; $('tdm').classList.add('off'); } } // reloaded while it was paused
     if (H.seated) { window.SHOVE = front; H.erase('ans/rtc-all'); cast = makeCast({ sim, who, stamp: stampOf(st.at), link, relay: (o) => H.write('ans/rtc-all', o) }); cast.crew(who, st.crew || 0); } else { $('sva').replaceWith(Object.assign(document.createElement('canvas'), { id: 'sva' })); $('svb').replaceWith(Object.assign(document.createElement('canvas'), { id: 'svb' })); view = makeView({ floor: $('sva'), top: $('svb'), sim, look, calm: H.calm }); } if (/[?&]demo/.test(location.search)) window.__shove = sim; // a rehearsal can be looked into by a test
   }
   const P = (id) => (id.startsWith('cpu-') ? 'Computer' : esc(short(H.name(id)))), cpu = (id) => !id || id.startsWith('cpu-');
@@ -133,10 +135,10 @@ export function makeShove(H) {
     });
   }
   const intro = () => `<div class="intro tide shove"><div class="art">${BUMP}</div><div><h1>${esc(H.NAMES.shove)}</h1><p class="lede">${esc(T.line)}</p><ul class="tdq">${H.seated ? '' : '<li><b>Turn</b> your phone sideways. It’s your gamepad.</li>'}<li><b>Slide</b> to run. You can’t walk off by accident.</li><li><b>Tap</b> to shove, <b>hold</b> for a bigger one. Miss, and you stumble.</li><li><b>Hanging on?</b> Tap to climb. A teammate nearby pulls you up.</li><li><b>Knocked off?</b> Throw slippers from a saucer. Knock one off and you’re back in.</li></ul></div></div>`;
-  return { save: () => (sim && H.st().phase === 'fight' && gone() > 0 ? sim.save() : null), is: isQuick, all: QUICK, start, finish, again: T0.again, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st) => st.phase === 'fight' && !!sim && !sim.over() && sim.hot() };
+  return { save: () => (sim && H.st().phase === 'fight' && gone() > 0 ? sim.save() : null), is: isQuick, all: QUICK, start, finish, decided: () => H.st().phase === 'fight' && !H.st().secs && !!sim && gone() > 0 && !!sim.decided(), again: T0.again, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st) => st.phase === 'fight' && !!sim && !sim.over() && sim.hot() };
 }
 // What it sounds like. Many things happen at once with twenty people, so every sound has its own little rest.
 const rest = {}; export function noise(e, play, near = () => true) {
-  const N = { shove: ['whip', 90], hit: [e.q > .3 || (e.by && !String(e.by).startsWith('cpu-')) ? 'slam' : 'thud', 70], clash: ['slam', 120], bowl: ['thud', 110], bonk: ['slam', 110], boing: ['boing', 110], hang: ['squeal', 200], save: ['sparkle', 150], fall: ['drop', 160], out: ['plunk', 150], throw: ['toss', 120], slap: e.n ? ['slap', 90] : ['thud', 140], back: ['good', 200], crack: ['crackle', 260], gone: ['crumble', 200], beat: ['beat', 200], pop: ['pop', 70], tick: ['tock', 200], roll: ['rumble', 500], key: ['plink', 60], point: ['good', 300], boot: [e.q > .4 ? 'boing' : 'pop', 60], pass: ['toss', 120], boom: ['kaboom', 200], take: ['sparkle', 200], lose: ['drop', 200], fresh: ['toss', 300], dip: ['crumble', 300], gust: ['whip', 500], hum: ['rumble', 700], whirl: ['rumble', 700], sweep: ['toss', 300], lights: ['tap', 300], hop: ['pop', 250], fuse: [e.q > .75 ? 'beep' : 'tock', 90], second: ['tap', 300], wipe: ['cheer', 900] }[e.k];
+  const N = { shove: ['whip', 90], hit: [e.q > .3 || (e.by && !String(e.by).startsWith('cpu-')) ? 'jolt' : 'thud', 70], clash: ['jolt', 120], bowl: ['thud', 110], bonk: ['jolt', 110], boing: ['boing', 110], hang: ['squeal', 200], save: ['sparkle', 150], fall: ['drop', 160], out: ['offgo', 150], throw: ['toss', 120], slap: e.n ? ['slap', 90] : ['thud', 140], back: ['good', 200], crack: ['crackle', 260], gone: ['crumble', 200], beat: ['beat', 200], pop: ['pop', 70], tick: ['tock', 200], roll: ['rumble', 500], key: ['plink', 60], point: ['good', 300], boot: [e.q > .4 ? 'boing' : 'pop', 60], pass: ['toss', 120], boom: ['kaboom', 200], take: ['sparkle', 200], lose: ['drop', 200], fresh: ['toss', 300], dip: ['crumble', 300], gust: ['whip', 500], hum: ['rumble', 700], whirl: ['rumble', 700], sweep: ['toss', 300], lights: ['tap', 300], hop: ['pop', 250], fuse: [e.q > .75 ? 'beep' : 'tock', 90], second: ['tap', 300], wipe: ['cheer', 900] }[e.k];
   if (!N || !near(e)) return; const now = performance.now(); if (now - (rest[N[0]] || 0) < N[1]) return; rest[N[0]] = now; play(N[0], e);
 }

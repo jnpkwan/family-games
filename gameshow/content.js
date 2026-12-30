@@ -453,10 +453,11 @@ window.SHOW = {
     calmSeconds: 9, coreSeconds: 46, lastSeconds: 60, // when the first piece falls, when only the middle is left, and when that goes too. So a round is never longer than about a minute
     warnSeconds: 2.6,   // how long a piece shakes before it falls
     fewest: 3,          // players a side. The computer fills the empty places
-    levels: {           // the names and lines on the How hard? screen. hang = seconds you can hold on to the edge, brave = how often the computer goes for somebody, guard = you don't slide off by yourself either
-      easy: { name: 'Nudge', note: 'A sleepy computer, and lots of time to climb back', hang: 5, brave: .18, speed: .62, slow: 1.8, guard: 1, power: .82 },
-      medium: { name: 'Shove', note: 'The computer keeps up with you', hang: 3.4, brave: .38, speed: .86, slow: 1, power: 1 },
-      hard: { name: 'Slam', note: 'A quick computer, and no time to hang around', hang: 2.7, brave: .5, speed: 1, slow: .6, power: 1.12 }
+    idleSeconds: 6,     // nobody touches a phone for this long: the computer plays for them, until they touch it
+    levels: {           // the names and lines on the How hard? screen. hang = seconds you can hold on to the edge, brave = how often the computer goes for somebody, guard = you don't slide off by yourself either, drive = how much harder the computer tries when the other side has more real people
+      easy: { name: 'Nudge', note: 'A sleepy computer, and lots of time to climb back', hang: 5, brave: .18, speed: .62, slow: 1.8, guard: 1, power: .82, drive: .5 },
+      medium: { name: 'Shove', note: 'The computer keeps up with you', hang: 3.4, brave: .38, speed: .86, slow: 1, power: 1, drive: .5 },
+      hard: { name: 'Slam', note: 'A quick computer, and no time to hang around', hang: 2.7, brave: .5, speed: 1, slow: .6, power: 1.12, drive: .4 }
     },
     speed: 25, grip: 17, stop: 26,       // how fast you walk, how sharply you turn and how dead you stop
     charge: .7,                          // seconds of holding the button for the biggest shove

@@ -90,7 +90,7 @@ export function makeGoal(kind, { P, W, T, S, seed, n, say, knock, fall, drift, n
 
   /* ---------- the computer ---------- */
   // go(x, y) walks there without falling off, fire(target, how long) shoves. Says true when it has decided.
-  function bot(p, { go, fire, foes, still }) {
+  function bot(p, { go, fire, foes, still, S }) {
     const near = (o, k) => mates(k).filter(up).sort((a, b) => far(a, o) - far(b, o)).indexOf(p), hurry = Math.random() < S.brave + .25;
     if (kind === 'ball') {
       const b = things[0]; if (b.wait > 0) return false; const i = near(b, p.team), many = Math.max(2, Math.ceil(mates(p.team).length * .5)); if (i >= many) return false; const way = p.team ? -1 : 1, tx = way * W.R, ty = clamp(b.y * 1.25, -W.R * .7, W.R * .7), l = Math.hypot(tx - b.x, ty - b.y) || 1, ux = (tx - b.x) / l, uy = (ty - b.y) / l, x = b.x - p.x, y = b.y - p.y, d = Math.hypot(x, y) || 1, line = (x * ux + y * uy) / d;
@@ -114,7 +114,7 @@ export function makeGoal(kind, { P, W, T, S, seed, n, say, knock, fall, drift, n
   const save = (no) => ({ score, lost, set, over, things: things.map((o) => Object.assign({}, o, { p: no(o.p), by: no(o.by), last: no(o.last) })) });
   function load(v) { score.splice(0, 2, ...v.score); lost.splice(0, 2, ...v.lost); set = v.set; over = v.over; things.length = 0; things.push(...v.things.map((o) => Object.assign(o, { p: P[o.p] || null, by: P[o.by] || null, last: P[o.last] || null }))); }
   return {
-    save, load, kind, C, RB, side, things, score, step, hit, knocked, out, speed, keepOut, kick, boot, bot, holds, back: C.back || 0, get over() { return over; },
+    save, load, kind, C, RB, side, things, score, step, hit, knocked, out, speed, keepOut, kick, boot, bot, holds, back: C.back || 0, get over() { return over; }, falls: () => (lost[0] === null) !== (lost[1] === null) ? { win: lost[0] === null ? 0 : 1, at: now() } : null,
     // The two numbers at the top. n = who's still on it, on both sides.
     points: (n) => (kind === 'stand' || kind === 'giant' ? n : score.map((v) => Math.floor(v + 1e-6))),
     label: () => { const L = time(); return !C.seconds || L > 15 ? goalOf(kind).label(C.first) : L > 0 ? `${Math.ceil(L)} seconds left` : kind === 'crown' ? 'Take the lead to win' : 'Next point wins'; },

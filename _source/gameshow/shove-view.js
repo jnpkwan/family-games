@@ -1,6 +1,7 @@
 // How a fight looks: a giant thing floating over a table, seen from above at a slant, with everybody on it as a bobblehead (bobble.js) on a heavy round base, so they lean, tumble and roll, and always come back up. It only reads the fight (shove-sim.js), it never changes it.
 // floor = the canvas with the table (painted once), top = the canvas with everything else. look(id) = { name }. me = my own toy, on a phone that shows the fight itself.
 import { R, TEAMS, short } from './shove-rules.js';
+import { performance } from './pause.js';
 import { bobs } from './faces.js';
 import { shirtOf } from './bobble.js';
 import { LOOKS, paintTop, paintBack } from './shove-paint.js';
@@ -12,11 +13,13 @@ const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a
 const CAPS = ['#EE6FA5', '#19A37A'].map((k) => Array.from({ length: 400 }, (_, i) => `cpu-look${i}`).filter((id) => shirtOf(id) === k).slice(0, 6));
 // Everybody on the winning side, for the result: as pictures for a page.
 export const lookFor = (id, team) => (id.startsWith('cpu-') ? CAPS[team][[...id].reduce((a, b) => a * 3 + b.charCodeAt(0), 0) % 6] : id);
-export const crowd = (L, team, pose) => L.map((id, i) => bobs.svg(lookFor(id, team), { pose: typeof pose === 'function' ? pose(id) : pose, shirt: TEAMS[team].c, cls: `svb b${i % 3}` })).join('');
+export const crowd = (L, team, pose) => L.map((id, i) => bobs.svg(lookFor(id, team), { pose: typeof pose === 'function' ? pose(id) : pose, shirt: TEAMS[team].c, mark: TEAMS[team].mark, cls: `svb b${i % 3}` })).join('');
 
+// How much this device can take: 0 = everything, 1 and 2 = a softer picture with fewer bits flying around. It only ever goes down, and stays there for the next round.
+let easy = 0;
 export function makeView({ floor, top, sim, look, calm, me }) {
   const W = sim.W, L = LOOKS[W.map], c = top.getContext('2d'), q = Math.min(13, 560 / W.R), art = paintTop(W, q), F = document.createElement('canvas'), f = F.getContext('2d'); F.width = F.height = art.width;
-  let w = 0, h = 0, dpr = 1, pad = [0, 0, 0, 0], s = 0, cx = 0, cy = 0, camx = 0, camy = 0, have = '', edges = [], bits = [], pops = [], shake = 0, time = 0, wide = false, near = null, look0 = 0; const V = new Map(), DEEP = L.deep ? L.deep : W.map === 'cake' ? 11 : W.map === 'banig' ? 1.6 : 7.5;
+  let slow = 0, tick0 = 0, w = 0, h = 0, dpr = 1, pad = [0, 0, 0, 0], s = 0, cx = 0, cy = 0, camx = 0, camy = 0, have = '', edges = [], bits = [], pops = [], shake = 0, time = 0, wide = false, near = null, look0 = 0; const V = new Map(), DEEP = L.deep ? L.deep : W.map === 'cake' ? 11 : W.map === 'banig' ? 1.6 : 7.5;
   // The sides darken toward the evening color of the card, not toward black, so the shade belongs to the same world.
   const SIDE = L.side.map((q, i) => { const m = .36 * i / Math.max(1, L.side.length - 1), v = (n) => Math.round(parseInt(q.slice(n, n + 2), 16) * (1 - m) + [35, 38, 110][(n - 1) / 2] * m); return `rgb(${v(1)},${v(3)},${v(5)})`; });
   // Outward edges of every piece, so its side can be drawn.
@@ -26,7 +29,7 @@ export function makeView({ floor, top, sim, look, calm, me }) {
   const X = (x) => cx + (x - camx) * s, Y = (y, z = 0) => cy + (y - camy) * s * K - z * s * H;
 
   /* ---------- the size of the picture ---------- */
-  function size(W0, H0, insets) { pad = insets; const d = Math.min(devicePixelRatio || 1, me ? 2 : 1.6); if (w === W0 && h === H0 && dpr === d) return; w = W0; h = H0; dpr = d; [floor, top].forEach((e) => { e.width = Math.round(w * dpr); e.height = Math.round(h * dpr); }); floor.getContext('2d').drawImage(paintBack(W, floor.width, floor.height), 0, 0); look0 = 0; }
+  function size(W0, H0, insets) { pad = insets; const d = Math.min(devicePixelRatio || 1, (me ? [2, 1.5, 1.1] : [1.6, 1, .7])[easy]); if (w === W0 && h === H0 && dpr === d) return; w = W0; h = H0; dpr = d; [floor, top].forEach((e) => { e.width = Math.round(w * dpr); e.height = Math.round(h * dpr); }); floor.getContext('2d').drawImage(paintBack(W, floor.width, floor.height), 0, 0); look0 = 0; }
   // Everything that's left fits in, and comes closer as there's less of it.
   function camera(dt) {
     const t = Math.max(0, sim.t); const out = me ? (sim.get(me) || {}).how === 'o' : sim.P.some((p) => p.how === 'o'); let x = W.wideAt(t) + (out ? me ? 12 : 16 : 5), y = W.deepAt(t) + (out ? me ? 10 : 13 : 4);
@@ -77,6 +80,7 @@ export function makeView({ floor, top, sim, look, calm, me }) {
     const T = TEAMS[t], h = s * 1.15, y = r * K * .9, e = s * (mine ? .62 : .34); c.beginPath(); c.ellipse(0, 0, r + e, y + e, 0, Math.PI, TAU); c.ellipse(0, h, r + e, y + e, 0, 0, Math.PI); c.closePath(); c.fillStyle = mine ? '#FFD43B' : CREAM; c.fill();
     c.beginPath(); c.ellipse(0, 0, r, y, 0, Math.PI, TAU); c.ellipse(0, h, r, y, 0, 0, Math.PI); c.closePath(); c.fillStyle = T.dark; c.fill(); if (t) for (let i = 1; i < 8; i++) { const a = Math.PI * i / 8; ball(Math.cos(a) * r * .97, Math.sin(a) * y * .97 + h * .5, s * .32, CREAM); } else { c.beginPath(); c.ellipse(0, h * .5, r, y, 0, .06, Math.PI - .06); c.lineWidth = s * .42; c.strokeStyle = CREAM; c.stroke(); }
     c.beginPath(); c.ellipse(0, 0, r, y, 0, 0, TAU); c.fillStyle = T.c; c.fill(); c.beginPath(); c.ellipse(0, 0, r * .78, y * .74, 0, 0, TAU); c.fillStyle = T.hi; c.globalAlpha *= .5; c.fill(); c.globalAlpha /= .5;
+    c.fillStyle = c.strokeStyle = CREAM; if (t) [.16, .36, .64, .84].forEach((k) => { const a = Math.PI * k; ball(Math.cos(a) * r * .72, Math.sin(a) * y * .7, s * .34, CREAM); }); else { c.beginPath(); c.ellipse(0, 0, r * .72, y * .68, 0, .12, Math.PI - .12); c.lineWidth = s * .46; c.stroke(); }
   }
   const who = (p) => lookFor(p.id, p.team);
   const side = (p) => { const x = Math.cos(p.dir); return x > .3 ? 1 : x < -.3 ? -1 : 0; }, won = (p) => { const o = sim.over(); return o ? (o.win === p.team ? 1 : -1) : 0; };
@@ -86,7 +90,7 @@ export function makeView({ floor, top, sim, look, calm, me }) {
     const ux = u[0], uy = u[2] - u[1] * K / H, a = Math.atan2(ux, uy), long = clamp(Math.hypot(ux, uy), .66, 1), piv = tall * (.04 + .42 * roll), up = tall * (.04 + .24 * roll), x = X(p.x), y = hang ? Y(p.hang.y, gz(p.hang.x, p.hang.y)) + tall * .72 : Y(p.y, bz) + s * .5, d = (tall * .72 - piv) * long, Q = [x + Math.sin(a) * d, y - up - Math.cos(a) * d], rh = tall * .33; v.x = x; v.y = y;
     const G = wild || roll > .45 ? [] : hands(p, v, p.x, p.y, bz + BELLY, [Math.cos(p.dir), Math.sin(p.dir)], u), sp = Math.hypot(p.vx, p.vy) / TALL; if (p.safe > 0 && p.how === 'u' && Math.sin(time * 26) > .2) c.globalAlpha = .45; if (p.away) c.globalAlpha *= .6;
     G.filter((g) => g.back).forEach((g) => mitt(g, T, big)); c.save(); c.translate(x, y - up); c.rotate(a); c.scale(1 - sq * .3, long * (1 + sq * .6)); c.translate(0, piv); stand(p.team, R * s, mine);
-    bobs.draw(c, who(p), 0, -s * .1, tall, { t: time, vx: (p.vx + p.kx) / TALL, speed: p.how === 'u' && !wild ? sp : 0, dir: wild || hang ? 0 : side(p), shirt: T.c, pose: wild || hang ? 'lift' : won(p) > 0 ? 'cheer' : p.dash ? 'push' : p.daze > .18 ? 'sulk' : undefined }); c.restore();
+    bobs.draw(c, who(p), 0, -s * .1, tall, { t: time, vx: (p.vx + p.kx) / TALL, speed: p.how === 'u' && !wild ? sp : 0, dir: wild || hang ? 0 : side(p), shirt: T.c, mark: T.mark, pose: wild || hang ? 'lift' : won(p) > 0 ? 'cheer' : p.dash ? 'push' : p.daze > .18 ? 'sulk' : undefined }); c.restore();
     G.filter((g) => !g.back).forEach((g) => mitt(g, T, big)); c.globalAlpha = 1; if (p.z > -2 || hang) tag(p, y + s * 3.9); const has = sim.goal.holds(p); if (has) (sim.goal.kind === 'bomb' ? bomb(Q[0], Q[1] - rh * 1.45, s, has) : crown(Q[0], Q[1] - rh * .92, s * 1.05, a * .8));
     // Stars go round the head of somebody who's dizzy.
     if (p.how === 'u' && p.daze > .18) for (let i = 0; i < 3; i++) { const g = time * 7 + i * TAU / 3; star(Q[0] + Math.cos(g) * rh * 1.15, Q[1] - rh * .9 + Math.sin(g) * rh * .35, s * .9, '#FFD43B', g, 5); }
@@ -103,14 +107,14 @@ export function makeView({ floor, top, sim, look, calm, me }) {
   /* ---------- on a saucer ---------- */
   function saucer(p) {
     const T = TEAMS[p.team], v = state(p), x = X(p.x), y = Y(p.y, p.z), r = 4.6 * s, mine = p.id === me; v.x = x; v.y = y; c.beginPath(); c.ellipse(X(p.x), Y(p.y, -4), r * .7, r * .3, 0, 0, TAU); c.fillStyle = 'rgba(20,8,30,.16)'; c.fill();
-    const dome = () => { c.beginPath(); c.ellipse(x, y - s * 2.9, s * 4, s * 4.9, 0, Math.PI * .86, TAU + Math.PI * .14); }; dome(); c.fillStyle = 'rgba(214,244,255,.42)'; c.fill(); bobs.draw(c, who(p), x, y + s * 1.5, s * 8.4, { t: time, vx: (p.vx || 0) / TALL, speed: 0, shirt: T.c, edge: 0, pose: won(p) < 0 ? 'sulk' : 'stand' }); dome(); c.lineWidth = s * .3; c.strokeStyle = mine ? '#FFD43B' : 'rgba(255,255,255,.9)'; c.stroke();
+    const dome = () => { c.beginPath(); c.ellipse(x, y - s * 2.9, s * 4, s * 4.9, 0, Math.PI * .86, TAU + Math.PI * .14); }; dome(); c.fillStyle = 'rgba(214,244,255,.42)'; c.fill(); bobs.draw(c, who(p), x, y + s * 1.5, s * 8.4, { t: time, vx: (p.vx || 0) / TALL, speed: 0, shirt: T.c, mark: T.mark, edge: 0, pose: won(p) < 0 ? 'sulk' : 'stand' }); dome(); c.lineWidth = s * .3; c.strokeStyle = mine ? '#FFD43B' : 'rgba(255,255,255,.9)'; c.stroke();
     c.beginPath(); c.ellipse(x, y + s * .35, r + s * .3, r * .37 + s * .3, 0, 0, TAU); c.fillStyle = mine ? '#FFD43B' : CREAM; c.fill(); const g = c.createLinearGradient(0, y - r * .3, 0, y + r * .4); g.addColorStop(0, T.hi); g.addColorStop(.5, T.c); g.addColorStop(1, T.dark); c.beginPath(); c.ellipse(x, y + s * .35, r, r * .37, 0, 0, TAU); c.fillStyle = g; c.fill(); for (let i = 0; i < 6; i++) { const a = Math.PI * (.12 + i * .152); ball(x + Math.cos(a) * r * .8, y + s * .35 + Math.sin(a) * r * .27, s * .36, (Math.floor(time * 5) + i) % 3 ? CREAM : '#FFD43B'); }
     if (p.n >= 1) slipper(x + r * .95, y - s * 1.8, s * 1.35, -.5 + Math.sin(time * 5) * .2, T); tag(p, y + s * 3.2);
   }
   function slipper(x, y, r, a, T) { c.save(); c.translate(x, y); c.rotate(a); c.beginPath(); c.moveTo(0, -r * 1.7); c.bezierCurveTo(r * 1.1, -r * 1.7, r, -.3 * r, r * .6, .2 * r); c.bezierCurveTo(r * .5, r * .7, r * .8, r * 1.6, 0, r * 1.6); c.bezierCurveTo(-r * .8, r * 1.6, -r * .5, r * .7, -r * .6, .2 * r); c.bezierCurveTo(-r, -.3 * r, -r * 1.1, -r * 1.7, 0, -r * 1.7); c.closePath(); c.lineWidth = r * .4; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#FFD9A0'; c.fill(); c.beginPath(); c.moveTo(-r * .75, 0); c.lineTo(0, -r * .95); c.lineTo(r * .75, 0); c.lineWidth = r * .42; c.lineJoin = c.lineCap = 'round'; c.strokeStyle = T.c; c.stroke(); c.restore(); }
 
   /* ---------- bits and pieces ---------- */
-  const bit = (o) => { if (bits.length < 420) bits.push(Object.assign({ z: 1, vx: 0, vy: 0, vz: 0, g: 60, life: .6, age: 0, r: .6 }, o)); };
+  const bit = (o) => { if (bits.length < [420, 200, 90][easy]) bits.push(Object.assign({ z: 1, vx: 0, vy: 0, vz: 0, g: 60, life: .6, age: 0, r: .6 }, o)); };
   const puff = (x, y, n = 6) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU; bit({ x, y, z: .5, vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, vz: 4, g: 4, life: .4 + Math.random() * .2, r: 1.1, col: 'rgba(255,255,255,.75)', puff: 1 }); } };
   const crumb = (x, y, n, v = 14) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU; bit({ x, y, z: 0, vx: Math.cos(a) * v * Math.random(), vy: Math.sin(a) * v * Math.random(), vz: 8 + Math.random() * v, life: .8, r: .35 + Math.random() * .5, col: L.side[Math.random() < .5 ? 0 : L.side.length - 1], sq: 1 }); } };
   const burst = (x, y, z, n, C, v = 26) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, g = v * (.4 + Math.random() * .6); bit({ x, y, z, vx: Math.cos(a) * g, vy: Math.sin(a) * g, vz: (Math.random() - .2) * v, g: 46, life: .5 + Math.random() * .4, r: .4 + Math.random() * .5, col: C[i % C.length], sq: i % 2 }); } };
@@ -179,8 +183,10 @@ export function makeView({ floor, top, sim, look, calm, me }) {
   }
 
   /* ---------- one picture ---------- */
+  // Fewer than 26 pictures a second for a second and a half: that's too much for it. (An iPhone that saves its battery makes 30, and that's fine.)
+  function pace() { const n = performance.now(), d = n - tick0; tick0 = n; if (easy > 1 || d > 400) return; slow = Math.max(0, slow + (d > 38 ? d : -d * 1.5)); if (slow > 1500) { slow = -1500; easy++; } }
   function frame(dt, idle) {
-    if (!w) return; time += dt; naming = !me || idle; const t = sim.t; camera(dt); plain(); c.clearRect(0, 0, w, h); cut(t); if (L.under) { L.under(V0, W, t); c.globalAlpha = 1; } ground(t, true); near = me && t > 0 ? sim.get(me) : null;
+    if (!w) return; pace(); time += dt; naming = !me || idle; loud = idle ? 1 : Math.max(0, loud - dt / 1.4); signs.length = 0; const t = sim.t; camera(dt); plain(); c.clearRect(0, 0, w, h); cut(t); if (L.under) { L.under(V0, W, t); c.globalAlpha = 1; } ground(t, true); near = me && t > 0 ? sim.get(me) : null;
     const P = sim.P, behind = [], stand = [], front = [], after = [], under = []; P.forEach((p) => { if (p.how === 'o') { stand.push([p.y, () => saucer(p)]); return; } if (p.how === 'u' && p.z > -1) { stand.push([p.y, () => toy(p, dt)]); return; } if (p.how === 'u' || p.how === 'h' || p.how === 'f') { const sy = p.how === 'h' && p.hang ? p.hang.oy < -.25 : [3, 7, 11].some((d) => W.solid(p.x, p.y + d, t)); (sy && p.z < 1 ? behind : front).push(p); } });
     behind.sort((a, b) => a.y - b.y).forEach((p) => toy(p, dt)); ground(t, false);
     // Whoever hangs on the far side: only the gloves show in front.
@@ -195,11 +201,14 @@ export function makeView({ floor, top, sim, look, calm, me }) {
     P.forEach((p) => { if (p.how !== 'o' || p.n < 1 || p.bot || p.away || (me && p.id !== me)) return; const m = sim.mark(p); if (!m) return; const r = (4.6 + Math.sin(time * 7) * .4) * s; c.beginPath(); c.setLineDash([s * 1.7, s * 1.2]); c.ellipse(X(m.x), Y(m.y), r, r * K, 0, 0, TAU); c.lineWidth = s * .6; c.strokeStyle = TEAMS[p.team].c; c.stroke(); c.setLineDash([]); });
     W.postsAt(t).forEach((o) => { if (W.solid(o.x, o.y, t)) stand.push([o.y, () => { if (L.post) L.post(V0, o, Math.max(0, t)); else candle(o); }]); }); if (L.props) { line.length = 0; L.props(V0, W, t); stand.push(...line); } if (W.P.balls && t > 0 && !L.props) W.ballsAt(t).forEach((b) => stand.push([b.y, () => pool(b)])); if (W.P.beat && t > 0) stand.push([(W.beats.find((e) => t > e.t - 1.2 && t < e.t + .5) || { y: 0 }).y, () => stick(t)]);
     if (W.P.fan) stand.push([Math.sin(W.fanAt(t).a) * 60, () => fan(t)]); stand.sort((a, b) => a[0] - b[0]).forEach((o) => o[1]()); front.sort((a, b) => a.y - b.y).forEach((p) => toy(p, dt)); after.forEach((f0) => f0()); if (under.length) { c.globalCompositeOperation = 'destination-over'; under.forEach((f0) => f0()); c.globalCompositeOperation = 'source-over'; }
+    signs.forEach(sign);
     sim.shoes.forEach((o) => { const k = o.t, x = o.x0 + (o.x - o.x0) * k, y = o.y0 + (o.y - o.y0) * k, z = 9 * (1 - k) + 4 * k * (1 - k) * 15 + 1.5; slipper(X(x), Y(y, z), s * 1.9, k * 13, TEAMS[o.team]); }); sparks(dt); if (L.last && t > 0) { L.last(V0, W, t); c.globalAlpha = 1; }
   }
   // The name under somebody, not under the computer's people. Whoever stands in front covers it, so the faces stay clear. On a phone only while it waits for the start.
-  let naming = true; function tag(p, y) {
-    if (!naming || p.id.startsWith('cpu-') || p.how === 'f') return; const v = state(p), z = Math.max(me ? 10 : 13, s * 1.55), n = p.id === me ? 'You' : short(look(p.id).name), f = `700 ${z}px "Google Sans Flex",system-ui,sans-serif`; c.font = f; if (v.n !== n + f) { v.n = n + f; v.nw = c.measureText(n).width; } const m = v.nw; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = TEAMS[p.team].deep; c.beginPath(); c.roundRect(v.x - m / 2 - z * .5, y - z * .68, m + z, z * 1.36, z); c.fill(); c.fillStyle = '#fff'; c.fillText(n, v.x, y + z * .05);
+  // The names go on last, over everybody, so nobody's is hidden. Before the start they're bigger, so you can find yours.
+  let naming = true, loud = 1; const signs = []; function tag(p, y) { if (naming && !p.id.startsWith('cpu-') && p.how !== 'f') signs.push([p, y]); }
+  function sign([p, y]) {
+    const v = state(p), z = Math.max(me ? 10 : 13, s * 1.55) * (1 + loud * (me ? .15 : .5)), n = p.id === me ? 'You' : short(look(p.id).name), f = `700 ${z}px "Google Sans Flex",system-ui,sans-serif`; c.font = f; if (v.n !== n + f) { v.n = n + f; v.nw = c.measureText(n).width; } const m = v.nw; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = TEAMS[p.team].deep; c.beginPath(); c.roundRect(v.x - m / 2 - z * .5, y - z * .68, m + z, z * 1.36, z); c.fill(); c.fillStyle = '#fff'; c.fillText(n, v.x, y + z * .05);
   }
   return { size, frame, react, wide(v) { wide = v; }, stop() { bits = []; pops = []; }, get scale() { return s; } };
 }

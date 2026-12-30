@@ -477,7 +477,7 @@ const X = makeBonus({ B: W.bonus, NAMES, esc, fmt, hide, solves, calm, st: () =>
   sfx: (n) => sfx.play(n), roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), boom, shine: (e, n) => shine(e, n), rain: (on) => fx.rain(on), talk: (h, c) => talk(h, c), toast: (h) => toast(h), countUp, tiles: () => tiles() });
 
 /* ---------- moving the game along ---------- */
-let sure = null; // Next in the middle of a round asks first
+let sure = null, warned = null; // Next in the middle of a round asks first
 // What comes after this round, in the words of the question. The game's own question wins, when Next only moves on inside the round (Ruse: don't wait for the others).
 const leaving = () => { const n = steps[at(upNext())] || {}; return `End round, ${n.fast ? 'go to final round' : n.bonus ? 'go to bonus round' : n.type === 'ending' ? (Q.wall ? 'see the gallery' : 'see the winner') : n.type === 'board' ? 'see the scores' : 'go to next round'}`; };
 const asking = () => (Q.asks && Q.asks(st)) || `${leaving()}?`;
@@ -507,8 +507,9 @@ function onNext() {
   }
   if (s.bonus && st.phase === 'meet') return X.letters();
   if (Q.nextIs && Q.nextIs(st)) return Q.step(); // a round made of steps: on to the next one
+  if (Q.decided && Q.decided()) { sure = null; label(); return Q.finish(); } // somebody has just won it, and it's about to say so: it counts, and here's how it went
   const own = !!wall || !!(Q.asks && Q.asks(st)); // on to the next part of the same thing
-  if (sure !== st.at) { sure = st.at; label(); if (!own) toast('This round won’t count'); setTimeout(() => { sure = null; label(); }, 4000); return; }
+  if (sure !== st.at) { sure = st.at; label(); if (!own) warned = toast('This round won’t count'); setTimeout(() => { sure = null; label(); }, 4000); return; }
   sure = null; label();
   if (wall) wall.step(); else if (own) Q.finish(); else endRound();
 }
@@ -545,7 +546,7 @@ const soon = () => {
 };
 const count = () => { const n = Auto.left(), e = $('auto'), p = Auto.paused(); e.hidden = n === null && !p; const t = p ? 'Paused' : n === null ? '' : `${soon()} in <b>${Math.max(1, n)}</b>`; if (e._h !== t) { e._h = t; e.innerHTML = t; } };
 const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || plain)) { b.textContent = t || plain; b.classList.toggle('ask', !!t); } };
-const label = () => { if (paused()) ask('next', '', 'Go on ›'); else ask('next', sure && st && sure === st.at ? asking() : '', st && cur().type === 'lobby' && over() ? 'Play again ›' : st && (st.wait || (seat.on && cur().type === 'lobby')) ? 'Start ›' : `${(st && ((cur().try && `${startWord()} ›`) || (Q.nextIs && Q.nextIs(st)))) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); };
+const label = () => { if (st && st.phase === 'done' && sure) { sure = null; if (warned) warned.remove(); } /* it ended by itself in the meantime, so it does count */ if (paused()) ask('next', '', 'Go on ›'); else ask('next', sure && st && sure === st.at ? asking() : '', st && cur().type === 'lobby' && over() ? 'Play again ›' : st && (st.wait || (seat.on && cur().type === 'lobby')) ? 'Start ›' : `${(st && ((cur().try && `${startWord()} ›`) || (Q.nextIs && Q.nextIs(st)))) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); };
 const paged = (s) => (s.type === 'intro' || st.phase === 'done') && !!Q.skipPages && Q.skipPages(); // pages to read that can be skipped
 function skip() {
   const s = cur(); if (!st || twice('skip')) return; if (beforeTry()) return passTry(); if (paged(s)) return open(s.type === 'intro' ? upNext() : after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
@@ -707,8 +708,10 @@ function scores(el, s) {
   const show = !!g && !!R && T.on && !R.alone && !R.none, ms = (G.night.seconds + (joined().length > G.auto.many ? G.auto.manyMore : 0)) * 1000, left = ms - (net.now() - st.t0);
   const table = () => {
     toTable = null; const now = T.on ? ranking(players, going ? T.points : night('').points) : ranking(players, points), top = now.filter((r) => r.score && r.place === 1), none = !!g && !!R && T.on && R.none;
+    // A team that wins has everybody at the same points. That's no tie, that's a team in front.
+    const front = g && R && R.rows && teamsIn(g) && top.length > 1 ? [0, 1].find((t) => { const L = R.rows.filter((r) => r.team === t && players[r.pid]); return L.length === top.length && L.every((r) => top.some((x) => x.pid === r.pid)); }) : undefined;
     const more = s.key === 'now' ? '' : (g !== 'wheel' || new Set(Object.keys(points).filter((k) => points[k]).map(gameAt)).size > 1) ? '<button type="button" data-go="final">Crown the winner</button>' : '';
-    const line = !T.on ? '' : none ? `Nobody scored in ${NAMES[g]}, so it doesn’t count.` : top.length > 1 && joined().length > 1 ? 'It’s a tie at the top! One more game can settle it.' : 'Most points after the last game wins the night.';
+    const line = !T.on ? '' : none ? `Nobody scored in ${NAMES[g]}, so it doesn’t count.` : front !== undefined ? `${(SIDES[g] ? SIDES[g].team(front) : team(front)).name} leads the night! One more game can change that.` : top.length > 1 && joined().length > 1 ? 'It’s a tie at the top! One more game can settle it.' : 'Most points after the last game wins the night.';
     el.innerHTML = `<div class="board"><p class="eyebrow">${going ? `Without ${NAMES[g]}, which isn’t over yet` : g ? `After ${NAMES[g]}` : 'So far'}</p><h1>Leaderboard</h1>${line ? `<p class="line">${line}</p>` : ''}<div class="bars" id="bars"></div><div class="row"><button type="button" data-home>Pick another game</button>${s.key !== 'now' && g === GAME && over() ? `<button type="button" data-again>Play ${NAMES[g]} again</button>` : ''}${more}</div></div>`;
     bars($('bars'), now, show && !going ? { was: ranking(players, T.points), got: R.rows } : null);
   };
@@ -866,7 +869,7 @@ function shine(at, size) {
   if (!at || calm) return; const r = at.getBoundingClientRect(), e = document.createElement('div'); e.className = 'shine'; e.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px;--w:${size}`; $('stage').append(e);
   e.animate([{ transform: 'translate(-50%,-50%) scale(.2) rotate(0)', opacity: 0 }, { opacity: 1, offset: .25 }, { transform: 'translate(-50%,-50%) scale(1) rotate(40deg)', opacity: 0 }], { duration: 1800, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => e.remove();
 }
-function toast(h) { const e = document.createElement('div'); e.className = 'toast'; e.innerHTML = h; document.body.appendChild(e); setTimeout(() => e.remove(), 3600); }
+function toast(h) { const e = document.createElement('div'); e.className = 'toast'; e.innerHTML = h; document.body.appendChild(e); setTimeout(() => e.remove(), 3600); return e; }
 function liveFeud() {
   const o = openOf(st), first = lastOpen === null, m = st.msg || {}, sig = `${st.tk}.${st.phase}.${m.k || ''}.${st.x}`, fresh = sig !== seenMsg; seenMsg = sig; let d = 0;
   for (let i = 0; i < st.slots; i++) {

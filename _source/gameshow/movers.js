@@ -97,7 +97,7 @@ export function makeMovers(H) {
       const E = k.take(); E.forEach((e) => { e.no = ++no; e.at = ms; }); events[k.team] = events[k.team].filter((e) => ms - e.at < 600).concat(E);
       if (!H.seated) E.forEach((e) => { views[k.team].react(e); if (LOUD[e.k] && !(k.team && BOTH.includes(e.k)) && quiet(e.k, ms)) H.sfx(LOUD[e.k]); if (e.k === 'warn' && !k.team) flash(e.n); });
     });
-    if (over && ms - over.at > 900 && !over.sent && H.mine()) { over.sent = 1; finish(); }
+    if (over && ms - over.at > 900 && !over.sent && H.mine() && H.st().phase === 'move') { over.sent = 1; finish(); }
   }
   // A surprise is coming, for both houses. It says so over the gardens at the back, for as long as it takes to read.
   const BOTH = ['warn', 'rain', 'quake', 'snack', 'gift', 'toot', 'growl'];
@@ -155,5 +155,5 @@ export function makeMovers(H) {
     });
   }
   const intro = () => `<div class="intro movers"><div class="art">${VAN}</div><div><h1>${esc(H.NAMES.movers)}</h1><p class="lede">${esc(G.movers.line)}</p><ul class="smi">${H.seated ? '' : '<li><b>Turn your phone sideways.</b> It’s your gamepad.</li>'}<li><b>Slide your thumb to walk.</b> Stop, and you stop. One button does the rest.</li><li><b>Tap to grab, tap to put down.</b> Hold it to throw.</li><li><b>Big things take two or three.</b> Talk to each other.</li><li><b>First empty house</b> takes the round.</li></ul></div></div>`;
-  return { save: () => (kits && H.st().phase === 'move' && gone() > 0 ? kits.map((k) => k.save()) : null), is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'move' && now > st.t0 + st.limit - 10500 };
+  return { save: () => (kits && H.st().phase === 'move' && gone() > 0 ? kits.map((k) => k.save()) : null), is: isQuick, all: QUICK, start, finish, decided: () => H.st().phase === 'move' && !!over && !over.sent, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'move' && now > st.t0 + st.limit - 10500 };
 }

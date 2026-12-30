@@ -46,12 +46,13 @@ export function liveStep(e, t) {
 
 /* ---------- the head ---------- */
 // Without a photo it's a drawn one: a plain face under a cap with their letter on it.
-function drawn(x, z, pid, letter, cap, rim) {
+// mark = 's' stripes or 'd' dots on the cap, so two teams can be told apart without their colors.
+function drawn(x, z, pid, letter, cap, rim, mark) {
   const h = hash(pid), skin = SKIN[h % 4], hair = HAIR[(h >> 3) % 4], u = z / 200, e = (a, b, r, q, c) => { x.fillStyle = c; x.beginPath(); x.ellipse(a * u, b * u, r * u, q * u, 0, 0, TAU); x.fill(); }, line = (c, w, ...p) => { x.strokeStyle = c; x.lineWidth = w * u; x.lineCap = 'round'; x.beginPath(); x.moveTo(p[0] * u, p[1] * u); x.quadraticCurveTo(...p.slice(2).map((v) => v * u)); x.stroke(); };
   const shape = () => { x.beginPath(); x.moveTo(26 * u, 96 * u); x.bezierCurveTo(22 * u, 0, 178 * u, 0, 174 * u, 96 * u); x.bezierCurveTo(196 * u, 96 * u, 196 * u, 134 * u, 172 * u, 134 * u); x.bezierCurveTo(166 * u, 214 * u, 34 * u, 214 * u, 28 * u, 134 * u); x.bezierCurveTo(4 * u, 134 * u, 4 * u, 96 * u, 26 * u, 96 * u); x.closePath(); };
   x.lineJoin = 'round'; shape(); x.strokeStyle = rim; x.lineWidth = 24 * u; x.stroke(); x.fillStyle = skin; x.fill(); x.save(); shape(); x.clip();
   x.fillStyle = hair; x.fillRect(22 * u, 60 * u, 22 * u, 60 * u); x.fillRect(156 * u, 60 * u, 22 * u, 60 * u); e(20, 116, 9, 12, mix(skin, '#8A3B2A', .22)); e(180, 116, 9, 12, mix(skin, '#8A3B2A', .22));
-  x.fillStyle = cap; x.fillRect(0, 0, z, 72 * u); e(100, 76, 86, 15, mix(cap, '#000000', .28)); e(100, 69, 80, 12, cap); x.restore();
+  x.fillStyle = cap; x.fillRect(0, 0, z, 72 * u); if (mark === 's') { x.fillStyle = 'rgba(255,255,255,.92)'; [50, 137].forEach((a) => x.fillRect(a * u, 0, 13 * u, 72 * u)); } if (mark === 'd') [[52, 34], [148, 34], [38, 57], [66, 58], [134, 58], [162, 57], [78, 20], [122, 20]].forEach(([a, b]) => e(a, b, 5.4, 5.4, 'rgba(255,255,255,.92)')); e(100, 76, 86, 15, mix(cap, '#000000', .28)); e(100, 69, 80, 12, cap); x.restore();
   x.fillStyle = '#fff'; x.font = `800 ${40 * u}px -apple-system,"Helvetica Neue",Arial,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(letter, 100 * u, 50 * u);
   [66, 134].forEach((a) => { e(a, 122, 8.5, 11, '#241A1C'); e(a + 3, 118, 3, 3.6, '#fff'); }); line(hair, 6, 52, 101, 66, 94, 79, 101); line(hair, 6, 121, 101, 134, 94, 148, 101); e(50, 146, 12, 8, 'rgba(232,96,84,.32)'); e(150, 146, 12, 8, 'rgba(232,96,84,.32)'); line(mix(skin, '#7A3320', .4), 5, 95, 138, 100, 142, 105, 138); line('#7E2B2B', 6, 78, 156, 100, 178, 122, 156);
 }
@@ -59,11 +60,11 @@ function drawn(x, z, pid, letter, cap, rim) {
 const EGG = Array.from({ length: 40 }, (_, i) => { const a = i / 40 * TAU, y = Math.sin(a); return [.5 + Math.cos(a) * (.36 - y * .045), .49 + y * .455]; });
 const Z = 320, PAD = .07; // the head is drawn once at this size, and that picture is used from then on
 // Gives { c: a canvas with the head on it, w, h: its size in units, x, y: where the chin is on it, in units, top: where the hair begins, mid: halfway across, skin }.
-function makeHead(pid, letter, img, o, cap = shirtOf(pid), rim = '#fff') {
+function makeHead(pid, letter, img, o, cap = shirtOf(pid), rim = '#fff', mark = '') {
   const c = document.createElement('canvas'); c.width = c.height = Z; const x = c.getContext('2d'), z = Z * (1 - PAD * 2), d = Z * PAD; let L, chin, skin;
   if (img) {
     L = o ? o.L : EGG; chin = o ? o.chin : [.5, .945]; skin = o ? `rgb(${o.skin})` : SKIN[1]; x.save(); x.lineJoin = 'round'; outline(x, L, z, d, d); x.strokeStyle = x.fillStyle = rim; x.lineWidth = Z * .068; x.stroke(); x.fill(); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(img, d, d, z, z); x.restore();
-  } else { x.save(); x.translate(d, d); drawn(x, z, pid, letter, cap, rim); x.restore(); L = [[.05, 0], [.95, .97]]; chin = [.5, .97]; skin = SKIN[hash(pid) % 4]; }
+  } else { x.save(); x.translate(d, d); drawn(x, z, pid, letter, cap, rim, mark); x.restore(); L = [[.05, 0], [.95, .97]]; chin = [.5, .97]; skin = SKIN[hash(pid) % 4]; }
   const ys = L.map((p) => p[1]), xs = L.map((p) => p[0]), tall = Math.max(...ys) - Math.min(...ys), wide = Math.max(...xs) - Math.min(...xs), k = Math.min(122 / tall, 134 / wide) / z * Z; // units for the whole canvas
   return { c, size: k, x: (chin[0] * z + d) / Z * k, y: (Math.max(chin[1], .9) * z + d) / Z * k, top: (Math.min(...ys) * z + d) / Z * k, mid: ((Math.min(...xs) + Math.max(...xs)) / 2 * z + d) / Z * k, skin };
 }
@@ -99,8 +100,8 @@ export function makeBobbles({ url, letter, changed, twin = (pid) => pid, live })
     return h;
   }
   // The same head for a team: its color on the cap of a drawn one, and another edge than white.
-  function dressed(pid, cap, rim) {
-    const h = head(pid), a = h.img ? '' : cap || '', b = rim || ''; if (!a && !b) return h.is; const k = `${a}|${b}`; return h.more[k] || (h.more[k] = makeHead(pid, h.l, h.img, h.o, a || undefined, b || undefined));
+  function dressed(pid, cap, rim, mark) {
+    const h = head(pid), a = h.img ? '' : cap || '', b = rim || ''; if (!a && !b) return h.is; const m = h.img ? '' : mark || '', k = `${a}|${b}${m}`; return h.more[k] || (h.more[k] = makeHead(pid, h.l, h.img, h.o, a || undefined, b || undefined, m));
   }
   // x = the canvas, X and Y = where the feet are, H = how tall in pixels.
   // o: t (seconds), pose, shirt (a color), dir, vx (how fast to the side, in body heights a second: the head swings behind), step (or leave it out and it comes from the speed), speed, alpha, edge (0 = no edge around the body), rim (the color of the edge around head and body, white if left out), held(x, k) draws what they carry, with 0,0 in their hands.
@@ -110,7 +111,7 @@ export function makeBobbles({ url, letter, changed, twin = (pid) => pid, live })
     m.v += (-(vx - m.vx) * 1.7); m.vx = vx; for (let i = 0; i < 2; i++) { m.v += (-150 * m.a - 6.5 * m.v) * dt / 2; m.a += m.v * dt / 2; } m.a = Math.max(-.5, Math.min(.5, m.a));
     const pose = o.pose || (speed > .05 ? 'walk' : 'stand'), step = o.step === undefined ? (speed > .05 ? m.s : 0) : o.step, turn = Math.sign(o.dir || 0);
     // Twelve drawings make a step, and the body is kept as a picture: twenty people cost next to nothing. Only the head moves all the time.
-    const T = Math.round(((o.t || 0) + hash(pid) % 7) * 24) / 24, S = step ? (Math.round(step / TAU * 12) % 12 || 12) / 12 * TAU : 0, f = figure(pose, T, S, turn), k = H / 200, h = dressed(pid, o.shirt, o.rim), shirt = o.shirt || heads[pid].tee || shirtOf(twin(pid));
+    const T = Math.round(((o.t || 0) + hash(pid) % 7) * 24) / 24, S = step ? (Math.round(step / TAU * 12) % 12 || 12) / 12 * TAU : 0, f = figure(pose, T, S, turn), k = H / 200, h = dressed(pid, o.shirt, o.rim, o.mark), shirt = o.shirt || heads[pid].tee || shirtOf(twin(pid));
     x.save(); x.translate(X, Y); x.scale(k, k); if (o.alpha !== undefined) x.globalAlpha *= o.alpha; if (pose === 'down') { x.translate(0, -26); x.rotate(1.45 * (o.dir < 0 ? -1 : 1)); x.translate(0, 60); }
     const look = { shirt, skin: h.skin, letter: heads[pid].l, edge: o.edge === undefined ? EDGE : o.edge, rim: o.rim || '#fff' }, near = ['stand', 'walk', 'carry', 'lift', 'push'].includes(pose);
     // (Standing, the breath is too small to see at this size, so one picture does.)
@@ -123,9 +124,9 @@ export function makeBobbles({ url, letter, changed, twin = (pid) => pid, live })
     }); x.restore();
   }
   // The same person for a page. pose = one of figure(), or 'move' for the one they picked. cls = the page's own classes. Its movement is in bobble.css.
-  function svg(pid, { pose = 'stand', shirt, cls = '' } = {}) {
+  function svg(pid, { pose = 'stand', shirt, mark, cls = '' } = {}) {
     if (pose === 'move') pose = moveOf(pid);
-    const h = head(pid), is = dressed(pid, shirt), href = is === h.is ? h.src : is.src || (is.src = is.c.toDataURL('image/png')), on = !!live && LIVE.includes(pose), f = on ? liveFigure(pose, 0).f : figure(pose, 0, 0, 0), P = parts(f, { shirt: shirt || h.tee || shirtOf(twin(pid)), skin: is.skin, letter: h.l, edge: EDGE, still: !['jacks', 'run', 'walk'].includes(pose) }), tag = (p) => (p.k === 'head' ? `<g transform="translate(${p.x} ${p.y})"><image class="bobf-h" href="${href}" x="${-is.x}" y="${-is.y}" width="${is.size}" height="${is.size}"/></g>` : p.k === 'held' ? (pose === 'trophy' ? `<g transform="translate(${p.x} ${p.y})">${CUP}</g>` : '') : p.k === 'text' ? `<text x="${p.x}" y="${p.y}" fill="${p.c}" font-size="23" font-weight="800" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" text-anchor="middle" dominant-baseline="central">${p.t.replace(/[<&]/g, '')}</text>` : `<path d="${p.d}" fill="${p.f || 'none'}"${p.s ? ` stroke="${p.s}" stroke-width="${p.w}"` : ''}/>`);
+    const h = head(pid), is = dressed(pid, shirt, '', mark), href = is === h.is ? h.src : is.src || (is.src = is.c.toDataURL('image/png')), on = !!live && LIVE.includes(pose), f = on ? liveFigure(pose, 0).f : figure(pose, 0, 0, 0), P = parts(f, { shirt: shirt || h.tee || shirtOf(twin(pid)), skin: is.skin, letter: h.l, edge: EDGE, still: !['jacks', 'run', 'walk'].includes(pose) }), tag = (p) => (p.k === 'head' ? `<g transform="translate(${p.x} ${p.y})"><image class="bobf-h" href="${href}" x="${-is.x}" y="${-is.y}" width="${is.size}" height="${is.size}"/></g>` : p.k === 'held' ? (pose === 'trophy' ? `<g transform="translate(${p.x} ${p.y})">${CUP}</g>` : '') : p.k === 'text' ? `<text x="${p.x}" y="${p.y}" fill="${p.c}" font-size="23" font-weight="800" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" text-anchor="middle" dominant-baseline="central">${p.t.replace(/[<&]/g, '')}</text>` : `<path d="${p.d}" fill="${p.f || 'none'}"${p.s ? ` stroke="${p.s}" stroke-width="${p.w}"` : ''}/>`);
     if (on) live();
     return `<svg class="bobf bobf-${pose}${on ? ' bobf-live' : ''} ${cls}"${on ? ` data-live="${pose}"` : ''} data-n="${hash(twin(pid)) % 997}" viewBox="-100 -212 200 222" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><g class="bobf-b"${h.busy && !h.blob ? ' opacity="0"' : ''}><path d="M-118 -240H118V26H-118Z" fill="#fff" fill-opacity="0"/>${on ? P.map(tag).join('') : limbs(P, tag)}</g></svg>`;
   }

@@ -1,6 +1,6 @@
 // Shove's pictures and its two teams. Nothing is imported here, because the home page's build uses it too.
 // One light and one dark, so they can be told apart without the colors too (a stripe or dots, on the base).
-export const TEAMS = [{ name: 'Guava', c: '#FF6F9F', hi: '#FFA9C5', dark: '#C92C63', deep: '#7E1239' }, { name: 'Pandan', c: '#0A7A6C', hi: '#2FB39F', dark: '#045247', deep: '#02302A' }];
+export const TEAMS = [{ name: 'Guava', c: '#FF6F9F', hi: '#FFA9C5', dark: '#C92C63', deep: '#7E1239', mark: 's' }, { name: 'Pandan', c: '#0A7A6C', hi: '#2FB39F', dark: '#045247', deep: '#02302A', mark: 'd' }];
 // Somebody on the pictures: a bobblehead in a team shirt and cap, on the heavy round base of their team, as in the game (there it's bobble.js, with real faces). lean = degrees, mood: 0 smiles, 1 pushes, 2 gets pushed. s = which way it looks.
 let ids = 0;
 export function toy(t, lean = 0, mood = 0, s = 1, gloves = '') {
