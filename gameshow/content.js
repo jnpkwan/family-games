@@ -28,7 +28,7 @@ window.SHOW = {
       wheel: 'Spin the wheel on your phone, then pick a letter.',
       feud: 'Type an answer on your phone and send it.',
       tempo: 'Tap your phone when you think it’s at 5.00 seconds.',
-      shade: 'Tap the tile that doesn’t match, three times.',
+      shade: 'Tap the tile that doesn’t match, three times. A wrong tap freezes your board for 2 seconds.',
       doodle: 'Draw a sun on your phone.',
       bingo: 'Tap the ones that light up. Three flowers come up, and you keep one. Row full? Tap the big button.',
       bingoPack: 'Tap the ones that light up. A clue comes up, and you tap the answer on your card. Row full? Tap the big button.', // with a pack
@@ -154,7 +154,7 @@ window.SHOW = {
     second: 3,          // for every second under the longest, for whoever finds them all
     first: 100,         // extra for the fastest
     zap: 14,            // every so many seconds somebody gets trouble from the others. It goes around, so everybody gets some. 0 turns it off
-    wrong: 3,           // seconds a wrong tap adds
+    wrong: 2,           // seconds your board freezes after a wrong tap
     leadSeconds: 4
   },
   // Easel (doodle in the code): one player draws, everybody else types guesses. Its words are in _source/gameshow/doodle-words.js.

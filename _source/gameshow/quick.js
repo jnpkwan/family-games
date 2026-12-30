@@ -1,7 +1,7 @@
 // Tempo and Shade on the big screen. Everybody plays at the same time on their own phone; this runs the round, shows who's in, and hands out the points.
 // host.js owns the room and the run of show. It passes in what this needs as H.
 import { requestAnimationFrame, cancelAnimationFrame } from './pause.js';
-import { QUICK, isQuick, offBy, tempoPoints, raced, behind, shadePoints } from './quick-rules.js';
+import { QUICK, KEY, DRUM, isQuick, offBy, tempoPoints, raced, behind, shadePoints } from './quick-rules.js';
 import { face, goal, halfOf } from './tempo-twists.js';
 import { SENT, SENTFOR } from './chaos.js';
 import { GOAL, clocked, timed } from './shade-rules.js';
@@ -48,7 +48,7 @@ export function makeQuick(H) {
     if (!['clock', 'race'].includes(st.phase)) return;
     const L = H.around(), done = (p) => { const v = mine(p); return v && (H.type() === 'tempo' || raced(v.text).end); };
     // Somebody has all of Shade's tiles: the others get a last stretch, so nobody waits long.
-    if (st.phase === 'race' && !st.last && L.some((p) => raced((mine(p) || {}).text).time)) { const soon = now - st.t0 + S.lastSeconds * 1000; H.put({ last: 1, limit: Math.min(st.limit, soon) }); return; }
+    if (st.phase === 'race' && !st.last) { const first = L.find((p) => raced((mine(p) || {}).text).time); if (first && !L.every(done)) { H.put({ last: first, lastAt: now, limit: Math.min(st.limit, now - st.t0 + S.lastSeconds * 1000) }); return; } }
     if (st.phase === 'race' && S.zap && L.length > 1) zap(now, L);
     if (now > st.t0 + st.limit + 1200) finish(); // the last answers need a moment to arrive
     else if (L.length && L.every(done)) { allIn = allIn || now; if (now > allIn + 900) finish(); } else allIn = 0;
@@ -81,12 +81,14 @@ export function makeQuick(H) {
     const show = t < 0 ? (n <= 3 ? String(n) : '') : tempo ? face(t, st.r) : '';
     // The new time after a change of plan.
     const g = $('qgoal'), h = tempo && target(st, t); if (g && g.textContent !== h) { g.textContent = h; H.sfx('nope'); if (!H.calm) g.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 700, easing: H.SETTLE }); }
-    if (e.textContent !== show) e.textContent = show; e.classList.toggle('dark', show === '?'); if (!tempo) { e.hidden = t >= 0; tell(st); }
+    if (e.textContent !== show) e.textContent = show; e.classList.toggle('dark', show === '?'); if (!tempo) { e.hidden = t >= 0; tell(st); if (was.due && H.now() >= was.due) live({ type: 'shade' }); } else if (was.shut && open(st)) live({ type: 'tempo' });
   }
   // The headline of the race, which also says who sent whom some trouble.
   function tell(st) {
-    const h = $('qtell'), z = st.zap && st.zap.to ? st.zap : null; if (!h) return; const say = z && H.now() < z.at + 4500 ? `${H.nameOf(z.by)} sent ${z.to.length > 1 ? `${z.to.length} people` : H.nameOf(z.to[0])} ${SENT[z.k]}!` : `First to ${GOAL}`; if (h._h !== say) { h._h = say; h.innerHTML = say; h.classList.toggle('news', !!z && !say.startsWith('First to')); if (!H.calm && z) h.animate([{ transform: 'scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 400, easing: H.SETTLE }); }
+    const h = $('qtell'), z = st.zap && st.zap.to ? st.zap : null, end = st.last && H.now() < st.lastAt + 5000; if (!h) return; const say = end ? `${H.nameOf(st.last)} has all ${GOAL}! ${Math.round((st.limit - st.lastAt + st.t0) / 1000)} seconds left` : z && H.now() < z.at + 4500 ? `${H.nameOf(z.by)} sent ${z.to.length > 1 ? `${z.to.length} people` : H.nameOf(z.to[0])} ${SENT[z.k]}!` : `First to ${GOAL}`; if (h._h !== say) { h._h = say; h.innerHTML = say; h.classList.toggle('news', !say.startsWith('First to')); if (!H.calm && (z || end)) h.animate([{ transform: 'scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 400, easing: H.SETTLE }); }
   }
+  // Who has stopped stays a secret until everybody has, or until the time is well past. Otherwise the last ones just do what the others did.
+  const open = (st) => H.joined().every(mine) || H.now() - st.t0 - lead('tempo') > (st.r.s + 3) * 1000;
   function live(s) {
     const st = H.st(), box = $('qmid'); if (!box) return; const tempo = s.type === 'tempo';
     if (was.phase !== st.phase) {
@@ -95,21 +97,38 @@ export function makeQuick(H) {
       box.innerHTML = tempo ? `<div class="qask"><p>${askLine(st)}</p><h1 id="qgoal">${target(st, (H.now() - st.t0 - lead(H.type())) / 1000)}</h1></div><div class="qnum" id="qnum"></div><div class="qin${H.joined().length > 9 ? ' many' : ''}" id="qin"></div>` : `<h1 class="qh" id="qtell">First to ${GOAL}</h1><div class="qrows" id="qrows"></div><div class="qnum over" id="qnum"></div>`;
     }
     if (st.phase === 'clock') {
-      const L = H.joined(), h = L.map((p) => `<span class="${mine(p) ? 'in' : ''}">${H.who(p)}</span>`).join(''), n = L.filter(mine).length, e = $('qin'); if (e._h !== h) { if (e._n !== undefined && n > e._n) H.sfx('pop'); e._n = n; e._h = h; e.innerHTML = h; }
+      const L = H.joined(), show = open(st), h = L.map((p) => `<span class="${show && mine(p) ? 'in' : ''}">${H.who(p)}</span>`).join(''), e = $('qin'); was.shut = !show; if (e._h !== h) { if (show && e._h !== undefined) H.sfx('pop'); e._h = h; e.innerHTML = h; }
     }
     if (st.phase === 'race') {
-      const L = H.joined().map((pid) => { const v = mine(pid); return Object.assign({ pid }, raced(v && v.text)); }).sort((a, b) => behind(a) - behind(b)), z = st.zap && st.zap.to && H.now() < st.zap.at + SENTFOR * 1000 ? st.zap : null, sig = L.map((r) => `${r.pid}${r.n}${r.end}`).join() + (z ? z.no : '');
+      const L = H.joined().map((pid) => { const v = mine(pid); return Object.assign({ pid }, raced(v && v.text)); }).sort((a, b) => behind(a) - behind(b)), best = L.length ? behind(L[0]) : 0;
+      // In a big group somebody passes somebody all the time. The numbers follow at once, but names only change places every two seconds, so they can be read.
+      if (L.length > 8 && was.order && H.now() < was.next) { const at = (r) => (was.order.indexOf(r.pid) + 1) || 999; L.sort((a, b) => at(a) - at(b)); was.due = was.next; } else { was.order = L.map((r) => r.pid); was.next = H.now() + 2000; was.due = 0; }
+      const z = st.zap && st.zap.to && H.now() < st.zap.at + SENTFOR * 1000 ? st.zap : null, sig = L.map((r) => `${r.pid},${r.n},${r.end}`).join() + (z ? z.no : '');
       if (z && was.zap !== z.no) { was.zap = z.no; H.sfx('climb'); }
-      if ($('qrows')._s !== sig) { $('qrows')._s = sig; rows($('qrows'), L.map((r) => ({ pid: r.pid, val: r.time ? timed(r.time) : r.n, sub: r.end && !r.time ? 'Time’s up' : z && z.to.includes(r.pid) ? `Got ${SENT[z.k]}` : '', w: r.n / GOAL * 100, top: r.n && behind(r) === behind(L[0]) }))); }
+      if ($('qrows')._s !== sig) { $('qrows')._s = sig; rows($('qrows'), L.map((r) => ({ pid: r.pid, val: r.time ? timed(r.time) : r.n, sub: r.end && !r.time ? 'Time’s up' : z && z.to.includes(r.pid) ? `Got ${SENT[z.k]}` : '', w: r.n / GOAL * 100, top: r.n && behind(r) === best }))); }
     }
   }
   function results(box, tempo) {
     const st = H.st(), L = Object.values(st.res || {}), good = L.filter((r) => !r.none), win = good.filter((r) => r.place === 1 && (tempo || r.n)), names = win.map((r) => H.nameOf(r.pid)), who = names.length > 3 ? `${names.length} people` : names.join(' & ');
     const head = !win.length ? (tempo ? 'Nobody stopped the clock' : 'Nobody found one') : good.length === 1 ? (tempo ? `${win[0].off.toFixed(2)} seconds off` : win[0].time ? `${clocked(win[0].time)}${win[0].time < 59.95 ? ' seconds' : ''}` : `${win[0].n} of ${GOAL}`) : tempo ? (win[0].off === 0 ? `Dead on! ${who}` : `${who} ${names.length > 1 ? 'were' : 'was'} closest`) : win[0].time ? `${who} ${names.length > 1 ? 'were' : 'was'} fastest` : `${who} got furthest`;
-    box.innerHTML = `<h1 class="qh">${head}</h1>${tempo ? `<p class="qwas">The time was <b>${target(st)}</b></p>` : ''}<div class="qrows" id="qrows"></div>`;
+    box.innerHTML = `<h1 class="qh">${head}</h1><div class="qtop" id="qtop">${tempo ? `<p class="qwas">The time was <b>${target(st)}</b></p>` : ''}</div><div class="qrows" id="qrows"></div>`;
     const most = Math.max(1, ...good.map((r) => r.p));
     rows($('qrows'), L.map((r) => (r.none ? { pid: r.pid, none: 1, val: '0', sub: tempo ? 'No stop' : 'Didn’t play' } : { pid: r.pid, place: r.place, top: r.place === 1, w: r.p / most * 100, val: `+${fmt(r.p)}`, sub: tempo ? r.said.split('+').map((x) => (+x).toFixed(2)).join(' + ') : r.time ? timed(r.time) : `${r.n} of ${GOAL}` })));
-    if (win.length && H.now() - st.t0 < 3000) { H.sfx('toot'); H.boom('.qrow.top', 90, 2); } else if (!win.length) H.sfx('time');
+    const fresh = H.now() - st.t0 < 3000, party = () => { H.sfx('toot'); H.boom('.qrow.top', 90, 2); }; if (!win.length) H.sfx('time');
+    if (win.length && fresh && good.length > 1 && !H.calm) {
+      // Third, second, first. Whoever came after that is there right away.
+      const h = box.querySelector('.qh'), k = st.tk; h.textContent = tempo ? 'Who was closest?' : win[0].time ? 'Who was fastest?' : 'Who got furthest?'; const wait = { 1: DRUM, 2: DRUM * .6, 3: DRUM * .25 };
+      [...$('qrows').children].forEach((e) => { const r = L.find((x) => x.pid === e.dataset.pid), ms = r && wait[r.place]; if (!ms) return; e.getAnimations().forEach((a) => a.cancel()); e.animate([{ transform: 'scale(.86)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, delay: ms, easing: H.SETTLE, fill: 'backwards' }); if (r.place > 1) H.later(ms, () => { if (H.st().tk === k) H.sfx('pop'); }); });
+      H.later(DRUM, () => { if (H.st().tk !== k || !h.isConnected) return; h.innerHTML = head; h.animate([{ transform: 'scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 450, easing: H.SETTLE }); party(); });
+    } else if (win.length && fresh) party();
+    ahead(box, fresh && !H.calm);
+  }
+  // From the second round on: who's in front in this game, all its rounds together.
+  function ahead(box, slow) {
+    const P = H.points(), sum = {}, id = H.type(), keys = Object.keys(P || {}).filter((k) => P[k] && k.startsWith(`${KEY[id]}-`)); if (keys.length < 2) return;
+    keys.forEach((k) => Object.entries(P[k]).forEach(([p, n]) => { sum[p] = (sum[p] || 0) + (+n || 0); })); const L = H.joined().filter((p) => sum[p] > 0).sort((a, b) => sum[b] - sum[a]); if (L.length < 2) return;
+    const e = document.createElement('p'); e.className = 'qlead'; e.innerHTML = `<span>So far</span>${L.slice(0, 3).map((p) => `<b><i>${1 + L.filter((q) => sum[q] > sum[p]).length}</i> ${H.nameOf(p)} <em>${fmt(sum[p])}</em></b>`).join('')}`; box.querySelector('.qtop').append(e);
+    if (slow) e.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: DRUM + 700, fill: 'backwards' });
   }
 
   /* ---------- pretend players, for a rehearsal ---------- */

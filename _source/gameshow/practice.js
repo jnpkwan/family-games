@@ -91,7 +91,7 @@ export function makePractice(P) {
       },
       feud: () => { const i = match(v.text, FRUIT.slots), x = `“${P.esc(FRUIT.slots[i] ? FRUIT.slots[i].text : v.text)}”`; return i < 0 ? over('🙈', `${x} isn’t on the board`, 'Go for what most people would say.', 1300) : over('🎉', `${x} is on the board!`, 'The top answer pays the most.', 1300); },
       tempo: () => over(Math.abs(off) <= .3 ? '🎯' : '⏱️', off ? `${off.toFixed(2)} too ${+v.text > T.r.s ? 'late' : 'early'}` : 'Dead on!', 'Whoever is closest to the time gets the most.'),
-      shade: () => { if (raced(v.text).n >= PRACTICE.tiles) over('👀', `All ${PRACTICE.tiles}!`, `In the game there are ${GOAL}, and they get harder to see.`); },
+      shade: () => { if (raced(v.text).n >= PRACTICE.tiles) over('👀', `All ${PRACTICE.tiles}!`, `In the game there are ${GOAL}, and they get harder to see. A wrong tap freezes your board for ${G.shade.wrong} seconds.`); },
       doodle: () => over('☀️', 'Nice sun!', 'In the game, the others guess what you’re drawing while you draw it.'),
       bingo: () => isCall(v.text) && over('💐', `${P.NAMES.bingo}!`, 'In the game, whoever calls it first gets the most.'),
       toss: () => (solves(v.text, SHOUT.text) ? over('🎉', 'You got it!', 'In the game, only the first one to type it gets the points.') : over('🙈', 'Not quite', `In the game, a wrong answer means you sit out the next ${W.lockTurns} letters.`)),

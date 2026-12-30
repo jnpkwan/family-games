@@ -17,8 +17,8 @@ body,[data-theme=home]{--bg:#090B18;--g1:#2F55D9;--g2:#6B3FCB;--g3:#0E7490}
 /* --card is the game's card on the home page. The card grows to fill the screen, so every opening screen starts on exactly that color.
    The wheel game is a jeweller's velvet: deep amethyst, and things glint. The answers game is everybody talking at once: coral and mango, and things pop. */
 [data-theme=wheel]{--card:linear-gradient(#4A1478,#7B2BB0 55%,#C765DC);--bg:#1C0838;--g1:#8E2BC0;--g2:#4A30CF;--g3:#C03FA8}
-[data-theme=tempo]{--card:linear-gradient(#06513F,#0C8460 55%,#4CCB95);--bg:#06382C;--g1:#0C8460;--g2:#0A6B7A;--g3:#4CCB95}
-[data-theme=shade]{--card:linear-gradient(#0E141B,#1B2632 60%,#34475A);--bg:#12181F;--g1:#34475A;--g2:#7A2B1E;--g3:#1B2632}
+[data-theme=tempo]{--card:linear-gradient(#06513F,#0C8460 55%,#4CCB95);--bg:#06382C;--g1:#0C8460;--g2:#0A6E50;--g3:#4CCB95}
+[data-theme=shade]{--card:linear-gradient(#0E141B,#1B2632 60%,#34475A);--bg:#12181F;--g1:#34475A;--g2:#26394B;--g3:#1B2632}
 [data-theme=doodle]{--card:linear-gradient(#A30F52,#D42672 55%,#F57FA8);--bg:#4A0726;--g1:#D42672;--g2:#8A2BB0;--g3:#F2667F}
 [data-theme=bingo]{--card:linear-gradient(#0A5F78,#11879A 55%,#3FB2B3);--bg:#0A4A5E;--g1:#1497A6;--g2:#0A5F78;--g3:#8FDCD2}
 [data-theme=ruse]{--card:linear-gradient(#120E2B,#3A2257 55%,#B8694F);--bg:#150F2C;--g1:#4A2C74;--g2:#7E3F36;--g3:#B8694F}

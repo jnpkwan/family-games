@@ -52,6 +52,8 @@ export const quickSteps = (game, rounds = []) => rounds.map((r, i) => ({ type: g
 // Every device remembers the times and twists of Tempo it was there for (seen.js), so a second game on the same night has others. The practice round doesn't count.
 keep('tempo', { all: [...TIMES.map(String), ...TWISTS], of: (st) => (st.r && /^t-\d/.test(st.key) ? [String(st.r.s), st.r.tw || st.tw].filter(Boolean) : []) });
 
+export const DRUM = 2000; // ms until the winner of a round of Tempo or Shade is shown: third first, then second, then first. The phones wait just as long (.drum in quick.css)
+
 /* ---------- Tempo's scoring ---------- */
 // What a phone sent: '7.12', or '3.40+7.12' in a round with two stops. Seconds off, or null.
 export function offBy(text, st) {
