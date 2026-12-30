@@ -440,6 +440,15 @@ dialog.lounge{width:min(1500px,calc(100vw - 24px));background:#12183A;color:#fff
 @media(min-width:600px) and (max-height:520px){.lastcall{grid-template-columns:minmax(0,.55fr) minmax(0,1.45fr)!important;grid-template-rows:auto auto 1fr;gap:8px 14px!important;align-items:start}.lastcall>.fuse,.lastcall>.fusebox{grid-column:1/-1}.lastcall .brief-me{grid-column:1;gap:4px}.lastcall h2{font-size:24px!important}.brief-me>p,.lastcall .clues{font-size:15px;line-height:1.25}.lastcall .clues{display:grid;gap:4px}
   .lastcall .hall{--bird:min(23vh,calc(50vw/var(--half)));grid-column:2;grid-row:2/4;grid-template-columns:repeat(var(--half),minmax(0,1fr));gap:4px;--top:14px;padding:var(--top) 6px 6px}.lastcall .hall .guest:last-of-type{grid-column:auto}.guest .name{font-size:15px}.facts{display:block;text-align:center;font-size:13px;line-height:1.25;margin:0}.facts svg{display:none}.facts>span{display:inline-block;white-space:pre}.facts>span:not(:last-child)::after{content:', '}.guest,.guest:hover{gap:0;padding-bottom:2px}.lastcall .grab{grid-column:1;min-height:44px;padding:6px 12px;font-size:17px}}
 @media(max-width:359px){.brief-me>p,.lastcall .clues{font-size:14px;line-height:1.25}.brief-me{gap:5px}.lastcall h2{font-size:26px!important}.lastcall{gap:8px!important}.lastcall .fuse{height:26px}.lastcall .grab{min-height:46px;padding:8px}.hall{--bird:min(12vh,30vw)}.guest .name{font-size:15px}.facts{font-size:13px}}
+/* Players as bobbleheads (faces.js, _source/gameshow/bobble.js). It comes after style.css: what used to be a round photo is a cut-out head with its own white edge. */
+.pal.pal.pal.pal{border-radius:0;box-shadow:none;background:none;overflow:visible}.pal.pal img{object-fit:contain;transform:scale(1.2)}
+.crew .pal.pal{margin-left:0}.crew .pal:first-child{transform:scale(1.18);transform-origin:50% 100%;margin-right:4px}.votes .pal.pal{margin-left:-2px}
+.pal .bobf{display:block;height:100%;width:auto;overflow:visible}.bobf-b,.bobf-h{transform-origin:0 0}
+.wall .pal.full{width:calc(var(--f)*1.25);height:calc(var(--f)*1.38);margin-top:4px}.boss .pal.full{width:104px;height:116px;margin:0 -8px}
+.bobf-h{animation:bbsway 2.6s ease-in-out infinite alternate}@keyframes bbsway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.bobf-cheer .bobf-b{animation:bbjump .5s cubic-bezier(.2,.6,.4,1) infinite alternate}@keyframes bbjump{from{transform:scale(1.03,.96)}to{transform:translateY(-16px)}}
+@media (prefers-reduced-motion:reduce){.bobf-b,.bobf-h{animation:none!important}}
+.wall li{align-content:start}
 </style>
 </head>
 <body>
@@ -4798,7 +4807,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
-const VERSION = 'bf18bf3137';
+const VERSION = 'c1621bc215';
 const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
 if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
 /** The same page of the same release, whatever this browser has kept. */
@@ -4830,8 +4839,380 @@ function keepFresh(ready, stuck) {
 }
 
 return {VERSION,pinned,heardVersion,isOld,keepFresh}})();
+const {makeNet}=(()=>{// Runs three small neural nets (find a face, trace it, tell people from the background) in plain JavaScript, on the phone itself.
+// No library and no WebAssembly, so it works in old browsers too, and no photo ever leaves the phone for it. The nets are Google's MediaPipe
+// models (Apache 2.0), packed by _source/cut-tools/pack.py: a list of steps, then the weights.
+const half = (h) => { const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, f = h & 1023; return e === 0 ? s * f * 5.960464477539063e-8 : e === 31 ? (f ? NaN : s * Infinity) : s * Math.pow(2, e - 25) * (1024 + f); };
+let TABLE = null; // all 65,536 half numbers, worked out once
+const halves = (buf, at, n) => { if (!TABLE) { TABLE = new Float32Array(65536); for (let i = 0; i < 65536; i++) TABLE[i] = half(i); } const u = new Uint16Array(buf, at, n), f = new Float32Array(n); for (let i = 0; i < n; i++) f[i] = TABLE[u[i]]; return f; };
+const size = (s) => s.reduce((a, b) => a * b, 1);
+
+function weights(buf, base, w) {
+  const [kind, at, shape, axis] = w, n = size(shape); if (kind === 1) return halves(buf, base + at, n);
+  const c = shape[axis], s = new Float32Array(buf.slice(base + at, base + at + c * 4)), q = new Int8Array(buf, base + at + c * 4, n), f = new Float32Array(n);
+  if (axis === 0) { const m = n / c; for (let i = 0, k = 0; i < c; i++) for (let j = 0; j < m; j++, k++) f[k] = q[k] * s[i]; } else for (let k = 0; k < n; k++) f[k] = q[k] * s[k % c];
+  return f;
+}
+// [out, before, after] for one direction.
+const pads = (n, f, s, same) => { if (!same) return [Math.ceil((n - f + 1) / s), 0]; const o = Math.ceil(n / s); return [o, Math.max(0, (o - 1) * s + f - n) >> 1]; };
+const act = (y, a) => { if (a) for (let i = 0; i < y.length; i++) { if (y[i] < 0) y[i] = 0; else if (a === 6 && y[i] > 6) y[i] = 6; } return y; };
+
+const DO = {
+  c(s, [x], [[, H, W, C]]) {
+    const [, oh, ow, D] = s.h, [, , [, fh, fw]] = s.w, w = s.W, b = s.B, y = new Float32Array(oh * ow * D), [sy, sx] = s.s, py = pads(H, fh, sy, !s.p)[1], px = pads(W, fw, sx, !s.p)[1], row = fw * C;
+    if (fh === 1 && fw === 1 && sy === 1 && sx === 1) {
+      const N = H * W, C4 = C & ~3; // four at a time: twice as fast
+      for (let p = 0, xi = 0, o = 0; p < N; p++, xi += C) for (let d = 0, k = 0; d < D; d++, o++) { let a = b[d], c = 0; for (; c < C4; c += 4, k += 4) a += x[xi + c] * w[k] + x[xi + c + 1] * w[k + 1] + x[xi + c + 2] * w[k + 2] + x[xi + c + 3] * w[k + 3]; for (; c < C; c++, k++) a += x[xi + c] * w[k]; y[o] = a; }
+      return act(y, s.a);
+    }
+    for (let j = 0, o = 0; j < oh; j++) for (let i = 0; i < ow; i++) {
+      const y0 = j * sy - py, x0 = i * sx - px, fa = Math.max(0, -y0), fb = Math.min(fh, H - y0), ga = Math.max(0, -x0), gb = Math.min(fw, W - x0), len = (gb - ga) * C;
+      for (let d = 0; d < D; d++, o++) { let a = b[d]; for (let f = fa; f < fb; f++) { let k = d * fh * row + f * row + ga * C, q = ((y0 + f) * W + x0 + ga) * C; for (const e = k + len; k < e; k++, q++) a += x[q] * w[k]; } y[o] = a; }
+    }
+    return act(y, s.a);
+  },
+  d(s, [x], [[, H, W, C]]) {
+    const [, oh, ow] = s.h, [, , [, fh, fw]] = s.w, w = s.W, b = s.B, y = new Float32Array(oh * ow * C), [sy, sx] = s.s, py = pads(H, fh, sy, !s.p)[1], px = pads(W, fw, sx, !s.p)[1];
+    for (let j = 0; j < oh; j++) for (let i = 0; i < ow; i++) {
+      const o = (j * ow + i) * C, y0 = j * sy - py, x0 = i * sx - px; for (let c = 0; c < C; c++) y[o + c] = b[c];
+      for (let f = Math.max(0, -y0), F = Math.min(fh, H - y0); f < F; f++) for (let g = Math.max(0, -x0), G = Math.min(fw, W - x0); g < G; g++) { const k = (f * fw + g) * C, q = ((y0 + f) * W + x0 + g) * C; for (let c = 0; c < C; c++) y[o + c] += x[q + c] * w[k + c]; }
+    }
+    return act(y, s.a);
+  },
+  // Twice as big. Every pixel becomes a little square of its own.
+  t(s, [x], [[, H, W, C]]) {
+    const [, oh, ow, D] = s.h, [, , [, fh, fw]] = s.w, w = s.W, b = s.B, y = new Float32Array(oh * ow * D), [sy, sx] = s.s, py = Math.max(0, (H - 1) * sy + fh - oh) >> 1, px = Math.max(0, (W - 1) * sx + fw - ow) >> 1;
+    for (let i = 0; i < y.length; i++) y[i] = b[i % D];
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) for (let f = 0; f < fh; f++) for (let g = 0; g < fw; g++) { const Y = j * sy + f - py, X = i * sx + g - px; if (Y < 0 || X < 0 || Y >= oh || X >= ow) continue; for (let d = 0; d < D; d++) { let a = 0; for (let c = 0, q = (j * W + i) * C, k = ((d * fh + f) * fw + g) * C; c < C; c++) a += x[q + c] * w[k + c]; y[(Y * ow + X) * D + d] += a; } }
+    return y;
+  },
+  r(s, [x]) { const w = s.W, C = w.length, y = new Float32Array(x.length), one = s.w[2].length < 3 || size(s.w[2].slice(0, -1)) === 1, m = one ? w.length : x.length; for (let i = 0, k = 0; i < x.length; i++) { y[i] = x[i] < 0 ? x[i] * w[k % C] : x[i]; if (++k === m) k = 0; } return y; },
+  l: (s, [x]) => act(new Float32Array(x), 1),
+  h(s, [x]) { const y = new Float32Array(x.length); for (let i = 0; i < x.length; i++) { const v = x[i]; y[i] = v <= -3 ? 0 : v >= 3 ? v : v * (v + 3) / 6; } return y; },
+  g(s, [x]) { const y = new Float32Array(x.length); for (let i = 0; i < x.length; i++) y[i] = 1 / (1 + Math.exp(-x[i])); return y; },
+  '+'(s, [x, z]) { const y = new Float32Array(Math.max(x.length, z.length)), n = x.length, m = z.length; for (let i = 0; i < y.length; i++) y[i] = x[i % n] + z[i % m]; return act(y, s.a); },
+  '*'(s, [x, z]) { const y = new Float32Array(Math.max(x.length, z.length)), n = x.length, m = z.length; for (let i = 0; i < y.length; i++) y[i] = x[i % n] * z[i % m]; return act(y, s.a); },
+  m(s, [x], [[, H, W, C]]) { return pool(s, x, H, W, C, true); },
+  v(s, [x], [[, H, W, C]]) { return pool(s, x, H, W, C, false); },
+  p(s, [x], [[, H, W, C]]) { const [, oh, ow, D] = s.h, [, [t], [l], [c0]] = s.q, y = new Float32Array(oh * ow * D); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) for (let c = 0; c < C; c++) y[((j + t) * ow + i + l) * D + c + c0] = x[(j * W + i) * C + c]; return y; },
+  z(s, [x], [[, H, W, C]]) {
+    const [, oh, ow] = s.h, [corners, mid] = s.k, y = new Float32Array(oh * ow * C), at = (i, n, o) => { const v = corners && o > 1 ? i * (n - 1) / (o - 1) : mid ? (i + .5) * n / o - .5 : i * n / o, u = Math.max(0, v), a = Math.min(n - 1, Math.floor(u)); return [a, Math.min(n - 1, a + 1), u - a]; };
+    for (let j = 0, o = 0; j < oh; j++) { const [a, b, v] = at(j, H, oh); for (let i = 0; i < ow; i++) { const [l, r, u] = at(i, W, ow); for (let c = 0; c < C; c++, o++) { const p = x[(a * W + l) * C + c], q = x[(a * W + r) * C + c], m = x[(b * W + l) * C + c], n = x[(b * W + r) * C + c]; y[o] = (p + (q - p) * u) * (1 - v) + (m + (n - m) * u) * v; } } }
+    return y;
+  },
+  k(s, L, S) { const y = new Float32Array(size(s.h)), ax = s.x < 0 ? s.x + s.h.length : s.x, out = size(s.h.slice(0, ax)), step = L.map((x) => x.length / out); let o = 0; for (let i = 0; i < out; i++) L.forEach((x, n) => { y.set(x.subarray(i * step[n], (i + 1) * step[n]), o); o += step[n]; }); return y; },
+  e: (s, [x]) => x,
+};
+function pool(s, x, H, W, C, max) {
+  const [, oh, ow] = s.h, [fh, fw] = s.f, [sy, sx] = s.s, py = pads(H, fh, sy, !s.p)[1], px = pads(W, fw, sx, !s.p)[1], y = new Float32Array(oh * ow * C);
+  for (let j = 0; j < oh; j++) for (let i = 0; i < ow; i++) for (let c = 0; c < C; c++) {
+    let a = max ? -Infinity : 0, n = 0; for (let f = 0; f < fh; f++) for (let g = 0; g < fw; g++) { const Y = j * sy - py + f, X = i * sx - px + g; if (Y < 0 || X < 0 || Y >= H || X >= W) continue; const v = x[(Y * W + X) * C + c]; n++; if (max) { if (v > a) a = v; } else a += v; }
+    y[(j * ow + i) * C + c] = max ? a : a / n;
+  }
+  return y;
+}
+
+// buf = one packed net. Gives a function: numbers in, a list of numbers out. It pauses now and then, so the page keeps moving.
+function makeNet(buf) {
+  const n = new DataView(buf).getUint32(0, true), M = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = 4 + n, last = {};
+  M.s.forEach((s, i) => { if (s.w) s.W = weights(buf, base, s.w); if (s.b) s.B = weights(buf, base, s.b); s.i.forEach((t) => { last[t] = i; }); }); const shape = { [M.i]: M.h }; M.s.forEach((s) => { shape[s.t] = s.h; });
+  return async (input) => {
+    const V = { [M.i]: input }; let t = Date.now();
+    for (let i = 0; i < M.s.length; i++) { const s = M.s[i]; V[s.t] = DO[s.o](s, s.i.map((k) => V[k]), s.i.map((k) => shape[k])); s.i.forEach((k) => { if (last[k] === i && !M.out.includes(k)) delete V[k]; }); if (Date.now() - t > 40) { await new Promise((r) => setTimeout(r)); t = Date.now(); } }
+    return M.out.map((k) => V[k]);
+  };
+}
+
+return {makeNet}})();
+const {getReady,tuck,outlineIn,cutHead,cutPhoto,outline}=(()=>{// Cuts the head out of a selfie, on the phone that took it: finds the face, traces the jaw, tells hair from background, and gives back an outline.
+// The outline travels inside the JPEG itself (a comment, which every browser skips), so a photo is still one picture and nothing else had to change.
+
+
+const N = 256, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132, 93, 234, 127, 162, 21, 54, 103, 67, 109];
+const paper = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
+let nets = null;
+// where = the folder with the three nets. Safe to call early, so they're here by the time the photo is.
+function getReady(where) {
+  if (!nets) { nets = Promise.all(['find', 'face', 'person'].map(async (n) => { const r = await fetch(`${where}${n}.bin`); if (!r.ok) throw new Error(`${n}: ${r.status}`); return makeNet(await r.arrayBuffer()); })); nets.catch(() => { nets = null; }); }
+  return nets;
+}
+
+// A square piece of the picture, turned by a, as n x n. Outside the picture its edges go on, which fools the nets least. at() takes a point of the piece back to the picture, to() the other way.
+function piece(img, [cx, cy], s, a, n, bare) {
+  const [c, x] = paper(n), k = n / s, co = Math.cos(a), si = Math.sin(a), W = img.naturalWidth || img.width, H = img.naturalHeight || img.height, B = s * 2; x.imageSmoothingQuality = 'high';
+  x.setTransform(co * k, -si * k, si * k, co * k, n / 2 - k * (co * cx + si * cy), n / 2 - k * (-si * cx + co * cy));
+  if (!bare) [[0, 0, 1, 1, -B, -B, B, B], [W - 1, 0, 1, 1, W, -B, B, B], [0, H - 1, 1, 1, -B, H, B, B], [W - 1, H - 1, 1, 1, W, H, B, B], [0, 0, W, 1, 0, -B, W, B + 1], [0, H - 1, W, 1, 0, H - 1, W, B], [0, 0, 1, H, -B, 0, B + 1, H], [W - 1, 0, 1, H, W - 1, 0, B, H]].forEach((r) => x.drawImage(img, ...r));
+  x.drawImage(img, 0, 0);
+  return { c, x, at: (u, v) => { const p = (u - n / 2) / k, q = (v - n / 2) / k; return [cx + co * p - si * q, cy + si * p + co * q]; }, to: (X, Y) => { const p = X - cx, q = Y - cy; return [n / 2 + k * (co * p + si * q), n / 2 + k * (-si * p + co * q)]; } };
+}
+const dots = (P, n) => P.x.getImageData(0, 0, n, n).data;
+const numbers = (d, gain, from, to) => { const f = new Float32Array(d.length / 4 * 3), k = (to - from) / 255; for (let i = 0, o = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) f[o++] = from + Math.min(255, d[i + c] * gain) * k; return f; };
+// How bright the brightest few are.
+const top = (d, part) => { const H = new Uint32Array(256), n = d.length / 4; for (let i = 0; i < d.length; i += 4) H[Math.max(d[i], d[i + 1], d[i + 2])]++; let k = n * part, v = 255; while (v > 0 && (k -= H[v]) > 0) v--; return Math.max(1, v); };
+
+// The same question about the mirror image, and the average of both answers: steadier than one look.
+async function twice(net, a) {
+  const b = new Float32Array(a.length); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) for (let c = 0; c < 3; c++) b[(y * N + x) * 3 + c] = a[(y * N + N - 1 - x) * 3 + c];
+  const [p] = await net(a), [q] = await net(b); return p.map((v, i) => (v + q[i - i % N + N - 1 - i % N]) / 2);
+}
+
+let ANCHORS = null;
+async function find(net, img, W, H, gain) {
+  if (!ANCHORS) { ANCHORS = []; [[16, 2], [8, 6]].forEach(([s, n]) => { for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) for (let i = 0; i < n; i++) ANCHORS.push([(x + .5) / s, (y + .5) / s]); }); }
+  const L = Math.max(W, H), looks = [[W / 2, H / 2, L], [W / 2, H / 2, L * 1.6], [W / 2, H * .42, Math.min(W, H) * .7]]; let best = null;
+  for (const [cx, cy, s] of looks) {
+    const [box, sure] = await net(numbers(dots(piece(img, [cx, cy], s, 0, 128), 128), gain, -1, 1));
+    for (let i = 0; i < 896; i++) {
+      if (sure[i] < .3) continue; const b = (k) => box[i * 16 + k] / 128, X = (k) => (b(k) + ANCHORS[i][0] - .5) * s + cx, Y = (k) => (b(k) + ANCHORS[i][1] - .5) * s + cy, w = b(2) * s, x = X(0), y = Y(1);
+      const q = (1 / (1 + Math.exp(-sure[i]))) * w * (1 - .5 * Math.hypot(x - W / 2, y - H / 2) / L); // the biggest one near the middle: whoever holds the phone
+      if (!best || q > best.q) best = { q, x, y, w, a: Math.atan2(Y(7) - Y(5), X(6) - X(4)) };
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+/* ---------- shapes. m = N x N numbers from 0 to 1 ---------- */
+function blur(m, r) {
+  const g = Array.from({ length: r * 2 + 1 }, (_, i) => Math.exp(-((i - r) ** 2) / (r * r / 2.6))), s = g.reduce((a, b) => a + b), pass = (a, dx, dy) => { const o = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let v = 0; for (let k = -r; k <= r; k++) v += g[k + r] * a[clamp(y + k * dy, 0, N - 1) * N + clamp(x + k * dx, 0, N - 1)]; o[y * N + x] = v / s; } return o; };
+  return pass(pass(m, 1, 0), 0, 1);
+}
+// Everything in one piece with the dot at x, y, holes filled.
+function whole(m, x, y) {
+  const flood = (seeds, ok) => { const on = new Uint8Array(N * N), Q = []; const add = (i) => { if (!on[i] && ok(i)) { on[i] = 1; Q.push(i); } }; seeds.forEach(add); while (Q.length) { const i = Q.pop(), a = i % N; if (a) add(i - 1); if (a < N - 1) add(i + 1); if (i >= N) add(i - N); if (i < N * N - N) add(i + N); } return on; };
+  const one = flood([Math.round(y) * N + Math.round(x)], (i) => m[i] >= .5), rim = []; for (let i = 0; i < N; i++) rim.push(i, N * N - 1 - i, i * N, i * N + N - 1);
+  const out = flood(rim, (i) => !one[i]); return Float32Array.from(out, (v) => 1 - v);
+}
+// Once around the edge, between the dots.
+function trace(m) {
+  const v = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : m[y * N + x]), next = {}, mid = (a, b) => (Math.abs(a - b) < 1e-6 ? .5 : (.5 - a) / (b - a));
+  for (let y = -1; y < N; y++) for (let x = -1; x < N; x++) {
+    const a = v(x, y), b = v(x + 1, y), c = v(x + 1, y + 1), d = v(x, y + 1), k = (a >= .5) | (b >= .5) << 1 | (c >= .5) << 2 | (d >= .5) << 3; if (!k || k === 15) continue;
+    const T = [`h${x},${y}`, x + mid(a, b), y], R = [`v${x + 1},${y}`, x + 1, y + mid(b, c)], B = [`h${x},${y + 1}`, x + mid(d, c), y + 1], L = [`v${x},${y}`, x, y + mid(a, d)];
+    ({ 1: [[L, T]], 2: [[T, R]], 3: [[L, R]], 4: [[R, B]], 5: [[L, T], [R, B]], 6: [[T, B]], 7: [[L, B]], 8: [[B, L]], 9: [[B, T]], 10: [[T, R], [B, L]], 11: [[B, R]], 12: [[R, L]], 13: [[R, T]], 14: [[T, L]] })[k].forEach(([p, q]) => { next[p[0]] = { x: p[1], y: p[2], to: q[0] }; });
+  }
+  let best = []; const seen = new Set(); Object.keys(next).forEach((k) => { if (seen.has(k)) return; const L = []; let i = k; while (next[i] && !seen.has(i)) { seen.add(i); L.push([next[i].x, next[i].y]); i = next[i].to; } if (L.length > best.length) best = L; }); return best;
+}
+// The same line in n even steps.
+function even(L, n) {
+  const at = [0]; L.forEach((p, i) => { const q = L[(i + 1) % L.length]; at.push(at[i] + Math.hypot(q[0] - p[0], q[1] - p[1])); }); const all = at[L.length], out = [];
+  for (let i = 0, k = 0; i < n; i++) { const d = all * i / n; while (at[k + 1] < d) k++; const p = L[k], q = L[(k + 1) % L.length], u = (d - at[k]) / (at[k + 1] - at[k] || 1); out.push([p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u]); } return out;
+}
+
+// Q = the points of the face in the piece. Leaves the head: down to the jaw, and hair as far as the chin.
+function head(person, Q, hd, lift) {
+  const oval = OVAL.map((i) => Q[i]), chin = Q[152], brow = Q[10], l = Q[234][0], r = Q[454][0], fw = Math.max(r - l, (chin[1] - brow[1]) * .62), fh = chin[1] - brow[1], cx = (l + r) / 2, nose = Q[2][1], eye = (Q[33][1] + Q[263][1]) / 2, m = new Float32Array(N * N), on = (x, y) => x >= 0 && y >= 0 && x < N && y < N && person[Math.round(y) * N + Math.round(x)] > .5;
+  const [c, x] = paper(N); x.fillStyle = '#fff'; x.beginPath(); oval.forEach((p) => x.lineTo(p[0], p[1])); x.fill(); x.lineWidth = fh * .035; x.lineJoin = 'round'; x.strokeStyle = '#fff'; x.stroke(); const face = dots({ x }, N);
+  // How far the hair goes to each side, above the ears. Somebody's head behind this one makes one side much wider than the other.
+  const reach = [-1, 1].map((k) => { const from = k < 0 ? l : r, L = []; for (let y = brow[1]; y < nose; y += 3) { let d = 0; while (d < fw && on(from + k * d, y)) d++; L.push(d); } L.sort((a, b) => a - b); return L[L.length * .6 | 0] || 0; });
+  // Long hair on this side? Follow a strip just outside the face, from the eyes to the chin. An ear means no. A sudden change of color is a collar or a neck.
+  const cheek = [205, 425].map((i) => (clamp(Math.round(Q[i][1]), 0, N - 1) * N + clamp(Math.round(Q[i][0]), 0, N - 1))), color = (L) => [0, 1, 2].map((c) => L.map((i) => Math.min(255, hd[i * 4 + c] * lift)).sort((a, b) => a - b)[L.length >> 1]), apart = (a, b) => Math.hypot(...a.map((v, c) => Math.log((v + 14) / (b[c] + 14))));
+  const skin = color(cheek.flatMap((i) => [i, i - 3, i + 3, i - 3 * N, i + 3 * N, i - 6 * N])), step = fh * .09;
+  const long = [-1, 1].map((k) => {
+    const X = (k < 0 ? l : r) + k * fw * .02, band = (y) => { const L = []; for (let v = Math.round(y); v < y + step; v++) for (let d = 0; d < fw * .13; d++) if (on(X + k * d, v)) L.push(clamp(v, 0, N - 1) * N + clamp(Math.round(X + k * d), 0, N - 1)); return L.length > step * fw * .13 * .7 ? color(L) : null; };
+    const L = []; for (let y = eye; y < chin[1] - step * 2.2; y += step) L.push(band(y));
+    return L.every((c, i) => c && (i > 3 || apart(c, skin) > .45) && (!i || apart(c, L[i - 1]) < (i > 3 ? .85 : .62)));
+  });
+  const turned = clamp(((Q[1][0] - l) / (r - l || 1) - .5) * 2, -1, 1), most = [0, 1].map((i) => fw * .16 + reach[1 - i] * 1.45 + Math.max(0, i ? -turned : turned) * fw * .75), roof = brow[1] - fh * .62;
+  for (let y = 0; y < N; y++) for (let X = 0; X < N; X++) {
+    const i = y * N + X; if (face[i * 4] > 127) { m[i] = 1; continue; } if (y > chin[1] + fh * .03) continue;
+    const k = X < cx ? 0 : 1, out = k ? X - r : l - X, u = Math.abs(X - cx) / fw; let v = person[i];
+    if (out > most[k] || (y > nose && out > reach[k] + fw * (long[k] ? .14 : .04))) continue; if (y < roof) v *= 1 - clamp((roof - y) / (fh * .3), 0, 1); if (y > eye) { const low = long[k] ? chin[1] + fh * .03 - fh * .3 * Math.max(0, u - .45) ** 2 * 4 : nose + fh * .06 - Math.max(0, out) * 1.1; v *= clamp((low - y) / 3 + .5, 0, 1); }
+    m[i] = v;
+  }
+  let s = blur(m, 4); for (let i = 0; i < s.length; i++) s[i] = clamp((s[i] - .5) * 3 + .5, 0, 1); const mid = [0, 1].map((k) => clamp(Math.round(oval.reduce((a, p) => a + p[k], 0) / oval.length), 2, N - 3));
+  // Take off what's thinner than a thumb: wisps, a finger, a bit of somebody else.
+  const cutoff = (a, r, t) => { const b = blur(a, r); for (let i = 0; i < b.length; i++) b[i] = b[i] >= t ? 1 : 0; return b; };
+  s = whole(s, ...mid); { const o = cutoff(cutoff(s, 10, .8), 10, .24); for (let i = 0; i < s.length; i++) s[i] = face[i * 4] > 127 ? 1 : Math.min(s[i], o[i]); } s = whole(s, ...mid); s = blur(s, 6); s = whole(s, ...mid); s = blur(s, 5); const T = trace(s); if (T.length < 40) return null; return { L: even(T, 72), long, chin, fh, fw, cx, m: s };
+}
+
+/* ---------- inside the JPEG ---------- */
+const TAG = 'bob1', b64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); };
+const bytes = (d) => { const b = atob(d.slice(d.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
+// o = { L: the outline, 0 to 1, skin: [r, g, b], chin: [x, y] }
+function tuck(jpeg, o) {
+  const u = bytes(jpeg), n = o.L.length, c = new Uint8Array(4 + 4 + 3 + 4 + 1 + n * 4), v = new DataView(c.buffer), put = (i, x) => v.setUint16(i, clamp(Math.round(x * 65535), 0, 65535)); v.setUint16(0, 0xFFFE); v.setUint16(2, c.length - 2); [...TAG].forEach((t, i) => { c[4 + i] = t.charCodeAt(0); });
+  c.set(o.skin, 8); put(11, o.chin[0]); put(13, o.chin[1]); c[15] = n; o.L.forEach((p, i) => { put(16 + i * 4, p[0]); put(18 + i * 4, p[1]); });
+  const all = new Uint8Array(u.length + c.length); all.set(u.subarray(0, 2)); all.set(c, 2); all.set(u.subarray(2), 2 + c.length); return `data:image/jpeg;base64,${b64(all)}`;
+}
+function outlineIn(u) {
+  if (typeof u === 'string') { try { u = bytes(u.slice(0, 1200).replace(/^([^,]*,)?((?:.{4})*).*$/, '$1$2')); } catch { return null; } } if (!u || u.length < 40 || u[2] !== 0xFF || u[3] !== 0xFE || String.fromCharCode(...u.subarray(6, 10)) !== TAG) return null;
+  const v = new DataView(u.buffer, u.byteOffset), g = (i) => v.getUint16(i) / 65535, n = u[17]; if (n < 8 || u.length < 18 + n * 4) return null;
+  return { skin: [u[10], u[11], u[12]], chin: [g(13), g(15)], L: Array.from({ length: n }, (_, i) => [g(18 + i * 4), g(20 + i * 4)]) };
+}
+
+// img = a picture or canvas, W x H. Gives a small square JPEG of the head with its outline inside, or null when there's no face to be found.
+async function cutHead(img, W, H, max, where) {
+  const [findNet, faceNet, personNet] = await getReady(where), all = piece(img, [W / 2, H / 2], Math.max(W, H), 0, 200, true), gain = clamp(215 / top(dots(all, 200), .02 * Math.min(W, H) / Math.max(W, H)), 1, 8);
+  const f = await find(findNet, img, W, H, gain < 1.15 ? 1 : gain); if (!f) return null;
+  const fp = piece(img, [f.x, f.y], f.w * 1.5, f.a, N), fd = dots(fp, N), lift = clamp(212 / top(fd, .02), 1, 6), [p, sure] = await faceNet(numbers(fd, lift, 0, 1)); if (sure[0] < .5) return null;
+  const P = Array.from({ length: 478 }, (_, i) => fp.at(p[i * 3], p[i * 3 + 1])), up = [P[10][0] - P[152][0], P[10][1] - P[152][1]], fh = Math.hypot(...up), a = Math.atan2(up[0], -up[1]), mid = [P[152][0] + up[0] * .74, P[152][1] + up[1] * .74], S = fh * 2.2;
+  const hp = piece(img, mid, S, a, N), hd = dots(hp, N), person = await twice(personNet, numbers(hd, lift, 0, 1)), Q = P.map((q) => hp.to(...q));
+  // Nothing outside the photo is hair.
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const [X, Y] = hp.at(x, y); if (X < 0 || Y < 0 || X > W || Y > H) person[y * N + x] = 0; }
+  const h = head(person, Q, hd, lift); if (!h) return null; const xs = h.L.map((q) => q[0]), ys = h.L.map((q) => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), side = Math.max(x1 - x0, y1 - y0) * 1.1, ox = (x0 + x1) / 2 - side / 2, oy = (y0 + y1) / 2 - side / 2, L = h.L.map(([x, y]) => [(x - ox) / side, (y - oy) / side]);
+  // The color of the cheeks, for the hands.
+  const skin = [0, 0, 0]; let n = 0; [205, 425, 50, 280, 151].forEach((i) => { for (let v = -3; v < 4; v++) for (let u = -3; u < 4; u++) { const k = (clamp(Math.round(Q[i][1]) + v, 0, N - 1) * N + clamp(Math.round(Q[i][0]) + u, 0, N - 1)) * 4; for (let c = 0; c < 3; c++) skin[c] += hd[k + c]; n++; } });
+  const glow = clamp(lift, 1, 3.4), o = { L, skin: skin.map((v) => clamp(Math.round(v / n * glow), 0, 255)), chin: [(h.chin[0] - ox) / side, (h.chin[1] - oy) / side] };
+  const ctr = hp.at(ox + side / 2, oy + side / 2), real = side * S / N;
+  for (const [z, q] of [[360, .8], [320, .74], [320, .6], [256, .62], [256, .45], [200, .5], [160, .4]]) {
+    const b = piece(img, ctr, real, a, z), id = b.x.getImageData(0, 0, z, z), d = id.data; if (glow > 1.03) { for (let i = 0; i < d.length; i++) if (i % 4 < 3) { const v = d[i] * glow; d[i] = v < 200 ? v : 200 + 55 * (1 - Math.exp((200 - v) / 55)); } b.x.putImageData(id, 0, 0); }
+    // Behind the head: only a blur. The bytes go to the face, and the living room stays private.
+    const [c, x] = paper(z), [s, sx] = paper(10); sx.imageSmoothingQuality = 'high'; sx.drawImage(b.c, 0, 0, 10, 10); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, z, z); x.save(); outline(x, L, z); x.lineJoin = 'round'; x.clip(); x.drawImage(b.c, 0, 0); x.restore();
+    const [e, ex] = paper(z); ex.save(); outline(ex, L, z); ex.lineWidth = z * .05; ex.lineJoin = 'round'; ex.stroke(); ex.fill(); ex.globalCompositeOperation = 'source-in'; ex.drawImage(b.c, 0, 0); ex.restore(); x.drawImage(e, 0, 0);
+    const j = tuck(c.toDataURL('image/jpeg', q), o); if (j.length <= max) return { d: j, o };
+  }
+  return null;
+}
+// A photo from the camera, any size, held any way (turn = how it was held, for browsers that don't know: faces.js). Same answer as cutHead.
+async function cutPhoto(img, turn, max, where) {
+  const w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, 1280 / Math.max(w, h)), side = turn > 4, W = Math.round((side ? h : w) * k), H = Math.round((side ? w : h) * k), [c, x] = paper(W, H);
+  x.imageSmoothingQuality = 'high'; x.translate(W / 2, H / 2); x.rotate({ 3: Math.PI, 6: Math.PI / 2, 8: -Math.PI / 2 }[turn] || 0); x.drawImage(img, -w * k / 2, -h * k / 2, w * k, h * k);
+  return cutHead(c, W, H, max, where);
+}
+// The outline as a smooth path on x, z wide.
+function outline(x, L, z, dx = 0, dy = 0) { const n = L.length, m = (i) => [(L[i % n][0] + L[(i + 1) % n][0]) / 2 * z + dx, (L[i % n][1] + L[(i + 1) % n][1]) / 2 * z + dy]; x.beginPath(); x.moveTo(...m(0)); for (let i = 1; i <= n; i++) x.quadraticCurveTo(L[i % n][0] * z + dx, L[i % n][1] * z + dy, ...m(i)); x.closePath(); }
+
+return {getReady,tuck,outlineIn,cutHead,cutPhoto,outline}})();
+const {shirtOf,figure,makeBobbles,CUP}=(()=>{// The players as bobbleheads: the head cut out of their own selfie (cut.js), with a thick white edge, on a tiny cartoon body in the color of their team.
+// One drawing for everything. figure() says where every arm and leg is, and two pens draw it: draw() on a canvas, for games where people run around,
+// and svg() for pages. All sizes are in units of a person 200 tall with their feet at 0,0.
+
+
+const TAU = Math.PI * 2, EDGE = 7, NECK = -76, SHIRTS = ['#E2435C', '#2F74D0', '#19A37A', '#F29F1F', '#8A55D7', '#EE6FA5', '#16A3B8', '#D9622B'], HAIR = ['#2A1C18', '#4A2E1F', '#1B1B22', '#6A4227'], SKIN = ['#F0C39C', '#E0A878', '#C98A5B', '#F6D2B4'];
+const hash = (t) => [...String(t)].reduce((h, c) => (Math.imul(h ^ c.charCodeAt(0), 16777619)) >>> 0, 2166136261), hex = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, mix = (a, b, k) => { const p = hex(a), q = hex(b); return `#${p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
+const shirtOf = (pid) => SHIRTS[hash(pid) % SHIRTS.length];
+
+/* ---------- the pose ---------- */
+// pose: stand, walk, carry (something in front), lift (something overhead), push, cheer, trophy, sulk, dance, down. s = the step (goes up while they walk), t = seconds, dir = 1 to the right, -1 to the left, 0 to the front.
+// Hands and feet are [x, y] from the middle of the feet. held = where something in their hands goes.
+function figure(pose, t = 0, s = 0, dir = 0) {
+  const w = Math.sin(s), up = Math.abs(Math.cos(s)), f = { y: 0, lean: 0, tilt: 0, nod: 0, foot: [[-13, 0], [13, 0]], hand: [[-33, -40], [33, -40]], squash: 1, held: null, front: true }, breath = Math.sin(t * 2.4);
+  const steps = (k = 1) => { f.y = -up * 6 * k; f.lean = dir * .1 * k; if (dir) f.foot = [[-w * 17 * k, -Math.max(0, Math.cos(s)) * 12 * k], [w * 17 * k, -Math.max(0, -Math.cos(s)) * 12 * k]]; else f.foot = [[-13, -Math.max(0, w) * 14 * k], [13, -Math.max(0, -w) * 14 * k]]; };
+  if (pose === 'walk') { steps(); f.hand = dir ? [[w * 27, -44 - Math.abs(w) * 6], [-w * 27, -44 - Math.abs(w) * 6]] : [[-32, -42 - w * 7], [32, -42 + w * 7]]; }
+  else if (pose === 'carry') { steps(s ? .7 : 0); f.hand = dir ? [[dir * 38, -48], [dir * 44, -58]] : [[-22, -50], [22, -50]]; f.held = [dir * 46, -52]; f.lean = -dir * .07; }
+  else if (pose === 'lift') { steps(s ? .7 : 0); f.hand = [[-66, -150], [66, -150]]; f.held = [0, -205]; }
+  else if (pose === 'push') { steps(); f.lean = (dir || 1) * .24; f.hand = [[(dir || 1) * 52, -56], [(dir || 1) * 52, -72]]; f.held = [(dir || 1) * 60, -60]; }
+  else if (pose === 'cheer') { const j = Math.abs(Math.sin(t * 5.2)); f.y = -j * 24; f.foot = [[-15 - j * 5, 0], [15 + j * 5, 0]]; f.hand = [[-70 + breath * 3, -134 - j * 8], [70 - breath * 3, -134 - j * 8]]; f.tilt = Math.sin(t * 5.2) * .09; }
+  else if (pose === 'trophy') { const j = Math.abs(Math.sin(t * 4)); f.y = -j * 10; f.hand = [[-38, -52], [72, -140 - j * 6]]; f.held = [76, -150 - j * 6]; f.tilt = Math.sin(t * 4) * .06 - .05; }
+  else if (pose === 'sulk') { f.hand = [[-26, -30], [26, -30]]; f.nod = 7; f.tilt = .13 + Math.sin(t * 1.3) * .05; f.squash = .95; }
+  else if (pose === 'dance') { const k = Math.sin(t * 6), j = Math.sin(t * 3); f.y = -Math.abs(k) * 7; f.lean = j * .1; f.hand = j > 0 ? [[-44, -46 + k * 8], [64, -122 + k * 10]] : [[-64, -122 - k * 10], [44, -46 - k * 8]]; f.foot = [[-15, j > .3 ? -8 : 0], [15, j < -.3 ? -8 : 0]]; f.tilt = -j * .14; }
+  else { f.squash = 1 + breath * .012; f.hand = [[-33, -40 + breath], [33, -40 + breath]]; f.tilt = Math.sin(t * 1.7) * .045; }
+  return f;
+}
+
+/* ---------- the head ---------- */
+// Without a photo it's a drawn one: a plain face under a cap with their letter on it.
+function drawn(x, z, pid, letter, cap, rim) {
+  const h = hash(pid), skin = SKIN[h % 4], hair = HAIR[(h >> 3) % 4], u = z / 200, e = (a, b, r, q, c) => { x.fillStyle = c; x.beginPath(); x.ellipse(a * u, b * u, r * u, q * u, 0, 0, TAU); x.fill(); }, line = (c, w, ...p) => { x.strokeStyle = c; x.lineWidth = w * u; x.lineCap = 'round'; x.beginPath(); x.moveTo(p[0] * u, p[1] * u); x.quadraticCurveTo(...p.slice(2).map((v) => v * u)); x.stroke(); };
+  const shape = () => { x.beginPath(); x.moveTo(26 * u, 96 * u); x.bezierCurveTo(22 * u, 0, 178 * u, 0, 174 * u, 96 * u); x.bezierCurveTo(196 * u, 96 * u, 196 * u, 134 * u, 172 * u, 134 * u); x.bezierCurveTo(166 * u, 214 * u, 34 * u, 214 * u, 28 * u, 134 * u); x.bezierCurveTo(4 * u, 134 * u, 4 * u, 96 * u, 26 * u, 96 * u); x.closePath(); };
+  x.lineJoin = 'round'; shape(); x.strokeStyle = rim; x.lineWidth = 24 * u; x.stroke(); x.fillStyle = skin; x.fill(); x.save(); shape(); x.clip();
+  x.fillStyle = hair; x.fillRect(22 * u, 60 * u, 22 * u, 60 * u); x.fillRect(156 * u, 60 * u, 22 * u, 60 * u); e(20, 116, 9, 12, mix(skin, '#8A3B2A', .22)); e(180, 116, 9, 12, mix(skin, '#8A3B2A', .22));
+  x.fillStyle = cap; x.fillRect(0, 0, z, 72 * u); e(100, 76, 86, 15, mix(cap, '#000000', .28)); e(100, 69, 80, 12, cap); x.restore();
+  x.fillStyle = '#fff'; x.font = `800 ${40 * u}px -apple-system,"Helvetica Neue",Arial,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(letter, 100 * u, 50 * u);
+  [66, 134].forEach((a) => { e(a, 122, 8.5, 11, '#241A1C'); e(a + 3, 118, 3, 3.6, '#fff'); }); line(hair, 6, 52, 101, 66, 94, 79, 101); line(hair, 6, 121, 101, 134, 94, 148, 101); e(50, 146, 12, 8, 'rgba(232,96,84,.32)'); e(150, 146, 12, 8, 'rgba(232,96,84,.32)'); line(mix(skin, '#7A3320', .4), 5, 95, 138, 100, 142, 105, 138); line('#7E2B2B', 6, 78, 156, 100, 178, 122, 156);
+}
+// Where a photo has no outline (an old one, or no face was found), it becomes an egg around the middle.
+const EGG = Array.from({ length: 40 }, (_, i) => { const a = i / 40 * TAU, y = Math.sin(a); return [.5 + Math.cos(a) * (.36 - y * .045), .49 + y * .455]; });
+const Z = 320, PAD = .07; // the head is drawn once at this size, and that picture is used from then on
+// Gives { c: a canvas with the head on it, w, h: its size in units, x, y: where the chin is on it, in units, top: where the hair begins, mid: halfway across, skin }.
+function makeHead(pid, letter, img, o, cap = shirtOf(pid), rim = '#fff') {
+  const c = document.createElement('canvas'); c.width = c.height = Z; const x = c.getContext('2d'), z = Z * (1 - PAD * 2), d = Z * PAD; let L, chin, skin;
+  if (img) {
+    L = o ? o.L : EGG; chin = o ? o.chin : [.5, .945]; skin = o ? `rgb(${o.skin})` : SKIN[1]; x.save(); x.lineJoin = 'round'; outline(x, L, z, d, d); x.strokeStyle = x.fillStyle = rim; x.lineWidth = Z * .068; x.stroke(); x.fill(); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(img, d, d, z, z); x.restore();
+  } else { x.save(); x.translate(d, d); drawn(x, z, pid, letter, cap, rim); x.restore(); L = [[.05, 0], [.95, .97]]; chin = [.5, .97]; skin = SKIN[hash(pid) % 4]; }
+  const ys = L.map((p) => p[1]), xs = L.map((p) => p[0]), tall = Math.max(...ys) - Math.min(...ys), wide = Math.max(...xs) - Math.min(...xs), k = Math.min(122 / tall, 134 / wide) / z * Z; // units for the whole canvas
+  return { c, size: k, x: (chin[0] * z + d) / Z * k, y: (Math.max(chin[1], .9) * z + d) / Z * k, top: (Math.min(...ys) * z + d) / Z * k, mid: ((Math.min(...xs) + Math.max(...xs)) / 2 * z + d) / Z * k, skin };
+}
+
+/* ---------- bodies, kept as pictures ---------- */
+const BOX = 118, KEEP = 16e6, bodies = new Map(); let held = 0; // half the width of the picture, in units, and how many pixels to keep at most
+function ink(x, p) {
+  if (p.k === 'text') { x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.font = '800 23px -apple-system,"Helvetica Neue",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(p.t, 0, 0); x.restore(); return; }
+  if (!p.d) return; const q = new Path2D(p.d); if (p.f) { x.fillStyle = p.f; x.fill(q); } if (p.s) { x.strokeStyle = p.s; x.lineWidth = p.w; x.stroke(q); }
+}
+const scaleOf = (x, k) => { if (!x.getTransform) return k * (window.devicePixelRatio || 1); const m = x.getTransform(); return Math.hypot(m.a, m.b); }; // pixels for one unit, on this canvas right now
+function body(key, k, list) {
+  const z = [48, 96, 160, 256, 400, 640].find((v) => v >= BOX * 2 * k * .9) || 900, id = `${key}|${z}`; let c = bodies.get(id); if (c) { bodies.delete(id); bodies.set(id, c); return c; }
+  c = document.createElement('canvas'); c.width = c.height = z; const x = c.getContext('2d'), u = z / (BOX * 2); x.setTransform(u, 0, 0, u, BOX * u, BOX * 1.6 * u); x.lineCap = x.lineJoin = 'round'; list.forEach((p) => ink(x, p));
+  bodies.set(id, c); held += z * z; while (held > KEEP && bodies.size > 1) { const [old, q] = bodies.entries().next().value; held -= q.width * q.height; q.width = q.height = 0; bodies.delete(old); } return c;
+}
+
+/* ---------- everybody's head ---------- */
+// url(pid) = the address of their selfie or '', letter(pid) = the first letter of their name, changed(pid) = their head is ready, so whoever shows it should look again.
+function makeBobbles({ url, letter, changed }) {
+  const heads = {}, moves = {};
+  // Always something to draw: the drawn head until the photo is in.
+  function head(pid) {
+    const u = url(pid) || '', l = letter(pid) || '?', h = heads[pid] || (heads[pid] = {});
+    if (h.u !== u || h.l !== l) {
+      const again = h.u === u && u && !h.wait; h.u = u; h.l = l; if (again) return h; // only the letter on the shirt
+      if (!u || !h.is) { h.img = h.o = null; h.more = {}; h.is = makeHead(pid, l, null); h.src = h.is.c.toDataURL('image/png'); } h.wait = h.busy = !!u;
+      if (u) {
+        const im = new Image(), go = (o) => { if (h.u !== u) return; h.img = im; h.o = o; h.more = {}; h.is = makeHead(pid, l, im, o); h.wait = false; h.is.c.toBlob((b) => { if (h.u !== u) return; const old = h.blob; h.blob = b ? URL.createObjectURL(b) : ''; h.src = h.blob || h.is.c.toDataURL('image/png'); h.busy = false; if (old) setTimeout(() => URL.revokeObjectURL(old), 5000); if (changed) changed(pid); }, 'image/png'); };
+        im.onload = async () => { let o = null; try { o = outlineIn(/^data:/.test(u) ? u : new Uint8Array(await (await fetch(u)).arrayBuffer())); } catch { /* the egg */ } go(o); }; im.onerror = () => { h.wait = h.busy = false; if (changed) changed(pid); }; im.src = u;
+      }
+    }
+    return h;
+  }
+  // The same head for a team: its color on the cap of a drawn one, and another edge than white.
+  function dressed(pid, cap, rim) {
+    const h = head(pid), a = h.img ? '' : cap || '', b = rim || ''; if (!a && !b) return h.is; const k = `${a}|${b}`; return h.more[k] || (h.more[k] = makeHead(pid, h.l, h.img, h.o, a || undefined, b || undefined));
+  }
+  // x = the canvas, X and Y = where the feet are, H = how tall in pixels.
+  // o: t (seconds), pose, shirt (a color), dir, vx (how fast to the side, in body heights a second: the head swings behind), step (or leave it out and it comes from the speed), speed, alpha, edge (0 = no edge around the body), rim (the color of the edge around head and body, white if left out), held(x, k) draws what they carry, with 0,0 in their hands.
+  function draw(x, pid, X, Y, H, o = {}) {
+    const m = moves[pid] || (moves[pid] = { a: 0, v: 0, s: 0, t: o.t || 0, vx: 0 }), dt = Math.max(0, Math.min(.05, (o.t || 0) - m.t)), vx = o.vx || 0, speed = o.speed === undefined ? Math.abs(vx) : o.speed; m.t = o.t || 0; m.s += dt * Math.min(18, 7 + speed * 5) * (speed > .05 ? 1 : 0);
+    // The head is on a spring. Starting, stopping and turning make it swing.
+    m.v += (-(vx - m.vx) * 1.7); m.vx = vx; for (let i = 0; i < 2; i++) { m.v += (-150 * m.a - 6.5 * m.v) * dt / 2; m.a += m.v * dt / 2; } m.a = Math.max(-.5, Math.min(.5, m.a));
+    const pose = o.pose || (speed > .05 ? 'walk' : 'stand'), step = o.step === undefined ? (speed > .05 ? m.s : 0) : o.step, turn = Math.sign(o.dir || 0);
+    // Twelve drawings make a step, and the body is kept as a picture: twenty people cost next to nothing. Only the head moves all the time.
+    const T = Math.round(((o.t || 0) + hash(pid) % 7) * 24) / 24, S = step ? (Math.round(step / TAU * 12) % 12 || 12) / 12 * TAU : 0, f = figure(pose, T, S, turn), k = H / 200, h = dressed(pid, o.shirt, o.rim), shirt = o.shirt || shirtOf(pid);
+    x.save(); x.translate(X, Y); x.scale(k, k); if (o.alpha !== undefined) x.globalAlpha *= o.alpha; if (pose === 'down') { x.translate(0, -26); x.rotate(1.45 * (o.dir < 0 ? -1 : 1)); x.translate(0, 60); }
+    const look = { shirt, skin: h.skin, letter: heads[pid].l, edge: o.edge === undefined ? EDGE : o.edge, rim: o.rim || '#fff' }, near = ['stand', 'walk', 'carry', 'lift', 'push'].includes(pose);
+    // (Standing, the breath is too small to see at this size, so one picture does.)
+    const F = near && pose !== 'stand' ? f : pose === 'stand' ? figure('stand', 0, 0, 0) : f, list = parts(F, look); if (near) { const b = body(`${pose}|${turn}|${pose === 'stand' ? 0 : S.toFixed(2)}|${shirt}|${h.skin}|${look.letter}|${look.edge}|${look.rim}`, scaleOf(x, k), list); x.drawImage(b, -BOX, -BOX * 1.6, BOX * 2, BOX * 2); if (pose === 'stand') list.find((p) => p.k === 'head').a = f.tilt; }
+    x.lineCap = x.lineJoin = 'round'; list.forEach((p) => {
+      if (near && p.k !== 'head' && p.k !== 'held') return;
+      if (p.k === 'head') { if (heads[pid].wait && !heads[pid].blob) return; x.save(); x.translate(p.x, p.y); x.rotate(p.a + m.a); x.drawImage(h.c, -h.x, -h.y, h.size, h.size); x.restore(); return; }
+      if (p.k === 'held') { if (o.held && f.held) { x.save(); x.translate(p.x, p.y); o.held(x, k); x.restore(); } return; }
+      ink(x, p);
+    }); x.restore();
+  }
+  // The same person for a page. cls = a pose, and the page's own classes. Its movement is in bobble.css.
+  function svg(pid, { pose = 'stand', shirt, cls = '' } = {}) {
+    const h = head(pid), is = dressed(pid, shirt), href = is === h.is ? h.src : is.src || (is.src = is.c.toDataURL('image/png')), f = figure(pose, 0, 0, 0), P = parts(f, { shirt: shirt || shirtOf(pid), skin: is.skin, letter: h.l, edge: EDGE }), tag = (p) => (p.k === 'head' ? `<g transform="translate(${p.x} ${p.y})"><image class="bobf-h" href="${href}" x="${-is.x}" y="${-is.y}" width="${is.size}" height="${is.size}"/></g>` : p.k === 'held' ? (pose === 'trophy' ? `<g transform="translate(${p.x} ${p.y})">${CUP}</g>` : '') : p.k === 'text' ? `<text x="${p.x}" y="${p.y}" fill="${p.c}" font-size="23" font-weight="800" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" text-anchor="middle" dominant-baseline="central">${p.t.replace(/[<&]/g, '')}</text>` : `<path d="${p.d}" fill="${p.f || 'none'}"${p.s ? ` stroke="${p.s}" stroke-width="${p.w}"` : ''}/>`);
+    return `<svg class="bobf bobf-${pose} ${cls}" viewBox="-100 -212 200 222" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><g class="bobf-b"${h.busy && !h.blob ? ' opacity="0"' : ''}>${P.map(tag).join('')}</g></svg>`;
+  }
+  // The head alone, as the address of a picture, and whether their photo is still on its way.
+  const src = (pid) => head(pid).src, waiting = (pid) => { const h = head(pid); return h.busy && !h.blob; };
+  return { draw, svg, src, waiting, head: dressed, forget: (pid) => { delete heads[pid]; delete moves[pid]; } };
+}
+const CUP = `<g transform="translate(0 -6)"><path d="M-24 -62H24V-46Q24 -20 4 -15V-6H15V4H-15V-6H-4V-15Q-24 -20 -24 -46Z" fill="#FFC93C" stroke="#fff" stroke-width="12"/><path d="M-24 -55H-36Q-37 -33 -19 -31M24 -55H36Q37 -33 19 -31" fill="none" stroke="#F0A21A" stroke-width="6"/><path d="M-24 -62H24V-46Q24 -20 4 -15V-6H15V4H-15V-6H-4V-15Q-24 -20 -24 -46Z" fill="#FFC93C"/><path d="M6 -62H24V-46Q24 -20 4 -15Z" fill="#F0A21A"/><path d="M-15 -55V-42" stroke="#FFF3C9" stroke-width="5"/></g>`;
+
+/* ---------- the body: a list of shapes, back to front ---------- */
+function parts(f, { shirt, skin, letter, edge, rim = '#fff' }) {
+  const sk = skin.startsWith('#') ? skin : `#${skin.match(/\d+/g).map((v) => (+v).toString(16).padStart(2, '0')).join('')}`, y = f.y, hip = -36 + y, sh = -70 * f.squash + y, tip = Math.tan(f.lean) * 40, n = (v) => Math.round(v * 10) / 10, dark = mix(shirt, '#1A1030', .24), pants = '#2C3150', L = [], white = [];
+  const leg = (i) => { const [a, b] = f.foot[i], q = (i ? 1 : -1) * 10, by = b + Math.min(0, y) * (b < 0 || y > -8 ? .4 : 1) - 6; return { d: `M${q} ${n(hip)}Q${n((q + a) / 2 + (i ? 2 : -2))} ${n((hip + by) / 2)} ${n(a)} ${n(by)}`, a, by }; };
+  const arm = (i) => { const k = i ? 1 : -1, x0 = k * 19 + tip, [a, b] = f.hand[i], Y = b + y, long = Math.hypot(a - x0, Y - sh), out = long < 50 ? 12 : 5; return { d: `M${n(x0)} ${n(sh)}Q${n((x0 + a) / 2 + k * out)} ${n((sh + Y) / 2 + (Y < sh ? 8 : 2))} ${n(a)} ${n(Y)}`, a, Y }; };
+  const torso = `M${n(-15 + tip)} ${n(sh - 11)}H${n(15 + tip)}Q${n(27 + tip)} ${n(sh - 9)} ${n(26 + tip * .8)} ${n(sh + 10)}L22 ${n(hip - 2)}Q21 ${n(hip + 9)} 10 ${n(hip + 9)}H-10Q-21 ${n(hip + 9)} -22 ${n(hip - 2)}L${n(-26 + tip * .8)} ${n(sh + 10)}Q${n(-27 + tip)} ${n(sh - 9)} ${n(-15 + tip)} ${n(sh - 11)}Z`;
+  const shoe = (g) => `M${n(g.a - 9)} ${n(g.by + 3)}Q${n(g.a - 9)} ${n(g.by - 6)} ${n(g.a)} ${n(g.by - 6)}T${n(g.a + 10)} ${n(g.by + 3)}Q${n(g.a)} ${n(g.by + 7)} ${n(g.a - 9)} ${n(g.by + 3)}Z`, ball = (a, b, r) => `M${n(a - r)} ${n(b)}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
+  const legs = [leg(0), leg(1)], arms = [arm(0), arm(1)];
+  // The edge first, all the way around, so it reads as one sticker.
+  if (edge) { legs.forEach((g) => { white.push({ d: g.d, s: rim, w: 15 + edge * 2 }, { d: shoe(g), f: rim, s: rim, w: edge * 2 }); }); white.push({ d: torso, f: rim, s: rim, w: edge * 2 }); arms.forEach((g) => white.push({ d: g.d, s: rim, w: 14 + edge * 2 }, { d: ball(g.a, g.Y, 9), f: rim, s: rim, w: edge * 2 })); }
+  legs.forEach((g) => { L.push({ d: g.d, s: pants, w: 15 }, { d: shoe(g), f: '#fff', s: '#1C2038', w: 3 }); });
+  L.push({ d: torso, f: shirt }, { d: `M${n(8 + tip)} ${n(sh - 11)}H${n(15 + tip)}Q${n(27 + tip)} ${n(sh - 9)} ${n(26 + tip * .8)} ${n(sh + 10)}L22 ${n(hip - 2)}Q21 ${n(hip + 9)} 10 ${n(hip + 9)}H4Q16 ${n((sh + hip) / 2)} ${n(8 + tip)} ${n(sh - 11)}Z`, f: dark }, { k: 'text', x: n(tip * .5 - 1), y: n((sh + hip) / 2 + 7), a: f.lean, t: letter, c: 'rgba(255,255,255,.95)' });
+  const hands = arms.flatMap((g, i) => [{ d: g.d, s: i ? dark : mix(shirt, '#ffffff', .08), w: 14 }, { d: ball(g.a, g.Y, 9), f: sk, s: mix(sk, '#5A2A1A', .3), w: 1.6 }]);
+  L.push({ d: `M${n(-15 + tip)} ${n(sh - 9)}Q${n(tip)} ${n(sh + 9)} ${n(15 + tip)} ${n(sh - 9)}Z`, f: 'rgba(20,10,40,.22)' });
+  return [...white, ...L, ...hands, { k: 'head', x: n(tip * 1.25), y: n(NECK * f.squash + y + f.nod), a: f.tilt + f.lean * .4 }, ...(f.held ? [{ k: 'held', x: f.held[0], y: f.held[1] + y }] : [])];
+}
+
+return {shirtOf,figure,makeBobbles,CUP}})();
 const {MYSELF,mySelfie,playerIn,pal,voters,crew,wall,teamList,gallery,bring,takeSelfie}=(()=>{// Everybody's selfie, next to their name. They live in the room that Flight shares with Carat and Chorus (g/rooms/CODE/pics/PLAYER, see
-// gameshow/faces.js), so nobody takes a second one. Each phone tells the game which player it is over there. No photo, or no shared room: the first letter of the name.
+// gameshow/faces.js), so nobody takes a second one. Each phone tells the game which player it is over there. Everybody is a bobblehead, like in the other games:
+// the head cut out of the selfie, or without one a drawn face under a cap with the first letter of the name.
+
+
 
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -4842,21 +5223,26 @@ const MYSELF = good(get('gameshow-me')) || (() => { const id = 'p' + Array.from(
 const mySelfie = () => { const d = get('gameshow-face'); return JPEG.test(d) ? d : ''; };
 const playerIn = cmd => { try { return good(JSON.parse(cmd).find(t => t[1] === 'me')?.[2].p); } catch { return ''; } };
 
-const TINTS = ['#C8203A', '#0F6E84', '#B25C1C', '#4F6B22', '#7E1D5E', '#3B4EA8'], urls = {}, came = {};
-const inside = (id, name) => (urls[id] ? `<img src="${urls[id]}" alt="">` : esc(([...String(name)].find(c => /[\p{L}\p{N}]/u.test(c)) || '?').toUpperCase()));
-/** A round face: the selfie, or the first letter. */
-const pal = (id, name) => `<span class="pal" data-f="${good(id)}" data-n="${esc(name)}" style="--t:${TINTS[[...String(name)].reduce((n, c) => n + c.charCodeAt(0), 0) % TINTS.length]}" aria-hidden="true">${inside(good(id), name)}</span>`;
+const urls = {}, came = {}, letters = {}, WHERE = '../gameshow/cut/';
+const refresh = id => { for (const e of document.querySelectorAll('.pal')) if (e.dataset.b === id) e.innerHTML = inside(id, e.dataset.p); };
+const bobs = makeBobbles({ url: id => urls[id] || '', letter: id => letters[id] || '?', changed: id => refresh(id) });
+const inside = (id, pose) => (pose ? bobs.svg(id, { pose }) : `<img src="${bobs.src(id)}" alt=""${bobs.waiting(id) ? ' style="opacity:0"' : ''}>`);
+/** A player: the head, or with a pose the whole bobblehead (stand, cheer … see gameshow/bobble.js). Somebody without a player id goes by their name. */
+const pal = (id, name, pose = '') => {
+  const k = good(id) || `~${name}`; letters[k] = ([...String(name)].find(c => /[\p{L}\p{N}]/u.test(c)) || '?').toUpperCase();
+  return `<span class="pal${pose ? ' full' : ''}" data-b="${esc(k)}" data-p="${pose}" aria-hidden="true">${inside(k, pose)}</span>`;
+};
 /** The whole team in one row, the lead in front. folk is [[id, name, player]]. */
 /** Who voted for this. */
 const voters = folk => `<span class="votes" role="img" aria-label="Votes: ${esc(folk.map(f => f[1]).join(', '))}">${folk.slice(0, 8).map(f => pal(f[2], f[1])).join('')}${folk.length > 8 ? `<i>+${folk.length - 8}</i>` : ''}</span>`;
 const crew = (folk, lead) => (folk.length > 1 ? `<div class="crew" role="img" aria-label="On the case: ${esc(folk.map(f => f[1]).join(', '))}">${[...folk].sort((a, b) => (b[0] === lead) - (a[0] === lead)).map(f => pal(f[2], f[1])).join('')}</div>` : '');
-/** The lobby: big faces with the names under them. */
-const wall = (folk, lead, none = '') => `<ul class="wall ${folk.length > 12 ? 'full' : folk.length > 6 ? 'many' : ''}">${folk.map(([id, n, p]) => `<li>${pal(p, n)}<b>${esc(n)}</b>${id === lead ? '<span>leads</span>' : ''}</li>`).join('') || `<li class="none">${none}</li>`}</ul>`;
+/** The lobby: everybody, with the names under their feet. */
+const wall = (folk, lead, none = '') => `<ul class="wall ${folk.length > 12 ? 'full' : folk.length > 6 ? 'many' : ''}">${folk.map(([id, n, p]) => `<li>${pal(p, n, id === lead ? 'cheer' : 'stand')}<b>${esc(n)}</b>${id === lead ? '<span>leads</span>' : ''}</li>`).join('') || `<li class="none">${none}</li>`}</ul>`;
 /** The team card: the lead up front, everybody else in a grid with what they do. jobs is {id: text}, extra(id) adds a button. */
 const teamList = (folk, lead, jobs = {}, extra = () => '') => {
   const boss = folk.find(f => f[0] === lead), rest = folk.filter(f => f !== boss), job = id => (jobs[id] ? `<span>${esc(jobs[id])}</span>` : '');
-  return `<div class="squad">${boss ? `<div class="boss">${pal(boss[2], boss[1])}<p><b>${esc(boss[1])}</b><span>Lead detective</span>${job(lead)}</p>${extra(lead)}</div>` : ''}
-    ${rest.length ? `<ul class="wall ${rest.length > 9 ? 'full' : 'many'}">${rest.map(([id, n, p]) => `<li>${pal(p, n)}<b>${esc(n)}</b>${job(id)}${extra(id)}</li>`).join('')}</ul>` : ''}</div>`;
+  return `<div class="squad">${boss ? `<div class="boss">${pal(boss[2], boss[1], 'stand')}<p><b>${esc(boss[1])}</b><span>Lead detective</span>${job(lead)}</p>${extra(lead)}</div>` : ''}
+    ${rest.length ? `<ul class="wall ${rest.length > 9 ? 'full' : 'many'}">${rest.map(([id, n, p]) => `<li>${pal(p, n, 'stand')}<b>${esc(n)}</b>${job(id)}${extra(id)}</li>`).join('')}</ul>` : ''}</div>`;
 };
 
 function show(id, d) {
@@ -4864,9 +5250,8 @@ function show(id, d) {
   came[id] = d;
   const old = urls[id]; delete urls[id];
   if (old) setTimeout(() => URL.revokeObjectURL(old), 5000);
-  if (JPEG.test(d)) try { urls[id] = URL.createObjectURL(new Blob([Uint8Array.from(atob(d.split(',')[1]), c => c.charCodeAt(0))], { type: 'image/jpeg' })); } catch { /* the letter stays */ }
-  // A photo that arrives later slips into every face already on screen.
-  for (const e of document.querySelectorAll('.pal')) if (e.dataset.f === id) e.innerHTML = inside(id, e.dataset.n);
+  if (JPEG.test(d)) try { urls[id] = URL.createObjectURL(new Blob([Uint8Array.from(atob(d.split(',')[1]), c => c.charCodeAt(0))], { type: 'image/jpeg' })); } catch { /* the drawn face stays */ }
+  refresh(id); // a photo that arrives later slips into every face already on screen
 }
 let stop = null, now = '';
 /** Follow the selfies in a shared room, for as long as we are in it. */
@@ -4891,8 +5276,13 @@ function takeSelfie(done) {
   document.querySelector('#camera')?.remove();
   const i = Object.assign(document.createElement('input'), { type: 'file', accept: 'image/*', id: 'camera', hidden: true });
   i.setAttribute('capture', 'user'); document.body.append(i);
-  i.onchange = async () => { const f = i.files[0]; i.remove(); if (!f) return; try { set('gameshow-face', await shrink(f)); done(''); } catch (e) { console.warn(e); done('That photo did not work. Try another.'); } };
+  i.onchange = async () => { const f = i.files[0]; i.remove(); if (!f) return; try { set('gameshow-face', await cutOut(f) || await shrink(f)); done(''); } catch (e) { console.warn(e); done('That photo did not work. Try another.'); } };
   i.click();
+}
+// The head cut out, on this phone. Nothing when there's no face in it, and then the plain square will do.
+async function cutOut(file) {
+  const src = URL.createObjectURL(file);
+  try { const img = await new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => no(new Error('Not a photo')); i.src = src; }); return (await cutPhoto(img, 1, 19500, WHERE))?.d || ''; } catch (e) { console.warn('Not cut out', e); return ''; } finally { URL.revokeObjectURL(src); }
 }
 // A camera photo of any size becomes a small square, about 14 KB. The database refuses anything over 20,000 characters.
 async function shrink(file) {
@@ -7431,6 +7821,12 @@ const SCORES = {
     { i: 'twang', v: 0.17, pan: .12, echo: .5, oct: -1, let: 3, line: { A: ['9-g-c-h-l---k-l-', 'g---e---c-b-9---', '9-g-c-h-l---n-l-', 'j---h---e-b-7---', 'c.c.c.c.h---j-h-', 'e---c---9-------', '8.8.8.8.b.b.b.b.', 'e.e.e.e.g-------'], B: ['h.h.h.h.h-g-h---', 'e-------........', 'g.g.g.g.g-e-g---', 'c-------........', 'c.c.h---c.c.h---', 'b.b.e---b.b.j---', 'g.g.g.g.g.g.g.g.', 'k---------------'] } }
   ] }),
   // Simmer: a hot little swing band squeezed in next to the stove. Strumming guitar, fiddle and clarinet, with spoons and pots for drums.
+  // Shove: a town fiesta. A tuba that walks, claps on two and four, and a brass band that shoves the tune along. Level 2 is when somebody's the last one standing: the snare never stops and the lyres run on top.
+  shove: score('shove', { loud: { s: .94, 1: 1.01, 2: 1.02, 3: 1.02 }, bpm: 138, key: -3, fast: 1.14, room: [1.2, .4], form: 'AABA', chords: { A: 'C C F G C Am Dm,G7 C', B: 'Am Am F F D7 D7 G G7' }, parts: [
+    { i: 'tuba', bass: 'R...5...R...5.a.', v: 0.2, echo: .06, lv: 's123' }, { i: 'brass', comp: '..x...x...x...x.', v: 0.07, pan: -.3, echo: .15, mid: 62, gate: .4, lv: '123' }, { i: 'banjo', comp: '....x.......x...', v: 0.09, pan: .35, echo: .15, mid: 66, strum: .012, lv: 's123' }, { i: 'kick', hit: 'x...x...x...x...', v: 0.2, echo: 0, lv: '123' }, { i: 'snap', hit: '....x.......x...', v: 0.2, pan: .15, echo: .2, lv: 's123' }, { i: 'field', hit: 'x.ox..oxx.ox.oxx', v: 0.075, pan: .1, echo: .1, lv: '1' }, { i: 'field', hit: 'xoxxxoxxxoxxxxxx', v: 0.09, pan: .1, echo: .1, lv: '23' }, { i: 'tamb', hit: '..x...x...x...x.', v: 0.08, pan: -.45, lv: '23' },
+    { i: 'lyre', arp: '0123210101232101', v: 0.06, pan: -.35, echo: .25, let: 0, mid: 72, lv: '2' },
+    { i: ['marimba', 'brass'], v: 0.2, pan: .05, echo: .2, let: 3, lv: 's123', line: { A: ['0-7-4-9-c---7---', 'e.e.c-9-7---....', '9.9.c-9-h---c---', 'b.b.e-b-7---....', '0-7-4-9-c---g---', 'g.g.e-c-9---....', '9-h-e-9-b-7-e-b-', 'c---7-4-0---....'], B: ['9-c-e---e.e.c-9-', 'c---9---....9-c-', 'h-h-e---c.c.9-5-', '9---c---....c-9-', '6-9-c---e.e.c-9-', 'i---e---....c-9-', 'b.b.b-7-e.e.e-b-', 'h.h.e-b-7---....'] } }
+  ] }),
   simmer: score('simmer', { loud: { s: 1.3, 1: 1.11, 2: 1.15, 3: 1.15 }, bpm: 168, grid: 2, swing: .28, key: 2, fast: 1.17, room: [.6, .35], form: 'AABA', chords: { A: 'C6 C6 Dm7 G7 Em7 A7 Dm7,G7 C6', B: 'C7 C7 F6 F6 D7 D7 G7 G7' }, gains: { clarinet: 1.08 }, parts: [
     { i: 'nylon', comp: 'o-X.o-X.', v: 0.1, pan: -.35, echo: .06, strum: .01, mid: 61, gate: .7, lv: 's123' }, { i: 'bass', bass: 'R-3-5-a-', v: 0.12, echo: .03, lv: '123' }, { i: 'bass', bass: 'R---5---', v: 0.16, echo: .03, lv: 's' }, { i: 'spoon', hit: '..x...xx', v: 0.2, pan: .4, lv: 's123' }, { i: 'brush', hit: 'x.X.x.X.', v: 0.066, pan: .1 }, { i: 'thud', hit: 'x...x...', v: 0.17, echo: 0 }, { i: 'pot', hit: '...............................x', v: 0.1, pan: .55, echo: .1 }, { i: 'salt', hit: 'ooxooox.', v: 0.097, pan: -.5, lv: '23' }, { i: 'uke', arp: '01212321', v: 0.077, pan: -.1, mid: 72, lv: '2' },
     { i: ['fiddle', 'clarinet'], v: 0.13, pan: .12, echo: .14, let: 2, line: { A: ['0749c---', '.c9c.7.4', '59ceh---', 'b-9-7-5-', '4-7b--9-', '9-d-g---', '9-c-b-2-', '0--7c-..'], B: ['a-a-g-c-', 'a-4-7---', '9-9-c-5-', '9-------', '6-9-c-9-', 'e-------', '5-7-b-7-', 'e-b-7-5-'] } }
@@ -7546,7 +7942,7 @@ const KITS = {
   home: { key: 2, lead: 'vibes', bright: 'celesta', low: 'ep', horn: 'vibes', tick: 'rim' }, wheel: { key: 3, lead: 'vibes', bright: 'glass', low: 'ep', horn: 'mute', tick: 'rim' }, feud: { key: -5, lead: 'clav', bright: 'lyre', low: 'brass', horn: 'brass', tick: 'tock' },
   tempo: { key: -5, lead: 'celesta', bright: 'musicbox', low: 'pizz', horn: 'celesta', tick: 'tick' }, shade: { key: 2, minor: 1, lead: 'neon', bright: 'glass', low: 'sub', horn: 'neon', tick: 'snap' }, doodle: { key: 0, lead: 'marimba', bright: 'celesta', low: 'pizz', horn: 'whistle', tick: 'block' },
   bingo: { key: 5, lead: 'harp', bright: 'musicbox', low: 'harp', horn: 'flute', tick: 'block' }, ruse: { key: -2, minor: 1, lead: 'harpsi', bright: 'celesta', low: 'pizz', horn: 'accordion', tick: 'blockl' }, differ: { key: -5, lead: 'kalimba', bright: 'celesta', low: 'marimba', horn: 'kalimba', tick: 'rim' },
-  seek: { key: -2, lead: 'banjo', bright: 'lyre', low: 'tuba', horn: 'clarinet', tick: 'blockl' }, tide: { key: -5, minor: 1, lead: 'pan', bright: 'calliope', low: 'ebass', horn: 'twang', tick: 'tom' }, simmer: { key: 2, lead: 'uke', bright: 'lyre', low: 'pizz', horn: 'clarinet', tick: 'spoon' },
+  seek: { key: -2, lead: 'banjo', bright: 'lyre', low: 'tuba', horn: 'clarinet', tick: 'blockl' }, tide: { key: -5, minor: 1, lead: 'pan', bright: 'calliope', low: 'ebass', horn: 'twang', tick: 'tom' }, simmer: { key: 2, lead: 'uke', bright: 'lyre', low: 'pizz', horn: 'clarinet', tick: 'spoon' }, shove: { key: -3, lead: 'marimba', bright: 'lyre', low: 'tuba', horn: 'brass', tick: 'block' },
   party: { key: 5, lead: 'marimba', bright: 'lyre', low: 'tuba', horn: 'brass', tick: 'block' }, trail: { key: 5, minor: 1, lead: 'vibes', bright: 'celesta', low: 'pizz', horn: 'mute', tick: 'tock' }
 };
 // How loud each instrument has to be played to sound as loud as the others. Measured.
@@ -7620,6 +8016,10 @@ function makeKit(D, T) {
     /* --- Simmer: a kitchen --- */
     clink: () => { drum('spoon', 0, .5); note(2100, 0, .22, .12, 'sine'); }, chop: () => { puff(0, .045, .6, 'bandpass', 1500 + Math.random() * 500, 700, 1.4); drum('blockl', 0, .8, .9 + Math.random() * .2); }, plop: () => { note(240, 0, .16, .34, 'sine', 620); puff(.08, .7, .16, 'highpass', 4200, 6500, .7, .05); }, blaze: () => { puff(0, .9, .6, 'lowpass', 300, 1700, .8, .12); [4, 2, 4, 2].forEach((i, n) => P('horn', i, n * .16, .28, .14)); }, steam: () => puff(0, .9, .36, 'highpass', 2600, 6500, .7, .05), splash: () => puff(0, .22, .5, 'bandpass', 900 + Math.random() * 700, 2300, 1.3, .06), scrape: () => puff(0, .16, .7, 'bandpass', 2600, 1500, 3, .03), swell: () => puff(0, 2, .34, 'lowpass', 240, 1100, .8, .9),
     meow: () => { note(620, 0, .16, .2, 'sawtooth', 980, 2400); note(980, .15, .34, .2, 'sawtooth', 520, 2200); }, crash: () => { drum('pot', 0, .5); drum('pot', .07, .35, 1.3); puff(0, .3, .4, 'highpass', 3000); [2489, 3136, 1865].forEach((f, i) => note(f, i * .04, .2, .08, 'triangle')); }, slide: () => { puff(0, 1.1, .3, 'lowpass', 420, 240, 1, .15); note(72, 0, 1, .3, 'sine', 58); },
+    /* --- Shove: toys, and what they fall on --- */
+    whip: () => puff(0, .17, .5, 'bandpass', 480, 2500, 1.4, .04), thud: () => { drum('thud', 0, .7, 1 + Math.random() * .3); note(250 + Math.random() * 60, 0, .1, .34, 'triangle', 110); }, slam: () => { drum('boom', 0, .9, 1.15); drum('thud', 0, .8, 1.3); puff(0, .13, .7, 'lowpass', 1900, 320, 1.1); note(230, 0, .16, .34, 'triangle', 66); },
+    slap: () => { puff(0, .05, .9, 'bandpass', 1900, 900, 1.1); drum('snap', 0, .5); }, toss: () => puff(0, .3, .28, 'bandpass', 700, 2200, 2, .08), boing: () => { note(230, 0, .3, .34, 'triangle', 560); note(460, .02, .2, .1, 'sine', 980); drum('block', 0, .4, .8); }, squeal: () => { note(620, 0, .13, .15, 'triangle', 1080); note(820, .14, .13, .15, 'triangle', 1240); }, drop: () => note(1350, 0, .8, .17, 'sine', 230),
+    plunk: () => { drum('boom', 0, .4, .8); note(190, 0, .2, .34, 'sine', 62); }, crackle: () => { for (let i = 0; i < 5; i++) puff(i * .06 + Math.random() * .03, .03, .16 + Math.random() * .2, 'bandpass', 1300 + Math.random() * 2200, 0, 1.4); }, crumble: () => { drum('boom', 0, .35, .9); puff(0, .7, .5, 'lowpass', 800, 150, 1, .02); }, tock: () => { drum('tock', 0, 1); drum('block', 0, .35, .6); }, rumble: () => puff(0, 1, .4, 'lowpass', 230, 430, 2, .25), beat: () => { drum('boom', 0, 1, .9); drum('thud', 0, .8, .7); puff(0, .3, .3, 'lowpass', 500, 120); }, plink: () => { const i = any(FIVE) - 7; P('ep', i, 0, .5, .5); P('ep', i + 4, .02, .4, .5); },
     /* --- Flight --- */
     arrive: () => { puff(0, .5, .07, 'bandpass', 900, 3200, 1, .15); P('lead', 0, .1, .16, .6); P('lead', 4, .18, .14, .9); }, second: (hot) => drum(hot ? 'tick' : 'tock', 0, hot ? 1.1 : .7), bang: () => { drum('block', 0, 1, .7); puff(0, .05, .8, 'bandpass', 1200); }, coo: () => { note(330, 0, .16, .3, 'sine', 420); note(400, .18, .3, .3, 'sine', 300); }, jet: () => puff(0, 2.4, .5, 'bandpass', 300, 1800, 1, .7), stamp: () => { drum('thud', 0, .7, .8); puff(0, .06, .3, 'bandpass', 900); },
     alarm: () => [0, .24].forEach((t) => { P('horn', 4, t, .3, .1); on('mute', step(4) - 1, t + .1, .3, .12); }), giggle: () => [0, .09, .18, .3].forEach((t, i) => note(620 - i * 60, t, .1, .26, 'triangle', 860 - i * 70)), thunk: () => { drum('boom', 0, .9, .8); puff(0, .09, .5, 'bandpass', 700); }, chime: () => call('lead', 0, .28, .3, 1.4), win: () => { call('horn', 0, .11, .42, 1); chord('lead', [2, 4, 7], .44, .22, 1); drum('boom', .44, .5); drum('crash', .44, .14); }, lose: () => { [4, 3, 2].forEach((i, n) => P('horn', i - 7, n * .22, .34, .2)); P('horn', 0, .66, .36, .8, { slide: -3, over: .7 }); drum('boom', .66, .5); },

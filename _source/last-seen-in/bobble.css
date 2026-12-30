@@ -1,0 +1,9 @@
+/* Players as bobbleheads (faces.js, _source/gameshow/bobble.js). It comes after style.css: what used to be a round photo is a cut-out head with its own white edge. */
+.pal.pal.pal.pal{border-radius:0;box-shadow:none;background:none;overflow:visible}.pal.pal img{object-fit:contain;transform:scale(1.2)}
+.crew .pal.pal{margin-left:0}.crew .pal:first-child{transform:scale(1.18);transform-origin:50% 100%;margin-right:4px}.votes .pal.pal{margin-left:-2px}
+.pal .bobf{display:block;height:100%;width:auto;overflow:visible}.bobf-b,.bobf-h{transform-origin:0 0}
+.wall .pal.full{width:calc(var(--f)*1.25);height:calc(var(--f)*1.38);margin-top:4px}.boss .pal.full{width:104px;height:116px;margin:0 -8px}
+.bobf-h{animation:bbsway 2.6s ease-in-out infinite alternate}@keyframes bbsway{from{transform:rotate(-4deg)}to{transform:rotate(4deg)}}
+.bobf-cheer .bobf-b{animation:bbjump .5s cubic-bezier(.2,.6,.4,1) infinite alternate}@keyframes bbjump{from{transform:scale(1.03,.96)}to{transform:translateY(-16px)}}
+@media (prefers-reduced-motion:reduce){.bobf-b,.bobf-h{animation:none!important}}
+.wall li{align-content:start}
