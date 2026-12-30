@@ -2,6 +2,7 @@
 // photo once and score updates never resend them. "New game" deletes them, and so do two hours without activity (room.js).
 // They're never written to a file or to this repo.
 import { esc } from './common.js';
+import { cutPhoto } from './cut.js';
 
 const PATH = 'pics', MAX = 19500; // the database refuses anything over 20,000 characters
 const urls = {}, seen = {}; // player -> picture on this device, player -> the text it came from
@@ -64,4 +65,14 @@ export async function shrink(file) {
     }
     throw new Error('too big');
   } finally { URL.revokeObjectURL(src); }
+}
+// The same, but the head is cut out too (cut.js), and its outline goes along inside the picture. where = the folder with the nets.
+// Gives { d, cut }: cut is false when no face was found, and then d is the plain square.
+export async function takeHead(file, where) {
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; setTimeout(no, 15000); i.src = src; }), got = await cutPhoto(img, await turnOf(file).catch(() => 1), MAX, where);
+    if (got) return { d: got.d, cut: true };
+  } catch (e) { console.warn('Not cut out', e); } finally { URL.revokeObjectURL(src); }
+  return { d: await shrink(file), cut: false };
 }
