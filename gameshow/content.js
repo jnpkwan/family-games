@@ -15,7 +15,7 @@ window.SHOW = {
     ending: 20,         // Carat's champion, before the scores
     wall: 26,           // Easel's gallery once the votes are in, or without a vote
     many: 8, manyMore: 4, // more players than this: this much longer, because there's more to read
-    done: { any: 12, wheel: 10, bonus: 14, toss: 9, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16, shove: 13 } // how a round went, by game
+    done: { any: 12, wheel: 10, bonus: 14, toss: 9, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16, heist: 16, shove: 13 } // how a round went, by game
   },
   // Before the first round everybody tries the game once, on their own phone. Nothing counts. It's over sooner when everybody has had a go, and Next skips it.
   // Once a night for each game, and again when somebody new has come in. Ruse and Simmer teach themselves, so they have none. Take a game out of seconds and it has none either.
@@ -320,6 +320,24 @@ window.SHOW = {
     }
   },
   // Simmer: two kitchens race through the same orders. Seconds everywhere, unless it says otherwise.
+  heist: {
+    line: 'Thieves carry treasure out of a dark house. Guards hunt them by torchlight. Then you swap.',
+    rounds: 3, wins: 2, // first to two mansions takes it. In every mansion both teams steal once and guard once
+    leadSeconds: 6,     // before it starts, when nobody has to read anything
+    briefSeconds: 35,   // to read what you are, at the most. It starts as soon as everybody has tapped Got it
+    seconds: 100,       // how long each team gets to steal
+    swapSeconds: 4,     // the score at half time. With a big screen the best getaway comes on top of that
+    fewest: 3,          // players a side, at the least. The computer fills up both teams until they're even. Up to ten a side all play at once
+    levels: {           // the names and lines on the How hard? screen. How long you sit in the cell, how sharp the computer is and how often lightning strikes: LEVELS (_source/gameshow/heist-rules.js)
+      easy: { name: 'Sleepy guards', note: 'Short waits in the cell, and slow computer players' },
+      medium: { name: 'Night watch', note: 'Sharper guards, and more tricks in the house' },
+      hard: { name: 'Top security', note: 'Long waits in the cell, and guards who never look away' }
+    },
+    steal: .1,          // points for every peso you carried out yourself
+    catch: 25, free: 20, save: 10, // for every thief you caught, every teammate you let out, and every dropped treasure you sent back
+    most: 400,          // the most anybody gets for all of that in one mansion
+    win: 300            // for everybody on the team that stole more
+  },
   simmer: {
     line: 'Two kitchens, the same orders. Chop, cook and serve faster than they do.',
     rounds: 5, wins: 3, // first to three rounds takes it

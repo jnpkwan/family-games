@@ -16,6 +16,7 @@ import { makeLook } from './differ-phone.js';
 import { makeHunt } from './seek-phone.js';
 import { makePad, TURN } from './tide-phone.js';
 import { makeStove } from './simmer-phone.js';
+import { makeLoft } from './heist-phone.js';
 import { makeRace } from './toss-phone.js';
 import { makeGloves } from './shove-phone.js';
 import { front, other, spell } from './turns.js';
@@ -88,9 +89,10 @@ const hunt = makeHunt({ G, me, fmt, art: ART.seek, big: (...a) => big(...a), bad
 const pad = makePad({ G, me, fmt, art: ART.tide, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, now: () => net.now(), nameOf: (p) => nameOf(p), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, tone: (L) => quick.tone(L), redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], passed, cutOut, bob: bobs.head, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Tide
 const gloves = makeGloves({ G, me, fmt, art: ART.shove, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, now: () => net.now(), nameOf: (p) => nameOf(p), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, tone: (L) => quick.tone(L), redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], passed, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Shove
 const stove = makeStove({ G, me, av: (p) => av(players[p]), fmt, art: ART.simmer, big: (...a) => big(...a), st: () => st, now: () => net.now(), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], cutOut, bob: bobs.head, plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Simmer
+const loft = makeLoft({ G, me, fmt, art: ART.heist, big: (...a) => big(...a), st: () => st, now: () => net.now(), joined: () => !lobbyless && !!(myself && myself.name), net: { on: (p, f) => net.on(p, f), update: (p, v) => net.update(p, v) }, redraw: () => render(), seat, sfx, alone: () => alone(), won: () => won, side: () => teams[me], plain: (p) => (players[p] || {}).name || 'Someone', who: (p) => `${av(players[p])} ${nameOf(p)}` }); // Heist
 const race = makeRace({ me, esc, fmt, art: ART.toss, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), sfx: (n) => sfx.play(n), near: (n) => near(n) }); // Glint
 const finale = makeFinale({ B: G.wheel.bonus, NAMES, me, esc, fmt, big: (...a) => big(...a), st: () => st, mine: () => mine, now: () => net.now(), send: (v) => send(v), alone: () => alone(), nameOf: (p) => nameOf(p), face: (p, pose) => av(players[p], pose), uid, mask: () => maskHTML(), carat: () => ranking(players, Object.fromEntries(Object.entries(points).filter(([k]) => k.startsWith('w-')))), sfx, redraw: () => render() }); // Carat's bonus round
-const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look, seek: hunt, tide: pad, simmer: stove, toss: race, shove: gloves }[cur().type] || quick);
+const together = () => ({ doodle: sketch, bingo: card, ruse: party, differ: look, seek: hunt, tide: pad, simmer: stove, heist: loft, toss: race, shove: gloves }[cur().type] || quick);
 
 /* ---------- where I stand ---------- */
 // While a game is on, that's its own points. In between it's the leaderboard, where every game counts the same (night.js).
@@ -121,7 +123,7 @@ function hear() {
 }
 // Every button answers, unless what it does makes a sound already. Not where buttons are held or hammered, and never at night in Ruse: nobody may hear who's picking.
 document.addEventListener('click', (e) => {
-  if (!e.target.closest || !e.target.closest('button,a') || e.target.closest('.qcard,.pad,.stove,[data-kit]') || hushed()) return; sfx.touch();
+  if (!e.target.closest || !e.target.closest('button,a') || e.target.closest('.qcard,.pad,.stove,.loft,[data-kit]') || hushed()) return; sfx.touch();
 });
 const hushed = () => !!st && cur().type === 'ruse' && st.phase === 'night';
 

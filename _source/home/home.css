@@ -38,6 +38,8 @@ main:has(>:nth-child(13)){grid-auto-rows:var(--big,270px)}body:has(.card:nth-chi
 .differ{background:linear-gradient(#A56C00,#D69A00 60%,#FFD23C);--glow:rgba(170,126,0,.5)}
 .seek{background:linear-gradient(#2C6B33,#4F9A45 60%,#A9D47A);--glow:rgba(50,110,50,.5)}
 .simmer{background:linear-gradient(#3A1A10,#7E3517 55%,#C0622F);--glow:rgba(120,50,20,.5)}
+.heist{background:linear-gradient(#0B0B3A,#2A2278 55%,#5B45B5);--glow:rgba(50,40,130,.5)}
+.card.heist p{max-width:11em}
 .shove{background:linear-gradient(#B5380A,#EE7414 55%,#FFB93F);--glow:rgba(190,80,15,.5)}
 .tide{background:linear-gradient(#0A1045,#1B2A8C 58%,#5563D8);--glow:rgba(30,45,150,.5)}
 .shade{background:linear-gradient(#0E141B,#1B2632 60%,#34475A);--glow:rgba(20,30,42,.5)}

@@ -24,7 +24,7 @@ body,[data-theme=home]{--bg:#090B18;--g1:#2F55D9;--g2:#6B3FCB;--g3:#0E7490}
 [data-theme=ruse]{--card:linear-gradient(#120E2B,#3A2257 55%,#B8694F);--bg:#150F2C;--g1:#4A2C74;--g2:#7E3F36;--g3:#B8694F}
 [data-theme=differ]{--card:linear-gradient(#A56C00,#D69A00 60%,#FFD23C);--bg:#6B4700;--g1:#D69A00;--g2:#A56C00;--g3:#FFD23C}
 [data-theme=seek]{--card:linear-gradient(#2C6B33,#4F9A45 55%,#A9D47A);--bg:#1E4A24;--g1:#4F9A45;--g2:#3F7A2A;--g3:#B0C56A}
-[data-theme=simmer]{--card:linear-gradient(#3A1A10,#7E3517 55%,#C0622F);--bg:#3A1A10;--g1:#B4552A;--g2:#E08A1E;--g3:#7A3FB5}[data-theme=shove]{--card:linear-gradient(#B5380A,#EE7414 55%,#FFB93F);--bg:#A8380C;--g1:#E2551A;--g2:#F59A1E;--g3:#D9306D}[data-theme=tide]{--card:linear-gradient(#0A1045,#1B2A8C 58%,#5563D8);--bg:#0D1450;--g1:#2C46D8;--g2:#D5301F;--g3:#3A66FF}
+[data-theme=heist]{--card:linear-gradient(#07082B,#1D1B62 55%,#4A3AA0);--bg:#0B0C36;--g1:#3A2F9E;--g2:#C98A1E;--g3:#1B8F7E}[data-theme=simmer]{--card:linear-gradient(#3A1A10,#7E3517 55%,#C0622F);--bg:#3A1A10;--g1:#B4552A;--g2:#E08A1E;--g3:#7A3FB5}[data-theme=shove]{--card:linear-gradient(#B5380A,#EE7414 55%,#FFB93F);--bg:#A8380C;--g1:#E2551A;--g2:#F59A1E;--g3:#D9306D}[data-theme=tide]{--card:linear-gradient(#0A1045,#1B2A8C 58%,#5563D8);--bg:#0D1450;--g1:#2C46D8;--g2:#D5301F;--g3:#3A66FF}
 [data-theme=feud]{--card:linear-gradient(#8E1019,#CF2C1E 55%,#FF7D3E);--bg:#4E100C;--g1:#F0521C;--g2:#D92C54;--g3:#F08A12}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
@@ -56,4 +56,4 @@ button{cursor:pointer;touch-action:manipulation;transition:transform .45s var(--
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Pick your team, in a game with its own two sides (sides.js). --t0 and --t1 are their colors, --p0 and --p1 a lighter one. */
 .teams.sided{gap:calc(var(--u)*2.4)}.sided .tcard div{min-height:5.4em}.sided .tcard button{background:rgba(255,255,255,.2);color:#fff}.sided .lede{max-width:none;font-size:max(16px,calc(var(--u)*2));text-align:center;text-wrap:balance}
-:is([data-theme=simmer],[data-theme=tide],[data-theme=shove]) .pickteam.t0[aria-pressed=true]{background:linear-gradient(170deg,var(--p0),var(--t0))}:is([data-theme=simmer],[data-theme=tide],[data-theme=shove]) .pickteam.t1[aria-pressed=true]{background:linear-gradient(170deg,var(--p1),var(--t1))}
+:is([data-theme=simmer],[data-theme=heist],[data-theme=tide],[data-theme=shove]) .pickteam.t0[aria-pressed=true]{background:linear-gradient(170deg,var(--p0),var(--t0))}:is([data-theme=simmer],[data-theme=heist],[data-theme=tide],[data-theme=shove]) .pickteam.t1[aria-pressed=true]{background:linear-gradient(170deg,var(--p1),var(--t1))}
