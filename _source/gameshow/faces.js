@@ -3,7 +3,7 @@
 // They're never written to a file or to this repo.
 import { esc } from './common.js';
 import { cutPhoto, outlineIn, shirtIn, dye, moveIn, teach } from './cut.js';
-import { makeBobbles, SHIRTS, MOVES } from './bobble.js';
+import { makeBobbles, liveStep, SHIRTS, MOVES } from './bobble.js';
 
 const PATH = 'pics', MAX = 19500; // the database refuses anything over 20,000 characters
 const urls = {}, seen = {}; // player -> picture on this device, player -> the text it came from
@@ -22,8 +22,8 @@ const letters = {};
 export function tag(players) { Object.entries(players).forEach(([pid, p]) => { if (p && typeof p === 'object') letters[pid] = /^[\p{L}\p{N}]/u.test(p.av || '') ? p.av : initial(p.name || ''); if (p && typeof p === 'object') Object.defineProperty(p, 'pid', { value: pid, configurable: true }); }); return players; }
 
 // Every player as a bobblehead: bobs.draw(canvas context, player, x, y of the feet, height, { t, pose, shirt, dir, vx … }) and bobs.svg(player, { pose, shirt }) for pages. See bobble.js.
-let mine = '';
-export const bobs = makeBobbles({ url: faceURL, letter: (pid) => (letters[pid] && letters[pid] !== '🎉' ? letters[pid] : '★'), changed: (pid) => redraw(pid), twin: (pid) => (pid === '@me' && mine) || pid });
+let mine = '', turning = false, quiet = 0, odd = false;
+export const bobs = makeBobbles({ url: faceURL, letter: (pid) => (letters[pid] && letters[pid] !== '🎉' ? letters[pid] : '★'), changed: (pid) => redraw(pid), twin: (pid) => (pid === '@me' && mine) || pid, live: () => { if (!turning && !still()) { turning = true; quiet = 0; requestAnimationFrame(turn); } } });
 
 // The cut-out head of somebody with a photo, for a canvas (Simmer, Tide): { c, size, x, y, top, skin }, see makeHead(). Null without one, or while it loads.
 export const cutOut = (pid) => (urls[pid] && !bobs.waiting(pid) ? bobs.head(pid) : null);
@@ -44,6 +44,9 @@ export const sameLook = (d, was) => { if (!d || !was) return d; const k = shirtI
 let clock = () => Date.now();
 const FIG = '.bobf[data-n] :is(.bobf-b,.bobf-h,.bobf-l)';
 function inStep(e) { if (!e.getAnimations) return; const f = e.closest('.bobf'), to = clock() % 3600000 + f.dataset.n * 7; e.getAnimations().forEach((a) => { if (/^bb/.test(a.animationName || '') && a.playState === 'running' && Math.abs(a.currentTime - to) > 60) a.currentTime = to; }); }
+// The dance and the walk (LIVE in bobble.js), for as long as somebody on this page does them.
+const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion:reduce)').matches;
+function turn() { const L = document.getElementsByClassName('bobf-live'), t = clock() % 3600000; if (L.length) quiet = 0; else if (++quiet > 120) { turning = false; return; } odd = !odd; let i = 0; for (const e of L) if (L.length < 3 || (i++ % 2 === 0) === odd) liveStep(e, (t + e.dataset.n * 7) / 1000); requestAnimationFrame(turn); } // three or more take turns: half of them in every frame
 if (typeof document !== 'undefined') { document.addEventListener('animationstart', (e) => { if (e.target.matches && e.target.matches(FIG)) inStep(e.target); }); setInterval(() => { if (!document.hidden) document.querySelectorAll(FIG).forEach(inStep); }, 3000); }
 
 function show(pid, d, what) {

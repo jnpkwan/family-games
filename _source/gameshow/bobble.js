@@ -4,8 +4,8 @@
 import { outline, outlineIn, shirtIn, moveIn } from './cut.js';
 
 export const SHIRTS = ['#E2435C', '#2F74D0', '#19A37A', '#F29F1F', '#8A55D7', '#EE6FA5', '#16A3B8', '#D9622B']; // new ones go at the end: people's selfies carry the number of theirs
-// What everybody does while they wait. Everybody has one of their own, until they pick another on their phone. New ones go at the end here too. The movement is in bobble.css.
-export const MOVES = ['wave', 'cheer', 'dance', 'jacks', 'floss', 'run', 'flip', 'rock'];
+// What everybody does while they wait. Everybody has one of their own, until they pick another on their phone. New ones go at the end here too. The movement is in bobble.css, except for LIVE.
+export const MOVES = ['wave', 'cheer', 'dance', 'jacks', 'floss', 'run', 'flip', 'rock', 'walk'];
 const TAU = Math.PI * 2, EDGE = 7, NECK = -76, HAIR = ['#2A1C18', '#4A2E1F', '#1B1B22', '#6A4227'], SKIN = ['#F0C39C', '#E0A878', '#C98A5B', '#F6D2B4'];
 const hash = (t) => [...String(t)].reduce((h, c) => (Math.imul(h ^ c.charCodeAt(0), 16777619)) >>> 0, 2166136261), hex = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, mix = (a, b, k) => { const p = hex(a), q = hex(b); return `#${p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 export const shirtOf = (pid) => SHIRTS[hash(pid) % SHIRTS.length];
@@ -33,6 +33,15 @@ export function figure(pose, t = 0, s = 0, dir = 0) {
   else if (pose === 'rock') f.hand = [[-36, -46], [62, -138]];
   else { f.squash = 1 + breath * .012; f.hand = [[-33, -40 + breath], [33, -40 + breath]]; f.tilt = Math.sin(t * 1.7) * .045; }
   return f;
+}
+
+// The dance and the walk are the ones from the games themselves, drawn again and again and not moved by bobble.css. Where they are after t seconds: the walk goes to and fro. x = how far to the side, swing = how far the head hangs behind.
+const LIVE = ['dance', 'walk'];
+function liveFigure(pose, t) { const a = t * TAU / 2.4, go = pose === 'walk'; return { f: figure(pose, t, go ? t * 8.8 : 0, go ? (Math.cos(a) < 0 ? -1 : 1) : 0), x: go ? Math.sin(a) * 34 : 0, swing: go ? Math.sin(a) * .04 : 0 }; }
+// e = an svg of theirs that's on the page. Only the places change, so the colors here don't matter.
+export function liveStep(e, t) {
+  const b = e.firstElementChild, { f, x, swing } = liveFigure(e.dataset.live, t), K = b.children, r = (v) => Math.round(v * 100) / 100; b.setAttribute('transform', `translate(${r(x)} 0)`);
+  parts(f, { shirt: '#000000', skin: '#000000', letter: '', edge: EDGE, still: e.dataset.live !== 'walk' }).forEach((p, i) => { const k = K[i + 1]; if (!k) return; if (p.d) { if (k._d !== p.d) k.setAttribute('d', k._d = p.d); } else if (p.k === 'head') k.setAttribute('transform', `translate(${p.x} ${p.y}) rotate(${r((p.a + swing) * 360 / TAU)})`); else if (p.k === 'text') { k.setAttribute('x', p.x); k.setAttribute('y', p.y); k.setAttribute('transform', `rotate(${r(p.a * 360 / TAU)} ${p.x} ${p.y})`); } });
 }
 
 /* ---------- the head ---------- */
@@ -73,8 +82,8 @@ function body(key, k, list) {
 }
 
 /* ---------- everybody's head ---------- */
-// url(pid) = the address of their selfie or '', letter(pid) = the first letter of their name, twin(pid) = the player whose usual shirt they wear, changed(pid) = their head is ready, so whoever shows it should look again.
-export function makeBobbles({ url, letter, changed, twin = (pid) => pid }) {
+// url(pid) = the address of their selfie or '', letter(pid) = the first letter of their name, twin(pid) = the player whose usual shirt they wear, changed(pid) = their head is ready, so whoever shows it should look again, live() = there's an svg with data-live now, which needs liveStep() all the time.
+export function makeBobbles({ url, letter, changed, twin = (pid) => pid, live }) {
   const heads = {}, moves = {};
   // Always something to draw: the drawn head until the photo is in.
   function head(pid) {
@@ -116,8 +125,9 @@ export function makeBobbles({ url, letter, changed, twin = (pid) => pid }) {
   // The same person for a page. pose = one of figure(), or 'move' for the one they picked. cls = the page's own classes. Its movement is in bobble.css.
   function svg(pid, { pose = 'stand', shirt, cls = '' } = {}) {
     if (pose === 'move') pose = moveOf(pid);
-    const h = head(pid), is = dressed(pid, shirt), href = is === h.is ? h.src : is.src || (is.src = is.c.toDataURL('image/png')), f = figure(pose, 0, 0, 0), P = parts(f, { shirt: shirt || h.tee || shirtOf(twin(pid)), skin: is.skin, letter: h.l, edge: EDGE, still: !['jacks', 'run'].includes(pose) }), tag = (p) => (p.k === 'head' ? `<g transform="translate(${p.x} ${p.y})"><image class="bobf-h" href="${href}" x="${-is.x}" y="${-is.y}" width="${is.size}" height="${is.size}"/></g>` : p.k === 'held' ? (pose === 'trophy' ? `<g transform="translate(${p.x} ${p.y})">${CUP}</g>` : '') : p.k === 'text' ? `<text x="${p.x}" y="${p.y}" fill="${p.c}" font-size="23" font-weight="800" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" text-anchor="middle" dominant-baseline="central">${p.t.replace(/[<&]/g, '')}</text>` : `<path d="${p.d}" fill="${p.f || 'none'}"${p.s ? ` stroke="${p.s}" stroke-width="${p.w}"` : ''}/>`);
-    return `<svg class="bobf bobf-${pose} ${cls}" data-n="${hash(twin(pid)) % 997}" viewBox="-100 -212 200 222" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><g class="bobf-b"${h.busy && !h.blob ? ' opacity="0"' : ''}><path d="M-118 -240H118V26H-118Z" fill="#fff" fill-opacity="0"/>${limbs(P, tag)}</g></svg>`;
+    const h = head(pid), is = dressed(pid, shirt), href = is === h.is ? h.src : is.src || (is.src = is.c.toDataURL('image/png')), on = !!live && LIVE.includes(pose), f = on ? liveFigure(pose, 0).f : figure(pose, 0, 0, 0), P = parts(f, { shirt: shirt || h.tee || shirtOf(twin(pid)), skin: is.skin, letter: h.l, edge: EDGE, still: !['jacks', 'run', 'walk'].includes(pose) }), tag = (p) => (p.k === 'head' ? `<g transform="translate(${p.x} ${p.y})"><image class="bobf-h" href="${href}" x="${-is.x}" y="${-is.y}" width="${is.size}" height="${is.size}"/></g>` : p.k === 'held' ? (pose === 'trophy' ? `<g transform="translate(${p.x} ${p.y})">${CUP}</g>` : '') : p.k === 'text' ? `<text x="${p.x}" y="${p.y}" fill="${p.c}" font-size="23" font-weight="800" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" text-anchor="middle" dominant-baseline="central">${p.t.replace(/[<&]/g, '')}</text>` : `<path d="${p.d}" fill="${p.f || 'none'}"${p.s ? ` stroke="${p.s}" stroke-width="${p.w}"` : ''}/>`);
+    if (on) live();
+    return `<svg class="bobf bobf-${pose}${on ? ' bobf-live' : ''} ${cls}"${on ? ` data-live="${pose}"` : ''} data-n="${hash(twin(pid)) % 997}" viewBox="-100 -212 200 222" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><g class="bobf-b"${h.busy && !h.blob ? ' opacity="0"' : ''}><path d="M-118 -240H118V26H-118Z" fill="#fff" fill-opacity="0"/>${on ? P.map(tag).join('') : limbs(P, tag)}</g></svg>`;
   }
   // The head alone, as the address of a picture, and whether their photo is still on its way.
   // Only the shirt or the move changed (tee = a color, move = a name): no need to cut the head out again.

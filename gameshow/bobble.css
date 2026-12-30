@@ -10,11 +10,12 @@
 .bobf-trophy .bobf-b{animation:bbjump .62s cubic-bezier(.2,.6,.4,1) infinite alternate}.bobf-trophy .bobf-h{animation:bbnod .62s ease-in-out infinite alternate}
 .bobf-dance .bobf-b{animation:bbswing .5s ease-in-out infinite alternate}@keyframes bbswing{from{transform:rotate(-6deg) translateX(-7px)}to{transform:rotate(6deg) translateX(7px)}}.bobf-dance .bobf-h{animation:bbnod .5s -.12s ease-in-out infinite alternate-reverse}
 .bobf-sulk .bobf-h{animation:bbsulk 2.4s ease-in-out infinite alternate}@keyframes bbsulk{from{transform:rotate(3deg)}to{transform:rotate(10deg)}}
+/* The dance and the walk are drawn by bobble.js itself (LIVE). */
+.bobf-live.bobf-live.bobf-live :is(.bobf-b,.bobf-h){animation:none}
 /* The moves people pick (MOVES in bobble.js). a0 and a1 are the arms, l0 and l1 the legs, each turning at the shoulder or the hip. faces.js keeps every screen at the same moment of the same move: names begin with bb. */
 .bobf-a0{transform-origin:-19px -70px}.bobf-a1{transform-origin:19px -70px}.bobf-l0{transform-origin:-10px -36px}.bobf-l1{transform-origin:10px -36px}
 @keyframes bbturn{from{transform:rotate(var(--p))}to{transform:rotate(var(--q))}}
 .bobf-wave .bobf-a1{--p:-12deg;--q:20deg;animation:bbturn .34s ease-in-out infinite alternate}.bobf-wave .bobf-b{--p:-2deg;--q:2.5deg;animation:bbturn 1.36s ease-in-out infinite alternate}
-.bobf-dance .bobf-l:is(.bobf-a0,.bobf-a1){--p:-16deg;--q:16deg;animation:bbturn .25s ease-in-out infinite alternate}
 .bobf-jacks .bobf-b{animation:bbhop2 .26s cubic-bezier(.2,.6,.4,1) infinite alternate}@keyframes bbhop2{from{transform:translateY(2px) scale(1.02,.97)}to{transform:translateY(-16px)}}.bobf-jacks .bobf-l{--p:0deg;animation:bbturn .52s ease-in-out infinite alternate}.bobf-jacks .bobf-a0{--q:102deg}.bobf-jacks .bobf-a1{--q:-102deg}.bobf-jacks .bobf-l0{--q:20deg}.bobf-jacks .bobf-l1{--q:-20deg}.bobf-jacks .bobf-h{--p:-3deg;--q:3deg;animation:bbturn .52s ease-in-out infinite alternate}
 .bobf-floss .bobf-l:is(.bobf-a0,.bobf-a1){--p:44deg;--q:-44deg;animation:bbturn .3s ease-in-out infinite alternate}.bobf-floss .bobf-b{animation:bbhips .3s ease-in-out infinite alternate}@keyframes bbhips{from{transform:translateX(9px) rotate(3deg)}to{transform:translateX(-9px) rotate(-3deg)}}.bobf-floss .bobf-h{--p:-6deg;--q:6deg;animation:bbturn .6s ease-in-out infinite alternate}
 .bobf-run .bobf-l{animation:bblift .17s ease-in-out infinite alternate}.bobf-run :is(.bobf-l1,.bobf-a0){animation-direction:alternate-reverse}@keyframes bblift{from{transform:translateY(2px)}to{transform:translateY(-15px)}}.bobf-run .bobf-b{--p:-3deg;--q:3deg;animation:bbturn .17s ease-in-out infinite alternate}.bobf-run .bobf-h{--p:-5deg;--q:5deg;animation:bbturn .34s ease-in-out infinite alternate}
