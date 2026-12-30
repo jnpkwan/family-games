@@ -2,7 +2,7 @@
 // movers-view.js calls it at four moments: when the ground is drawn once (ground), under everybody's feet (floor), in between the people and the furniture (stand), and on top of it all (air).
 import { YS, ZS, sprite, shade } from './movers-art.js';
 import { weather, TRAIN, LOOSE } from './movers-sim.js';
-import { surprises } from './movers-rules.js';
+import { surprises, agree } from './movers-rules.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), INK = '#2A1420';
 
 const DOG = (st) => (st === 0
@@ -27,7 +27,9 @@ export function makeOdds(V, more) {
       const a0 = -1, a1 = M.w, b0 = -1.6, b1 = M.h1 + .1; y.strokeStyle = 'rgba(255,255,255,.35)'; y.lineWidth = t * .06; y.lineCap = 'round'; for (let b = -ET; b < M.h1 + EB; b += .8) for (let a = -EX; a < M.w + EX; a += 1.7) { const u = px(a + spot(a, b) * 1.2), v = py(b); y.beginPath(); y.moveTo(u, v); y.quadraticCurveTo(u + t * .2, v - t * .14, u + t * .4, v); y.quadraticCurveTo(u + t * .6, v + t * .14, u + t * .8, v); y.stroke(); }
       box(a0 - .22, b0, a1 - a0 + .44, b1 - b0 + .35, '#6E2850'); box(a0 - .12, b0, a1 - a0 + .24, b1 - b0 + .12, '#fff'); for (let b = Math.floor(b0); b < b1; b++) for (let j = 0; j < 3; j++) box(a0, Math.max(b0, b + j / 3), a1 - a0, 1 / 3, (b * 3 + j) % 2 ? '#F6D3C2' : '#EDC1B1'); for (let b = 0; b < M.h1; b += 2) [a0 - .1, a1 - .12].forEach((a) => { y.fillStyle = '#FF5C93'; y.beginPath(); y.arc(px(a + .11), py(b + .6), t * .2, 0, TAU); y.fill(); y.fillStyle = '#fff'; y.beginPath(); y.arc(px(a + .11), py(b + .6), t * .09, 0, TAU); y.fill(); });
     }
-    if (M.h === 'moon') for (let b = -ET; b < M.h1 + EB; b += 1.3) for (let a = -EX; a < M.w + EX; a += 1.6) { if (spot(a, b, 6) < .5) continue; const u = px(a + spot(a, b, 7)), v = py(b + spot(a, b, 8)), r = t * (.12 + spot(a, b, 9) * .34); y.fillStyle = 'rgba(70,74,104,.3)'; y.beginPath(); y.ellipse(u, v, r, r * .62, 0, 0, TAU); y.fill(); y.fillStyle = 'rgba(255,255,255,.35)'; y.beginPath(); y.ellipse(u, v + r * .16, r * .86, r * .5, 0, 0, TAU); y.fill(); y.fillStyle = '#B95F7C'; y.beginPath(); y.ellipse(u, v + r * .1, r * .8, r * .46, 0, 0, TAU); y.fill(); }
+    // On the Moon the garden ends right behind the house, and there's nothing past it but the night.
+    if (M.h === 'moon') { box(-EX, -ET, M.w + EX * 2, ET - .62, '#2B0D26'); box(-EX, -.66, M.w + EX * 2, .1, '#B9748D'); for (let b = -ET; b < -.7; b += .34) for (let a = -EX; a < M.w + EX; a += .8) { const k = spot(a, b, 11); if (k < .4) continue; const u = px(a + spot(a, b, 12) * .7), v = py(Math.min(b + spot(a, b, 13) * .3, -.82)); y.fillStyle = k > .93 ? '#FFC93C' : '#FFF7F1'; y.globalAlpha = .45 + k * .5; y.beginPath(); y.arc(u, v, Math.max(1, t * (.018 + (k - .4) * .05)), 0, TAU); y.fill(); } y.globalAlpha = 1; }
+    if (M.h === 'moon') for (let b = 0; b < M.h1 + EB; b += 1.3) for (let a = -EX; a < M.w + EX; a += 1.6) { if (spot(a, b, 6) < .5) continue; const u = px(a + spot(a, b, 7)), v = py(b + spot(a, b, 8)), r = t * (.12 + spot(a, b, 9) * .34); y.fillStyle = 'rgba(53,16,44,.3)'; y.beginPath(); y.ellipse(u, v, r, r * .62, 0, 0, TAU); y.fill(); y.fillStyle = 'rgba(255,230,220,.28)'; y.beginPath(); y.ellipse(u, v + r * .16, r * .86, r * .5, 0, 0, TAU); y.fill(); y.fillStyle = '#84455F'; y.beginPath(); y.ellipse(u, v + r * .1, r * .8, r * .46, 0, 0, TAU); y.fill(); }
   }
   function ground(y, { px, py, box }) {
     const { t } = V, q = t * YS;
@@ -39,7 +41,7 @@ export function makeOdds(V, more) {
 
   /* ---------- under everybody's feet ---------- */
   function floor(n, dt) {
-    time += dt; weather(G, n.t, list); const { x, t } = V; boing = boing.map((v) => Math.max(0, v - dt * 1.7)); zapped = Math.max(0, zapped - dt * 1.4);
+    time += dt; agree(list, n.x); weather(G, n.t, list); const { x, t } = V; boing = boing.map((v) => Math.max(0, v - dt * 1.7)); zapped = Math.max(0, zapped - dt * 1.4);
     if (M.spin) {
       const [a, b, r] = M.spin, u = X(a), v = Y(b), R = r * t; turned += G.spin * dt; x.save(); x.translate(u, v); x.scale(1, YS); x.fillStyle = 'rgba(60,25,15,.3)'; x.beginPath(); x.arc(0, t * .1, R + t * .06, 0, TAU); x.fill(); x.fillStyle = '#8A5528'; x.beginPath(); x.arc(0, 0, R + t * .04, 0, TAU); x.fill(); x.rotate(turned);
       for (let i = 0; i < 12; i++) { x.fillStyle = i % 2 ? '#F6C3B6' : '#E8A29B'; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R - t * .06, i / 12 * TAU, (i + 1) / 12 * TAU); x.closePath(); x.fill(); } x.strokeStyle = 'rgba(138,85,40,.55)'; x.lineWidth = t * .05; [.45, .72].forEach((k) => { x.beginPath(); x.arc(0, 0, R * k, 0, TAU); x.stroke(); }); x.fillStyle = '#E5372B'; x.beginPath(); x.arc(0, 0, t * .3, 0, TAU); x.fill(); x.fillStyle = '#FFC93C'; x.beginPath(); x.arc(0, 0, t * .15, 0, TAU); x.fill();
@@ -72,7 +74,7 @@ export function makeOdds(V, more) {
   }
   // The parts of a wall that only these houses have. Tells whether it drew it.
   function wall(w) {
-    const { x, t } = V, a0 = X(w.x0), a1 = X(w.x1), b0 = Y(w.y0), b1 = Y(w.y1); if (w.kind === 'hedge') { const up = .5 * ZS * t, h = t * .16; x.fillStyle = 'rgba(20,50,20,.25)'; x.fillRect(a0, b1, a1 - a0 + 1, t * .12); x.fillStyle = '#1F7A3A'; x.fillRect(a0 - 1, b1 - up, a1 - a0 + 2, up + t * .05); for (let i = 0; i < 4; i++) { const u = a0 + (a1 - a0) * (i + .5) / 4; x.fillStyle = i % 2 ? '#2F9B4B' : '#38A854'; x.beginPath(); x.ellipse(u, b0 - up + t * .02, t * .17, h, 0, 0, TAU); x.fill(); x.fillStyle = '#5AD27A'; x.beginPath(); x.ellipse(u - t * .04, b0 - up - t * .04, t * .08, t * .05, 0, 0, TAU); x.fill(); if ((w.x + i) % 3 === 0) { x.fillStyle = '#FF8FB8'; x.beginPath(); x.arc(u + t * .05, b1 - up * .45, t * .045, 0, TAU); x.fill(); } } return true; }
+    const { x, t } = V, a0 = X(w.x0), a1 = X(w.x1), b0 = Y(w.y0), b1 = Y(w.y1); if (w.kind === 'hedge') { const up = .5 * ZS * t, h = t * .16; x.fillStyle = 'rgba(53,16,44,.25)'; x.fillRect(a0, b1, a1 - a0 + 1, t * .12); x.fillStyle = '#14695A'; x.fillRect(a0 - 1, b1 - up, a1 - a0 + 2, up + t * .05); for (let i = 0; i < 4; i++) { const u = a0 + (a1 - a0) * (i + .5) / 4; x.fillStyle = i % 2 ? '#1B8570' : '#279E85'; x.beginPath(); x.ellipse(u, b0 - up + t * .02, t * .17, h, 0, 0, TAU); x.fill(); x.fillStyle = '#4CC4A6'; x.beginPath(); x.ellipse(u - t * .04, b0 - up - t * .04, t * .08, t * .05, 0, 0, TAU); x.fill(); if ((w.x + i) % 3 === 0) { x.fillStyle = '#FF8FB8'; x.beginPath(); x.arc(u + t * .05, b1 - up * .45, t * .045, 0, TAU); x.fill(); } } return true; }
     if (w.kind === 'ledge') { x.fillStyle = '#FFC93C'; x.fillRect(a0, b0 - t * .02, a1 - a0 + 1, t * .13); x.fillStyle = '#2A1420'; for (let i = 0; i < 3; i++) { const u = a0 + (a1 - a0) * i / 3; x.beginPath(); x.moveTo(u, b0 + t * .11); x.lineTo(u + t * .1, b0 - t * .02); x.lineTo(u + t * .22, b0 - t * .02); x.lineTo(u + t * .12, b0 + t * .11); x.closePath(); x.fill(); } return true; } return false;
   }
   // Furniture on its way home gets legs, and it isn't happy.

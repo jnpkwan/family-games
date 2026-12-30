@@ -49,7 +49,7 @@ export function makeGround(M) {
 const swell = (s, from, to) => clamp(Math.min(s - from, to - s) * 1.6, 0, 1);
 export function weather(G, t, x) {
   const { M } = G, K = M.K; if (M.h === 'wind') { const s = t % 17; G.wind = swell(s, 4, 9.5) - swell(s, 11.5, 17) * .85; } if (K.sway) { const s = Math.sin(t * .56); G.tilt = Math.sign(s) * clamp(Math.abs(s) * 1.9 - .8, 0, 1); }
-  if (M.spin) G.spin = .85 * clamp(Math.sin(t * .2 + .5) * 5, -1, 1); G.rain = G.quake = 0; for (const [at, k] of x) { const s = t - at; if (s >= 0 && s < (LASTS[k] || 0)) { if (k === 'rain') G.rain = 1; if (k === 'quake') G.quake = 1; } }
+  if (M.spin) G.spin = .85 * clamp(Math.sin(t * .2 + .5) * 5, -1, 1); G.rain = G.quake = 0; for (const [at, k] of x) { const s = at < 0 ? -1 : t - at; if (s >= 0 && s < (LASTS[k] || 0)) { if (k === 'rain') G.rain = 1; if (k === 'quake') G.quake = 1; } }
 }
 // Walking, the same sum on the host and on the phone that's steering, so a phone can move its own mover at once and be right.
 export function walk(p, c, dt, { G, speed, push, belt }) {
@@ -67,7 +67,7 @@ export const current = (t) => Math.sin(t * .42) * 1.7;
 // crew = [{ id, bot }]. n = movers a side, for the size of the house and how much is in it. seed = what's in it and where: the same for both teams.
 export function makeHouse({ team, crew, h, seed, T, n = 0, x: more = [], rnd = Math.random }) {
   const many = Math.max(n || crew.length, 1), size = sizeFor(many), M = layout(h, size), K = M.K, G = makeGround(M), P = [], I = [], glass = {}, ghosts = []; let events = [], t = 0, ride = null, nextRide = 5, lane = 0, packed = 0, planned = 0, atticAt = 3, slide = 0, slots = 0, gaps = [], due = 0, told = 0, tita = null, dog = M.dog ? { x: M.dog[0], y: M.dog[1], s: 1, st: 0, at: 6, rest: 0 } : null, held = 0; const X = surprises(more), cars = Array.from({ length: M.track ? M.cars : 0 }, () => -1);
-  const kit = { team, M, G, P, I, T, ghosts, glass, h, size, many, horn: 0, push: 0, rnd, best: 0, boost: 0, plate: null, X, get t() { return t; }, get packed() { return packed; }, get left() { return kit.total - packed; }, get total() { return I.length - I.filter((it) => it.st === GIFT).length; }, get done() { return packed === kit.total; }, get dog() { return dog; }, get tita() { return tita; }, get ride() { return ride; } };
+  const kit = { team, M, G, P, I, T, ghosts, glass, h, size, many, horn: 0, push: 0, lift: 1, rnd, best: 0, boost: 0, plate: null, X, get t() { return t; }, get packed() { return packed; }, get left() { return kit.total - packed; }, get total() { return I.length - I.filter((it) => it.st === GIFT).length; }, get done() { return packed === kit.total; }, get dog() { return dog; }, get tita() { return tita; }, get ride() { return ride; } };
   const say = (k, x, y, more) => events.push(Object.assign({ k, x, y }, more));
   // A thing that weighs next to nothing: carried alone, thrown, and it has no ends that get stuck.
   const feather = (it) => { it.heavy = false; it.lite = 1; it.w = 1; it.long = 0; it.thin = 0; it.r = .26; it.c = [{ x: it.x, y: it.y, vx: 0, vy: 0 }]; };
@@ -80,7 +80,8 @@ export function makeHouse({ team, crew, h, seed, T, n = 0, x: more = [], rnd = M
 
   /* ---------- the movers ---------- */
   const inTruck = (x, y, far) => { const q = G.truck; return Math.hypot(x - clamp(x, q.x0, q.x1), y - clamp(y, q.y0, q.y1)) < far; };
-  function start(p) { const i = P.indexOf(p), w = Math.min(M.w - 2, 7), row = Math.floor(i / w), q = M.truck; p.x = M.w / 2 - .5 + ((i % w) - (Math.min(w, many - row * w) - 1) / 2) * 1.05; p.y = q.y - 1.1 - row * .8; if (K.go) p.x = M.w / 2 - .5 + ((i % w) - (Math.min(w, many - row * w) - 1) / 2) * 1.05; G.shove(p, R); }
+  // In one row between the front door and the truck, where the big screen shows all of them.
+  function start(p) { const w = Math.min(M.w - 1, Math.max(many, 1)), i = P.indexOf(p) % w; p.x = M.w / 2 - .5 + (i - (w - 1) / 2) * Math.min(1.1, (M.w - 1.4) / Math.max(1, w - 1)); p.y = M.truck.y - 1.95; G.shove(p, R); }
   function add({ id, bot }) { const p = { id, bot: !!bot, x: 0, y: 0, vx: 0, vy: 0, dir: -Math.PI / 2, held: null, down: 0, in: { a: 0, m: 0, on: false }, press: 0, did: 0, n: { big: 0, small: 0, far: 0, glass: 0 }, verb: 0, aim: null, calm: 0, ai: { wait: rnd() } }; P.push(p); start(p); return p; }
   function remove(id) { const i = P.findIndex((p) => p.id === id); if (i < 0) return; const p = P[i]; if (p.held) let_go(p); P.splice(i, 1); }
   crew.forEach(add); kit.add = add; kit.remove = remove; kit.get = (id) => P.find((p) => p.id === id);
@@ -151,15 +152,15 @@ export function makeHouse({ team, crew, h, seed, T, n = 0, x: more = [], rnd = M
 
   /* ---------- everything that moves ---------- */
   // The computer's slowest movers would never get up a belt that runs against them, so it pulls less at them.
-  const pulls = (p) => (auto(p) ? Math.min(1, T.crew / .65) : 1);
-  const auto = (p) => p.bot || p.away, pace = (p) => (auto(p) ? T.robot * T.crew : T.speed) * (kit.boost > 0 ? BOOST : 1);
+  const pulls = (p) => (auto(p) ? Math.min(1, T.crew * kit.lift / .65) : 1);
+  const auto = (p) => p.bot || p.away, pace = (p) => (auto(p) ? T.robot * T.crew * kit.lift : T.speed) * (kit.boost > 0 ? BOOST : 1);
   const deep = (x, y) => G.hits(x, y, .06) && ![[.34, 0], [-.34, 0], [0, .34], [0, -.34]].some(([a, b]) => !G.hits(x + a, y + b, .02) && !G.hits(x + a / 2, y + b / 2, .02)), wallAcross = (a, b) => { for (let i = 1; i < 8; i++) if (hitWall(a.x + (b.x - a.x) * i / 8, a.y + (b.y - a.y) * i / 8)) return true; return false; };
   // Something big: everybody who holds it pulls at their own end. Its ends are tied together, so it turns around a corner by itself when you lead it by the front.
   function haul(it, dt) {
     const E = it.c, k = might(it), vx = [0, 0], vy = [0, 0], act = [0, 0], two = E.length > 1, wax = slick(it.x, it.y), idle = !it.by.length; let pull = 0;
     it.by.forEach((p) => { const m = p.in.m > .12 ? Math.min(1, p.in.m) : 0; p.strain = 0; if (!m) return; pull++; p.strain = k < 1 ? 1 : 0; const a = straight(p.in.a), v = pace(p) * HEFT[it.S.w] * k * m, u = two ? along(it, p)[2] : 0; [1 - u, u].forEach((w, j) => { if (j && !two) return; vx[j] += Math.cos(a) * v * w; vy[j] += Math.sin(a) * v * w; act[j] += w; }); });
     // Only computers on it: they know the way, so both ends follow it.
-    if (it.way && it.way.t === t && k) { const [f, a] = [it.way.front, it.way.a], v = T.robot * T.crew * HEFT[it.S.w] * k * (kit.boost > 0 ? BOOST : 1), b = two ? Math.atan2(E[f].y - E[1 - f].y, E[f].x - E[1 - f].x) : 0; vx[f] = Math.cos(a) * v; vy[f] = Math.sin(a) * v; act[f] = 1; if (two) { vx[1 - f] = Math.cos(b) * v * .5; vy[1 - f] = Math.sin(b) * v * .5; act[1 - f] = .5; } }
+    if (it.way && it.way.t === t && k) { const [f, a] = [it.way.front, it.way.a], v = T.robot * T.crew * kit.lift * HEFT[it.S.w] * k * (kit.boost > 0 ? BOOST : 1), b = two ? Math.atan2(E[f].y - E[1 - f].y, E[f].x - E[1 - f].x) : 0; vx[f] = Math.cos(a) * v; vy[f] = Math.sin(a) * v; act[f] = 1; if (two) { vx[1 - f] = Math.cos(b) * v * .5; vy[1 - f] = Math.sin(b) * v * .5; act[1 - f] = .5; } }
     it.pull = pull; it.stuck = k ? 0 : pull; const spare = 1 + Math.max(0, it.by.length - needs(it)) * .08;
     E.forEach((c, j) => {
       if (act[j] > .05) { const q = Math.min(1, dt * (wax ? 7 : 13)), s = Math.max(1, act[j]); c.vx += (vx[j] / s * spare - c.vx) * q; c.vy += (vy[j] / s * spare - c.vy) * q; } else { const f = Math.exp(-dt * (it.by.length ? (wax ? 4 : 12) : wax ? .85 : G.tilt ? 1.6 : M.wet(c.x, c.y) ? 3 : 8)); c.vx *= f; c.vy *= f; } if (idle && G.tilt) c.vx += G.tilt * 6 * dt; if (idle && G.wind && M.out(c.x, c.y)) c.vy += G.wind * 9 * dt; if (G.spin) turn(G, c, idle ? dt : dt * (k < 1 ? .15 : .4));
@@ -257,10 +258,13 @@ export function makeHouse({ team, crew, h, seed, T, n = 0, x: more = [], rnd = M
   function homesick(it, dt) { if (it.by.length || !M.out(it.x, it.y) || t - it.moved < 3.4) { it.walk = 0; return; } const W = inward(kit), i = clamp(Math.round(it.y), 0, M.h1 - 1) * M.w + clamp(Math.round(it.x), 0, M.w - 1), j = W.next[i]; if (j < 0) return; if (!it.walk) { it.walk = 1; say('sneak', it.x, it.y); } const u = j % M.w, v = Math.floor(j / M.w), d = Math.hypot(u - it.x, v - it.y) || 1, m = (it.heavy ? .7 : 1) * dt; it.c.forEach((c) => { c.x += (u - it.x) / d * m; c.y += (v - it.y) / d * m; G.shove(c, it.r * .7); }); }
 
   /* ---------- surprises ---------- */
+  // Without a time of its own (-1) a surprise waits for the race: it comes when either house has packed enough, for both at the same moment (hurry in movers.js). In a slow round it comes anyway.
+  kit.next = () => { const i = X.findIndex((e) => e[0] < 0); if (i < 0) return -1; const before = i ? X[i - 1][0] : 0; return t < before + (i ? 11 : 9) ? -1 : t > 38 + i * 36 || packed / kit.total >= (i + .8) / (X.length + .9) ? i : -1; };
+  kit.call = (i) => { if (X[i] && X[i][0] < 0) X[i][0] = t + WARN; };
   const nest = (() => { const L = []; M.rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === 's') L.push([x, y]); })); const a = L.reduce((q, c) => q + c[0], 0) / L.length, b = L.reduce((q, c) => q + c[1], 0) / L.length; return L.sort((p, q) => Math.hypot(p[0] - a, p[1] - b) - Math.hypot(q[0] - a, q[1] - b))[0]; })(); kit.nest = nest;
   function surprise(dt) {
-    if (told < X.length && t >= X[told][0] - WARN) say('warn', M.w / 2 - .5, M.truck.y - 2, { n: Object.keys(SURPRISES).indexOf(X[told++][1]) + 1 });
-    if (due < X.length && t >= X[due][0]) {
+    if (told < X.length && X[told][0] >= 0 && t >= X[told][0] - WARN) say('warn', M.w / 2 - .5, M.truck.y - 2, { n: Object.keys(SURPRISES).indexOf(X[told++][1]) + 1 });
+    if (due < X.length && X[due][0] >= 0 && t >= X[due][0]) {
       const k = X[due++][1]; if (k === 'rain') say('rain', M.w / 2, M.truck.y - 2); else if (k === 'quake') say('quake', M.w / 2, M.truck.y - 2); else if (k === 'snack') { kit.plate = nest.slice(); kit.plateAt = t; say('snack', ...nest); } else if (k === 'tita') tita = { x: nest[0], y: nest[1], s: 1, st: 0, got: null, end: 0 };
       else if (k === 'gift') { const S = []; M.rows.forEach((row, y) => [...row].forEach((c, x) => { if (c === '.' && !M.tramps.concat(M.mats).some((q) => Math.hypot(q[0] - x, q[1] - y) < 1.4)) S.push([x, y]); })); I.filter((it) => it.st === GIFT).forEach((it, j) => { const [x, y] = S.length ? S.splice((j * 7 + Math.floor(rnd() * 3)) % S.length, 1)[0] : nest; it.st = FALL; it.z = 5 + j * .8; it.x = it.c[0].x = x; it.y = it.c[0].y = y; }); say('gift', M.w / 2, M.truck.y - 2); }
     }
@@ -292,18 +296,18 @@ export function makeHouse({ team, crew, h, seed, T, n = 0, x: more = [], rnd = M
   };
   // Everything there is to see, for the drawing and for the phones (movers-wire.js packs it).
   kit.snap = () => ({
-    t, tx: G.tx, a: G.a ? 1 : 0, b: G.b ? 1 : 0, push: kit.push, horn: kit.horn, packed, total: kit.total, boost: kit.boost > 0 ? 1 : 0, plate: kit.plate, glass: Object.keys(glass).map(Number), ride: ride && [ride.x, ride.y, ride.s], ghosts: ghosts.map((g) => [g.x, g.y, g.s, g.got ? 2 : g.rest > 0 ? 0 : 1]).concat(dog ? [[dog.x, dog.y, dog.s, 3 + dog.st]] : [], tita ? [[tita.x, tita.y, tita.s, 6 + tita.st]] : []), // 0-2 a ghost, 3-5 the dog, 6-8 tita
+    t, x: X.map((e) => e[0]), tx: G.tx, a: G.a ? 1 : 0, b: G.b ? 1 : 0, push: kit.push, horn: kit.horn, packed, total: kit.total, boost: kit.boost > 0 ? 1 : 0, plate: kit.plate, glass: Object.keys(glass).map(Number), ride: ride && [ride.x, ride.y, ride.s], ghosts: ghosts.map((g) => [g.x, g.y, g.s, g.got ? 2 : g.rest > 0 ? 0 : 1]).concat(dog ? [[dog.x, dog.y, dog.s, 3 + dog.st]] : [], tita ? [[tita.x, tita.y, tita.s, 6 + tita.st]] : []), // 0-2 a ghost, 3-5 the dog, 6-8 tita
     P: P.map((p) => ({ id: p.id, x: p.x, y: p.y, dir: p.dir, held: p.held ? p.held.i : -1, big: p.held && p.held.heavy ? 1 : 0, down: p.down > 0 ? 1 : 0, strain: p.strain ? 1 : 0, toss: p.toss > .12 ? 1 : 0, verb: p.verb, aim: p.aim ? p.aim.i : -1, away: p.away ? 1 : 0, hop: p.hop > 0 ? 1 : 0, tip: !p.tip ? -1 : p.tip.mat !== undefined ? MAT_TIP + p.tip.mat : p.tip.it ? p.tip.it.i : TRUCK_TIP })),
     I: I.map((it) => ({ st: it.st, x: it.x, y: it.y, a: it.a, z: it.z, n: it.by.length, need: it.heavy ? needs(it) : 1, slot: it.slot || 0, small: it.small ? 1 : 0 }))
   });
   // The whole house as plain text, for a page that's reloaded while the game is paused. Loading it into a new house of the same round carries on right there. What the computer was planning isn't in it: it thinks again.
   const idx = (it) => (it ? it.i : -1), who = (p) => P.indexOf(p), KEPT = ['horn', 'push', 'best', 'packedW', 'boost', 'plate', 'plateAt', 'jolt', 'bell'];
   kit.save = () => JSON.parse(JSON.stringify({
-    t, ride, nextRide, lane, packed, atticAt, slide, slots, gaps, due, told, held, dog, cars, tita: tita && Object.assign({}, tita, { got: idx(tita.got) }), ground: [G.tx, G.a, G.b], glass, kit: Object.fromEntries(KEPT.map((k) => [k, kit[k]])), ghosts: ghosts.map((g) => Object.assign({}, g, { got: idx(g.got) })),
+    t, ride, nextRide, lane, packed, atticAt, slide, slots, gaps, due, told, held, dog, cars, x: X.map((e) => e[0]), tita: tita && Object.assign({}, tita, { got: idx(tita.got) }), ground: [G.tx, G.a, G.b], glass, kit: Object.fromEntries(KEPT.map((k) => [k, kit[k]])), ghosts: ghosts.map((g) => Object.assign({}, g, { got: idx(g.got) })),
     I: I.map((it) => Object.assign({}, it, { S: 0, by: it.by.map(who), from: who(it.from), to: who(it.to), last: who(it.last), way: null })), P: P.map((p) => Object.assign({}, p, { held: idx(p.held), aim: null, tip: null, ai: null, in: null }))
   }));
   kit.load = (v) => {
-    ({ t, ride, nextRide, lane, packed, atticAt, slide, slots, gaps, due, told, held, dog } = v); tita = v.tita && Object.assign(v.tita, { got: I[v.tita.got] || null }); cars.splice(0, 9, ...v.cars); planned = 0; events = []; G.set(...v.ground); Object.assign(glass, v.glass); KEPT.forEach((k) => { kit[k] = v.kit[k]; });
+    ({ t, ride, nextRide, lane, packed, atticAt, slide, slots, gaps, due, told, held, dog } = v); tita = v.tita && Object.assign(v.tita, { got: I[v.tita.got] || null }); cars.splice(0, 9, ...v.cars); planned = 0; events = []; (v.x || []).forEach((at, i) => { if (X[i]) X[i][0] = at; }); G.set(...v.ground); Object.assign(glass, v.glass); KEPT.forEach((k) => { kit[k] = v.kit[k]; });
     P.length = 0; P.push(...v.P.map((p) => Object.assign(p, { held: I[p.held] || null, ai: { wait: 0 }, in: { a: 0, m: 0, on: false }, press: 0 })));
     v.I.forEach((s, i) => { const S = I[i].S; Object.assign(I[i], s, { S, by: s.by.map((n) => P[n]).filter(Boolean), from: P[s.from] || null, to: P[s.to] || null, last: P[s.last] || null }); }); weather(G, t, X); ghosts.length = 0; ghosts.push(...v.ghosts.map((g) => Object.assign(g, { got: I[g.got] || null }))); P.forEach((p) => { if (!p.bot) verb(p); });
   };

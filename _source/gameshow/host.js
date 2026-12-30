@@ -322,9 +322,11 @@ function fillTeams(shuffle) {
   if (changed) setMeta('teams', t);
 }
 // Players pick their own side while the teams are up (phone.js). First come, first served. In Chorus the last one on a side stays, because both teams need somebody.
+const fullUp = (k, t = meta.teams || {}) => { const most = (SIDES[GAME] || {}).most; return !!most && joined().filter((p) => t[p] === k).length >= most; };
+const cantMove = (p) => { const to = 1 - teamOf(p), no = fullUp(to); if (no) toast(`${team(to).name} is full. Move somebody out first.`); return no; };
 function moveTeams() {
   const A = ans.teams || {}, L = joined().filter((p) => A[p] && A[p].tk === String(st.at)).sort((a, b) => A[a].t - A[b].t), t = Object.assign({}, meta.teams); let changed = false;
-  L.forEach((p) => { const said = String(A[p].text || ''); if (!SIDES[GAME] && said.startsWith('name:')) { if (teamOf(p) !== undefined && rename(teamOf(p), said.slice(5))) sfx.play('pop'); net.remove(`ans/teams/${p}`); return; } const to = said === '1' ? 1 : 0; if (t[p] === 1 - to && (SIDES[GAME] || joined().filter((q) => t[q] === t[p]).length > 1)) { t[p] = to; changed = true; } net.remove(`ans/teams/${p}`); });
+  L.forEach((p) => { const said = String(A[p].text || ''); if (!SIDES[GAME] && said.startsWith('name:')) { if (teamOf(p) !== undefined && rename(teamOf(p), said.slice(5))) sfx.play('pop'); net.remove(`ans/teams/${p}`); return; } const to = said === '1' ? 1 : 0; if (t[p] === 1 - to && fullUp(to, t)) { const q = L.find((o) => t[o] === to && String(A[o].text) === String(1 - to)); if (!q) return; t[q] = 1 - to; } /* full: they wait, and swap with whoever wants to go the other way */  if (t[p] === 1 - to && (SIDES[GAME] || joined().filter((q) => t[q] === t[p]).length > 1)) { t[p] = to; changed = true; } net.remove(`ans/teams/${p}`); });
   if (changed) { setMeta('teams', t); sfx.play('pop'); }
 }
 // Both teams need somebody. If everyone on one side has left, one player crosses over before the next round.
@@ -1055,7 +1057,7 @@ document.addEventListener('click', (e) => {
   if ((b = q('[data-duo]')) && !watching) return Fast.pick(b.dataset.duo);
   if ((b = q('[data-fix]')) && !watching) return Fast.fix(...b.dataset.fix.split('.').map(Number));
   if ((b = q('[data-name]'))) return nameTeam(+b.dataset.name);
-  if ((b = q('[data-swap]'))) { const p = b.dataset.swap; setMeta('teams', Object.assign({}, meta.teams, { [p]: 1 - teamOf(p) })); return schedule(); }
+  if ((b = q('[data-swap]'))) { const p = b.dataset.swap; if (cantMove(p)) return; setMeta('teams', Object.assign({}, meta.teams, { [p]: 1 - teamOf(p) })); return schedule(); }
   if ((b = q('.crowd .float'))) { const p = b.dataset.id; if (out === p) { out = ''; net.remove(`players/${p}`); dropFace(net, p); } else { out = p; setTimeout(() => { out = ''; schedule(); }, 4000); } schedule(); }
 });
 if (Q.speed) { $('speed').value = Q.speed(); $('speed').onchange = (e) => { Q.setSpeed(e.target.value); e.target.blur(); }; }
@@ -1121,7 +1123,7 @@ function run(op, a = [], away) {
   if (op === 'free' && players[x]) { net.update(`players/${x}`, { team: 'free' }); net.remove(`here/${x}`); }
   if (op === 'sweep') quietOnes({ players, here, now: () => net.real() }, document.body.dataset.me || '').forEach((p) => { net.remove(`players/${p}`); dropFace(net, p); });
   if (op === 'same' && x !== y && nameIn(x) && players[y]) join2(x, y);
-  if (op === 'side' && players[x] && teamOf(x) !== undefined && !midRound(st) && (SIDES[GAME] || side(teamOf(x)).length > 1)) { setMeta('teams', Object.assign({}, meta.teams, { [x]: 1 - teamOf(x) })); schedule(); }
+  if (op === 'side' && players[x] && teamOf(x) !== undefined && !midRound(st) && (SIDES[GAME] || side(teamOf(x)).length > 1) && !cantMove(x)) { setMeta('teams', Object.assign({}, meta.teams, { [x]: 1 - teamOf(x) })); schedule(); }
   if (op === 'drop' && liveGame(st) !== x) { const t = takeOut({ points, meta }, x); tookOut = Object.assign(t.back, { name: pastGame(x) || x }); book(t); }
   if (op === 'undrop' && tookOut) { const t = tookOut; tookOut = null; book(restore({ points, meta }, t)); }
   if (op === 'unscore' && !away) { drop(); setMeta('win', winNow()); zero({ points, meta }); deal(); put(blank(), true); if (inAlready()) front(); } if (op === 'unfresh' && !away && kept) oldNight(); if (op === 'close' && !away) closeUp();

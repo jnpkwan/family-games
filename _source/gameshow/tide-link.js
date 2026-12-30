@@ -47,20 +47,22 @@ export function callScreen(net, me, hear) {
 // hear(pid, text, straight) gets every message from a phone. net = { update(path, v), remove(path) }.
 // ask(pid, text) = something a phone wants to know for sure.
 export function answerPhones(net, hear, ask = () => {}) {
-  const L = {}, told = {};
+  const L = {}, told = {}, near = {};
   const up = (pid) => !!(L[pid] && L[pid].ch && L[pid].ch.readyState === 'open');
   async function answer(pid, o) {
     if (L[pid]) L[pid].pc.close(); const pc = new RTCPeerConnection(ICE), l = L[pid] = { id: o.id, pc, ch: null, sure: null };
-    pc.ondatachannel = (e) => { if (e.channel.label === 'sure') { l.sure = e.channel; l.sure.onmessage = (x) => ask(pid, String(x.data)); return; } l.ch = e.channel; l.ch.onopen = () => net.remove(spot(pid)); l.ch.onmessage = (x) => { const t = String(x.data); if (t[0] === '!') { try { l.ch.send(t); } catch { /* closing */ } } else hear(pid, t, true); }; };
+    pc.ondatachannel = (e) => { if (e.channel.label === 'sure') { l.sure = e.channel; l.sure.onmessage = (x) => ask(pid, String(x.data)); return; } l.ch = e.channel; l.ch.onopen = () => net.remove(spot(pid)); l.ch.onmessage = (x) => { near[pid] = performance.now(); const t = String(x.data); if (t[0] === '!') { try { l.ch.send(t); } catch { /* closing */ } } else hear(pid, t, true); }; };
     try { await pc.setRemoteDescription({ type: 'offer', sdp: o.sdp }); await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc, 1500); if (L[pid] === l) await net.update(spot(pid), cut(pc.localDescription.sdp, 'r', o.id)); } catch (e) { console.warn('No straight line', pid, e); }
   }
   return {
     // ans = everything the phones have written in the room.
-    read(ans) { Object.keys(ans).forEach((k) => { if (!k.startsWith('rtc-')) return; const pid = k.slice(4), v = ans[k] || {}, o = can() && glue(v, 'o'); if (o && (!L[pid] || L[pid].id !== o.id)) answer(pid, o); if (v.j && v.j.text && !up(pid) && (told[pid] || {}).j !== v.j.text) { told[pid] = Object.assign({}, told[pid], { j: v.j.text }); hear(pid, v.j.text, false); } }); },
+    read(ans) { Object.keys(ans).forEach((k) => { if (!k.startsWith('rtc-')) return; const pid = k.slice(4), v = ans[k] || {}, o = can() && glue(v, 'o'); if (o && (!L[pid] || L[pid].id !== o.id)) answer(pid, o); if (v.j && v.j.text && !up(pid) && (told[pid] || {}).j !== v.j.text) { told[pid] = Object.assign({}, told[pid], { j: v.j.text }); near[pid] = 0; hear(pid, v.j.text, false); } }); },
     // Through the database only when it changed, and at most three times a second.
     tell(pid, text) { if (up(pid)) { try { L[pid].ch.send(text); return; } catch { /* closing */ } } const o = told[pid] = told[pid] || {}, now = performance.now(); if (o.m === text || now - (o.at || 0) < 330) return; o.m = text; o.at = now; net.update(`${spot(pid)}/m`, { text }); },
     // Bytes or text, only over a straight line. A phone that can't keep up misses a few of the quick ones.
     give(pid, data, sure) { const c = (L[pid] || {})[sure ? 'sure' : 'ch']; if (!c || c.readyState !== 'open' || (!sure && c.bufferedAmount > 6e4)) return; try { c.send(data); } catch { /* closing */ } },
+    // Gone: it had a straight line, and nothing has come from it for five seconds, not even its heartbeat. A closed or locked phone. One that plays through the database only writes when something changes, so there silence says nothing.
+    gone: (pid) => near[pid] > 0 && performance.now() - near[pid] > 5000,
     up, close() { Object.values(L).forEach((l) => l.pc.close()); }
   };
 }

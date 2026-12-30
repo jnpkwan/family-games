@@ -3,7 +3,7 @@
 // and is nudged to where the leader says it is. Pulling something big together happens at the leader's, because it takes everybody's hands to know where it goes.
 import { performance } from './pause.js';
 import { layout, makeGround, walk, weather, squeeze, LOOSE, HELD, AIR, R, BOOST } from './movers-sim.js';
-import { sizeFor, stock, STUFF, HOUSES, surprises } from './movers-rules.js';
+import { sizeFor, stock, STUFF, HOUSES, surprises, agree } from './movers-rules.js';
 import { unpack, stampOf, glue } from './movers-wire.js';
 const lerp = (a, b, k) => a + (b - a) * k, TAU = Math.PI * 2, turnTo = (a, b) => ((b - a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -30,7 +30,7 @@ export function makeMirror({ r, z, at, me, T }) {
     Object.assign(mine, { verb: real.verb, aim: real.aim, tip: real.tip, toss: real.toss });
     free = !real.big && !real.down; if (!free || !my) { my = { x: mine.x, y: mine.y, vx: 0, vy: 0, dir: mine.dir }; past = []; if (!free) return s; }
     if (on) {
-      const small = real.held >= 0, aims = small && pad.on, c = aims ? { a: pad.a, m: 0 } : pad; G.set(n.tx, !!n.a, !!n.b); weather(G, n.t + (performance.now() - heard) / 1000, X);
+      const small = real.held >= 0, aims = small && pad.on, c = aims ? { a: pad.a, m: 0 } : pad; G.set(n.tx, !!n.a, !!n.b); agree(X, n.x); weather(G, n.t + (performance.now() - heard) / 1000, X);
       for (let left = Math.min(dt, .1); left > 1e-4; left -= 1 / 60) {
         const d = Math.min(left, 1 / 60); walk(my, c, d, { G, speed: T.speed * (small ? .9 : 1) * (n.boost ? BOOST : 1), push: n.push }); if (aims && pad.m > .12) my.dir += turnTo(my.dir, pad.a) * Math.min(1, d * 14);
         const give = squeeze(my, c.m, d); n.I.forEach((it, j) => { const S = IT[j]; if (S.w < 2 || light || it.small || it.z || (it.st !== LOOSE && it.st !== HELD) || Math.abs(it.x - my.x) > 1.6 || Math.abs(it.y - my.y) > 1.6) return; const ux = Math.cos(it.a) * S.long / 2, uy = Math.sin(it.a) * S.long / 2, l = ux * ux + uy * uy, u = l ? clamp(((my.x - it.x) * ux + (my.y - it.y) * uy) / l, -1, 1) : 0, dx = my.x - it.x - ux * u, dy = my.y - it.y - uy * u, e = Math.hypot(dx, dy) || .01, o = S.r * .9 + R - e; if (o > 0) { const q = o * Math.min(1, d * (it.st === HELD ? 5 : 9)) / e * give; my.x += dx * q; my.y += dy * q; G.shove(my, R); } });

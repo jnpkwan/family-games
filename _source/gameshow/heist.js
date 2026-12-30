@@ -37,7 +37,7 @@ export function makeHeist(H) {
     if (ids() !== before) H.put({ who: sim.P.map((p) => [p.id, p.team]) });
     if (!st.go && gone() < -3.2) { const P = sim.P.map((p) => p.id).filter(human), ok = P.filter((p) => ready[p] || !H.awake(p)); if (P.length && ok.length === P.length) { const secs = (now - st.t0) / 1000 + 3.2; H.put({ ok, go: 1, lead: secs, limit: (secs + spanOf(st, C)) * 1000 }); } else if (ok.join() !== Object.values(st.ok || {}).join()) H.put({ ok }); }
     // A phone that went quiet: the computer steers until it's back.
-    sim.P.forEach((p) => { if (!p.bot && p.id !== self) { const a = !H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000); if (p.away && !a) p.ai = null; p.away = a; } });
+    sim.P.forEach((p) => { if (!p.bot && p.id !== self) { const a = !H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000) || link.gone(p.id); if (p.away && !a) p.ai = null; p.away = a; } });
   }
   function swapIn(p, id) { p.id = id; p.bot = cpu(id) || bot(id); p.ai = null; p.pad = { x: 0, y: 0, m: 0 }; p.btn = false; p.away = false; p.pace = p.bot ? sim.L.pace : 1; }
   const tally = (st) => { const O = Object.assign({}, st.did); if (sim) sim.P.forEach((p) => { if (cpu(p.id)) return; const o = O[p.id] || [0, 0, 0, 0]; O[p.id] = [o[0] + p.stole, o[1] + p.caught, o[2] + p.freed, o[3] + p.back]; }); return O; };

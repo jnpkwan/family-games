@@ -158,6 +158,8 @@ export const SURPRISES = {
 };
 export const WARN = 2.2, LASTS = { rain: 11, quake: 3.4, snack: 8 };
 export const surprises = (x) => Object.values(x || {}).map((e) => Object.values(e));
+// The times both houses have agreed on so far go into every picture of a house, so whoever draws it knows them too.
+export const agree = (X, x) => (x || []).forEach((at, i) => { if (X[i]) X[i][0] = at; });
 keep('movers', { all: Object.keys(HOUSES), of: (st) => (st.game === 'movers' && st.phase === 'move' && st.r ? [st.r.h] : []) });
 const NIGHT = 12 * 36e5, shuffle = (L) => L.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1]);
 // Five different houses. What anybody here has had tonight comes back only when there's nothing else left. h = the house, s = what's in it.
@@ -168,6 +170,6 @@ export function drawMovers(G, lv, saw = () => ({ n: 0, t: 0 })) {
   for (let i = 0; i < n; i++) { const free = all.filter((x) => !out.includes(x)), order = leastSeen(free, saw), rank = (x) => (!i && x === 'first' && !saw(x).n && lv !== 'hard' ? -1 : order.indexOf(x)); out.push(free.sort((a, b) => tonight(a) - tonight(b) || listed.has(b) - listed.has(a) || off(a, i) - off(b, i) || rank(a) - rank(b))[0] || all[i % all.length]); }
   // None in the first round. After that they take turns, so all five come by before one comes back.
   const many = ((G.movers.levels || {})[lv] || {}).surprises ?? G.movers.surprises ?? 0; let bag = []; const next = (no) => { for (let j = 0; j < 2; j++) { const i = bag.findIndex((k) => !no.includes(k)); if (i >= 0) return bag.splice(i, 1)[0]; bag = bag.concat(shuffle(Object.keys(SURPRISES))); } return ''; };
-  return { rounds: out.map((h, i) => { const x = []; if (i) for (let j = 0; j < many; j++) { const k = next((HOUSES[h].skip || []).concat(x.map((e) => e[1]))); if (k) x.push([Math.round(20 + j * 28 + Math.random() * 8), k]); } return Object.assign({ h, s: Math.floor(Math.random() * 1e6) }, x.length ? { x } : {}); }) };
+  return { rounds: out.map((h, i) => { const x = []; if (i) for (let j = 0; j < many; j++) { const k = next((HOUSES[h].skip || []).concat(x.map((e) => e[1]))); if (k) x.push([-1, k]); } return Object.assign({ h, s: Math.floor(Math.random() * 1e6) }, x.length ? { x } : {}); }) };
 }
 export const VERBS = ['', 'Grab', 'Put down', 'Let go', 'Catch'];

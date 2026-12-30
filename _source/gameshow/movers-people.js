@@ -2,9 +2,14 @@
 import { bobs } from './faces.js';
 import { TEAMS } from './movers-rules.js';
 export { crew, doll } from './movers-doll.js';
+const FACE = 100; // how much of a head fits in its circle
 export const TALL = 1.5; // how tall a mover is, in tiles
 // One mover as a picture of its own, for a phone's page.
+export const faceOf = (id) => `<img src="${bobs.src(id)}" alt="">`;
 export const who = (id, team = 0, pose = 'stand') => bobs.svg(id, { shirt: TEAMS[team].c, pose, cls: 'cook' });
+
+// Somebody's face in a circle, for the arrow that points at what's next for them.
+export function faceOn(x, id, a, b, r) { const h = bobs.head(id); if (!h || !h.c) return; x.save(); x.beginPath(); x.arc(a, b, r, 0, Math.PI * 2); x.clip(); const s = r * 2 / FACE; x.drawImage(h.c, a - h.size * s / 2, b - h.size * s / 2, h.size * s, h.size * s); x.restore(); }
 
 // p = one mover in a snapshot, m = how it moved lately ({ go, joy, vx, v }), a,g = where its feet are, t = a tile. carry(x) draws what's in its hands, around 0,0. mood = cheer or sulk, once the round is over.
 export function drawMover(x, { p, m, a, g, t, team, time, calm, carry, mood }) {

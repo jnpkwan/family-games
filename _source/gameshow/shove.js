@@ -45,7 +45,7 @@ export function makeShove(H) {
     sim.P.filter((p) => !p.id.startsWith('cpu-') && !L.includes(p.id)).forEach((p) => { p.id = `cpu-${p.team}x${H.tk()}`; p.bot = true; });
     if (ids() !== was_) { const who = sim.P.map((p) => [p.id, p.team]), crew = (st.crew || 0) + 1; H.put({ who, crew }); if (cast) cast.crew(who, crew); }
     // A phone that went quiet: the computer steers until it's back.
-    sim.P.forEach((p) => { if (!p.bot && p.id !== self) p.away = !H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000); });
+    sim.P.forEach((p) => { if (!p.bot && p.id !== self) p.away = !H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000) || link.gone(p.id); });
   }
   function finish() {
     const st = H.st(); if (st.secs) return T0.finish(); if (!sim) return void H.put({ phase: 'done', left: [0, 0], win: -1, won: wins(), res: [], who: undefined, limit: 0, t0: H.now() });

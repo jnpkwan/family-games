@@ -5,10 +5,10 @@ import { setTimeout, clearTimeout, requestAnimationFrame, performance } from './
 import { TEAMS, HOUSES, packPad, sizeFor } from './movers-rules.js';
 import { callScreen } from './tide-link.js';
 import { makeMirror } from './movers-mirror.js';
-import { makeView } from './movers-view.js';
+import { makeView, SLOT } from './movers-view.js';
 import { readMine } from './movers-wire.js';
-import { who as mover } from './movers-people.js';
-import { pic, news, heavies, nextStep, button as says, how, alarm, LOUD } from './movers-brief.js';
+import { who as mover, faceOf } from './movers-people.js';
+import { pic, news, basics, odd, heavies, nextStep, button as says, how, alarm, LOUD, FEW, few } from './movers-brief.js';
 import { TURN } from './tide-phone.js';
 import { shout as shoutIn } from './simmer-say.js';
 
@@ -18,7 +18,7 @@ export function makeHands(P) {
   const buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); }, team = () => ((P.st() || {}).teams || {})[P.me], since = () => { const st = P.st(); return (P.now() - st.t0) / 1000 - (st.lead || T.leadSeconds); };
   const crew = () => Object.values((P.st() || {}).who || {}).some((w) => w[0] === P.me); // ten a house: everybody else watches this round
   const up = () => { const st = P.st(); return !!st && st.phase === 'move'; };
-  const reading = () => { const st = P.st(); return up() && !st.go && since() < -3.2; }; // the page about this house is open
+  const reading = () => { const st = P.st(); return up() && !st.go && since() < -3.2; }; let greeting = 0, greeted = ''; // the page about this house is open
   // The leader's phone has both houses on the page behind this one, so nothing has to travel.
   const boss = () => { try { return P.seat && window.parent.MOVERS && window.parent.MOVERS.kits ? window.parent.MOVERS : null; } catch { return null; } };
   const send = () => { sent = performance.now(); const b = boss(), t = packPad(pad); if (b) b.pad(P.me, t); else if (link) link.send(t); };
@@ -41,10 +41,10 @@ export function makeHands(P) {
   function done(base) {
     const st = P.st(), left = P.alone() ? 0 : st.t0 + 1900 - P.now(); clearTimeout(wait); if (left > 0) { wait = setTimeout(P.redraw, left + 30); return { key: `${base}|time`, html: big(P.art, st.secs ? 'Packed!' : 'Time!', 'Look up. Who’s done?') }; }
     const r = Object.values(st.res || {}).find((x) => x.pid === P.me); if (!r) return { key: `${base}|done`, html: big(P.art, 'Next round!') };
-    return { still: 'done', key: `${base}|done${P.side()}`, html: `<div class="myteam movers t${r.team}">${big(P.art, headline(st, r.team), `${r.p ? `+${fmt(r.p)} points. ` : ''}${tally(r)}`)}${swap(st)}</div>` };
+    return { still: 'done', key: `${base}|done${P.side()}${P.wish(1 - P.side())}`, html: `<div class="myteam movers t${r.team}">${big(P.art, headline(st, r.team), `${r.p ? `+${fmt(r.p)} points. ` : ''}${tally(r)}`)}${swap(st)}</div>` };
   }
   // Between two rounds you can go and carry for the others (data-team: phone.js sends it).
-  const swap = (st) => { const t = P.side(), n = st.teams && st.teams[P.me]; if (over(st) || last(st) || t === undefined || Object.keys(st.teams || {}).length < 2) return ''; return `<button type="button" class="smside" data-team="${1 - t}">${t === n ? `Switch to ${TEAMS[1 - t].name}` : `You’re ${TEAMS[t].name} next round. Undo`}</button>`; };
+  const swap = (st) => { const t = P.side(), n = st.teams && st.teams[P.me], wish = P.wish(1 - t); if (over(st) || last(st) || t === undefined || Object.keys(st.teams || {}).length < 2) return ''; return `<button type="button" class="smside" data-team="${wish ? t : 1 - t}">${wish ? `${TEAMS[1 - t].name} is full. You’ll switch when somebody wants to come over. Cancel` : t === n ? `Switch to ${TEAMS[1 - t].name}` : `You’re ${TEAMS[t].name} next round. Undo`}</button>`; };
   const over = (st) => Math.max(...st.won) >= T.wins, headline = (st, t) => (st.win < 0 ? 'Dead even!' : st.win === t ? (over(st) ? `${TEAMS[t].name} wins it all!` : `${TEAMS[t].name} takes it!`) : over(st) ? 'They won this time' : 'They got this one');
   const some = (n, one, many) => (n ? `${n} ${n === 1 ? one : many}` : ''), tally = (r) => { const L = [some(r.b, 'big thing', 'big things'), some(r.s, 'small one', 'small ones')].filter(Boolean); return L.length ? `You moved ${L.join(' and ')}.${r.g ? ` And broke ${some(r.g, 'window', 'windows')}.` : ''}` : ''; };
 
@@ -87,9 +87,11 @@ export function makeHands(P) {
   function button() {
     const B = $('smbtn'); if (!B) return; if (was.big && !mine.big && pad.m === 1 && !down.size) { pad.m = 0; hold = null; send(); } was.big = mine.big; const [t, sub] = says(mine), e = $('smverb'), f = $('smsub'); if (e.textContent !== t) e.textContent = t; if (f.textContent !== sub) f.textContent = sub; B.classList.toggle('idle', !mine.verb && !mine.toss); B.classList.toggle('hot', !!mine.toss);
     const h = $('smme'); if (h) { const k = `${mine.held}|${mine.down}`; if (h._s !== k || !h._t || performance.now() - h._t > 3000) { h._t = performance.now(); const s = `${mover(P.me, team() || 0, mine.down ? 'sulk' : mine.held ? 'cheer' : 'stand')}<div>${pic(mine.held)}</div>`; if (h._h !== s) { h._h = s; h.innerHTML = s; } h._s = k; } }
-    const c = $('smcoach'), say = up() && since() > 0 ? mine.say || '' : ''; if (c && c._s !== say) { c._s = say; if (say) c.innerHTML = `<span>${say}</span>`; c.classList.toggle('on', !!say); }
+    const c = $('smcoach'), say = up() && since() > 0 && !greeting ? mine.say || '' : ''; if (c && c._s !== `${say}|${mine.slot}`) { c._s = `${say}|${mine.slot}`; if (say) c.innerHTML = `${arrow()}<span>${say}</span>`; c.classList.toggle('on', !!say); }
     if (mine.down && !was.down) buzz([90, 40, 160]); was.down = mine.down;
   }
+  // The arrow over this player's next thing on the big screen, as it looks there: their face, in their color.
+  const arrow = () => (P.alone() || mine.slot === undefined ? '' : `<i class="mvarr" style="--c:${SLOT[mine.slot]}"><i>${faceOf(P.me)}</i></i>`);
   // A keyboard, for whoever plays on a computer.
   const down = new Set(), KEYS = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', Space: 'go', KeyE: 'go', Enter: 'go' };
   const key = (on) => (e) => { const k = KEYS[e.code]; if (!k || !$('stove') || !up() || e.metaKey || e.ctrlKey || (e.target && /INPUT|SELECT/.test(e.target.tagName))) return; e.preventDefault(); if (e.repeat) return; document.documentElement.classList.add('keys'); if (k === 'go') return reading() ? on && ready() : tap(on); if (on) down.add(k); else down.delete(k); const x = down.has('r') - down.has('l'), y = down.has('d') - down.has('u'); pad.m = x || y ? 1 : 0; if (pad.m) pad.a = Math.atan2(y, x); send(); };
@@ -111,8 +113,8 @@ export function makeHands(P) {
     let n = null, E = []; if (!P.seat) document.documentElement.classList.add('moving');
     if (M) {
       if (link && link.up()) { if (k.off) { k.off(); k.off = null; } k.from = ms; } else if (!k.off && ms - (k.from || (k.from = ms)) > 2500) k.off = P.net.on(`ans/rtx-${k.t}`, (v) => { if (!(link && link.up())) M.pieces(v); });
-      n = M.step(dt, pad, move && g > 0 && g < T.seconds, link ? link.rtt : 0); E = M.take(); k.kinds = M.kinds; if (n) count(n.total - n.packed, M.theirs);
-    } else if (b && b.at === k.at) { const kit = b.kits[k.t]; n = kit.snap(); E = b.events(k.t).filter((e) => e.no > k.seen); if (E.length) k.seen = E[E.length - 1].no; count(kit.left, b.kits[1 - k.t].left); k.kinds = kit.kinds; if (!k.M) k.M = kit.M; }
+      n = M.step(dt, pad, move && g > 0 && g < T.seconds, link ? link.rtt : 0); E = M.take(); k.kinds = M.kinds; if (n) { count(n.total - n.packed, M.theirs); if (move && g > 0) lastFew(n.total, n.total - n.packed, M.theirs); }
+    } else if (b && b.at === k.at) { const kit = b.kits[k.t]; n = kit.snap(); E = b.events(k.t).filter((e) => e.no > k.seen); if (E.length) k.seen = E[E.length - 1].no; count(kit.left, b.kits[1 - k.t].left); if (move && g > 0) lastFew(kit.total, kit.left, b.kits[1 - k.t].left); k.kinds = kit.kinds; if (!k.M) k.M = kit.M; }
     if (!k.view && (M ? M.M : k.M)) k.view = makeView({ canvas: c, M: M ? M.M : k.M, kinds: k.kinds, team: k.t, look, calm, zoom: k.on ? 8.8 : 0, me: k.on ? P.me : '', dim: k.dim, more: (st.r || {}).x });
     if (k.view) { const top = $('smtop'), B = $('smbtn') || $('smwatch'), wide = innerWidth > innerHeight, tall = innerHeight > 500; k.view.size(c.clientWidth, c.clientHeight, [top.offsetTop + top.offsetHeight + 6, wide && !tall ? innerWidth - B.offsetLeft + 8 : 4, wide && !(tall && $('smwatch')) ? 10 : innerHeight - B.offsetTop + 14, 4]); }
     if (n) { k.snap = n; const p = n.P.find((q) => q.id === P.me); if (p) { mine = { verb: p.verb, big: p.big, down: p.down, strain: p.strain, toss: p.toss, held: p.held < 0 ? '' : k.kinds[p.held], say: nextStep(k.kinds, n, p) }; button(); } E.forEach((e) => happened(e, p)); }
@@ -130,9 +132,13 @@ export function makeHands(P) {
   function clock(g) {
     const left = Math.max(0, Math.ceil(T.seconds - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('smx'), t = mmss(g < 0 ? T.seconds : left); if (c.textContent !== t) c.textContent = t; c.classList.toggle('hurry', left <= 10 && g > 0);
     if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); play('beep'); } was.n = n; } else if (!was.go) { was.go = 1; if (g < 2) { shout('Move it!', -1, 900); play('horn'); } }
-    const b = boss(); if (b) b.band(g < 0 ? 0 : left <= 20 ? 2 : 1, 'movers'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; shout('Last 20 seconds!', -1, 1300); play('go'); }
+    const b = boss(); if (b) b.band(g < 0 ? 0 : left <= 20 || was.few || was.few2 ? 2 : 1, 'movers'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; shout('Last 20 seconds!', -1, 1300); play('go'); }
     // The leader's phone went quiet: it's locked, or somebody called.
     if (K.mirror && g > 1 && K.mirror.quiet > 2500) { if (!was.lost) { was.lost = 1; hint('Waiting for the leader’s phone…'); } } else was.lost = 0;
+  }
+  // One of the houses is nearly empty. Both teams hear it once.
+  function lastFew(total, us, them) {
+    const near = (left) => left > 0 && few({ total, packed: total - left }); if (!was.few && near(us)) { was.few = 1; shout(`Last ${FEW}!`, -1, 1300); play('go'); buzz([25, 25, 40]); } if (!was.few2 && near(them)) { was.few2 = 1; hint(`${TEAMS[1 - K.t].name}: only ${them} left!`); if (!was.few) play('go'); }
   }
   function result(st) {
     const k = K, t = k.t, a = st.left || [0, 0], old = P.now() - st.t0 > 5000, L = Object.values(st.res || {}), r = L.find((x) => x.pid === P.me), b = boss(); if (b) b.band(0); pad.m = 0; pad.on = false; $('stove').classList.add('over'); $('smx').textContent = ''; $('smout').innerHTML = ''; count(a[t], a[1 - t]); if (!old) { shout(st.secs ? 'Packed!' : 'Time!', -1, 1300); play('horn'); }
@@ -148,14 +154,15 @@ export function makeHands(P) {
     const e = $('smbrief'), st = P.st(), on = reading(), t = team(), carry = crew(); if (!e) return; if (!on || t === undefined) { if (e.firstChild) { e.innerHTML = ''; e.className = ''; } return; }
     if (!e.firstChild) {
       const n = +String(st.key).split('-')[1], keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches, who = P.alone() ? '' : `<div class="smyou">${mover(P.me, t, 'cheer')}<p><b>${TEAMS[t].name}</b>${carry ? `This is you, on the ${t ? 'right' : 'left'} of the big screen.` : 'Your team’s house. You’re watching this one.'}</p></div>`, lv = Object.assign({}, T, (T.levels || {})[st.lv]);
-      const walk = n > 1 || !carry ? '' : `<p>${keys ? '<b>Arrow keys</b> to walk. <b>Space</b> to grab and put down. Hold it to throw.' : '<b>Slide your thumb</b> to walk. <b>Tap the button</b> to grab and put down. Hold it to throw.'}</p>`;
-      e.className = 'smbrief'; e.innerHTML = `<div class="smpage"><div><small>Round ${n}</small><h1>${HOUSES[st.r.h].name}</h1>${who}<div class="smnews">${walk}${news(n, st.r)}</div></div><div><h2>How many it takes</h2>${heavies(st.r, st.z || 3, lv).html}</div></div>${carry && !P.alone() ? TURN : ''}${carry ? '<button type="button" class="smgot">Got it</button>' : '<p class="smgot off">Ten movers to a house. You’re watching this one.</p>'}`; const b = e.querySelector('button'); if (b) b.onclick = ready;
+      e.className = 'smbrief'; e.innerHTML = `<div class="smpage${n > 1 ? '' : ' first'}"><div><small>Round ${n}</small><h1>${HOUSES[st.r.h].name}</h1>${who}${n === 1 && odd(st.r) ? `<div class="smnews side">${odd(st.r)}</div>` : ''}${n > 1 ? `<div class="smnews">${news(n, st.r)}</div>` : ''}</div><div>${n > 1 ? '' : basics(keys)}${n === 1 && odd(st.r) ? `<div class="smnews">${odd(st.r)}</div>` : ''}${n === 1 && odd(st.r) && !P.alone() ? '' : `<h2>How many it takes</h2>${heavies(st.r, st.z || 3, lv, n > 1 ? 6 : 3).html}`}</div></div>${carry && !P.alone() ? TURN : ''}${carry ? '<button type="button" class="smgot">Got it</button>' : '<p class="smgot off">Ten movers to a house. You’re watching this one.</p>'}`; const b = e.querySelector('button'); if (b) b.onclick = ready;
     }
     const b = e.querySelector('button'); if (!b || got !== `${st.at}`) return; const ok = Object.values(st.ok || {}), L = Object.values(st.who || {}).map((w) => w[0]).filter((p) => p !== P.me && !/^(cpu|bot)-/.test(p) && !ok.includes(p)), text = L.length ? `Waiting for ${L.length > 2 ? `${L.length} more movers` : L.map(P.plain).join(' and ')}` : 'Here we go'; if (b.textContent !== text) b.textContent = text; b.classList.add('off');
   }
   function live() {
     const st = P.st(), e = $('smout'), w = $('smswap'); if (w) { const h = swap(st); if (w._h !== h) { w._h = h; w.innerHTML = h; } } if (!e || !st || !up()) return; brief(); if (!P.alone()) button(); const g = since(), t = team(); if (t === undefined) return;
-    const h = P.alone() || g >= 0 || reading() ? '' : `<h1>You’re ${TEAMS[t].name}</h1><p>Your house is on the ${t ? 'right' : 'left'}. Look for your face!</p><h2>${Math.ceil(-g)}</h2>`; if (e._h !== h) { e._h = h; e.innerHTML = h; }
+    // Whoever comes in when it's already going gets one line instead of the page they missed. A phone that was reloaded gets it too.
+    if (g < 0) { greeted = `${st.at}`; greeting = 0; } else if (crew() && greeted !== `${st.at}`) { greeted = `${st.at}`; greeting = performance.now() + 6000; } if (greeting && (performance.now() > greeting || moved > 260)) { greeting = 0; button(); }
+    const h = greeting ? `<h1>You’re ${TEAMS[t].name}</h1><p>${P.alone() ? '' : `Your house is on the ${t ? 'right' : 'left'}. `}Grab things and fill your truck!</p>` : P.alone() || g >= 0 || reading() ? '' : `<h1>You’re ${TEAMS[t].name}</h1><p>Your house is on the ${t ? 'right' : 'left'}. ${arrow() ? `<span class="mvfollow">Follow your arrow ${arrow()}</span>` : 'Look for your face!'}</p><h2>${Math.ceil(-g)}</h2>`; if (e._h !== h) { e._h = h; e.innerHTML = h; }
   }
   return { up, view };
 }

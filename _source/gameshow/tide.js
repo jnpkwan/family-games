@@ -43,7 +43,7 @@ export function makeTide(H) {
     sim.P.filter((p) => !p.id.startsWith('cpu-') && !L.includes(p.id)).forEach((p) => { sim.remove(p.id); sim.add({ id: `cpu-${p.team}x${H.tk()}`, team: p.team, bot: true }); });
     if (ids() !== was_) { const who = sim.P.map((p) => [p.id, p.team]), crew = (st.crew || 0) + 1; H.put({ who, crew }); if (cast) cast.crew(who, crew); }
     // A phone that went quiet: the computer steers until it's back.
-    sim.P.forEach((p) => { if (!p.bot && p.id !== self) p.away = !H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000); });
+    sim.P.forEach((p) => { if (!p.bot && p.id !== self) p.away = !H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000) || link.gone(p.id); });
   }
   const ids = () => sim.P.map((p) => p.id).sort().join();
   function finish() {

@@ -87,8 +87,10 @@ const dist = (kit, c, it) => field(kit, it, cell(kit.M, c.x, c.y)).far[cell(kit.
 
 /* ---------- a hint for a person ---------- */
 // What to do next: to the truck with what you're holding, over to somebody who needs a hand, or the nearest thing that's left.
+// Never more people to one thing than it takes: whoever is over gets the next thing instead.
 export function advise(kit, p) {
+  const going = (it) => kit.P.reduce((n, q) => n + (q !== p && !q.bot && !q.away && !q.held && q.tip && q.tip.it === it ? 1 : 0), 0);
   if (kit.M.mats.length && kit.G.a && kit.inside(p.x, p.y) === !!p.held) return { held: p.held, mat: p.held ? 0 : 1 }; if (p.held) return { held: p.held, truck: 1 }; const f = reach(kit, p.x, p.y), M = kit.M; let best = null, top = 1e5;
-  for (const it of kit.I) { if (it.st !== LOOSE && !(it.st === HELD && it.heavy && it.by.length < kit.needs(it))) continue; if (it.ghost || it.car >= 0 || (kit.M.mats.length && kit.left > 1 && kit.plugs(it))) continue; const s = f.far[cell(M, it.x, it.y)] + Math.hypot(it.x - p.x, it.y - p.y) * .1 + (it.st === HELD ? -5 : (kit.needs(it) - 1) * 1.6) - (p.tip && p.tip.it === it ? 1.2 : 0); if (s < top) { top = s; best = it; } }
+  for (const it of kit.I) { if (it.st !== LOOSE && !(it.st === HELD && it.heavy && it.by.length < kit.needs(it))) continue; if (it.ghost || it.car >= 0 || (kit.M.mats.length && kit.left > 1 && kit.plugs(it))) continue; const s = f.far[cell(M, it.x, it.y)] + Math.hypot(it.x - p.x, it.y - p.y) * .1 + (it.st === HELD ? -5 : (kit.needs(it) - 1) * 1.6) - (p.tip && p.tip.it === it ? 1.2 : 0) + (going(it) >= kit.needs(it) - it.by.length ? 12 : 0); if (s < top) { top = s; best = it; } }
   return best && top < 1e5 ? { held: null, it: best } : null;
 }

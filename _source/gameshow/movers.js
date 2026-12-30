@@ -8,14 +8,14 @@ import { makeHouse } from './movers-sim.js';
 import { makeView } from './movers-view.js';
 import { VAN } from './movers-van.js';
 import { pack, stampOf, pieces, packMine } from './movers-wire.js';
-import { news, heavies, nextStep, how, alarm, LOUD } from './movers-brief.js';
+import { news, basics, odd, heavies, nextStep, how, alarm, LOUD, hush, FEW, few } from './movers-brief.js';
 import { answerPhones } from './tide-link.js';
 import { shout as shoutIn } from './simmer-say.js';
 
 export function makeMovers(H) {
   const { G, fmt, esc } = H, $ = (id) => document.getElementById(id), step = 1 / 60, bot = (p) => p.startsWith('bot-'), cpu = (p) => p.startsWith('cpu-'), human = (p) => !bot(p) && !cpu(p);
   const T = () => Object.assign({}, G.movers, (G.movers.levels || {})[(H.st() || {}).lv]); // this level's numbers on top of the usual ones
-  let kits = null, views = null, over = null, at = '', raf = 0, last = 0, owed = 0, heard = {}, presses = {}, told = 0, cast = 0, slow = 0, was = {}, events = [[], []], no = 0, fresh = 0, S = {}, ready = {};
+  let kits = null, views = null, over = null, at = '', raf = 0, last = 0, owed = 0, heard = {}, presses = {}, told = 0, cast = 0, slow = 0, was = {}, events = [[], []], no = 0, fresh = 0, S = {}, ready = {}, quiet = hush();
   const lead = (st) => (st.lead || G.movers.leadSeconds) * 1000, gone = () => { const st = H.st(); return (H.now() - st.t0 - lead(st)) / 1000; };
 
   /* ---------- the teams ---------- */
@@ -30,6 +30,13 @@ export function makeMovers(H) {
   }
   const all = () => (kits ? kits.flatMap((k) => k.P.map((p) => [p.id, k.team])) : []), whose = (pid) => kits && kits.find((k) => k.get(pid));
 
+  // A team with fewer people gets faster computer movers, until it evens out. PACE = how fast somebody with a phone gets things done, next to how fast they could walk.
+  const PACE = .66;
+  function helpers() {
+    if (!kits) return; const n = kits.map((k) => { const c = k.P.filter((p) => cpu(p.id)).length; return { c, people: k.P.length - c }; }), t = T(), man = t.speed * PACE / (t.robot * t.crew);
+    kits.forEach((k, i) => { const a = n[i], b = n[1 - i], more = b.people - a.people; k.lift = a.people && a.c && more > 0 ? Math.max(1, Math.min(man, (more * man + b.c) / a.c)) : 1; });
+  }
+
   /* ---------- the referee ---------- */
   // z = how many carry in each house, which decides how big it is and how much is in it. It stays the same for the whole round.
   function start(s, base) { const teams = sides(s.n === 1), who = lineup(teams), seconds = who.some(([p]) => human(p) && H.awake(p)) ? G.movers.briefSeconds : G.movers.leadSeconds, n = Object.assign({}, book().n); who.forEach(([p]) => { if (!cpu(p)) n[p] = (n[p] || 0) + 1; }); H.setMeta('movers', Object.assign({}, book(), { n })); H.put(H.announce(Object.assign(base, { phase: 'move', r: s.r, tk: H.tk(), lead: seconds, ok: [], go: 0, teams, who, z: who.filter((w) => !w[1]).length, limit: (seconds + G.movers.seconds) * 1000 })), true); }
@@ -41,13 +48,13 @@ export function makeMovers(H) {
     // Somebody came in, or is watching, and takes over from a computer mover, or from somebody whose phone is gone. Somebody left, and one takes over from them.
     L.forEach((p) => { if (whose(p)) return; const k = kits[st.teams[p]], c = k.P.find((q) => cpu(q.id)) || (H.awake(p) && k.P.length >= G.movers.side && k.P.find((q) => q.id !== self && !bot(q.id) && !H.awake(q.id))); if (c) k.remove(c.id); else if (k.P.length >= G.movers.side) return; k.add({ id: p, bot: bot(p) }); });
     kits.forEach((k) => k.P.filter((p) => !cpu(p.id) && !L.includes(p.id)).forEach((p) => { k.remove(p.id); k.add({ id: `cpu-${k.team}x${++fresh}`, bot: true }); }));
-    if (all().join(';') !== before) H.put({ who: all() });
+    if (all().join(';') !== before) H.put({ who: all() }); helpers();
     // Everybody reads what's new first. The round starts as soon as every mover has tapped Got it. Nobody waits for a phone that's gone.
     if (!st.go && gone() < -3.2) {
       const crew = kits.flatMap((k) => k.P.map((p) => p.id)).filter(human), ok = crew.filter((p) => ready[p] || !H.awake(p)); if (crew.length && ok.length === crew.length) { const secs = (now - st.t0) / 1000 + 3.2; H.put({ ok, go: 1, lead: secs, limit: (secs + G.movers.seconds) * 1000 }); } else if (ok.join() !== Object.values(st.ok || {}).join()) H.put({ ok });
     }
     // A phone that went quiet: the computer carries until it's back.
-    kits.forEach((k) => k.P.forEach((p) => { if (!p.bot && p.id !== self) p.away = !H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000); }));
+    kits.forEach((k) => k.P.forEach((p) => { if (!p.bot && p.id !== self) p.away = !H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000) || link.gone(p.id); }));
   }
   // over = the first truck is packed. Otherwise the time ran out, and whoever has less left takes it.
   function finish() {
@@ -80,15 +87,15 @@ export function makeMovers(H) {
     const st = H.st(), who = st.who || lineup(st.teams || {}), n = st.z || who.filter((w) => !w[1]).length, t = T(); at = `${st.at}`; ready = {}; owed = 0; last = 0; over = null; events = [[], []]; if (st.z !== n) H.put({ z: n });
     kits = [0, 1].map((team) => makeHouse({ team, h: st.r.h, seed: st.r.s, x: st.r.x, T: t, n, crew: who.filter((w) => w[1] === team).map(([id]) => ({ id, bot: cpu(id) || bot(id) })) })); kits.forEach((k) => { k.kinds = k.I.map((i) => i.k); });
     if (H.seated) { window.MOVERS = front; [0, 1].forEach((k) => H.erase(`ans/rtx-${k}`)); } else views = kits.map((k) => makeView({ canvas: $(`smc${k.team}`), M: k.M, kinds: k.kinds, team: k.team, look, calm: H.calm, dim: t.dim, more: st.r.x }));
-    const kept = H.kept(); if (kept) { kits.forEach((k, i) => k.load(kept[i])); was = { go: 1, end: G.movers.seconds - gone() <= 20 ? 1 : 0 }; } // reloaded while it was paused
+    helpers(); quiet = hush(); const kept = H.kept(); if (kept) { kits.forEach((k, i) => k.load(kept[i])); was = { go: 1, end: G.movers.seconds - gone() <= 20 ? 1 : 0, few: kits.map(few) }; } // reloaded while it was paused
     if (/[?&]demo/.test(location.search) || location.hostname === '127.0.0.1') window.__movers = kits; // a rehearsal can be looked into by a test
   }
   function run(dt, ms) {
     owed = Math.min(owed + dt, .1); const left = G.movers.seconds - gone();
-    while (owed >= step) { owed -= step; if (left <= 0 || over) continue; kits.forEach((k) => k.step(step)); const D = kits.filter((k) => k.done); if (D.length) { over = { win: D.length > 1 ? -1 : D[0].team, t: kits[0].t, at: ms }; if (views) views.forEach((v, k) => v.end(D.includes(kits[k]) ? 1 : -1)); } }
+    while (owed >= step) { owed -= step; if (left <= 0 || over) continue; kits.forEach((k) => k.step(step)); const X = Math.max(...kits.map((k) => k.next())); if (X >= 0) kits.forEach((k) => k.call(X)); /* a surprise hits both houses at the same moment */ const D = kits.filter((k) => k.done); if (D.length) { over = { win: D.length > 1 ? -1 : D[0].team, t: kits[0].t, at: ms }; if (views) views.forEach((v, k) => v.end(D.includes(kits[k]) ? 1 : -1)); } }
     kits.forEach((k) => {
       const E = k.take(); E.forEach((e) => { e.no = ++no; e.at = ms; }); events[k.team] = events[k.team].filter((e) => ms - e.at < 600).concat(E);
-      if (!H.seated) E.forEach((e) => { views[k.team].react(e); if (LOUD[e.k] && !(k.team && BOTH.includes(e.k))) H.sfx(LOUD[e.k]); if (e.k === 'warn' && !k.team) flash(e.n); });
+      if (!H.seated) E.forEach((e) => { views[k.team].react(e); if (LOUD[e.k] && !(k.team && BOTH.includes(e.k)) && quiet(e.k, ms)) H.sfx(LOUD[e.k]); if (e.k === 'warn' && !k.team) flash(e.n); });
     });
     if (over && ms - over.at > 900 && !over.sent && H.mine()) { over.sent = 1; finish(); }
   }
@@ -104,7 +111,7 @@ export function makeMovers(H) {
     const now = [], roof = move ? Math.max(0, Math.min(1, (-g - 2.3) / .9)) : 0; kits.forEach((k, i) => { const c = $(`smc${i}`), n = now[k.team] = k.snap(); views[i].size(c.clientWidth, c.clientHeight, S.pad || [0, 0, 0, 0]); views[i].frame(n, Math.min(dt, .05), roof);  });
     if (move && ms - told > 90) { told = ms; kits.forEach((k) => k.P.forEach((p) => { if (!p.bot) link.tell(p.id, mineOf(k, now[k.team], p.id)); })); clock(g); }
   }
-  const mineOf = (k, now, id) => { const p = now.P.find((q) => q.id === id); return packMine(p, p.held < 0 ? '' : k.kinds[p.held], nextStep(k.kinds, now, p)); };
+  const mineOf = (k, now, id) => { const p = now.P.find((q) => q.id === id); return packMine(p, p.held < 0 ? '' : k.kinds[p.held], nextStep(k.kinds, now, p), now.P.indexOf(p)); };
   // What the leader's own page needs (simmer-phone.js): the houses themselves, and this page's sound, which the button in the dock turns off.
   const front = { get kits() { return kits; }, get at() { return at; }, events: (k) => events[k], pad: (pid, text) => { self = pid; pad(pid, text); }, sfx: H.sfx, band: H.band, get over() { return over; } };
   const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -112,7 +119,9 @@ export function makeMovers(H) {
     const all = G.movers.seconds, left = Math.max(0, Math.ceil(all - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('smx'); c.textContent = mmss(g < 0 ? all : left); c.classList.toggle('hurry', left <= 10 && g > 0);
     if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); H.sfx('beep'); } was.n = n; } else if (!was.go) { was.go = 1; shout('Move it!', -1, 900); H.sfx('horn'); }
     $('smm').classList.toggle('off', g > -3.2); if (g < 0) waiting();
-    H.band(g < 0 ? 0 : left <= 20 ? 2 : 1, 'movers'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; shout('Last 20 seconds!', -1, 1300); H.sfx('go'); } count(kits.map((k) => [k.packed, k.total]));
+    // One house is nearly empty: everybody hears it, and the music hurries until the end.
+    if (!was.few) was.few = [false, false]; if (g > 0) kits.forEach((k, i) => { if (!was.few[i] && few(k)) { was.few[i] = true; shout(`Last ${FEW}!`, i, 1500); H.sfx('go'); } });
+    H.band(g < 0 ? 0 : left <= 20 || was.few.includes(true) ? 2 : 1, 'movers'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; shout('Last 20 seconds!', -1, 1300); H.sfx('go'); } count(kits.map((k) => [k.packed, k.total]));
     const L = kits.flatMap((k) => k.P).filter((p) => !p.bot), up = L.filter((p) => link.up(p.id)); $('sml').textContent = L.length && up.length < L.length ? `${up.length} of ${L.length} phones connected directly` : '';
   }
   // Who still has to tap Got it.
@@ -126,7 +135,7 @@ export function makeMovers(H) {
     if (H.seated) { el.innerHTML = '<div id="smf"></div>'; return; } // the phones draw this one
     const side = (k) => `<div class="smk t${k}"><canvas id="smc${k}"></canvas><div class="sms" id="sms${k}"></div></div>`, name = (k) => `<div class="smg t${k}"><b>${TEAMS[k].name}</b><span class="pips" id="smw${k}">${pips(k, won)}</span></div>`, load = (k) => `<div class="mvl t${k}"><i id="smy${k}"></i><strong id="smp${k}"></strong></div>`, big = heavies(s.r, st.z || 6, T());
     el.innerHTML = `<div class="smr mv"><div class="smf" id="smf">${side(0)}${side(1)}</div><div class="smh">${name(0)}${load(0)}<strong class="smx" id="smx"></strong>${load(1)}${name(1)}</div>
-      <div class="smm" id="smm"><div class="smtwo"><div><p>Round ${s.n}</p><h1>${HOUSES[s.r.h].name}</h1></div><div class="smnews">${news(s.n, s.r)}</div></div><h2>The big ones, and how many it takes</h2>${big.html}<p class="smwait" id="smwait"></p></div><div class="mvx" id="mvx"></div><div class="sms" id="sms"></div><div class="sml" id="sml"></div><div class="smz" id="smz"></div></div>`;
+      <div class="smm" id="smm"><div class="smtwo${s.n === 1 ? ' one' : ''}"><div><p>Round ${s.n}</p><h1>${HOUSES[s.r.h].name}</h1></div>${s.n === 1 ? '' : `<div class="smnews">${news(s.n, s.r)}</div>`}</div>${s.n === 1 ? basics() + (odd(s.r) ? `<div class="smnews one">${odd(s.r)}</div>` : '') : ''}<h2>The big ones, and how many it takes</h2>${big.html}<p class="smwait" id="smwait"></p></div><div class="mvx" id="mvx"></div><div class="sms" id="sms"></div><div class="sml" id="sml"></div><div class="smz" id="smz"></div></div>`;
   }
   function live() {
     const st = H.st(); let again = false; if (!$('smf') || H.watching) return;
