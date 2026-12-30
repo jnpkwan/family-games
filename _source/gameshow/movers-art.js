@@ -1,5 +1,6 @@
 // How everything in Movers looks. The furniture is put together from boxes, cylinders, cones and balls, so it can be drawn from any side while it's carried around a corner.
 // Sizes are in tiles: x to the right, y toward you, z up. A thing with two ends lies along x. The people are in movers-people.js.
+import { HAVEN as blush, HAVEN_IN as cream } from './tone.js';
 export const YS = .88, ZS = .6; // how much shorter the floor looks from up here, and how tall things stand
 const TAU = Math.PI * 2, B = (x, y, z, w, d, h, c, o) => ['b', x, y, z, w, d, h, c, o], C = (x, y, z, r, h, c) => ['k', x, y, z, r, r, h, c], K = (x, y, z, r0, r1, h, c) => ['k', x, y, z, r0, r1, h, c], S = (x, y, z, r, c, q = 1) => ['s', x, y, z, r, c, q], D = (x, y, z, r, c) => ['d', x, y, z, r, c];
 const legs = (w, d, h, c, k = .07) => [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => B(a * w, b * d, 0, k, k, h, c));
@@ -83,9 +84,9 @@ export function sprite(kind, a, t, line = '#2A1420') {
 
 /* ---------- what stands around the houses ---------- */
 Object.assign(LOOKS, {
-  tree: [C(0, 0, 0, .1, .7, '#8A5A3A'), S(0, 0, .5, .52, '#2F9B4B', .9), S(-.36, .08, .5, .34, '#3DB35B'), S(.36, .06, .56, .34, '#38A854'), S(.02, .1, 1.05, .36, '#55CC75')],
-  palm: [K(0, 0, 0, .11, .07, 1.7, '#A9794A'), S(-.42, .1, 1.62, .26, '#2F9B4B', .45), S(.42, .1, 1.62, .26, '#2F9B4B', .45), S(-.3, -.12, 1.8, .26, '#3DB35B', .45), S(.3, -.12, 1.8, .26, '#3DB35B', .45), S(0, .16, 1.72, .26, '#55CC75', .5), S(.06, .14, 1.5, .08, '#8A5528'), S(-.1, .12, 1.52, .08, '#8A5528')],
-  bush: [S(-.24, 0, 0, .26, '#2F9B4B'), S(.24, .02, 0, .26, '#38A854'), S(0, .06, .1, .3, '#4DC06C'), S(-.1, .26, .3, .04, '#FF8FB8'), S(.16, .3, .2, .04, '#fff'), S(.3, .22, .3, .04, '#FF8FB8')],
+  tree: [C(0, 0, 0, .1, .7, '#8A5A3A'), S(0, 0, .5, .52, '#1B8570', .9), S(-.36, .08, .5, .34, '#279E85'), S(.36, .06, .56, .34, '#22937B'), S(.02, .1, 1.05, .36, '#4CC4A6')],
+  palm: [K(0, 0, 0, .11, .07, 1.7, '#A9794A'), S(-.42, .1, 1.62, .26, '#1B8570', .45), S(.42, .1, 1.62, .26, '#1B8570', .45), S(-.3, -.12, 1.8, .26, '#279E85', .45), S(.3, -.12, 1.8, .26, '#279E85', .45), S(0, .16, 1.72, .26, '#4CC4A6', .5), S(.06, .14, 1.5, .08, '#8A5528'), S(-.1, .12, 1.52, .08, '#8A5528')],
+  bush: [S(-.24, 0, 0, .26, '#1B8570'), S(.24, .02, 0, .26, '#22937B'), S(0, .06, .1, .3, '#38B097'), S(-.1, .26, .3, .04, '#FF8FB8'), S(.16, .3, .2, .04, '#fff'), S(.3, .22, .3, .04, '#FF8FB8')],
   post: [C(0, 0, 0, .07, .06, '#3A4052'), C(0, 0, 0, .04, 1.7, '#3A4052'), S(0, 0, 1.6, .15, '#FFE9A8')],
   mail: [C(0, 0, 0, .05, .5, '#8A5A3A'), B(0, 0, .5, .4, .24, .26, '#E5372B'), B(.21, .06, .6, .03, .06, .2, '#FFC93C', 3)],
   crate: [B(0, 0, 0, .66, .56, .4, '#C98645'), B(0, 0, .4, .1, .57, .012, '#F6E2B8', 1)],
@@ -113,3 +114,5 @@ export const HOMES = {
   maze: L({ out: '#E3F0D2', roof: '#3F7D4E', land: ['#A3D67E', '#98CC73'], by: ['bush', 'bush', 'tree', 'bush'] }), ferry: L({ out: '#FFFFFF', roof: '#1E6FD0', land: ['#2F8DBF', '#2B86B8'], by: ['post', 'post', 'post', 'post'], floor: { s: ['#DDBB8C', '#D3B080'] }, in: { s: '#BFE1F5', b: '#9CC6EC', k: '#F6E3A8' } }),
   train: L({ out: '#FFD6D0', roof: '#C93C4E', by: ['tree', 'post', 'bush', 'crate'], floor: { s: ['#EBC695', '#E1BA87'], b: ['#CFE6D8', '#C2DCCD'] }, in: { b: '#A9D6BC' } }), homesick: L({ out: '#CFDDEB', roof: '#51688A', land: ['#8FC38A', '#85B980'], by: ['tree', 'bush', 'tree', 'mail'], floor: { s: ['#D9AE84', '#CFA277'] }, in: { s: '#E9C6A8' } })
 };
+// The card's blush everywhere: gardens, streets, walls and floors. Rooms keep a little of their own color, so a kitchen still isn't a bathroom.
+Object.values(HOMES).forEach((M) => { const each = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)])); M.land = M === HOMES.ferry ? ['#1C8C86', '#1A837E'] : M.land.map((c) => blush(c, .06)); M.road = blush(M.road || '#565C6E', .05); M.out = cream(M.out, .2); M.roof = blush(M.roof, .25); M.cap = cream(M.cap); M.trim = cream(M.trim); M.floor = each(M.floor, (v) => v.map((c) => cream(c, .22))); M.in = each(M.in, (c) => cream(c, .3)); });

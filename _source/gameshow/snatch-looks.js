@@ -2,6 +2,7 @@
 // Everything is drawn once by day. The night is the same picture with moonlight over it, so the two halves always fit together.
 // One step on the field is one unit here. c = a canvas, already scaled.
 import { W, H, HOME, GUARD, GOAL, TEAMS } from './snatch-rules.js';
+import { ECLIPSE as gold } from './tone.js';
 const TAU = Math.PI * 2;
 export const EDGE = 18; // how much ground there is around the field
 // How a place looks. g = the ground and its second color, pat = its pattern, out = around the field, line = the chalk, wall and post = what's in the way, wet = water, high = tall grass.
@@ -22,22 +23,23 @@ export const LOOKS = {
   stage: { g: ['#C98A5B', '#BF7F50'], pat: 'plank', out: '#8E2F3E', wall: 'drape', post: 'pillar', high: '#4AA042', wet: '#38B6E8' },
   splash: { g: ['#BDE9EE', '#ACE0E8'], pat: 'tile', out: '#F3DCA6', wall: 'tile', post: 'palm', high: '#4AA042', wet: '#27A9EA' }
 };
+// The ground is the card's gold, and the moon turns it into the card's indigo. Only water, ice and what stands around keep colors of their own.
+Object.values(LOOKS).forEach((L) => { const sea = L.out === L.wet; if (L !== LOOKS.ice) L.g = L.g.map((c) => gold(c, .08)); L.wet = '#4C7DE6'; L.out = sea ? L.wet : gold(L.out, .06); if (L.mud) L.mud = '#9A5F12'; });
+LOOKS.ice.g = ['#E3EAFF', '#D3DDFF'];
 export const dice = (n) => () => { n = (n * 16807) % 2147483647; return (n - 1) / 2147483646; };
 export const mixc = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return `#${x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 const dark = (c, k = .25) => mixc(c, '#1A1140', k), light = (c, k = .3) => mixc(c, '#FFFFFF', k);
 const blob = (c, x, y, r, n, rnd, j = .18) => { c.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * TAU, q = r * (1 - j + rnd() * j * 2), nx = x + Math.cos(a) * q, ny = y + Math.sin(a) * q; if (i) c.lineTo(nx, ny); else c.moveTo(nx, ny); } c.closePath(); };
 export const round = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); };
 
-// Moonlight over a picture: everything turns blue, only where something is drawn.
+// Moonlight over a picture: everything turns indigo, only where something is drawn. The old colors nearly go, or gold by moonlight would be mud. soft = for what stands on the field, a bit lighter and with more of its own color left.
+const MOON = { ground: [.94, '#5550DC', '#0F0D52'], soft: [.62, '#8387EE', '#100D4C'] };
 export function moonlit(im, soft = 0) {
-  const e = document.createElement('canvas'); e.width = im.width; e.height = im.height; const c = e.getContext('2d'); c.drawImage(im, 0, 0); c.globalCompositeOperation = 'multiply'; c.fillStyle = soft ? '#8488E0' : '#6A5CE0'; c.fillRect(0, 0, e.width, e.height); if (!soft) { c.globalCompositeOperation = 'screen'; c.fillStyle = '#1A1264'; c.fillRect(0, 0, e.width, e.height); } c.globalCompositeOperation = 'destination-in'; c.drawImage(im, 0, 0); c.globalCompositeOperation = 'source-over'; return e;
+  const e = document.createElement('canvas'), [gray, over, under] = soft ? MOON.soft : MOON.ground; e.width = im.width; e.height = im.height; const c = e.getContext('2d'), lay = (how, f, a = 1) => { c.globalCompositeOperation = how; c.globalAlpha = a; c.fillStyle = f; c.fillRect(0, 0, e.width, e.height); c.globalAlpha = 1; }; c.drawImage(im, 0, 0);
+  lay('saturation', '#808080', gray); lay('multiply', over); lay('screen', under); c.globalCompositeOperation = 'destination-in'; c.drawImage(im, 0, 0); c.globalCompositeOperation = 'source-over'; return e;
 }
-
-// And the sun over the other half: grass and earth turn golden, like late in the afternoon. Ice, water and streets stay what they are.
-const sunny = (look) => ['mow', 'brick'].includes((LOOKS[look] || LOOKS.grass).pat);
-export function sunlit(im, look) { if (!sunny(look)) return im; const c = im.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(255,206,74,.34)'; c.fillRect(0, 0, im.width, im.height); c.restore(); return im; }
 // The one color past the edge of the picture, by day (0) and by night (1), so it runs on without a seam.
-export const past = (look, k) => { const o = (LOOKS[look] || LOOKS.grass).out; if (!k) return sunny(look) ? mixc(o, '#FFCE4A', .34) : o; const p = (h, i) => parseInt(h.slice(i, i + 2), 16); return `rgb(${[1, 3, 5].map((i) => { const m = p(o, i) * p('#6A5CE0', i) / 255, q = p('#1A1264', i); return Math.round(m + q - m * q / 255); }).join(',')})`; };
+export const past = (look, k) => { const o = (LOOKS[look] || LOOKS.grass).out; if (!k) return o; const p = (h, i) => parseInt(h.slice(i, i + 2), 16), [gray, over, under] = MOON.ground, l = p(o, 1) * .3 + p(o, 3) * .59 + p(o, 5) * .11; return `rgb(${[1, 3, 5].map((i) => { const m = (p(o, i) * (1 - gray) + l * gray) * p(over, i) / 255, q = p(under, i); return Math.round(m + q - m * q / 255); }).join(',')})`; };
 
 /* ---------- the ground ---------- */
 // px = pixels for one step. what = { goal, circles, jails, many } so the right marks are on it. The line in the middle isn't, because it can move.
@@ -72,7 +74,7 @@ function pattern(c, L, rnd) {
   if (L.pat === 'tile') { c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = .35; for (let y = -4; y < H + 4; y += 6) for (let x = -4; x < W + 4; x += 6) { if (rnd() < .34) c.fillRect(x, y, 6, 6); c.strokeRect(x, y, 6, 6); } }
   if (['gravel', 'sand', 'snow'].includes(L.pat)) for (let i = 0; i < 700; i++) { c.fillStyle = i % 2 ? dark(b, .09) : light(L.g[0], .45); c.beginPath(); c.ellipse(rnd() * W, rnd() * H, .2 + rnd() * .4, .18 + rnd() * .25, 0, 0, TAU); c.fill(); }
   if (L.pat === 'sand' || L.pat === 'snow') { c.strokeStyle = dark(b, .06); c.lineWidth = .4; for (let i = 0; i < 34; i++) { const x = rnd() * W, y = rnd() * H; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 3, y - 1.6, x + 6, y); c.stroke(); } }
-  if (L.pat === 'road') { c.fillStyle = '#5F657D'; [66, W - 82].forEach((x) => c.fillRect(x, -4, 16, H + 8)); c.fillStyle = '#FFE27A'; [74, W - 74].forEach((x) => { for (let y = -2; y < H; y += 8) c.fillRect(x - .4, y, .8, 4.4); }); c.fillStyle = 'rgba(255,255,255,.9)'; [66, W - 82].forEach((x) => { for (let y = 34; y < 46; y += 3) c.fillRect(x + 1, y, 14, 1.6); }); c.strokeStyle = 'rgba(26,17,64,.12)'; c.lineWidth = .25; for (let y = 0; y < H; y += 8) [[0, 66], [W - 66, W]].forEach(([x0, x1]) => { c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); for (let x = x0; x < x1; x += 8) { c.moveTo(x, y); c.lineTo(x, y + 8); } c.stroke(); }); }
+  if (L.pat === 'road') { c.fillStyle = '#7D5608'; [66, W - 82].forEach((x) => c.fillRect(x, -4, 16, H + 8)); c.fillStyle = '#FFE27A'; [74, W - 74].forEach((x) => { for (let y = -2; y < H; y += 8) c.fillRect(x - .4, y, .8, 4.4); }); c.fillStyle = 'rgba(255,255,255,.9)'; [66, W - 82].forEach((x) => { for (let y = 34; y < 46; y += 3) c.fillRect(x + 1, y, 14, 1.6); }); c.strokeStyle = 'rgba(26,17,64,.12)'; c.lineWidth = .25; for (let y = 0; y < H; y += 8) [[0, 66], [W - 66, W]].forEach(([x0, x1]) => { c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); for (let x = x0; x < x1; x += 8) { c.moveTo(x, y); c.lineTo(x, y + 8); } c.stroke(); }); }
 }
 
 /* ---------- what stands on it ---------- */

@@ -1,5 +1,6 @@
 // What everything in Heist looks like: the treasure, the foxes and the owls, and the mansions with all their furniture. No game in here, only pictures.
 import { W, H, TEAMS, LOOT } from './heist-rules.js';
+import { STEALTH as ink } from './tone.js';
 const svg = (h, v = '-32 -32 64 64', c = '') => `<svg${c ? ` class="${c}"` : ''} xmlns="http://www.w3.org/2000/svg" viewBox="${v}" aria-hidden="true">${h}</svg>`, shine = (d) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>`;
 
 /* ---------- the treasure: big, plain shapes with a dark edge, so you know it from across the room ---------- */
@@ -69,6 +70,8 @@ export const LOOKS = {
   metro: { f: ['#C9CDD6', '#BDC2CC', 'tile'], w: ['#2A3350', '#EEF1F6', '#FFC93C'], rug: ['#2F6BE0', '#fff'], t: ['#2F6BE0', '#5A8DF0', 'seats'], cloth: '#fff', b: '#2A3350' },
   costume: { f: ['#C9855A', '#BD7A50', 'plank'], w: ['#5A2448', '#F2C9B8', '#A8447C'], rug: ['#7A3BC9', '#FFC93C'], t: ['#A8447C', '#C9609A', 'table'], cloth: '#FFE27A', b: '#7A3BC9' }
 };
+// Every mansion is built in the card's ink teal: floors and walls all the way, furniture halfway, so you still see where you are.
+Object.values(LOOKS).forEach((L) => { const some = (l, k) => l.map((c) => (c[0] === '#' ? ink(c, k) : c)); L.f = some(L.f, .1); L.w = some(L.w, .08); L.t = some(L.t, .42); L.rug = some(L.rug, .4); L.b = ink(L.b, .25); L.cloth = ink(L.cloth, .55); });
 export const DISCO = ['#FF4F9A', '#35C8F0', '#FFD03A', '#5BE08A'];
 const R = (g, x, y, w, h, r, f) => { g.fillStyle = f; g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2)); g.fill(); }, C = (g, x, y, r, f) => { g.fillStyle = f; g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fill(); };
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -93,14 +96,14 @@ export function paint(g, B, u) {
   hang(g, B, u, L); boxes(rows, 'G').forEach((b) => tank(g, b, u)); boxes(rows, 'B').forEach((b) => tall(g, b, u, L, B)); boxes(rows, 'S').forEach((b) => { g.fillStyle = '#00000022'; statue(g, (b.x + .5) * u, (b.y + .86) * u, u, (b.x + b.y) % 2, true); }); boxes(rows, 'Z').forEach((b) => tower(g, b, u)); boxes(rows, 'O').forEach((b) => counter(g, b, u)); boxes(rows, 'T').forEach((b, i) => low(g, b, u, L, i)); cage(g, B.cell, u, L);
 }
 function tile(g, x, y, u, L, kind) {
-  const [a, b] = L.f, X = x * u, Y = y * u; g.fillStyle = kind === 'snow' ? '#EAF3FB' : kind === 'check' ? ((x + y) % 2 ? a : b) : a; g.fillRect(X, Y, u + .6, u + .6);
+  const [a, b] = L.f, X = x * u, Y = y * u; g.fillStyle = kind === 'snow' ? '#E6F6F1' : kind === 'check' ? ((x + y) % 2 ? a : b) : a; g.fillRect(X, Y, u + .6, u + .6);
   if (kind === 'plank' || kind === 'deck') { g.fillStyle = b; g.fillRect(X, Y + u * .5, u + .6, u * .5 + .6); g.fillStyle = 'rgba(60,25,10,.22)'; g.fillRect(X, Y, u + .6, u * .035); g.fillRect(X, Y + u * .5, u + .6, u * .035); if (hash(x, y) > .66) g.fillRect(X + u * .4, Y, u * .035, u * .5); if (hash(y + 9, x) > .66) g.fillRect(X + u * .7, Y + u * .5, u * .035, u * .5); }
   else if (kind === 'stone' || kind === 'tile') { const n = hash(x, y); if (n > .55) { g.fillStyle = b; g.fillRect(X, Y, u + .6, u + .6); } g.strokeStyle = 'rgba(20,20,60,.16)'; g.lineWidth = u * .035; g.strokeRect(X, Y, u, u); }
   else if (kind === 'carpet') { g.fillStyle = b; g.beginPath(); g.moveTo(X + u * .5, Y + u * .2); g.lineTo(X + u * .8, Y + u * .5); g.lineTo(X + u * .5, Y + u * .8); g.lineTo(X + u * .2, Y + u * .5); g.fill(); }
   else if (kind === 'grass') { if (hash(x, y) > .5) { g.fillStyle = b; g.fillRect(X, Y, u + .6, u + .6); } g.strokeStyle = 'rgba(30,80,30,.4)'; g.lineWidth = u * .04; g.lineCap = 'round'; for (let i = 0; i < 2; i++) { const p = X + u * (.15 + .7 * hash(x + i * 5, y)), q = Y + u * (.3 + .6 * hash(x, y + i * 7)); g.beginPath(); g.moveTo(p, q); g.lineTo(p - u * .06, q - u * .13); g.moveTo(p + u * .05, q); g.lineTo(p + u * .09, q - u * .12); g.stroke(); } if (hash(x + 3, y + 8) > .9) C(g, X + u * .6, Y + u * .4, u * .06, '#fff'); }
-  else if (kind === 'sand') { g.fillStyle = '#F2DCA6'; g.fillRect(X, Y, u + .6, u + .6); g.fillStyle = '#E3C788'; for (let i = 0; i < 4; i++) C(g, X + u * hash(x + i * 3, y + 1), Y + u * hash(x, y + i * 5), u * .035, '#DDBE7C'); if (hash(x + 5, y) > .9) C(g, X + u * .5, Y + u * .6, u * .1, '#FF9A7A'); }
+  else if (kind === 'sand') { g.fillStyle = '#CDE6D6'; g.fillRect(X, Y, u + .6, u + .6); g.fillStyle = '#B7D9CB'; for (let i = 0; i < 4; i++) C(g, X + u * hash(x + i * 3, y + 1), Y + u * hash(x, y + i * 5), u * .035, '#A9CFC0'); if (hash(x + 5, y) > .9) C(g, X + u * .5, Y + u * .6, u * .1, '#FF9A7A'); }
   else if (kind === 'dance') { g.fillStyle = '#17102F'; g.fillRect(X, Y, u + .6, u + .6); }
-  else if (kind === 'snow') { g.fillStyle = '#D9E8F5'; for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(X + u * hash(x + i, y), Y + u * hash(x, y + i * 3), u * .16, u * .06, 0, 0, 7); g.fill(); } }
+  else if (kind === 'snow') { g.fillStyle = '#CFE8E1'; for (let i = 0; i < 3; i++) { g.beginPath(); g.ellipse(X + u * hash(x + i, y), Y + u * hash(x, y + i * 3), u * .16, u * .06, 0, 0, 7); g.fill(); } }
 }
 function creak(g, x, y, u) { const X = x * u, Y = y * u; g.fillStyle = '#8A5128'; g.fillRect(X, Y + u * .06, u, u * .88); g.fillStyle = '#A8683A'; for (let i = 0; i < 3; i++) g.fillRect(X + (i % 2 ? 0 : u * .04), Y + u * (.1 + i * .28), u * (i % 2 ? .96 : .96), u * .23); g.strokeStyle = '#5A3014'; g.lineWidth = u * .045; g.lineCap = 'round'; g.beginPath(); g.moveTo(X + u * .3, Y + u * .14); g.lineTo(X + u * .42, Y + u * .3); g.moveTo(X + u * .66, Y + u * .42); g.lineTo(X + u * .54, Y + u * .58); g.stroke(); C(g, X + u * .14, Y + u * .5, u * .035, '#5A3014'); C(g, X + u * .86, Y + u * .5, u * .035, '#5A3014'); }
 function vent(g, x, y, u, c) { const X = x * u, Y = y * u; R(g, X + u * .06, Y + u * .06, u * .88, u * .88, u * .16, c); R(g, X + u * .16, Y + u * .16, u * .68, u * .68, u * .1, '#1A1430'); g.fillStyle = c; for (let i = 0; i < 3; i++) g.fillRect(X + u * .22, Y + u * (.27 + i * .19), u * .56, u * .07); }
@@ -152,7 +155,7 @@ function low(g, b, u, L, n) {
   // A table that's been laid.
   slab(top, side); if (b.w * b.h > 1) { R(g, X + u * .2, Y + u * .2, w - u * .4, h - u * .62, u * .1, L.cloth); const m = Math.max(1, Math.round(b.w * .8)); for (let i = 0; i < m; i++) { const x = X + u * .5 + (w - u) * (m > 1 ? i / (m - 1) : .5), y = Y + (h - lip) / 2; C(g, x, y, u * .2, '#fff'); g.strokeStyle = 'rgba(60,40,90,.25)'; g.lineWidth = u * .03; g.stroke(); C(g, x, y, u * .12, ['#FFB52E', '#E5674E', '#7FC94F'][(i + n) % 3]); } } else { C(g, X + u * .5, Y + u * .4, u * .24, '#C6421F'); C(g, X + u * .5, Y + u * .36, u * .16, '#5CB84F'); }
 }
-function cage(g, c, u) { const X = (c.x - c.w / 2) * u, Y = (c.y - c.h / 2) * u, w = c.w * u, h = c.h * u; R(g, X - u * .04, Y + u * .06, w + u * .08, h + u * .02, u * .16, 'rgba(20,10,40,.35)'); R(g, X, Y, w, h, u * .14, '#3A3F63'); R(g, X + u * .1, Y + u * .1, w - u * .2, h - u * .2, u * .08, '#5A608C'); }
+function cage(g, c, u) { const X = (c.x - c.w / 2) * u, Y = (c.y - c.h / 2) * u, w = c.w * u, h = c.h * u; R(g, X - u * .04, Y + u * .06, w + u * .08, h + u * .02, u * .16, 'rgba(20,10,40,.35)'); R(g, X, Y, w, h, u * .14, '#0C3F49'); R(g, X + u * .1, Y + u * .1, w - u * .2, h - u * .2, u * .08, '#2A7A7C'); }
 // Bars, in front of whoever is inside.
 export function bars(g, c, u) { const X = (c.x - c.w / 2) * u, Y = (c.y - c.h / 2) * u, w = c.w * u, h = c.h * u; g.lineCap = 'round'; for (const [col, dx] of [['#1D2142', u * .03], ['#C8CDE6', 0]]) { g.strokeStyle = col; g.lineWidth = u * .08; g.beginPath(); for (let i = 0; i <= c.w * 2; i++) { const x = X + dx + u * .06 + (w - u * .12) * i / (c.w * 2); g.moveTo(x, Y + u * .06); g.lineTo(x, Y + h - u * .06); } g.stroke(); g.lineWidth = u * .11; g.beginPath(); g.moveTo(X + u * .04 + dx, Y + u * .06); g.lineTo(X + w - u * .04 + dx, Y + u * .06); g.moveTo(X + u * .04 + dx, Y + h - u * .06); g.lineTo(X + w - u * .04 + dx, Y + h - u * .06); g.stroke(); } }
 export const KINDS_ART = Object.keys(LOOT);

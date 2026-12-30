@@ -51,8 +51,8 @@ export function makeView({ canvas, M, kinds, team, look, calm, zoom = 0, me = ''
     odd.land(y, { px, py, box, EX, ET, EB, spot });
     // The street: under a jeepney, under the flood, or where the truck parks.
     const lane = (b0, n, f) => { box(-EX, b0, M.w + EX * 2, n, f); box(-EX, b0 - .09, M.w + EX * 2, .12, '#E9E4D8'); box(-EX, b0 + n - .03, M.w + EX * 2, .12, '#E9E4D8'); };
-    if (M.road.length) { const a = M.road[0], n = M.road[M.road.length - 1] - a + 1; lane(a, n, '#565C6E'); for (let i = -EX; i < M.w + EX; i += 1.6) box(i, a + n / 2 - .045, .9, .09, '#FFD257'); }
-    M.rows.forEach((r, b) => { if (r[0] === 'T' || r[r.length - 1] === 'T' || r.includes('T')) { if (b === M.truck.y && !M.K.sway) { box(-EX, b - .1, M.w + EX * 2, 3.7, HM.road || '#565C6E'); [b - .16, b + 3.55].forEach((q) => box(-EX, q, M.w + EX * 2, .14, '#E9E4D8')); for (let i = -EX; i < M.w + EX; i += 1.6) box(i, b + 1.82, .9, .07, '#FFD257'); } } });
+    if (M.road.length) { const a = M.road[0], n = M.road[M.road.length - 1] - a + 1; lane(a, n, HM.road); for (let i = -EX; i < M.w + EX; i += 1.6) box(i, a + n / 2 - .045, .9, .09, '#FFD257'); }
+    M.rows.forEach((r, b) => { if (r[0] === 'T' || r[r.length - 1] === 'T' || r.includes('T')) { if (b === M.truck.y && !M.K.sway) { box(-EX, b - .1, M.w + EX * 2, 3.7, HM.road); [b - .16, b + 3.55].forEach((q) => box(-EX, q, M.w + EX * 2, .14, '#E9E4D8')); for (let i = -EX; i < M.w + EX; i += 1.6) box(i, b + 1.82, .9, .07, '#FFD257'); } } });
     if (M.rows.some((r) => r[0] === '~')) { const a = M.rows.findIndex((r) => r[0] === '~'), n = M.rows.filter((r) => r[0] === '~').length; box(-EX, a, M.w + EX * 2, n, '#7FA9A6'); }
     // The floors.
     M.rows.forEach((row, b) => [...row].forEach((ch, a) => {
@@ -94,13 +94,13 @@ export function makeView({ canvas, M, kinds, team, look, calm, zoom = 0, me = ''
   const DOORS = { a: '#F2A71B', b: '#2E8FE0' };
   // A wall from the front: its top, and the side that looks at you. Seen from above, only walls from left to right have one.
   function drawWall(w, n) {
-    if (odd.wall(w)) return; const { kind } = w, fence = kind === 'fence', a0 = X(w.x0), a1 = X(w.x1); if (kind === 'door') return; const cap = fence ? '#C98F4E' : HM.cap, zt = fence ? .42 : WH, up = zt * ZS * t;
+    if (odd.wall(w)) return; const { kind } = w, fence = kind === 'fence', a0 = X(w.x0), a1 = X(w.x1); if (kind === 'door') return; const cap = fence ? '#F0B9A8' : HM.cap, zt = fence ? .42 : WH, up = zt * ZS * t;
     if (w.v) {
-      const b0 = Y(w.y0), b1 = Y(w.y1); if (fence) { for (let i = 0; i < 3; i++) { x.fillStyle = '#A8703C'; x.fillRect(a0, b0 + (b1 - b0) * i / 3 - up, a1 - a0, up + 2); } x.fillStyle = cap; x.fillRect(a0 - 1, b0 - up, a1 - a0 + 2, b1 - b0); return; }
+      const b0 = Y(w.y0), b1 = Y(w.y1); if (fence) { for (let i = 0; i < 3; i++) { x.fillStyle = '#A65568'; x.fillRect(a0, b0 + (b1 - b0) * i / 3 - up, a1 - a0, up + 2); } x.fillStyle = cap; x.fillRect(a0 - 1, b0 - up, a1 - a0 + 2, b1 - b0); return; }
       const below = M.at(w.x, w.y + 1) !== M.at(w.x + 1, w.y + 1); x.fillStyle = shade(cap, .97); x.fillRect(a0, b0 - up - 1, a1 - a0, b1 - b0 + 2 + (below ? t * TH * YS : 0)); if (!below) { x.fillStyle = shade(cap, .8); x.fillRect(a0, b1 - up, a1 - a0, up); } if (w.x < 0 || w.x === M.w - 1) { x.fillStyle = HM.out; x.fillRect(w.x < 0 ? a0 - t * .06 : a1, b0 - up, t * .06, b1 - b0 + up); } return;
     }
     const b0 = Y(w.y0), b1 = Y(w.y1), room = M.at(w.x, w.y + 1), f = INSIDE(room) ? HM.in[room.toLowerCase()] || HM.in.s : HM.out, W1 = a1 - a0 + 1, gate = kind === 'a' || kind === 'b';
-    if (fence) { x.fillStyle = '#A8703C'; for (let i = 0; i < 4; i++) x.fillRect(a0 + (a1 - a0) * (i + .16) / 4, b1 - up, (a1 - a0) * .17, up); x.fillStyle = '#8A5528'; x.fillRect(a0, b1 - up * .7, W1, up * .16); x.fillRect(a0, b1 - up * .32, W1, up * .16); x.fillStyle = cap; for (let i = 0; i < 4; i++) x.fillRect(a0 + (a1 - a0) * (i + .16) / 4, b0 - up, (a1 - a0) * .17, b1 - b0); return; }
+    if (fence) { x.fillStyle = '#A65568'; for (let i = 0; i < 4; i++) x.fillRect(a0 + (a1 - a0) * (i + .16) / 4, b1 - up, (a1 - a0) * .17, up); x.fillStyle = '#7F3853'; x.fillRect(a0, b1 - up * .7, W1, up * .16); x.fillRect(a0, b1 - up * .32, W1, up * .16); x.fillStyle = cap; for (let i = 0; i < 4; i++) x.fillRect(a0 + (a1 - a0) * (i + .16) / 4, b0 - up, (a1 - a0) * .17, b1 - b0); return; }
     if (gate) { const s = ease[kind]; if (s < .03) return; const c = DOORS[kind], h = up * s; x.fillStyle = c; x.fillRect(a0, b1 - h, W1, h); x.fillStyle = shade(c, .75); for (let i = 0; i < 3; i++) x.fillRect(a0 + W1 * (i + .5) / 3 - t * .03, b1 - h, t * .06, h); x.fillStyle = shade(c, 1.35); x.fillRect(a0, b0 - h, W1, b1 - b0); return; }
     if (kind === 'win') {
       const gone = n.glass.includes(w.i), y0 = b1 - up; x.fillStyle = f; x.fillRect(a0, b1 - up * .34, W1, up * .34); x.fillRect(a0, y0, t * .1, up); x.fillRect(a1 - t * .1, y0, t * .1 + 1, up); const g0 = a0 + t * .1, gw = W1 - t * .2, gh = up * .66 + (b1 - b0);

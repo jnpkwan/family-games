@@ -2,7 +2,7 @@
 // It only draws. What happens is in snatch-sim.js, what the places look like in snatch-looks.js, and the flags and the people in snatch-people.js.
 import { W, H, TEAMS, HOME, GOAL, short } from './snatch-rules.js';
 import { DOOR, PAD } from './snatch-sim.js';
-import { EDGE, LOOKS, UP, TALL, paintGround, paintWall, paintPost, paintBlades, moonlit, sunlit, past, round, emblem, mixc } from './snatch-looks.js';
+import { EDGE, LOOKS, UP, TALL, paintGround, paintWall, paintPost, paintBlades, moonlit, past, round, emblem, mixc } from './snatch-looks.js';
 import { person, headAlone, flag, NEUTRAL, HIGH } from './snatch-people.js';
 import { paintBody } from './snatch-rides.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, FONT = '-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,"Segoe UI",Arial,sans-serif', INK = '#1A1140';
@@ -28,7 +28,7 @@ export function makeView({ canvas, sim, look, calm = false, me = '' }) {
   }
 
   /* ---------- pictures that stay the same ---------- */
-  function ground() { const px = Math.min(me ? 13 : 15, Math.ceil(s)); if (day && (inked >= px || inked > 11)) return; inked = px; day = paintGround({ look: M.look, nature, goal: sim.goal, circles: sim.circles, jails: sim.jails, tw: sim.tw, px }); night = moonlit(day); sunlit(day, M.look); glow(day, HOME[0], '255,240,170', px); glow(night, HOME[1], '190,190,255', px); }
+  function ground() { const px = Math.min(me ? 13 : 15, Math.ceil(s)); if (day && (inked >= px || inked > 11)) return; inked = px; day = paintGround({ look: M.look, nature, goal: sim.goal, circles: sim.circles, jails: sim.jails, tw: sim.tw, px }); night = moonlit(day); glow(day, HOME[0], '255,240,170', px); glow(night, HOME[1], '190,190,255', px); }
   function glow(im, [x, y], rgb, px) { const g = im.getContext('2d'), r = 74 * px, a = (x + EDGE) * px, b = (y + EDGE) * px, q = g.createRadialGradient(a, b, 0, a, b, r); g.setTransform(1, 0, 0, 1, 0, 0); q.addColorStop(0, `rgba(${rgb},.38)`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, im.width, im.height); }
   // A picture for by day and one for by night, with room around it: [left, top, right, bottom] in steps from where it stands.
   function pic(id, room, paint) { const z = Math.min(24, Math.max(8, Math.ceil(s))), q = art[id]; if (q && (q.z >= z || q.z > 16)) return q; const e = document.createElement('canvas'), w = room[0] + room[2], h = room[1] + room[3]; e.width = Math.ceil(w * z); e.height = Math.ceil(h * z); const g = e.getContext('2d'); g.scale(z, z); g.translate(room[0], room[1]); paint(g); return (art[id] = { z, room, day: e, night: moonlit(e, 1) }); }
