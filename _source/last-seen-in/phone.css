@@ -128,3 +128,6 @@
 .phone .lamps-on:has(span){flex-wrap:wrap;gap:10px 5px}.phone .lamps-on:has(span) i{flex:0 0 60px;font-size:18px;letter-spacing:-.04em}
 @media(max-width:639px){.phone .ev-creep{gap:10px}.phone .ev-creep .guard{height:min(16vh,150px)}.phone .ev-creep .guard svg{height:min(15.5vh,146px)}.phone .ev-creep .mash{width:min(48vw,26vh);margin-bottom:16px}.phone .ev-creep .force{height:26px;min-height:0}}
 @media(min-width:640px) and (max-height:520px){.phone .ev-lamps:has(.wires) .eyes{grid-column:2!important;grid-row:1/4;align-self:center}.phone .ev-lamps .wires{grid-column:2!important;grid-row:4/9;align-self:start}}
+/* Upright, the lead's hours stand in the second row, next to nothing but the stop: the first has Pause and the sound. On its side there's only one row. */
+@media(orientation:portrait){.phone .top p span.far{display:none}.phone .top p:has(.far) .hold{margin-left:auto}}
+@media(max-width:359px){.phone .spot{gap:8px;padding-left:8px;padding-right:12px}.phone .spot .face{width:48px}.phone .spot>span:last-child{font-size:16px;white-space:nowrap}}

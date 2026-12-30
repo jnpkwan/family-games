@@ -1,4 +1,5 @@
 import { castOf, witness } from './cast.js';
+import { now, holdButton } from './still.js';
 // THE THIEF STRIKES BACK: ten emergencies that need every pair of hands, and the clock they run on.
 // An emergency is dealt out over the players: own[i] says who holds piece i. Playing on one device, a single player holds them all.
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -95,8 +96,8 @@ export function playEvent(ev, id, x) {
   }
   if (ev.type === 'lamps') {
     if (ev.own[x] !== id) return '';
-    if (x % 4 === ev.plan[ev.next]) { ev.at = Date.now(); return ++ev.next >= ev.plan.length ? 'won' : 'ok'; }
-    if (x % 4 === ev.plan[ev.next - 1] && Date.now() - ev.at < 1500) return '';      // two people had the same light
+    if (x % 4 === ev.plan[ev.next]) { ev.at = now(); return ++ev.next >= ev.plan.length ? 'won' : 'ok'; }
+    if (x % 4 === ev.plan[ev.next - 1] && now() - ev.at < 1500) return '';      // two people had the same light
     ev.cut += 2000; return 'slip';
   }
   if (ev.type === 'sign') {
@@ -142,7 +143,7 @@ export function pieceOf(ev, id) {
 }
 
 const tap = (x, label, cls = '', extra = '') => `<button type="button" class="${cls}" data-act="ev" data-x="${x}" ${extra}>${label}</button>`;
-export const fuse = '<div class="fuse"><span></span><b></b></div>';
+export const fuse = `<div class="fuse"><span></span><b></b>${holdButton()}</div>`;
 const guard = look => `<div class="guard ${look ? 'awake' : ''}" role="img" aria-label="${look ? 'The guard is looking' : 'The guard is asleep'}">${witness(castOf('Museum'))}<b>${look ? 'FREEZE!' : 'Zzz…'}</b></div>`;
 const suitcase = (c, p, s) => `<svg viewBox="0 0 120 104" aria-hidden="true"><path d="M44 24v-10q0-8 8-8h16q8 0 8 8v10" fill="none" stroke="#3A2A20" stroke-width="7"/><rect x="6" y="22" width="108" height="76" rx="13" fill="${BAGS[0][c][1]}"/>${p === 1 ? '<path d="M22 22h12v76H22zM86 22h12v76H86z" fill="#fff" opacity=".85"/>' : p === 2 ? `<g fill="#fff" opacity=".85">${[[22, 38], [98, 38], [22, 82], [98, 82], [60, 32], [60, 90]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6"/>`).join('')}</g>` : ''}<circle cx="60" cy="61" r="21" fill="#FFFDF3"/><text x="60" y="70" text-anchor="middle" font-size="25">${BAGS[2][s][1]}</text></svg>`;
 const fact = ([i, v]) => ['It is ', 'It is ', 'It has '][i] + (i === 1 ? BAGS[1][v] : BAGS[i][v][0]);
@@ -167,6 +168,6 @@ export function eventCard(type, v, big) {
 export function burn(left, t) {
   for (const f of document.querySelectorAll('.fuse')) {
     f.firstChild.style.width = `${Math.max(0, Math.min(100, left / t * 100))}%`;
-    f.lastChild.textContent = Math.max(0, Math.ceil(left / 1000)); f.classList.toggle('hot', left < 8000);
+    f.querySelector('b').textContent = Math.max(0, Math.ceil(left / 1000)); f.classList.toggle('hot', left < 8000);
   }
 }

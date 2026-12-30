@@ -430,3 +430,16 @@ dialog.lounge{width:min(1500px,calc(100vw - 24px));background:#12183A;color:#fff
 @media(min-width:600px) and (max-height:520px){.lastcall{grid-template-columns:minmax(0,.55fr) minmax(0,1.45fr)!important;grid-template-rows:auto auto 1fr;gap:8px 14px!important;align-items:start}.lastcall>.fuse,.lastcall>.fusebox{grid-column:1/-1}.lastcall .brief-me{grid-column:1;gap:4px}.lastcall h2{font-size:24px!important}.brief-me>p,.lastcall .clues{font-size:15px;line-height:1.25}.lastcall .clues{display:grid;gap:4px}
   .lastcall .hall{--bird:min(23vh,calc(50vw/var(--half)));grid-column:2;grid-row:2/4;grid-template-columns:repeat(var(--half),minmax(0,1fr));gap:4px;--top:14px;padding:var(--top) 6px 6px}.lastcall .hall .guest:last-of-type{grid-column:auto}.guest .name{font-size:15px}.facts{display:block;text-align:center;font-size:13px;line-height:1.25;margin:0}.facts svg{display:none}.facts>span{display:inline-block;white-space:pre}.facts>span:not(:last-child)::after{content:', '}.guest,.guest:hover{gap:0;padding-bottom:2px}.lastcall .grab{grid-column:1;min-height:44px;padding:6px 12px;font-size:17px}}
 @media(max-width:359px){.brief-me>p,.lastcall .clues{font-size:14px;line-height:1.25}.brief-me{gap:5px}.lastcall h2{font-size:26px!important}.lastcall{gap:8px!important}.lastcall .fuse{height:26px}.lastcall .grab{min-height:46px;padding:8px}.hall{--bird:min(12vh,30vw)}.guest .name{font-size:15px}.facts{font-size:13px}}
+
+/* ---------- paused (still.js) ---------- */
+.hold{display:none;align-items:center;justify-content:center;flex:none;width:44px;height:44px;min-height:44px;padding:0!important;border-radius:50%}.holds .hold{display:inline-flex}.hold svg{width:22px;height:22px}
+.fuse .hold{background:rgba(120,120,128,.2);color:inherit;box-shadow:none}.fuse .hold svg{width:18px;height:18px}.fuse b{flex:none;margin-left:auto}.bar .hold{margin:0 -10px}
+@media(max-width:639px){.holds .clock{flex-basis:calc(100% - 60px);padding-right:0}.bar .hold{order:4;margin:-6px 0}}
+#paused{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;border-radius:0;box-shadow:none;background:linear-gradient(#0F62B4,#2D8FDD 55%,#8FD4F7);-webkit-backdrop-filter:none;backdrop-filter:none;color:#fff;text-align:center;padding:24px;touch-action:none;-webkit-user-select:none;user-select:none}
+#paused[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transform:none}#paused::backdrop{background:none}
+#paused h1{font-size:clamp(56px,min(15vw,24vh),180px);line-height:1;letter-spacing:-.045em;margin:0;color:#fff}#paused p{font-size:max(20px,min(2.4vw,4vh));margin:0;color:#fff}
+#paused .go{font-size:max(20px,min(2vw,3.6vh));min-height:60px;padding:0 2em;margin-top:8px;border-radius:99px;background:#fff;color:#0F2A32}
+#paused .pz-n{font-size:min(60vw,62vh);line-height:1;font-weight:800;letter-spacing:-.05em;font-variant-numeric:tabular-nums;text-shadow:0 .02em .14em rgba(0,0,0,.45)}#paused.through{background:rgba(10,24,34,.28)}
+#paused .card{max-width:440px;display:grid;gap:14px;padding:26px 24px;border-radius:28px;text-align:left;color:var(--ink);background:#fff}#paused .card h3,#paused .card p{color:inherit;margin:0}#paused .card .go{background:#0F62B4;color:#fff}
+/* it may lie over the very button it asks to tap again */
+#note{pointer-events:none}

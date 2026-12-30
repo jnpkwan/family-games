@@ -30,6 +30,14 @@ Optional. **Each on our own phone**: the device you start on is the lead detecti
 - `qr.js`: QR Code Generator by Kazuhiko Arase (MIT).
 - Phones only work from a website, not from a saved file.
 
+## Pause
+
+The same Pause as in the other games (`../gameshow/pause.js`), at any moment of a case: the button next to the hours, next to the clock of an emergency or Last call, or the P key. The game's own screen can do it, and whoever leads. Everything stands still (emergencies, Last call, the votes, the witness who is talking, the clock that never stops, animations, music), every screen says Paused, and Go on counts 3, 2, 1.
+
+- **Whatever belongs to the case takes its time from `still.js`**: `now()`, `later()`, `unlater()`, `frame()` and `ticks()` instead of `Date.now()`, `setTimeout()` and the like. Use the browser's own only for what has to go on: the room, who is here, the little notes.
+- `G.ps` is the pause and `G.held` is what a reload needs to bring back that very moment (`moment` and `bringBack` in `game.js`). A pause lasts up to twelve hours.
+- The phones get `ps` with what the clock still has, and count by themselves, because their clocks may be minutes off (`keepTime` in `phone.js`). Taps that come in while it's paused are ignored. A phone that locks during the break keeps its piece of an emergency until the game goes on.
+
 ## Characters, countries and roles
 
 - `cast.js`: the twelve witnesses, with their costumes, moods, voices and lines. Add one by copying an entry.

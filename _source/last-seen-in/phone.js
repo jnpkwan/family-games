@@ -10,6 +10,7 @@ import { inWords } from './votes.js';
 import { byId, plural } from './atlas.js';
 import { btn, RISK, flyLabel, cityView, briefView, flightView, endView, boardView, splash, fitIn, resetHours, countHours, animatePlane, twice } from './views.js';
 import { gadgetCards, rolePicker } from './gadgets.js';
+import { now, later, unlater, frozen, paused, stopHere, goOnIn, COUNT, holdButton, makeCover } from './still.js';
 import { sfx, music, setMuted, isMuted } from './sound.js';
 import { cleanCode, put, del, sweep, listen, followParty, stayAwake, MOST } from './net.js';
 import { remember } from './heard.js';
@@ -37,34 +38,34 @@ if (party) try { hopped = (sessionStorage.getItem('party-name') || '').trim().sl
 let talkEnds = 0, toldLast = '', s = null, ok = false, wasIn = false, level = '', stop = null, joinedAt = 0, last = '', shown = '', pctWas = 100;
 
 function connect() {
-  stop?.(); s = null; wasIn = false; joinedAt = Date.now();
+  stop?.(); s = null; keepTime(); wasIn = false; joinedAt = Date.now();
   stop = listen(me.code, 'h', v => {
     let next = null;
     try { next = v ? JSON.parse(v) : null; } catch { return; }
     if (next?.ears?.[me.id]) Object.assign(next, next.ears[me.id]);      // what was whispered to me
     if (next) follow(s, next);
     learn(s, next);
-    const now = next?.show, moment = now && now.n !== (s ? s.show?.n : now.n) && Date.now() - joinedAt > 1500 ? now : null, slipped = !!next?.ev && next.ev.n === s?.ev?.n && next.clock?.cut > s.clock?.cut;
+    const big = next?.show, moment = big && big.n !== (s ? s.show?.n : big.n) && Date.now() - joinedAt > 1500 ? big : null, slipped = !!next?.ev && next.ev.n === s?.ev?.n && next.clock?.cut > s.clock?.cut;
     if (next?.alert && next.alert.n !== heard && heard != null) setTimeout(near, 0, 'alarm');
-    if (next?.alert && next.alert.n !== heard) { if (now) navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); else if (heard != null || Date.now() - joinedAt > 3000) { note(`${next.alert.title}. ${next.alert.text}`, next.alert.level); navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); } heard = next.alert.n; }
+    if (next?.alert && next.alert.n !== heard) { if (big) navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); else if (heard != null || Date.now() - joinedAt > 3000) { note(`${next.alert.title}. ${next.alert.text}`, next.alert.level); navigator.vibrate?.(next.alert.level > 1 ? [120, 60, 120, 60, 260] : [90, 60, 90]); } heard = next.alert.n; }
     if (s && next?.ev && !s.ev) setTimeout(near, 0, 'alarm');
     if (s && next?.lounge && !s.lounge) setTimeout(near, 0, 'chime');
     if (s && s.view !== next?.view && next?.view === 'end') setTimeout(near, 0, next.result === 'caught' ? 'win' : 'lose');
-    if (s?.ev && !next?.ev) calmUntil = Date.now() + 700;      // stray taps from the hammering
+    if (s?.ev && !next?.ev) calmUntil = now() + 700;      // stray taps from the hammering
     const written = s?.view === 'city' && next?.view === 'city' && !next.lounge && next.warrant && next.warrant !== s.warrant ? next.warrant : '', word = next?.said && next.said.place + next.said.open;
-    if (word && word !== (s?.said && s.said.place + s.said.open)) talkEnds = s ? Date.now() + turn(speech(next.said, castOf(next.said.place)).ms) : 0;
-    const leadWas = s?.lead, look = next?.ev?.who[me.id]?.look; if (look && look !== s?.ev?.who[me.id]?.look) { lookedAt = Date.now(); setTimeout(near, 0, 'alarm'); }
+    if (word && word !== (s?.said && s.said.place + s.said.open)) talkEnds = s ? now() + turn(speech(next.said, castOf(next.said.place)).ms) : 0;
+    const leadWas = s?.lead, look = next?.ev?.who[me.id]?.look; if (look && look !== s?.ev?.who[me.id]?.look) { lookedAt = now(); setTimeout(near, 0, 'alarm'); }
     s = next; heardVersion(s?.v); heardAt = Date.now(); quiet = false;
     if (s?.party && cleanCode(s.party) === s.party && s.party !== party && me.in) { const u = new URL(location.href); u.searchParams.set('r', me.code); u.searchParams.set('c', s.party); history.replaceState(null, '', u); followCode(s.party); }
     if (party && s?.party === party) runner = s.hid;
     if (s?.move === me.id) return take();
-    if (s?.clock && s.clock.n !== ticking.n) { ticking = { n: s.clock.n, from: Date.now() + s.clock.wait }; hammer = 0; navigator.vibrate?.([200, 80, 200]); }
+    if (s?.clock && s.clock.n !== ticking.n) { ticking = { n: s.clock.n, from: now() + s.clock.wait }; hammer = 0; navigator.vibrate?.([200, 80, 200]); }
     const mine = s?.folk.some(f => f[0] === me.id);
     if (mine && !wasIn) { wasIn = true; ping('here'); sfx.welcome(); }
     if (mine) wasIn = true;
     else if (wasIn) return leave(s ? 'You were taken off the team. You can join again.' : 'That game has ended.');
     const ledBy = leadWas && s?.view === 'city' && leadWas !== s.lead ? s.lead : '';
-    draw(); if (ledBy) note(ledBy === me.id ? 'You lead now.' : `${leadName()} leads now.`); if (written) note(`The team put ${BIRDS.find(b => b.id === written).name} on the warrant.`);
+    draw(); keepTime(); if (ledBy) note(ledBy === me.id ? 'You lead now.' : `${leadName()} leads now.`); if (written) note(`The team put ${BIRDS.find(b => b.id === written).name} on the warrant.`);
     if (slipped) { const m = $('#modal'); m.classList.remove('oops'); void m.offsetWidth; m.classList.add('oops'); }
     if (slipped) near('lose');
     if (moment && byId[s.at]) splash(moment.what, moment);
@@ -88,7 +89,7 @@ function follow(was, next) {
   else return;
   scrollTo(0, 0);
 }
-function leave(why) { stop?.(); stop = null; s = null; me.in = false; wasIn = false; save(); draw(); if (why) note(why); }
+function leave(why) { stop?.(); stop = null; s = null; keepTime(); me.in = false; wasIn = false; save(); draw(); if (why) note(why); }
 
 /* Quick taps can overtake or replace each other on the way, so each one carries the last few along. The game skips those it has had. */
 let taps = [];
@@ -128,14 +129,25 @@ const talker = () => {
 const gadgets = () => gadgetCards(s.who[me.id]);
 let lookedAt = 0, caughtAt = 0;      // when the guard looked up on this phone, and the last time I moved anyway
 let ticking = {}, hammer = 0, hammerTimer = 0, calmUntil = 0;
-setInterval(() => { if (s?.clock) burn(Math.min(s.clock.t, ticking.from + s.clock.t - s.clock.cut - Date.now()), s.clock.t); }, 100);
+setInterval(() => { if (s?.clock) burn(Math.min(s.clock.t, ticking.from + s.clock.t - s.clock.cut - now()), s.clock.t); }, 100);
+/* Paused (still.js). The game says so, with what its clock still has; this phone stops its own clock and counts 3, 2, 1 by itself, so it doesn't matter whose clock is right. */
+let counted = 0;
+function keepTime() {
+  const p = s?.ps;
+  if (p && s.clock) ticking.from = now() + p.left - s.clock.t + s.clock.cut;
+  if (!p) { if (paused()) goOnIn(0); } else if (!p.go) { if (!paused()) stopHere(); } else if (counted !== p.n) { counted = p.n; goOnIn(COUNT); }
+  document.documentElement.classList.toggle('holds', mayHold()); cover();
+}
+const mayHold = () => !!s && 'ps' in s && s.lead === me.id && ['city', 'flight'].includes(s.view);
+const cover = makeCover(() => (quiet ? quietCard() : `<h1>Paused</h1>${s && lead() ? btn('goon', 'Go on', 'go') : '<p>The game goes on in a moment.</p>'}`));
+
 /* The lead's phone runs the game. If they hand it over, or their phone goes quiet, it can carry on from here. */
 let heardAt = Date.now(), quiet = false, taking = false;
 function take() {
   if (taking || !s?.keep) return; taking = true;
   let old = {}; try { old = JSON.parse(localStorage.getItem('last-seen-in-v1') || '{}'); } catch { /* start clean */ }
   const { level, off, roles, k, view } = s.keep, mine = id => (id === me.id ? 'me' : id === 'me' ? '' : id);
-  const next = { ...old, level, off, k, back: view, me: me.name, myName: me.name, room: me.code, order: s.folk.map(f => f[0]).filter(id => id !== 'me' && id !== me.id), lead: mine(s.lead) || 'me', last: {},
+  const next = { ...old, level, off, k, back: view, me: me.name, myName: me.name, room: me.code, order: s.folk.map(f => f[0]).filter(id => id !== 'me' && id !== me.id), lead: mine(s.lead) || 'me', last: {}, ps: null, held: null,
     roles: Object.fromEntries(Object.entries(roles || {}).map(([g, id]) => [g, mine(id)])), ep: (s.ep || 0) + 1, hid: Math.random().toString(36).slice(2, 10), was: me.id };
   try { localStorage.setItem('last-seen-in-v1', JSON.stringify(next)); } catch { taking = false; return note('This phone cannot take over in a private window.'); }
   stop?.(); me.in = false; save();
@@ -143,7 +155,7 @@ function take() {
 }
 setInterval(() => {
   const q = !!(me.in && ok && s?.own && s.keep && !document.hidden && Date.now() - heardAt > 45000);
-  if (q !== quiet) { quiet = q; draw(); if (q) navigator.vibrate?.([90, 60, 90]); }
+  if (q !== quiet) { quiet = q; draw(); cover(); if (q) navigator.vibrate?.([90, 60, 90]); }
 }, 2000);
 document.addEventListener('visibilitychange', () => { heardAt = Date.now(); });
 const hostName = () => s.folk.find(f => f[0] === 'me')?.[1] || 'The lead';
@@ -199,7 +211,7 @@ function guide() {
   if (tab === 'suspects') return mine(s.wants) ? ['do', 'You voted. Tap Play'] : ['do', 'Vote. Tap a bird'];
   if (tab === 'team') return ['do', 'Tap Play to go on'];
   if (boarding()) { const to = s.ways.pick; return to && L ? ['do', `Tap Fly to ${cityOf(to)}`] : to ? ['wait', `Wait. ${boss} takes you there`] : mine(s.ways.by) ? ['wait', 'Wait for the others'] : ['do', 'Vote. Tap a city']; }
-  if (Date.now() < talkEnds) { clearTimeout(guide.t); guide.t = setTimeout(draw, talkEnds - Date.now() + 50); return s.ears?.[me.id]?.said && s.said?.open !== 'Psst…' ? ['do', 'Read it, then tell the others'] : ['look', 'Look up and listen']; }
+  if (now() < talkEnds) { unlater(guide.t); guide.t = later(draw, talkEnds - now() + 50); return s.ears?.[me.id]?.said && s.said?.open !== 'Psst…' ? ['do', 'Read it, then tell the others'] : ['look', 'Look up and listen']; }
   if (s.atEnd) return L ? ['do', 'Tap Go to the gate'] : mine(s.wants) ? ['wait', `Wait. ${boss} goes to the gate`] : ['do', 'Tap Suspects and vote'];
   return s.spots.some(x => !x[1]) ? ['do', 'Tap somebody to ask'] : ['do', `Tap ${L ? flyLabel(votesIn()) : 'Departures'}`];
 }
@@ -249,6 +261,8 @@ function draw() {
     else if (s.view === 'flight') { top = `<b>In the air</b><span>${plural(s.left, 'hour')} left</span>`; body += say('✈️', `Next stop, ${esc(s.city)}`); }
     else {
       top = `<b ${s.city.length > 8 ? 'class="long"' : ''}>${esc(s.city)} ${s.flag}</b><span>${plural(s.left, 'hour')} left</span>`; under = `<p><span>Stop ${s.stop[0]} of ${s.stop[1]}</span><span>${esc(s.look[2])}</span></p>`;
+      // The lead of a big screen has two buttons up here, so the hours take the place of the greeting.
+      if (L && !s.own && !s.ev && !s.lounge) { top = top.replace('<span>', '<span class="far">'); under = `<p><span>Stop ${s.stop[0]} of ${s.stop[1]}</span><span>${plural(s.left, 'hour')} left</span></p>`; }
       if (tab === 'suspects' || s.lounge) read = s.about.length;
       // Beside a big screen the witness talks up there. Without one, they talk on every phone.
       if (s.lounge) body += `<section class="card">${lounge()}</section>`;
@@ -258,7 +272,7 @@ function draw() {
       foot = s.lounge ? '' : tabs();
     }
     if (s.ev) { body = s.ev.who[me.id] ? `<section class="card">${eventCard(s.ev.type, s.ev.who[me.id])}</section>` : say('🚨', esc(EVENTS[s.ev.type].name)); under = foot = ''; }
-    html = `<header class="top r${s.risk || 0}"><p>${top}${s.ev || s.lounge ? '' : soundButton()}</p>${under}${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${quietCard()}${body}${s.ev || s.view === 'city' ? '' : teamCard()}</main>${foot}${guideBar()}`;
+    html = `<header class="top r${s.risk || 0}"><p>${top}${s.ev || s.lounge ? '' : `${s.view === 'city' ? holdButton('speaker') : ''}${soundButton()}`}</p>${under}${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${quietCard()}${body}${s.ev || s.view === 'city' ? '' : teamCard()}</main>${foot}${guideBar()}`;
   }
   const st = document.body.style, l = me.in && s?.view !== 'title' && s?.look;
   for (const [k, v] of [['--tint', l?.[0]], ['--go', l?.[0]], ['--b', l?.[1]]]) v ? st.setProperty(k, v) : st.removeProperty(k);
@@ -287,7 +301,7 @@ const STAGE = {
   brief: () => briefView({ at: s.at, loot: s.loot, left: s.left, twist: s.twist, foot: lead() ? btn('go', 'Start asking around', 'go') : `<p>${esc(leadName())} says when to go.</p>` }),
   city: () => {
     const L = lead(), who = esc(leadName());
-    return cityView({ at: s.at, fact: s.fact, stop: s.stop, left: s.left, total: s.total, risk: s.risk, ask: 2, atEnd: s.atEnd, tools: `${pal(MYSELF, myName())}<b>${ok ? esc(myName()) : 'Reconnecting…'}</b>`, trace: s.trace, spots: s.spots, said: s.said,
+    return cityView({ at: s.at, fact: s.fact, stop: s.stop, left: s.left, total: s.total, risk: s.risk, ask: 2, atEnd: s.atEnd, hold: holdButton('quiet'), tools: `${pal(MYSELF, myName())}<b>${ok ? esc(myName()) : 'Reconnecting…'}</b>`, trace: s.trace, spots: s.spots, said: s.said,
       hint: s.atEnd ? `They are at the airport. ${L ? 'Check your clues, then go to the gate.' : `${who} takes everybody to the gate.`}` : 'Tap someone to question them.',
       title: L ? 'You lead' : `${who} leads`, crew: crew(s.folk, s.lead), buttons: s.atEnd ? (L ? btn('gate', 'Go to the gate', 'go') : '') : btn('board', L ? flyLabel(votesIn()) : 'Departures', 'go'), extra: gadgets(), twist: s.twist?.[2], next: s.next, about: s.about }) + tabs();
   },
@@ -296,7 +310,7 @@ const STAGE = {
 };
 /** What lies on top: [name, page, can it be closed]. */
 function sheet() {
-  if (quiet) return ['going', `<div>${quietCard()}</div>`];
+  if (quiet && !frozen()) return ['going', `<div>${quietCard()}</div>`];
   if (s.ev) return ['event', s.ev.who[me.id] ? eventCard(s.ev.type, s.ev.who[me.id]) : `<div class="ev">${fuse}<h2>${esc(EVENTS[s.ev.type].name)}</h2><p>Shout ideas at the others!</p></div>`];
   if (s.lounge && s.view === 'city') return ['lounge', lounge()];
   if (boarding()) return ['board', boardView({ at: s.at, board: s.gates.map(g => g[0]), crossed: s.gates.filter(g => g[4]).map(g => g[0]), flown: s.flown, next: s.next, title: 'Where to?', names: s.torn && Object.fromEntries(s.gates.map(g => [g[0], g[1]])), risk: h => Math.max(0, RISK.indexOf(s.gates.find(g => g[3] === h)?.[5] || '')),
@@ -318,7 +332,7 @@ function drawStage() {
     for (const q of ['.bar', '.live', '.desk', '.tabs']) { const was = app.querySelector(q), now = next.content.querySelector(q); if (was.dataset.is !== now.outerHTML) { const is = now.outerHTML, y = was.scrollTop; now.dataset.is = is; was.replaceWith(now); now.scrollTop = y; } }
   } else if (s.view !== 'flight') { const next = document.createElement('template'); next.innerHTML = html; const was = app.querySelector('.sheet .row'), now = next.content.querySelector('.sheet .row'); if (was && now && was.innerHTML !== now.innerHTML) was.replaceWith(now); }
   const talk = s.said ? s.city + s.said.place + s.said.open : '';
-  if (talk && talk !== toldLast) { near('babble', castOf(s.said.place).voice, speech(s.said, castOf(s.said.place)).words); app.classList.remove('fresh', 'hush'); void app.offsetWidth; app.classList.add('fresh'); clearTimeout(drawStage.t); drawStage.t = setTimeout(() => app.classList.add('hush'), speech(s.said, castOf(s.said.place)).ms + 200); }
+  if (talk && talk !== toldLast) { near('babble', castOf(s.said.place).voice, speech(s.said, castOf(s.said.place)).words); app.classList.remove('fresh', 'hush'); void app.offsetWidth; app.classList.add('fresh'); unlater(drawStage.t); drawStage.t = later(() => app.classList.add('hush'), speech(s.said, castOf(s.said.place)).ms + 200); }
   toldLast = talk;
   const top = sheet();
   if (top) {
@@ -353,14 +367,14 @@ const LOCAL = {
   pane() { pane = 'team'; draw(); },
   shut() { if (lead() && s.modal === 'board') return tell('close', {}); if (pane !== 'team') shut = true; pane = ''; scrollTo(0, 0); draw(); },
   board() { if (lead()) return tell('board', {}); shut = false; pane = 'board'; scrollTo(0, 0); draw(); },
-  ask(d) { if (!lead() && !s.spots[d.i][1] && Date.now() < talkEnds) return note('One at a time. Hear this one out first.'); tell('ask', d); },
+  ask(d) { if (!lead() && !s.spots[d.i][1] && now() < talkEnds) return note('One at a time. Hear this one out first.'); tell('ask', d); },
   // Hammering counts here and is sent in bunches, so no tap is lost on slow Wi-Fi.
   ev(d) {
     if (!s?.ev) return;
     const n = s.ev.n;
     if (!HAMMER.includes(s.ev.type)) return tell('ev', { n, x: +d.x });
     const look = s.ev.who[me.id]?.look;
-    if (look) { if (Date.now() - lookedAt > 400 && caughtAt !== look) { caughtAt = look; tell('ev', { n, x: CAUGHT }); } return; }
+    if (look) { if (now() - lookedAt > 400 && caughtAt !== look) { caughtAt = look; tell('ev', { n, x: CAUGHT }); } return; }
     hammer++; near(s.ev.type === 'jam' ? 'bang' : 'touch'); navigator.vibrate?.(8);
     hammerTimer ||= setTimeout(() => { hammerTimer = 0; if (s?.ev?.n === n) tell('ev', { n, x: hammer }); }, 300);
   },
@@ -389,7 +403,8 @@ const LOCAL = {
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
-  if (!el || Date.now() < calmUntil || (el.dataset.act === 'ev' && e.detail)) return;
+  if (frozen() && !['goon', 'carry'].includes(el?.dataset.act)) return;
+  if (!el || now() < calmUntil || (el.dataset.act === 'ev' && e.detail)) return;
   const { act, ...d } = el.dataset;
   if (drawn && LEADS.has(act) && !lead()) return note(`${leadName()} is leading. You can take the lead under Team.`);
   const what = s?.folk.some(f => f[0] === me.id) && CAREFUL[act]?.(d);
@@ -397,7 +412,7 @@ document.addEventListener('click', e => {
   LOCAL[act] ? LOCAL[act](d) : tell(act, d); sfx.touch();
 });
 document.addEventListener('click', e => { const d = e.target.closest('summary')?.parentElement; if (d?.matches('.who-does')) rolesOpen = !d.open; });
-document.addEventListener('pointerdown', e => { const el = e.target.closest('[data-act=ev]'); if (el && !el.disabled) LOCAL.ev(el.dataset); });
+document.addEventListener('pointerdown', e => { const el = e.target.closest('[data-act=ev]'); if (el && !el.disabled && !frozen()) LOCAL.ev(el.dataset); });
 document.addEventListener('input', e => { if (['name', 'code'].includes(e.target.id)) sfx.key(); });
 document.addEventListener('submit', async e => {
   e.preventDefault();

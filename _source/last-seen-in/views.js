@@ -4,6 +4,7 @@ import { EVENTS } from './chaos.js';
 import { LAND, BORDERS } from './map.js';
 import { scene } from './scenes.js';
 import { look, pattern, air, passer, shadow, tumbleweed } from './worlds.js';
+import { later, unlater, frame, ticks } from './still.js';
 import { byId, flag, where, plural, hoursTo, project, arc, pathOf } from './atlas.js';
 // The screens everybody sees: the city, the flight, the big moments and the ending. The game draws them, and so does every phone when there is no big screen,
 // so nobody gets less than the lead. Nothing here decides anything: each screen is given all it shows.
@@ -31,10 +32,10 @@ function spread(list) {
   return pts;
 }
 
-/** Stop, hours and tools. v: {stop: [now, all], left, total, risk, tools} */
+/** Stop, hours, Pause and tools. v: {stop: [now, all], left, total, risk, hold, tools} */
 export const barView = v => `<header class="bar"><div class="legs" role="img" aria-label="Stop ${v.stop[0]} of ${v.stop[1]}"><b>Stop ${v.stop[0]} of ${v.stop[1]}</b>${Array.from({ length: v.stop[1] }, (_, i) => `<i class="${i < v.stop[0] - 1 ? 'past' : i === v.stop[0] - 1 ? 'now' : ''}"></i>`).join('')}</div>
     <div class="clock r${v.risk}" role="status"><b id="hrs">${plural(v.left, 'hour')} left</b><span class="track"><span style="--from:${Math.round((hoursShown ?? v.left) / v.total * 100)}%;width:${Math.round(v.left / v.total * 100)}%"></span></span></div>
-    <div class="tools">${v.tools}</div></header>`;
+    ${v.hold}<div class="tools">${v.tools}</div></header>`;
 
 /** The three witnesses, in person. Tap one and they step up and talk. v: {spots: [[place, asked, by whom]], said: {place, open, lines, bye}, hint, ask} */
 export function witnesses(v) {
@@ -123,7 +124,7 @@ export function splash(what, details) {
   el.style.cssText = theme ? `--a:${theme.a};--b:${theme.b};background-image:${pattern(theme)}` : '';
   void el.offsetWidth; el.className = `on ${cls}`;
   try { el.showPopover(); } catch { /* same */ }
-  clearTimeout(splash.t); splash.t = setTimeout(() => { el.className = ''; try { el.hidePopover(); } catch { /* same */ } }, ms);
+  unlater(splash.t); splash.t = later(() => { el.className = ''; try { el.hidePopover(); } catch { /* same */ } }, ms);
 }
 
 /** On a big screen nobody scrolls, so shrink whatever is too tall until it fits. */
@@ -151,17 +152,17 @@ export function countHours(left) {
   const el = $('#hrs'); if (!el) return;
   const from = hoursShown ?? left, to = left; hoursShown = to;
   if (calm || from === to) return;
-  const t0 = performance.now(), step = now => {
+  const t0 = ticks(), step = now => {
     if (!el.isConnected) return;
     const f = Math.min(1, Math.max(0, now - t0) / 800), v = Math.round(from + (to - from) * (1 - (1 - f) ** 3));
     el.textContent = `${plural(v, 'hour')} left`;
-    if (f < 1) requestAnimationFrame(step);
+    if (f < 1) frame(step);
   };
-  el.textContent = `${plural(from, 'hour')} left`; requestAnimationFrame(step);
+  el.textContent = `${plural(from, 'hour')} left`; frame(step);
 }
 
 export function animatePlane({ from, to }) {
-  const pts = arc(from, to), line = $('#line'), plane = $('#plane'), zoom = $('.flight .map').viewBox.baseVal.width / 1000, T = calm ? 1 : 2200, t0 = performance.now();
+  const pts = arc(from, to), line = $('#line'), plane = $('#plane'), zoom = $('.flight .map').viewBox.baseVal.width / 1000, T = calm ? 1 : 2200, t0 = ticks();
   const step = now => {
     if (!plane.isConnected) return;
     const f = Math.min(1, Math.max(0, (now - t0) / T)), e = f < .5 ? 2 * f * f : 1 - (2 - 2 * f) ** 2 / 2, i = Math.min(pts.length - 1, Math.round(e * (pts.length - 1)));
@@ -169,9 +170,9 @@ export function animatePlane({ from, to }) {
     line.setAttribute('d', pathOf(pts.slice(0, i + 1)));
     const jump = Math.abs(b[0] - a[0]) > 200;
     if (!jump) plane.setAttribute('transform', `translate(${pts[i][0]} ${pts[i][1]}) rotate(${Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI}) scale(${zoom})`);
-    if (f < 1) requestAnimationFrame(step);
+    if (f < 1) frame(step);
   };
-  requestAnimationFrame(step);
+  frame(step);
 }
 
 /** For whatever ends, restarts or hands over a game that others are in: the first tap only asks. True on the second one, unless it was a double tap. */
