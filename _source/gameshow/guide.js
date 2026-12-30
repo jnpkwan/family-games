@@ -36,10 +36,10 @@ const LINES = {
   }[ph]),
   differ: ({ ph, up }) => (ph === 'look' ? (up ? '' : OTHERS) : undefined), // up is also: all eight found, and somebody to send trouble to
   seek: ({ ph }) => (ph === 'look' ? '' : ph === 'show' ? ['wait', 'Wait a moment'] : undefined),
-  tide: ({ st, ph, plays, now }) => (ph === 'done' && now < st.t0 + 3400 ? LOOK : ph === 'fight' ? (plays ? '' : ['look', 'Watch the big screen. You’re in the next one']) : undefined),
+  tide: ({ st, ph, plays, now }) => (ph === 'over' ? '' : ph === 'done' && now < st.t0 + 3400 ? LOOK : ph === 'fight' ? (plays ? '' : ['look', 'Watch the big screen. You’re in the next one']) : undefined),
   heist: ({ ph }) => (ph === 'sneak' ? '' : ph === 'swap' ? LOOK : undefined),
   simmer: ({ ph, plays }) => (ph === 'cook' ? (plays ? '' : ['look', 'Watch the big screen. You cook next']) : undefined),
-  shove: ({ st, ph, plays, now }) => (ph === 'done' && now < st.t0 + 1100 ? LOOK : ph === 'fight' ? (plays ? '' : ['look', 'Watch the big screen. You’re in the next one']) : undefined),
+  shove: ({ st, ph, plays, now }) => (ph === 'over' ? '' : ph === 'done' && now < st.t0 + 1100 ? LOOK : ph === 'fight' ? (plays ? '' : ['look', 'Watch the big screen. You’re in the next one']) : undefined),
   toss: ({ st, ph, me }) => (ph === 'toss' ? (((st.tries || {})[me] || {}).until > st.no ? ['wait', 'Wait for the next letter'] : ['do', 'Know it? Type it fast!']) : undefined)
 };
 

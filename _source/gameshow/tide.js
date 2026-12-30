@@ -6,6 +6,7 @@ import { TEAMS, GOALS, amount, ended, filled, short, mapOf, readPad, readPick, p
 import { makeSim } from './tide-sim.js';
 import { makeView } from './tide-view.js';
 import { answerPhones } from './tide-link.js';
+import { makeBattleTry } from './battle-try.js';
 import { makeCast, stampOf } from './tide-wire.js';
 
 export function makeTide(H) {
@@ -33,7 +34,7 @@ export function makeTide(H) {
   function ref(now) {
     const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; } if (st.phase === 'done') H.moveTeams(); if (st.phase !== 'fight') return;
     if (over || (sim && sim.done())) return finish(); // the ring was held for long enough
-    if (st.secs) { const A = H.ans()[st.key] || {}, L = H.around(H.joined().filter((p) => !bot(p))); if (L.length && L.every((p) => A[p] && A[p].tk === st.tk && A[p].text === 'skip')) return finish(); } // nobody needs the practice
+    if (st.secs && T0.needless(st)) return H.onward();
     if (!sim) return; const L = H.joined(), was_ = sim.P.length && ids(); // somebody came in or left
     if (L.some((p) => st.teams[p] === undefined)) { const t = sides(); return void H.put({ teams: Object.assign({}, t, st.teams) }); } // nobody changes sides in the middle of a round
     L.forEach((p) => { if (!sim.get(p)) { const k = st.teams[p], c = sim.P.find((q) => q.team === k && q.id.startsWith('cpu-')); if (c) sim.remove(c.id); sim.add({ id: p, team: k, bot: bot(p) }); } });
@@ -44,13 +45,14 @@ export function makeTide(H) {
   }
   const ids = () => sim.P.map((p) => p.id).sort().join();
   function finish() {
-    const st = H.st(); if (st.secs) { H.band(0); if (cast) H.erase('ans/rtc-all'); return H.onward(); } if (!sim) return void H.put({ phase: 'done', share: [0, 0], win: -1, won: wins(), res: [], who: undefined, limit: 0, t0: H.now() });
+    const st = H.st(); if (st.secs) return T0.finish(); if (!sim) return void H.put({ phase: 'done', share: [0, 0], win: -1, won: wins(), res: [], who: undefined, limit: 0, t0: H.now() });
     const share = sim.share(), win = share[0] === share[1] ? -1 : share[0] > share[1] ? 0 : 1, won = [...wins()], pts = {}; if (win >= 0) won[win]++;
     const res = sim.P.filter((p) => !p.id.startsWith('cpu-')).map((p) => { const a = Math.min(100, p.area / sim.open * 100), n = Math.round((a * T.paint + p.kills * T.splat) / 5) * 5; return { pid: p.id, team: p.team, a: Math.round(a), k: p.kills, d: p.deaths, p: n + (p.team === win ? T.win : 0) }; }).sort((a, b) => b.p - a.p);
     res.forEach((r) => { if (r.p) pts[r.pid] = r.p; }); H.setPts(st.key, pts); H.finished(st.key, Object.assign({ t: mapOf(st.r.m).name }, win < 0 ? {} : { b: T.win, w: win, to: res.filter((r) => r.team === win).map((r) => r.pid) }));
     H.setMeta('tide', Object.assign({}, book(), { won })); if (Math.max(...won) >= T.wins) H.setMeta('done', Object.assign({}, H.meta().done, Object.fromEntries(H.rounds().map((k) => [k, 1])))); // decided: the rounds that are left aren't needed
     if (cast) flush(H.now()); H.put({ phase: 'done', share, win, won, res, limit: 0, t0: H.now() }); if (cast) H.later(3000, () => H.erase('ans/rtc-all'));
   }
+  const T0 = makeBattleTry(H, bot, start); // the practice battle
   const leap = () => (Math.max(...wins()) >= T.wins ? 'b-tide' : '');
 
   /* ---------- the phones ---------- */
@@ -115,11 +117,12 @@ export function makeTide(H) {
     cancelAnimationFrame(raf); raf = 0; if (view) view.stop(); sim = view = cast = null; at = ''; news = []; was = {}; const st = H.st(), won = st.phase === 'done' ? st.won : wins();
     if (H.seated) { el.innerHTML = '<div id="tdf"></div>'; return; } // the phones draw this one
     el.innerHTML = `<div class="td${st.secs ? ' trial' : ''}"><div class="tdf" id="tdf"><canvas id="tda"></canvas><canvas id="tdb"></canvas></div><div class="tdh" id="tdh"><div class="tdt t0"><b>${TEAMS[0].name}</b><span id="tdp0">${pips(0, won)}</span></div><div class="tdr" id="tdr"><i></i><i></i><b id="tdn0"></b><b id="tdn1"></b><strong id="tdc"></strong></div><div class="tdt t1"><span id="tdp1">${pips(1, won)}</span><b>${TEAMS[1].name}</b></div></div>
-      <div class="tdm" id="tdm">${s.try ? '<p>Practice round</p><h1>Try it first</h1><p>Slide to run, hold Splat to shoot, tap Wave when it glows.</p><p><b>Nothing counts yet.</b></p><button type="button" data-pass>Skip practice</button>' : `<p>Round ${s.n}${H.badge()}</p><h1>${mapOf(s.r.m).name}</h1><p><b>${GOALS[s.r.g || 'cover'][0]}.</b> ${GOALS[s.r.g || 'cover'][1]}</p><p>${mapOf(s.r.m).say}</p>`}</div><div class="tdk" id="tdk"></div><div class="tds" id="tds"></div><div class="tdl" id="tdl"${/[?&]lag/.test(location.search) ? '' : ' hidden'}></div><div class="tdo" id="tdo"></div></div>`;
+      <div class="tdm" id="tdm">${s.try ? '<p>Practice round</p><h1>Try it first</h1><p>Slide to run, hold Splat to shoot, tap Wave when it glows.</p><p><b>Nothing counts yet.</b></p><button type="button" data-pass id="trygo">Skip practice</button>' : `<p>Round ${s.n}${H.badge()}</p><h1>${mapOf(s.r.m).name}</h1><p><b>${GOALS[s.r.g || 'cover'][0]}.</b> ${GOALS[s.r.g || 'cover'][1]}</p><p>${mapOf(s.r.m).say}</p>`}</div><div class="tdk" id="tdk"></div><div class="tds" id="tds"></div><div class="tdl" id="tdl"${/[?&]lag/.test(location.search) ? '' : ' hidden'}></div><div class="tdo" id="tdo"></div></div>`;
   }
   function live() {
     const st = H.st(); if (!$('tdf') || H.watching) return;
     if (st.phase === 'fight' && at !== `${st.at}`) { if (gone() > 1.5 && H.mine()) return void H.put({ t0: H.now(), at: H.now(), lead: 4, limit: (4 + long()) * 1000 }); open(); if (!raf) raf = requestAnimationFrame(loop); } // reloaded in the middle: the round starts again
+    if (st.phase === 'over' && !was.over && !H.seated) { was.over = 1; T0.card($('tdm')); $('tdc').textContent = ''; $('tdk').innerHTML = ''; }
     if (st.phase === 'done' && !was.done && !H.seated) { was.done = 1; results(st); }
   }
   function results(st) {
@@ -134,5 +137,5 @@ export function makeTide(H) {
     });
   }
   const intro = () => `<div class="intro tide"><div class="art">${CLASH}</div><div><h1>${esc(H.NAMES.tide)}</h1><p class="lede">${esc(T.line)}</p><ul class="tdq">${H.seated ? '' : '<li><b>Turn</b> your phone sideways. It’s your gamepad.</li>'}<li><b>Move</b> and you paint. You’re faster on your own color.</li><li><b>Splat</b> fires. A few hits and they’re out for a moment.</li><li><b>Wave</b> fills up as you paint. Let it go.</li><li><b>Close in</b> a patch and it’s all yours.</li><li><b>Pick</b> your weapon before every round.</li></ul></div></div>`;
-  return { is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'fight' && now > st.t0 + st.limit - 10500 };
+  return { is: isQuick, all: QUICK, start, finish, again: T0.again, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'fight' && now > st.t0 + st.limit - 10500 };
 }

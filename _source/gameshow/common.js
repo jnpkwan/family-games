@@ -38,7 +38,8 @@ export const starters = () => Object.fromEntries((window.STARTERS || []).map((s,
 export function buildSteps(deck, game, draw = {}) {
   const drawn = (L, ids) => (ids || []).map((id) => L.find((x) => x.id === id)).filter(Boolean);
   const s = [{ type: 'lobby', key: 'lobby', game }, { type: 'board', key: 'now' }, { type: 'rule', key: 'rule', game }];
-  const go = (g) => (!(G.practice || {}).on || !G.practice.seconds[g] ? [] : g === 'tide' || g === 'shove' ? { type: g, key: `${KEY[g]}-try`, game: g, try: 1, n: 0, of: 0, r: g === 'tide' ? { m: G.practice.floor } : { m: 'pizza', s: 1 } } : { type: 'try', key: `y-${g}`, game: g, try: 1 }); // the practice round (practice.js)
+  const TRY = { tide: (G) => ({ m: G.practice.floor }), shove: () => ({ m: 'pizza', s: 1 }) }; // where the practice battle is
+  const go = (g) => (!(G.practice || {}).on || !(G.practice.games.includes(g) || G.practice.seconds[g]) ? [] : G.practice.seconds[g] ? { type: g, key: `${KEY[g]}-try`, game: g, try: 1, n: 0, of: 0, r: TRY[g](G) } : { type: 'try', key: `y-${g}`, game: g, try: 1 }); // the practice round (practice.js)
   if (isQuick(game)) return s.concat({ type: 'intro', key: `i-${game}`, game }, SIDES[game] ? { type: 'teams', key: 'teams', game } : [], go(game), quickSteps(game, draw[game]), game === 'doodle' ? { type: 'ending', key: 'e-doodle', game } : [], { type: 'board', key: `b-${game}`, game }, { type: 'final', key: 'final' });
   const P = drawn(deck.puzzles, draw.wheel).filter((p) => !puzzleIssue(p)), Q = drawn(deck.questions, draw.feud).filter((q) => !questionIssue(q));
   s.push(...[].concat({ type: 'intro', key: 'i-wheel', game: 'wheel' }, go('wheel')));

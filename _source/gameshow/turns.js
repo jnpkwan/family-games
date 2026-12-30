@@ -4,7 +4,7 @@ import { PLAYED, isDirect } from './quick-rules.js';
 // p is the player page's own word (window.PLAYER in phone.js): up() = this player has to act, typing() = they're writing an answer, arms() = they can throw something at the other team (Chorus), or guess the next letter (Carat).
 export function front(st, type, p, crowd) {
   if (p.typing()) return 'phone';
-  if (type === 'try') return 'phone'; // the practice round
+  if (type === 'try' || /-try$/.test(st.key)) return 'phone'; // the practice round
   if (isDirect(type) && st.phase !== 'twist') return 'phone'; // the whole battle is on there, or your own kitchen, and the result too
   if (type === 'ending' && st.phase === 'vote') return p.up() ? 'phone' : 'board'; // Easel's gallery: vote, and back to the wall
   if (['rule', 'intro', 'board', 'final', 'ending'].includes(type) || ['twist', 'done', 'won'].includes(st.phase)) return 'board';

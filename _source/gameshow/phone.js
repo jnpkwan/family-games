@@ -74,11 +74,15 @@ function follow() {
 }
 const send = (v) => { mine = Object.assign({}, mine, v); if (st.try) { practice.took(v); adopt(); return render(); } net.update(`ans/${cur().key}/${me}`, v); render(); };
 // The practice round (practice.js): st is then a little round of this phone's own, and raw is what the room says.
-const practice = makePractice({ me, esc, NAMES, big: (...a) => big(...a), now: () => net.now(), team: () => teams[me], many: () => Object.values(players).filter((p) => p && p.name).length > 1, show: () => { adopt(); render(); },
-  tell: (done, skip) => { if (!raw || !practice.on(raw)) return; const at = `ans/${raw.key}/${me}`; if (done) net.set(at, { tk: raw.tk, t: net.now(), text: skip ? 'skip' : '1' }); else net.remove(at); } });
+const practice = makePractice({ me, esc, NAMES, big: (...a) => big(...a), now: () => net.now(), team: () => teams[me], show: () => { adopt(); render(); },
+  waiting: () => waiting(), tell: (how) => { if (!raw || !practice.on(raw)) return; const at = `ans/${raw.key}/${me}`; if (how) net.set(at, { tk: raw.tk, t: net.now(), text: how }); else net.remove(at); } });
+// Who isn't ready yet, or how soon we start.
+function waiting() { const s = raw || {}, L = String(s.wf || '').split(',').filter((p) => p && p !== me && players[p]), n = (p) => players[p].name || 'Someone'; return s.goAt ? `We start in ${Math.max(1, Math.ceil((s.goAt - net.now()) / 1000))}` : !L.length ? 'We start in a moment' : `Waiting for ${L.length > 2 ? `${L.length} more` : L.map(n).join(' and ')}`; }
+setInterval(() => { const e = $('trywait'); if (e) { const w = waiting(); if (e.textContent !== w) e.textContent = w; } }, 250);
 // Skip. On the leader's phone that's for everybody, and the button is in the dock below. On anybody else's it's only for them. Tide is practiced together, so there it ends when everybody has pressed it.
-const passed = () => !!(st && mine && mine.tk === st.tk && mine.text === 'skip');
-function pass() { if (!st) return; if (seat) { try { window.parent.PASS(); } catch { /* closing */ } return; } if (st.try) return practice.skip(); if (!/^[a-z]-try$/.test(st.key) || passed()) return; mine = { tk: st.tk, t: net.now(), text: 'skip' }; net.set(`ans/${st.key}/${me}`, mine); render(); }
+const passed = () => !!st && (mine && mine.tk === st.tk ? ['skip', 'ready'].includes(mine.text) : String(st.rdy || '').split(',').includes(me));
+function pass() { if (!st) return; if (seat) { try { window.parent.PASS(); } catch { /* closing */ } return; } if (st.try) return practice.skip(); if (/-try$/.test(st.key) && !passed()) vote('skip'); }
+function vote(text) { mine = { tk: st.tk, t: net.now(), text }; net.set(`ans/${st.key}/${me}`, mine); render(); }
 document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-skip]')) { sfx.play('send'); pass(); } });
 const adopt = () => { const inn = !lobbyless && !!(myself && myself.name); st = (inn && practice.follow(raw)) || raw; follow(); };
 const quick = makePlay({ G, me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), nameOf: (p) => nameOf(p), send: (v) => send(v), tones: (L) => sfx.tones(L), near: (n) => near(n) }); // Tempo and Shade
@@ -173,7 +177,7 @@ const myGo = () => { const f = st && !st.try && myself && myself.name && !lobbyl
 const ADD = `<button type="button" class="score add" data-invite aria-label="Invite a friend">${PLUS}<span>Invite</span></button>`; // in sight all the time, except when they're up or next
 function head() {
   if (drum() && $('head').innerHTML) return; const up = turnNow();
-  if (st && (st.try || /-try$/.test(st.key))) { const h = `<b class="tryon">Practice</b><b class="tryon no">${passed() ? 'Waiting for the others' : 'Nothing counts yet'}</b><span id="clock" hidden></span>${seat || st.phase === 'over' || passed() ? '' : '<button type="button" class="score" data-skip aria-label="Skip practice">Skip</button>'}`; if ($('head')._h !== h) { $('head')._h = h; $('head').innerHTML = h; clock(); } return; }
+  if (st && (st.try || /-try$/.test(st.key))) { const h = `<b class="tryon">Practice</b><b class="tryon no">${passed() && (st.phase === 'over' || (mine && mine.tk === st.tk)) ? 'Waiting for the others' : 'Nothing counts yet'}</b><span id="clock" hidden></span>${seat || st.phase === 'over' || passed() ? '' : '<button type="button" class="score" data-skip aria-label="Skip practice">Skip</button>'}`; if ($('head')._h !== h) { $('head')._h = h; $('head').innerHTML = h; clock(); } return; }
   const r = standing(), cup = night().cup ? '🏆 ' : '', t = cur().game === 'feud' && teams[me] !== undefined ? `<i class="side t${teams[me] ? 1 : 0}"></i>` : '';
   const h = `${up ? `<b class="tsyou">${up.word}</b>` : `<button type="button" id="mename">${av(myself)} ${esc(myself.name)}${t}</button>${isNext() ? '<b class="tsnx">You’re next</b>' : ''}`}<span id="clock" hidden></span>${up || isNext() ? '' : ADD}<button type="button" class="score" data-score aria-label="Your points, round by round">${cup}${r && r.score && !up && !isNext() ? `#${r.place} · ` : ''}${fmt(r ? r.score : 0)} pts</button>${cur().game === 'ruse' ? '<button type="button" class="score help" data-guide aria-label="How to play">?</button>' : ''}`;
   if ($('head')._h !== h && !leaving) { $('head')._h = h; $('head').innerHTML = h; clock(); }
@@ -181,7 +185,7 @@ function head() {
 // The seconds left, for whoever has to do something. Not in Tempo, which hides the time, or Shade, which shows its own. The big screen runs the real clock; this one reads the same start and limit.
 const mustAct = () => { const s = cur(), t = teams[me]; if (st && s.key === 'e-doodle') return gallery.up(); if (st && st.key === 'f-fast') return !!st.limit && ((st.phase === 'quick' && st.turn === me) || (st.phase === 'pick' && t === st.team && !st.full && !(st.duo || []).includes(me))); return !!st && !!st.limit && (isQuick(s.type) ? together().up() : s.type === 'wheel' ? st.turn === me && ['spin', 'letter', 'letters', 'solve'].includes(st.phase) : s.type === 'feud' && ((st.phase === 'face' && (st.face || []).includes(me)) || (['choice', 'play'].includes(st.phase) && st.turn === me) || (allAnswer(st) && t === (st.phase === 'steal' ? 1 - st.team : st.team))) && !(mine && mine.tk === st.tk)); };
 function clock() {
-  const e = $('clock'); if (!e) return; const on = mustAct() && (!st.try || cur().type === 'feud') && !['tempo', 'shade', 'bingo', 'differ', 'toss', ...DIRECT].includes(cur().type) && (cur().type !== 'seek' || hunt.hunting()), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
+  const e = $('clock'); if (!e) return; const on = mustAct() && !st.try && !['tempo', 'shade', 'bingo', 'differ', 'toss', ...DIRECT].includes(cur().type) && (cur().type !== 'seek' || hunt.hunting()), n = on ? Math.ceil(Math.max(0, st.t0 + st.limit - net.now()) / 1000) : 0;
   e.hidden = !on; if (e.textContent !== String(n)) { e.textContent = n; if (on && n > 0 && n <= 5) near('tick'); } e.classList.toggle('hurry', on && n <= 5);
 }
 setInterval(clock, 250);
@@ -320,7 +324,8 @@ document.addEventListener('click', (e) => {
 });
 
 function view(s) {
-  if (st && st.phase === 'over' && st.try) return practice.view(); if (s.type === 'try') return { key: 'try', html: big('👋', 'Practice round', 'Nothing counts yet') };
+  if (st && st.phase === 'over' && st.try) return practice.view();
+  if (st && st.phase === 'over' && /-try$/.test(st.key)) return practice.ask({ key: `${st.run}|${st.key}|${st.at}`, end: { e: ART[s.type], h: 'Got the hang of it?', p: '' }, set: passed(), ready: () => vote('ready'), again: () => vote('again') }); if (s.type === 'try') return { key: 'try', html: big('👋', 'Practice round', 'Nothing counts yet') };
   if (s.key === 'w-bonus' && st.phase !== 'twist') return finale.view(); if (s.key === 'e-doodle') return gallery.view(`${st.run}|${st.key}|${st.at}`); if (s.type === 'ending') return finale.ending();
   if (s.type === 'wheel') return wheel();
   if (s.type === 'feud') return feud();

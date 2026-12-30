@@ -7,6 +7,7 @@ import { makeSim } from './shove-sim.js';
 import { makeView, crowd, lookFor } from './shove-view.js';
 import { bobs } from './faces.js';
 import { answerPhones } from './tide-link.js';
+import { makeBattleTry } from './battle-try.js';
 import { makeCast, stampOf } from './shove-wire.js';
 
 export function makeShove(H) {
@@ -35,7 +36,7 @@ export function makeShove(H) {
   function ref(now) {
     const st = H.st(), over = st.limit && now > st.t0 + st.limit; if (st.phase === 'twist') { if (over) H.begin(); return; } if (st.phase === 'done') H.moveTeams(); if (st.phase !== 'fight') return;
     if (over) return finish(); if (sim && sim.over() && sim.t > sim.over().at + (was.end || 0)) return finish(); // one team is gone
-    if (st.secs) { const A = H.ans()[st.key] || {}, L = H.around(H.joined().filter((p) => !bot(p))); if (L.length && L.every((p) => A[p] && A[p].tk === st.tk && A[p].text === 'skip')) return finish(); } // nobody needs the practice
+    if (st.secs && T0.needless(st)) return H.onward();
     if (!sim) return; const L = H.joined(), was_ = sim.P.length && ids(); // somebody came in or left
     if (L.some((p) => st.teams[p] === undefined)) { const t = sides(); return void H.put({ teams: Object.assign({}, t, st.teams) }); } // nobody changes sides in the middle of a round
     // They take over one of the computer's toys, just as it is.
@@ -46,13 +47,14 @@ export function makeShove(H) {
     sim.P.forEach((p) => { if (!p.bot && p.id !== self) p.away = !H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000); });
   }
   function finish() {
-    const st = H.st(); if (st.secs) { H.band(0); if (cast) H.erase('ans/rtc-all'); return H.onward(); } if (!sim) return void H.put({ phase: 'done', left: [0, 0], win: -1, won: wins(), res: [], who: undefined, limit: 0, t0: H.now() });
+    const st = H.st(); if (st.secs) return T0.finish(); if (!sim) return void H.put({ phase: 'done', left: [0, 0], win: -1, won: wins(), res: [], who: undefined, limit: 0, t0: H.now() });
     const left = sim.count(), o = sim.over(), win = o ? o.win : left[0] === left[1] ? -1 : left[0] > left[1] ? 0 : 1, won = [...wins()], pts = {}; if (win >= 0) won[win]++;
     const res = sim.P.filter((p) => !p.id.startsWith('cpu-')).map((p) => { const up = p.how === 'u' || p.how === 'h'; return { pid: p.id, team: p.team, k: p.kos, s: p.saves, u: up ? 1 : 0, p: p.kos * T.ko + p.saves * T.save + (up ? T.stand : 0) + (p.team === win ? T.win : 0) }; }).sort((a, b) => b.p - a.p);
     res.forEach((r) => { if (r.p) pts[r.pid] = r.p; }); H.setPts(st.key, pts); H.finished(st.key, Object.assign({ t: placeOf(st.r.m).name }, win < 0 ? {} : { b: T.win, w: win, to: res.filter((r) => r.team === win).map((r) => r.pid) }));
     H.setMeta('shove', Object.assign({}, book(), { won })); if (Math.max(...won) >= T.wins) H.setMeta('done', Object.assign({}, H.meta().done, Object.fromEntries(H.rounds().map((k) => [k, 1])))); // decided: the rounds that are left aren't needed
     if (cast) flush(H.now()); H.put({ phase: 'done', left, win, won, res, limit: 0, t0: H.now() }); if (cast) H.later(3000, () => H.erase('ans/rtc-all'));
   }
+  const T0 = makeBattleTry(H, bot, start); // the practice battle
   const leap = () => (Math.max(...wins()) >= T.wins ? 'b-shove' : '');
 
   /* ---------- the phones ---------- */
@@ -110,11 +112,12 @@ export function makeShove(H) {
     if (H.seated) { el.innerHTML = '<div id="tdf"></div>'; return; } // the phones draw this one
     const side = (k) => `<div class="svt t${k}"><b>${TEAMS[k].name}</b><span id="tdp${k}">${pips(k, won)}</span></div>`;
     el.innerHTML = `<div class="td shv"><div class="tdf" id="tdf"><canvas id="sva"></canvas><canvas id="svb"></canvas></div><div class="tdh" id="tdh">${side(0)}<div class="svr t0" id="svr0"></div><div class="svc"><b class="t0" id="svn0"></b><b class="t1" id="svn1"></b></div><div class="svr t1" id="svr1"></div>${side(1)}</div>
-      <div class="tdm" id="tdm">${s.try ? '<p>Practice round</p><h1>Try it first</h1><p>Slide to run. Tap to shove, hold for a bigger one.</p><p><b>Nothing counts yet, and you come right back.</b></p><button type="button" data-pass>Skip practice</button>' : `<p>Round ${s.n}${H.badge()}</p><h1>${placeOf(s.r.m).name}</h1><p>${placeOf(s.r.m).say}</p>${s.n === 1 ? '<p><b>Last team standing takes the round.</b></p>' : ''}`}</div><div class="tdk" id="tdk"></div><div class="tds" id="tds"></div><div class="tdl" id="tdl"${/[?&]lag/.test(location.search) ? '' : ' hidden'}></div><div class="tdo" id="tdo"></div></div>`;
+      <div class="tdm" id="tdm">${s.try ? '<p>Practice round</p><h1>Try it first</h1><p>Slide to run. Tap to shove, hold for a bigger one.</p><p><b>Nothing counts yet, and you come right back.</b></p><button type="button" data-pass id="trygo">Skip practice</button>' : `<p>Round ${s.n}${H.badge()}</p><h1>${placeOf(s.r.m).name}</h1><p>${placeOf(s.r.m).say}</p>${s.n === 1 ? '<p><b>Last team standing takes the round.</b></p>' : ''}`}</div><div class="tdk" id="tdk"></div><div class="tds" id="tds"></div><div class="tdl" id="tdl"${/[?&]lag/.test(location.search) ? '' : ' hidden'}></div><div class="tdo" id="tdo"></div></div>`;
   }
   function live() {
     const st = H.st(); if (!$('tdf') || H.watching) return;
     if (st.phase === 'fight' && at !== `${st.at}`) { if (gone() > 1.5 && H.mine()) return void H.put({ t0: H.now(), at: H.now(), lead: 4, limit: (4 + long()) * 1000 }); open(); if (!raf) raf = requestAnimationFrame(loop); if (!H.seated) tally(); } // reloaded in the middle: the round starts again
+    if (st.phase === 'over' && !was.over && !H.seated) { was.over = 1; T0.card($('tdm')); $('tdk').innerHTML = ''; }
     if (st.phase === 'done' && !was.done && !H.seated) { was.done = 1; results(st); }
   }
   function results(st) {
@@ -127,7 +130,7 @@ export function makeShove(H) {
     });
   }
   const intro = () => `<div class="intro tide shove"><div class="art">${BUMP}</div><div><h1>${esc(H.NAMES.shove)}</h1><p class="lede">${esc(T.line)}</p><ul class="tdq">${H.seated ? '' : '<li><b>Turn</b> your phone sideways. It’s your gamepad.</li>'}<li><b>Slide</b> to run. You can’t walk off by accident.</li><li><b>Tap</b> to shove, <b>hold</b> for a bigger one. Miss, and you stumble.</li><li><b>Hanging on?</b> Tap to climb. A teammate nearby pulls you up.</li><li><b>Knocked off?</b> Throw slippers from a saucer. Knock one off and you’re back in.</li></ul></div></div>`;
-  return { is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st) => st.phase === 'fight' && !!sim && !sim.over() && Math.min(...sim.count()) <= 1 };
+  return { is: isQuick, all: QUICK, start, finish, again: T0.again, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st) => st.phase === 'fight' && !!sim && !sim.over() && Math.min(...sim.count()) <= 1 };
 }
 // What it sounds like. Many things happen at once with twenty people, so every sound has its own little rest.
 const rest = {}; export function noise(e, play, near = () => true) {

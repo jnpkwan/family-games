@@ -9,15 +9,14 @@ export function makeAuto({ A, st, put, now, type, typeAt, crowd, page, stay, bus
   function span() {
     const s = st(); if (!s || !A || !A.on || s.wait) return 0; const t = type(); if (t === 'rule') return A.rule * 1000;
     if (t === 'intro') return (page() ? A.page : A.intro) * 1000;
-    if (t === 'try') return s.limit || 0; // the practice round (practice.js)
     if (t === 'teams') return A.teams * 1000; if (t === 'ending') return (['hang', 'vote'].includes(s.phase) ? 0 : s.key === 'e-doodle' ? A.wall : A.ending) * 1000; // Easel's gallery has a clock of its own until the winner's up
     const own = stay && stay(); if (own) return own * 1000; // a page of Ruse's replay
     return s.phase === 'done' ? ((A.done[typeAt()] || A.done.any) + (crowd() > A.many ? A.manyMore : 0)) * 1000 : 0;
   }
   const paused = () => { const m = mark(); return !!span() && !!m && m.rest !== undefined; };
   const end = () => { const m = mark(); return m && m.till ? m.till : st().t0 + span(); };
-  // Seconds to go, or null when nothing is counting.
-  const left = () => (span() && !paused() ? Math.max(0, Math.ceil((end() - now()) / 1000)) : null);
+  // Seconds to go, or null when nothing is counting. goAt = everybody is ready with the practice round, which has a count of its own (host.js).
+  const left = () => (st() && st().goAt ? Math.max(0, Math.ceil((st().goAt - now()) / 1000)) : span() && !paused() ? Math.max(0, Math.ceil((end() - now()) / 1000)) : null);
   const till = (ms, more) => put({ au: Object.assign({ k: key(st()), till: now() + ms }, more) }), stop = (rest) => put({ au: { k: key(st()), rest } });
   // Pause, and go on with at least five seconds to look up again. ok = the host is here, so don't stop again because the room was quiet.
   function pause() { if (!span()) return false; if (paused()) till(Math.max(5000, mark().rest), { ok: 1 }); else stop(Math.max(0, end() - now())); return true; }
@@ -40,10 +39,5 @@ export function makeAuto({ A, st, put, now, type, typeAt, crowd, page, stay, bus
     if (dull > 1 && !(mark() || {}).ok) return stop(0);
     dull = dull > 1 ? 0 : dull; go(); if (st() && key(st()) === k && !paused()) stop(0); // it couldn't go on: too few players, for one
   }
-  // The practice round is over a moment after everybody has had a go. Somebody who takes another one gets a bit longer, but the room never waits more than this much past the end.
-  function early(all, ms, more = 15000) {
-    const s = st(), m = mark(), q = !!m && !!m.q, t = now(); if (!span() || paused() || all === q) return;
-    if (all) till(Math.min(ms, Math.max(0, end() - t)), { q: 1 }); else till(Math.max(0, Math.min(Math.max(s.t0 + span() - t, 9000), s.t0 + span() + more - t)));
-  }
-  return { ref, left, paused, pause, early, on: () => !!span() };
+  return { ref, left, paused, pause, on: () => !!span() };
 }

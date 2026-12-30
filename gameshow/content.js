@@ -17,11 +17,12 @@ window.SHOW = {
     many: 8, manyMore: 4, // more players than this: this much longer, because there's more to read
     done: { any: 12, wheel: 10, bonus: 14, toss: 9, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16, heist: 16, shove: 13 } // how a round went, by game
   },
-  // Before the first round everybody tries the game once, on their own phone. Nothing counts. It's over sooner when everybody has had a go, and Next skips it.
-  // Once a night for each game, and again when somebody new has come in. Ruse and Simmer teach themselves, so they have none. Take a game out of seconds and it has none either.
+  // Before the first round everybody tries the game once, on their own phone. Nothing counts. Everybody practices for as long as they like and says when they're ready. Then it starts, or as soon as the host presses Start.
+  // Once a night for each game, and again when somebody new has come in. Ruse and Simmer teach themselves, so they have none. Take a game out of the two lists and it has none either.
   practice: {
     on: 1,              // 0 = no practice rounds at all
-    seconds: { wheel: 30, feud: 25, tempo: 20, shade: 25, doodle: 30, bingo: 25, differ: 35, seek: 35, tide: 20, toss: 25, shove: 25 }, // at the most
+    games: ['wheel', 'feud', 'tempo', 'shade', 'doodle', 'bingo', 'differ', 'seek', 'toss'], // everybody at their own pace, on their own phone. It lasts until everybody's ready, or the host presses Start
+    seconds: { tide: 20, shove: 25 }, // everybody together: how long one practice battle is. Then they're ready, or they go again
     floor: 'harbor',    // where Tide's practice battle is
     say: {              // on the big screen
       wheel: 'Spin the wheel on your phone, then pick a letter.',

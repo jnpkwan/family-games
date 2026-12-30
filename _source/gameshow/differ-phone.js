@@ -77,8 +77,8 @@ export function makeLook(P) {
     const loop = () => {
       if (!box.isConnected) return; requestAnimationFrame(loop); if (over) return; const late = seen((sent() || {}).text).found.filter((i) => !found.includes(i)); if (late.length) { late.forEach((i) => { found.push(i); mark(i); }); at = Math.max(at, seen(sent().text).at); count(); } const t = since(), l = left(), n = Math.ceil(-t);
       const c = t < 0 ? (n <= 3 ? String(n) : '') : ''; if ($('dfn').textContent !== c) { $('dfn').textContent = c; if (c) { buzz(20); P.tone([660]); } } $('dfb').classList.toggle('soon', t < 0);
-      const s = String(Math.max(0, Math.ceil(l + Math.min(0, t)))); if ($('dfc').textContent !== s) { $('dfc').textContent = s; $('dfc').classList.toggle('late', t >= 0 && l <= 10); }
-      play($('dfb'), pics, D, tw, t, { n: found.length, last: at, calm }); const T = l > 0 ? troubleAt(P.st(), D, t, P.me) : null; mess.set(T); if (tw === 'shift') { const c = changed(D, tw, t); dots.forEach((e, i) => e.classList.toggle('yet', i >= c)); }
+      const s = P.st().try ? '' : String(Math.max(0, Math.ceil(l + Math.min(0, t)))); if ($('dfc').textContent !== s) { $('dfc').textContent = s; $('dfc').classList.toggle('late', t >= 0 && l <= 10); }
+      play($('dfb'), pics, D, tw, t, { n: found.length, last: at, calm }); const T = l > 0 && !P.st().try /* nobody needs trouble while they practice */ ? troubleAt(P.st(), D, t, P.me) : null; mess.set(T); if (tw === 'shift') { const c = changed(D, tw, t); dots.forEach((e, i) => e.classList.toggle('yet', i >= c)); }
       box.classList.toggle('dfno', hold > t); const m = t < hold ? 'Not there. Look again' : T && T.by ? `From ${P.name(T.by)}: ${D.trouble[T.k]}` : P.st().who && P.st().who !== P.me ? 'Somebody has all eight. Last look!' : T ? D.trouble[T.k] : note; if ($('dfm').textContent !== m) $('dfm').textContent = m;
       if (t >= 0 && lv.helpSeconds && t - last > lv.helpSeconds) { last = t; help(); }
       if (l <= 0) { over = true; buzz(120); P.tone([523, 392]); tell(true); }
