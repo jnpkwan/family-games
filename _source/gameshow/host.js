@@ -1,5 +1,5 @@
 // Projector screen. The host is the referee: it moves the game along, judges the answers and writes the scores.
-import { qr, typeIt, share, makeInvite, PLUS } from './invite.js';
+import { qr, qrOf, typeIt, share, makeInvite, PLUS } from './invite.js';
 import { sending } from './send.js';
 import { net, rehearsal, roomCode, useRoom, watching } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
@@ -33,6 +33,9 @@ import { makeTide } from './tide.js';
 import { makeSimmer } from './simmer.js';
 import { makeAuto } from './auto.js';
 import { tries, tryKey, isTry, pictureFor } from './practice.js';
+import { bank, takeOut, restore, merge, roster, slim, fit as trim, pastGame } from './ledger.js';
+import { makeDesk } from './desk-view.js';
+import { makeEar, makeKey } from './desk-wire.js';
 import { seat, way, chooseSeat, askAgain, toBig, standUp, sit, turnSeat, flip, drawn } from './seat.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
@@ -97,14 +100,13 @@ const boom = (sel, n = 40, power = 1.5) => { const e = document.querySelector(se
 /* ---------- state ---------- */
 function put(patch, fresh) { if (watching) return Promise.resolve(); st = Object.assign(fresh ? {} : Object.assign({}, st), patch, { ref: TAB, v: VERSION }); Object.keys(st).forEach((k) => st[k] === undefined && delete st[k]); schedule(); return net.set('state', st); }
 const setMeta = (k, v) => { if (watching) return; meta = Object.assign({}, meta, { [k]: v }); net.set('meta', meta); };
-const setPts = (k, v) => { if (watching) return; points = Object.assign({}, points, { [k]: v }); net.set('points', points); };
+const setPts = (k, v) => { if (watching) return; points = Object.assign({}, points, { [k]: v }); const x = slim({ points, meta }, GAME); if (x.points !== points) return book(x); net.set('points', points); };
 const played = (k) => !!(meta.done || {})[k];
 // A round is over. note = what it was and who got its bonus, for the players who tap their score (scores.js). Notes on rounds that were cleared go.
 const finished = (k, note) => {
   const done = Object.assign({}, meta.done, { [k]: 1 }), log = Object.assign({}, meta.log, { [k]: note }); Object.keys(log).forEach((x) => { if (!done[x]) delete log[x]; });
   if (watching) return; meta = Object.assign({}, meta, { done, log }); meta.win = winNow();
-  // The database refuses more than 10,000 characters here. On a very long night with a full room, the oldest notes from other games make way. Nobody's points are in them.
-  const old = Object.keys(meta.log).filter((x) => gameAt(x) !== GAME); while (old.length && JSON.stringify(meta).length > 9000) { const L = Object.assign({}, meta.log); delete L[old.shift()]; meta = Object.assign({}, meta, { log: L }); }
+  meta = trim(meta, GAME);
   net.set('meta', meta);
   // Whoever was here all this time and hasn't scored yet has played too, so the leaderboard has something for them (night.js).
   const seen = new Set(Object.keys(points).filter((x) => points[x] && gameAt(x) === GAME).flatMap((x) => Object.keys(points[x]))), more = joined().filter((p) => awake(p) && !seen.has(p));
@@ -446,7 +448,7 @@ const ok = (k) => (k === tryKey(GAME) && !needTry() ? (steps[at(k) + 1] || {}).k
 const upNext = () => { const s = cur(), k = (Q.leap && Q.is(s.type) && Q.leap()) || after(); return ok(k === 'teams' && solo() ? (steps[at(k) + 1] || {}).key : k); };
 // Screens that only have something to read move on by themselves (auto.js). Everybody sees the seconds: in the Next button, or in the same place when the dock is out of sight.
 const Auto = makeAuto({ A: G.auto, st: () => st, put, now: () => net.now(), type: () => cur().type, typeAt: () => (cur().fast ? 'fast' : cur().bonus ? 'bonus' : cur().type), crowd: () => joined().length,
-  page: () => cur().type === 'intro' && !!Q.pages, busy: () => document.body.classList.contains('menu') || sending() || !!document.querySelector('.choose,.tcard h2 input,#invite:not([hidden])'),
+  page: () => cur().type === 'intro' && !!Q.pages, busy: () => document.body.classList.contains('menu') || deskOpen() || sending() || !!document.querySelector('.choose,.tcard h2 input,#invite:not([hidden])'),
   stay: () => (Q.stay ? Q.stay(st) : 0),
   // Nobody sent an answer all round, or every phone has gone quiet. Tide and Simmer talk to the phones directly, so there only the second one counts.
   idle: () => !joined().some(awake) || (!['tide', 'simmer'].includes(cur().type) && !Object.values(ans[st.key] || {}).some(Boolean)),
@@ -457,7 +459,7 @@ const soon = () => {
 };
 const count = () => { const n = Auto.left(), e = $('auto'), p = Auto.paused(); e.hidden = n === null && !p; const t = p ? 'Paused' : n === null ? '' : `${soon()} in <b>${Math.max(1, n)}</b>`; if (e._h !== t) { e._h = t; e.innerHTML = t; } };
 const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || plain)) { b.textContent = t || plain; b.classList.toggle('ask', !!t); } };
-const label = () => { ask('next', sure && st && sure === st.at ? (Q.asks && Q.asks(st)) || 'End this round?' : armed ? 'Play again and clear its scores?' : '', seat.on && st && cur().type === 'lobby' ? 'Start ›' : `${(st && ((cur().try && !joined().every(triedIt) && 'Skip practice ›') || (Q.nextIs && Q.nextIs(st)))) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); ask('back', quitLobby ? 'Leave this round?' : '', 'Lobby'); };
+const label = () => { ask('next', sure && st && sure === st.at ? (Q.asks && Q.asks(st)) || 'End this round?' : '', st && cur().type === 'lobby' && over() ? 'Play again ›' : seat.on && st && cur().type === 'lobby' ? 'Start ›' : `${(st && ((cur().try && !joined().every(triedIt) && 'Skip practice ›') || (Q.nextIs && Q.nextIs(st)))) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); ask('back', quitLobby ? 'Leave this round?' : '', 'Lobby'); };
 const paged = (s) => (s.type === 'intro' || st.phase === 'done') && !!Q.skipPages && Q.skipPages(); // pages to read that can be skipped
 function skip() {
   const s = cur(); if (!st || twice('skip')) return; if (beforeTry()) return passTry(); if (paged(s)) return open(s.type === 'intro' ? upNext() : after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
@@ -470,18 +472,26 @@ function skip() {
 }
 const progress = (g) => g.rounds.filter((r) => played(r.key)).length;
 const mine = () => GAMES.find((g) => g.id === GAME);
-// Carries on with the first round nobody has played. A finished game only starts over on a second click, because that clears its scores.
-let armed = false, quit = false, quitLobby = false;
+const over = () => { const g = mine(), n = g ? g.rounds.length : 0; return n > 0 && progress(g) >= n; }; // this game was played to the end
+// Carries on with the first round nobody has played. A finished game starts from the beginning, and what it paid stays on the leaderboard.
+let quit = false, quitLobby = false;
 function startGame() {
   const g = mine(), n = progress(g); if (!g.rounds.length) return nudge($('none')); if (tooFew()) return;
-  if (n >= g.rounds.length) {
-    if (!armed) { armed = true; label(); setTimeout(() => { armed = false; label(); }, 4000); return; }
-    armed = false; const d = Object.assign({}, meta.done); g.rounds.forEach((r) => { delete d[r.key]; setPts(r.key, null); }); setMeta('done', Object.keys(d).length ? d : null); setMeta('win', winNow()); deal();
-  } else if (!n) deal(); else return open(g.rounds.find((r) => !played(r.key)).key);
+  if (over()) return again(); if (n) return open(g.rounds.find((r) => !played(r.key)).key);
+  deal(); begins();
+}
+// The same game from the start, at any moment. Every round that was finished keeps counting (ledger.js); only a round that's still going is dropped.
+function again() {
+  if (!ready() || !st || watching || !mine().rounds.length || tooFew()) return false;
+  drop(); setMeta('win', winNow()); book(bank({ points, meta }, GAME)); deal(); begins(); return true;
+}
+function begins() {
   // Once a night, before the first game that has anybody to beat: how the leaderboard works. After that a line on every game's own page says it again.
   if (joined().length > 1 && !meta.ruled) { setMeta('ruled', 1); return open('rule'); }
   open(`i-${GAME}`);
 }
+// The points go up first: if the connection drops between the two, nobody has lost anything.
+function book(b) { if (watching) return; const x = slim(b, GAME); points = x.points; meta = trim(x.meta, GAME); net.set('points', points); net.set('meta', meta); schedule(); }
 // Leaving in the middle of a round drops it, so it can be played properly later.
 const midRound = (x) => !!x && !isTry(x.key) && isRound(x.key) && x.phase !== 'done';
 const drop = () => { if (midRound(st)) { setPts(st.key, null); setMeta('win', winNow()); } };
@@ -522,11 +532,11 @@ function render() {
   const pages = paged(s), early = beforeTry(), skipName = early ? 'Skip practice' : pages ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
   document.body.classList.toggle('pretry', early); document.body.classList.toggle('intry', !!s.try); $('skip').hidden = !(early || pages || (s.bonus && X.skips()) || (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'choice', 'play', 'pick', 'quick'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
   $('counts').hidden = !(s.type === 'feud' && undo && (undo.face || undo.a.text) && st.phase !== 'done');
-  ['reset', 'edit', 'set'].forEach((id) => { $(id).hidden = s.type !== 'lobby' || (QK && id !== 'reset'); }); $('back').hidden = $('invite0').hidden = s.type === 'lobby'; if (s.type === 'lobby') invite.show(false); else invite.look(); $('close').hidden = !['lobby', 'board', 'final', 'ending'].includes(s.type);
+  ['edit', 'set'].forEach((id) => { $(id).hidden = s.type !== 'lobby' || QK; }); $('back').hidden = $('invite0').hidden = s.type === 'lobby'; if (s.type === 'lobby') invite.show(false); else invite.look();
   $('scores').hidden = midRound(st) || ['board', 'final', 'ending'].includes(s.type);
   $('more').hidden = !['spin', 'letter', 'letters', 'solve', 'face', 'choice', 'quick', 'play', 'steal', 'draw'].includes(st.phase) && !(Q.more && Q.more(st));
   $('hold').hidden = !(Q.holds && Q.holds()) && !Auto.on(); $('hold').textContent = st.hold || Auto.paused() ? 'Go on' : 'Pause'; $('pace').hidden = !Q.speed;
-  count(); label(); turnSeat(st, s, players); const now = `${st.key}|${st.phase}|${st.no}`; if (HELP && helpAt !== now) { helpAt = now; HELP.show(false); }
+  desk.render(); count(); label(); turnSeat(st, s, players); const now = `${st.key}|${st.phase}|${st.no}`; if (HELP && helpAt !== now) { helpAt = now; HELP.show(false); }
 }
 const where = (s) => (s.type === 'lobby' ? 'Lobby' : s.type === 'rule' ? 'How the leaderboard works' : s.type === 'final' ? 'Final' : s.type === 'board' ? (s.game ? 'Leaderboard' : 'Scores so far') : s.type === 'teams' ? 'The teams' : s.try ? 'Practice round' : s.fast ? 'Final round' : s.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : s.bonus ? `${NAMES.wheel} · Bonus round` : s.n ? `${NAMES[s.game]} · ${s.n} of ${s.of}` : NAMES[s.game]);
 // The old screen moves toward you and out of focus while the new one arrives from behind it. The wheel game rolls in, the answers game pops in.
@@ -578,7 +588,7 @@ function scores(el, s) {
     toTable = null; const now = T.on ? ranking(players, going ? T.points : night('').points) : ranking(players, points), top = now.filter((r) => r.score && r.place === 1), none = !!g && !!R && T.on && R.none;
     const more = s.key === 'now' ? '' : (g !== 'wheel' || new Set(Object.keys(points).filter((k) => points[k]).map(gameAt)).size > 1) ? '<button type="button" data-go="final">Crown the winner</button>' : '';
     const line = !T.on ? '' : none ? `Nobody scored in ${NAMES[g]}, so it doesn’t count.` : top.length > 1 && joined().length > 1 ? 'It’s a tie at the top! One more game can settle it.' : 'Most points after the last game wins the night.';
-    el.innerHTML = `<div class="board"><p class="eyebrow">${going ? `Without ${NAMES[g]}, which isn’t over yet` : g ? `After ${NAMES[g]}` : 'So far'}</p><h1>Leaderboard</h1>${line ? `<p class="line">${line}</p>` : ''}<div class="bars" id="bars"></div><div class="row"><button type="button" data-home>Pick another game</button>${more}</div></div>`;
+    el.innerHTML = `<div class="board"><p class="eyebrow">${going ? `Without ${NAMES[g]}, which isn’t over yet` : g ? `After ${NAMES[g]}` : 'So far'}</p><h1>Leaderboard</h1>${line ? `<p class="line">${line}</p>` : ''}<div class="bars" id="bars"></div><div class="row"><button type="button" data-home>Pick another game</button>${s.key !== 'now' && g === GAME && over() ? `<button type="button" data-again>Play ${NAMES[g]} again</button>` : ''}${more}</div></div>`;
     bars($('bars'), now, show && !going ? { was: ranking(players, T.points), got: R.rows } : null);
   };
   if (!show || st.cut || (!going && left < 1000)) return table();
@@ -892,7 +902,7 @@ $('invite0').innerHTML = `${PLUS}<span>Invite</span>`; $('invite0').onclick = ()
 const menu = (on) => { document.body.classList.toggle('menu', on); $('menu').setAttribute('aria-expanded', String(on)); };
 $('menu').onclick = () => menu(!document.body.classList.contains('menu'));
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('#extra,#menu')) menu(false); });
-$('extra').addEventListener('click', (e) => { const b = e.target.closest('button,a'); if (b && !['snd', 'reset', 'close'].includes(b.id) && !b.classList.contains('ask')) menu(false); });
+$('extra').addEventListener('click', (e) => { const b = e.target.closest('button,a'); if (b && b.id !== 'snd' && !b.classList.contains('ask')) menu(false); });
 $('extra').addEventListener('change', (e) => { if (e.target.tagName === 'SELECT') menu(false); });
 const press = (id, f) => { $(id).onclick = () => { if (st && st.ref !== TAB) put({}); f(); $(id).blur(); }; };
 press('next', next); window.PASS = () => { if (st && cur().try) next(); }; /* the leader's own page in Tide, where the dock is out of the way */ press('back', back); press('games', goHome); press('scores', () => open('now')); press('flip', () => { flip(); schedule(); }); press('skip', skip); press('hold', () => Auto.pause() || (Q.pause && Q.pause())); press('more', () => put({ limit: st.limit + 30000 }));
@@ -915,6 +925,7 @@ document.addEventListener('click', (e) => {
   if (q('#tobig')) return toBig();
   if (q('[data-pass]')) return void (!watching && st && cur().try && next());
   if (q('[data-home]')) return goHome();
+  if (q('[data-again]')) return void (twice('again') || again());
   if (q('#share')) return share();
   if ((b = q('[data-go]'))) return open(b.dataset.go);
   if (q('[data-table]')) return void (!watching && put({ cut: true }));
@@ -930,7 +941,7 @@ if (Q.speed) { $('speed').value = Q.speed(); $('speed').onchange = (e) => { Q.se
 $('jump').onchange = (e) => { open(e.target.value); e.target.blur(); };
 document.addEventListener('change', (e) => { if (e.target.id === 'party') { net.set('deck', e.target.value); e.target.blur(); } });
 // The dock steps aside when the mouse rests, so the room only sees the game. In the lobby it stays.
-let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'rule', 'intro', 'try', 'board'].includes(cur().type) && !document.querySelector('.choose')) document.body.classList.add('idle'); else wake(); }, 3500); };
+let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'rule', 'intro', 'try', 'board'].includes(cur().type) && !document.querySelector('.choose') && !deskOpen()) document.body.classList.add('idle'); else wake(); }, 3500); };
 ['mousemove', 'pointerdown', 'keydown'].forEach((n) => document.addEventListener(n, wake)); wake();
 // Every button answers, unless what it does makes a sound already.
 document.addEventListener('click', (e) => { if (!watching && e.target.closest && e.target.closest('button,a,.opt')) sfx.touch(); });
@@ -940,19 +951,62 @@ $('snd').onclick = () => { if (asleep && !sfx.muted) { asleep = false; setTimeou
 $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchange = (e) => { sfx.play('pop'); e.target.blur(); }; sfx.onChange(sound); sound();
 document.addEventListener('keydown', (e) => {
   if (st && ((window.TIDE && st.phase === 'fight') || (window.SIMMER && st.phase === 'cook'))) return; // the same keys steer
-  if (e.repeat || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose') || sending()) return;
+  if (e.repeat || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose') || sending()) return; if (deskOpen()) { if (e.key === 'Escape' || e.key === 'd') deskShow(false); return; } if (e.key === 'd') return deskShow(true);
   if (e.key === 'p' && st && !$('hold').hidden) return $('hold').click(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && (cur().type === 'intro' || st.phase === 'done') && Q.pageBack && Q.pageBack())) back(); } else if (e.key === 'g') goHome(); else if (e.key === 'i' && !$('invite0').hidden) invite.flip(); else if (e.key === 'Escape') invite.show(false); else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
 });
-// A new party: names, photos and scores go. The saved parties stay. Only offered in the lobby, and it takes two clicks.
 const blank = () => ({ key: 'lobby', game: GAME, run: newRun(), phase: 'show', t0: net.now(), at: net.now(), limit: 0 });
-let wipe = false;
-$('reset').onclick = async () => { const b = $('reset'); b.blur(); if (twice('reset')) return; if (!wipe) { wipe = true; b.textContent = 'Click again to wipe names and scores'; setTimeout(() => { wipe = false; b.textContent = 'New game'; }, 3000); return; } wipe = false; b.textContent = 'New game'; bots = false; $('bots').textContent = 'Add pretend players'; await net.clear(); meta = {}; points = {}; ans = {}; st = null; deal(); put(blank(), true); };
-// Closing the game for good deletes the whole room at once: names, scores and photos. Also two clicks.
-let shut = false;
-$('close').onclick = async () => {
-  const b = $('close'); b.blur(); if (twice('close')) return; if (!shut) { shut = true; b.classList.add('ask'); b.textContent = 'Delete names, scores and photos?'; setTimeout(() => { shut = false; b.classList.remove('ask'); b.textContent = 'Close the game'; }, 4000); return; }
-  b.textContent = 'Closing…'; try { await closeRoom(); homeward(GAME, card(), () => { location.href = HOME; }); } catch { b.textContent = 'Not closed. Check the internet'; }
-};
+
+/* ---------- the dashboard (desk-view.js): players, devices, what was played, and the end of the night ---------- */
+// It opens over the big screen with the button in the dock or the D key, and on the host's own phone (desk.html), which sends signed orders (desk-wire.js).
+let tookOut = null, kept = null, wiping = false, phoneCode = false;
+// A new night can be taken back for as long as this tab is open and nobody has scored again.
+const KEPT = 'gameshow-kept', keepNight = (v) => { kept = v; try { if (v) sessionStorage.setItem(KEPT, JSON.stringify(Object.assign({}, v, { pics: undefined }))); else sessionStorage.removeItem(KEPT); } catch { /* only until this page reloads, then */ } };
+try { kept = JSON.parse(sessionStorage.getItem(KEPT) || 'null'); } catch { /* nothing kept */ }
+const DESK = `gameshow-desk${rehearsal ? '-demo' : ''}`;
+const deskKey = () => { let k = ''; try { const o = JSON.parse(localStorage.getItem(DESK) || '{}'); if (o.c === roomCode()) k = o.k; } catch { /* a new one */ } return k; };
+const deskURL = () => { let k = deskKey(); if (!k) { k = makeKey(); try { localStorage.setItem(DESK, JSON.stringify({ c: roomCode(), k })); } catch { return ''; } } const u = new URL('desk.html', location.href); u.search = rehearsal ? '?demo' : `?c=${roomCode()}`; u.hash = k; return u.href; };
+const deskOpen = () => !$('desk').hidden;
+const deskShow = (on) => { if (watching || on === deskOpen()) return; $('desk').hidden = !on; $('desk0').setAttribute('aria-expanded', String(on)); if (on) { menu(false); invite.show(false); $('desk').querySelector('.dk-code').textContent = rehearsal ? 'Rehearsal' : roomCode(); desk.render(); $('desk').querySelector('.dk-x').focus({ preventScroll: true }); } else { phoneCode = false; desk.reset(); } wake(); };
+const desk = makeDesk({ root: $('desk'), act: run, me: () => document.body.dataset.me || '', shut: () => deskShow(false),
+  data: () => (ready() && st ? { players, points, meta, here, st, N: G.night, now: () => net.now(), teams: teamNames(), back: tookOut && tookOut.name } : null),
+  extra: (d, btn) => { const url = phoneCode && deskURL(); return `<section><h3>Use your phone</h3>${phoneCode ? (url ? `<div class="dk-qr">${qrOf(url)}<p>Scan it with your own phone. Whoever has this code can run the game, so put it away after.</p></div>${btn('phone', 'Put it away')}` : '<p>This browser doesn’t keep anything (private mode), so the phone can’t be linked.</p>') : `<p>This same dashboard on your own phone, so the big screen stays on the game.</p>${btn('phone', 'Use my phone for this')}`}</section>
+    <section class="dk-last"><h3>End of the night</h3>${kept && !Object.keys(points).some((k) => points[k]) ? `<div class="dk-undo"><span>The last night was cleared.</span>${btn('unfresh', 'Bring it back')}</div>` : ''}<p>Starting over keeps this room and its code. Closing deletes everything in it.</p><div class="dk-do">${btn('fresh', 'Start a new night', 'Clear all names and scores?', 'bad')}${btn('close', 'Close the game', 'Delete names, scores and photos?', 'bad')}</div></section>`; } });
+$('desk0').onclick = () => { deskShow(!deskOpen()); $('desk0').blur(); };
+$('desk').querySelector('.dk-x').onclick = () => deskShow(false);
+const nameIn = (pid) => (players[pid] || {}).name || (meta.who || {})[pid];
+// away = it came from the host's phone. Whatever wipes the room only works on this screen.
+function run(op, a = [], away) {
+  if (watching || !ready() || !st) return; if (st.ref !== TAB) put({}); const [x, y] = a;
+  if (op === 'phone' && !away) { phoneCode = !phoneCode; desk.render(); }
+  if (op === 'next') { if (midRound(st)) sure = st.at; leapt = -1e4; onNext(); }
+  if (op === 'again' && again() && !away) deskShow(false);
+  if (op === 'board' && !midRound(st)) { open('now'); if (!away) deskShow(false); }
+  if (op === 'name' && players[x] && y) { const n = a.slice(1).join(' ').trim().slice(0, 24), same = Object.keys(players).some((p) => p !== x && players[p] && String(players[p].name).toLowerCase() === n.toLowerCase()); if (n && !same) net.update(`players/${x}`, { name: n, av: initial(n) }); }
+  if (op === 'out' && players[x]) { net.remove(`players/${x}`); dropFace(net, x); }
+  if (op === 'same' && x !== y && nameIn(x) && players[y]) join2(x, y);
+  if (op === 'side' && players[x] && teamOf(x) !== undefined && !midRound(st) && (SIDES[GAME] || side(teamOf(x)).length > 1)) { setMeta('teams', Object.assign({}, meta.teams, { [x]: 1 - teamOf(x) })); schedule(); }
+  if (op === 'drop' && liveGame(st) !== x) { const t = takeOut({ points, meta }, x); tookOut = Object.assign(t.back, { name: pastGame(x) || x }); book(t); }
+  if (op === 'undrop' && tookOut) { const t = tookOut; tookOut = null; book(restore({ points, meta }, t)); }
+  if (op === 'fresh' && !away) newNight(); if (op === 'unfresh' && !away && kept) oldNight(); if (op === 'close' && !away) closeUp();
+  desk.render();
+}
+// Two players who are one person (ledger.js): a phone that joined twice, or somebody who came back on another one.
+function join2(from, to) { book(merge({ points, meta }, from, to)); if (players[from]) { net.remove(`players/${from}`); dropFace(net, from); } }
+// Who has points, by name, so they can be given back. Somebody who returns under the same name on another device gets theirs right away.
+let rosterT = 0; const keepRoster = () => { clearTimeout(rosterT); rosterT = setTimeout(roll2, 60); }; // once everything that came in together is here
+function roll2() {
+  if (watching || !claimed || wiping || !st || st.ref !== TAB) return; const r = roster({ points, meta }, players); if (r.who) setMeta('who', r.who); r.back.forEach(([old, now]) => join2(old, now));
+}
+async function newNight() {
+  if (wiping) return; wiping = true; const old = { players, points, meta, pics: null }; try { old.pics = await Promise.race([net.get('pics'), new Promise((yes) => { setTimeout(yes, 3000); })]); } catch { /* without the photos, then */ }
+  keepNight(Object.keys(points).some((k) => points[k]) ? old : kept); bots = false; $('bots').textContent = 'Add pretend players'; tookOut = null;
+  try { await net.clear(); } catch { wiping = false; return desk.say('Not cleared. Check the internet and try again.'); }
+  meta = {}; points = {}; ans = {}; st = null; wiping = false; deal(); put(blank(), true); desk.say('A new night. Everybody joins again with the same code.');
+}
+function oldNight() { const o = kept; keepNight(null); net.update('players', Object.fromEntries(Object.entries(o.players || {}).filter(([p]) => !players[p]))); if (o.pics) net.update('pics', o.pics); book({ points: o.points, meta: o.meta }); useDeck(); if (!dealt()) deal(); put(blank(), true); desk.say('Everything is back.'); }
+// Closing the game for good deletes the whole room at once: names, scores and photos.
+async function closeUp() { desk.say('Closing…', 0); wiping = true; keepNight(null); try { await closeRoom(); homeward(GAME, card(), () => { location.href = HOME; }); } catch { wiping = false; desk.say('Not closed. Check the internet and try again.'); } }
+const hear = makeEar({ key: deskKey, room: () => (net.live ? roomCode() : 'DEMO'), now: () => net.now(), mine: () => !watching && ready() && !!st && st.ref === TAB, remove: (who) => net.remove(`ans/ctl/${who}`), run: (op, a) => run(op, a, true) });
 $('edit').href = `edit.html?game=${GAME}${rehearsal ? '&demo' : ''}`;
 $('mode').textContent = net.live ? '' : 'Rehearsal';
 
@@ -963,19 +1017,19 @@ function tellPhones() { if (!user || !claimed) return; const i = { title: deck.t
 let claimed = false, told = '';
 const got = (k) => { arrived.add(k); if (ready() && user && !claimed && !watching) { claimed = true;
   if (!dealt()) deal(); else relevel(); arrive();
-  if (picked !== active) net.set('deck', active); tellPhones(); } schedule(); };
+  if (picked !== active) net.set('deck', active); tellPhones(); keepRoster(); } schedule(); };
 // Another party was picked, or the open one was edited down to nothing: draw again.
 const fresh = () => { if (claimed && !dealt()) deal(); else tellPhones(); };
 function listen() {
   net.on('state', (v) => { st = v; got('state'); });
-  net.on('players', (v) => { players = tag(v || {}); got('players'); });
-  net.on('points', (v) => { points = v || {}; got('points'); });
-  net.on('ans', (v) => { ans = v || {}; if (Q.read && !watching) Q.read(ans); got('ans'); });
+  net.on('players', (v) => { players = tag(v || {}); got('players'); keepRoster(); });
+  net.on('points', (v) => { points = v || {}; got('points'); keepRoster(); });
+  net.on('ans', (v) => { ans = v || {}; if (Q.read && !watching) Q.read(ans); got('ans'); hear(ans.ctl); });
   net.on('decks', (v) => { decks = v || {}; useDeck(); fresh(); got('decks'); });
   net.on('active', (v) => { usual = v || ''; useDeck(); fresh(); got('active'); });
   net.on('deck', (v) => { picked = v || ''; useDeck(); fresh(); got('deck'); });
   net.on('meta', (v) => { const was = JSON.stringify(meta.draw); meta = v || {}; if (JSON.stringify(meta.draw) !== was) useDeck(); got('meta'); });
-  net.on('here', (v) => { here = v || {}; });
+  net.on('here', (v) => { here = v || {}; if (deskOpen()) desk.render(); });
   watchFaces(net, schedule);
 }
 // Nobody signs in to play. Until the room is open there's only the game's background; if that takes too long, say so.

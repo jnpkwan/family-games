@@ -18,6 +18,7 @@ import { makePad, TURN } from './tide-phone.js';
 import { makeStove } from './simmer-phone.js';
 import { front, other, spell } from './turns.js';
 import { breakdown } from './scores.js';
+import { plays } from './ledger.js';
 import { shakeName, shakeSays, shakeIcon } from './shake.js';
 import * as Hunch from './hunch.js';
 import { makeFinale } from './bonus-phone.js';
@@ -36,9 +37,19 @@ const seat = window.parent !== window && new URLSearchParams(location.search).ha
 const forced = new URLSearchParams(location.search).get('as'); // testing: several players in one browser
 const store = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } } };
 const me = forced ? 'p' + forced : store.get('gameshow-me') || (() => { const id = 'p' + uid(); store.set('gameshow-me', id); return id; })();
+// One player, one device. Every device has a name of its own (dev), and a player's record says which one they're on (players/<me>/team, which no game uses for anything else).
+// Whoever says "Yes, I'm Ana" on another phone takes Ana along: the old one sees that, lets go, and gets a new player id, so the two can never be the same person again.
+const dev = forced ? `d${forced}`.slice(0, 12) : store.get('gameshow-dev') || (() => { const d = `d${uid()}`; store.set('gameshow-dev', d); return d; })();
+const session = { get: (k) => { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch { return null; } }, set: (k, v) => { try { if (v) sessionStorage.setItem(k, JSON.stringify(v)); else sessionStorage.removeItem(k); } catch { /* they type their name */ } } };
+let moved = forced ? null : session.get('gameshow-moved'); // { id, name }: who was on this device until another one took over
+function holdOn() {
+  const at = myself && myself.team; if (!myself || !myself.name || at === dev || forced) { if (at === dev && store.get('gameshow-claim')) store.set('gameshow-claim', ''); return true; }
+  if (!at || at === 'solo' || store.get('gameshow-claim') === me) { store.set('gameshow-claim', ''); net.set(`players/${me}/team`, dev); return true; }
+  session.set('gameshow-moved', { id: me, name: myself.name }); if (!store.set('gameshow-me', `p${uid()}`)) return true; location.reload(); return false;
+}
 if (seat) window.parent.document.body.dataset.me = me; // so the lists on the page behind can show whose phone this is (.me)
 
-let raw = null, st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, log = {}, win = {}, won = null, mine = null, mineOff = null, mineKey = '';
+let raw = null, st = null, info = null, myself = null, loaded = false, players = {}, points = {}, teams = {}, who = {}, log = {}, win = {}, won = null, mine = null, mineOff = null, mineKey = '';
 let joinName = null, shot = '', camNote = '', noCam = false, pick = '', draft = '', built = '';
 // The step on screen, worked out from the projector's key. Phones never learn the puzzles or the answers.
 const cur = () => { const k = (st && st.key) || 'lobby', g = gameAt(k) || (k === 'teams' ? (st && SIDES[st.game] ? st.game : 'feud') : k === 'lobby' ? (st && st.game) || '' : ''); return { key: k, game: g, type: isRound(k) ? g : k.startsWith('i-') ? 'intro' : k.startsWith('y-') ? 'try' : k.startsWith('e-') ? 'ending' : k.startsWith('b-') || k === 'now' ? 'board' : k }; };
@@ -46,7 +57,7 @@ const TEAM = (t) => SIDES[cur().game] ? SIDES[cur().game].team(t).name : esc((((
 const alone = () => !!(st && typeof st.alone === 'boolean' ? st.alone : info && info.alone); // the host plays along on their own device: nobody has a big screen. Passage says so in the state (party.js)
 // The last selfie stays on this phone, so a new room doesn't ask for another one. Somebody who comes over from Passage was in the game already, so they walk right in.
 const kept = () => (forced ? '' : store.get('gameshow-face')), keepFace = (d) => { if (!forced) store.set('gameshow-face', d); };
-let came = ''; try { came = (sessionStorage.getItem('party-back') || '').trim().slice(0, 24); sessionStorage.removeItem('party-back'); } catch { /* they type their name */ }
+let came = ''; try { came = moved ? '' : (sessionStorage.getItem('party-back') || '').trim().slice(0, 24); sessionStorage.removeItem('party-back'); } catch { /* they type their name */ }
 const nameOf = (pid) => esc((players[pid] || {}).name || 'Someone');
 const drum = () => (st && st.key === 'final' && !st.cut ? Math.max(0, Math.min(FINALE, st.t0 + FINALE - net.now())) : 0);
 
@@ -248,7 +259,12 @@ function drawSheet() {
     const why = X.live ? `Not over yet. You’re ${nth(x.place)} so far${twoTeams(g.game) ? ' with your team' : ''}.` : X.alone ? 'You played this one alone, so it isn’t on the leaderboard.' : X.none ? 'Nobody scored, so it doesn’t count.' : `${twoTeams(g.game) ? 'Your team came' : 'You came'} ${nth(x.place)}. ${own}.`;
     return X.live || X.alone || X.none ? `<h3>${name}<b>${fmt(g.total)}</b></h3><p class="why">${why}</p>` : `<h3>${name}<b class="cup">🏆 +${fmt(x.pay)}</b></h3><p class="why">${why}</p>`;
   };
-  const h = `<div role="dialog" aria-modal="true" aria-label="Your points"><h2>${av(myself)} <span>${esc(myself.name)}</span><b>${N.on ? '🏆 ' : ''}${fmt(r ? r.score : 0)}</b></h2>${r && r.score && !drum() ? `<p class="hint">#${r.place} of ${n}${N.on ? ' on the leaderboard' : ''}</p>` : ''}${N.on ? `<p class="how">Every game counts the same: ${ladder(n, G.night, fmt)}.</p>` : ''}<div class="book">${L.map((g) => `<section>${top(g)}${g.rounds.map((x) => `<div class="${x.pts ? '' : 'none'}"><span>${x.one} ${x.n}${x.live ? ', still going' : ''}</span><b>${fmt(x.pts)}</b>${x.title ? `<p>${esc(x.title)}</p>` : ''}${x.live ? '' : x.parts.map(([t, v]) => `<small>${t}<i>${v > 0 ? '+' : ''}${fmt(v)}</i></small>`).join('')}</div>`).join('')}</section>`).join('') || '<p class="hint">No points yet. They show up here after your first round.</p>'}</div><div class="two">${seat ? '' : `<button type="button" class="ghost" data-hush>${sfx.muted ? 'Turn sound on' : 'Turn sound off'}</button>`}<button type="button" class="ghost" data-invite>Invite a friend</button></div><button type="button" class="go" data-shut>Close</button></div>`;
+  // A game that was played before and then again: one line for each earlier time (ledger.js).
+  const before = plays(points).filter((x) => x.key !== x.game && (points[x.key] || {})[me] !== undefined).map((x) => {
+    const X = N.games[x.key], q = X && X.rows.find((y) => y.pid === me), name = `${esc(NAMES[x.game])}, ${nth(x.no)} time`, raw = points[x.key][me]; if (!q || !N.on || X.alone) return `<section><h3>${name}<b>${fmt(raw)}</b></h3></section>`;
+    return `<section><h3>${name}<b class="cup">🏆 +${fmt(q.pay)}</b></h3><p class="why">${twoTeams(x.game) ? 'Your team came' : 'You came'} ${nth(q.place)}. ${fmt(raw)} ${esc(NAMES[x.game])} points.</p></section>`;
+  }).join('');
+  const h = `<div role="dialog" aria-modal="true" aria-label="Your points"><h2>${av(myself)} <span>${esc(myself.name)}</span><b>${N.on ? '🏆 ' : ''}${fmt(r ? r.score : 0)}</b></h2>${r && r.score && !drum() ? `<p class="hint">#${r.place} of ${n}${N.on ? ' on the leaderboard' : ''}</p>` : ''}${N.on ? `<p class="how">Every game counts the same: ${ladder(n, G.night, fmt)}.</p>` : ''}<div class="book">${L.map((g) => `<section>${top(g)}${g.rounds.map((x) => `<div class="${x.pts ? '' : 'none'}"><span>${x.one} ${x.n}${x.live ? ', still going' : ''}</span><b>${fmt(x.pts)}</b>${x.title ? `<p>${esc(x.title)}</p>` : ''}${x.live ? '' : x.parts.map(([t, v]) => `<small>${t}<i>${v > 0 ? '+' : ''}${fmt(v)}</i></small>`).join('')}</div>`).join('')}</section>`).join('') + before || '<p class="hint">No points yet. They show up here after your first round.</p>'}</div><div class="two">${seat ? '' : `<button type="button" class="ghost" data-hush>${sfx.muted ? 'Turn sound on' : 'Turn sound off'}</button>`}<button type="button" class="ghost" data-invite>Invite a friend</button></div><button type="button" class="go" data-shut>Close</button></div>`;
   if (sheet._h !== h) { const y = (sheet.querySelector('.book') || {}).scrollTop || 0; sheet._h = h; sheet.innerHTML = h; sheet.querySelector('.book').scrollTop = y; }
 }
 document.addEventListener('click', (e) => {
@@ -495,9 +511,12 @@ cam.addEventListener('cancel', stuck);
 document.addEventListener('click', (e) => {
   const q = (x) => e.target.closest && e.target.closest(x);
   if (q('[data-cam]')) { cam.click(); clearTimeout(camT); camT = setTimeout(stuck, 5000); }
+  if (q('[data-newhere]')) { store.set('gameshow-name', ''); newHere(''); }
+  if (q('[data-takeback]')) { store.set('gameshow-me', moved.id); store.set('gameshow-claim', moved.id); try { sessionStorage.setItem('party-back', moved.name); } catch { /* they type it */ } session.set('gameshow-moved', null); location.reload(); }
+  if (q('[data-new]')) { const n = asked; asked = ''; if (q('[data-new]').dataset.new === '1') newHere(n); else { joinName = n; render(); } }
   if (q('[data-album]')) album.click();
   if (q('[data-back]')) { joinName = null; shot = ''; camNote = ''; render(); }
-  if (q('[data-in]')) { const d = shot || kept(); if (holder(joinName) || full()) { sfx.play('oops'); joinName = null; render(); return; } net.set(`players/${me}`, { name: joinName, team: 'solo', av: initial(joinName), at: net.now(), v: VERSION }); if (d) { saveFace(net, me, d); keepFace(d); } if (!seat || cur().type !== 'lobby') sfx.play('welcome'); joinName = null; shot = ''; beat(); }
+  if (q('[data-in]')) { const d = shot || kept(); if (holder(joinName) || full()) { sfx.play('oops'); joinName = null; render(); return; } net.set(`players/${me}`, { name: joinName, team: dev, av: initial(joinName), at: net.now(), v: VERSION }); if (d) { saveFace(net, me, d); keepFace(d); } if (!seat || cur().type !== 'lobby') sfx.play('welcome'); joinName = null; shot = ''; beat(); }
 });
 // Names are unique. Someone who comes back on another phone picks up their old player and points.
 // So many can play (most, in content.js). Whoever is in already can always come back, and the one who hosts always gets in.
@@ -509,10 +528,16 @@ const holder = (name) => Object.keys(players).find((p) => p !== me && players[p]
 function walkIn() {
   if (holder(came) || full()) return; const d = kept();
   if (!d) { joinName = came; return; } // one selfie, the first time
-  net.set(`players/${me}`, { name: came, team: 'solo', av: initial(came), at: net.now(), v: VERSION }); saveFace(net, me, d);
+  net.set(`players/${me}`, { name: came, team: dev, av: initial(came), at: net.now(), v: VERSION }); saveFace(net, me, d);
 }
+// This phone played as somebody already. A new person on it gets a player of their own, and the first one's points stay theirs.
+const had = () => (!players[me] && who[me] && Object.values(points).some((r) => r && r[me] !== undefined) ? who[me] : '');
+let asked = ''; // the name somebody typed while this phone still holds another one's points
+function newHere(name) { store.set('gameshow-me', `p${uid()}`); store.set('gameshow-face', ''); try { if (name) sessionStorage.setItem('party-back', name); } catch { /* they type it again */ } session.set('gameshow-moved', null); location.reload(); }
 function join() {
   const no = full();
+  if (moved) return { key: `moved|${moved.id}`, html: `<div class="join"><h1>${esc(moved.name)} is on another device now</h1><p>The points went along. One player is on one device at a time.</p><button type="button" class="go" data-newhere>Join as somebody else</button><button type="button" class="ghost" data-takeback>Play as ${esc(moved.name)} here instead</button>${bigScreen()}</div>` };
+  if (asked && had()) return { key: `asked|${asked}`, html: `<div class="join"><h1>Is ${esc(asked)} the same person as ${esc(had())}?</h1><p>${esc(had())} played on this device and has points.</p><button type="button" class="go" data-new="1">No, ${esc(asked)} is new</button><button type="button" class="ghost" data-new="0">Yes, just another name</button></div>` };
   if (joinName && !no) {
     const face = shot || kept();
     return { key: `face|${joinName}|${face.length}|${camNote}|${noCam}|${away()}`, html: `<div class="join"><h1>Hi ${esc(joinName)}!</h1>${face ? `<img class="shot" src="${esc(face)}" alt="Your selfie"><button type="button" class="go" data-in>Join the game</button><button type="button" class="ghost" data-cam>Take a new one</button>` : `<p>${alone() ? 'Your face goes next to your name. Smile!' : 'Your face goes up on the big screen. Smile!'}</p><button type="button" class="go" data-cam>Take a selfie</button>`}${camNote ? `<p>${esc(camNote)}</p>` : ''}${noCam && !face ? '<button type="button" class="ghost" data-album>Pick a photo instead</button>' : ''}${(noCam || away()) && !face ? '<button type="button" class="ghost" data-in>Join without a photo</button>' : ''}<button type="button" class="ghost" data-back>Change my name</button></div>` };
@@ -524,10 +549,10 @@ function join() {
       $('nameForm').onsubmit = (e) => {
         e.preventDefault(); const name = $('nameIn').value.trim().replace(/\s+/g, ' '); if (!name) { sfx.play('oops'); $('nameMsg').textContent = 'Type your name first.'; return; }
         const p = holder(name);
-        if (p && armed === name && !forced && store.set('gameshow-me', p)) { location.reload(); return; }
-        if (p) { sfx.play('oops'); armed = name; $('nameGo').textContent = `Yes, I’m ${name}`; $('nameMsg').textContent = `${name} is already playing. If that’s you, tap the button to keep your points. If not, add an initial.`; return; }
+        if (p && armed === name && !forced && store.set('gameshow-me', p)) { store.set('gameshow-claim', p); location.reload(); return; }
+        if (p) { sfx.play('oops'); armed = name; $('nameGo').textContent = `Yes, I’m ${name}`; $('nameMsg').textContent = `${name} is already playing. If that’s you, tap the button to play on this device instead, with your points. If not, add an initial.`; return; }
         if (full()) { sfx.play('oops'); $('nameMsg').textContent = `${name} isn’t in this game yet.`; return; }
-        store.set('gameshow-name', name); $('nameIn').blur(); sfx.play('step'); joinName = name; render();
+        store.set('gameshow-name', name); $('nameIn').blur(); sfx.play('step'); if (!forced && had() && had().toLowerCase() !== name.toLowerCase()) asked = name; else joinName = name; render();
       };
     }
   };
@@ -547,7 +572,9 @@ setInterval(hop, 700); addEventListener('pageshow', (e) => { if (e.persisted) go
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 keepAwake(); noZoom(); if (!seat) { goOutside('Game Night'); watchConnection(net); stayFresh(() => !!st && PLAYED.includes(cur().type) && st.phase !== 'done'); }
-const beat = () => { if (myself && myself.name && !document.hidden) net.set(`here/${me}`, { d: '', t: net.now() }); };
+let leftNow = false; // this page is about to reload as somebody new
+const kind = () => { const ua = navigator.userAgent; return /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'PC' : ''; }; // for the host's dashboard
+const beat = () => { if (myself && myself.name && !document.hidden && !leftNow) net.set(`here/${me}`, { d: kind(), t: net.now() }); };
 const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
 if (!net.live) useRoom('DEMO'); else if (isCode(code)) useRoom(code); else lobbyless = 'ask';
 setInterval(beat, 8000); document.addEventListener('visibilitychange', beat);
@@ -555,8 +582,8 @@ if (lobbyless) render(); else {
   if (net.live) net.on('host', (v) => { const was = lobbyless; lobbyless = v ? '' : 'over'; if (was !== lobbyless) render(); });
   net.on('info', (v) => { info = v; built = built.startsWith('name') ? built : ''; render(); });
   net.on('state', (v) => { raw = v; adopt(); render(); });
-  net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; loaded = true; adopt(); if (came && !myself) walkIn(); came = ''; squeeze(); if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
+  net.on('players', (v) => { players = tag(v || {}); const was = myself; myself = players[me] || null; if (leftNow || !holdOn()) { leftNow = true; return; } if (myself && moved) { moved = null; session.set('gameshow-moved', null); } loaded = true; adopt(); if (came && !myself) walkIn(); came = ''; squeeze(); if (myself && !was) beat(); if (myself && myself.v !== VERSION) net.set(`players/${me}/v`, VERSION); render(); });
   net.on('points', (v) => { points = v || {}; render(); });
-  net.on('meta', (v) => { teams = (v || {}).teams || {}; won = ((v || {})[(st || {}).game] || {}).won; log = (v || {}).log || {}; win = (v || {}).win || {}; render(); });
+  net.on('meta', (v) => { teams = (v || {}).teams || {}; who = (v || {}).who || {}; won = ((v || {})[(st || {}).game] || {}).won; log = (v || {}).log || {}; win = (v || {}).win || {}; render(); });
   watchFaces(net, render);
 }

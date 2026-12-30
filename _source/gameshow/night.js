@@ -3,6 +3,7 @@
 // Nothing about this is saved except who was on which team (meta.win): it's worked out from the rounds that were played, so it can't get out of step with them.
 // Somebody who was there but never scored has a 0 in points (finished in host.js), so they count as having played.
 import { gameAt, isRound, PLAYED } from './quick-rules.js';
+import { pastGame } from './ledger.js';
 
 export const nth = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'}`;
 export const payOf = (place, N) => N.pay[place - 1] || N.least;
@@ -15,8 +16,9 @@ export const liveGame = (st) => (st && st.game && (isRound(st.key) || /^[iey]-/.
 // points = what everybody has from all of them, in the shape ranking() reads.
 export function nightOf({ players, points, win, live, N }) {
   const games = {}, sum = {};
-  PLAYED.forEach((g) => {
-    const by = {}; Object.entries(points || {}).forEach(([k, row]) => { if (row && isRound(k) && gameAt(k) === g) Object.entries(row).forEach(([pid, n]) => { by[pid] = (by[pid] || 0) + (+n || 0); }); });
+  // A game that was played again counts once for every time (ledger.js): '~wheel-1' is the first time, 'wheel' the one that's on now.
+  [...PLAYED, ...Object.keys(points || {}).filter((k) => points[k] && pastGame(k))].forEach((g) => {
+    const by = {}; Object.entries(points || {}).forEach(([k, row]) => { if (row && (k === g || (isRound(k) && gameAt(k) === g))) Object.entries(row).forEach(([pid, n]) => { by[pid] = (by[pid] || 0) + (+n || 0); }); });
     const L = Object.keys(by); if (!L.length) return;
     const w = (win || {})[g], S = w && w.s.map((s) => s.split(',')), alone = L.length < 2, none = !L.some((p) => by[p] > 0);
     const rows = L.map((pid) => {
