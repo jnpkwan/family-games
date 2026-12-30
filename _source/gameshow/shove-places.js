@@ -1,19 +1,8 @@
-// The places of Shove: sixteen giant things from around the house, with toys fighting on top. This file has their shapes, the order they fall apart in, and what each one does to you.
+// The places of Shove: forty giant things from around the house, with toys fighting on top. This file has the first sixteen: their shapes, the order they fall apart in, and what each one does to you. The other twenty-four are in shove-more.js.
 // Everything here follows from the round's number (seed) and the time, so the device that leads and every phone work out the same thing without telling each other. How they look is in shove-paint.js.
-const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-// The same row of numbers for everybody who starts from the same seed.
-export const dice = (seed) => { let a = (seed >>> 0) || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-
-/* ---------- shapes ---------- */
-// A piece is { poly, x, y (its middle), o (when it goes: 0 = first, 1 = last), keep (it's the last bit left) }. Everything fits in a circle of about 40.
-const piece = (poly, o, keep) => { const n = poly.length; return { poly, x: poly.reduce((s, p) => s + p[0], 0) / n, y: poly.reduce((s, p) => s + p[1], 0) / n, o, keep: !!keep }; };
-const arc = (r, a, b, n) => Array.from({ length: n + 1 }, (_, i) => { const t = a + (b - a) * i / n; return [Math.cos(t) * r, Math.sin(t) * r]; });
-function ring(r0, r1, n, turn, o) { return Array.from({ length: n }, (_, i) => { const a = (i + turn) * TAU / n, b = a + TAU / n, k = Math.max(3, Math.round(60 / n)); return piece([...arc(r1, a, b, k), ...(r0 ? arc(r0, a, b, k).reverse() : [])], o(i)); }); }
-const disc = (r) => piece(arc(r, 0, TAU, 48).slice(0, -1), 1, true);
-// cols by rows blocks. o(i, j, d) = when each goes, d = how far out it is (0 in the middle, 1 in the corner).
-function blocks(cols, rows, w, h, o, keep) { const L = []; for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const x = (i - cols / 2) * w, y = (j - rows / 2) * h, u = cols > 1 ? Math.abs(i - (cols - 1) / 2) / ((cols - 1) / 2) : 0, v = rows > 1 ? Math.abs(j - (rows - 1) / 2) / ((rows - 1) / 2) : 0, d = Math.max(u, v); L.push(piece([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], o(i, j, d), keep(i, j))); } return L; }
-// Two rings round a middle, the outer one first. Most round things fall apart like this.
-const cake = (R, n0 = 10, n1 = 7, core = 14, mid = 27) => (r) => [...ring(mid, R, n0, .5, () => r() * .5), ...ring(core, mid, n1, 0, () => .56 + r() * .4), disc(core)];
+import { TAU, clamp, dice, piece, arc, ring, disc, blocks, cake } from './shove-shapes.js';
+import { MORE } from './shove-more.js';
+export { dice };
 
 /* ---------- the places ---------- */
 // calm = good for the first round. say = the twist, in one line. what it does: see makePlace below.
@@ -33,7 +22,8 @@ export const PLACES = {
   checkout: { name: 'Checkout counter', say: 'The belt takes you to the edge. Then it turns around.', belt: 1, cut: (r) => blocks(7, 3, 11.6, 16, (i, j, d) => clamp((1 - d) * .6 + r() * .36, 0, .98), (i, j) => i === 3 && j === 1) },
   billiard: { name: 'Pool table', say: 'Look out for the balls. They don’t stop for you.', balls: 1, cut: (r) => blocks(6, 4, 13.4, 13, (i, j, d) => clamp((1 - d) * .55 + r() * .42, 0, .98), (i, j) => (i === 2 || i === 3) && (j === 1 || j === 2)) },
   ice: { name: 'Ice block', say: 'It’s melting, and nobody can stop.', ice: 1, cut: cake(40, 11, 8, 14, 28) },
-  sink: { name: 'Kitchen sink', say: 'The plug is out. The drain pulls you in.', drain: 7.5, cut: (r) => { const s = Math.floor(r() * 9); return [...ring(27, 42, 10, .3, () => r() * .5), ...ring(7.5, 27, 9, 0, () => .55 + r() * .4)].map((p, i) => (i >= 10 && [0, 1, 2].includes((i - 10 - s + 9) % 9) ? Object.assign(p, { o: 1, keep: true }) : p)); } }
+  sink: { name: 'Kitchen sink', say: 'The plug is out. The drain pulls you in.', drain: 7.5, cut: (r) => { const s = Math.floor(r() * 9); return [...ring(27, 42, 10, .3, () => r() * .5), ...ring(7.5, 27, 9, 0, () => .55 + r() * .4)].map((p, i) => (i >= 10 && [0, 1, 2].includes((i - 10 - s + 9) % 9) ? Object.assign(p, { o: 1, keep: true }) : p)); } },
+  ...MORE
 };
 export const placeOf = (m) => PLACES[m] || PLACES.pizza;
 
@@ -51,8 +41,10 @@ export function makePlace({ map, seed, n, T }) {
   const R = Math.max(...pieces.flatMap((p) => p.poly.map((q) => Math.hypot(...q))));
 
   /* what the place does, all by the clock */
+  // The places in shove-more.js bring their own: anything in here comes instead of what's below.
+  const X = P.make ? P.make({ r, k, R, pieces, seed }) : {}, hush = () => 0;
   // Lazy Susan: how far it has turned. It slows down, stops, and goes the other way.
-  const spinAt = (t) => (P.spin && t > 0 ? P.spin * 9 / TAU * 2 * (1 - Math.cos(t * TAU / 18)) : 0), turnAt = (t) => (P.spin && t > 0 ? P.spin * 2 * Math.sin(t * TAU / 18) : 0);
+  const spinAt = X.spinAt || ((t) => (P.spin && t > 0 ? P.spin * 9 / TAU * 2 * (1 - Math.cos(t * TAU / 18)) : 0)), turnAt = X.turnAt || ((t) => (P.spin && t > 0 ? P.spin * 2 * Math.sin(t * TAU / 18) : 0));
   // The clock's hand: it waits, trembles, and jumps on.
   const EVERY = 2.4, JUMP = .3, HOP = TAU / 12 * 1.5, hand0 = Math.floor(r() * 12) * TAU / 12;
   const handAt = (t) => { if (!P.hand) return null; const u = Math.max(0, t), i = Math.floor(u / EVERY), f = u - i * EVERY, w = clamp((f - EVERY + JUMP) / JUMP, 0, 1), s = w * w * (3 - 2 * w); return { a: hand0 + (i + s) * HOP, w: w > 0 && w < 1 && t > 0 ? HOP * 6 * w * (1 - w) / JUMP : 0, soon: f > EVERY - JUMP - .55 ? 1 : 0, long: R * .97, half: 1.5 }; };
@@ -62,23 +54,23 @@ export function makePlace({ map, seed, n, T }) {
   // The drum: when the next beat lands, and where.
   const BEAT = 5.2, beats = Array.from({ length: 24 }, (_, i) => { const a = r() * TAU, d = r() * 9 * k; return { t: 4 + i * BEAT * (i > 6 ? .82 : 1) - (i > 6 ? 6 * BEAT * -.18 : 0), x: Math.cos(a) * d, y: Math.sin(a) * d }; });
   // The pan: kernels that glow and then pop, more and more of them.
-  const pops = []; if (P.pops) for (let t = 3; t < 90; t += Math.max(.42, 1.35 - t * .016)) { const a = r() * TAU, d = Math.sqrt(r()) * R * clamp(1 - t / 130, .4, .92); pops.push({ t, x: Math.cos(a) * d, y: Math.sin(a) * d, r: 6.4 }); }
+  const pops = X.pops || []; if (P.pops && !X.pops) for (let t = 3; t < 90; t += Math.max(.42, 1.35 - t * .016)) { const a = r() * TAU, d = Math.sqrt(r()) * R * clamp(1 - t / 130, .4, .92); pops.push({ t, x: Math.cos(a) * d, y: Math.sin(a) * d, r: 6.4 }); }
   // The piano plays: two or three keys that aren't next to each other.
-  const tunes = []; if (P.keys) for (let t = 5, i = 0; t < 90; t += 3.6, i++) { const a = Math.floor(r() * 12), b = (a + 3 + Math.floor(r() * 3)) % 12, c = (b + 3 + Math.floor(r() * 2)) % 12; tunes.push({ t, L: i % 2 ? [a, b, c] : [a, b] }); }
-  const keyAt = (i, t) => { for (const q of tunes) if (t > q.t - 1.15 && t < q.t + 1.7 && q.L.includes(i)) return t < q.t ? { soon: (t - q.t + 1.15) / 1.15 } : { down: 1, d: Math.min(1, (t - q.t) * 5, (q.t + 1.7 - t) * 4) }; return null; };
+  const tunes = []; if (P.keys && !X.keyAt) for (let t = 5, i = 0; t < 90; t += 3.6, i++) { const a = Math.floor(r() * 12), b = (a + 3 + Math.floor(r() * 3)) % 12, c = (b + 3 + Math.floor(r() * 2)) % 12; tunes.push({ t, L: i % 2 ? [a, b, c] : [a, b] }); }
+  const keyAt = X.keyAt || ((i, t) => { for (const q of tunes) if (t > q.t - 1.15 && t < q.t + 1.7 && q.L.includes(i)) return t < q.t ? { soon: (t - q.t + 1.15) / 1.15 } : { down: 1, d: Math.min(1, (t - q.t) * 5, (q.t + 1.7 - t) * 4) }; return null; });
   // The belt runs one way for a while, and back. The first time is short, and starts toward either side, so it's fair.
   const first = Math.imul(seed, 2654435761) >>> 13 & 1 ? 1 : -1, beltWay = (t) => ((t + 3.5) % 14 < 7 ? first : -first), beltAt = (t) => { if (!P.belt || t <= 0) return 0; const s = beltWay(t), f = (t + 3.5) % 7; return s * clamp(f * 1.4, 0, 1) * clamp((7 - f) * 1.4, 0, 1) * 9.5; }, beltGone = (t) => { let s = 0; for (let u = 0; u < Math.max(0, t); u += .05) s += beltAt(u) * .05; return s; };
   // The balls roll right across, from any side.
-  const balls = []; if (P.balls) for (let t = 4, i = 0; t < 90; t += Math.max(1.5, 3.4 - t * .03), i++) { const a = r() * TAU, off = (r() - .5) * R * .9, v = 30; balls.push({ t, a, x: -Math.cos(a) * (R + 12) - Math.sin(a) * off, y: -Math.sin(a) * (R + 12) + Math.cos(a) * off, v, n: i % 7, far: (R + 12) * 2 }); }
-  const ballsAt = (t) => balls.filter((b) => t > b.t - 1.1 && t < b.t + b.far / b.v).map((b) => { const d = Math.max(0, t - b.t) * b.v; return { x: b.x + Math.cos(b.a) * d, y: b.y + Math.sin(b.a) * d, vx: Math.cos(b.a) * b.v, vy: Math.sin(b.a) * b.v, r: 4.3, n: b.n, d, soon: t < b.t, id: b.t, a: b.a }; });
-  const posts = P.posts ? [[0, 0], ...Array.from({ length: 6 }, (_, i) => [Math.cos(i * TAU / 6 + .5) * 20.5, Math.sin(i * TAU / 6 + .5) * 20.5]), ...Array.from({ length: 5 }, (_, i) => [Math.cos(i * TAU / 5) * 33, Math.sin(i * TAU / 5) * 33])].map(([x, y]) => ({ x: x * k, y: y * k, r: 1.7 })) : [];
+  const balls = []; if (P.balls && !X.ballsAt) for (let t = 4, i = 0; t < 90; t += Math.max(1.5, 3.4 - t * .03), i++) { const a = r() * TAU, off = (r() - .5) * R * .9, v = 30; balls.push({ t, a, x: -Math.cos(a) * (R + 12) - Math.sin(a) * off, y: -Math.sin(a) * (R + 12) + Math.cos(a) * off, v, n: i % 7, far: (R + 12) * 2 }); }
+  const ballsAt = X.ballsAt || ((t) => balls.filter((b) => t > b.t - 1.1 && t < b.t + b.far / b.v).map((b) => { const d = Math.max(0, t - b.t) * b.v; return { x: b.x + Math.cos(b.a) * d, y: b.y + Math.sin(b.a) * d, vx: Math.cos(b.a) * b.v, vy: Math.sin(b.a) * b.v, r: 4.3, n: b.n, d, soon: t < b.t, id: b.t, a: b.a }; }));
+  const posts = X.posts || (P.posts ? [[0, 0], ...Array.from({ length: 6 }, (_, i) => [Math.cos(i * TAU / 6 + .5) * 20.5, Math.sin(i * TAU / 6 + .5) * 20.5]), ...Array.from({ length: 5 }, (_, i) => [Math.cos(i * TAU / 5) * 33, Math.sin(i * TAU / 5) * 33])].map(([x, y]) => ({ x: x * k, y: y * k, r: 1.7 })) : []), postsAt = X.postsAt || (() => posts), holes = X.holes || [];
 
   /* the floor */
   // From the room to the thing itself, which may have turned.
   const inn = (x, y, t) => { const a = -spinAt(t); if (!a) return [x, y]; const c = Math.cos(a), s = Math.sin(a); return [x * c - y * s, x * s + y * c]; };
   const at = (x, y, t) => { const [u, v] = inn(x, y, t), i = Math.floor((u + HALF) / STEP), j = Math.floor((v + HALF) / STEP); return i < 0 || j < 0 || i >= GRID || j >= GRID ? null : pieces[grid[j * GRID + i] - 1] || null; };
   const gone = (p, t) => t >= p.at, soon = (p, t) => t < p.at && t > p.at - T.warnSeconds;
-  const solid = (x, y, t) => { const p = at(x, y, t); if (!p || gone(p, t)) return false; if (P.keys) { const q = keyAt(p.i, t); if (q && q.down && q.d > .5) return false; } return true; };
+  const solid = (x, y, t) => { const p = at(x, y, t); if (!p || gone(p, t)) return false; if (P.keys) { const q = keyAt(p.i, t); if (q && q.down && q.d > .5) return false; } for (const h of holes) if ((x - h.x) ** 2 + (y - h.y) ** 2 < h.r * h.r) return false; return true; };
   // The nearest bit of floor to somebody who's just over the edge: [x, y, out x, out y], or null.
   function ledge(x, y, t, far) { let best = null, d = far; for (let i = 0; i < 28; i++) { const a = i * TAU / 28, c = Math.cos(a), s = Math.sin(a); for (let q = .4; q < d; q += .4) if (solid(x + c * q, y + s * q, t)) { d = q; best = [x + c * q, y + s * q, -c, -s]; break; } } return best; }
   // A good place to land: somewhere solid that stays for a while, near the middle.
@@ -86,5 +78,5 @@ export function makePlace({ map, seed, n, T }) {
   // How far out there's still a floor. The saucers fly just outside of it and the camera comes closer, so both follow it slowly.
   const slow = (of) => { const L0 = Array.from({ length: 81 }, (_, i) => { let m = 12; pieces.forEach((p) => { if (!gone(p, i)) p.poly.forEach((q) => { m = Math.max(m, of(q)); }); }); return m; }), L = L0.map((_, i) => { let s = 0; for (let j = -4; j <= 0; j++) s += L0[clamp(i + j, 0, 80)]; return s / 5; }); return (t) => { const u = clamp(t, 0, 79.9), i = Math.floor(u); return L[i] + (L[i + 1] - L[i]) * (u - i); }; };
   const wideAt = slow((q) => (P.spin ? Math.hypot(...q) : Math.abs(q[0]))), deepAt = slow((q) => (P.spin ? Math.hypot(...q) : Math.abs(q[1])));
-  return { P, map, k, R, wideAt, deepAt, pieces, posts, at, gone, soon, solid, ledge, landing, inn, spinAt, turnAt, handAt, fanAt, windAt, beats, pops, keyAt, beltAt, beltWay, beltGone, ballsAt, bouncy: P.bouncy || 1, ice: !!P.ice, drain: P.drain ? P.drain * k : 0 };
+  return { ...X, P, map, k, R, wideAt, deepAt, pieces, postsAt, holes, pull: X.pull || null, slick: X.slick || hush, sticky: X.sticky || hush, grav: P.grav || 1, at, gone, soon, solid, ledge, landing, inn, spinAt, turnAt, handAt, fanAt, windAt, beats, pops, keyAt, beltAt, beltWay, beltGone, ballsAt, bouncy: P.bouncy || 1, ice: !!P.ice, drain: P.drain ? P.drain * k : 0 };
 }

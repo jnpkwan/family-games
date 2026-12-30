@@ -1,6 +1,7 @@
-// How the sixteen places of Shove look: each one painted from above, in floor units, once per round. shove-view.js cuts it into pieces and tips it.
+// How the places of Shove look, the first sixteen (the others are in shove-paint2.js): each one painted from above, in floor units, once per round. shove-view.js cuts it into pieces and tips it.
 // Every place has: back = the table far below it, side = its thick edge from top to bottom, seam = the lines it breaks along, paint = the top, over = what moves on top of it.
 import { dice } from './shove-places.js';
+import { LOOKS2, BACKS2 } from './shove-paint2.js';
 const TAU = Math.PI * 2;
 const dot = (c, x, y, r, f) => { c.beginPath(); c.arc(x, y, r, 0, TAU); if (f) c.fillStyle = f; c.fill(); };
 const line = (c, L, w, s) => { c.beginPath(); L.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.lineWidth = w; c.strokeStyle = s; c.stroke(); };
@@ -45,8 +46,8 @@ export const LOOKS = {
   popcorn: { back: ['#2B2140', '#33274D', 'flames'], side: ['#6C7486', '#2B3040'], seam: 'rgba(255,214,120,.28)', paint(c, W, r) {
     const R = W.R; dot(c, 0, 0, R + 1, '#8C95A8'); dot(c, 0, 0, R * .95, glow(c, 0, 0, R * .2, R, ['#6E6657', '#565260', '#474A5E'])); c.lineWidth = .3; for (let q = 3; q < R * .93; q += 2.1) { c.beginPath(); c.arc(0, 0, q, 0, TAU); c.strokeStyle = q % 4 < 2 ? 'rgba(255,255,255,.08)' : 'rgba(0,0,0,.14)'; c.stroke(); } blob(c, R * .1, R * .06, R * .72, r, 'rgba(255,190,60,.17)', .1, 14); scatter(130, R * .9, r, (x, y) => { c.save(); c.translate(x, y); c.rotate(r() * TAU); c.beginPath(); c.moveTo(-1, .1); c.quadraticCurveTo(-.6, -1, .5, -.75); c.quadraticCurveTo(1.3, 0, .5, .75); c.quadraticCurveTo(-.6, 1, -1, .1); c.fillStyle = '#E99A1C'; c.fill(); dot(c, -.75, 0, .32, '#FFF2C8'); dot(c, .2, -.3, .28, '#FFD678'); c.restore(); }); },
     over(c, W, t) { W.pops.forEach((o) => { const u = o.t - t; if (u > 0 && u < 1.2) { const k = 1 - u / 1.2; dot(c, o.x, o.y, o.r, `rgba(255,${200 - k * 120},40,${.18 + k * .5})`); c.beginPath(); c.arc(o.x, o.y, o.r, 0, TAU); c.lineWidth = .6 + k; c.strokeStyle = `rgba(255,236,150,${.5 + k * .5})`; c.stroke(); } }); } },
-  flan: { back: ['#BFE6DA', '#D3F0E6', 'plate'], side: ['#C9691A', '#F6C65A', '#F2B63E', '#D98F24'], seam: 'rgba(110,40,0,.28)', paint(c, W, r) {
-    const R = W.R; dot(c, 0, 0, R + 1, '#B4520F'); dot(c, 0, 0, R, glow(c, -R * .25, -R * .3, R * .1, R * 1.15, ['#E88A2A', '#CC6416', '#9C3F08'])); for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(0, 0, R * (.3 + i * .15), 3.4 + r(), 4.3 + r()); c.lineWidth = 1.6 - i * .15; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,222,150,.4)'; c.stroke(); } scatter(34, R * .9, r, (x, y) => { const q = .3 + r() * .8; dot(c, x, y, q, 'rgba(110,40,0,.25)'); dot(c, x - q * .2, y - q * .3, q * .55, 'rgba(255,214,140,.5)'); }); } },
+  flan: { back: ['#BFE6DA', '#D3F0E6', 'plate'], side: ['#6E3916', '#FFE896', '#FBDB78', '#E2B54C'], seam: 'rgba(110,40,0,.28)', paint(c, W, r) {
+    const R = W.R; dot(c, 0, 0, R + 1, '#6E3916'); dot(c, 0, 0, R, glow(c, -R * .25, -R * .3, R * .1, R * 1.15, ['#A9662F', '#87481C', '#5E2D10'])); for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(0, 0, R * (.3 + i * .15), 3.4 + r(), 4.3 + r()); c.lineWidth = 1.6 - i * .15; c.lineCap = 'round'; c.strokeStyle = 'rgba(255,222,150,.4)'; c.stroke(); } scatter(34, R * .9, r, (x, y) => { const q = .3 + r() * .8; dot(c, x, y, q, 'rgba(110,40,0,.25)'); dot(c, x - q * .2, y - q * .3, q * .55, 'rgba(255,214,140,.5)'); }); } },
   piano: { back: ['#6E1022', '#7D172B', 'folds'], side: ['#FFFDF4', '#C9C0AC'], seam: 'rgba(40,30,30,.6)', paint(c, W) {
     const L = [...W.pieces].sort((a, b) => a.x - b.x); L.forEach((p) => { const X = p.poly.map((q) => q[0]), Y = p.poly.map((q) => q[1]), x = Math.min(...X), y = Math.min(...Y), w = Math.max(...X) - x, h = Math.max(...Y) - y, g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#EFE7D4'); g.addColorStop(.5, '#FFFDF6'); g.addColorStop(1, '#F6EFDF'); c.fillStyle = g; c.fillRect(x, y, w, h); c.fillStyle = 'rgba(120,100,70,.2)'; c.fillRect(x + w - .45, y, .45, h); });
     L.forEach((p, i) => { if (![0, 1, 3, 4, 5].includes(i % 7) || i === L.length - 1) return; const x = Math.max(...p.poly.map((q) => q[0])), y = Math.min(...p.poly.map((q) => q[1])), w = 4 * W.k, h = 25 * W.k; box(c, x - w / 2 + .3, y, w, h + .7, .7, 'rgba(60,40,30,.4)'); box(c, x - w / 2, y, w, h, .7, '#1C1A22'); box(c, x - w / 2 + .6, y, w - 1.2, h - 1.5, .5, '#3A3742'); }); },
@@ -64,13 +65,23 @@ export const LOOKS = {
     const R = W.R, g = c.createConicGradient(1, 0, 0); ['#E4EAF0', '#BAC5D1', '#DCE3EA', '#AAB7C6', '#E4EAF0', '#BFC9D5', '#E4EAF0'].forEach((s, i) => g.addColorStop(i / 6, s)); dot(c, 0, 0, R + 1, '#8E9BAC'); dot(c, 0, 0, R * .96, g); c.lineWidth = .25; for (let q = 9; q < R * .95; q += 1.5) { c.beginPath(); c.arc(0, 0, q, 0, TAU); c.strokeStyle = 'rgba(70,90,118,.12)'; c.stroke(); } dot(c, 0, 0, 7.5 * W.k + 2.4, '#7C8A9C'); dot(c, 0, 0, 7.5 * W.k + 1.7, '#D7DEE6'); scatter(20, R * .9, r, (x, y) => { const q = .6 + r() * 1.5; dot(c, x, y, q, 'rgba(120,190,230,.35)'); dot(c, x - q * .3, y - q * .3, q * .3, 'rgba(255,255,255,.9)'); }, .35); },
     over(c, W, t) { const R = W.R; c.lineCap = 'round'; for (let i = 0; i < 9; i++) { const a = i * TAU / 9 - t * .7, u = ((t * .22 + i * .37) % 1), q = R * .92 * (1 - u) + W.drain * u + 2; c.beginPath(); c.arc(0, 0, q, a - u * 3, a - u * 3 + .9 - u * .3); c.lineWidth = .7 + u; c.strokeStyle = `rgba(70,160,220,${.45 * Math.sin(Math.PI * Math.min(1, u * 1.1))})`; c.stroke(); } } }
 };
+Object.assign(LOOKS, LOOKS2);
 // The top of a place, on its own canvas. q = dots per floor unit.
 export function paintTop(W, q) { const c = document.createElement('canvas'), n = Math.ceil((W.R + 1.5) * 2 * q); c.width = c.height = n; const x = c.getContext('2d'); x.translate(n / 2, n / 2); x.scale(q, q); LOOKS[W.map].paint(x, W, dice(W.pieces.length * 31 + 7)); return c; }
 
 /* ---------- the table far below ---------- */
 // A pattern you can tell apart at a glance and that never competes with the fight: soft, large and quiet.
+// Every place floats over the colors of the game's own card on the home page (--card in theme.css), so forty places still look like one game. The drawings keep their pattern and lose their color: what's lighter than the plain ground gets lighter, what's darker gets darker.
+// A dark table is late in the evening, a light one is noon.
+const SKY = [['#262A78', '#3F45B0', '#5C63D6'], ['#3F45B0', '#5C63D6', '#838AEE'], ['#5058C8', '#767DE8', '#A3A9F8']], rgb = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), bright = (q) => .3 * q[0] + .59 * q[1] + .11 * q[2];
+function tone(x, w, h, a) {
+  const l0 = bright(rgb(a)), S = SKY[l0 < 62 ? 0 : l0 < 150 ? 1 : 2].map(rgb), im = x.getImageData(0, 0, w, h), D = im.data; let i = 0;
+  for (let y = 0; y < h; y++) { const v = y / h, k = v < .55 ? 0 : 1, u = k ? (v - .55) / .45 : v / .55, R = S[k][0] + (S[k + 1][0] - S[k][0]) * u, G = S[k][1] + (S[k + 1][1] - S[k][1]) * u, B = S[k][2] + (S[k + 1][2] - S[k][2]) * u;
+    for (let n = 0; n < w; n++, i += 4) { const d = Math.max(-34, Math.min(46, (.3 * D[i] + .59 * D[i + 1] + .11 * D[i + 2] - l0) * .42)); D[i] = R + d; D[i + 1] = G + d; D[i + 2] = B + d * .8; } }
+  x.putImageData(im, 0, 0);
+}
 export function paintBack(W, w, h) {
-  const c = document.createElement('canvas'), [a, b, kind] = LOOKS[W.map].back, r = dice(77); c.width = w; c.height = h; const x = c.getContext('2d'), u = Math.max(w, h) / 20; x.fillStyle = a; x.fillRect(0, 0, w, h); x.save(); x.translate(w / 2, h / 2); x.scale(1, .66); const X = w / 2 + u, Y = h / 1.3 + u; x.fillStyle = b; x.strokeStyle = b;
+  const c = document.createElement('canvas'), [a, b, kind] = LOOKS[W.map].back, r = dice(77); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }), u = Math.max(w, h) / 20; x.fillStyle = a; x.fillRect(0, 0, w, h); x.save(); x.translate(w / 2, h / 2); x.scale(1, .66); const X = w / 2 + u, Y = h / 1.3 + u; x.fillStyle = b; x.strokeStyle = b;
   if (kind === 'check') { const s = u * 1.5; x.rotate(.5); const Z = Math.max(X, Y) * 1.5; if (W.map === 'pizza') { x.fillStyle = 'rgba(255,243,228,.5)'; for (let i = -Z; i < Z; i += s * 2) x.fillRect(i, -Z, s, Z * 2); for (let i = -Z; i < Z; i += s * 2) x.fillRect(-Z, i, Z * 2, s); } else for (let i = -Z, k = 0; i < Z; i += s, k++) for (let j = -Z + (k % 2) * s; j < Z; j += s * 2) x.fillRect(i, j, s, s); }
   else if (kind === 'dots') for (let j = -Y, k = 0; j < Y; j += u * 1.5, k++) for (let i = -X + (k % 2) * u; i < X; i += u * 2) dot(x, i, j, u * .42);
   else if (kind === 'stripes') for (let i = -X; i < X; i += u * 2) x.fillRect(i, -Y, u, Y * 2);
@@ -84,7 +95,8 @@ export function paintBack(W, w, h) {
   else if (kind === 'plate') { dot(x, 0, 0, u * 10.4, 'rgba(255,255,255,.75)'); x.beginPath(); x.arc(0, 0, u * 9.7, 0, TAU); x.lineWidth = u * .22; x.strokeStyle = '#5FA8D8'; x.stroke(); for (let i = 0; i < 36; i++) dot(x, Math.cos(i * TAU / 36) * u * 9.1, Math.sin(i * TAU / 36) * u * 9.1, u * .16, '#5FA8D8'); }
   else if (kind === 'folds') for (let i = -X; i < X; i += u * 2.2) { const g = x.createLinearGradient(i, 0, i + u * 2.2, 0); g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(.5, 'rgba(255,120,140,.16)'); g.addColorStop(1, 'rgba(0,0,0,.28)'); x.fillStyle = g; x.fillRect(i, -Y, u * 2.2, Y * 2); }
   else if (kind === 'pipes') { x.lineCap = 'round'; [[u * 2.6, '#3C4B5B'], [u * 1.2, '#4B5C6E']].forEach(([lw, s]) => { x.lineWidth = lw; x.strokeStyle = s; x.beginPath(); x.moveTo(0, -Y); x.lineTo(0, u * 4); x.quadraticCurveTo(0, u * 8, u * 5, u * 8); x.lineTo(X, u * 8); x.stroke(); }); }
-  x.restore();
+  else if (BACKS2[kind]) BACKS2[kind](x, u, X, Y, a, b, r);
+  x.restore(); tone(x, w, h, a);
   // Darker toward the corners, and the shade of the thing itself in the middle.
-  const g = x.createRadialGradient(w / 2, h * .5, Math.min(w, h) * .2, w / 2, h * .5, Math.max(w, h) * .68); g.addColorStop(0, 'rgba(10,6,30,.3)'); g.addColorStop(.55, 'rgba(10,6,30,.08)'); g.addColorStop(1, 'rgba(10,6,30,.4)'); x.fillStyle = g; x.fillRect(0, 0, w, h); return c;
+  const g = x.createRadialGradient(w / 2, h * .5, Math.min(w, h) * .2, w / 2, h * .5, Math.max(w, h) * .68); g.addColorStop(0, 'rgba(35,38,110,.3)'); g.addColorStop(.55, 'rgba(35,38,110,.08)'); g.addColorStop(1, 'rgba(35,38,110,.42)'); x.fillStyle = g; x.fillRect(0, 0, w, h); return c;
 }
