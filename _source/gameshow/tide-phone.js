@@ -7,6 +7,7 @@ import { TEAMS, GOALS, amount, ended, filled, RING, KITS, mapOf, packPad, readMe
 import { callScreen } from './tide-link.js';
 import { makeMirror } from './tide-mirror.js';
 import { makeView } from './tide-view.js';
+import { makeLost, QUIET } from './gone.js';
 import { makeEars, cueOf, OUT } from './tide-ears.js';
 
 // With a big screen the phone is a gamepad, and that's best sideways. A web page can't turn an iPhone, so it asks (tide.css shows this only on a phone held upright). Upright works too.
@@ -96,7 +97,7 @@ export function makePad(P) {
   [window, P.seat ? window.parent : null].filter(Boolean).forEach((w) => { w.addEventListener('keydown', key(true)); w.addEventListener('keyup', key(false)); w.addEventListener('blur', () => { if (down.size) { down.clear(); pad.m = 0; } }); });
 
   /* ---------- the battle, on this phone ---------- */
-  let arena = null;
+  let arena = null; const lost = makeLost();
   function face(pid, team) { const name = pid.startsWith('cpu-') ? 'Computer' : P.plain(pid); return { name, head: P.bob(pid, team === undefined ? '' : TEAMS[team].c), av: (name[0] || '?').toUpperCase() }; }
   const pips = (k, won) => Array.from({ length: T.wins }, (_, i) => `<i class="${i < won[k] ? 'on' : ''}"></i>`).join('');
   // My own team is always on the left, and my own side of the floor at the bottom.
@@ -113,7 +114,7 @@ export function makePad(P) {
     const A = arena, box = $('tfield'), st = P.st(); if (!A || !box || !st || A.at !== `${st.at}`) { leave(); return; } requestAnimationFrame(loop); const dt = A.last ? Math.min(.1, (ms - A.last) / 1000) : 0; A.last = ms; const g = since(), fight = st.phase === 'fight', b = boss();
     if (!A.view) { if (!b || b.at !== A.at) return; show(b.sim); } if (b && b.at === A.at && b.sim !== A.sim) { A.view.stop(); $('aa').replaceWith(Object.assign(document.createElement('canvas'), { id: 'aa' })); show(b.sim); }
     if (!P.seat) document.documentElement.classList.toggle('tiding', true);
-    const M = A.mirror, on = fight && g > 0 && g < long(); let E = [];
+    const M = A.mirror, quiet = lost(!!M && fight && g > 1 && g < long() && M.quiet > QUIET) /* the leader's phone is locked, or its page reloads: everything keeps still until it's back */, on = fight && g > 0 && g < long() && !quiet; let E = [];
     if (M) {
       if (st.who) M.crew(st.who, st.crew || 0); const straight = link && link.up();
       if (straight) { if (A.off) { A.off(); A.off = null; } if (link.lines !== A.line) { A.line = link.lines; M.again(); } if (!M.full && ms - A.asked > 450) { A.asked = ms; link.ask(`?${M.stamp}`); } } else if (!A.off && ms - (A.since || (A.since = ms)) > 2500) A.off = P.net.on('ans/rtc-all', (v) => { if (!(link && link.up())) M.pieces(v); });
@@ -123,12 +124,12 @@ export function makePad(P) {
     const near = fight && g > -2.4; A.view.wide(!near); $('pad').classList.toggle('far', fight && !near); const hud = document.querySelector('.ahud'), low = near ? 0 : dock(); A.view.size(box.clientWidth, box.clientHeight, [near ? hud.offsetTop + hud.offsetHeight : roof(hud.offsetTop + hud.offsetHeight), near ? 0 : 6, near ? (innerHeight > innerWidth ? innerHeight * .24 : 0) : low, near ? 0 : 6]);
     // The stick keeps pointing the same way on the screen when the phone is turned.
     if (pad.m && $('pstick').classList.contains('on')) pad.a = stick + A.view.turn(); A.view.frame(Math.min(dt, .05), fight && g < 0);
-    if (fight) clock(g); if (ms - A.map > 120) { A.map = ms; map(); } if (!fight && !A.res) { A.res = true; result(st); }
+    if (fight && !quiet) clock(g); if (ms - A.map > 120) { A.map = ms; map(); } if (!fight && !A.res) { A.res = true; result(st); }
   }
   // Before the start the whole floor fits between the weapons and Splat. After the end only the buttons of the leader's page are in the way.
   const shelfUp = () => $('pkit').classList.contains('on'), tall = () => innerHeight > innerWidth;
   const roof = (h) => (shelfUp() ? $('pkit').offsetTop + $('pkit').offsetHeight + 4 : h), dock = () => (shelfUp() && tall() ? $('pad').clientHeight - $('pfire').getBoundingClientRect().top + $('pad').getBoundingClientRect().top + 6 : P.seat ? 84 : 20);
-  function leave() { document.documentElement.classList.remove('tiding'); if (!arena) return; if (arena.view) arena.view.stop(); if (arena.off) arena.off(); arena = null; if (P.seat) { try { window.parent.TIDE.band(0); } catch { /* closing */ } } }
+  function leave() { lost(false); document.documentElement.classList.remove('tiding'); if (!arena) return; if (arena.view) arena.view.stop(); if (arena.off) arena.off(); arena = null; if (P.seat) { try { window.parent.TIDE.band(0); } catch { /* closing */ } } }
   function happened(e) {
     const A = arena, my = e.id === P.me, by = e.by === P.me, now = performance.now(); A.view.react(e);
     if (e.k === 'shot') { if (my && now - A.shot > 95) { A.shot = now; play('squirt'); } } else if (e.k === 'hit') { if (my) A.hits++; }
@@ -145,8 +146,6 @@ export function makePad(P) {
     if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); play('beep'); } was.n = n; } else if (!was.go) { was.go = 1; if (g < 2) { shout('Paint!', -1, 900); play('horn'); } }
     const b = boss(); if (b) b.band(g < 0 ? 0 : left <= 20 ? 2 : 1); if (hide && !was.hide) { was.hide = 1; shout(`Last ${T.hideSeconds} seconds!`, -1, 1300); play('go'); }
     const s = A.sim.share(); $('abar').classList.toggle('hide', hide); if (!hide) bar(s[A.t], s[1 - A.t]);
-    // The leader's phone went quiet: it's locked, or somebody called.
-    if (A.mirror && g > 1 && A.mirror.quiet > 2500) { if (!was.lost) { was.lost = 1; hint('Waiting for the leader’s phone…'); } } else was.lost = 0;
   }
   // In a round about the ring it's seconds, not percent.
   const ringy = () => (P.st().r || {}).g === 'hold', secs = () => (ringy() ? T.holdSeconds : 0);

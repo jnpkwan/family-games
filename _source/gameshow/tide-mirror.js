@@ -16,7 +16,7 @@ export function makeMirror({ who, crew, map, goal, tw, T, me, at }) {
   /* ---------- what the leader says ---------- */
   function all(v) {
     const m = readAll(v); if (m.stamp !== stamp || m.crew !== (no & 255)) return; heard = performance.now();
-    const o = m.t - now; if (off === null || Math.abs(o - off) > .6) off = o; else off += (o - off) * .08; if (m.t > lastAt) { if (lastAt && m.t - lastAt < 2) gap = gap * .85 + (m.t - lastAt) * .15; lastAt = m.t; } else if (m.t < lastAt - .02) return;
+    const o = m.t - now; if (off === null || Math.abs(o - off) > .6) off = o; else off += (o - off) * .08; if (m.t > lastAt) { if (lastAt && m.t - lastAt < 2) gap = gap * .85 + (m.t - lastAt) * .15; lastAt = m.t; } else if (m.t < lastAt - .5) { lastAt = m.t; past = []; Object.keys(B).forEach((k) => delete B[k]); full = false; } /* the leader's page was reloaded, and the round goes on from a moment ago */ else if (m.t < lastAt - .02) return;
     share = m.share; drops.length = 0; if (m.drop) drops.push(m.drop);
     m.L.forEach((s, i) => { const w = list[m.from + i], p = w && base.get(w[0]); if (!p) return; s.t = m.t; const L = B[p.id] = B[p.id] || []; L.push(s); if (L.length > 8) L.shift(); if (p.id === me) correct(p, s); });
   }
