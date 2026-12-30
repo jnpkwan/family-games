@@ -29,7 +29,7 @@ export const readNews = (s, who) => String(s).split(';').filter(Boolean).map((t)
 /* ---------- the phone that leads ---------- */
 // link = answerPhones(). relay(pieces) writes under ans/rtc-all.
 export function makeCast({ sim, who, stamp, link, relay }) {
-  let crew = 0, L = who, at = { all: 0, slow: 0 }, news = [], seq = 0;
+  let crew = 0, L = who, at = { all: 0, slow: 0 }, news = [], seq = Math.ceil(sim.t * 20); // higher than before, when the leader's page was reloaded in a pause
   return {
     crew(list, n) { L = list; crew = n; },
     news(E) { if (E.length) news.push(...packNews(E, L)); },

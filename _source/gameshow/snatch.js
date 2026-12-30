@@ -75,6 +75,7 @@ export function makeSnatch(H) {
   function open() {
     const st = H.st(), who = st.who || lineup(st.teams || {}); at = `${st.at}`; feed = []; last = 0; if (view) view.stop(); view = null;
     sim = makeSim({ people: who.map(([id, team]) => ({ id, team, bot: id.startsWith('cpu-') || bot(id) })), map: st.r.m, goal: st.r.g, tw: st.tw, T, skill: Object.assign({ speed: T.botSpeed, brave: T.botBrave }, (T.levels || {})[st.lv]) });
+    const kept = H.kept(); if (kept) { sim.load(kept); was = { go: 1, ot: st.ot }; if ($('cfm')) { $('cfm').style.transition = 'none'; $('cfm').classList.add('off'); } } // reloaded while it was paused
     if (H.seated) { window.SNATCH = front; H.erase('ans/rtc-all'); cast = makeCast({ sim, who, stamp: stampOf(st.at), link, relay: (o) => H.write('ans/rtc-all', o) }); cast.crew(who, st.crew || 0); } else view = makeView({ canvas: $('cfc'), sim, look, calm: H.calm }); if (/[?&]peek/.test(location.search)) window.__snatch = sim; // a test can look into the match
   }
   let lastHit = 0; function react(e) {
@@ -126,7 +127,7 @@ export function makeSnatch(H) {
   }
   function live() {
     const st = H.st(); if (!$('cff') || H.watching) return;
-    if (st.phase === 'run' && at !== `${st.at}`) { if (gone() > 1.5 && H.mine()) return void H.put({ t0: H.now(), at: H.now(), lead: 4, ot: undefined, limit: (4 + (st.secs || T.seconds)) * 1000 }); open(); if (!raf) raf = requestAnimationFrame(loop); } // reloaded in the middle: the round starts again
+    if (st.phase === 'run' && at !== `${st.at}`) { if (gone() > 1.5 && H.mine() && !H.kept()) return void H.put({ t0: H.now(), at: H.now(), lead: 4, ot: undefined, limit: (4 + (st.secs || T.seconds)) * 1000 }); open(); if (H.kept()) { cancelAnimationFrame(raf); told = -1e3; loop(performance.now()); /* one picture of how it stood, for the moment before it goes on */ } else if (!raf) raf = requestAnimationFrame(loop); } // reloaded in the middle: the round starts again
     if (st.phase === 'over' && !was.over && !H.seated) { was.over = 1; Try.card($('cfm')); $('cfk').innerHTML = ''; $('cfc1').textContent = ''; }
     if (st.phase === 'done' && !was.done && !H.seated) { was.done = 1; results(st); }
   }
@@ -142,5 +143,5 @@ export function makeSnatch(H) {
   }
   const headline = (st, over) => (st.win < 0 ? 'Dead even!' : over ? `${TEAMS[st.win].name} wins the game!` : `${TEAMS[st.win].name} takes it!`);
   const intro = () => `<div class="intro snatch"><div class="art">${DASHER}</div><div><h1>${esc(H.NAMES.snatch)}</h1><p class="lede">${esc(T.line)}</p><ul class="cfq">${H.seated ? '' : '<li><b>Turn</b> your phone sideways. It’s your gamepad.</li>'}<li><b>Run</b> into their flag and it’s yours. Carry it home.</li><li><b>Dash</b> into somebody on your half to tag them. They go back to base.</li><li><b>Throw</b> the flag to a teammate when they’re closing in.</li><li><b>Hide</b> in the tall grass. Only your eyes show.</li></ul></div></div>`;
-  return { is: isQuick, all: QUICK, start, finish, again: Try.again, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'run' && !st.secs && now > st.t0 + st.limit - 10500 };
+  return { save: () => (sim && H.st().phase === 'run' && gone() > 0 ? sim.save() : null), is: isQuick, all: QUICK, start, finish, again: Try.again, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'run' && !st.secs && now > st.t0 + st.limit - 10500 };
 }

@@ -200,5 +200,11 @@ export function makeSim({ people, map, goal = 'two', tw = '', T, rnd = Math.rand
   }
   // Who's ahead: flags first. In a round about one flag it's then who got further with it.
   const ahead = () => (score[0] !== score[1] ? (score[0] > score[1] ? 0 : 1) : goal === 'one' && Math.abs(far[0] - far[1]) > .02 ? (far[0] > far[1] ? 0 : 1) : -1);
-  return { P, flags, circles, jails, score, far, nature, walls, pools, posts, grass, map, goal, tw, R, now, line, side, deep, hidden, solid, can, prey, clock: () => clock(), setClock(f) { clock = f; }, get, add, remove, step, run, leap, mate, ahead, target, done: () => Math.max(...score) >= T.first, take: () => { const e = events; events = []; return e; }, get t() { return t; } };
+  // The whole match as plain text, for a page that's reloaded while the game is paused. Loading it into a new match of the same round carries on right there. Whatever moves by itself on the field goes by t.
+  const save = () => JSON.parse(JSON.stringify({ t, score, far, cueNo, flags, P: P.map((p) => Object.assign({}, p, { ai: null, in: null, press: 0 })) }));
+  function load(v) {
+    ({ t, cueNo } = v); [0, 1].forEach((k) => { score[k] = v.score[k]; far[k] = v.far[k]; }); flags.forEach((f, i) => Object.assign(f, v.flags[i])); const n = [0, 0];
+    P.length = 0; P.push(...v.P.map((p) => Object.assign(p, { ai: { t: 0, n: n[p.team]++ }, in: { a: p.dir, m: 0, n: 0 } }))); at = -1; events = [];
+  }
+  return { save, load, P, flags, circles, jails, score, far, nature, walls, pools, posts, grass, map, goal, tw, R, now, line, side, deep, hidden, solid, can, prey, clock: () => clock(), setClock(f) { clock = f; }, get, add, remove, step, run, leap, mate, ahead, target, done: () => Math.max(...score) >= T.first, take: () => { const e = events; events = []; return e; }, get t() { return t; } };
 }
