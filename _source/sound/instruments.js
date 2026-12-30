@@ -66,6 +66,8 @@ const TONES = {
   harpsi: (f) => add(string(f, { ring: 1.2, dull: .12, pick: .06, hard: 12000 }), string(f * 2.003, { ring: .9, len: 1.2, dull: .12, pick: .06, hard: 12000 }), .35), pizz: (f) => string(f, { ring: .42, len: .6, dull: .5, pick: .3, hard: 2200, box: [[280, 1.5, .8], [470, 2, .5]] }),
   bass: (f) => { const x = string(f, { ring: 1.3, len: 1.3, dull: .5, pick: .24, hard: 1500, box: DOUBLE }), k = room(.02); for (let i = 0; i < k.length; i++) k[i] = noise() * Math.exp(-i / 90); return add(x, sieve(k, 'low', 1400), .5); },
   ebass: (f) => { const x = string(f, { ring: 1.5, len: 1.2, dull: .36, pick: .12, hard: 3800, box: [[90, 1.2, .8], [800, 1.5, .3]] }); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * 1.6); return x; },
+  // a dark electric bass, played with the thumb and pushed hard: all growl and no twang, so small speakers hear it too
+  deep: (f) => { const x = string(f, { ring: 1.7, len: 1.3, dull: .47, pick: .24, hard: 1500, box: [[85, 1.2, .9], [380, 1.3, .5]] }); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * 2.4); return sieve(x, 'low', 1500); },
   twang: (f) => { const x = string(f, { ring: 1.5, len: 1.4, dull: .17, pick: .1, hard: 9000, box: [[250, 1, .5], [2600, 1.6, .7]] }); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * 2.2); return sieve(x, 'high', 140); },
   clav: (f) => { const x = string(f, { ring: .5, len: .5, dull: .16, pick: .06, hard: 9000, box: [[700, 1.4, .7], [1800, 1.6, .7]] }); return sieve(x, 'high', 260); },
   // mallets and bells
