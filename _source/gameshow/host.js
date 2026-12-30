@@ -36,7 +36,7 @@ import { tries, tryKey, isTry, pictureFor } from './practice.js';
 import { bank, takeOut, restore, merge, roster, slim, fit as trim, pastGame } from './ledger.js';
 import { makeDesk } from './desk-view.js';
 import { makeEar, makeKey } from './desk-wire.js';
-import { seat, way, chooseSeat, askAgain, toBig, standUp, sit, turnSeat, flip, drawn } from './seat.js';
+import { seat, way, chooseSeat, askAgain, pickPack, pickLevel, toBig, standUp, sit, turnSeat, flip, drawn } from './seat.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
 if (!watching) { window.SOUND = sfx; window.TO_BIG = toBig; } // the host's own player page plays through this one (sound.js)
@@ -57,11 +57,12 @@ function useDeck() {
   if (QK) GAMES.push({ id: GAME, rounds: steps.filter((s) => s.type === GAME && !s.try) });
   $('jump').innerHTML = steps.map((s, i) => `<option value="${esc(s.key)}">${i + 1}. ${esc(where(s))}</option>`).join(''); built = '';
 }
+let wanted = []; // the maps somebody picked for Tide, while its rounds are drawn
 // Every game gets its own draw: which rounds, in what order, and which one has a twist. It's kept with the room, so a reloaded page carries on with the same one.
 // keep = rounds that stay as they are, in their own places.
 function deal(keep) {
   const d = Object.assign({}, meta.done); if (!keep) mine().rounds.forEach((r) => { delete d[r.key]; });
-  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length, packed()) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length, whoSaw('differ', ans, joined())) : QK ? drawQuick(GAME, G, keeps(GAME) ? whoSaw(GAME, ans, joined()) : undefined) : makeDraw(deck, GAME, packed(), (keep || []).filter(Boolean)); if (keep && QK) now.rounds = now.rounds.map((r, i) => keep[i] || r); else if (keep) keepRounds(now, keep);
+  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length, packed()) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length, whoSaw('differ', ans, joined())) : QK ? drawQuick(GAME, G, keeps(GAME) ? whoSaw(GAME, ans, joined()) : undefined, wanted) : makeDraw(deck, GAME, packed(), (keep || []).filter(Boolean)); if (keep && QK) now.rounds = now.rounds.map((r, i) => keep[i] || r); else if (keep) keepRounds(now, keep);
   meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, seat.level ? { lv: seat.level } : {}, packed() ? { pk: packed() } : {}, now) }) }); net.set('meta', meta); useDeck(); tellPhones();
 }
 // The pack this game plays (packs.js), or a few of them, '' for the usual rounds. Without an answer to the question it stays as it was.
@@ -431,7 +432,7 @@ function onNext() {
   if (st.phase === 'done' && Q.page && Q.page()) return; // Ruse plays back what really happened, a page at a time
   const wall = s.type === 'ending' && Q.wall; if (wall && st.phase === 'hang') return wall.step();
   if (st.phase === 'done' || !(wall || ['wheel', 'feud', ...Q.all].includes(s.type))) {
-    if (s.type === 'lobby') return joined().length ? startGame() : seat.on ? toast('Type your name first') : nudge($('joinCount'));
+    if (s.type === 'lobby') return joined().length ? (over() ? offer() : startGame()) : seat.on ? toast('Type your name first') : nudge($('joinCount'));
     if (s.type === 'board' && toTable) return put({ cut: true }); // first how the game finished, then the leaderboard
     if (s.type === 'board') return progress(mine()) < mine().rounds.length ? startGame() : goHome();
     if (s.type === 'final') { if (!st.cut) put({ cut: true }); return; }
@@ -479,13 +480,24 @@ const over = () => { const g = mine(), n = g ? g.rounds.length : 0; return n > 0
 let quit = false, quitLobby = false;
 function startGame() {
   const g = mine(), n = progress(g); if (!g.rounds.length) return nudge($('none')); if (tooFew()) return;
-  if (over()) return again(); if (n) return open(g.rounds.find((r) => !played(r.key)).key);
+  if (n && !over()) return open(g.rounds.find((r) => !played(r.key)).key);
   deal(); begins();
 }
 // The same game from the start, at any moment. Every round that was finished keeps counting (ledger.js); only a round that's still going is dropped.
-function again() {
-  if (!ready() || !st || watching || !mine().rounds.length || tooFew()) return false;
-  drop(); setMeta('win', winNow()); book(bank({ points, meta }, GAME)); deal(); begins(); return true;
+// The dashboard asks first what it should be about and what happens to the points (desk-view.js). how = { wipe, pack, level, maps }, and without any of it all stays as it was.
+const canAgain = () => ready() && !!st && !watching && mine().rounds.length > 0 && !tooFew();
+function offer() { if (!canAgain()) return; deskShow(true); desk.offer(true); }
+function again(how = {}) {
+  if (!canAgain()) return false;
+  if (how.pack !== undefined && GAMES_WITH.includes(GAME)) pickPack(packsOf(how.pack).join('-')); if (((G[GAME] || {}).levels || {})[how.level]) pickLevel(how.level);
+  drop(); setMeta('win', winNow()); const b = bank({ points, meta }, GAME); if (how.wipe) zero(b); else book(b); wanted = how.maps || []; deal(); wanted = []; begins(); return true;
+}
+// Everybody starts from zero, and stays in. The points are kept on this screen until somebody scores, in case it was a mistake (oldNight).
+// By then every game may have been started anew, so they come back as earlier plays, which can't get mixed up with the rounds of now.
+const anyPoints = () => Object.values(points).some((r) => r && Object.values(r).some(Boolean));
+function zero(b) {
+  if (!anyPoints()) return book(b); const all = PLAYED.reduce((x, g) => bank(x, g), b); keepNight({ soft: 1, points: all.points, meta: { win: all.meta.win, who: meta.who } }); tookOut = null;
+  book({ points: {}, meta: Object.assign({}, b.meta, { win: {}, done: {}, log: {}, who: {} }) }); toast('Everybody starts from zero. To undo it, open the Dashboard');
 }
 function begins() {
   // Once a night, before the first game that has anybody to beat: how the leaderboard works. After that a line on every game's own page says it again.
@@ -927,7 +939,7 @@ document.addEventListener('click', (e) => {
   if (q('#tobig')) return toBig();
   if (q('[data-pass]')) return void (!watching && st && cur().try && next());
   if (q('[data-home]')) return goHome();
-  if (q('[data-again]')) return void (twice('again') || again());
+  if (q('[data-again]')) return void (watching || twice('again') || offer());
   if (q('#share')) return share();
   if ((b = q('[data-go]'))) return open(b.dataset.go);
   if (q('[data-table]')) return void (!watching && put({ cut: true }));
@@ -970,9 +982,9 @@ const deskURL = () => { let k = deskKey(); if (!k) { k = makeKey(); try { localS
 const deskOpen = () => !$('desk').hidden;
 const deskShow = (on) => { if (watching || on === deskOpen()) return; $('desk').hidden = !on; $('desk0').setAttribute('aria-expanded', String(on)); if (on) { menu(false); invite.show(false); $('desk').querySelector('.dk-code').textContent = rehearsal ? 'Rehearsal' : roomCode(); desk.render(); $('desk').querySelector('.dk-x').focus({ preventScroll: true }); } else { phoneCode = false; desk.reset(); } wake(); };
 const desk = makeDesk({ root: $('desk'), act: run, me: () => document.body.dataset.me || '', shut: () => deskShow(false),
-  data: () => (ready() && st ? { players, points, meta, here, st, N: G.night, now: () => net.now(), teams: teamNames(), back: tookOut && tookOut.name } : null),
-  extra: (d, btn) => { const url = phoneCode && deskURL(); return `<section><h3>Use your phone</h3>${phoneCode ? (url ? `<div class="dk-qr">${qrOf(url)}<p>Scan it with your own phone. Whoever has this code can run the game, so put it away after.</p></div>${btn('phone', 'Put it away')}` : '<p>This browser doesn’t keep anything (private mode), so the phone can’t be linked.</p>') : `<p>This same dashboard on your own phone, so the big screen stays on the game.</p>${btn('phone', 'Use my phone for this')}`}</section>
-    <section class="dk-last"><h3>End of the night</h3>${kept && !Object.keys(points).some((k) => points[k]) ? `<div class="dk-undo"><span>The last night was cleared.</span>${btn('unfresh', 'Bring it back')}</div>` : ''}<p>Starting over keeps this room and its code. Closing deletes everything in it.</p><div class="dk-do">${btn('fresh', 'Start a new night', 'Clear all names and scores?', 'bad')}${btn('close', 'Close the game', 'Delete names, scores and photos?', 'bad')}</div></section>`; } });
+  data: () => (ready() && st ? { players, points, meta, here, st, N: G.night, now: () => net.now(), teams: teamNames(), back: tookOut && tookOut.name, wiped: !!kept && !!kept.soft && !anyPoints() } : null),
+  extra: (d, btn) => { const url = phoneCode && deskURL(); return `<section><h3>Use your phone</h3>${phoneCode ? (url ? `<div class="dk-qr">${qrOf(url)}<p>Scan it with your own phone. Whoever has this code can run the game, so put it away after.</p></div>${btn('phone', 'Put it away')}` : '<p>This browser doesn’t keep anything (private mode), so the phone can’t be linked.</p>') : `<p>This same dashboard on your own phone, so the big screen stays on the game.</p>${btn('phone', 'Use my phone for this')}`}</section>`; },
+  last: (d, btn) => `<h3>End of the night</h3>${kept && !kept.soft && !Object.keys(points).some((k) => points[k]) ? `<div class="dk-undo"><span>The last night was cleared.</span>${btn('unfresh', 'Bring it back')}</div>` : ''}<p>Clearing the scores keeps everybody in. A new night clears the names too. Closing deletes the whole room.</p><div class="dk-do">${Object.values(d.points).some((r) => r && Object.values(r).some(Boolean)) ? btn('unscore', 'Clear the scores', 'Clear everybody’s points?', 'bad') : ''}${btn('fresh', 'Start a new night', 'Clear all names and scores?', 'bad')}${btn('close', 'Close the game', 'Delete names, scores and photos?', 'bad')}</div>` });
 $('desk0').onclick = () => { deskShow(!deskOpen()); $('desk0').blur(); };
 $('desk').querySelector('.dk-x').onclick = () => deskShow(false);
 const nameIn = (pid) => (players[pid] || {}).name || (meta.who || {})[pid];
@@ -981,7 +993,7 @@ function run(op, a = [], away) {
   if (watching || !ready() || !st) return; if (st.ref !== TAB) put({}); const [x, y] = a;
   if (op === 'phone' && !away) { phoneCode = !phoneCode; desk.render(); }
   if (op === 'next') { if (midRound(st)) sure = st.at; leapt = -1e4; onNext(); }
-  if (op === 'again' && again() && !away) deskShow(false);
+  if (op === 'again' && again({ wipe: x === 'wipe', pack: a.length ? y || '' : undefined, level: a[2], maps: (a[3] || '').split('-').filter(Boolean) }) && !away) deskShow(false);
   if (op === 'board' && !midRound(st)) { open('now'); if (!away) deskShow(false); }
   if (op === 'name' && players[x] && y) { const n = a.slice(1).join(' ').trim().slice(0, 24), same = Object.keys(players).some((p) => p !== x && players[p] && String(players[p].name).toLowerCase() === n.toLowerCase()); if (n && !same) net.update(`players/${x}`, { name: n, av: initial(n) }); }
   if (op === 'out' && players[x]) { net.remove(`players/${x}`); dropFace(net, x); }
@@ -989,7 +1001,7 @@ function run(op, a = [], away) {
   if (op === 'side' && players[x] && teamOf(x) !== undefined && !midRound(st) && (SIDES[GAME] || side(teamOf(x)).length > 1)) { setMeta('teams', Object.assign({}, meta.teams, { [x]: 1 - teamOf(x) })); schedule(); }
   if (op === 'drop' && liveGame(st) !== x) { const t = takeOut({ points, meta }, x); tookOut = Object.assign(t.back, { name: pastGame(x) || x }); book(t); }
   if (op === 'undrop' && tookOut) { const t = tookOut; tookOut = null; book(restore({ points, meta }, t)); }
-  if (op === 'fresh' && !away) newNight(); if (op === 'unfresh' && !away && kept) oldNight(); if (op === 'close' && !away) closeUp();
+  if (op === 'unscore' && !away) { drop(); setMeta('win', winNow()); zero({ points, meta }); deal(); put(blank(), true); } if (op === 'fresh' && !away) newNight(); if (op === 'unfresh' && !away && kept) oldNight(); if (op === 'close' && !away) closeUp();
   desk.render();
 }
 // Two players who are one person (ledger.js): a phone that joined twice, or somebody who came back on another one.
@@ -1005,7 +1017,11 @@ async function newNight() {
   try { await net.clear(); } catch { wiping = false; return desk.say('Not cleared. Check the internet and try again.'); }
   meta = {}; points = {}; ans = {}; st = null; wiping = false; deal(); put(blank(), true); desk.say('A new night. Everybody joins again with the same code.');
 }
-function oldNight() { const o = kept; keepNight(null); net.update('players', Object.fromEntries(Object.entries(o.players || {}).filter(([p]) => !players[p]))); if (o.pics) net.update('pics', o.pics); book({ points: o.points, meta: o.meta }); useDeck(); if (!dealt()) deal(); put(blank(), true); desk.say('Everything is back.'); }
+function oldNight() {
+  const o = kept; keepNight(null); if (o.soft) { if (anyPoints()) return; book({ points: Object.assign({}, points, o.points), meta: Object.assign({}, meta, { win: Object.assign({}, meta.win, o.meta.win), who: Object.assign({}, o.meta.who, meta.who) }) }); return desk.say('Everybody has their points back.'); }
+  // The people come last: their phones answer the moment they're in again, and by then everything else is there.
+  book({ points: o.points, meta: o.meta }); useDeck(); if (!dealt()) deal(); put(blank(), true); net.update('players', Object.fromEntries(Object.entries(o.players || {}).filter(([p]) => !players[p]))); if (o.pics) net.update('pics', o.pics); desk.say('Everything is back.');
+}
 // Closing the game for good deletes the whole room at once: names, scores and photos.
 async function closeUp() { desk.say('Closing…', 0); wiping = true; keepNight(null); try { await closeRoom(); homeward(GAME, card(), () => { location.href = HOME; }); } catch { wiping = false; desk.say('Not closed. Check the internet and try again.'); } }
 const hear = makeEar({ key: deskKey, room: () => (net.live ? roomCode() : 'DEMO'), now: () => net.now(), mine: () => !watching && ready() && !!st && st.ref === TAB, remove: (who) => net.remove(`ans/ctl/${who}`), run: (op, a) => run(op, a, true) });

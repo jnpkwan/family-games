@@ -30,10 +30,10 @@ export const GOALS = { cover: ['Cover the floor', 'Most color wins.'], hold: ['H
 const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // A round has started here, so the next game goes somewhere else.
 export function wasHere(m) { try { const L = JSON.parse(localStorage.getItem('tide-maps')) || []; localStorage.setItem('tide-maps', JSON.stringify([m, ...L.filter((x) => x !== m)].slice(0, 5))); } catch { /* private window */ } }
-// Five places, and not the last five. The second and fourth round are about the ring, the third and the last have a surprise.
-export function drawTide(G) {
+// Five places, and not the last five. The second and fourth round are about the ring, the third and the last have a surprise. want = the ones somebody picked. They all come up, and the rest is filled in.
+export function drawTide(G, want = []) {
   let last = []; try { last = JSON.parse(localStorage.getItem('tide-maps')) || []; } catch { /* private window */ }
-  const all = Object.keys(MAPS), maps = [...mix(all.filter((m) => !last.includes(m))), ...mix(all.filter((m) => last.includes(m)))].slice(0, G.tide.rounds), tw = mix(Object.keys(G.tide.twists));
+  const all = Object.keys(MAPS), ours = all.filter((m) => want.includes(m)), rest = all.filter((m) => !ours.includes(m)), maps = mix([...mix(ours), ...mix(rest.filter((m) => !last.includes(m))), ...mix(rest.filter((m) => last.includes(m)))].slice(0, G.tide.rounds)), tw = mix(Object.keys(G.tide.twists));
   return { rounds: maps.map((m, i) => Object.assign({ m }, i % 2 ? { g: 'hold' } : {}, G.twists && i && i % 2 === 0 ? { tw: tw[i % tw.length] } : {})) };
 }
 
