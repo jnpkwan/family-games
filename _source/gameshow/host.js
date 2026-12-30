@@ -527,9 +527,15 @@ function hold() {
   if (!paused()) { put({ ps: stop() }); return keepRound(); } const more = Q.unpause && Q.unpause(st), ms = !more && (isRound(st.key) || cur().try) && st.phase !== 'done' ? 3000 : 0;
   put(Object.assign({ ps: goOn(ms) }, more)); label();
 }
-// Simmer and Tide live on this page, not in the room. What's on their floor is written down when it's paused, so a reload brings it back.
-const KEEP = 'gameshow-paused', keepRound = () => { try { localStorage.removeItem(KEEP); const v = Q.save && Q.save(); if (v) localStorage.setItem(KEEP, JSON.stringify({ at: `${roomCode()}|${st.run}|${st.at}`, v })); } catch { /* no room for it: after a reload that round starts over */ } };
-const keptRound = () => { try { const k = JSON.parse(localStorage.getItem(KEEP) || 'null'); return frozen() && k && k.at === `${roomCode()}|${st.run}|${st.at}` ? k.v : null; } catch { return null; } };
+// A game with thumbs lives on this page, not in the room. Every few seconds what's on its field is written down here, and once more when the page goes, so a reload, an update or a crash
+// brings the round back where it was (comeBack). A game needs only two things for that: Q.save() = the round as plain data, or null when there's nothing to keep, and it opens a round with H.kept() if there is one.
+const KEEP = 'gameshow-paused', roundIs = () => `${roomCode()}|${st.run}|${st.at}|${st.phase}`; let keepAt = 0, keepGap = 2000;
+const keepRound = () => { try { const t = performance.now(), v = Q.save && Q.save(); if (v) localStorage.setItem(KEEP, JSON.stringify({ at: roundIs(), t: net.now(), v })); else localStorage.removeItem(KEEP); keepAt = performance.now(); keepGap = Math.min(12000, Math.max(2000, (keepAt - t) * 500)); } catch { /* no room for it: after a reload that round starts over */ } };
+const keepOften = () => { if (Q.save && isDirect(cur().type) && isRound(st.key) && st.phase !== 'done' && performance.now() - keepAt > keepGap) keepRound(); };
+const kept_ = () => { try { const k = JSON.parse(localStorage.getItem(KEEP) || 'null'); return k && st && k.at === roundIs() ? k : null; } catch { return null; } }, keptRound = () => { const k = frozen() && kept_(); return k ? k.v : null; };
+// This page was reloaded in the middle of a round: everybody's clock goes back to the last moment that was written down, and from there it's as if somebody pressed Go on. Four seconds, so the phones can find this page again.
+const comeBack = () => { const k = !frozen() && isRound(st.key) && kept_(); if (!k || !(k.t > 0)) return {}; const go = net.real() + 4000; return { ps: { s: go - k.t, at: k.t, go } }; };
+addEventListener('pagehide', () => { if (!watching && ready() && st && st.ref === TAB && !frozen() && Q.save && isDirect(cur().type)) keepRound(); });
 const soon = () => {
   const s = cur(); if (s.type === 'rule') return NAMES[GAME]; if (s.try) return 'We start'; if (['intro', 'teams'].includes(s.type) && !Q.pages && isTry(upNext())) return 'Practice'; if (s.type === 'intro') return Q.pages ? (Q.skipPages() ? 'Next page' : 'We deal the cards') : 'We start'; if (s.type === 'teams') return 'We start'; const own = Q.soon && Q.soon(st); if (own) return own;
   const n = steps[at(upNext())] || {}; return n.fast ? 'Final round' : n.bonus ? 'Bonus round' : n.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : n.type === 'board' ? 'Scores' : 'Next round';
@@ -617,7 +623,7 @@ function anew() {
 function arrive() {
   if (lost) return;
   const same = st && st.game === GAME && at(st.key) >= 0, nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
-  if (same && !(cur().type === 'lobby' && inAlready()) && (!['board', 'final', 'ending'].includes(cur().type) || (nav && nav.type === 'reload'))) return put({});
+  if (same && !(cur().type === 'lobby' && inAlready()) && (!['board', 'final', 'ending'].includes(cur().type) || (nav && nav.type === 'reload'))) return put(comeBack());
   drop(); put(Object.assign(blank(), st && st.run ? { run: st.run } : {}), true);
   if (inAlready()) { if (over()) anew(); front(); }
 }
@@ -992,7 +998,7 @@ setInterval(() => {
   if (undrawn) render(); // or the referee would see the last round, which is over, and end the new one with its result
   if (bots) botTick(now);
   if (s.type === 'wheel') refWheel(now); else if (s.type === 'feud') refFeud(now); else if (s.type === 'try' || (s.try && st.phase === 'over')) refTry(); else if (Q.is(s.type)) Q.ref(now); else if (s.type === 'ending' && Q.wall) Q.wall.ref(now); else if (s.type === 'teams') { if (joined().some((p) => teamOf(p) === undefined)) fillTeams(); else moveTeams(); }
-  Auto.ref(); const nx = nextUp(); if (nx !== (st.nx || '')) put({ nx: nx || undefined });
+  keepOften(); Auto.ref(); const nx = nextUp(); if (nx !== (st.nx || '')) put({ nx: nx || undefined });
 }, 200);
 
 /* ---------- pretend players, for a rehearsal ---------- */

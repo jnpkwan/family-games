@@ -479,7 +479,7 @@ window.SHOW = {
   },
   // Capture the flag for two teams, one in the sun and one in the moonlight.
   snatch: {
-    line: 'Two teams, two flags. Snatch theirs, and get it home before they catch you.',
+    line: 'Two teams, two flags. Take theirs, and get it home before they catch you.',
     rounds: 5, wins: 3, // first to three rounds takes it
     leadSeconds: 6,     // to find yourself before it starts. The first round has three more
     seconds: 150, extraSeconds: 40, // and if it's a tie then, this much more for one last flag

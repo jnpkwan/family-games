@@ -6,12 +6,13 @@ import { setTimeout, clearTimeout, requestAnimationFrame, performance } from './
 import { turnNote } from './turn-note.js';
 import { SHIRT, crowd } from './snatch-people.js';
 import { bobs } from './faces.js';
-import { W, H, TEAMS, GOALS, AIM, mapOf, packPad, readMe, tally } from './snatch-rules.js';
+import { W, H, TEAMS, GOALS, AIM, RULE, mapOf, packPad, readMe, tally } from './snatch-rules.js';
 import { callScreen } from './tide-link.js';
 import { makeMirror } from './snatch-mirror.js';
 import { makeView } from './snatch-view.js';
-import { makeWild, wildLine } from './snatch-chaos.js';
+import { makeWild, wildLine, wildSound } from './snatch-chaos.js';
 import { slots } from './snatch-art.js';
+import { makeLost, QUIET } from './gone.js';
 
 export function makeSnatchPad(P) {
   const { G, fmt, big } = P, T = G.snatch, $ = (id) => document.getElementById(id), pad = { a: 0, m: 0, n: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -61,7 +62,7 @@ export function makeSnatchPad(P) {
   const last = (st) => +String(st.key).split('-')[1] >= T.rounds;
   const swap = (st) => { const t = P.side(), n = (st.teams || {})[P.me]; if (over(st) || last(st) || t === undefined || Object.keys(st.teams || {}).length < 2) return ''; return `<button type="button" class="tdside" data-team="${1 - t}">${t === n ? `Switch to ${TEAMS[1 - t].name}` : `You’re ${TEAMS[t].name} next round. Undo`}</button>`; };
   const over = (st) => Math.max(...st.won) >= T.wins, headline = (st, t) => (st.win < 0 ? 'Dead even!' : st.win === t ? (over(st) ? `${TEAMS[t].name} wins the game!` : `${TEAMS[t].name} takes it!`) : over(st) ? 'They won this time' : 'They got this one');
-  const n_ = (n, a, b) => (n === 1 ? a : b.replace('#', n)), did = (r) => { const L = [r.w && n_(r.w, 'brought a flag home', 'brought # flags home'), r.k && n_(r.k, 'tagged somebody', 'made # tags'), r.s && n_(r.s, 'saved your flag', 'saved your flag # times'), !r.w && r.g && n_(r.g, 'snatched a flag', 'snatched # flags')].filter(Boolean).slice(0, 2); return L.length ? `You ${L.join(' and ')}.` : ''; };
+  const n_ = (n, a, b) => (n === 1 ? a : b.replace('#', n)), did = (r) => { const L = [r.w && n_(r.w, 'brought a flag home', 'brought # flags home'), r.k && n_(r.k, 'tagged somebody', 'made # tags'), r.s && n_(r.s, 'saved your flag', 'saved your flag # times'), !r.w && r.g && n_(r.g, 'took a flag', 'took # flags')].filter(Boolean).slice(0, 2); return L.length ? `You ${L.join(' and ')}.` : ''; };
 
   /* ---------- the thumbs ---------- */
   const LEASH = 20; let slid = false;
@@ -90,7 +91,7 @@ export function makeSnatchPad(P) {
   [window, P.seat ? window.parent : null].filter(Boolean).forEach((w) => { w.addEventListener('keydown', key(true)); w.addEventListener('keyup', key(false)); w.addEventListener('blur', () => { if (down.size) { down.clear(); pad.m = 0; } }); });
 
   /* ---------- the match, on this phone ---------- */
-  let arena = null;
+  let arena = null; const lost = makeLost();
   const look = (pid) => ({ name: pid.startsWith('cpu-') ? 'Computer' : P.plain(pid) });
   const pips = (k, won_) => Array.from({ length: T.wins }, (_, i) => `<i class="${i < won_[k] ? 'on' : ''}"></i>`).join('');
   // My own team is always on the left, and my own half of the field at the bottom.
@@ -107,24 +108,25 @@ export function makeSnatchPad(P) {
     const A = arena, box = $('tfield'), st = P.st(); if (!A || !box || !st || A.at !== `${st.at}`) { leave(); return; } requestAnimationFrame(loop); const dt = A.last ? Math.min(.1, (ms - A.last) / 1000) : 0; A.last = ms; const g = since(), run = st.phase === 'run', b = boss();
     if (!A.view) { if (!b || b.at !== A.at) return; show(b.sim); } if (b && b.at === A.at && b.sim !== A.sim) { A.view.stop(); $('cfa').replaceWith(Object.assign(document.createElement('canvas'), { id: 'cfa' })); show(b.sim); }
     if (!P.seat) document.documentElement.classList.toggle('tiding', true);
-    const M = A.mirror, on = run && g > 0 && g < long(); let E = [];
+    const M = A.mirror, quiet = lost(!!M && run && g > 1 && g < long() && M.quiet > QUIET) /* the leader's phone is locked, or its page reloads: everything keeps still until it's back */, on = run && g > 0 && g < long() && !quiet; let E = [];
     if (M) {
       if (st.who) M.crew(st.who, st.crew || 0); const straight = link && link.up();
       if (straight) { if (A.off) { A.off(); A.off = null; } } else if (!A.off && ms - (A.since || (A.since = ms)) > 2500) A.off = P.net.on('ans/rtc-all', (v) => { if (!(link && link.up())) M.pieces(v); });
       M.step(dt, pad, on, link ? link.rtt : 0); E = M.sim.take();
     } else if (b) E = b.take();
     E.forEach(happened); const p = A.sim.get(P.me); if (p) { const q = p.flag < 0 && !(p.dead > 0) && !p.held && p.dash >= .98 ? A.sim.prey(p) : null; mine({ dash: Math.round(p.dash * 100), dead: p.dead > 0 ? Math.max(1, Math.ceil(p.dead)) : 0, by: M ? A.by : p.by, flag: p.flag >= 0 ? 1 : 0, held: p.held ? 1 : 0, big: p.big ? 1 : 0, stun: p.stun > 0 ? 1 : 0, away: A.sim.deep(p) > 0 ? 1 : 0, tags: M ? A.tags : p.tags, wins: M ? A.wins : p.wins, prey: q && A.sim.can(p, q) ? 1 : 0 }); }
-    const near = run && g > -2.2; A.view.wide(!near); const hud = document.querySelector('.cfhud'), tall = innerHeight > innerWidth; A.view.size(box.clientWidth, box.clientHeight, [hud.offsetTop + hud.offsetHeight + (near ? 0 : 26), 0, near ? (tall ? innerHeight * .2 : 0) : P.seat ? 84 : 20, 0]);
+    const near = run && g > -2.2; A.view.wide(!near); const hud = document.querySelector('.cfhud'), tall = innerHeight > innerWidth; // Before the start and after the end the whole field shows, above the thumbs, so nothing lies over anybody. The card with your team sits in the middle of it.
+    const B = $('cfgo').getBoundingClientRect(), start = run && !near, skip = start && tall && st.secs ? 54 : 0 /* the button to skip the practice */, beside = start && !tall && innerHeight < 500, top = hud.offsetTop + hud.offsetHeight + (near ? 0 : 8) + skip, low = near ? (tall ? innerHeight * .2 : 0) : run && tall ? innerHeight - B.top + 8 : P.seat ? 84 : 20, side = beside ? [172, innerWidth - B.left + 6] : [0, 0], under = beside && st.secs ? 30 : 0; A.view.size(box.clientWidth, box.clientHeight, [top, side[0], low, side[1]]); const at = [top + under, low, ...side]; if (!near && A.low !== at.join()) { A.low = at.join(); ['--a0', '--a1', '--al', '--ar'].forEach((k, i) => $('pad').style.setProperty(k, `${at[i]}px`)); }
     // The stick keeps pointing the same way on the screen when the phone is turned.
     if (pad.m && $('pstick').classList.contains('on')) pad.a = stick + A.view.turn(); A.view.frame(Math.min(dt, .05), run && g < 0);
-    if (run) clock(g); if (ms - A.map > 120) { A.map = ms; map(); } if (st.phase === 'done' && !A.res) { A.res = true; result(st); }
+    if (run && !quiet) clock(g); if (ms - A.map > 120) { A.map = ms; map(); } if (st.phase === 'done' && !A.res) { A.res = true; result(st); }
   }
-  function leave() { document.documentElement.classList.remove('tiding'); if (!arena) return; if (arena.view) arena.view.stop(); if (arena.off) arena.off(); arena = null; if (P.seat) { try { window.parent.SNATCH.band(0); } catch { /* closing */ } } }
+  function leave() { lost(false); document.documentElement.classList.remove('tiding'); if (!arena) return; if (arena.view) arena.view.stop(); if (arena.off) arena.off(); arena = null; if (P.seat) { try { window.parent.SNATCH.band(0); } catch { /* closing */ } } }
   function happened(e) {
     const A = arena, my = e.id === P.me, by = e.by === P.me; A.view.react(e); const ours = e.team === A.t, name = (id) => (!id || id.startsWith('cpu-') ? 'The computer' : esc(P.plain(id)));
     if (e.k === 'tag') { if (my) A.by = e.by; if (by) A.tags++; if (my || by) play('bonk'); } else if (e.k === 'grab') { play(ours ? 'climb' : 'gasp'); if (my) hint('You have the flag! Run home!'); else if (ours) hint(`${name(e.id)} has the flag. Help them!`); else hint('They have your flag. Tag them!'); }
-    else if (e.k === 'win') { if (my) A.wins++; play(ours ? 'cheer' : 'time'); const two = A.sim.chaos.on('gold', A.sim.clock()); hint(ours ? `${my ? 'You' : name(e.id)} brought ${two ? 'a golden flag home. That’s two!' : 'it home!'}` : two ? 'They got two' : 'They got one'); } else if (e.k === 'save') { play('closed'); if (e.team === A.t) hint('Your flag is safe'); } else if (e.k === 'free') { if (my || by) play('ding'); } else if (e.k === 'throw' || e.k === 'catch') { if (my) play(e.k === 'throw' ? 'undo' : 'pop'); }
-    else if ((e.k === 'bump' || e.k === 'clash') && (my || by)) play('hit'); else if (e.k === 'dash' && my) play('squirt'); else if (e.k === 'jump' && my) play('surge'); else if (e.k === 'big') { if (my) { buzz([60, 40, 160]); hint('You’re a giant! Bump them over'); } } else if (e.k === 'cue') { play('surge'); hint(e.say); }
+    else if (e.k === 'win') { if (my) A.wins++; play(ours ? 'cheer' : 'time'); const two = A.sim.chaos.on('gold', A.sim.clock()); hint(ours ? `${my ? 'You' : name(e.id)} brought ${two ? 'it home. That counts twice!' : 'it home!'}` : two ? 'They got two' : 'They got one'); } else if (e.k === 'save') { play('closed'); if (e.team === A.t) hint('Your flag is safe'); } else if (e.k === 'free') { if (my || by) play('ding'); } else if (e.k === 'throw' || e.k === 'catch') { if (my) play(e.k === 'throw' ? 'undo' : 'pop'); }
+    else if ((e.k === 'bump' || e.k === 'clash') && (my || by)) play('hit'); else if (e.k === 'dash' && my) play('squirt'); else if (e.k === 'jump' && my) play('boing'); else if (e.k === 'big') { if (my) { buzz([60, 40, 160]); hint('You’re a giant! Bump them over'); } } else if (e.k === 'cue') { play('surge'); hint(e.say); }
   }
   function shout(t, k = -1, ms = 1100) { const b = $('cfs'); if (!b) return; b.innerHTML = `<b class="${k < 0 ? '' : `t${k}`}">${t}</b>`; const e = b.firstChild; e.animate(calm ? [{ opacity: 1 }, { opacity: 1, offset: .9 }, { opacity: 0 }] : [{ transform: 'scale(2.2)', opacity: 0 }, { transform: 'scale(.94)', opacity: 1, offset: .16 }, { transform: 'scale(1)', opacity: 1, offset: .26 }, { transform: 'scale(1.03)', opacity: 1, offset: .84 }, { transform: 'scale(1.25)', opacity: 0 }], { duration: ms, easing: 'ease-out', fill: 'both' }).onfinish = () => { if (e.isConnected) e.remove(); }; }
   // One line below the score, always in the same place: what just happened, else the surprise that's going on, else what to do. A surprise that's about to start goes before everything.
@@ -133,7 +135,7 @@ export function makeSnatchPad(P) {
     const e = $('ahint'), S = arena.sim, w = g > 0 ? S.chaos.now(S.clock()) : null, p = S.get(P.me), just = said && performance.now() - said.at < 2400 ? said.t : '', soon = w && w.wait > 0, theirs = S.flags.some((f) => f.at === 'held' && f.team === arena.t); if (!e) return;
     const h = g < 0 ? '' : soon ? wildLine(w) : just || (p && p.big ? 'You’re a giant! Bump them over' : w ? wildLine(w) : p && p.flag >= 0 ? 'You have the flag! Run home!' : theirs ? 'They have your flag. Tag them!' : AIM);
     if (e._h !== h) { e._h = h; e.innerHTML = h; } e.classList.toggle('on', !!h); e.classList.toggle('ev', !!w && (soon || !just)); if (w) e.style.setProperty('--l', w.left);
-    $('tfield').classList.toggle('wild', !!w && !soon); const k = w ? `${w.i}${soon ? 'a' : 'b'}` : ''; if (k !== was.wild) { was.wild = k; if (k) { play(soon ? 'beep' : 'surge'); buzz(soon ? 30 : [40, 40, 40]); } }
+    $('tfield').classList.toggle('wild', !!w && !soon); const k = w ? `${w.i}${soon ? 'a' : 'b'}` : ''; if (k !== was.wild) { was.wild = k; if (k) { play(wildSound(w)); buzz(soon ? 30 : [40, 40, 40]); } }
   }
   const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   function clock(g) {
@@ -142,8 +144,6 @@ export function makeSnatchPad(P) {
     if (st.ot && !was.ot) { was.ot = 1; shout('Next flag wins!', -1, 1600); play('go'); } const b = boss(); if (b) b.band(g < 0 ? 0 : st.secs ? 1 : left <= 25 || st.ot || Math.max(...S) >= T.first - 1 ? 2 : 1);
     if (A.score !== S.join()) { const old = A.score.split(',').map(Number); [A.t, 1 - A.t].forEach((k, i) => { $(`afl${i}`).innerHTML = slots(k, S[k], T.first, A.score && S[k] > old[k] && !calm); }); A.score = S.join(); }
     line(g);
-    // The leader's phone went quiet: it's locked, or somebody called.
-    if (A.mirror && g > 1 && A.mirror.quiet > 2500) { if (!was.lost) { was.lost = 1; hint('Waiting for the leader’s phone…'); } } else was.lost = 0;
   }
   // The whole field, small: day and night, my team, and the flags.
   function map() {
@@ -168,8 +168,8 @@ export function makeSnatchPad(P) {
     const st = P.st(), e = $('pad'); if (st && st.phase === 'done' && $('cfswap')) set('cfswap', swap(st)); if (!e || !st || !up()) return; const g = since(), t = team(), n = Math.ceil(-g), it = mapOf(st.r.m), goal = GOALS.two, B = $('cfgo'); if (t === undefined) return;
     const who = me.by ? (me.by.startsWith('cpu-') ? ' by the computer' : ` by ${P.nameOf(me.by)}`) : '', verb = me.flag ? 'throw' : me.prey ? 'tag' : 'dash';
     e.classList.toggle('dead', me.dead > 0 || !!me.held); e.classList.toggle('loot', !!me.flag); B.style.setProperty('--ink', `${me.flag || me.dash === undefined ? 100 : me.dash}%`); B.classList.toggle('full', !!me.flag || me.dash === undefined || me.dash >= 98); B.classList.toggle('hot', verb !== 'dash'); set('cfgw', ICON[verb] + WORD[verb]);
-    set('tsk', skipper()); if (!arena) e.classList.toggle('far', g < -1.2); const out = me.held ? (st.tw === 'jail' ? ['Locked up!', 'A teammate can free you'] : ['Frozen!', 'A teammate’s touch frees you']) : me.dead ? [`Tagged${who}!`, 'Back to base'] : null;
-    if (arena) { const first = !!st.secs || +String(st.key).split('-')[1] === 1, keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches; return set('pout', g < -2.6 ? `<div class="aside"><p>${st.secs ? 'Practice. Nothing counts yet' : `Round ${esc(String(st.key).split('-')[1])}, ${it.name}`}</p><h1>You’re ${TEAMS[t].name}</h1><p>${first ? (keys ? 'Arrow keys to run. Space to dash, tag and throw.' : 'Slide your thumb to run. Dash into them to tag. Run into their flag to snatch it.') : `<b>${goal[0]}.</b> ${goal[1]}`}</p>${first ? '' : `<p>${it.say}</p>`}${P.badge()}</div>` : g > 0 && out ? `<h1>${out[0]}</h1><p>${out[1]}</p>${me.dead ? `<h2>${me.dead}</h2>` : ''}` : ''); }
+    set('tsk', skipper()); if (!arena) e.classList.toggle('far', g < -1.2); const out = me.held ? (st.tw === 'jail' ? ['Locked up!', 'A teammate can free you'] : ['Frozen!', 'A teammate’s touch frees you']) : me.dead ? [`Tagged${who}!`, me.by ? 'You were on their half' : 'Back to base'] : null;
+    if (arena) { const first = !!st.secs || +String(st.key).split('-')[1] === 1, keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches; return set('pout', g < -2.6 ? `<div class="aside"><p>${st.secs ? 'Practice. Nothing counts yet' : `Round ${esc(String(st.key).split('-')[1])}, ${it.name}`}</p><h1>You’re ${TEAMS[t].name}</h1><p>${first ? (keys ? 'Arrow keys to run. Space to dash, tag and throw.' : 'Run into their flag, then bring it home. Dash to tag.') : `<b>${goal[0]}.</b> ${goal[1]}`}</p>${first ? `<p><b>${RULE}</b></p>` : `<p>${it.say}</p>`}${P.badge()}</div>` : g > 0 && out ? `<h1>${out[0]}</h1><p>${out[1]}</p>${me.dead ? `<h2>${me.dead}</h2>` : ''}` : ''); }
     if (wild.at !== st.at) wild = { at: st.at, of: makeWild(st.r.w, st.r.m) }; const w = g > 0 ? wild.of.now(g) : null;
     set('pside', `<b>${TEAMS[t].name}</b>${st.secs ? '<span class="ptry">Practice. Nothing counts yet</span>' : me.flag ? 'You have the flag! Run!' : (w ? `<span class="pwild">${wildLine(w)}</span>` : P.badge() || it.name)}`);
     set('pout', g < 0 ? `<h1>You’re ${TEAMS[t].name}</h1><p>You start on the ${t ? 'right' : 'left'}. Find your face!</p><h2>${n}</h2>` : out ? `<h1>${out[0]}</h1><p>${out[1]}</p>${me.dead ? `<h2>${me.dead}</h2>` : ''}` : me.flag ? '<h1>Run home!</h1><p>Throw it if they’re close</p>' : me.big ? '<h1>You’re a giant!</h1><p>Bump them over</p>' : '');

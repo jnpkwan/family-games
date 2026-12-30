@@ -4,13 +4,13 @@
 import { MAPS } from './snatch-maps.js';
 import { makeNature } from './tide-nature.js';
 const W = 160, H = 80, TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-// say = the name, tip = what to do about it, s = how many seconds it lasts.
+// say = the name, tip = what to do about it, s = how many seconds it lasts, sfx = its own sound (../sound/kits.js).
 export const WILD = {
-  rush: { say: 'Full speed!', tip: 'Everybody’s faster', s: 14 },
-  giant: { say: 'Giants!', tip: 'Don’t get bumped', s: 15 },
-  walk: { say: 'Runaway flags!', tip: 'Quick, catch them', s: 16 },
-  herd: { say: 'Stampede!', tip: 'Out of the way', s: 11 },
-  gold: { say: 'Golden flags!', tip: 'A flag home counts double', s: 20 }
+  rush: { say: 'Full speed!', tip: 'Everybody’s faster', s: 14, sfx: 'dashers' },
+  giant: { say: 'Giants!', tip: 'Don’t get bumped', s: 15, sfx: 'stomp' },
+  walk: { say: 'Runaway flags!', tip: 'Quick, catch them', s: 16, sfx: 'tiptoe' },
+  herd: { say: 'Stampede!', tip: 'Out of the way', s: 11, sfx: 'hooves' },
+  gold: { say: 'Double flags!', tip: 'Every flag home counts twice', s: 20, sfx: 'golden' }
 };
 const SOON = 3, AT = [20, 56, 92]; // seconds of warning, and about when they come
 const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -22,6 +22,8 @@ const LANES = {}; export function lanes(map) {
 }
 export function drawWild(map) { const L = mix(Object.keys(WILD).filter((k) => k !== 'herd' || lanes(map).length > 1)); return AT.map((t, i) => [L[i], t + Math.floor(Math.random() * 7)]); }
 
+// What a surprise sounds like: on its way, and when it starts.
+export const wildSound = (w) => (w.wait > 0 ? 'headsup' : WILD[w.k].sfx);
 // The same line on every screen: its name, and how long until it starts or what to do about it.
 export const wildLine = (w) => (w ? `<b>${WILD[w.k].say}</b> ${w.wait > 0 ? `in ${Math.ceil(w.wait)}` : WILD[w.k].tip}` : '');
 export function makeWild(list, map) {

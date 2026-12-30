@@ -4,6 +4,7 @@
 import { W, H, HOME, GUARD, GOAL, TEAMS } from './snatch-rules.js';
 import { ECLIPSE as gold } from './tone.js';
 const TAU = Math.PI * 2;
+export const mixc = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return `#${x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 export const EDGE = 18; // how much ground there is around the field
 // How a place looks. g = the ground and its second color, pat = its pattern, out = around the field, line = the chalk, wall and post = what's in the way, wet = water, high = tall grass.
 export const LOOKS = {
@@ -24,16 +25,16 @@ export const LOOKS = {
   splash: { g: ['#BDE9EE', '#ACE0E8'], pat: 'tile', out: '#F3DCA6', wall: 'tile', post: 'palm', high: '#4AA042', wet: '#27A9EA' }
 };
 // The ground is the card's gold, and the moon turns it into the card's indigo. Only water, ice and what stands around keep colors of their own.
-Object.values(LOOKS).forEach((L) => { const sea = L.out === L.wet; if (L !== LOOKS.ice) L.g = L.g.map((c) => gold(c, .08)); L.wet = '#4C7DE6'; L.out = sea ? L.wet : gold(L.out, .06); if (L.mud) L.mud = '#9A5F12'; });
-LOOKS.ice.g = ['#E3EAFF', '#D3DDFF'];
+// The field itself is a pale, calm gold, and its pattern stays close to it, so whoever runs on it stands out. By night that turns into a deep indigo. Around the field lies the full gold.
+Object.values(LOOKS).forEach((L) => { const [a, b] = L.g.map((c) => mixc(gold(c, .04), '#FFEDBB', .62)); L.g = [a, mixc(a, b === a ? '#F6D98E' : b, .8)]; L.wet = '#4C7DE6'; L.out = mixc(gold(L.out, .04), '#D9A11C', .5); if (L.mud) L.mud = '#B9831F'; });
+LOOKS.ice.g = ['#FFF6DC', '#FFEFC4']; LOOKS.dock.out = '#CF9414'; // ice in the sun, and the sea with the sun low over it
 export const dice = (n) => () => { n = (n * 16807) % 2147483647; return (n - 1) / 2147483646; };
-export const mixc = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return `#${x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 const dark = (c, k = .25) => mixc(c, '#1A1140', k), light = (c, k = .3) => mixc(c, '#FFFFFF', k);
 const blob = (c, x, y, r, n, rnd, j = .18) => { c.beginPath(); for (let i = 0; i < n; i++) { const a = i / n * TAU, q = r * (1 - j + rnd() * j * 2), nx = x + Math.cos(a) * q, ny = y + Math.sin(a) * q; if (i) c.lineTo(nx, ny); else c.moveTo(nx, ny); } c.closePath(); };
 export const round = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w, h, Math.max(0, Math.min(r, w / 2, h / 2))); };
 
 // Moonlight over a picture: everything turns indigo, only where something is drawn. The old colors nearly go, or gold by moonlight would be mud. soft = for what stands on the field, a bit lighter and with more of its own color left.
-const MOON = { ground: [.94, '#5550DC', '#0F0D52'], soft: [.62, '#8387EE', '#100D4C'] };
+const MOON = { ground: [.94, '#3A36A6', '#0B0A3C'], soft: [.5, '#C2C5FF', '#3B3A94'] };
 export function moonlit(im, soft = 0) {
   const e = document.createElement('canvas'), [gray, over, under] = soft ? MOON.soft : MOON.ground; e.width = im.width; e.height = im.height; const c = e.getContext('2d'), lay = (how, f, a = 1) => { c.globalCompositeOperation = how; c.globalAlpha = a; c.fillStyle = f; c.fillRect(0, 0, e.width, e.height); c.globalAlpha = 1; }; c.drawImage(im, 0, 0);
   lay('saturation', '#808080', gray); lay('multiply', over); lay('screen', under); c.globalCompositeOperation = 'destination-in'; c.drawImage(im, 0, 0); c.globalCompositeOperation = 'source-over'; return e;
@@ -51,7 +52,7 @@ export function paintGround({ look, nature, goal, circles, jails, tw, px }) {
   c.fillStyle = 'rgba(26,17,64,.22)'; round(c, -1.6, -.6, W + 3.2, H + 3, 5); c.fill();
   c.save(); round(c, -1.2, -1.2, W + 2.4, H + 2.4, 4); c.fillStyle = a; c.fill(); c.clip(); pattern(c, L, rnd);
   // Mud, ice, and where the tall grass grows.
-  nature.zones.forEach(([k, x, y, w, h]) => { if (k === 'mud') puddle(c, x, y, w, h, L.mud || '#9A6A3E', rnd); if (k === 'grass') { c.fillStyle = dark(L.high, .22); round(c, x - .3, y - .3, w + .6, h + .6, 3); c.fill(); } if (k === 'ice') { c.fillStyle = 'rgba(120,205,240,.5)'; round(c, x, y - 4, w, h + 8, 10); c.fill(); c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = .35; for (let i = 0; i < 46; i++) { const u = x + rnd() * w, v = rnd() * H, l = 2 + rnd() * 7, q = rnd() * TAU; c.beginPath(); c.arc(u, v, l, q, q + .7 + rnd()); c.stroke(); } } });
+  nature.zones.forEach(([k, x, y, w, h]) => { if (k === 'mud') puddle(c, x, y, w, h, L.mud || '#9A6A3E', rnd); if (k === 'grass') { c.fillStyle = dark(L.high, .22); round(c, x - .3, y - .3, w + .6, h + .6, 3); c.fill(); } if (k === 'ice') { c.fillStyle = 'rgba(255,255,255,.5)'; round(c, x, y - 4, w, h + 8, 10); c.fill(); c.strokeStyle = 'rgba(214,160,40,.4)'; c.lineWidth = .35; for (let i = 0; i < 46; i++) { const u = x + rnd() * w, v = rnd() * H, l = 2 + rnd() * 7, q = rnd() * TAU; c.beginPath(); c.arc(u, v, l, q, q + .7 + rnd()); c.stroke(); } } });
   nature.pools.forEach(([x, y, w, h]) => { c.fillStyle = dark(b, .3); round(c, x - .9, y - .9, w + 1.8, h + 1.8, 3); c.fill(); c.fillStyle = light(a, .35); round(c, x - .9, y - .9, w + 1.8, h + 1.1, 3); c.fill(); c.fillStyle = dark(L.wet, .28); round(c, x, y, w, h, 2.4); c.fill(); c.save(); c.clip(); c.fillStyle = L.wet; round(c, x, y + 1.3, w, h, 2.4); c.fill(); c.strokeStyle = light(L.wet, .45); c.lineWidth = .4; c.lineCap = 'round'; for (let i = 0; i < w * h / 26; i++) { const u = x + 1 + rnd() * (w - 3), v = y + 3 + rnd() * (h - 4); c.beginPath(); c.moveTo(u, v); c.quadraticCurveTo(u + 1, v - .7, u + 2, v); c.stroke(); } c.restore(); });
   // The marks: whose flag stands here, or whose circle this is.
   const mark = (k, x, y, r) => { const T = TEAMS[k]; c.fillStyle = mixc(T.c, a, .35); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.lineWidth = .9; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#fff'; c.globalAlpha = .55; emblem(c, k, x, y, r * .62); c.fill('evenodd'); c.globalAlpha = 1; };

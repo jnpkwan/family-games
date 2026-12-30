@@ -8,7 +8,7 @@ export const TEAMS = [{ name: 'Sun', c: '#FFC62E', dark: '#8A5F00' }, { name: 'M
 export const HOME = [[15, H / 2], [W - 15, H / 2]], GUARD = 10.5, GOAL = 8; // where the flags stand, how close their own team may come, and how close is home
 export { MAPS };
 export const mapOf = (m) => MAPS[m] || MAPS.school;
-export const GOALS = { two: ['Steal their flag', 'Bring it back to your own half.'] }, AIM = 'Steal their flag. Bring it home.'; // (snatch-sim.js can also play with one flag in the middle, 'one'. That made people ask what to do, so no round is drawn with it)
+export const GOALS = { two: ['Steal their flag', 'Bring it back to your own half.'] }, AIM = 'Steal their flag. Bring it home.', RULE = 'On your half, you tag them. On theirs, they tag you.'; // (snatch-sim.js can also play with one flag in the middle, 'one'. That made people ask what to do, so no round is drawn with it)
 export const short = (n) => { const L = [...String(n)]; return L.length > 12 ? `${L.slice(0, 11).join('').trim()}…` : L.join(''); }; // on the field. The result shows names whole
 // The winner's number first.
 export const tally = (st) => { const s = st.score || [0, 0]; return st.close ? 'Nobody got it home, but they carried it further' : st.win < 0 ? s[0] ? `${s[0]} flag${s[0] === 1 ? '' : 's'} each` : 'Nobody got a flag home' : `${s[st.win]} flag${s[st.win] === 1 ? '' : 's'} to ${s[1 - st.win]}`; };

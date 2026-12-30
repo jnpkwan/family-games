@@ -14,7 +14,7 @@ export function makeMirror({ who, crew, map, goal, tw, wild, T, me, at }) {
   /* ---------- what the leader says ---------- */
   function all(v) {
     const m = readAll(v); if (m.stamp !== stamp || m.crew !== (no & 255)) return; heard = performance.now();
-    const o = m.t - now; if (off === null || Math.abs(o - off) > .6) off = o; else off += (o - off) * .08; if (m.t > lastAt) { if (lastAt && m.t - lastAt < 2) gap = gap * .85 + (m.t - lastAt) * .15; lastAt = m.t; } else if (m.t < lastAt - .02) return;
+    const o = m.t - now; if (off === null || Math.abs(o - off) > .6) off = o; else off += (o - off) * .08; if (m.t > lastAt) { if (lastAt && m.t - lastAt < 2) gap = gap * .85 + (m.t - lastAt) * .15; lastAt = m.t; } else if (m.t < lastAt - .5) { lastAt = m.t; lastFlag = 0; Object.keys(B).forEach((k) => delete B[k]); } /* the leader's page was reloaded, and the round goes on from a moment ago */ else if (m.t < lastAt - .02) return;
     [0, 1].forEach((k) => { base.score[k] = m.score[k]; base.far[k] = m.far[k]; }); if (m.F.length && m.t >= lastFlag) { lastFlag = m.t; F = m.F; }
     m.L.forEach((s, i) => { const w = list[m.from + i], p = w && base.get(w[0]); if (!p) return; s.t = m.t; const L = B[p.id] = B[p.id] || []; L.push(s); if (L.length > 8) L.shift(); if (p.id === me) correct(p, s); });
   }

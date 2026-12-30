@@ -2,7 +2,7 @@
 import { TEAMS } from './snatch-rules.js';
 import { emblem, round } from './snatch-looks.js';
 import { bobs } from './faces.js';
-const TAU = Math.PI * 2, INK = '#1A1140'; export const SHIRT = ['#E0A000', '#4F55E6'], RIM = ['#FFF1C9', '#DDE0FF'];
+const TAU = Math.PI * 2, INK = '#1A1140'; export const SHIRT = ['#D39600', '#6A73FF'], RIM = ['#fff', '#fff'], CLOTH = ['#E2A400', '#7C87FF'];
 export const NEUTRAL = { name: '', c: '#FF3D8B', dark: '#A3125A' }; // the one flag in the middle
 
 export const HIGH = 13.4;
@@ -27,11 +27,11 @@ export function person(c, o) {
   if (o.my || o.prey) { const b = -(HIGH + 2.6) * size - o.up - Math.abs(Math.sin(t * 4)) * .8 - (carrying ? 2.4 : 0); c.fillStyle = o.prey ? '#FF3B30' : '#fff'; c.strokeStyle = INK; c.lineJoin = 'round'; c.lineWidth = .8; c.beginPath(); c.moveTo(-1.7, b); c.lineTo(1.7, b); c.lineTo(0, b + 2.1); c.closePath(); c.stroke(); c.fill(); }
 }
 // The head alone, for the ghost that floats back to the base. z = how wide.
-export function headAlone(c, pid, z) { const h = bobs.head(pid); c.drawImage(h.c, -z / 2, -z / 2, z, z); }
+export function headAlone(c, pid, z, team) { const h = bobs.head(pid, SHIRT[team]); c.drawImage(h.c, -z / 2, -z / 2, z, z); }
 // A flag on its pole. team = whose it is, -1 for the one in the middle. to = which way it waves.
 export function flag(c, team, t, k = 1, to = 1) {
-  const T = team < 0 ? NEUTRAL : TEAMS[team]; c.save(); c.scale(k * to, k); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = INK; c.lineWidth = 1.25; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -11); c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = .7; c.stroke();
-  const N = 8, wave = (i, e) => [.3 + i * .86, -10.6 + e + Math.sin(t * 6 - i * .75) * .12 * i]; c.beginPath(); for (let i = 0; i <= N; i++) c.lineTo(...wave(i, 0)); c.lineTo(wave(N, 0)[0] - 1.5, (wave(N, 0)[1] + wave(N, 4.9)[1]) / 2); for (let i = N; i >= 0; i--) c.lineTo(...wave(i, 4.9)); c.closePath(); c.strokeStyle = INK; c.lineWidth = .8; c.stroke(); c.fillStyle = T.c; c.fill(); c.save(); c.clip(); c.fillStyle = 'rgba(255,255,255,.28)'; for (let i = 0; i < N; i++) if (Math.sin(t * 6 - i * .75) > .35) { const [x, y] = wave(i, 0); c.fillRect(x, y - 1, .9, 7); } c.restore();
+  const T = team < 0 ? NEUTRAL : TEAMS[team]; c.save(); c.scale(k * to, k); c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -11); c.strokeStyle = '#fff'; c.lineWidth = 2.4; c.stroke(); c.strokeStyle = INK; c.lineWidth = 1.25; c.stroke(); c.strokeStyle = '#fff'; c.lineWidth = .7; c.stroke();
+  const N = 8, wave = (i, e) => [.3 + i * .86, -10.6 + e + Math.sin(t * 6 - i * .75) * .12 * i]; c.beginPath(); for (let i = 0; i <= N; i++) c.lineTo(...wave(i, 0)); c.lineTo(wave(N, 0)[0] - 1.5, (wave(N, 0)[1] + wave(N, 4.9)[1]) / 2); for (let i = N; i >= 0; i--) c.lineTo(...wave(i, 4.9)); c.closePath(); c.strokeStyle = '#fff'; c.lineWidth = 2.1; c.stroke(); c.strokeStyle = INK; c.lineWidth = .9; c.stroke(); c.fillStyle = CLOTH[team] || T.c; c.fill(); c.save(); c.clip(); c.fillStyle = 'rgba(255,255,255,.28)'; for (let i = 0; i < N; i++) if (Math.sin(t * 6 - i * .75) > .35) { const [x, y] = wave(i, 0); c.fillRect(x, y - 1, .9, 7); } c.restore();
   const [x, y] = wave(3, 2.45); c.fillStyle = '#fff'; if (team < 0) { c.beginPath(); for (let j = 0; j < 10; j++) { const r = j % 2 ? .75 : 1.7, a = j / 10 * TAU - TAU / 4; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.fill(); } else { emblem(c, team, x, y, 1.75); c.fill('evenodd'); }
   c.fillStyle = '#FFD93D'; c.strokeStyle = INK; c.lineWidth = .4; c.beginPath(); c.arc(0, -11.3, .75, 0, TAU); c.fill(); c.stroke(); c.restore();
 }
