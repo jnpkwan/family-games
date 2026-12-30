@@ -65,6 +65,8 @@ export function landscape(p) {
 const pole = id => R(700, 190, 7, 240, '#22343C') + C(703, 186, 8, '#F7C948') + `<text x="604" y="282" font-size="104">${String.fromCodePoint(...[...id.toUpperCase()].map(c => 0x1F1A5 + c.charCodeAt(0)))}</text>`;
 
 let n = 0;                          // gradient names must be unique on the page
+/** The color of a country's sky. The city's name stands on it in white, so it gets darker behind the name (.back and .pic in style.css). */
+export function skyOf(p) { return (S[p.id] || SKIES[(p.id.charCodeAt(0) * 7 + p.id.charCodeAt(1)) % SKIES.length])[0]; }
 export function scene(p) {
   let sky, sun, far, ground, draw;
   if (S[p.id]) [sky, sun, far, ground, draw] = S[p.id];

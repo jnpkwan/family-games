@@ -101,3 +101,6 @@ export function speech(t, c) {
 }
 /** How long nobody else may ask, so that everybody has time to read what a fast talker said too. */
 export const turn = ms => Math.min(6000, Math.max(3500, ms));
+/** Then everybody else gets this long before the same person may ask again. */
+export const SHARED = 8000;
+export const SHARE = 'Let somebody else ask the next one.';

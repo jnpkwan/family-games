@@ -2,7 +2,7 @@
 // gameshow/faces.js), so nobody takes a second one. Each phone tells the game which player it is over there. Everybody is a bobblehead, like in the other games:
 // the head cut out of the selfie, or without one a drawn face under a cap with the first letter of the name.
 import { shared, stream } from './net.js';
-import { makeBobbles } from '../gameshow/bobble.js';
+import { makeBobbles, liveStep } from '../gameshow/bobble.js';
 import { cutPhoto } from '../gameshow/cut.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -15,7 +15,16 @@ export const playerIn = cmd => { try { return good(JSON.parse(cmd).find(t => t[1
 
 const urls = {}, came = {}, letters = {}, WHERE = '../gameshow/cut/';
 const refresh = id => { for (const e of document.querySelectorAll('.pal')) if (e.dataset.b === id) e.innerHTML = inside(id, e.dataset.p); };
-const bobs = makeBobbles({ url: id => urls[id] || '', letter: id => letters[id] || '?', changed: id => refresh(id) });
+/* Whoever dances is drawn again in every frame (liveStep in bobble.js), for as long as somebody on this page does. */
+let dancing = false, odd = false;
+const calm = matchMedia('(prefers-reduced-motion:reduce)');
+function dance() { if (!dancing && !calm.matches) { dancing = true; requestAnimationFrame(() => requestAnimationFrame(step)); } }
+function step() {
+  const all = document.getElementsByClassName('bobf-live'), t = Date.now() % 3600000; if (!all.length || calm.matches) { dancing = false; return; }
+  odd = !odd; let i = 0; for (const e of all) if (all.length < 3 || (i++ % 2 === 0) === odd) liveStep(e, (t + e.dataset.n * 7) / 1000);      // three or more take turns: half of them in every frame
+  requestAnimationFrame(step);
+}
+const bobs = makeBobbles({ live: dance, url: id => urls[id] || '', letter: id => letters[id] || '?', changed: id => refresh(id) });
 const inside = (id, pose) => (pose ? bobs.svg(id, { pose }) : `<img src="${bobs.src(id)}" alt=""${bobs.waiting(id) ? ' style="opacity:0"' : ''}>`);
 /** A player: the head, or with a pose the whole bobblehead (stand, cheer … see gameshow/bobble.js). Somebody without a player id goes by their name. */
 export const pal = (id, name, pose = '') => {
@@ -26,6 +35,11 @@ export const pal = (id, name, pose = '') => {
 /** Who voted for this. */
 export const voters = folk => `<span class="votes" role="img" aria-label="Votes: ${esc(folk.map(f => f[1]).join(', '))}">${folk.slice(0, 8).map(f => pal(f[2], f[1])).join('')}${folk.length > 8 ? `<i>+${folk.length - 8}</i>` : ''}</span>`;
 export const crew = (folk, lead) => (folk.length > 1 ? `<div class="crew" role="img" aria-label="On the case: ${esc(folk.map(f => f[1]).join(', '))}">${[...folk].sort((a, b) => (b[0] === lead) - (a[0] === lead)).map(f => pal(f[2], f[1])).join('')}</div>` : '');
+/** The picture at the end: the whole team in front of the bird, dancing when it's caught. */
+const rowsOf = n => (n > 12 ? 3 : n > 6 ? 2 : 1);
+/** How many stand in how many rows, for .end.team in bobble.css: the cage and the bird stand behind them. */
+export const rowed = n => `--rows:${rowsOf(n)};--cols:${Math.ceil(n / rowsOf(n))}`;
+export const photo = (folk, lead, won) => (folk.length > 1 ? `<div class="photo ${folk.length > 12 ? 'full' : ''}" role="img" aria-label="${esc(folk.map(f => f[1]).join(', '))}">${[...folk].sort((a, b) => (b[0] === lead) - (a[0] === lead)).map(f => `<span>${pal(f[2], f[1], won ? 'dance' : 'sulk')}<b>${esc(f[1])}</b></span>`).join('')}</div>` : '');
 /** The lobby: everybody, with the names under their feet. */
 export const wall = (folk, lead, none = '') => `<ul class="wall ${folk.length > 12 ? 'full' : folk.length > 6 ? 'many' : ''}">${folk.map(([id, n, p]) => `<li>${pal(p, n, id === lead ? 'cheer' : 'stand')}<b>${esc(n)}</b>${id === lead ? '<span>leads</span>' : ''}</li>`).join('') || `<li class="none">${none}</li>`}</ul>`;
 /** The team card: the lead up front, everybody else in a grid with what they do. jobs is {id: text}, extra(id) adds a button. */

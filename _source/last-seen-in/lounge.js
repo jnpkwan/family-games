@@ -48,7 +48,7 @@ export function loungeCard({ line, pair, team, lead, warrant, about, hush, fuse 
   const left = line.filter(x => !x[1]).length, one = line.some(x => x[1] === 'caught');
   const who = pair && !one ? `Two of these ${COUNT[left]} are the thieves.` : left === 1 ? 'Only one is left.' : `One of these ${COUNT[left]} is ${pair ? 'the other thief' : 'the thief'}.`;
   return `<div class="lastcall">${fuse}
-    <div class="brief-me"><h2>Last call!</h2><p>${who} Who fits your clues?</p>
+    <div class="brief-me ${hush ? 'hush' : ''}"><h2>Last call!</h2><p>${who} <span class="ask">Who fits your clues?</span></p>
     ${about.length ? `<ul class="recap clues">${about.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : hush ? '' : '<p>No clues about the thief. This will take a lucky guess.</p>'}${hush ? '<p><b>Everybody heard something different. Tell each other what you know!</b></p>' : ''}</div>
     <div class="hall" style="--n:${line.length};--half:${Math.ceil(line.length / 2)}">${GATEWAY}${line.map(([id, out], i) => {
     const b = BIRDS.find(x => x.id === id);
@@ -57,6 +57,16 @@ export function loungeCard({ line, pair, team, lead, warrant, about, hush, fuse 
       <span class="facts">${TRAITS.map((t, k) => `<span>${badge(k, b.t[k])}${WORDS[k][b.t[k]]}</span>`).join('')}</span>${out ? `<span class="mark">${out === 'caught' ? 'Caught' : 'Innocent'}</span>` : warrant === id ? '<span class="mark on">On your warrant</span>' : ''}</button>`;
   }).join('')}</div>
     <div class="deed">${team ? '<p class="tally" role="status"></p>' : ''}${lead ? '<button type="button" class="go wide grab" data-act="grab" hidden></button>' : ''}</div></div>`;
+}
+/** On an upright phone everybody has to be on the screen at once. over() says if that's too much: first the birds get smaller, and then the suspects stand one to a row. */
+export function fitLine(root, over) {
+  const box = root.querySelector('.lastcall'), hall = box?.querySelector('.hall'); if (!hall) return;
+  hall.classList.remove('rows'); box.querySelector('.brief-me')?.classList.remove('brisk', 'bare'); hall.style.removeProperty('--bird');
+  if (!matchMedia('(max-width:699px) and (orientation:portrait)').matches || !over()) return;
+  const small = (from, to) => { for (let b = from; b >= to; b -= 4) { hall.style.setProperty('--bird', `${b}px`); if (!over()) return true; } return false; };
+  if (small(hall.querySelector('.art').offsetWidth - 4, 60)) return;
+  hall.classList.add('rows'); const said = box.querySelector('.brief-me');
+  for (const less of ['', 'brisk', 'bare']) { if (less) said.classList.add(less); if (small(72, less === 'bare' ? 36 : 44)) return; }
 }
 /** The window onto the runway at dusk. */
 const GATEWAY = `<div class="gateway" aria-hidden="true"><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice"><defs><linearGradient id="gw-dusk" x2="0" y2="1"><stop stop-color="#0D1440"/><stop offset=".45" stop-color="#3B2F73"/><stop offset=".75" stop-color="#B4527A"/><stop offset="1" stop-color="#FFA868"/></linearGradient><radialGradient id="gw-sun"><stop stop-color="#FFE2A8"/><stop offset=".3" stop-color="#FFB870" stop-opacity=".7"/><stop offset="1" stop-color="#FF9A62" stop-opacity="0"/></radialGradient></defs>

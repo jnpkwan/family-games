@@ -6,7 +6,7 @@ import { byId, ALL, famous, flag, where, plural, hoursTo } from './atlas.js';
 import { calm, btn, flap, cityView, briefView, flightView, endView, boardView, RISK, flyLabel, splash, fitIn, resetHours, countHours, animatePlane, twice } from './views.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
-import { CAST, castOf, witness, speech, turn } from './cast.js';
+import { CAST, castOf, witness, speech, turn, SHARED, SHARE } from './cast.js';
 import { EVENTS, makeEvent, rehome, playEvent, pieceOf, eventCard, looking, HAMMER, CAUGHT, fuse, burn } from './chaos.js';
 import { GATE, lineUp, lineOf, loungeCard, dress } from './lounge.js';
 import { look, pattern } from './worlds.js';
@@ -14,7 +14,7 @@ import { WAIT, tally, inWords } from './votes.js';
 import { canPair, newCode, put, del, wipe, sweep, listen, stayAwake, MOST } from './net.js';
 import { heard, remember, newest } from './heard.js';
 import { VERSION, pinned, keepFresh } from './fresh.js';
-import { MYSELF, mySelfie, playerIn, pal, voters, crew, wall, teamList, gallery, bring, takeSelfie } from './faces.js';
+import { MYSELF, mySelfie, playerIn, pal, voters, crew, photo, wall, teamList, gallery, bring, takeSelfie } from './faces.js';
 import { gadgetCards, rolePicker } from './gadgets.js';
 import { qrcode } from './qr.js';
 import { sendLink } from '../gameshow/send.js';
@@ -177,7 +177,7 @@ function land() {
   const near = next ? cand.filter(p => p.region === next.region).slice(0, lv.near) : [];
   const far = cand.filter(p => !near.includes(p) && (!next || p.region !== next.region));
   k.board = shuffle([...new Set([...must, ...[...near, ...far, ...cand].map(p => p.id)])].slice(0, Math.max(4, must.length)));
-  k.crossed = []; k.ways = {}; k.called = 0; k.stops = (k.stops ?? -1) + 1;
+  k.crossed = []; k.ways = {}; k.called = 0; k.asker = ''; k.stops = (k.stops ?? -1) + 1;
   k.gad = { nav: '', inf: '', quiz: null };
   k.fact = newest(here().know); remember(k.fact, '@' + k.at);
   talk = null;
@@ -186,10 +186,13 @@ function land() {
 function spend(h) { G.k.left = Math.max(0, G.k.left - h); G.turn++; return G.k.left > 0; }
 
 let talkEnds = 0;      // the others in the team may ask too, but not while a witness is still talking
+/** A question costs the whole team, so whoever asked the last one gives the others a moment first. Not when everybody else's phone is asleep. */
+const justAsked = id => G.k.asker === id && now() < talkEnds + SHARED && team().some(x => x !== id && awake(x));
 function ask(i, id) {
   const k = G.k, s = k.spots[i];
-  if (s.asked || s.gone || busy || (voting() && id !== G.lead && now() < talkEnds)) return;
-  s.asked = true; s.by = voting() ? nameOf(id) : '';
+  if (s.asked || s.gone || busy || (team().length > 1 && now() < talkEnds)) return;
+  if (justAsked(id)) return id === (G.me ? 'me' : G.lead) ? note(SHARE) : undefined;
+  s.asked = true; k.asker = id; s.by = voting() ? nameOf(id) : '';
   const to = twisted('whisper') && voting() ? id : undefined;      // for their ears only
   s.to = to;
   const who = castOf(s.name);
@@ -502,7 +505,7 @@ const SCREENS = {
 
   flight: flightView,
 
-  end: () => endView({ ...ending(), crew: crew(roll(), G.lead), foot: btn('start', 'Take another case', 'go') + btn('home', 'Back to the start') }),
+  end: () => endView({ ...ending(), size: roll().length, crew: photo(roll(), G.lead, G.k.result === 'caught'), foot: btn('start', 'Take another case', 'go') + btn('home', 'Back to the start') }),
 };
 /* What was only whispered to one player, nobody else sees until that player leaves. id '' is a screen for everybody. */
 const self = () => (G.me ? 'me' : ''), hears = (to, id) => !to || to === id || !team().includes(to);
@@ -693,10 +696,10 @@ const jobs = () => (G.k ? Object.fromEntries(team().map(id => [id, gadgetsOf(id)
 const rolesCard = () => (team().length > 1 ? `<details class="card" ${rolesOpen ?? way !== 'own' ? 'open' : ''}><summary>Who does what?</summary>${rolePicker(roll(), G.lead, G.roles)}</details>` : '');
 let rolesOpen = null;
 function teamPanel(all) {
-  const t = team(), code = all || (showCode() && !partyWait);
+  const t = team(), code = all ? showCode() : showCode() && !partyWait;
   return `<h2>${all ? 'The detectives' : code ? 'Scan to join' : partyWait ? 'One moment…' : 'Who’s in'}</h2>${code ? `<div class="join">${partyWait ? '<div class="qr wait" role="status" aria-label="Getting the code"></div>' : qr(joinUrl())}<ol><li>Point your phone camera at the code.</li><li>Type your name${shared() ? ' and take a selfie' : ''}.</li><li>${all ? 'You are in.' : 'The first to join leads, until you pick someone else.'}</li></ol></div>
     <p class="hand">${partyWait ? 'Getting the code…' : `No camera? Open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\/?\?.*/, ''))} and type <b>${shared() ? party : G.room}</b>`}</p>${linkButton()}` : ''}
-    ${!all ? wall(roll(), G.lead, partyWait ? '' : code ? 'Waiting for the first player…' : 'Everybody’s on their way…') + codeButton() : t.length ? teamList(roll(), G.lead, jobs(), id => (id === 'me' ? '' : btn('kick', 'Remove', 'quiet', `data-id="${id}"`))) : '<p>Waiting for the first player…</p>'}
+    ${!all ? wall(roll(), G.lead, partyWait ? '' : code ? 'Waiting for the first player…' : 'Everybody’s on their way…') + codeButton() : t.length ? codeButton() + teamList(roll(), G.lead, jobs(), id => (id === 'me' ? '' : btn('kick', 'Remove', 'quiet', `data-id="${id}"`))) : '<p>Waiting for the first player…</p>'}
     ${all ? rolesCard() : t.length ? `<p class="ready"><b>${esc(nameOf(G.lead))}</b>, pick who does what on your phone, then start the game when everyone is in.</p>` : ''}
     <div class="row">${G.me && t.length > 1 ? btn('going', 'I have to leave') : btn('nophones', all ? 'Carry on without phones' : 'Back')}${G.me && !G.k?.ev && !G.k?.cornered ? btn('screen', 'Make this the big screen', 'quiet') : ''}</div>`;
 }
@@ -820,7 +823,7 @@ function forPhones() {
   // Without a big screen, the phones show it all themselves.
   if (G.me) Object.assign(s, { at: k.at, fact: k.fact, total: k.total, flown: k.flown, trace: trace(), show }, view === 'flight' && hop ? { hop } : null, view === 'end' ? { end: ending() } : null);
   if (clock && (k.ev || k.cornered)) s.clock = { n: clock.n, t: clock.t, wait: k.ev ? INTRO : CALL, cut: (k.ev || k.lounge).cut || 0 };
-  s.called = !!k.called; s.ways = ways(); s.wants = count(k.wants).by;
+  s.called = !!k.called; s.asker = k.asker || ''; s.ways = ways(); s.wants = count(k.wants).by;
   if (k.ev) s.ev = { n: k.ev.n, type: k.ev.type, who: Object.fromEntries(t.filter(id => id !== 'me').map(id => [id, pieceOf(k.ev, id)])) };
   // who and n are only for a phone still on the page from before the line-up: without them it would stop
   if (k.cornered) Object.assign(s, { votes: flags(), poll: pointed(), lounge: { line: lineOf(k.lounge), pair: !!k.mate, who: {}, n: 0 } });
@@ -844,7 +847,7 @@ const fit = () => fitIn(modal);
 addEventListener('resize', fit); document.fonts?.ready.then(fit);
 let shown = '', wayWas = '', lastSaid = '', loungeWas = '';
 const locked = () => modal === 'event' || modal === 'lounge';      // no way out but through
-const COLORS = ['--tint', '--go', '--b', '--pat'];
+const COLORS = ['--a', '--b', '--pat'];      // the country's own, for what's in the street and the cloth. Buttons and bars are always Flight's blue
 function draw(data) {
   const app = $('#app'), dlg = $('#modal');
   const key = view + (G.k ? G.k.at + G.k.flown.length : ''), html = SCREENS[view](data || {});
@@ -855,7 +858,7 @@ function draw(data) {
     for (const s of ['.bar', '.live', '.desk']) $(s).replaceWith(t.content.querySelector(s));
   } else app.innerHTML = html;
   const theme = G.k && ['brief', 'city', 'flight'].includes(view) ? look(here()) : null, st = document.body.style;
-  for (const [n, v] of [['--tint', theme?.a], ['--go', theme?.a], ['--b', theme?.b], ['--pat', theme && pattern(theme)]]) v ? st.setProperty(n, v) : st.removeProperty(n);
+  for (const [n, v] of [['--a', theme?.a], ['--b', theme?.b], ['--pat', theme && pattern(theme)]]) v ? st.setProperty(n, v) : st.removeProperty(n);
   document.body.dataset.risk = danger();
   setMood(theme ? theme.key : 'home', theme ? G.k.at : 'home', danger());
   const said = talk ? G.k.at + talk.spot.name : '';
@@ -915,12 +918,12 @@ const ACT = {
   quit() { G.left = true; clock = null; unlater(strikeTimer); strikeTimer = 0; if (G.k) G.k.ev = null; view = 'title'; modal = null; save(); draw(); },
   ev(d) { const id = G.me ? 'me' : 'all', ev = G.k.ev; if (ev) HAMMER.includes(ev.type) ? hammer(id, ev) : hit(id, +d.x); },
   sound() { setMuted(!isMuted()); draw(); },
-  ask(d) { if (pointer() && now() < talkEnds) return note('One at a time. Hear this one out first.'); question(+d.i, G.me ? 'me' : G.lead); },
+  ask(d) { if (team().length > 1 && !G.k.spots[d.i].asked && now() < talkEnds) return note('One at a time. Hear this one out first.'); question(+d.i, G.me ? 'me' : G.lead); },
   // Opened by whoever leads, the departures and the line-up are for everybody. When somebody else leads, I only open them for myself.
   board(d, lead = !pointer()) { if (!lead) aside = true; else if (strikeTimer) return strike(); else if (voting()) call(); sure = ''; modal = 'board'; draw(); },
   lineup(d, lead = !pointer()) { if (!lead) aside = true; modal = 'lineup'; draw(); },
   places() { readSetup(); modal = 'places'; draw(); },
-  close() { if (modal === 'board' && !aside && G.k) G.k.called = 0; aside = false; modal = null; draw(); }, team() { modal = 'team'; draw(); },
+  close() { if (modal === 'team' && team().length) codeUp = false; if (modal === 'board' && !aside && G.k) G.k.called = 0; aside = false; modal = null; draw(); }, team() { modal = 'team'; draw(); },
   phones() { readSetup(); if (!canPair) return note('Phones are not set up here yet. Play on this device for now.'); carried(way = 'phones'); G.room ||= newCode(); save(); openRoom(); draw(); },
   one() { carried(way = 'one'); draw(); },
   // The lead stops playing on this device and it becomes the big screen. The room, the others and the case stay (toBig in gameshow/seat.js does the same).

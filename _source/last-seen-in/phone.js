@@ -2,9 +2,9 @@ import { goOutside } from '../outside.js';
 import { fadeFrom, onward } from '../gameshow/soft.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
-import { castOf, witness, speech, turn } from './cast.js';
+import { castOf, witness, speech, turn, SHARED, SHARE } from './cast.js';
 import { EVENTS, eventCard, HAMMER, CAUGHT, fuse, burn } from './chaos.js';
-import { loungeCard, dress } from './lounge.js';
+import { loungeCard, dress, fitLine } from './lounge.js';
 import { look, pattern } from './worlds.js';
 import { inWords } from './votes.js';
 import { byId, plural } from './atlas.js';
@@ -15,7 +15,7 @@ import { sfx, music, setMuted, isMuted } from './sound.js';
 import { cleanCode, put, del, sweep, listen, followParty, stayAwake, MOST } from './net.js';
 import { remember } from './heard.js';
 import { VERSION, pinned, keepFresh, heardVersion } from './fresh.js';
-import { MYSELF, pal, voters, crew, teamList, gallery, bring } from './faces.js';
+import { MYSELF, pal, voters, crew, photo, teamList, gallery, bring } from './faces.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -212,12 +212,15 @@ function guide() {
   if (tab === 'team') return ['do', 'Tap Play to go on'];
   if (boarding()) { const to = s.ways.pick; return to && L ? ['do', `Tap Fly to ${cityOf(to)}`] : to ? ['wait', `Wait. ${boss} takes you there`] : mine(s.ways.by) ? ['wait', 'Wait for the others'] : ['do', 'Vote. Tap a city']; }
   if (now() < talkEnds) { unlater(guide.t); guide.t = later(draw, talkEnds - now() + 50); return s.ears?.[me.id]?.said && s.said?.open !== 'Psst…' ? ['do', 'Read it, then tell the others'] : ['look', 'Look up and listen']; }
+  if (justAsked() && s.spots.some(x => !x[1])) { unlater(guide.t); guide.t = later(draw, talkEnds + SHARED - now() + 50); return ['wait', 'Let somebody else ask']; }
   if (s.atEnd) return L ? ['do', 'Tap Go to the gate'] : mine(s.wants) ? ['wait', `Wait. ${boss} goes to the gate`] : ['do', 'Tap Suspects and vote'];
   return s.spots.some(x => !x[1]) ? ['do', 'Tap somebody to ask'] : ['do', `Tap ${L ? flyLabel(votesIn()) : 'Departures'}`];
 }
 const guideBar = () => { const g = guide(); return g ? `<div class="gd g-${g[0]}" role="status"><i aria-hidden="true">${GUIDE[g[0]]}</i><b>${esc(g[1])}</b></div>` : ''; };
 /** A card with only a few words on it says them big. */
 const say = (em, h, p = '') => `<section class="card say"><i aria-hidden="true">${em}</i><h2>${h}</h2>${p ? `<p>${p}</p>` : ''}</section>`;
+/** I asked the last question, so the others go first for a moment (the game says the same, justAsked in game.js). */
+const justAsked = () => s.asker === me.id && s.folk.length > 1 && now() < talkEnds + SHARED;
 const votesIn = () => Object.values(s.ways?.by || {}).flat().length;
 
 const leadCard = () => `<section class="card"><h3>${s.view === 'end' ? 'Next case' : 'You are the lead detective. How hard?'}</h3>${s.view === 'title' && s.open ? btn('resume', 'Pick up the open case', 'go wide') : ''}
@@ -255,7 +258,7 @@ function draw() {
     let top = `<b>${pal(MYSELF, myName())}${esc(myName())}</b><span>${L ? 'Lead detective' : 'Detective'}</span>`, body = '', under = '', foot = '';
     if (s.view === 'title' || s.view === 'end') {
       const t = BIRDS.find(b => b.id === s.thief);
-      if (s.view === 'end') body += say(s.result === 'caught' ? '🎉' : '💨', s.result === 'caught' ? 'Case closed!' : 'They got away.', s.result === 'caught' ? `${esc(s.names || t.name)} ${/ and /.test(s.names) ? 'are' : 'is'} under arrest.` : `It was ${esc(s.names || t.name)}.`);
+      if (s.view === 'end') body += say(pal(MYSELF, myName(), s.result === 'caught' ? 'dance' : 'sulk'), s.result === 'caught' ? 'Case closed!' : 'They got away.', s.result === 'caught' ? `${esc(s.names || t.name)} ${/ and /.test(s.names) ? 'are' : 'is'} under arrest.` : `It was ${esc(s.names || t.name)}.`);
       body += L ? leadCard() : s.view === 'title' ? say('🕵️', 'You’re in!', `${esc(leadName())} starts the game.`) : '';
     } else if (s.view === 'brief') body += `<section class="card"><h2>Someone has stolen ${esc(s.loot)}.</h2>${s.twist ? `<p class="twist"><b>${s.twist[0]}</b>${s.twist[1]}</p>` : ''}${L ? btn('go', 'Start asking around', 'go wide') : `<p>Your gadget turns on as soon as you hit the streets.</p>`}</section>`;
     else if (s.view === 'flight') { top = `<b>In the air</b><span>${plural(s.left, 'hour')} left</span>`; body += say('✈️', `Next stop, ${esc(s.city)}`); }
@@ -275,12 +278,12 @@ function draw() {
     html = `<header class="top r${s.risk || 0}"><p>${top}${s.ev || s.lounge ? '' : `${s.view === 'city' ? holdButton('speaker') : ''}${soundButton()}`}</p>${under}${s.view === 'city' ? `<span class="track"><span style="width:${s.pct}%"></span></span>` : ''}${ok ? '' : '<p>Reconnecting…</p>'}</header><main>${quietCard()}${body}${s.ev || s.view === 'city' ? '' : teamCard()}</main>${foot}${guideBar()}`;
   }
   const st = document.body.style, l = me.in && s?.view !== 'title' && s?.look;
-  for (const [k, v] of [['--tint', l?.[0]], ['--go', l?.[0]], ['--b', l?.[1]]]) v ? st.setProperty(k, v) : st.removeProperty(k);
+  for (const [k, v] of [['--tint', l && 'var(--go)']]) v ? st.setProperty(k, v) : st.removeProperty(k);
   document.body.dataset.risk = (l && s.risk) || 0;
   // While somebody is hammering, only the bar moves.
   const bare = h => h.replace(/(class="force"><span style="width:)\d+/, '$1');
   if (HAMMER.includes(s?.ev?.type) && s.ev.who[me.id] && bare(html) === bare(last)) { app.querySelector('.force span').style.width = `${s.ev.who[me.id].p}%`; last = html; return; }
-  const dressed = () => { if (s?.lounge) { dress(app, '', s.votes || {}, myName(), s.poll && loungeVote()); } };
+  const dressed = () => { if (s?.lounge) { dress(app, '', s.votes || {}, myName(), s.poll && loungeVote()); fitSeats(); } };
   if (html === last) return dressed();
   const key = !me.in ? 'join' : s ? s.view + s.city + !!s.ev + !!s.cornered + (s.view === 'city' ? tab + (tab === 'play' ? boarding() : '') : '') : 'wait';
   if (last && key !== shown) fadeFrom(app, { ms: 260, up: scrollY });
@@ -295,7 +298,7 @@ function draw() {
    An older game does not say where it is, so then the plain cards above do the job. */
 let drawn = '', pane = '', shut = false, inside = '';      // pane: a sheet I opened myself, 'team' or 'board'. shut: I closed the departures
 const staged = () => !!(me.in && s?.own && byId[s.at] && s.view !== 'title' && s.folk.some(f => f[0] === me.id) && (s.view !== 'city' || tab === 'play' || s.ev || s.lounge));
-function unstage() { drawn = inside = last = shown = ''; document.body.className = 'phone'; delete document.body.dataset.view; document.body.style.removeProperty('--pat'); const m = $('#modal'); if (m.open) m.close(); $('#app').className = ''; }
+function unstage() { drawn = inside = last = shown = ''; document.body.className = 'phone'; delete document.body.dataset.view; for (const n of ['--a', '--b', '--pat']) document.body.style.removeProperty(n); const m = $('#modal'); if (m.open) m.close(); $('#app').className = ''; }
 const waiting = () => `<main class="door wait"><h2>${lead() ? 'You lead' : 'You are in'}, ${esc(myName())}</h2>${lead() ? leadCard() : `<p>${esc(leadName())} starts the game. It all happens right here on your phone.</p>`}${teamCard()}<div class="world" aria-hidden="true"><div class="spin">${PLANET}${BIRDS.map((b, i) => `<div class="on" style="--i:${i}">${bird(b)}</div>`).join('')}</div></div></main>`;
 const STAGE = {
   brief: () => briefView({ at: s.at, loot: s.loot, left: s.left, twist: s.twist, foot: lead() ? btn('go', 'Start asking around', 'go') : `<p>${esc(leadName())} says when to go.</p>` }),
@@ -306,7 +309,7 @@ const STAGE = {
       title: L ? 'You lead' : `${who} leads`, crew: crew(s.folk, s.lead), buttons: s.atEnd ? (L ? btn('gate', 'Go to the gate', 'go') : '') : btn('board', L ? flyLabel(votesIn()) : 'Departures', 'go'), extra: gadgets(), twist: s.twist?.[2], next: s.next, about: s.about }) + tabs();
   },
   flight: () => flightView({ from: byId[s.hop[0]], to: byId[s.hop[1]], h: s.hop[2], flown: s.flown }),
-  end: () => endView({ ...s.end, crew: crew(s.folk, s.lead), foot: (lead() ? btn('start', 'Take another case', 'go') : `<p>${esc(leadName())} picks the next case.</p>`) + btn('pane', 'Team') }),
+  end: () => endView({ ...s.end, size: s.folk.length, crew: photo(s.folk, s.lead, s.end.result === 'caught'), foot: (lead() ? btn('start', 'Take another case', 'go') : `<p>${esc(leadName())} picks the next case.</p>`) + btn('pane', 'Team') }),
 };
 /** What lies on top: [name, page, can it be closed]. */
 function sheet() {
@@ -320,9 +323,9 @@ function sheet() {
 function drawStage() {
   const app = $('#app'), dlg = $('#modal'), key = s.view + s.at + s.flown.length, moved = key !== drawn, html = s.view === 'flight' && !s.hop ? '' : (STAGE[s.view] || STAGE.city)();
   if (moved && !drawn) { last = shown = ''; document.body.className = 'follows'; app.className = ''; }
-  if (moved && app.firstChild) { const old = fadeFrom(app, { ms: 360, up: scrollY, keep: ['--tint', '--go', '--b', '--pat'] }); if (old) old.dataset.view = document.body.dataset.view; }
+  if (moved && app.firstChild) { const old = fadeFrom(app, { ms: 360, up: scrollY, keep: ['--a', '--b', '--pat'] }); if (old) old.dataset.view = document.body.dataset.view; }
   const t = look(byId[s.at]), theme = s.view === 'end' ? null : t, st = document.body.style;
-  for (const [n, v] of [['--tint', theme?.a], ['--go', theme?.a], ['--b', theme?.b], ['--pat', theme && pattern(theme)]]) v ? st.setProperty(n, v) : st.removeProperty(n);
+  for (const [n, v] of [['--a', theme?.a], ['--b', theme?.b], ['--pat', theme && pattern(theme)]]) v ? st.setProperty(n, v) : st.removeProperty(n);
   document.body.dataset.risk = s.risk || 0; document.body.dataset.view = s.view;
   if (moved) {
     drawn = key; app.classList.remove('in', 'fresh'); app.innerHTML = html; scrollTo(0, 0); void app.offsetWidth; app.classList.add('in');
@@ -350,7 +353,9 @@ function drawStage() {
   } else { inside = ''; if (dlg.open) dlg.close(); }
   fitIn(top?.[0]); countHours(s.left);
 }
-addEventListener('resize', () => { if (drawn) fitIn($('#modal').open ? $('#modal').classList[0] : null); });
+/** Beside a big screen: every suspect above the bar that says what to do. */
+const fitSeats = () => fitLine($('#app'), () => { const m = $('#app main'); return m && m.getBoundingClientRect().bottom + scrollY > innerHeight + 1; });
+addEventListener('resize', () => { if (s?.lounge && !drawn) fitSeats(); if (drawn) fitIn($('#modal').open ? $('#modal').classList[0] : null); });
 $('#modal').addEventListener('cancel', e => { e.preventDefault(); if ($('#modal .x')) LOCAL.shut(); });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && $('#modal .x')) LOCAL.shut(); });
 /** What takes a second tap, and what that tap does. */
@@ -367,7 +372,7 @@ const LOCAL = {
   pane() { pane = 'team'; draw(); },
   shut() { if (lead() && s.modal === 'board') return tell('close', {}); if (pane !== 'team') shut = true; pane = ''; scrollTo(0, 0); draw(); },
   board() { if (lead()) return tell('board', {}); shut = false; pane = 'board'; scrollTo(0, 0); draw(); },
-  ask(d) { if (!lead() && !s.spots[d.i][1] && now() < talkEnds) return note('One at a time. Hear this one out first.'); tell('ask', d); },
+  ask(d) { if (!s.spots[d.i][1] && s.folk.length > 1) { if (now() < talkEnds) return note('One at a time. Hear this one out first.'); if (justAsked()) return note(SHARE); } tell('ask', d); },
   // Hammering counts here and is sent in bunches, so no tap is lost on slow Wi-Fi.
   ev(d) {
     if (!s?.ev) return;

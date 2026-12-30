@@ -2,9 +2,11 @@ import { BIRDS, bird } from './birds.js';
 import { castOf, witness, speech } from './cast.js';
 import { EVENTS } from './chaos.js';
 import { LAND, BORDERS } from './map.js';
-import { scene } from './scenes.js';
+import { scene, skyOf } from './scenes.js';
 import { look, pattern, air, passer, shadow, tumbleweed } from './worlds.js';
 import { later, unlater, frame, ticks } from './still.js';
+import { fitLine } from './lounge.js';
+import { rowed } from './faces.js';
 import { byId, flag, where, plural, hoursTo, project, arc, pathOf } from './atlas.js';
 // The screens everybody sees: the city, the flight, the big moments and the ending. The game draws them, and so does every phone when there is no big screen,
 // so nobody gets less than the lead. Nothing here decides anything: each screen is given all it shows.
@@ -48,7 +50,7 @@ export function witnesses(v) {
 export function cityView(v) {
   const p = byId[v.at], fresh = t => (v.said?.lines.includes(t) ? 'class="new"' : ''), ul = a => `<ul>${a.map(t => `<li ${fresh(t)}>${esc(t)}</li>`).join('')}</ul>`;
   return `${barView(v)}<main class="city">
-      <section class="stage"><div class="back">${scene(p)}${passer(look(p).go)}${air(look(p).air)}${v.trace === 'shadow' ? shadow() : v.trace ? tumbleweed : ''}</div>
+      <section class="stage"><div class="back" style="--sky:${skyOf(p)}">${scene(p)}${passer(look(p).go)}${air(look(p).air)}${v.trace === 'shadow' ? shadow() : v.trace ? tumbleweed : ''}</div>
         <div class="sign">${flap(p.city)}<p>${p.city === p.country ? '' : esc(p.country) + ' '}${flag(p.id)}</p></div>
         <div class="live">${witnesses(v)}</div>
       </section>
@@ -63,7 +65,7 @@ export function cityView(v) {
 }
 
 /** v: {at, loot, left, twist: [name, what it means], foot} */
-export const briefView = v => `<main class="brief"><div class="pic">${scene(byId[v.at])}${flap(byId[v.at].city)}</div>
+export const briefView = v => `<main class="brief"><div class="pic" style="--sky:${skyOf(byId[v.at])}">${scene(byId[v.at])}${flap(byId[v.at].city)}</div>
     <section class="sheet"><h2>Someone has stolen ${esc(v.loot)}.</h2>
       <p>One of the Flyaways was seen leaving in a hurry. You have <b>${plural(v.left, 'hour')}</b> before the trail goes cold.</p>
       ${v.twist ? `<p class="twist"><b>${v.twist[0]}</b>${v.twist[1]}</p>` : ''}
@@ -85,8 +87,8 @@ export function endView(v) {
   const gang = v.birds.map(id => BIRDS.find(b => b.id === id)), ok = v.result === 'caught', names = esc(gang.map(b => b.name).join(' and '));
   const line = ok ? `${names} ${gang.length > 1 ? 'were' : 'was'} carrying ${esc(v.loot)}. It is all on its way home.` :
     !v.behind ? `${names} waved from the window seat, with ${esc(v.loot)} in the overhead locker.` : `The trail went cold. It was ${names}, and you were ${plural(v.behind, 'city').replace('citys', 'cities')} behind.`;
-  return `<main class="end ${ok ? 'won' : 'gone'}"><section class="mug ${gang.length > 1 ? 'two' : ''}" style="--bg:${gang[0].bg}">${gang.map(b => bird(b)).join('')}${ok ? '<div class="cage" aria-hidden="true"></div>' + air('confetti', 46) : ''}<b class="stamp">${ok ? 'Caught' : 'Got away'}</b></section>
-      <section class="sheet"><h2>${ok ? 'Case closed!' : 'So close.'}</h2><p>${line}</p>${ok ? `<p>${plural(v.left, 'hour')} to spare.</p>` : ''}${v.crew || ''}
+  return `<main class="end ${ok ? 'won' : 'gone'} ${v.crew ? 'team' : ''}" style="${v.crew ? rowed(v.size) : ''}"><section class="mug ${gang.length > 1 ? 'two' : ''}" style="--bg:${gang[0].bg}">${gang.map(b => bird(b)).join('')}${ok ? '<div class="cage" aria-hidden="true"></div>' + air('confetti', 46) : ''}<b class="stamp">${ok ? 'Caught' : 'Got away'}</b>${v.crew || ''}</section>
+      <section class="sheet"><h2>${ok ? 'Case closed!' : 'So close.'}</h2><p>${line}</p>${ok ? `<p>${plural(v.left, 'hour')} to spare.</p>` : ''}
         <h3>The way they went</h3><ol class="way">${v.route.map((id, i) => `<li><b>${flag(id)} ${esc(where(byId[id]))}</b>${v.legs[i].map(c => `<span>${esc(c)}</span>`).join('')}</li>`).join('')}</ol>
         <div class="row">${v.foot}</div></section></main>`;
 }
@@ -103,7 +105,7 @@ export function boardView(v) {
       ${v.next.length ? `<ul class="recap">${v.next.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>`;
 }
 
-export const stampOf = p => `<div class="visa" style="--a:${look(p).a}"><i>${flag(p.id)}</i><b>${esc(p.country)}</b><small>${esc(p.city)}</small></div>`;
+export const stampOf = p => `<div class="visa" style="--a:${look(p).a}"><i>${flag(p.id)}</i><b>${esc(p.country)}</b>${p.city === p.country ? '' : `<small>${esc(p.city)}</small>`}</div>`;
 /* The big moments. Each is told as [what, details], so a phone can show the same one: only names and numbers travel, never a piece of page. Gives [html, class, milliseconds, colors]. */
 const face = (id, title, text) => { const b = BIRDS.find(x => x.id === id) || BIRDS[0]; return [`<div class="unmask" style="--bg:${b.bg}">${bird(b)}</div><b>${title}</b><span>${esc(b.name)} ${text}</span>`, 'corner']; };
 const MOMENTS = {
@@ -114,7 +116,7 @@ const MOMENTS = {
   got: d => [...face(d.id, 'Got them!', 'is under arrest.'), 3300],
   wrong: d => [...face(d.id, 'Wrong bird!', `is only going on holiday. ${plural(+d.h, 'hour')} lost.`), 3500],
   warn: d => [`<b>${esc(d.title)}</b><span>${esc(d.text)}</span>`, `warn w${+d.level}`, 3600],
-  arrive: d => { const p = byId[d.at], t = look(p); return [`<h2>${esc(t.hi)}</h2><b>${esc(t.native || p.city)}</b><span>${t.native && t.native !== p.city ? esc(p.city) + ', ' : ''}${p.city === p.country ? '' : esc(p.country)}</span>${stampOf(p)}`, 'arrive', 2300, t]; },
+  arrive: d => { const p = byId[d.at], t = look(p); return [`<h2>${esc(t.hi)}</h2><b>${esc(t.native || p.city)}</b><span>${[t.native && t.native !== p.city && p.city, p.city !== p.country && p.country].filter(Boolean).map(esc).join(', ')}</span>${stampOf(p)}`, 'arrive', 2300, t]; },
 };
 /** A big moment on top of everything. It never blocks a tap. */
 export function splash(what, details) {
@@ -136,13 +138,24 @@ export function fitIn(modal) {
   if (says && WIDE.matches) { says.style.zoom = ''; for (let z = .95; z >= .6 && says.getBoundingClientRect().top < sign.getBoundingClientRect().bottom + 8; z -= .05) says.style.zoom = z; }
   const shrink = (els, tooTall, least = .68) => { for (const e of els) e.style.zoom = ''; for (let z = .96; z >= least && tooTall(); z -= .04) for (const e of els) e.style.zoom = z; };
   const over = e => e.scrollHeight > e.clientHeight + 1, desk = $('.desk'), sheet = $('#sheet');
+  if (sheet && modal === 'lounge') fitLine(sheet, () => over(sheet));
   // An emergency always fits, whatever the screen. The rest may scroll on a small one.
   if (sheet && modal && (WIDE.matches && !SIDE.matches || modal === 'event' || modal === 'lounge') && modal !== 'places') shrink([sheet.firstElementChild], () => over(sheet));
   for (const c of document.querySelectorAll('.lineup .chip[aria-pressed=true]')) c.parentElement.scrollLeft = c.offsetLeft - c.parentElement.offsetLeft + c.offsetWidth + 70 - c.parentElement.clientWidth;
-  if (!WIDE.matches) return;
+  if (!WIDE.matches) return clearBars();
   if (desk) shrink([...desk.children], () => over(desk), SIDE.matches ? .88 : .68);
   const cols = document.querySelectorAll(SIDE.matches ? '.setup, .hero, .brief .sheet' : '.setup, .hero, .end .sheet, .brief .sheet');
   if (cols.length) shrink(cols, () => document.documentElement.scrollHeight > innerHeight + 1);
+}
+
+/** Upright, one or two bars lie over the bottom of the street. The witnesses and their names stay above them: the birds get smaller, and then the country and the greeting make room. */
+function clearBars() {
+  const live = $('.live'), folks = $('.folks'), bar = $('.desk>.row') || $('.tabs'), stage = $('.stage'); if (!live || !folks || !bar) return;
+  live.style.paddingBottom = ''; folks.style.removeProperty('--body'); stage.classList.remove('tight');
+  const limit = bar.getBoundingClientRect().top - 4, foot = () => folks.getBoundingClientRect().bottom - 14 + scrollY, over = () => foot() > limit;
+  if (!over()) return;
+  live.style.paddingBottom = `${Math.ceil(parseFloat(getComputedStyle(live).paddingBottom) + Math.max(0, stage.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(stage).minHeight) - parseFloat(getComputedStyle(live).paddingBottom) - 14 - limit))}px`;
+  for (const [tight, from, to] of [[false, 100, 76], [true, 100, 40]]) { stage.classList.toggle('tight', tight); for (let w = from; w >= to; w -= 4) { folks.style.setProperty('--body', `${w}%`); if (!over()) return; } }
 }
 
 /** Count the hours down instead of jumping. */

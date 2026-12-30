@@ -1,5 +1,5 @@
 @font-face{font-family:InterLS;src:url(INTER) format('woff2');font-weight:100 900}
-:root{--ink:#1D1D1F;--soft:#5F5F65;--paper:#F5F5F7;--card:#fff;--line:rgba(0,0,0,.1);--fill:rgba(118,118,128,.14);--tint:#0068D6;--go:#0068D6;--warm:#C93400;
+:root{--ink:#1D1D1F;--soft:#5F5F65;--paper:#F5F5F7;--card:#fff;--line:rgba(0,0,0,.1);--fill:rgba(118,118,128,.14);--tint:#0F62B4;--go:#0F62B4;--a:#0F62B4;--warm:#C4161C;
   --glass:rgba(250,250,252,.74);--r:14px;--R:28px;--shadow:0 1px 2px rgba(0,0,0,.05),0 18px 50px rgba(0,0,0,.16);
   --ease:cubic-bezier(.22,1,.36,1);--spring:cubic-bezier(.3,1.45,.45,1);
   --sf:-apple-system,BlinkMacSystemFont,"SF Pro Display",InterLS,system-ui,sans-serif}
@@ -48,12 +48,14 @@ fieldset .opt{background:var(--card);display:flex;gap:14px;align-items:center;pa
 .brand{font-size:19px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
 .clock{flex:1;display:flex;align-items:center;justify-content:center;gap:14px;font-variant-numeric:tabular-nums;white-space:nowrap}.clock b{font-size:19px}
 .track{flex:1;max-width:340px;height:8px;background:var(--fill);border-radius:4px;overflow:hidden}.track span{display:block;height:100%;border-radius:4px;background:var(--tint);animation:drain .9s var(--ease) backwards}
-.r1 .track span{background:#B25000}.clock.r1 b{color:#A34700}.r2 .track span{background:#C4161C}.clock.r2 b{color:#C4161C}
+.r1 .track span,.r2 .track span{background:#C4161C}.clock.r2 b{color:#C4161C}
 .tools{display:flex}.tools button{color:var(--ink)}
 .stage{position:relative;overflow:hidden;height:62vh;min-height:430px;margin-top:-68px}
 .stage .scene{position:absolute;inset:0}
 .sign{position:absolute;left:0;top:68px;right:0;padding:18px 22px;display:grid;gap:10px;justify-items:start}
 .sign p{padding:7px 16px;font-weight:600;border-radius:999px}
+/* The city's name is white, so every sky starts in a deep Flight blue, the way it does at dusk, and turns into the country's own color below. */
+.back::after,.pic::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(color-mix(in srgb,var(--sky,#0F62B4) 24%,#0B4A8C) 44%,transparent);height:min(70vh,max(350px,40vh));opacity:.9}.pic .flapbox{z-index:1}
 .desk{padding:24px;display:grid;gap:20px;align-content:start}
 .spots{display:grid;gap:8px}
 .spot{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;font-size:19px;border-radius:18px;padding:16px 18px;background:rgba(255,255,255,.8);color:var(--ink)}.spot:hover{background:#fff}.spot span{font-weight:400;font-size:17px;color:var(--soft)}
@@ -238,7 +240,7 @@ button small{font-weight:500;font-size:.8em;opacity:.85;margin-left:6px}
 .visa{--k:var(--a);display:grid;place-content:center;justify-items:center;width:168px;aspect-ratio:1;border-radius:50%;border:5px double var(--k);background:#FFFDF6;color:var(--k);text-align:center;padding:14px;line-height:1.1;overflow:hidden}
 .visa i{font-style:normal;font-size:38px}.visa b,#splash .visa b{font-size:17px;font-weight:700;letter-spacing:-.01em;line-height:1.1}.visa small{font-size:16px}
 #splash .visa{position:absolute;right:-34px;bottom:-54px;rotate:-14deg;box-shadow:0 10px 30px rgba(0,0,0,.3)}
-#splash.warn{place-items:start center}#splash.warn>div{margin-top:calc(84px + env(safe-area-inset-top,0px));background:#A34700;border-radius:30px;padding:20px 38px 22px;gap:4px;max-width:calc(100vw - 24px);box-shadow:0 24px 70px rgba(0,0,0,.4)}#splash.w2>div{background:#C4161C}
+#splash.warn{place-items:start center}#splash.warn>div{margin-top:calc(84px + env(safe-area-inset-top,0px));background:#0B3F7A;border-radius:30px;padding:20px 38px 22px;gap:4px;max-width:calc(100vw - 24px);box-shadow:0 24px 70px rgba(0,0,0,.4)}#splash.w2>div{background:#C4161C}
 #splash.warn b{font-size:clamp(32px,4.2vw,76px)}#splash.warn span{font-size:clamp(18px,1.5vw,28px)}
 #splash.corner{background:rgba(8,10,20,.95)}.spot-on{background:#FFF3B0;border-radius:50%;width:min(48vw,60vh);aspect-ratio:1;display:grid;place-items:center;margin-top:-6vh}.spot-on .shadow{position:relative;bottom:0;width:58%;opacity:1}
 #splash.corner b{margin-top:3vh;font-size:clamp(50px,8vw,130px)}
@@ -320,7 +322,7 @@ button.mash.soft{background:#1E7B34;box-shadow:0 14px 0 #10491E,0 26px 34px rgba
 .riddle{font-size:clamp(22px,2.6vw,40px)!important;font-weight:700;color:var(--ink)!important}.blanks{display:flex;gap:6px;justify-content:center}.blanks i{font-style:normal;font-weight:800;font-size:clamp(26px,4vw,60px);flex:0 1 1.5em;height:1.6em;display:grid;place-items:center;border-radius:9px;background:#1D1D1F;color:#FFD25E}
 .pile.letters button{background:#FFD25E;color:#1D1D1F}.pile.letters button:hover{background:#FFD25E}
 @media(min-width:1700px){.fuse b{font-size:52px}dialog.event{width:1200px}}
-@media(prefers-reduced-motion:no-preference){.fuse.hot b{animation:beat .5s infinite}#splash.strike{animation:iris 1.5s linear both}#splash.strike b{animation:slam .4s var(--spring) backwards,shake .4s .4s linear 2}.oops #sheet{animation:shake .4s linear}.hatbox{animation:shake .5s linear infinite}.eyes{animation:beat 1s infinite}}
+@media(prefers-reduced-motion:no-preference){.fuse.hot b{animation:beat .5s infinite}#splash.strike{animation:iris 1.5s linear both}#splash.strike b{animation:slam .4s var(--spring) backwards,shake .4s .4s linear 2}.oops #sheet{animation:shake .4s linear}.hatbox{animation:shake .5s linear infinite}.eyes{transform-origin:0 50%;animation:nudge 1s infinite}@keyframes nudge{50%{transform:scale(1.035)}}}
 @media(max-width:639px){.hatbox{width:130px;height:104px;border-radius:10px 10px 16px 16px;background:linear-gradient(#C5546F 0 20px,#E98BA0 20px);padding-top:18px}.hatbox i{font-size:54px}.ev-bomb{gap:10px}.ev-bomb .wires{grid-template-columns:1fr 1fr 1fr;gap:8px}.ev-bomb .wires button{padding:8px 4px;font-size:18px;min-height:52px}.ev-bomb .rules{padding:10px 14px;gap:4px}.ev-bomb .rules ul{gap:2px 10px}.ev-bomb .rules i{font-size:26px}.ev-bomb .fuse{height:34px}}
 
 /* On a phone the planet sits between the words and the choices. */
@@ -390,7 +392,9 @@ button.mash.soft{background:#1E7B34;box-shadow:0 14px 0 #10491E,0 26px 34px rgba
 /* While somebody talks, their words get the room: the name tags drop their second line. */
 @media(max-width:999px),(max-height:520px){.live:has(.says) .tag{font-size:0}.live:has(.says) .tag b{font-size:16px}.live:has(.says) .tag em{display:none}}
 /* The narrowest phones: one tidy bar, whole name tags, and bird names clear of their buttons. */
-@media(max-width:359px){.bar{padding-left:14px}.legs{gap:5px;padding-left:2px}.legs i{width:9px;height:9px}.tools button{padding:8px 6px;font-size:14px;white-space:nowrap}.desk>.row button{font-size:16px;padding:10px 8px;white-space:nowrap}.lineup .cards article{grid-template-columns:60px minmax(0,1fr) auto}.lineup .cards button{padding:6px 10px;font-size:14px}.lineup .cards h3{font-size:16px;padding-left:10px}}
+@media(max-width:439px){.legs{gap:5px}.legs i{width:9px;height:9px}.legs .now{box-shadow:0 0 0 3px color-mix(in srgb,var(--tint) 28%,transparent)}.bar .tools button{padding:8px 7px;white-space:nowrap}}
+@media(max-width:389px){.bar{padding-left:14px;padding-right:5px}.bar .tools button{padding:8px 5px;font-size:15px}}
+@media(max-width:359px){.legs{gap:4px;padding-left:2px}.legs i{width:8px;height:8px}.bar .tools button{padding:8px 4px;font-size:14px}.desk>.row button{font-size:16px;padding:10px 8px;white-space:nowrap}.lineup .cards article{grid-template-columns:60px minmax(0,1fr) auto}.lineup .cards button{padding:6px 10px;font-size:14px}.lineup .cards h3{font-size:16px;padding-left:10px}}
 
 /* ---------- last call: the suspects at the gate ---------- */
 dialog.lounge{width:min(1500px,calc(100vw - 24px));background:#12183A;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.12),0 40px 120px rgba(0,0,0,.6)}dialog.lounge::backdrop{background:rgba(6,8,26,.72)}
@@ -430,6 +434,17 @@ dialog.lounge{width:min(1500px,calc(100vw - 24px));background:#12183A;color:#fff
 @media(min-width:600px) and (max-height:520px){.lastcall{grid-template-columns:minmax(0,.55fr) minmax(0,1.45fr)!important;grid-template-rows:auto auto 1fr;gap:8px 14px!important;align-items:start}.lastcall>.fuse,.lastcall>.fusebox{grid-column:1/-1}.lastcall .brief-me{grid-column:1;gap:4px}.lastcall h2{font-size:24px!important}.brief-me>p,.lastcall .clues{font-size:15px;line-height:1.25}.lastcall .clues{display:grid;gap:4px}
   .lastcall .hall{--bird:min(23vh,calc(50vw/var(--half)));grid-column:2;grid-row:2/4;grid-template-columns:repeat(var(--half),minmax(0,1fr));gap:4px;--top:14px;padding:var(--top) 6px 6px}.lastcall .hall .guest:last-of-type{grid-column:auto}.guest .name{font-size:15px}.facts{display:block;text-align:center;font-size:13px;line-height:1.25;margin:0}.facts svg{display:none}.facts>span{display:inline-block;white-space:pre}.facts>span:not(:last-child)::after{content:', '}.guest,.guest:hover{gap:0;padding-bottom:2px}.lastcall .grab{grid-column:1;min-height:44px;padding:6px 12px;font-size:17px}}
 @media(max-width:359px){.brief-me>p,.lastcall .clues{font-size:14px;line-height:1.25}.brief-me{gap:5px}.lastcall h2{font-size:26px!important}.lastcall{gap:8px!important}.lastcall .fuse{height:26px}.lastcall .grab{min-height:46px;padding:8px}.hall{--bird:min(12vh,30vw)}.guest .name{font-size:15px}.facts{font-size:13px}}
+
+/* Upright, what is left when the whole street does not fit above the bars (clearBars in views.js). */
+@media(max-width:999px) and (min-height:521px),(max-width:639px){.who .body{max-width:var(--body,104%)}.stage.tight .sign p,.stage.tight .chat{display:none}.stage.tight .live{padding-top:178px}}
+/* Last call on an upright phone (fitLine in lounge.js): one suspect to a row. */
+.hall.rows{--floor:0px;grid-template-columns:minmax(0,1fr)!important;gap:2px!important;padding:6px 8px!important;background:linear-gradient(#2C2350,#1A1738)}.hall.rows .gateway,.hall.rows .beam{display:none}
+.hall.rows .guest{grid-column:auto!important;grid-template-columns:var(--bird) minmax(0,1fr) auto;gap:0 12px;justify-items:start;align-items:center;padding:1px 6px}.hall.rows .art{grid-row:1/3;width:var(--bird)}.hall.rows .name{align-self:end;font-size:18px;text-align:left}.hall.rows .facts{align-self:start;text-align:left;grid-column:2/-1;line-height:1.15}.hall.rows em{position:static;grid-column:3;grid-row:1}.hall.rows .mark{grid-column:3;grid-row:1}.hall.rows .guest[aria-pressed=true]{background:rgba(255,236,184,.16)!important}
+@media(max-width:699px) and (max-height:720px){.brief-me .ask{display:none}.phone .lastcall h2{font-size:28px!important}.phone .card:has(.lastcall){padding:12px 14px}.phone .lastcall{gap:8px}}
+.brief-me.brisk>p:first-of-type{display:none}.brief-me.brisk h2{font-size:24px!important}.phone:not(.follows) .brief-me.bare:not(.hush) .clues{display:none}
+/* ---------- a big screen is read from the couch ---------- */
+@media(min-width:1000px){.notes li{font-size:clamp(20px,1.7vw,60px);line-height:1.25}.notes li+li{margin-top:.15em}.notes h3{font-size:clamp(21px,1.5vw,52px)}.notes p{font-size:clamp(18px,1.3vw,46px)}.board .recap{font-size:clamp(19px,1.55vw,56px);line-height:1.25}}
+@media(min-width:1700px){.board .map{max-height:48vh}.sheet{font-size:28px}.way span{font-size:24px}.gate span{font-size:24px}#sheet .ev>p:not(.eyes){font-size:30px}.tools button{font-size:22px}.who .tag,.who .tag span{font-size:24px}}
 
 /* ---------- paused (still.js) ---------- */
 .hold{display:none;align-items:center;justify-content:center;flex:none;width:44px;height:44px;min-height:44px;padding:0!important;border-radius:50%}.holds .hold{display:inline-flex}.hold svg{width:22px;height:22px}
