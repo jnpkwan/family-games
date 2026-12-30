@@ -47,9 +47,9 @@ function gap(p, way, dt, free, pull) {
   const cx = Math.round(p.x), cy = Math.round(p.y), off = u ? p.y - cy : p.x - cx, s = Math.sign(off), over = Math.abs(off), slide = (d) => { if (u) p.y -= d * s; else p.x -= d * s; }; if (over < .2) return slide(Math.min(over, dt * .7)); const ax = Math.round(p.x + u * .85), ay = Math.round(p.y + v * .85), side = u ? [ax, cy + s] : [cx + s, ay], ahead = u ? [ax, cy] : [cx, ay];
   slide(free(...ahead) && !free(...side) ? Math.min(over - .19, dt * pull) : Math.min(over, dt * .7));
 }
-export function walk(p, c, dt, { M, at, free, slick, sway, speed, dizzy }) {
+export function walk(p, c, dt, { M, at, free, slick, sway, speed, dizzy, steady }) {
   const way = straight(c.a) + (dizzy ? Math.PI : 0), m = c.m > .12 ? c.m : 0, v = speed * m * (slick ? .6 : 1), grip = m ? Math.min(1, dt * 45) : 1; // let go and it stops, there and then
-  p.vx += (Math.cos(way) * v - p.vx) * grip; p.vy += (Math.sin(way) * v - p.vy) * grip; if (m) p.dir += turnTo(p.dir, way) * Math.min(1, dt * 26); const b = beltAt(M, p.x, p.y);
+  p.vx += (Math.cos(way) * v - p.vx) * grip; p.vy += (Math.sin(way) * v - p.vy) * grip; if (m) p.dir += turnTo(p.dir, way) * Math.min(1, dt * 26); const b = steady && m ? STILL : beltAt(M, p.x, p.y);
   p.x += (p.vx + b[0] * 1.5 + (m ? sway : 0)) * dt; p.y += (p.vy + b[1] * 1.5) * dt; if (m) gap(p, way, dt, free, Math.max(3.4, v * .83)); shoveOut(p, R, at, free, M.w, M.h); return M.doors.length ? fall(p, M) : false;
 }
 
@@ -170,7 +170,8 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
   // left = 0: on the hard level that customer walks out. Everywhere else they get angry and stay, and only the tip is gone. Nothing ever costs money.
   function book(dt) {
     wait -= dt; if (kit.left > 8 && (orders.length < least || (wait <= 0 && orders.length < most)) && t > .2) { if (orders.length < least && t < 3) { if (orders.length * .8 < t) order(); } else if (wait < gap - 1.5) order(); }
-    for (let i = orders.length - 1; i >= 0; i--) { const o = orders[i]; o.left -= dt; if (o.left > 0) continue; o.left = 0; if (T.leave) { orders.splice(i, 1); kit.missed++; streak = 0; say('lost', w / 2, 0); } else if (!o.mad) { o.mad = 1; kit.mad++; say('mad', w / 2, h - 1); } }
+    for (let i = orders.length - 1; i >= 0; i--) { const o = orders[i]; o.left -= dt; if (o.left > 0) continue; o.left = 0; if (T.leave) { orders.splice(i, 1); kit.missed++; streak = 0; say('lost', w / 2, 0); } else if (!o.mad) { o.mad = 1; kit.mad++; streak = 0; // no trouble for the others until there are four in a row again
+      say('mad', w / 2, h - 1); } }
     for (let i = due.length - 1; i >= 0; i--) if ((due[i] -= dt) <= 0) { due.splice(i, 1); dirty(); say('back', 0, 0); }
   }
 
@@ -193,9 +194,9 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
   const push = (p, r) => shoveOut(p, r, places, kit.free, w, h);
   function move(p, dt) {
     if (p.down > 0) { p.down -= dt; p.vx *= 1 - 3 * dt; p.vy *= 1 - 3 * dt; p.x += p.vx * dt; p.y += p.vy * dt; push(p, R); return; }
-    const c = p.in, auto = p.bot || p.away, x0 = p.x, y0 = p.y; if (walk(p, c, dt, { M, at: places, free: kit.free, slick: slick(), sway: kit.sway, dizzy: !auto && dizzy(), speed: auto ? T.robot * T.cook * (dizzy() ? .45 : 1) : T.speed })) { say('trap', x0, y0); say('trap', p.x, p.y); }
+    const c = p.in, auto = p.bot || p.away, x0 = p.x, y0 = p.y; if (walk(p, c, dt, { M, at: places, free: kit.free, slick: slick(), sway: kit.sway, dizzy: !auto && dizzy(), steady: auto, speed: auto ? T.robot * T.cook * (dizzy() ? .45 : 1) : T.speed })) { say('trap', x0, y0); say('trap', p.x, p.y); }
     if (p.work) {
-      const s = p.work, d = Math.hypot(clamp(p.x, sx(s) - .5, sx(s) + .5) - p.x, clamp(p.y, sy(s) - .5, sy(s) + .5) - p.y), stop = d > R + .5 || s.fire > 0 || p.held; if (stop) { p.work = null; return; }
+      const s = p.work, d = Math.hypot(clamp(p.x, sx(s) - .5, sx(s) + .5) - p.x, clamp(p.y, sy(s) - .5, sy(s) + .5) - p.y), stop = d > R + .7 || s.fire > 0 || p.held; if (stop) { p.work = null; return; }
       if (s.t === 'b') { if (!s.item || s.item.k !== 'f' || !raw(s.item.c)) { p.work = null; return; } s.prog += dt / T.chopSeconds * rate(p); tick(p, dt, 'chop', s); if (s.prog >= 1) { s.item = { k: 'f', c: ready(s.item.c) }; s.prog = 0; p.work = null; pay(p, 3); p.n.chop++; say('cut', sx(s), sy(s)); } }
       else if (s.t === 'k') { if (!s.dirty) { p.work = null; return; } s.prog += dt / T.washSeconds * rate(p); tick(p, dt, 'wash', s); if (s.prog >= 1) { s.prog = 0; s.dirty--; rack().n++; pay(p, 3); say('clean', sx(s), sy(s)); if (!s.dirty) p.work = null; } }
       else if (s.t === 's') { if (!s.burnt) { p.work = null; return; } s.prog += dt / T.washSeconds * rate(p); tick(p, dt, 'scrape', s); if (s.prog >= 1) { s.prog = 0; s.burnt = false; s.L = []; s.cook = s.over = 0; p.work = null; pay(p, 3); say('clean', sx(s), sy(s)); } } else p.work = null;
@@ -206,8 +207,8 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
   const dizzy = () => !!kit.trouble && kit.trouble.k === 'dizzy';
   const rate = (p) => (p.bot || p.away ? T.cook : 1);
   function tick(p, dt, kind, s) { p.beat = (p.beat || 0) + dt; if (p.beat > (kind === 'chop' ? .19 : .45)) { p.beat = 0; say(kind, sx(s), sy(s)); } }
-  // Cooks slip past each other. Nobody can block a doorway, and the computer's cooks never push a person.
-  function shove(dt) { for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, o = .62 - d; if (o <= 0) continue; const k = o * dt * 5 / d, auto = (p) => p.bot || p.away, i1 = !auto(a) && auto(b) ? 0 : 1, i2 = !auto(b) && auto(a) ? 0 : 1; a.x -= dx * k * i1; a.y -= dy * k * i1; b.x += dx * k * i2; b.y += dy * k * i2; } }
+  // Cooks slip past each other. Nobody can block a doorway, and the computer's cooks walk right past everybody: nobody can get them stuck.
+  function shove(dt) { for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) { const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || .01, o = .62 - d; if (o <= 0) continue; const k = o * dt * 5 / d, auto = (p) => p.bot || p.away, i1 = auto(a) || auto(b) ? 0 : 1, i2 = i1; a.x -= dx * k * i1; a.y -= dy * k * i1; b.x += dx * k * i2; b.y += dy * k * i2; } }
 
   /* ---------- kitchens that don't keep still ---------- */
   function room(dt) {

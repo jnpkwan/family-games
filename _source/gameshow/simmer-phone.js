@@ -11,6 +11,7 @@ import { pic, who as animal } from './simmer-art.js';
 import { recipes, news, nextStep } from './simmer-brief.js';
 import { TURN } from './tide-phone.js';
 import { shout as shoutIn } from './simmer-say.js';
+import { makeEars } from './simmer-sounds.js';
 
 export function makeStove(P) {
   const { G, fmt, big } = P, T = G.simmer, $ = (id) => document.getElementById(id), pad = { a: Math.PI / 2, m: 0, on: false, n: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -37,7 +38,8 @@ export function makeStove(P) {
     if (P.alone()) { if (st.phase === 'cook' ? t !== undefined : K && K.at === `${st.at}` && $('smk')) return { key: here, bind, live, html: kitchen(st, t || 0, on) }; } else if (st.phase !== 'done' && t !== undefined && on) return { key: `${here}${t}`, bind, live, html: controls(t) };
     if (st.phase === 'done') return done(base); return { key: `${base}|wait`, html: big(P.art, 'You cook in the next round', P.alone() ? '' : t === undefined ? 'Watch the big screen' : `Cheer for ${TEAMS[t].name} on the big screen`) };
   }
-  const thumbs = () => `<div class="smzone" id="smzone"><i class="smdot" id="smdot"></i><span class="smswipe" id="smswipe"${swiped ? ' hidden' : ''}><svg viewBox="0 0 64 28" aria-hidden="true"><path d="M20 5L10 14l10 9M44 5l10 9-10 9M12 14h40"/></svg>Slide to walk</span></div><div class="smcoach" id="smcoach"></div><button type="button" class="smbtn" id="smbtn"><b id="smverb">Take</b></button>`;
+  const HAND = '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 27V10a3.5 3.5 0 017 0v12-3a3.5 3.5 0 017 0v4a3.5 3.5 0 017 1v8c0 8-5 12-12 12-6 0-9-3-12-8l-5-8a3.4 3.4 0 015-4z"/></svg>'; // nothing in reach
+  const thumbs = () => `<div class="smzone" id="smzone"><i class="smdot" id="smdot"></i><span class="smswipe" id="smswipe"${swiped ? ' hidden' : ''}><svg viewBox="0 0 64 28" aria-hidden="true"><path d="M20 5L10 14l10 9M44 5l10 9-10 9M12 14h40"/></svg>Slide to walk</span></div><div class="smcoach" id="smcoach"></div><button type="button" class="smbtn idle none" id="smbtn">${HAND}<b id="smverb"></b></button>`;
   const controls = (t) => `<div class="stove only t${t}" id="stove"><div class="smpad" aria-hidden="true"></div><div class="smgrip" id="smgrip"></div><div class="smme" id="smme"></div>${thumbs()}<div class="smout" id="smout"></div><div id="smbrief"></div></div>`;
   function done(base) {
     const st = P.st(), left = P.alone() ? 0 : st.t0 + 1900 - P.now(); clearTimeout(wait); if (left > 0) { wait = setTimeout(P.redraw, left + 30); return { key: `${base}|time`, html: big(P.art, 'Time!', 'Look up. Who made more?') }; }
@@ -86,7 +88,7 @@ export function makeStove(P) {
   // What the button says. It's quiet when there's nothing in reach.
   const BUSY = { Chop: 'Chopping', Wash: 'Washing', Scrape: 'Scraping' };
   function button() {
-    const B = $('smbtn'); if (!B) return; const v = VERBS[mine.verb] || '', t = mine.work ? BUSY[v] || v : v === 'Throw' ? 'Hold to throw' : v || 'Take', e = $('smverb'); if (e.textContent !== t) e.textContent = t; B.classList.toggle('idle', !v || v === 'Throw' || v === 'Cooking'); B.classList.toggle('busy', !!mine.work); B.classList.toggle('hot', v === 'Serve' || v === 'Spray');
+    const B = $('smbtn'); if (!B) return; const v = VERBS[mine.verb] || '', t = mine.work ? BUSY[v] || v : v === 'Throw' ? 'Hold to throw' : v, e = $('smverb'); if (e.textContent !== t) e.textContent = t; B.classList.toggle('none', !t); B.setAttribute('aria-label', t || 'Nothing to do here'); B.classList.toggle('idle', !v || v === 'Throw' || v === 'Cooking'); B.classList.toggle('busy', !!mine.work); B.classList.toggle('hot', v === 'Serve' || v === 'Spray');
     const h = $('smme'); if (h) { const s = `${mug(team())}<div>${mine.held ? pic(mine.held) : ''}</div>`; if (h._s !== mine.held) { h._s = mine.held; h.innerHTML = s; } }
     const c = $('smcoach'), say = up() && since() > 0 ? mine.say || '' : ''; if (c && c._s !== say) { c._s = say; if (say) c.innerHTML = `${shown(say)}<span>${say}</span>`; c.classList.toggle('on', !!say); }
     if (mine.down && !was.down) buzz([90, 40, 160]); was.down = mine.down;
@@ -106,7 +108,7 @@ export function makeStove(P) {
   const kitchen = (st, t, on) => `<div class="stove full t${t}" id="stove"><canvas id="smk"></canvas><div class="smtop" id="smtop"><div class="smbar">${cash(t, 0)}<strong class="smx" id="smx"></strong>${cash(1 - t, 1)}</div><div class="smo" id="smo"></div></div>${on ? thumbs() : `<div class="smwatch" id="smwatch"><b>${last(st) ? 'You’re watching this one' : 'You cook next round'}</b>Five cooks to a kitchen. Point, shout, take the credit.</div>`}<div class="smhint" id="smhint"></div><div class="smout" id="smout"></div><div class="sms" id="sms"></div><div class="smz" id="smz"></div><div id="smbrief"></div></div>`;
   function enter() {
     const st = P.st(), t = team() || 0; if (K && K.off) K.off(); const lv = Object.assign({}, T, (T.levels || {})[st.lv]);
-    K = { at: `${st.at}`, dim: lv.dim, t, on: cooks(), view: null, slips: tickets($('smo'), calm), mirror: P.seat ? null : makeMirror({ r: st.r, z: st.z || 2, at: st.at, me: P.me, speed: lv.speed }), last: 0, off: null, from: 0, seen: 0, snap: null }; requestAnimationFrame(loop);
+    K = { at: `${st.at}`, dim: lv.dim, t, on: cooks(), view: null, slips: tickets($('smo'), calm, () => (innerWidth > innerHeight && innerWidth < 700 ? 2 : 3)), mirror: P.seat ? null : makeMirror({ r: st.r, z: st.z || 2, at: st.at, me: P.me, speed: lv.speed }), last: 0, off: null, from: 0, seen: 0, snap: null }; requestAnimationFrame(loop);
   }
   function loop(ms) {
     const k = K, st = P.st(), c = $('smk'); if (!k || !c || !st || k.at !== `${st.at}`) return leave(); requestAnimationFrame(loop); const dt = k.last ? Math.min(.1, (ms - k.last) / 1000) : 0; k.last = ms; const g = since(), cook = st.phase === 'cook', b = boss(), M = k.mirror;
@@ -122,9 +124,9 @@ export function makeStove(P) {
   }
   function leave() { document.documentElement.classList.remove('cooking'); if (!K) return; if (K.off) K.off(); K = null; if (P.seat) { try { window.parent.SIMMER.band(0); } catch { /* closing */ } } }
   // The leader's phone plays the whole kitchen. The others only play what happens right by their own cook, or a room full of phones would say everything ten times.
-  const LOUD = { take: 'tap', put: 'tap', plate: 'clink', plop: 'plop', throw: 'whoosh', catch: 'pop', serve: 'till', lost: 'nope', done: 'ding', warn: 'beep', fire: 'blaze', out: 'steam', trap: 'whoosh', steal: 'meow', shoo: 'meow', chop: 'chop', cut: 'pop', wash: 'splash', clean: 'clink', scrape: 'scrape', wave: 'swell', horn: 'honk', bump: 'bonk', smash: 'crash', slide: 'slide', bin: 'tap' };
+  const ears = makeEars();
   function happened(e, p) {
-    if (K.view) K.view.react(e); const near = P.seat || (p && Math.hypot(p.x - e.x, p.y - e.y) < 1.7); if (LOUD[e.k] && near) play(LOUD[e.k]);
+    if (K.view) K.view.react(e); const near = P.seat || (p && Math.hypot(p.x - e.x, p.y - e.y) < 1.7); if (near && (e.k !== 'order' || P.seat)) { const heard = ears(e.k, K.t); if (heard) play(heard); }
     if (e.k === 'trouble') { shout(`${TROUBLE[e.t][0]}!`, 1 - K.t, 1600); play('climb'); buzz([60, 40, 60]); hint(`${TEAMS[1 - K.t].name} sent you this. ${TROUBLE[e.t][1]}`); } else if (e.k === 'send') { shout(`${T.streak} in a row!`, K.t, 1300); hint(`You sent ${TEAMS[1 - K.t].name} some trouble`); }
     else if (e.k === 'fire') { hint('Fire! Grab the extinguisher'); buzz(60); } else if (e.k === 'lost') hint('A customer left'); else if (e.k === 'mad') hint('Somebody is angry. They’ll wait, but there’s no tip'); else if (e.k === 'bump' && e.id === P.me) buzz([90, 40, 160]); else if (e.k === 'serve' && e.id === P.me) buzz([25, 25, 40]);
   }
@@ -151,15 +153,15 @@ export function makeStove(P) {
   function brief() {
     const e = $('smbrief'), st = P.st(), on = reading(), t = team(), cook = cooks(); if (!e) return; if (!on || t === undefined) { if (e.firstChild) { e.innerHTML = ''; e.className = ''; } return; }
     if (!e.firstChild) {
-      const n = +String(st.key).split('-')[1], keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches, who = P.alone() ? '' : `<div class="smyou">${mug(t)}<p><b>${TEAMS[t].name}</b>${cook ? `This is you, on the ${t ? 'right' : 'left'} of the big screen.` : 'Your team’s kitchen. You’re watching this one.'}</p></div>`;
+      const n = +String(st.key).split('-')[1], keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches, who = P.alone() ? '' : `<div class="smyou">${mug(t)}<p><b>${TEAMS[t].name}</b> ${cook ? `on the ${t ? 'right' : 'left'} of the big screen` : 'You’re watching this one'}</p></div>`;
       const walk = n > 1 || !cook ? '' : `<p>${keys ? 'Arrow keys to walk, <b>Space</b> for everything else.' : '<b>Slide your thumb</b> to walk. Your cook stops when you stop. The big button does everything else.'}</p>`;
-      e.className = 'smbrief'; e.innerHTML = `<div class="smpage"><div><small>Round ${n}: ${MENUS[st.r.m].name}</small><h1>${KITCHENS[st.r.k].name}</h1>${who}<div class="smnews">${walk}${news(n, st.r)}</div></div><div><h2>How to make ${MENUS[st.r.m].dishes.length > 1 ? 'them' : 'it'}</h2><ul class="smrec">${recipes(st.r.m)}</ul></div></div>${cook && !P.alone() ? TURN : ''}${cook ? '<button type="button" class="smgot">Got it</button>' : '<p class="smgot off">Five cooks to a kitchen. You’re watching this one.</p>'}`; const b = e.querySelector('button'); if (b) b.onclick = ready;
+      e.className = 'smbrief'; e.innerHTML = `<div class="smpage"><div><small>Round ${n}: ${MENUS[st.r.m].name}</small><h1>${KITCHENS[st.r.k].name}</h1>${who}</div><ul class="smrec n${MENUS[st.r.m].dishes.length}" aria-label="Recipes">${recipes(st.r.m)}</ul><div class="smnews">${walk}${news(n, st.r)}</div></div>${cook && !P.alone() ? TURN : ''}${cook ? '<button type="button" class="smgot">Got it</button>' : '<p class="smgot off">Five cooks to a kitchen. You’re watching this one.</p>'}`; const b = e.querySelector('button'); if (b) b.onclick = ready;
     }
     const b = e.querySelector('button'); if (!b || got !== `${st.at}`) return; const ok = Object.values(st.ok || {}), L = Object.values(st.who || {}).map((w) => w[0]).filter((p) => p !== P.me && !/^(cpu|bot)-/.test(p) && !ok.includes(p)), text = L.length ? `Waiting for ${L.length > 2 ? `${L.length} more cooks` : L.map(P.plain).join(' and ')}` : 'Here we go'; if (b.textContent !== text) b.textContent = text; b.classList.add('off');
   }
   function live() {
     const st = P.st(), e = $('smout'), w = $('smswap'); if (w) { const h = swap(st); if (w._h !== h) { w._h = h; w.innerHTML = h; } } if (!e || !st || !up()) return; brief(); if (!P.alone()) button(); const g = since(), t = team(); if (t === undefined) return;
-    const h = P.alone() || g >= 0 || reading() ? '' : `<h1>You’re ${TEAMS[t].name}</h1><p>Your kitchen is on the ${t ? 'right' : 'left'}. Look for your neckerchief!</p><h2>${Math.ceil(-g)}</h2>`; if (e._h !== h) { e._h = h; e.innerHTML = h; }
+    const h = P.alone() || g >= 0 || reading() ? '' : `<h1>You’re ${TEAMS[t].name}</h1><p>Your kitchen is on the ${t ? 'right' : 'left'}. Look for your name.</p><h2>${Math.ceil(-g)}</h2>`; if (e._h !== h) { e._h = h; e.innerHTML = h; }
   }
   return { up, view };
 }

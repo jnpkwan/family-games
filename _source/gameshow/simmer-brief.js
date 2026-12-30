@@ -3,7 +3,7 @@
 import { FOOD, COOKED, CALLED, KITCHENS, MENUS, ON_FLOOR, whole, raw } from './simmer-rules.js';
 import { pic, POT, PAN } from './simmer-art.js';
 export const svg = (h, box = '-50 -50 100 100') => `<svg viewBox="${box}" aria-hidden="true">${h}</svg>`;
-export const KNIFE = svg('<circle r="48" fill="#3A1A10"/><g transform="rotate(38) scale(.86)"><path d="M-9 6V-42c17 6 22 26 18 48z" fill="#fff"/><rect x="-9" y="10" width="18" height="32" rx="6" fill="#FFB21E"/></g>');
+export const KNIFE = svg('<circle r="48" fill="#2A0A18"/><g transform="rotate(38) scale(.86)"><path d="M-9 6V-42c17 6 22 26 18 48z" fill="#fff"/><rect x="-9" y="10" width="18" height="32" rx="6" fill="#FFB21E"/></g>');
 
 // One block for every part of a dish: what goes in, which of it gets chopped (with a knife on it), and what happens to it.
 function part(code) {

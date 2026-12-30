@@ -11,6 +11,7 @@ import { pack, stampOf, pieces, packMine } from './simmer-wire.js';
 import { recipes, news, nextStep } from './simmer-brief.js';
 import { answerPhones } from './tide-link.js';
 import { shout as shoutIn } from './simmer-say.js';
+import { makeEars } from './simmer-sounds.js';
 
 export function makeSimmer(H) {
   const { G, fmt, esc } = H, $ = (id) => document.getElementById(id), step = 1 / 60, bot = (p) => p.startsWith('bot-'), cpu = (p) => p.startsWith('cpu-'), human = (p) => !bot(p) && !cpu(p);
@@ -83,12 +84,12 @@ export function makeSimmer(H) {
     const kept = H.kept(); if (kept) { kits.forEach((k, i) => k.load(kept[i])); was = { go: 1, end: G.simmer.seconds - gone() <= 20 ? 1 : 0 }; } // reloaded while it was paused
     if (/[?&]demo/.test(location.search)) window.__simmer = kits; // a rehearsal can be looked into by a test
   }
-  const LOUD = { take: 'tap', put: 'tap', plate: 'clink', plop: 'plop', throw: 'whoosh', catch: 'pop', order: 'slip', serve: 'till', lost: 'nope', done: 'ding', warn: 'beep', fire: 'blaze', out: 'steam', trap: 'whoosh', steal: 'meow', shoo: 'meow', chop: 'chop', cut: 'pop', wash: 'splash', clean: 'clink', scrape: 'scrape', wave: 'swell', horn: 'honk', bump: 'bonk', smash: 'crash', slide: 'slide', bin: 'tap' };
+  const ears = makeEars();
   function run(dt, ms) {
     owed = Math.min(owed + dt, .1); const left = G.simmer.seconds - gone(); while (owed >= step) { owed -= step; if (left > 0) kits.forEach((k) => k.step(step, left)); }
     kits.forEach((k) => {
       const E = k.take(); E.forEach((e) => { e.no = ++no; e.at = ms; }); events[k.team] = events[k.team].filter((e) => ms - e.at < 600).concat(E); if (k.takeSent()) { const L = troubles.filter((w) => w !== 'dizzy' || H.st().lv === 'hard'), what = L[Math.floor(Math.random() * L.length)]; kits[1 - k.team].hurt(what); }
-      if (!H.seated) E.forEach((e) => { views[k.team].react(e); if (LOUD[e.k]) H.sfx(LOUD[e.k]); if (e.k === 'trouble') { shout(TROUBLE[e.t][0] + '!', k.team, 1700); H.sfx('climb'); } });
+      if (!H.seated) E.forEach((e) => { views[k.team].react(e); const heard1 = ears(e.k, k.team); if (heard1) H.sfx(heard1); if (e.k === 'trouble') { shout(TROUBLE[e.t][0] + '!', k.team, 1700); H.sfx('climb'); } });
     });
   }
   const shout = (t, k = -1, ms = 1100) => shoutIn(k < 0 ? $('sms') : $(`sms${k}`), t, k, ms, H.calm);
@@ -101,7 +102,7 @@ export function makeSimmer(H) {
     if (cook && ms - told > 90) { told = ms; kits.forEach((k) => k.P.forEach((p) => { if (!p.bot) link.tell(p.id, packMine(p, nextStep(k.S, now[k.team], now[k.team].P.find((q) => q.id === p.id)))); })); clock(g); }
   }
   // What the leader's own page needs (simmer-phone.js): the kitchens themselves, and this page's sound, which the button in the dock turns off.
-  const front = { get kits() { return kits; }, get at() { return at; }, events: (k) => events[k], pad: (pid, text) => { self = pid; pad(pid, text); }, sfx: H.sfx, band: H.band, roll: H.roll, LOUD };
+  const front = { get kits() { return kits; }, get at() { return at; }, events: (k) => events[k], pad: (pid, text) => { self = pid; pad(pid, text); }, sfx: H.sfx, band: H.band, roll: H.roll };
   const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   function clock(g) {
     const all = G.simmer.seconds, left = Math.max(0, Math.ceil(all - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('smx'); c.textContent = mmss(g < 0 ? all : left); c.classList.toggle('hurry', left <= 10 && g > 0);
@@ -137,10 +138,10 @@ export function makeSimmer(H) {
     money(a); if (!old) { shout('Time!', -1, 1300); H.sfx('horn'); }
     later(1500, () => {
       if (!$('smz')) return; [0, 1].forEach((k) => { $(`smw${k}`).innerHTML = pips(k, st.won); }); const head = st.win < 0 ? 'Dead even!' : over ? `${TEAMS[st.win].name} wins it all!` : `${TEAMS[st.win].name} takes it!`;
-      box.innerHTML = `<div class="smq ${st.win < 0 ? '' : `t${st.win}`}"><h1>${head}</h1><p>₱${fmt(a[0])} to ₱${fmt(a[1])}. ${over ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${C.wins} rounds`}</p><div class="smb3">${best('Most served', 's', '')}${best('Most chopped', 'c', '')}${best('Fires put out', 'f', '')}${L.length ? `<p><small>Best score</small><span>${H.who(L[0].pid)}</span><b>+${fmt(L[0].p)}</b></p>` : ''}</div></div>`;
+      box.innerHTML = `<div class="smq ${st.win < 0 ? '' : `t${st.win}`}"><h1>${head}</h1><p>₱${fmt(a[0])} to ₱${fmt(a[1])}. ${over ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${C.wins} rounds`}</p><div class="smb3">${best('Most served', 's', '')}${best('Most chopped', 'c', '')}${best('Fires put out', 'f', '')}${L.length && L[0].p ? `<p><small>Best score</small><span>${H.who(L[0].pid)}</span><b>+${fmt(L[0].p)}</b></p>` : ''}</div></div>`;
       if (!old) { H.sfx(over ? 'fanfare' : 'toot'); H.boom('.smq h1', over ? 160 : 90, 2.2); }
     });
   }
-  const intro = () => `<div class="intro simmer"><div class="art">${STEAM}</div><div><h1>${esc(H.NAMES.simmer)}</h1><p class="lede">${esc(G.simmer.line)}</p><ul class="smi">${H.seated ? '' : '<li><b>Turn your phone sideways.</b> It’s your gamepad.</li>'}<li><b>Slide your thumb to walk.</b> Stop, and your cook stops. One button does the rest.</li><li><b>Read the order.</b> Chop it, cook it, plate it, send it out.</li>${T().trouble ? '<li><b>Four in a row</b> and the other kitchen gets trouble.</li>' : ''}<li><b>Watch the stove.</b> Food that waits too long catches fire.</li></ul></div></div>`;
+  const intro = () => `<div class="intro simmer"><div class="art">${STEAM}</div><div><h1>${esc(H.NAMES.simmer)}</h1><p class="lede">${esc(G.simmer.line)}</p><ul class="smi">${H.seated ? '' : '<li><b>Turn your phone sideways.</b> It’s your gamepad.</li>'}<li><b>Slide your thumb to walk.</b> Stop, and your cook stops. One button does the rest.</li><li><b>Read the order.</b> Chop it, cook it, plate it, send it out.</li>${T().trouble ? '<li><b>Four dishes in a row</b> with nobody angry, and the other kitchen gets trouble.</li>' : ''}<li><b>Watch the stove.</b> Food that waits too long catches fire.</li></ul></div></div>`;
   return { save: () => (kits && H.st().phase === 'cook' && gone() > 0 ? kits.map((k) => k.save()) : null), is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'cook' && now > st.t0 + st.limit - 10500 };
 }

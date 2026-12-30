@@ -391,7 +391,7 @@ window.SHOW = {
     levels: {           // the names and lines on the How hard? screen, how good the computer's cooks are, and how patient the customers. Which dishes and kitchens a level has is in LEVELS (_source/gameshow/simmer-rules.js)
       easy: { name: 'Low heat', note: 'Short recipes, and nobody leaves', cook: .5, ponder: 1.2, patience: 150, burnSeconds: 30, chopSeconds: 1.2, potSeconds: 6, panSeconds: 5, orderEvery: 22, calm: 1, dishes: false, trouble: false, dim: .3, coach: 99 },
       medium: { name: 'Rolling boil', note: 'Longer recipes, plates to wash, and nobody leaves', patience: 100, burnSeconds: 14 },
-      hard: { name: 'Grease fire', note: 'Every recipe, food burns fast, and customers walk out', cook: .9, ponder: .4, robot: 5.2, patience: 60, burnSeconds: 9, coach: 1, rail: 5, leave: true }
+      hard: { name: 'Grease fire', note: 'Every recipe, food burns fast, and customers walk out', cook: .9, ponder: .4, robot: 5.2, patience: 60, burnSeconds: 9, coach: 1, rail: 4, leave: true }
     },
     cook: .65, ponder: .8,               // how fast the computer's cooks work, and how long they think
     speed: 7, robot: 4.4,                // tiles a second: you, and the computer's cooks (times cook)
