@@ -521,6 +521,14 @@ function back() {
   if (midRound(st) && !quitLobby) { quitLobby = true; label(); setTimeout(() => { quitLobby = false; label(); }, 4000); return; }
   quitLobby = false; drop(); open('lobby');
 }
+// A game that was left in the middle starts from its first round when somebody opens it again, with new rounds. What was played counts as a game of its own (ledger.js).
+// Left = the room is somewhere else by now (all the games, or another one), or this one has been standing still for a while. A page that reloads, an update or a crash is not leaving.
+const PAUSE = 15 * 60e3, reloaded = () => { const n = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null; return (n && n.type === 'reload') || new URLSearchParams(location.search).has('r'); };
+const wasLeft = () => !(st && st.game === GAME && at(st.key) >= 0) || (!reloaded() && net.now() - Math.max(st.t0 || 0, st.at || 0) > PAUSE);
+function anew() {
+  if (st && st.game === GAME) { drop(); put(Object.assign(blank(), st.run ? { run: st.run } : {}), true); }
+  if (progress(mine())) { setMeta('win', winNow()); book(bank({ points, meta }, GAME)); } deal();
+}
 // What the screen starts with. A round, intro or team list of this game carries on where it was, and so does a reloaded page.
 // Anything else (the other game, an old leaderboard) makes way for this game's lobby. Names and scores stay.
 function arrive() {
@@ -1025,7 +1033,7 @@ const few = () => { const F = Object.entries(PACKS).map(([id]) => [id, id && GAM
 function tellPhones() { if (!user || !claimed) return; const i = { few: few(), title: deck.title, alone: seat.on || undefined, teams: teamNames().map((name) => ({ name })), wheel: GAMES[0].rounds.map((r) => r.key), feud: GAMES[1].rounds.map((r) => r.key) }, j = JSON.stringify(i); if (j !== told) { told = j; net.set('info', i); } }
 let claimed = false, told = '';
 const got = (k) => { arrived.add(k); if (ready() && user && !claimed && !watching) { claimed = true;
-  if (!dealt()) deal(); else relevel(); arrive();
+  if (!dealt()) deal(); else if (wasLeft()) anew(); else relevel(); arrive();
   if (picked !== active) net.set('deck', active); tellPhones(); keepRoster(); } schedule(); };
 // Another party was picked, or the open one was edited down to nothing: draw again.
 const fresh = () => { if (claimed && !dealt()) deal(); else tellPhones(); };
