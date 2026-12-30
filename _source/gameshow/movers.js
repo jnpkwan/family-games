@@ -80,6 +80,7 @@ export function makeMovers(H) {
     const st = H.st(), who = st.who || lineup(st.teams || {}), n = st.z || who.filter((w) => !w[1]).length, t = T(); at = `${st.at}`; ready = {}; owed = 0; last = 0; over = null; events = [[], []]; if (st.z !== n) H.put({ z: n });
     kits = [0, 1].map((team) => makeHouse({ team, h: st.r.h, seed: st.r.s, T: t, n, crew: who.filter((w) => w[1] === team).map(([id]) => ({ id, bot: cpu(id) || bot(id) })) })); kits.forEach((k) => { k.kinds = k.I.map((i) => i.k); });
     if (H.seated) { window.MOVERS = front; [0, 1].forEach((k) => H.erase(`ans/rtx-${k}`)); } else views = kits.map((k) => makeView({ canvas: $(`smc${k.team}`), M: k.M, kinds: k.kinds, team: k.team, look, calm: H.calm, dim: t.dim }));
+    const kept = H.kept(); if (kept) { kits.forEach((k, i) => k.load(kept[i])); was = { go: 1, end: G.movers.seconds - gone() <= 20 ? 1 : 0 }; } // reloaded while it was paused
     if (/[?&]demo/.test(location.search) || location.hostname === '127.0.0.1') window.__movers = kits; // a rehearsal can be looked into by a test
   }
   function run(dt, ms) {
@@ -125,9 +126,10 @@ export function makeMovers(H) {
       <div class="smm" id="smm"><div class="smtwo"><div><p>Round ${s.n}</p><h1>${HOUSES[s.r.h].name}</h1></div><div class="smnews">${news(s.n, s.r)}</div></div><h2>The big ones, and how many it takes</h2>${big.html}<p class="smwait" id="smwait"></p></div><div class="sms" id="sms"></div><div class="sml" id="sml"></div><div class="smz" id="smz"></div></div>`;
   }
   function live() {
-    const st = H.st(); if (!$('smf') || H.watching) return;
-    if (st.phase === 'move' && at !== `${st.at}`) { if (gone() > 1.5 && H.mine()) return void H.put({ t0: H.now(), at: H.now(), lead: 4, go: 1, limit: (4 + G.movers.seconds) * 1000 }); open(); if (!raf) raf = requestAnimationFrame(loop); } // reloaded in the middle: the round starts again
+    const st = H.st(); let again = false; if (!$('smf') || H.watching) return;
+    if (st.phase === 'move' && at !== `${st.at}`) { if (gone() > 1.5 && H.mine() && !H.kept()) return void H.put({ t0: H.now(), at: H.now(), lead: 4, go: 1, limit: (4 + G.movers.seconds) * 1000 }); open(); again = !!H.kept(); if (!again && !raf) raf = requestAnimationFrame(loop); } // reloaded in the middle: the round starts again
     if (!H.seated && !S.on) { S.on = 1; } if (!H.seated) { const u = innerWidth / 100, a = document.querySelector('.smh'); S.pad = [a.offsetTop + a.offsetHeight + u * .3, u * .5, 0, u * .5]; }
+    if (again) { cancelAnimationFrame(raf); told = -1e3; const m = $('smm'); if (m) { m.style.transition = 'none'; m.classList.add('off'); } loop(performance.now()); } // one picture of how it stood, for the moment before it goes on
     if (st.phase === 'done' && !was.done && !H.seated) { was.done = 1; results(st); }
   }
   function results(st) {
@@ -141,5 +143,5 @@ export function makeMovers(H) {
     });
   }
   const intro = () => `<div class="intro movers"><div class="art">${VAN}</div><div><h1>${esc(H.NAMES.movers)}</h1><p class="lede">${esc(G.movers.line)}</p><ul class="smi">${H.seated ? '' : '<li><b>Turn your phone sideways.</b> It’s your gamepad.</li>'}<li><b>Slide your thumb to walk.</b> Stop, and you stop. One button does the rest.</li><li><b>Tap to grab, tap to put down.</b> Hold it to throw.</li><li><b>Big things take two or three.</b> Talk to each other.</li><li><b>First empty house</b> takes the round.</li></ul></div></div>`;
-  return { is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'move' && now > st.t0 + st.limit - 10500 };
+  return { save: () => (kits && H.st().phase === 'move' && gone() > 0 ? kits.map((k) => k.save()) : null), is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'move' && now > st.t0 + st.limit - 10500 };
 }

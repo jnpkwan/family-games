@@ -223,6 +223,17 @@ export function makeHouse({ team, crew, h, seed, T, n = 0, rnd = Math.random }) 
     P: P.map((p) => ({ id: p.id, x: p.x, y: p.y, dir: p.dir, held: p.held ? p.held.i : -1, big: p.held && p.held.heavy ? 1 : 0, down: p.down > 0 ? 1 : 0, strain: p.strain ? 1 : 0, toss: p.toss > .12 ? 1 : 0, verb: p.verb, aim: p.aim ? p.aim.i : -1, away: p.away ? 1 : 0, tip: !p.tip ? -1 : p.tip.it ? p.tip.it.i : TRUCK_TIP })),
     I: I.map((it) => ({ st: it.st, x: it.x, y: it.y, a: it.a, z: it.z, n: it.by.length, need: it.heavy ? needs(it) : 1, slot: it.slot || 0 }))
   });
+  // The whole house as plain text, for a page that's reloaded while the game is paused. Loading it into a new house of the same round carries on right there. What the computer was planning isn't in it: it thinks again.
+  const idx = (it) => (it ? it.i : -1), who = (p) => P.indexOf(p), KEPT = ['horn', 'push', 'best', 'packedW'];
+  kit.save = () => JSON.parse(JSON.stringify({
+    t, ride, nextRide, lane, packed, atticAt, slide, ground: [G.tx, G.a, G.b], glass, kit: Object.fromEntries(KEPT.map((k) => [k, kit[k]])), ghosts: ghosts.map((g) => Object.assign({}, g, { got: idx(g.got) })),
+    I: I.map((it) => Object.assign({}, it, { S: 0, by: it.by.map(who), from: who(it.from), to: who(it.to), way: null })), P: P.map((p) => Object.assign({}, p, { held: idx(p.held), aim: null, tip: null, ai: null, in: null }))
+  }));
+  kit.load = (v) => {
+    ({ t, ride, nextRide, lane, packed, atticAt, slide } = v); planned = 0; events = []; G.set(...v.ground); Object.assign(glass, v.glass); KEPT.forEach((k) => { kit[k] = v.kit[k]; });
+    P.length = 0; P.push(...v.P.map((p) => Object.assign(p, { held: I[p.held] || null, ai: { wait: 0 }, in: { a: 0, m: 0, on: false }, press: 0 })));
+    v.I.forEach((s, i) => { const S = I[i].S; Object.assign(I[i], s, { S, by: s.by.map((n) => P[n]).filter(Boolean), from: P[s.from] || null, to: P[s.to] || null }); }); ghosts.length = 0; ghosts.push(...v.ghosts.map((g) => Object.assign(g, { got: I[g.got] || null }))); P.forEach((p) => { if (!p.bot) verb(p); });
+  };
   kit.take = () => { const e = events; events = []; return e; }; P.forEach(verb); return kit;
 }
 export const TRUCK_TIP = 90;
