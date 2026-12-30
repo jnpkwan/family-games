@@ -185,8 +185,8 @@ window.SHOW = {
   },
   // Petal is bingo with a card on every phone. Three rounds: five in a row, a shape, and two rows. Three numbers are up at a time, and everybody keeps one of them.
   bingo: {
-    line: 'Three flowers come up. You keep one.\nFill a row before anyone else does.',
-    solo: 'Three flowers come up. You keep one.\nHow fast can you fill a row?',
+    line: 'Find it on your card, and tap it.\nFill a row before anyone else does.',
+    solo: 'Find it on your card, and tap it.\nHow fast can you fill a row?',
     seconds: 8,         // three numbers are up this long, and everybody keeps one. The host can pick Slow or Fast in the bar
     clueSeconds: 14,    // with a pack: one clue is up this long, or shorter when everybody who has the answer has tapped it
     readSeconds: 4,     // but never shorter than this, to read it
