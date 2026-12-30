@@ -17,7 +17,7 @@ const midway = (st) => !!st && isRound(st.key) && !/-try$/.test(st.key) && st.ph
 // remote = this is the phone. me = the player who sits on this device. extra() = more sections at the bottom. last() = what clears or closes something, at the very end.
 // d.run = what the big screen is doing (brief in host.js). set = the settings of this screen, an element that stays the same one so a slider can be dragged.
 export function makeDesk({ root, data, act, remote, me = () => '', extra = () => '', last, join, lobby, set, shut = () => {} }) {
-  let open = '', saying = 0, inviting = false, naming = '', merging = '', choosing = false, held = false, sure = '', sureAt = 0, sureT = 0, note = '', noteT = 0, again = null, openedAt = 0;
+  let open = '', saying = 0, inviting = false, inAt = [], naming = '', merging = '', choosing = false, held = false, sure = '', sureAt = 0, sureT = 0, note = '', noteT = 0, again = null, openedAt = 0;
   // A button that takes something away asks first. The second tap has to be a tap of its own, not half of a double one.
   const btn = (op, text, ask, cls = '') => { const on = sure === op; return `<button type="button" class="${cls}${on ? ' ask' : ''}" data-dk="${esc(op)}"${ask ? ' data-ask' : ''}>${on ? ask : text}</button>`; };
   const small = (t) => `<small>${t}</small>`;
@@ -84,7 +84,8 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
       return `<li class="${open === pid ? 'open' : ''}"><button type="button" class="dk-row" data-dk="open|${esc(pid)}" aria-expanded="${open === pid}"><i class="${up ? 'dk-on' : ''}"></i><span class="dk-face">${av(p)}</span><span class="dk-name"><b>${esc(p.name)}</b><small>${where}${side !== undefined ? ` · ${team(side)}` : ''}</small></span><span class="dk-pts">${score ? `<small>#${place}</small> ` : ''}${fmt(score)}</span></button>${open === pid ? tools : ''}</li>`;
     };
     const quiet = quietOnes(d, me()), names = quiet.slice(0, 2).map((p) => esc(players[p].name)).join(quiet.length === 2 ? ' and ' : ', ') + (quiet.length > 2 ? ` and ${quiet.length - 2} more` : '');
-    const way = join ? `${btn('invite|', inviting ? 'Put the code away' : 'Let somebody in')}${inviting ? `<div class="dk-qr">${join().qr}<p>Scan to join, ${join().typed}</p></div>` : ''}` : '';
+    const came = inviting && rk.map((r) => r.pid).filter((p) => !inAt.includes(p)).pop(); // who came in since the code went up
+    const way = join ? `${btn('invite|', inviting ? 'Put the code away' : 'Let somebody in')}${inviting ? `<div class="dk-qr">${join().qr}<p>${came ? `<b>${esc(players[came].name)} is in!</b>` : `Scan to join, ${join().typed}`}</p></div>${btn('send', 'Send the link')}` : ''}` : '';
     return `<section><h3>Players <em>${rk.length}</em></h3>${way ? `<div class="dk-way">${way}</div>` : ''}${quiet.length ? `<div class="dk-undo"><span>${names} went quiet.</span>${btn('sweep|', quiet.length > 1 ? 'Take them out' : 'Take out', `Take ${quiet.length > 1 ? `all ${quiet.length}` : names} out?${small('The points are kept')}`)}</div>` : ''}${rk.length ? `<ul>${rk.map(row).join('')}</ul>` : `<p>${lobby ? 'Nobody is in yet. Whoever scans the code shows up here, and stays in for every game.' : 'Nobody is in yet.'}</p>`}</section>${away.length ? `<section><h3>Left, with points</h3><p>If they come back with the same name, they get these back by themselves.</p><ul>${away.map(({ pid, name }) => `<li class="${merging === pid ? 'open' : ''}"><div class="dk-row"><span class="dk-name"><b>${esc(name)}</b></span><span class="dk-pts">${fmt(pay[pid] || 0)}</span>${rk.length ? btn(`merge|${merging === pid ? '' : pid}`, merging === pid ? 'Never mind' : 'Give to…') : ''}</div>${merging === pid ? `<div class="dk-tools">${rk.map((r) => btn(`same|${pid}|${r.pid}`, `${av(r.p)} ${esc(r.p.name)}`, `Give them to ${esc(r.p.name)}?`)).join('')}</div>` : ''}</li>`).join('')}</ul></section>` : ''}`;
   }
 
@@ -107,6 +108,8 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
   const top = () => { const b = root.querySelector('.dk-body'); b.scrollTop = 0; if (remote) scrollTo(0, 0); };
   // direct = it was opened for this, so Never mind closes it all.
   const offer = (direct, g) => { const d = data(); if (!d || !d.st || !NAMES[d.st.game]) return; again = Object.assign(ready2(d, g), { direct }); openedAt = performance.now(); calmDown(); render(); top(); const b = root.querySelector('[data-dk=start]'); if (b && !remote) b.focus({ preventScroll: true }); };
+  // The code for somebody who comes late, all of it in sight.
+  const letIn = () => { const d = data(); if (!d) return; again = null; choosing = false; inviting = true; inAt = Object.keys(d.players); render(); ['.dk-way', '.dk-way .dk-qr'].forEach((x) => { const q = root.querySelector(x); if (q) q.scrollIntoView({ block: 'nearest' }); }); };
   const calmDown = () => { sure = ''; clearTimeout(sureT); };
   root.addEventListener('click', (e) => {
     if ((again || choosing) && performance.now() - openedAt < 450) return; // the second half of a double tap, wherever it lands
@@ -121,7 +124,8 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
     if (['one', 'pk', 'lv', 'map'].includes(what)) { choose(what, a[0]); return render(); }
     if (what === 'start') { const x = again, picks = [x.pk.join('-'), x.lv, x.maps.join('-')]; again = null; choosing = false; b.disabled = true; if (x.g === x.from) act('again', picks); else act('go', [x.g, ...picks]); render(); return top(); }
     if (what === 'say') { saying = saying === +a[0] ? 0 : +a[0]; if (saying) act('asked', []); render(); return; }
-    if (what === 'invite') { inviting = !inviting; return render(); }
+    if (what === 'invite') return inviting ? (inviting = false, render()) : letIn();
+    if (what === 'send') return join().send();
     if (what === 'open') { open = open === a[0] ? '' : a[0]; naming = merging = ''; } else if (what === 'rename') naming = a[0]; else if (what === 'merge') merging = a[0]; else { if (['same', 'out', 'free'].includes(what)) open = merging = ''; b.disabled = true; setTimeout(() => { b.disabled = false; }, 1200); act(what, a); }
     render();
   });
@@ -132,5 +136,5 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
   // Nothing is redrawn under a finger on the volume, or under an open list.
   if (set) { set.addEventListener('pointerdown', () => { held = true; }); set.addEventListener('focusin', (e) => { held = e.target.tagName === 'SELECT'; }); ['pointerup', 'pointercancel'].forEach((n) => addEventListener(n, () => { held = !!document.activeElement && document.activeElement.tagName === 'SELECT' && set.contains(document.activeElement); })); set.addEventListener('focusout', () => { held = false; }); }
   setInterval(render, 5000); // "Away for 3 min" keeps up
-  return { render, say, offer, reset: () => { again = null; choosing = held = false; inviting = false; saying = 0; open = naming = merging = ''; calmDown(); } };
+  return { render, say, offer, letIn, reset: () => { again = null; choosing = held = false; inviting = false; saying = 0; open = naming = merging = ''; calmDown(); } };
 }

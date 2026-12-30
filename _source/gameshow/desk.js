@@ -5,7 +5,7 @@ import { G, uid, keepAwake, watchConnection } from './common.js';
 import { stayFresh, noZoom } from './fresh.js';
 import { tag, watchFaces } from './faces.js';
 import { makeDesk } from './desk-view.js';
-import { qr, typeIt } from './invite.js';
+import { qr, typeIt, share } from './invite.js';
 import { sign, isKey, FRESH } from './desk-wire.js';
 
 const root = document.getElementById('desk'), box = root.querySelector('.dk-body'), code = (new URLSearchParams(location.search).get('c') || '').toUpperCase(), key = location.hash.slice(1), from = `d${uid()}`, room = net.live ? code : 'DEMO', MINE = `ans/ctl/${from}`;
@@ -14,7 +14,7 @@ const ready = () => D.players && D.points && D.meta;
 const desk = makeDesk({
   root, remote: true, act: order,
   data: () => (there && ready() ? { run: D.run, players: D.players, points: D.points, meta: D.meta, here: D.here, st: D.st, N: G.night, now: () => net.now(), teams: ((D.info || {}).teams || []).map((t) => t.name), few: (D.info || {}).few } : null),
-  join: () => ({ qr: qr(), typed: typeIt() }),
+  join: () => ({ qr: qr(), typed: typeIt(), send: share }),
   extra: () => '<section><p class="dk-end">Clearing the scores and ending the night are only on the big screen.</p></section>'
 });
 let waiting = 0;

@@ -1,6 +1,6 @@
 // Projector screen. The host is the referee: it moves the game along, judges the answers and writes the scores.
-import { qr, qrOf, typeIt, share, makeInvite, PLUS } from './invite.js';
-import { sending } from './send.js';
+import { qr, qrOf, typeIt, share } from './invite.js';
+import { sending, sendingTo } from './send.js';
 import { net, rehearsal, roomCode, useRoom, watching } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { fadeFrom, nextScreen, homeward, onward } from './soft.js';
@@ -475,7 +475,7 @@ const ok = (k) => (k === tryKey(GAME) && !needTry() ? (steps[at(k) + 1] || {}).k
 const upNext = () => { const s = cur(), k = (Q.leap && Q.is(s.type) && Q.leap()) || after(); return ok(k === 'teams' && solo() ? (steps[at(k) + 1] || {}).key : k); };
 // Screens that only have something to read move on by themselves (auto.js). Everybody sees the seconds: in the Next button, or in the same place when the dock is out of sight.
 const Auto = makeAuto({ A: G.auto, st: () => st, put, now: () => net.now(), type: () => cur().type, typeAt: () => (cur().fast ? 'fast' : cur().bonus ? 'bonus' : cur().type), crowd: () => joined().length,
-  page: () => cur().type === 'intro' && !!Q.pages, busy: () => net.now() < askT || document.body.classList.contains('menu') || deskOpen() || sending() || !!document.querySelector('.choose,.tcard h2 input,#invite:not([hidden])'),
+  page: () => cur().type === 'intro' && !!Q.pages, busy: () => net.now() < askT || document.body.classList.contains('menu') || deskOpen() || sending() || !!document.querySelector('.choose,.tcard h2 input'),
   stay: () => (Q.stay ? Q.stay(st) : 0),
   // Nobody sent an answer all round, or every phone has gone quiet. Tide and Simmer talk to the phones directly, so there only the second one counts.
   idle: () => !joined().some(awake) || (!isDirect(cur().type) && !Object.values(ans[st.key] || {}).some(Boolean)),
@@ -591,7 +591,7 @@ function render() {
   document.body.classList.toggle('pretry', early); document.body.classList.toggle('intry', !!s.try); $('skip').hidden = !(early || pages || (s.bonus && X.skips()) || (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'choice', 'play', 'pick', 'quick'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
   const no = s.type === 'feud' && !s.fast && !watching ? refused(st) : [], cb = $('counts');
   if (cb) { cb.hidden = !no.length; cb.classList.toggle('fresh', !!undo || shut(st)); if (no.length) { const t = no.length > 1 && (shut(st) || (undo && undo.face)) ? 'Accept an answer?' : `Accept “${clip(no[0].t, 18)}”?`; if (cb._t !== t) { cb._t = t; cb.innerHTML = `<span>${esc(t)}</span><i>${t.startsWith('Accept an') ? 'Accept one?' : 'Accept it?'}</i>`; } } }
-  $('invite0').hidden = s.type === 'lobby'; if (s.type === 'lobby') invite.show(false); else invite.look();
+  const inNow = joined().length; if (inNow > crowd && sending()) sendingTo(nameOf(joined().pop())); crowd = inNow; // the panel with the apps says who came in
   $('more').hidden = !['spin', 'letter', 'letters', 'solve', 'face', 'choice', 'quick', 'play', 'steal', 'draw'].includes(st.phase) && !(Q.more && Q.more(st));
   $('hold').hidden = !(Q.holds && Q.holds()) && !Auto.on(); $('hold').textContent = st.hold || Auto.paused() ? 'Go on' : 'Pause'; $('pace').hidden = !Q.speed; $('big0').hidden = !seat.on;
   tellDesk(s); desk.render(); count(); label(); turnSeat(st, s, players); const now = `${st.key}|${st.phase}|${st.no}`; if (HELP && helpAt !== now) { helpAt = now; HELP.show(false); }
@@ -953,9 +953,6 @@ $('bots').hidden = net.live;
 $('bots').onclick = () => { const up = {}; BOTS.forEach((name, i) => { up[`bot-${i}`] = { name, team: 'solo', av: initial(name), at: net.now() + i, v: VERSION }; }); net.update('players', up); bots = true; $('bots').textContent = 'Pretend players: on'; $('bots').blur(); };
 
 /* ---------- controls ---------- */
-// The code to scan, in the middle of a game. The lobby has its own.
-const invite = makeInvite({ button: $('invite0'), count: () => joined().length, newest: () => nameOf(joined().pop()) });
-$('invite0').innerHTML = `${PLUS}<span>Invite</span>`; $('invite0').onclick = () => { invite.flip(); $('invite0').blur(); };
 // While somebody steers a battle in Tide, the dock is only •••, and that brings the rest back.
 const menu = (on) => { document.body.classList.toggle('menu', on); $('menu').setAttribute('aria-expanded', String(on)); };
 $('menu').onclick = () => menu(!document.body.classList.contains('menu'));
@@ -1000,19 +997,19 @@ $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchang
 document.addEventListener('keydown', (e) => {
   if (st && (seat.on && isDirect(cur().type) && !['twist', 'done'].includes(st.phase))) return; // the same keys steer
   if (e.repeat || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose') || sending()) return; if (deskOpen()) { if (e.key === 'Escape' || e.key === 'd') deskShow(false); return; } if (e.key === 'd') return deskShow(true);
-  if (e.key === 'p' && st && !$('hold').hidden) return $('hold').click(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && (cur().type === 'intro' || st.phase === 'done') && Q.pageBack && Q.pageBack())) back(); } else if (e.key === 'g') goHome(); else if (e.key === 'i' && !$('invite0').hidden) invite.flip(); else if (e.key === 'Escape') invite.show(false); else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  if (e.key === 'p' && st && !$('hold').hidden) return $('hold').click(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && (cur().type === 'intro' || st.phase === 'done') && Q.pageBack && Q.pageBack())) back(); } else if (e.key === 'g') goHome(); else if (e.key === 'i' && st && cur().type !== 'lobby') { deskShow(true); desk.letIn(); } else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
 });
 const blank = () => ({ key: 'lobby', game: GAME, run: newRun(), phase: 'show', t0: net.now(), at: net.now(), limit: 0 });
 
 /* ---------- the command center (desk-view.js): what's on, players, devices, what was played, and the end of the night ---------- */
 // It opens over the big screen with the button in the dock or the D key, and on the host's own phone (desk.html), which sends signed orders (desk-wire.js).
-let tookOut = null, kept = null, wiping = false, phoneCode = false;
+let crowd = 0, tookOut = null, kept = null, wiping = false, phoneCode = false;
 // Cleared scores can be brought back for as long as this tab is open and nobody has scored again.
 const KEPT = 'gameshow-kept', keepNight = (v) => { kept = v; try { if (v) sessionStorage.setItem(KEPT, JSON.stringify(v)); else sessionStorage.removeItem(KEPT); } catch { /* only until this page reloads, then */ } };
 try { kept = JSON.parse(sessionStorage.getItem(KEPT) || 'null'); } catch { /* nothing kept */ }
 const deskKey = () => keyOf(roomCode(), rehearsal), deskURL = () => urlOf(roomCode(), rehearsal);
 const deskOpen = () => !$('desk').hidden;
-const deskShow = (on) => { if (watching || on === deskOpen()) return; $('desk').hidden = !on; $('desk0').setAttribute('aria-expanded', String(on)); if (on) { menu(false); invite.show(false); $('desk').querySelector('.dk-code').textContent = rehearsal ? 'Rehearsal' : roomCode(); desk.render(); $('desk').querySelector('.dk-body').scrollTop = 0; $('desk').querySelector('.dk-x').focus({ preventScroll: true }); } else { phoneCode = false; desk.reset(); } wake(); };
+const deskShow = (on) => { if (watching || on === deskOpen()) return; $('desk').hidden = !on; $('desk0').setAttribute('aria-expanded', String(on)); if (on) { menu(false); $('desk').querySelector('.dk-code').textContent = rehearsal ? 'Rehearsal' : roomCode(); desk.render(); $('desk').querySelector('.dk-body').scrollTop = 0; $('desk').querySelector('.dk-x').focus({ preventScroll: true }); } else { phoneCode = false; desk.reset(); } wake(); };
 // What's on and what's next, in words: for the command center here, and as one short line for the one on the host's phone (ans/desk/now, 80 characters at most).
 const called2 = (x) => (!x ? '' : x.fast ? 'The final round' : x.bonus ? 'The bonus round' : x.try ? 'A practice round' : x.n ? `Round ${x.n}` : x.type === 'intro' ? 'How to play' : x.type === 'final' ? 'The final scores' : x.type === 'board' ? 'The scores' : where(x));
 const LEAD = { intro: 'Show how to play', rule: 'Show how points work', teams: 'Pick the teams', ending: 'Show the winner', board: 'Show the scores', final: 'Show the final scores' };
@@ -1026,7 +1023,7 @@ function brief(s = cur()) {
 let toldDesk = ''; const tellDesk = (s) => { if (watching || !claimed || !deskKey()) return; const b = brief(s), t = [b.pips, b.mid ? 1 : '', b.hold, b.go, b.now, b.next].join('|').slice(0, 80); if (t !== toldDesk) { toldDesk = t; net.set('ans/desk/now', { text: t, t: net.now() }); } };
 const desk = makeDesk({ root: $('desk'), act: run, set: $('extra'), me: () => document.body.dataset.me || '', shut: () => deskShow(false),
   data: () => (ready() && st ? { run: brief(), players, points, meta, here, st, N: G.night, now: () => net.now(), teams: teamNames(), few: few(), back: tookOut && tookOut.name, wiped: !!kept && !anyPoints(), scored: anyPoints() } : null),
-  join: () => ({ qr: qr(), typed: typeIt() }),
+  join: () => ({ qr: qr(), typed: typeIt(), send: share }),
   extra: (d, btn) => { const url = phoneCode && deskURL(); return `<section><h3>Use your phone</h3>${phoneCode ? (url ? `<div class="dk-qr">${qrOf(url)}<p>Scan it with your own phone. Whoever has this code can run the game, so put it away after.</p></div>${btn('phone', 'Put it away')}` : '<p>This browser doesn’t keep anything (private mode), so the phone can’t be linked.</p>') : `<p>The same command center on your own phone, so the big screen stays on the game.</p>${btn('phone', 'Use my phone for this')}`}</section>`; },
   last: (d, btn) => `${d.scored ? btn('unscore', 'Clear the scores', 'Clear everybody’s points?<small>Everybody stays in</small>', 'red') : ''}${btn('close', 'End the night', 'Delete the names, scores and photos?<small>This can’t be undone</small>', 'red')}` });
 $('desk0').onclick = () => { deskShow(!deskOpen()); $('desk0').blur(); };
