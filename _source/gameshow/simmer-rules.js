@@ -11,7 +11,8 @@ export const FOOD = {
   pork: { name: 'Pork', chop: 1 }, wrapper: { name: 'Lumpia wrapper' }, togue: { name: 'Bean sprouts' }, lettuce: { name: 'Lettuce', chop: 1 }, carrot: { name: 'Carrot', chop: 1 }, ice: { name: 'Ice', chop: 1 }, ube: { name: 'Ube halaya' }, beans: { name: 'Sweet beans' }, saba: { name: 'Saba banana', chop: 1 }, bihon: { name: 'Bihon' }, sotanghon: { name: 'Sotanghon' }, dough: { name: 'Siopao dough' }
 };
 export const whole = (code) => code.replace('.', ''), raw = (code) => !code.includes('.') && !!(FOOD[code] || {}).chop, ready = (id) => (FOOD[id].chop ? `${id}.` : id);
-// What comes off the stove. It has to go straight onto a plate.
+// What comes off the stove: straight onto a plate, or with bare hands and onto a plate later. CALLED = what the next step calls it.
+export const CALLED = { '@tinola': 'tinola', '@bulalo': 'bulalo', '@flan': 'leche flan', '@humba': 'humba', '@bihon': 'cooked bihon', '@sotanghon': 'cooked sotanghon', '@asado': 'siopao', '@bola': 'siopao', '@manok': 'siopao', '@shrimpsour': 'sinigang', '@beefsour': 'sinigang', '@rice': 'cooked rice', '@noodles': 'cooked noodles', '@tapa': 'fried tapa', '@egg': 'fried egg', '@sausage': 'fried longganisa', '@shrimp': 'fried shrimp', '@adobomanok': 'chicken adobo', '@adobobaboy': 'pork adobo', '@shanghai': 'lumpia', '@lumpia': 'lumpia' };
 export const COOKED = {
   '@tinola': { in: 'pot', of: ['chicken.', 'papaya.', 'papaya.'] }, '@bulalo': { in: 'pot', of: ['beef.', 'corn.', 'cabbage.'] }, '@flan': { in: 'pot', of: ['egg'] }, '@humba': { in: 'pot', of: ['pork.', 'saba.'] }, '@bihon': { in: 'pot', of: ['bihon'] }, '@sotanghon': { in: 'pot', of: ['sotanghon'] },
   '@asado': { in: 'pot', of: ['dough', 'pork.'] }, '@bola': { in: 'pot', of: ['dough', 'beef.', 'redegg'] }, '@manok': { in: 'pot', of: ['dough', 'chicken.'] },
@@ -73,8 +74,8 @@ export const KITCHENS = {
     ['##iiiii##', '#.......#', 'b.......b', '=========', '=========', 's.......r', '#sspp#xk#'],
     ['##iiiiiii##', '#.........#', 'b.........b', 'b..##.#x..t', '===========', '===========', 's.........k', 's.........r', '#sss#ppp###']] },
   belts: { name: 'Moving Floor', floor: 'steel', tip: 'The floor takes you places. Food too.', how: 'The dark strips carry you and loose food the way the arrows point.', maps: [
-    ['##iiiii##', '#.......b', 's>>>>>>.b', 's..#x...k', 's.<<<<<<r', '#.......t', '###ppp###'],
-    ['##iiiiiii##', '#.........b', 's>>>>>>>>.b', 's.........b', 's..#x.##..k', 's.........r', '#.<<<<<<<<t', '#.........#', '####ppp####']] },
+    ['##iiiii##', '#.......b', 's.>>>>>.b', 's..#x...k', 's.<<<<<.r', '#.......t', '###ppp###'],
+    ['##iiiiiii##', '#.........b', 's.>>>>>>>.b', 's.........b', 's..#x.##..k', 's.........r', '#.<<<<<<<.t', '#.........#', '####ppp####']] },
   deck: { name: 'On Deck', floor: 'deck', tip: 'Big waves today. Stand still to hold on.', how: 'Waves push you while you walk. Stand still and you hold on.', maps: [
     ['##iiiii##', '#.......b', 's..##...b', 's.......k', 's...x#..r', '#.......t', '##ppp####'],
     ['##iiiiiii##', '#.........b', 's..##.##..b', 's.........b', 's..##.#x..k', 's.........r', '#.........t', '#..##.....#', '######ppp##']] },
@@ -120,4 +121,4 @@ export const TROUBLE = { dark: ['Lights out', 'Somebody tripped over the plug.']
 export const packPad = (p) => [Math.round(((p.a / (Math.PI * 2)) % 1 + 1) % 1 * 255), Math.round(Math.min(1, p.m) * 100), p.on ? 1 : 0, p.n % 256].join();
 export const readPad = (t) => { const [a, m, on, n] = String(t).split(',').map(Number); return [a, m, on, n].every((x) => x >= 0 && x < 256) ? { a: a / 255 * Math.PI * 2, m: Math.min(1, m / 100), on: !!on, n } : null; };
 // What the button does right now.
-export const VERBS = ['', 'Take', 'Put down', 'Chop', 'Cook', 'Plate', 'Serve', 'Wash', 'Bin', 'Scrape', 'Spray', 'Throw', 'Pick up'];
+export const VERBS = ['', 'Take', 'Put down', 'Chop', 'Cook', 'Plate', 'Serve', 'Wash', 'Bin', 'Scrape', 'Spray', 'Throw', 'Pick up', 'Cooking'];

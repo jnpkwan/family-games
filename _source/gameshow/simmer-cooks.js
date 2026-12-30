@@ -43,6 +43,9 @@ function jobs(kit, me) {
     const miss = have ? less(o.L, have) : o.L; let cookedReady = false; const fetchPlate = () => { if (!have && rack.length && !L.some((j) => j.key === `plate${o.id}`)) add(`plate${o.id}`, rack[0]); }; if (miss.some((x) => !COOKED[x])) fetchPlate();
     miss.forEach((part) => {
       if (!COOKED[part]) return void piece(part, !!plate); const C = COOKED[part];
+      // Somebody took it off the stove with bare hands: it's in their hands, on a counter or on the floor, and only needs a plate.
+      if (grab(hands, part)) return void fetchPlate(); const off = loose.find((s) => !used.has(s) && s.item.c === part), low = !off && kit.floor.find((f) => !used.has(f) && f.c === part);
+      if (off) { used.add(off); if (plate) add(`take${off.i}`, off); else cookedReady = true; return; } if (low) { used.add(low); return void add(`floor${Math.round(low.x * 9)}.${Math.round(low.y * 9)}`, null, low); }
       let v = stoves.find((s) => !used.has(s) && !s.burnt && s.cook >= 1 && kit.full(s) === part); if (v) { used.add(v); cookedReady = true; return; }
       v = stoves.find((s) => !used.has(s) && !s.burnt && s.L.length && kit.full(s) === part); if (v) { used.add(v); return; }
       v = stoves.filter((s) => !used.has(s) && !s.burnt && s.in === C.in && !kit.full(s) && fits(s.L, C.of)).sort((a, b) => b.L.length - a.L.length)[0]; if (!v) return; used.add(v); less(C.of, v.L).forEach((x) => piece(x, true));
@@ -59,7 +62,7 @@ function carry(kit, p) {
   if (it.k === 'x') { const f = close(S.filter((s) => s.fire > 0))[0]; return f ? { s: f, spray: 1 } : { s: empty()[0] }; }
   if (it.k === 'f') {
     if (raw(it.c)) return { s: can((s) => s.t === 'b' && !s.item)[0] || empty()[0] || can((s) => s.t === 't')[0] };
-    const v = can((s) => s.t === 's').sort((a, b) => b.L.length - a.L.length)[0], pl = can((s) => s.item && s.item.k === 'p' && kit.orders.some((o) => fits(s.item.L.concat(it.c), o.L)))[0]; if (v && kit.orders.some((o) => less(o.L, []).some((x) => COOKED[x] && COOKED[x].of.includes(it.c)))) return { s: v }; if (pl) return { s: pl };
+    const v = can((s) => s.t === 's').sort((a, b) => b.L.length - a.L.length)[0], pl = can((s) => s.item && s.item.k === 'p' && kit.orders.some((o) => fits(s.item.L.concat(it.c), o.L)))[0]; if (v && kit.orders.some((o) => less(o.L, []).some((x) => COOKED[x] && COOKED[x].of.includes(it.c)))) return { s: v }; if (pl) return { s: pl }; const rk = COOKED[it.c] && kit.orders.some((o) => fits([it.c], o.L)) && can((s) => s.t === 'r')[0]; if (rk) return { s: rk };
     return { s: empty()[0] || can((s) => s.t === 't')[0] };
   }
   const go = can((s) => s.t === 'p')[0]; if (go) return { s: go }; const good = (more) => kit.orders.some((o) => fits(it.L.concat(more), o.L));

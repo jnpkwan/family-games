@@ -86,7 +86,7 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
       if (s.t === 'i') return [V.Take, () => { p.held = { k: 'f', c: s.ing }; say('take', sx(s), sy(s)); }];
       if (s.t === 'r') return s.n ? [V.Take, () => { s.n--; p.held = { k: 'p', L: [] }; say('plate', sx(s), sy(s)); }] : null;
       if (s.t === 'k') return s.dirty ? [V.Wash, () => { p.work = s; }] : null;
-      if (s.t === 's') return s.burnt ? [V.Scrape, () => { p.work = s; }] : null;
+      if (s.t === 's') { if (s.burnt) return [V.Scrape, () => { p.work = s; }]; const c = s.cook >= 1 && full(s); return c ? [V.Take, () => { p.held = { k: 'f', c }; s.L = []; s.cook = s.over = 0; pay(p, 1); say('take', sx(s), sy(s)); }] : null; }
       if (s.t === 'b' && s.item && s.item.k === 'f' && raw(s.item.c)) return [V.Chop, () => { p.work = s; }];
       if (s.item && s.item.k === 'x' && !S.some((q) => q.fire > 0)) return null; // nobody grabs the extinguisher by accident
       if ((s.t === 'c' || s.t === 'b') && s.item) return [V.Take, () => { p.held = s.item; s.item = null; s.prog = 0; say('take', sx(s), sy(s)); }];
@@ -97,6 +97,7 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
       if (s.t === 's' && okVessel(s, it.c)) return [V.Cook, () => { s.L.push(it.c); p.held = null; pay(p, 1); say('plop', sx(s), sy(s)); }];
       if ((s.t === 'c' || s.t === 'b') && s.item && s.item.k === 'p' && !raw(it.c) && okPlate(s.item.L.concat(it.c))) return [V.Plate, () => { s.item.L.push(it.c); p.held = null; pay(p, 2); say('plate', sx(s), sy(s)); }];
       if ((s.t === 'c' || (s.t === 'b')) && !s.item) return [V['Put down'], () => { s.item = it; s.prog = 0; p.held = null; say('put', sx(s), sy(s)); if (s.t === 'b' && raw(it.c)) p.work = s; }];
+      if (s.t === 'r' && s.n && !raw(it.c) && okPlate([it.c])) return [V.Plate, () => { s.n--; p.held = { k: 'p', L: [it.c] }; pay(p, 2); say('plate', sx(s), sy(s)); }];
       if (s.t === 't') return [V.Bin, () => { p.held = null; say('bin', sx(s), sy(s)); }]; return null;
     }
     // A plate.
@@ -120,11 +121,13 @@ export function makeKitchen({ team, cooks, k, menu, seed, T, rnd = Math.random, 
     return best;
   }
   const burning = (p) => S.some((s) => s.fire > 0 && Math.hypot(sx(s) - p.x, sy(s) - p.y) < 3.4);
+  // Waiting at a stove that isn't done yet: the button says so.
+  const waits = (p) => S.some((s) => s.t === 's' && !s.burnt && s.cook < 1 && full(s) && Math.hypot(sx(s) - p.x, sy(s) - p.y) < R + 1.1 && Math.abs(turnTo(p.dir, Math.atan2(sy(s) - p.y, sx(s) - p.x))) < 1);
   // What the button does now, for the button itself and for the glow around the station.
   function verb(p) {
     p.aim = null; if (p.down > 0) return (p.verb = 0); if (p.work) { p.aim = p.work; return (p.verb = p.work.t === 'k' ? V.Wash : p.work.t === 's' ? V.Scrape : V.Chop); }
     if (p.held && p.held.k === 'x' && burning(p)) return (p.verb = V.Spray); const b = look(p); p.act = b; p.last = b && b.s; if (b) { p.aim = b.s; return (p.verb = b.u[0]); }
-    if (!p.held) { const f = near(p); return (p.verb = f ? V['Pick up'] : 0); } return (p.verb = p.held.k === 'f' ? V.Throw : 0);
+    if (!p.held) { const f = near(p); return (p.verb = f ? V['Pick up'] : waits(p) ? V.Cooking : 0); } return (p.verb = p.held.k === 'f' ? V.Throw : p.held.k === 'p' && waits(p) ? V.Cooking : 0);
   }
   const near = (p) => floor.filter((f) => Math.hypot(f.x - p.x, f.y - p.y) < .85).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
   function press(p) {

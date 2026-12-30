@@ -1,7 +1,7 @@
 // Simmer on a phone. Two ways, with the same thumbs: the whole screen is a trackpad that walks the cook, and one button on the right always says what it will do.
 // With a big screen the phone is only the controls. With no big screen your own kitchen is above them.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
-import { FOOD, TEAMS, KITCHENS, MENUS, TROUBLE, VERBS, packPad, sizeFor } from './simmer-rules.js';
+import { FOOD, CALLED, TEAMS, KITCHENS, MENUS, TROUBLE, VERBS, packPad, sizeFor } from './simmer-rules.js';
 import { callScreen } from './tide-link.js';
 import { makeMirror } from './simmer-mirror.js';
 import { makeView, tickets } from './simmer-view.js';
@@ -81,11 +81,11 @@ export function makeStove(P) {
   }
   function tap(on) { pad.on = on; const B = $('smbtn'); if (B) B.classList.toggle('on', on); if (on) { pad.n = (pad.n + 1) % 256; pad.m = 0; halt(); buzz(15); } send(); }
   // The picture of whatever the next step is about, so nobody has to know what kangkong looks like.
-  const NAMED = Object.keys(FOOD).map((f) => [FOOD[f].name.toLowerCase(), f]).sort((a, b) => b[0].length - a[0].length), shown = (say) => { const s = say.toLowerCase(), f = NAMED.find((x) => s.includes(` ${x[0]}`)); return f ? pic(f[1]) : / plate/.test(s) ? pic('p:') : ''; };
+  const NAMED = Object.keys(FOOD).map((f) => [FOOD[f].name.toLowerCase(), f]).concat(Object.keys(CALLED).map((c) => [CALLED[c], c])).sort((a, b) => b[0].length - a[0].length), shown = (say) => { const s = say.toLowerCase(), f = NAMED.find((x) => s.includes(` ${x[0]}`)); return f ? pic(f[1]) : / plate/.test(s) ? pic('p:') : ''; };
   // What the button says. It's quiet when there's nothing in reach.
   const BUSY = { Chop: 'Chopping', Wash: 'Washing', Scrape: 'Scraping' };
   function button() {
-    const B = $('smbtn'); if (!B) return; const v = VERBS[mine.verb] || '', t = mine.work ? BUSY[v] || v : v === 'Throw' ? 'Hold to throw' : v || 'Take', e = $('smverb'); if (e.textContent !== t) e.textContent = t; B.classList.toggle('idle', !v || v === 'Throw'); B.classList.toggle('busy', !!mine.work); B.classList.toggle('hot', v === 'Serve' || v === 'Spray');
+    const B = $('smbtn'); if (!B) return; const v = VERBS[mine.verb] || '', t = mine.work ? BUSY[v] || v : v === 'Throw' ? 'Hold to throw' : v || 'Take', e = $('smverb'); if (e.textContent !== t) e.textContent = t; B.classList.toggle('idle', !v || v === 'Throw' || v === 'Cooking'); B.classList.toggle('busy', !!mine.work); B.classList.toggle('hot', v === 'Serve' || v === 'Spray');
     const h = $('smme'); if (h) { const s = `${animal(P.me, team(), slot())}<div>${mine.held ? pic(mine.held) : ''}</div>`; if (h._s !== mine.held) { h._s = mine.held; h.innerHTML = s; } }
     const c = $('smcoach'), say = up() && since() > 0 ? mine.say || '' : ''; if (c && c._s !== say) { c._s = say; if (say) c.innerHTML = `${shown(say)}<span>${say}</span>`; c.classList.toggle('on', !!say); }
     if (mine.down && !was.down) buzz([90, 40, 160]); was.down = mine.down;
