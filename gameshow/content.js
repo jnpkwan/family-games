@@ -352,7 +352,7 @@ window.SHOW = {
   },
   // Simmer: two kitchens race through the same orders. Seconds everywhere, unless it says otherwise.
   heist: {
-    line: 'Thieves carry treasure out of a dark house. Guards hunt them by torchlight. Then you swap.',
+    line: 'Thieves carry treasure out of a dark house. Guards hunt them with flashlights. Then you swap.',
     rounds: 3, wins: 2, // first to two mansions takes it. In every mansion both teams steal once and guard once
     leadSeconds: 6,     // before it starts, when nobody has to read anything
     briefSeconds: 35,   // to read what you are, at the most. It starts as soon as everybody has tapped Got it
@@ -369,7 +369,7 @@ window.SHOW = {
     most: 400,          // the most anybody gets for all of that in one mansion
     win: 300,           // for everybody on the team that stole more
     turnSeconds: 45,    // how long a turn is with Quick swaps, when each team gets two
-    twists: {           // the last mansion, the one that decides it, always has one of these on top of its own trick
+    twists: {           // every mansion after the first has one of these on top of its own trick
       cut: ['Power cut', 'Every now and then all the lights go out. The guards’ too.'],
       double: ['Double loot', 'Everything you steal is worth twice as much.'],
       turns: ['Quick swaps', 'You swap every 45 seconds. Steal, guard, steal, guard.'],

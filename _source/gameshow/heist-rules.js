@@ -9,8 +9,12 @@ export const BEAM = { max: 2.6, back: .42, reach: 9.5, half: .2, slow: .42, walk
 export const SAFE = 2.15, CELL = 1.15;                                      // how far guards stay from a way out, and from the cell
 export const DROP = 11, FLASH = 24, STAR = 42;                              // seconds before dropped loot goes home by itself, between two lightning bolts, and before the end when the vault opens
 export const NEAR = [5.2, 2.7];                                             // a thief on the move this near: "?" and "!"
-// With a full house everybody's torch is a little shorter, or there'd be no dark left.
+// With a full house everybody's flashlight is a little shorter, or there'd be no dark left.
 export const torch = (n) => { const k = Math.min(1, Math.max(0, (n - 4) / 6)); return { reach: 5.6 - 1.5 * k, half: .46 - .08 * k, glow: 1.25 }; };
+// The more people, the longer everybody gets to breathe: how long a guard who caught somebody can't catch the next one, how long you sit in the cell before a teammate can open it, and how long nobody can touch you once you're out. In seconds, for a small game and for a full house.
+export const calmer = (n) => { const k = Math.min(1, Math.max(0, (n - 3) / 6)); return { rest: 1 + 3.4 * k, stay: .7 + 3.6 * k, ghost: 1.6 + 1.6 * k }; };
+// Your first time in the cell is short, the second one a bit longer.
+export const TERM = [.35, .7];
 export const pieces = (n) => Math.round(4 + n);                             // how much treasure stands about at once
 // Three levels. jail = seconds in the cell, sees = how often a computer player looks up, pace = how fast it walks, nerve = how well it keeps out of the light and how well it hunts.
 export const LEVELS = {
@@ -18,7 +22,7 @@ export const LEVELS = {
   medium: { jail: 7, sees: .3, pace: .88, nerve: .7, beam: .5, flash: 24, twist: 1 },
   hard: { jail: 10, sees: .16, pace: .98, nerve: 1, beam: .9, flash: 32, twist: 1.25 }
 };
-// In the last mansion, the one that decides it, there's chaos on top (their names: twists in content.js). cut = the lights go out, turns = four short turns, rush = faster, lock = the cell springs open, legs = the treasure walks.
+// In every mansion after the first there's chaos on top (their names: twists in content.js). cut = the lights go out, turns = four short turns, rush = faster, lock = the cell springs open, legs = the treasure walks.
 export const CHAOS = ['cut', 'double', 'turns', 'rush', 'lock', 'legs'];
 export const CUT = { from: 14, every: 26, len: 5 }, LOCK = 20, FAST = 1.33;
 // What there is to steal, straight out of a Filipino home. size: 1 fits in a pocket, 2 under an arm, 3 takes both.

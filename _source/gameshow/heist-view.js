@@ -4,19 +4,23 @@ import { W, H, TEAMS, SAFE, BEAM, LOOT, torch } from './heist-rules.js';
 import { ray, lampAt, doorAt, doorSoon, laserOn, turnTo, wetAt, fireAt, fireSoon, FIRE, glowing, next, sweepAt, cutAt, rideAt } from './heist-sim.js';
 import { bobs } from './faces.js';
 import { paint, bars, statue, boxes, DISCO, loot as lootSVG, head as headSVG, hat as hatSVG, LOOKS } from './heist-art.js';
+// What a flashlight turns a color into, from black to white.
+const WARM = (() => { const R = [[0, 128, 90, 44], [.14, 204, 150, 74], [.3, 236, 188, 100], [.55, 246, 208, 130], [.8, 254, 231, 176], [1, 255, 246, 222]], a = new Uint8Array(768); for (let i = 0; i < 256; i++) { const l = i / 255, j = Math.max(1, R.findIndex(([q]) => q >= l)), x = R[j - 1], y = R[j], k = (l - x[0]) / (y[0] - x[0]); for (let c = 0; c < 3; c++) a[i * 3 + c] = x[c + 1] + (y[c + 1] - x[c + 1]) * k; } return a; })();
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), pics = {}, FONT = '-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif';
 // The drawings as pictures a canvas can stamp. Safari needs their size written out.
 function pic(name, make) { let p = pics[name]; if (!p) { p = pics[name] = new Image(); p.src = `data:image/svg+xml,${encodeURIComponent(make().replace('<svg', '<svg width="256" height="256"'))}`; } return p.complete && p.naturalWidth ? p : null; }
 const lootPic = (k) => pic(`l${k}`, () => lootSVG(k)), headPic = (t) => pic(`h${t}`, () => headSVG(t)), hatPic = (r) => pic(`c${r}`, () => hatSVG(r));
 
 export function makeView({ canvas, B, look, calm, me = '', side = 'g', zoom = 0, guards = 3 }) {
-  const g = canvas.getContext('2d'), dark = document.createElement('canvas'), d = dark.getContext('2d'), lit = document.createElement('canvas'), L = LOOKS[B.m.look], V = { w: 0, h: 0, u: 40, x: 0, y: 0, pad: [0, 0, 0, 0], dpr: 1, on: false }, T = torch(guards), fx = [], pos = {}, bob = {}; let starry = '', baked = 0, now = 0, shake = 0, thief = side === 't', path = null;
+  const g = canvas.getContext('2d'), dark = document.createElement('canvas'), d = dark.getContext('2d'), lit = document.createElement('canvas'), gold = document.createElement('canvas'), L = LOOKS[B.m.look], V = { w: 0, h: 0, u: 40, x: 0, y: 0, pad: [0, 0, 0, 0], dpr: 1, on: false }, T = torch(guards), fx = [], pos = {}, bob = {}; let starry = '', baked = 0, now = 0, shake = 0, thief = side === 't', path = null;
   function size(w, h, pad) {
     const r = Math.min(devicePixelRatio || 1, zoom ? 2 : 1.75), same = V.w === w && V.h === h && V.dpr === r && String(pad) === String(V.pad); if (same) return; Object.assign(V, { w, h, pad, dpr: r }); canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); dark.width = Math.ceil(w * r / 2); dark.height = Math.ceil(h * r / 2);
     const iw = w - pad[1] - pad[3], ih = h - pad[0] - pad[2]; V.u = zoom ? Math.max(Math.min(w, h) / zoom, Math.max(w, h) / 19) : Math.min(iw / W, ih / H); if (!zoom) { V.x = pad[3] + (iw - V.u * W) / 2; V.y = pad[0] + (ih - V.u * H) / 2; } bake();
   }
   // Painted once at the size it's shown.
-  function bake() { const u = Math.min(110, V.u * V.dpr); if (Math.abs(baked - u) < .5) return; baked = u; lit.width = Math.round(W * u); lit.height = Math.round(H * u); paint(lit.getContext('2d'), B, u); }
+  function bake() { const u = Math.min(110, V.u * V.dpr); if (Math.abs(baked - u) < .5) return; baked = u; lit.width = Math.round(W * u); lit.height = Math.round(H * u); paint(lit.getContext('2d'), B, u); warmUp(); }
+  // The same house by flashlight: every color as light as it was, in warm hues. Where light falls this floor shows instead of the dark one, so two lights on one spot are as bright as one, and whoever stands there keeps their own colors.
+  function warmUp() { gold.width = lit.width; gold.height = lit.height; const c = gold.getContext('2d'); c.drawImage(lit, 0, 0); let D; try { D = c.getImageData(0, 0, gold.width, gold.height); } catch { c.fillStyle = 'rgba(255,196,84,.45)'; c.fillRect(0, 0, gold.width, gold.height); return; } const a = D.data; for (let i = 0; i < a.length; i += 4) { const k = ((a[i] * 77 + a[i + 1] * 151 + a[i + 2] * 28) >> 8) * 3, m = Math.max(a[i], a[i + 1], a[i + 2]) - Math.min(a[i], a[i + 1], a[i + 2]) > 110 ? .9 : .16; a[i] = WARM[k] + (a[i] - WARM[k]) * m; a[i + 1] = WARM[k + 1] + (a[i + 1] - WARM[k + 1]) * m; a[i + 2] = WARM[k + 2] + (a[i + 2] - WARM[k + 2]) * m; } c.putImageData(D, 0, 0); }
   // Your phone follows you, and never shows more nothing than it has to.
   function follow(p, dt) {
     if (!zoom) return; const u = V.u, [a, b, c, e] = V.pad, iw = V.w - b - e, ih = V.h - a - c, fit = (at, len, room, off, over = .4) => (len * u <= room ? off + (room - len * u) / 2 : clamp(off + room / 2 - at * u, off + room - (len + .4) * u, off + over * u)), x = fit(p.x, W, iw, e), y = fit(p.y, H, ih, a, 1.7), k = V.on ? 1 - Math.exp(-dt * 9) : 1; V.on = true; const far = Math.hypot(x - V.x, y - V.y) > u * 7; V.x += (x - V.x) * (far ? 1 : k); V.y += (y - V.y) * (far ? 1 : k);
@@ -29,7 +33,7 @@ export function makeView({ canvas, B, look, calm, me = '', side = 'g', zoom = 0,
   function lights(n) {
     const Q = [], cut = cutAt(B, n.t); if (B.floor.length && !cut && !n.over) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = B.kin[y][x]; if (c >= '1' && c <= '4' && glowing(c, n.t)) Q.push({ box: 1, x, y, a: .95 }); }
     if (B.sweep && !cut && !n.over) { const [x, y, half, , far] = B.sweep; Q.push({ x, y, r: far, P: cone(x, y, sweepAt(B, n.t), half, far, n.t), a: 1, warm: .42, beam: 1 }); }
-    for (const p of n.P) if (p.role === 'g' && !n.over) { const h = [p.x + Math.cos(p.dir) * .2, p.y + Math.sin(p.dir) * .2 - .1], f = p.flat ? .5 + .5 * Math.sin(now * 40) : 1; Q.push({ x: p.x, y: p.y, r: T.glow + .35, P: cone(p.x, p.y, 0, 3.2, T.glow + .35, n.t), a: p.out ? .5 : .75 }); if (p.out) continue; Q.push({ x: h[0], y: h[1], r: T.reach + .6, P: cone(h[0], h[1], p.dir, T.half + .06, T.reach + .6, n.t), a: .96 * f, warm: .16 }); if (p.beam) Q.push({ x: h[0], y: h[1], r: BEAM.reach + 1, P: cone(h[0], h[1], p.dir, BEAM.half + .02, BEAM.reach + .4, n.t), a: 1, warm: .5, beam: 1 }); }
+    for (const p of n.P) if (p.role === 'g' && !n.over) { const h = [p.x + Math.cos(p.dir) * .2, p.y + Math.sin(p.dir) * .2 - .1], f = p.flat ? .5 + .5 * Math.sin(now * 40) : 1; Q.push({ x: p.x, y: p.y, r: T.glow + .35, P: cone(p.x, p.y, 0, 3.2, T.glow + .35, n.t), a: p.out ? .5 : .75, warm: p.out ? 0 : 1, near: 1 }); if (p.out) continue; Q.push({ x: h[0], y: h[1], r: T.reach + .6, P: cone(h[0], h[1], p.dir, T.half + .06, T.reach + .6, n.t), a: .96 * f, warm: .16 }); if (p.beam) Q.push({ x: h[0], y: h[1], r: BEAM.reach + 1, P: cone(h[0], h[1], p.dir, BEAM.half + .02, BEAM.reach + .4, n.t), a: 1, warm: .5, beam: 1 }); }
     if (!cut) B.lamps.forEach((l, i) => { const [x, y, r] = lampAt(l, n.t); Q.push({ x, y, r: r + .15, disc: 1, a: 1, warm: .2 }); }); return Q;
   }
   /* ---------- people ---------- */
@@ -41,7 +45,7 @@ export function makeView({ canvas, B, look, calm, me = '', side = 'g', zoom = 0,
     g.globalAlpha = o.a; g.fillStyle = 'rgba(10,6,30,.35)'; g.beginPath(); g.ellipse(x, y + u * .3 * s, u * .36 * s, u * .12 * s, 0, 0, 7); g.fill(); g.save(); g.translate(x, y + u * .3 * s); if (p.dash) g.transform(1, 0, -q.f * .22, 1, 0, 0);
     if (/^cpu-/.test(pid)) beast(p, o, q, s, going, z, l); else {
       const H = u * tall * s, k = 200 / (u * tall);
-      bobs.draw(g, pid, 0, 0, H, { t: now, vx: going ? Math.cos(p.dir) * (p.dash ? 4 : 2) : 0, speed: going ? (p.dash ? 4 : 2) : 0, dir: going ? (Math.abs(Math.cos(p.dir)) > .3 ? q.f : 0) : 0, shirt: TEAMS[p.mask && p.role === 't' ? 1 - p.team : p.team][1], pose: o.jail ? 'sulk' : z ? 'lift' : undefined, held: z ? (c) => { if (l) c.drawImage(l, -z * u * k / 2, -z * u * k * .8, z * u * k, z * u * k); } : undefined });
+      bobs.draw(g, pid, 0, 0, H, { t: now, vx: going ? Math.cos(p.dir) * (p.dash ? 4 : 2) : 0, speed: going ? (p.dash ? 4 : 2) : 0, dir: going ? (Math.abs(Math.cos(p.dir)) > .3 ? q.f : 0) : 0, shirt: TEAMS[p.mask && p.role === 't' ? 1 - p.team : p.team][1], pose: o.jail ? 'sulk' : z ? 'lift' : p.rest ? 'cheer' : undefined, held: z ? (c) => { if (l) c.drawImage(l, -z * u * k / 2, -z * u * k * .8, z * u * k, z * u * k); } : undefined });
     }
     if (p.role === 'g' && !o.jail) { g.save(); g.translate(0, -u * .42); g.rotate(p.dir); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(u * .08, -u * .12, u * .52, u * .24, u * .06); g.fill(); g.fillStyle = '#33364A'; g.fillRect(u * .12, -u * .08, u * .32, u * .16); g.fillStyle = p.flat || p.out ? '#8A8FA6' : '#FFC93C'; g.fillRect(u * .42, -u * .12, u * .14, u * .24); g.restore(); }
     g.restore(); g.globalAlpha = 1;
@@ -67,6 +71,11 @@ export function makeView({ canvas, B, look, calm, me = '', side = 'g', zoom = 0,
   function frame(n, dt, o = {}) {
     if (!V.w || !baked) return; now += dt; n = faked(n); n_ = n; const cut = cutAt(B, n.t) && !n.over, fire = B.fire ? fireAt(n.t) : 0; const u = V.u, mine = me && n.P.find((p) => p.id === me), see = (p) => p.role === 'g' || thief || n.over || p.jail > 0 || p.lit > 0 || p.wax || p.id === me; if (mine) follow(mine.jail > 0 ? B.cell : mine, dt); shake = Math.max(0, shake - dt * 2.4); const jx = calm ? 0 : Math.sin(now * 60) * shake * u * .12;
     g.setTransform(V.dpr, 0, 0, V.dpr, 0, 0); g.fillStyle = '#04151B'; g.fillRect(0, 0, V.w, V.h); g.setTransform(V.dpr, 0, 0, V.dpr, (V.x + jx) * V.dpr, V.y * V.dpr); g.drawImage(lit, 0, 0, W * u, H * u);
+    const Q = lights(n), W_ = Q.filter((q) => q.warm);
+    if (W_.length) {
+      const way = () => { g.beginPath(); W_.forEach((q) => { if (q.disc) { g.moveTo((q.x + q.r) * u, q.y * u); g.arc(q.x * u, q.y * u, q.r * u, 0, 7); } else { q.P.forEach(([x, y], i) => (i ? g.lineTo(x * u, y * u) : g.moveTo(x * u, y * u))); g.closePath(); } }); };
+      g.save(); way(); g.clip(); g.drawImage(gold, 0, 0, W * u, H * u); g.restore();
+    }
     /* on the floor */
     ground(n, dt);
     B.belts.forEach(([x, y, a, b]) => { const k = (now * 1.7) % 1; g.save(); g.beginPath(); g.rect(x * u, y * u, u, u); g.clip(); g.translate((x + .5) * u, (y + .5) * u); g.rotate(Math.atan2(b, a)); g.strokeStyle = '#8890B5'; g.lineWidth = u * .1; g.lineCap = 'round'; for (const q of [-1, 0, 1]) { const z = (q + k - .1) * u; g.beginPath(); g.moveTo(z - u * .12, -u * .22); g.lineTo(z + u * .1, 0); g.lineTo(z - u * .12, u * .22); g.stroke(); } g.restore(); });
@@ -74,7 +83,7 @@ export function makeView({ canvas, B, look, calm, me = '', side = 'g', zoom = 0,
     if (thief && path && path.length) { g.fillStyle = o.to === 'w' ? '#7CF5B0' : '#FFE27A'; path.forEach(([x, y], i) => { const k = ((now * 5 - i) % 5 + 5) % 5; g.globalAlpha = .9; g.beginPath(); g.arc(x * u, y * u, u * (k < 1 ? .15 : .1), 0, 7); g.fill(); }); g.globalAlpha = 1; }
     B.doors.forEach(([x, y, k]) => door(x, y, k, n.t));
     for (const o_ of n.loot) if (o_.st !== 1 && o_.st !== 3) treasure(o_, n);
-    bin(n); const Q = lights(n);
+    bin(n);
     const P = n.P.filter((p) => !(p.jail > 0)).sort((a, b) => a.y - b.y), hid = P.filter((p) => p.role === 't' && see(p)); hid.forEach((p) => man(p, { a: p.wax && !thief ? 1 : thief || n.over || p.id === me ? (p.ghost ? .55 + .3 * Math.sin(now * 18) : 1) : clamp(p.lit * 1.6, 0, 1) }));
     B.bush.forEach(([x, y]) => bushy(x, y, thief && mine && Math.hypot(mine.x - x, mine.y - y) < .9)); n.dogs.forEach((q) => dog(q));
     /* the night, with holes where there's light */
@@ -84,7 +93,7 @@ export function makeView({ canvas, B, look, calm, me = '', side = 'g', zoom = 0,
     for (const q of Q) { if (q.box) { d.fillStyle = `rgba(0,0,0,${q.a})`; d.fillRect(q.x, q.y, 1.02, 1.02); continue; } d.fillStyle = q.disc ? `rgba(0,0,0,${q.a})` : (() => { const z = d.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r); z.addColorStop(0, `rgba(0,0,0,${q.a})`); z.addColorStop(q.beam ? .85 : .72, `rgba(0,0,0,${q.a * .92})`); z.addColorStop(1, 'rgba(0,0,0,0)'); return z; })(); if (q.disc) { d.beginPath(); d.arc(q.x, q.y, q.r, 0, 7); d.fill(); } else { poly(d, q.P); d.fill(); } }
     for (const o_ of n.loot) if (o_.st !== 1) { d.fillStyle = glow(o_.x, o_.y, .95, o_.st === 2 ? .8 : .62); d.fillRect(o_.x - 1, o_.y - 1, 2, 2); } B.ways.forEach((w) => { d.fillStyle = glow(w.x, w.y, SAFE, .7); d.fillRect(w.x - SAFE, w.y - SAFE, SAFE * 2, SAFE * 2); }); d.fillStyle = glow(B.cell.x, B.cell.y, 2.2, .7); d.fillRect(B.cell.x - 2.2, B.cell.y - 2.2, 4.4, 4.4); if (thief && mine) { d.fillStyle = glow(mine.x, mine.y, 3.4, .8); d.fillRect(mine.x - 3.4, mine.y - 3.4, 6.8, 6.8); }
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(dark, 0, 0, canvas.width, canvas.height); g.setTransform(V.dpr, 0, 0, V.dpr, (V.x + jx) * V.dpr, V.y * V.dpr);
-    g.save(); g.scale(u, u); g.globalCompositeOperation = 'lighter'; for (const q of Q) if (q.warm) { const z = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r); z.addColorStop(0, `rgba(255,196,84,${q.warm * (thief ? 2.1 : 2)})`); z.addColorStop(.7, `rgba(255,184,70,${q.warm * (thief ? 1.3 : 1.1)})`); z.addColorStop(1, 'rgba(255,190,80,0)'); g.fillStyle = z; if (q.disc) { g.beginPath(); g.arc(q.x, q.y, q.r, 0, 7); g.fill(); } else { poly(g, q.P); g.fill(); } } g.restore(); if (thief && !n.over) for (const q of Q) if (q.warm) { g.strokeStyle = 'rgba(255,226,122,.7)'; g.lineWidth = Math.max(1, u * .035); if (q.disc) { g.beginPath(); g.arc(q.x * u, q.y * u, q.r * u, 0, 7); } else poly(g, q.P.map(([x, y]) => [x * u, y * u])); g.stroke(); }
+    if (thief && !n.over) for (const q of Q) if (q.warm && !q.near) { g.strokeStyle = 'rgba(255,226,122,.7)'; g.lineWidth = Math.max(1, u * .035); if (q.disc) { g.beginPath(); g.arc(q.x * u, q.y * u, q.r * u, 0, 7); } else poly(g, q.P.map(([x, y]) => [x * u, y * u])); g.stroke(); }
     /* what's seen in the dark too */
     air(n, dt, fire, Q);
     if (!n.over) { g.strokeStyle = thief ? 'rgba(170,240,225,.3)' : 'rgba(110,215,200,.4)'; g.lineWidth = Math.max(1, u * .045); g.lineCap = 'round'; g.beginPath(); edges.forEach(([a, b, c, e]) => { g.moveTo(a * u, b * u); g.lineTo(c * u, e * u); }); g.stroke(); }
@@ -144,7 +153,12 @@ export function makeView({ canvas, B, look, calm, me = '', side = 'g', zoom = 0,
   function mini(n, [x, y, w]) { const k = w / W, h = H * k; g.setTransform(V.dpr, 0, 0, V.dpr, x * V.dpr, y * V.dpr); g.fillStyle = 'rgba(3,18,26,.72)'; g.beginPath(); g.roundRect(-4, -4, w + 8, h + 8, 9); g.fill(); g.globalAlpha = .75; g.drawImage(lit, 0, 0, w, h); g.globalAlpha = 1; const dot = (a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(a * k, b * k, r, 0, 7); g.fill(); }; B.ways.forEach((q) => dot(q.x, q.y, 4, '#4BE38C')); n.loot.forEach((o) => { if (o.st !== 1) dot(o.x, o.y, LOOT[o.k][1] > 3 ? 5 : 2.4, '#FFE27A'); }); n.P.forEach((p) => { if (p.jail > 0) return; if (p.role === 'g') { dot(p.x, p.y, 4.4, '#fff'); dot(p.x, p.y, 3.2, '#E5322D'); } else if (p.id !== me) dot(p.x, p.y, 3, TEAMS[p.team][1]); }); const m = n.P.find((p) => p.id === me); if (m && !(m.jail > 0)) { dot(m.x, m.y, 5.6, '#fff'); dot(m.x, m.y, 3.8, TEAMS[m.team][1]); } }
 
   /* ---------- what just happened ---------- */
-  const text = (x, y, t, c, z = .62) => fx.push({ k: 't', x, y, t, c, z, a: 0, len: 1.25 });
+  // Never two on top of each other: what matters more stays, the other goes. And never more than a few at once, or a full house would be all words.
+  const RANK = (t) => (/lock|Vault|parol|Jail/.test(t) ? 4 : t === 'Caught!' ? 3 : t[0] === '₱' ? 2 : 1), wide = (f) => f.t.length * f.z * .3 + .2;
+  function text(x, y, t, c, z = .62) {
+    const f = { k: 't', x, y, t, c, z, a: 0, len: 1.25, r: RANK(t) }, L_ = fx.filter((q) => q.k === 't'), on = L_.filter((q) => Math.abs(q.x - x) < wide(q) + wide(f) && Math.abs(q.y - q.a / q.len * .5 - y) < (q.z + z) * .62);
+    if (on.some((q) => q.r > f.r || (q.r === f.r && q.a < .5)) || (f.r < 4 && L_.length - on.length >= (guards > 5 ? 3 : 4))) return; on.forEach((q) => fx.splice(fx.indexOf(q), 1)); fx.push(f);
+  }
   function react(e) {
     const own = e.id === me && !!me; if (e.k === 'bank') { text(e.x, e.y - .8, `₱${e.n}`, '#FFE27A', e.n > 900 ? 1.2 : e.n > 400 ? .85 : .66); for (let i = 0; i < (calm ? 0 : 10); i++) fx.push({ k: 's', x: e.x, y: e.y, vx: (Math.random() - .5) * 5, vy: -2 - Math.random() * 3, c: '#FFC93C', a: 0, len: .7 }); }
     else if (e.k === 'dash' || e.k === 'creak') { fx.push({ k: 'r', x: e.x, y: e.y, r: 1.5, c: e.k === 'creak' ? '#FFB52E' : '#BFE0FF', a: 0, len: .7 }); if (e.k === 'creak') text(e.x, e.y - .5, 'creak!', '#FFD968', .42); } else if (e.k === 'caught') { shake = thief && !own ? 0 : .6; text(e.x, e.y - .9, 'Caught!', '#FF8A78', .72); fx.push({ k: 'r', x: e.x, y: e.y, r: 1.7, c: '#FF6B5E', a: 0, len: .5 }); }

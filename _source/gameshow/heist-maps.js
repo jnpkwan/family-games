@@ -4,6 +4,7 @@
 // w W = where the sea comes to (w first)  o under a roof  S a statue  Z the lighthouse  O a counter that treasure rides on  D a vault door  K the button that opens it  1 2 3 4 = floor that lights up in turns  u n [ ] = gates that only let you go up, down, left, right  k a rack of costumes
 // A a = walls or doors that take turns  l m = laser beams that take turns  p q r = holes in the wall, in pairs  < > ^ v = belts
 import { W, H } from './heist-rules.js';
+// tell = its trick in a line, for the big screen, where everybody reads it. What a thief and a guard read on their own phone is in TELLS.
 const M = (id, name, twist, tell, look, rows, more = {}) => Object.assign({ id, name, twist, tell, look, rows: rows.trim().split('\n').map((r) => r.trim()) }, more);
 export const MAPS = [
   M('lola', 'Lola’s House', 'Creaky floors', 'Boards that creak give a thief away.', 'lola', `
@@ -21,7 +22,7 @@ export const MAPS = [
     #..TT....##.......T##...TT.#
     #$....$..##T.$.*.$T##.$...$#
     ############################`),
-  M('museum', 'The Museum', 'Laser beams', 'Run through a red beam and the alarm goes off.', 'museum', `
+  M('museum', 'The Museum', 'Laser beams', 'A thief in a red beam sets off the alarm.', 'museum', `
     ####XX################XX####
     #.....$.l.....$......l....$#
     #..BB...l..BB....BB..l.BB..#
@@ -51,7 +52,7 @@ export const MAPS = [
     #....#.TT....TT.....TT.#...#
     #...$#$...r#p...$##.q.$#...#
     ##XX####################XX##`),
-  M('yacht', 'The Yacht', 'Swinging lamps', 'The lamps swing with the waves. Mind their light.', 'yacht', `
+  M('yacht', 'The Yacht', 'Swinging lamps', 'The lamps swing with the waves and show who’s under them.', 'yacht', `
     ########XX###########XX#####
     #####$........TT........$###
     ###......................$##
@@ -66,7 +67,7 @@ export const MAPS = [
     ###......................$##
     #####$........TT........$###
     ########XX###########XX#####`, { lamps: [[6.5, 7, 0, 3.6, 1.75, .8, 0], [16, 4.6, 0, 2.6, 1.6, .7, 2], [16, 10.2, 0, 2.6, 1.6, .7, 4], [24.4, 7, 1.8, 0, 1.7, .9, 1]] }),
-  M('train', 'The Night Train', 'Sliding doors', 'Doors slide open and shut. Watch the lights.', 'train', `
+  M('train', 'The Night Train', 'Sliding doors', 'The doors slide open and shut by themselves.', 'train', `
     #####XX#############XX######
     #$.....#.......#.......#...#
     #.TT...A.$TT...a...TT..A..$#
@@ -96,7 +97,7 @@ export const MAPS = [
     #$.BB...a..TT*.TT...A..BB.$#
     #.......a..$....$...A......#
     ############################`, { trim: 1 }),
-  M('green', 'The Greenhouse', 'Bushes', 'A torch can’t see into a bush. Get close to look.', 'green', `
+  M('green', 'The Greenhouse', 'Bushes', 'A flashlight can’t see into a bush.', 'green', `
     ######XX############XX######
     #$....hh....$..$....hh....$#
     #..hh....TT......TT....hh..#
@@ -111,7 +112,7 @@ export const MAPS = [
     #..hh.$..TT.hhhh.TT..$.hh..#
     #$....hh....$..$....hh....$#
     ######XX############XX######`),
-  M('aqua', 'The Aquarium', 'Glass walls', 'Light goes through glass. You don’t.', 'aqua', `
+  M('aqua', 'The Aquarium', 'Glass walls', 'Light goes through glass. People don’t.', 'aqua', `
     ####XX################XX####
     #$........$......$........$#
     #...GGGG....GGGG....GGGG...#
@@ -141,7 +142,7 @@ export const MAPS = [
     #..^<<<<<<<<<<<<<<<<<<<<<..#
     #.....$...$......$...$.....#
     ##XX####################XX##`),
-  M('snow', 'The Snow Lodge', 'Footprints', 'Snow keeps your footprints for a while.', 'snow', `
+  M('snow', 'The Snow Lodge', 'Footprints', 'Snow keeps a thief’s footprints for a while.', 'snow', `
     #####XX##############XX#####
     #$ssssssss$sssssss$sssssss$#
     #ssBBssssssssBBssssssssBBss#
@@ -171,7 +172,7 @@ export const MAPS = [
     #..TTTTTT..TT..TT..TTTTTT..#
     #........$........$........#
     ###XX##################XX###`, { lamps: [[14, 7, 10.5, 4.6, 2.1, .43, 0, .67], [14, 7, 10.5, 4.6, 2.1, .37, 3.1, .59]] }),
-  M('market', 'The Night Market', 'Guard dogs', 'The dogs smell thieves and bark. They don’t bite.', 'market', `
+  M('market', 'The Night Market', 'Guard dogs', 'The dogs smell thieves and bark.', 'market', `
     ######XX############XX######
     #$..........$..$..........$#
     #..TTT..TTT..TT..TTT..TTT..#
@@ -201,7 +202,7 @@ export const MAPS = [
     #ww$wwwwwwwBwwwwBwwwwwww$ww#
     #$wwwwwww$wwwwwwww$wwwwwww$#
     ####XX################XX####`),
-  M('garden', 'The Statue Garden', 'Living statues', 'Stand still, and the light takes you for a statue.', 'garden', `
+  M('garden', 'The Statue Garden', 'Living statues', 'A thief who stands still looks like a statue.', 'garden', `
     ######XX############XX######
     #$..........$..$..........$#
     #..S..##..S......S..##..S..#
@@ -216,7 +217,7 @@ export const MAPS = [
     #..S.....##..SS..##.....S..#
     #$......$##$....$##$......$#
     ######XX############XX######`),
-  M('light', 'The Lighthouse', 'The big light', 'One huge light goes round and round. Stay behind something.', 'light', `
+  M('light', 'The Lighthouse', 'The big light', 'One huge light goes round and round.', 'light', `
     #####XX##############XX#####
     #$...........$$...........$#
     #..BB...##........##...BB..#
@@ -231,7 +232,7 @@ export const MAPS = [
     #..TT..BB...CCCC...BB..TT..#
     #$.....BB.$......$.BB.....$#
     #####XX##############XX#####`, { sweep: [14, 7, .2, .62, 16] }),
-  M('roof', 'The Rooftop', 'Fireworks', 'Every rocket lights up the sky. Get under a roof before it bursts.', 'roof', `
+  M('roof', 'The Rooftop', 'Fireworks', 'Every rocket lights up the whole roof.', 'roof', `
     ####XX################XX####
     #oo...$....oooooo....$...oo#
     #o$o..TT...o$oo$o...TT..o$o#
@@ -246,7 +247,7 @@ export const MAPS = [
     #o$o..TT.$.o*oo*o.$.TT..o$o#
     #ooo......$oooooo$......ooo#
     ####XX################XX####`),
-  M('sushi', 'The Sushi Bar', 'Treasure on the move', 'Treasure rides round on the belts. Grab it as it comes by.', 'sushi', `
+  M('sushi', 'The Sushi Bar', 'Treasure on the move', 'Treasure rides round on the belts.', 'sushi', `
     ######XX############XX######
     #$.......BB..$$..BB.......$#
     #..........................#
@@ -261,7 +262,7 @@ export const MAPS = [
     #..........*....*..........#
     #$......$.TT....TT.$......$#
     ######XX############XX######`, { loops: [[3.5, 3.5, 9.5, 4.5, 3, 1.1], [18.5, 3.5, 24.5, 4.5, 3, -1.1], [3.5, 9.5, 9.5, 10.5, 3, -1.1], [18.5, 9.5, 24.5, 10.5, 3, 1.1]] }),
-  M('haunt', 'The Haunted House', 'Ghosts', 'A ghost that floats by blows out the guards’ torches.', 'haunt', `
+  M('haunt', 'The Haunted House', 'Ghosts', 'A ghost that floats by blows out the guards’ flashlights.', 'haunt', `
     ####XX################XX####
     #$.....#$..........$#.....$#
     #..TT..#..TT....TT..#..TT..#
@@ -291,7 +292,7 @@ export const MAPS = [
     #K....#..............#....K#
     #$.$.$#...$.*..*.$...#$.$.$#
     #######XX##########XX#######`),
-  M('pine', 'The Mountain Camp', 'Fog', 'No torch can see into the fog. Move along with it.', 'pine', `
+  M('pine', 'The Mountain Camp', 'Fog', 'No flashlight can see into the fog.', 'pine', `
     #####XX##############XX#####
     #$......$..........$......$#
     #..B......B..$$..B......B..#
@@ -306,7 +307,7 @@ export const MAPS = [
     #..TT..B............B..TT..#
     #$.......$..*..*..$.......$#
     #####XX##############XX#####`, { fog: [[14, 3.4, 11, .8, 2.1, .17, 0, .3], [14, 10.6, 11, .8, 2.1, .15, 2.6, .27], [14, 7, 11.5, 1.6, 1.9, .2, 4.2, .33], [5.5, 7, 1.6, 4.6, 1.8, .3, 1, .21], [22.5, 7, 1.6, 4.6, 1.8, .26, 3.3, .19]] }),
-  M('club', 'The Karaoke Club', 'Light-up floor', 'The dance floor lights up in turns. Step where it’s dark.', 'club', `
+  M('club', 'The Karaoke Club', 'Light-up floor', 'The dance floor lights up in turns.', 'club', `
     ####XX################XX####
     #$....##$...CCCC...$##....$#
     #..TT.##....CCCC....##.TT..#
@@ -321,7 +322,7 @@ export const MAPS = [
     #$.TT.....*......*.....TT.$#
     #.....$.TT..$..$..TT.$.....#
     ####XX################XX####`),
-  M('mall', 'The Mall', 'Alarm tags', 'Whatever you take beeps until you’re out. Be quick.', 'mall', `
+  M('mall', 'The Mall', 'Alarm tags', 'Stolen things beep until they’re out of the house.', 'mall', `
     ########XX########XX########
     #$....#.....$..$.....#....$#
     #.TTT....TT......TT....TTT.#
@@ -351,7 +352,7 @@ export const MAPS = [
     #..TT......TT..TT......TT..#
     #$.....$.....$$.....$.....$#
     ####XX################XX####`),
-  M('costume', 'The Costume Shop', 'Disguises', 'Walk into the costumes and you look like a guard for a while.', 'costume', `
+  M('costume', 'The Costume Shop', 'Disguises', 'Thieves can dress up as guards.', 'costume', `
     ###XX##################XX###
     #$....#..$........$..#....$#
     #..BB.#.....TTTT.....#.BB..#
@@ -367,5 +368,28 @@ export const MAPS = [
     #.....#$.....**.....$#.....#
     ###XX##################XX###`)
 ];
+const TELLS = {
+  lola: ['Boards creak under you. Walk around them.', 'Boards creak under thieves. Listen.'],
+  museum: ['Run through a red beam and the alarm goes off.', 'A thief in a red beam sets off the alarm and lights up.'],
+  hotel: ['Step on a vent and you pop out of the other one.', 'Thieves crawl into one vent and pop out of the other.'],
+  yacht: ['The lamps swing with the waves. Stay out of their light.', 'The lamps swing with the waves. Watch who they show.'],
+  train: ['Doors slide open and shut. Watch the lights.', 'Doors slide open and shut. Watch the lights.'],
+  green: ['Hide in a bush. A flashlight can’t see you there.', 'Your flashlight can’t see into a bush. Get close to look.'],
+  aqua: ['Light goes through glass, so you can be seen through it.', 'Your light goes through glass. You don’t.'],
+  snow: ['Snow keeps your footprints for a while.', 'Thieves leave footprints in the snow. Follow them.'],
+  stage: ['Two spotlights wander by themselves. Stay out of them.', 'Two spotlights wander by themselves. Watch who they show.'],
+  market: ['The dogs smell you and bark. They don’t bite.', 'A dog that barks has found a thief.'],
+  garden: ['Stand still in the light and they take you for a statue.', 'A thief who stands still looks like a statue. Get close to look.'],
+  light: ['One huge light goes round and round. Stay behind something.', 'One huge light goes round and round. Watch who it shows.'],
+  roof: ['Rockets light up everything. Get under a roof before they burst.', 'Every rocket lights up the thieves. Look fast.'],
+  sushi: ['Treasure rides round on the belts. Grab it as it comes by.', 'Treasure rides round on the belts. Wait where it comes by.'],
+  haunt: ['A ghost blows out the guards’ flashlights. Stay near one.', 'A ghost blows out your flashlight. Keep away from it.'],
+  bank: ['Step on a button and every vault opens for a few seconds.', 'Thieves step on buttons to open the vaults. Watch the buttons.'],
+  pine: ['No flashlight can see into the fog. Move along with it.', 'Your flashlight can’t see into the fog. Get close to look.'],
+  club: ['The dance floor lights up in turns. Step where it’s dark.', 'The dance floor lights up in turns. Watch who it shows.'],
+  mall: ['Whatever you take beeps until you’re out. Be quick.', 'Stolen things beep. Follow the beeps.'],
+  costume: ['Walk into the costumes and you look like a guard for a while.', 'Thieves can dress up as guards. One of you may be a fake.']
+};
+export const tellOf = (id, role) => { const m = mapOf(id), t = TELLS[m.id]; return !t || !role ? m.tell : t[role === 't' ? 0 : 1]; };
 export const START = 'lola'; // the first one a room ever plays: it explains itself
 export const mapOf = (id) => MAPS.find((m) => m.id === id) || MAPS[0];

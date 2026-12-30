@@ -5,14 +5,14 @@ import { frozen, requestAnimationFrame, cancelAnimationFrame, performance } from
 import { QUICK, isQuick } from './quick-rules.js';
 import { TEAMS, LOOT, robs, peso, turnsOf, spanOf } from './heist-rules.js';
 import { mapOf } from './heist-maps.js';
-import { makeSim } from './heist-sim.js';
+import { makeSim, cutAt } from './heist-sim.js';
 import { makeView } from './heist-view.js';
 import { CAPER, loot as lootSVG } from './heist-art.js';
 import { pack, packMine, readPad, stampOf, pieces } from './heist-wire.js';
 import { bobs } from './faces.js';
 import { answerPhones } from './tide-link.js';
 import { twist, face, portrait, named, shout as shoutIn } from './heist-say.js';
-import { LOUD } from './heist-sounds.js';
+import { LOUD, MUST } from './heist-sounds.js';
 
 export function makeHeist(H) {
   const { G, fmt, esc } = H, C = G.heist, $ = (id) => document.getElementById(id), bot = (p) => p.startsWith('bot-'), cpu = (p) => p.startsWith('cpu-'), human = (p) => !bot(p) && !cpu(p);
@@ -64,7 +64,7 @@ export function makeHeist(H) {
   function tell(ms, n) {
     const phones = H.joined().filter((p) => !bot(p) && p !== self); if (ms - cast < 62 || !phones.length) return; cast = ms; const lazy = ms - slow > 240; if (lazy) slow = ms; const E = events.filter((e) => ms - e.at < 600), P = (id) => sim.P.find((q) => q.id === id);
     ['t', 'g'].forEach((role, k) => {
-      const mine = phones.filter((p) => (P(p) || {}).role === role); if (!mine.length) return; if (role === 'g' && !H.seated) { mine.forEach((p) => link.tell(p, packMine(P(p)))); return; }
+      const mine = phones.filter((p) => (P(p) || {}).role === role); if (!mine.length) return; if (role === 'g' && !H.seated) { mine.forEach((p) => link.tell(p, packMine(P(p), cutAt(sim.B, sim.t)))); return; }
       const near = mine.filter((p) => link.up(p)), text = `${stampOf(at)}~${pack(n, E, role === 'g')}`; near.forEach((p) => link.give(p, text, false)); if (lazy && near.length < mine.length) H.write(`ans/rtj-${k}`, pieces(text));
     });
   }
@@ -79,8 +79,12 @@ export function makeHeist(H) {
   }
   function run(dt, ms) {
     sim.run(dt); const E = sim.ev.splice(0); E.forEach((e) => { e.at = ms; if (e.k === 'take') grabbed[e.id] = e.t; else if (e.k === 'bank' && (!best || e.n + (human(e.id) || bot(e.id) ? 2000 : 0) + e.t / 100 > best.w)) best = { id: e.id, kind: e.kind, t: e.t, from: Math.max(grabbed[e.id] || 0, e.t - 12), w: e.n + (human(e.id) || bot(e.id) ? 2000 : 0) + e.t / 100 }; }); events = events.filter((e) => ms - e.at < 600).concat(E);
-    if (!H.seated) E.forEach((e) => { if (view) view.react(e); if (LOUD[e.k] && e.k !== 'dress' && (!quiet[e.k] || ms - quiet[e.k] > 160)) { quiet[e.k] = ms; if (!(e.k === 'return' && !e.n)) H.sfx(LOUD[e.k]); } if (e.k === 'cut') shout('Power cut!', -1, 1300); });
+    if (!H.seated) E.forEach((e) => { if (view) view.react(e); if (LOUD[e.k] && e.k !== 'dress' && !(e.k === 'return' && !e.n) && heardNow(e.k, ms)) H.sfx(LOUD[e.k]); if (e.k === 'cut') flag('Power cut!', 2600); });
   }
+  // With a full house everything happens all the time. What matters is always heard, the rest only when there's room for it: about three sounds a second at the most.
+  const heardNow = (k, ms) => { const big = MUST.includes(k), crowd = Math.min(1, Math.max(0, (sim.P.length / 2 - 3) / 7)); if (ms - (quiet[k] || -9e9) < (big ? 160 + crowd * 640 : 160 + crowd * 1700) || (!big && ms - (quiet.any || -9e9) < 60 + crowd * 440)) return false; quiet[k] = quiet.any = ms; return true; };
+  // A word in the clock, up in the bar: over the house it would be in the way.
+  const flag = (t, ms) => { was.say = t; was.until = performance.now() + ms; };
   const grabbed = {}, shout = (t, k = -1, ms = 1100) => shoutIn($('hsw'), t, k, ms, H.calm);
   function loop(ms) {
     raf = 0; const st = H.st(); if (!$('hsf') || !st) { H.band(0); return; } const dt = last ? (ms - last) / 1000 : 0, g = gone(), on = st.phase === 'sneak'; last = ms; if (H.seated) { document.body.classList.toggle('brawl', on); if (!on) return; } raf = requestAnimationFrame(loop); if (!sim) return;
@@ -99,9 +103,9 @@ export function makeHeist(H) {
   const front = { get sim() { return sim; }, get at() { return at; }, get events() { return events; }, pad: (pid, text) => { self = pid; pad(pid, text); }, sfx: H.sfx, band: H.band, roll: H.roll };
   const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   function clock(g) {
-    const all = spanOf(H.st(), C), left = Math.max(0, Math.ceil(all - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('hsx'), t = mmss(g < 0 ? all : left); if (c.textContent !== t) c.textContent = t; c.classList.toggle('hurry', left <= 10 && g > 0);
+    const all = spanOf(H.st(), C), left = Math.max(0, Math.ceil(all - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('hsx'), says = g > 0 && was.say && performance.now() < was.until, t = says ? was.say : mmss(g < 0 ? all : left); if (c.textContent !== t) c.textContent = t; c.classList.toggle('says', !!says); c.classList.toggle('hurry', left <= 10 && g > 0);
     if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); H.sfx('beep'); } was.n = n; waiting(); } else if (!was.go) { was.go = 1; shout('Lights out!', -1, 1000); H.sfx('horn'); } $('hsm').classList.toggle('off', g > -3.2);
-    H.band(g < 0 ? 0 : left <= 20 ? 2 : 1, 'heist'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; shout('Last 20 seconds!', -1, 1300); H.sfx('go'); } const st = H.st(), cash = [...Object.values(st.cash || [0, 0])]; cash[robs(st)] += sim.cash; money(cash);
+    H.band(g < 0 ? 0 : left <= 20 ? 2 : 1, 'heist'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; flag('20 seconds!', 1800); H.sfx('go'); } const st = H.st(), cash = [...Object.values(st.cash || [0, 0])]; cash[robs(st)] += sim.cash; money(cash);
   }
   const money = (a) => a.forEach((v, k) => { const e = $(`hsp${k}`), t = peso(v); if (e && e.textContent !== t) { e.textContent = t; if (!H.calm && v) e.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); } });
   // Who still has to tap Got it.
@@ -142,6 +146,6 @@ export function makeHeist(H) {
       if (!old) { H.sfx(over ? 'fanfare' : 'toot'); H.boom('.hsq h1', over ? 160 : 90, 2.2); }
     });
   }
-  const intro = () => `<div class="intro heist"><div class="art">${CAPER}</div><div><h1>${esc(H.NAMES.heist)}</h1><p class="lede">${esc(C.line)}</p><ul class="hsi"><li><b>Thieves</b> carry treasure to a green door.${H.seated ? '' : ' Your phone shows you where you are.'}</li><li><b>Guards</b> hunt them in the dark with a torch.${H.seated ? '' : ' Watch the big screen.'}</li><li><b>Then you swap.</b> Whoever stole more wins the mansion.</li></ul></div></div>`;
+  const intro = () => `<div class="intro heist"><div class="art">${CAPER}</div><div><h1>${esc(H.NAMES.heist)}</h1><p class="lede">${esc(C.line)}</p><ul class="hsi"><li><b>Thieves</b> carry treasure to a green door.${H.seated ? '' : ' Your phone shows you where you are.'}</li><li><b>Guards</b> hunt them in the dark with a flashlight.${H.seated ? '' : ' Watch the big screen.'}</li><li><b>Then you swap.</b> Whoever stole more wins the mansion.</li></ul></div></div>`;
   return { save: () => (sim && !sim.empty && H.st().phase === 'sneak' && gone() > 0 ? sim.save() : null), is: isQuick, all: QUICK, start, finish, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st, now) => st.phase === 'sneak' && now > st.t0 + st.limit - 10500 };
 }

@@ -5,7 +5,7 @@ export { stampOf, pieces, glue } from './simmer-wire.js';
 export const EVENTS = ['take', 'drop', 'bank', 'caught', 'free', 'out', 'round', 'dash', 'creak', 'glint', 'alarm', 'vent', 'pop', 'bark', 'spot', 'dazzle', 'near', 'hm', 'flat', 'flash', 'doors', 'vault', 'return', 'home', 'end', 'rocket', 'burst', 'open', 'shut', 'cut', 'back', 'spring', 'boo', 'dress', 'beep'];
 const SECRET = ['take', 'out', 'round', 'vent', 'pop', 'dress'];
 const n36 = (n) => Math.max(0, Math.round(n)).toString(36), i36 = (t) => (t ? parseInt(t, 36) || 0 : 0), xy = (v) => n36((v + 1) * 40), yx = (t) => i36(t) / 40 - 1, dir = (d) => n36((((d / (Math.PI * 2)) % 1) + 1) % 1 * 100), rid = (t) => i36(t) / 100 * Math.PI * 2;
-const FLAGS = ['ghost', 'beam', 'flat', 'dash', 'glare', 'alarm', 'away', 'safe', 'wax', 'mask', 'out'];
+const FLAGS = ['ghost', 'beam', 'flat', 'dash', 'glare', 'alarm', 'away', 'safe', 'wax', 'mask', 'out', 'rest', 'locked'];
 // dark = for a guard.
 export function pack(n, E = [], dark = false) {
   return [['j', n36(n.t * 100), n36(n.cash), n36(n.flash * 20), n.over ? 1 : 0, n.open ? n36(n.open * 10) : ''].join(','),
@@ -21,8 +21,9 @@ export function unpack(text) {
     ev: list(e).map((v) => ({ no: i36(v[0]), k: EVENTS[i36(v[1])], x: yx(v[2]), y: yx(v[3]), n: i36(v[4]), id: v[5], by: v[6], kind: v[7] ? KINDS[i36(v[7]) - 1] : '' })) };
 }
 // With a big screen a guard's phone only hears how its torch is doing, and whether somebody is near.
-export const packMine = (p) => `V${Math.round(p.batt * 50)},${p.flat ? 1 : 0},${p.feel || 0},${p.caught || 0}`;
-export const readMine = (t) => { const [b, f, n, c] = String(t).slice(1).split(',').map(Number); return { batt: b / 50, flat: f, feel: n, caught: c }; };
+// out: 1 = a ghost blew it out, 2 = the power is cut.
+export const packMine = (p, cut) => `V${Math.round(p.batt * 50)},${p.flat ? 1 : 0},${p.feel || 0},${p.caught || 0},${cut ? 2 : p.out ? 1 : 0}`;
+export const readMine = (t) => { const [b, f, n, c, o] = String(t).slice(1).split(',').map(Number); return { batt: b / 50, flat: f, feel: n, caught: c, out: o || 0 }; };
 // What a phone says: which way (in hundredths of a turn), how hard, is the button down, and how often it went down.
 export const packPad = (p) => `${Math.round((((p.a / (Math.PI * 2)) % 1) + 1) % 1 * 200)},${Math.round(p.m * 20)},${p.on ? 1 : 0},${p.n},${p.ok ? 1 : 0}`;
 export function readPad(t) { const v = String(t).split(',').map(Number); if (v.length < 5 || v.some((x) => !(x >= 0 && x < 1000))) return null; const a = v[0] / 200 * Math.PI * 2; return { x: Math.cos(a), y: Math.sin(a), m: Math.min(1, v[1] / 20), on: v[2] === 1, n: v[3], ok: v[4] === 1 }; }

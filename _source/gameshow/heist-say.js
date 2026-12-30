@@ -1,7 +1,7 @@
 // What Heist says to people, on the big screen and on the phones, and the page before each half that tells everybody what they are.
 import { G } from './common.js';
 import { TEAMS } from './heist-rules.js';
-import { mapOf } from './heist-maps.js';
+import { mapOf, tellOf } from './heist-maps.js';
 import { head, hat, loot, body, TORCH } from './heist-art.js';
 export const face = (team, role) => `<span class="hsface">${head(team)}<i>${hat(role)}</i></span>`;
 export const portrait = (team, role) => `<svg class="hsbody" viewBox="-62 -112 124 188" aria-hidden="true">${body(team, role, role === 'g' ? `<g transform="translate(26 32)">${TORCH}</g>` : `<g transform="translate(-26 -108) scale(.82)">${loot('mic').replace(/^<svg[^>]*viewBox="[^"]*"[^>]*>/, '<g transform="translate(32 0)">').replace('</svg>', '</g>')}</g>`)}</svg>`;
@@ -11,11 +11,12 @@ const ICON = { grab: () => loot('mango'), door: () => I('<rect x="9" y="7" width
 // A thief's page and a guard's page: four short lines each, with a picture.
 export const RULES = {
   t: [['grab', '<b>Walk into treasure</b> to pick it up. Big things are worth more, and slow you down.'], ['door', '<b>Take it to a green door.</b> Guards can’t follow you there.'], ['light', '<b>Stay out of the light.</b> In the dark nobody can see you.'], ['cell', '<b>Caught?</b> A teammate who reaches the cell lets everybody out.']],
-  g: [['light', '<b>Point your light</b> by walking. It shows thieves on the big screen.'], ['touch', '<b>Touch a thief</b> to catch them. Hold Beam to slow them down.'], ['near', '<b>? and !</b> over your head mean somebody’s close.'], ['save', '<b>Dropped treasure?</b> Touch it and it goes back.']]
+  g: [['light', '<b>Point your flashlight</b> by walking. It shows thieves on the big screen.'], ['touch', '<b>Touch a thief</b> to catch them. Hold Shine to slow them down.'], ['near', '<b>? and !</b> over your head mean somebody’s close.'], ['save', '<b>Dropped treasure?</b> Touch it and it goes back.']]
 };
-// few = by the last mansion everybody knows how it goes, and the chaos needs the room.
+// few = after the first mansion everybody knows how it goes, and the chaos needs the room.
 export const rules = (role, alone, few) => `<ul class="hsrules">${RULES[role].slice(0, few ? 2 : 4).map(([i, t]) => `<li><i>${ICON[i]()}</i><span>${alone ? t.replace(' on the big screen', '') : t}</span></li>`).join('')}</ul>`;
-export const twist = (id, tw) => { const m = mapOf(id), t = tw && (G.heist.twists || {})[tw]; return `${t ? `<div class="hstwist hschaos"><b>${t[0]}</b><span>${t[1]}</span></div>` : ''}<div class="hstwist"><b>${m.twist}</b><span>${m.tell}</span></div>`; };
+// role = whose phone it's on: a thief and a guard need to know something else. Without one it's for everybody.
+export const twist = (id, tw, role) => { const m = mapOf(id), t = tw && (G.heist.twists || {})[tw]; return `${t ? `<div class="hstwist hschaos"><b>${t[0]}</b><span>${t[1]}</span></div>` : ''}<div class="hstwist"><b>${m.twist}</b><span>${tellOf(id, role)}</span></div>`; };
 export const named = (t) => TEAMS[t][0];
 // A big word over everything: 3, 2, 1, Go! It lands, stays a moment, and goes.
 export { shout } from './simmer-say.js';

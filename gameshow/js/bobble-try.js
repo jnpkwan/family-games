@@ -13,7 +13,7 @@
     #$..~~........~~.....~~...$#
     #..TT....##.......T##...TT.#
     #$....$..##T.$.*.$T##.$...$#
-    ############################`),C0("museum","The Museum","Laser beams","Run through a red beam and the alarm goes off.","museum",`
+    ############################`),C0("museum","The Museum","Laser beams","A thief in a red beam sets off the alarm.","museum",`
     ####XX################XX####
     #.....$.l.....$......l....$#
     #..BB...l..BB....BB..l.BB..#
@@ -41,7 +41,7 @@
     #....#........*........#..$#
     #....#.TT....TT.....TT.#...#
     #...$#$...r#p...$##.q.$#...#
-    ##XX####################XX##`),C0("yacht","The Yacht","Swinging lamps","The lamps swing with the waves. Mind their light.","yacht",`
+    ##XX####################XX##`),C0("yacht","The Yacht","Swinging lamps","The lamps swing with the waves and show who\u2019s under them.","yacht",`
     ########XX###########XX#####
     #####$........TT........$###
     ###......................$##
@@ -55,7 +55,7 @@
     ##$..TT..######..####..T..##
     ###......................$##
     #####$........TT........$###
-    ########XX###########XX#####`,{lamps:[[6.5,7,0,3.6,1.75,.8,0],[16,4.6,0,2.6,1.6,.7,2],[16,10.2,0,2.6,1.6,.7,4],[24.4,7,1.8,0,1.7,.9,1]]}),C0("train","The Night Train","Sliding doors","Doors slide open and shut. Watch the lights.","train",`
+    ########XX###########XX#####`,{lamps:[[6.5,7,0,3.6,1.75,.8,0],[16,4.6,0,2.6,1.6,.7,2],[16,10.2,0,2.6,1.6,.7,4],[24.4,7,1.8,0,1.7,.9,1]]}),C0("train","The Night Train","Sliding doors","The doors slide open and shut by themselves.","train",`
     #####XX#############XX######
     #$.....#.......#.......#...#
     #.TT...A.$TT...a...TT..A..$#
@@ -83,7 +83,7 @@
     #......$#..........$#$.....#
     #$.BB...a..TT*.TT...A..BB.$#
     #.......a..$....$...A......#
-    ############################`,{trim:1}),C0("green","The Greenhouse","Bushes","A torch can\u2019t see into a bush. Get close to look.","green",`
+    ############################`,{trim:1}),C0("green","The Greenhouse","Bushes","A flashlight can\u2019t see into a bush.","green",`
     ######XX############XX######
     #$....hh....$..$....hh....$#
     #..hh....TT......TT....hh..#
@@ -97,7 +97,7 @@
     #..hh....TT......TT....hh..#
     #..hh.$..TT.hhhh.TT..$.hh..#
     #$....hh....$..$....hh....$#
-    ######XX############XX######`),C0("aqua","The Aquarium","Glass walls","Light goes through glass. You don\u2019t.","aqua",`
+    ######XX############XX######`),C0("aqua","The Aquarium","Glass walls","Light goes through glass. People don\u2019t.","aqua",`
     ####XX################XX####
     #$........$......$........$#
     #...GGGG....GGGG....GGGG...#
@@ -125,7 +125,7 @@
     #..^$...BB...TT...BB...$v..#
     #..^<<<<<<<<<<<<<<<<<<<<<..#
     #.....$...$......$...$.....#
-    ##XX####################XX##`),C0("snow","The Snow Lodge","Footprints","Snow keeps your footprints for a while.","snow",`
+    ##XX####################XX##`),C0("snow","The Snow Lodge","Footprints","Snow keeps a thief\u2019s footprints for a while.","snow",`
     #####XX##############XX#####
     #$ssssssss$sssssss$sssssss$#
     #ssBBssssssssBBssssssssBBss#
@@ -153,7 +153,7 @@
     #$........$......$........$#
     #..TTTTTT..TT..TT..TTTTTT..#
     #........$........$........#
-    ###XX##################XX###`,{lamps:[[14,7,10.5,4.6,2.1,.43,0,.67],[14,7,10.5,4.6,2.1,.37,3.1,.59]]}),C0("market","The Night Market","Guard dogs","The dogs smell thieves and bark. They don\u2019t bite.","market",`
+    ###XX##################XX###`,{lamps:[[14,7,10.5,4.6,2.1,.43,0,.67],[14,7,10.5,4.6,2.1,.37,3.1,.59]]}),C0("market","The Night Market","Guard dogs","The dogs smell thieves and bark.","market",`
     ######XX############XX######
     #$..........$..$..........$#
     #..TTT..TTT..TT..TTT..TTT..#
@@ -181,7 +181,7 @@
     #wwwwwwwBwwwwwwwwwwBwwwwwww#
     #ww$wwwwwwwBwwwwBwwwwwww$ww#
     #$wwwwwww$wwwwwwww$wwwwwww$#
-    ####XX################XX####`),C0("garden","The Statue Garden","Living statues","Stand still, and the light takes you for a statue.","garden",`
+    ####XX################XX####`),C0("garden","The Statue Garden","Living statues","A thief who stands still looks like a statue.","garden",`
     ######XX############XX######
     #$..........$..$..........$#
     #..S..##..S......S..##..S..#
@@ -195,7 +195,7 @@
     #$...##.S..*....*..S.##...$#
     #..S.....##..SS..##.....S..#
     #$......$##$....$##$......$#
-    ######XX############XX######`),C0("light","The Lighthouse","The big light","One huge light goes round and round. Stay behind something.","light",`
+    ######XX############XX######`),C0("light","The Lighthouse","The big light","One huge light goes round and round.","light",`
     #####XX##############XX#####
     #$...........$$...........$#
     #..BB...##........##...BB..#
@@ -209,7 +209,7 @@
     #..TT.......CCCC.......TT..#
     #..TT..BB...CCCC...BB..TT..#
     #$.....BB.$......$.BB.....$#
-    #####XX##############XX#####`,{sweep:[14,7,.2,.62,16]}),C0("roof","The Rooftop","Fireworks","Every rocket lights up the sky. Get under a roof before it bursts.","roof",`
+    #####XX##############XX#####`,{sweep:[14,7,.2,.62,16]}),C0("roof","The Rooftop","Fireworks","Every rocket lights up the whole roof.","roof",`
     ####XX################XX####
     #oo...$....oooooo....$...oo#
     #o$o..TT...o$oo$o...TT..o$o#
@@ -223,7 +223,7 @@
     #ooo..TT...oooooo...TT..ooo#
     #o$o..TT.$.o*oo*o.$.TT..o$o#
     #ooo......$oooooo$......ooo#
-    ####XX################XX####`),C0("sushi","The Sushi Bar","Treasure on the move","Treasure rides round on the belts. Grab it as it comes by.","sushi",`
+    ####XX################XX####`),C0("sushi","The Sushi Bar","Treasure on the move","Treasure rides round on the belts.","sushi",`
     ######XX############XX######
     #$.......BB..$$..BB.......$#
     #..........................#
@@ -237,7 +237,7 @@
     #..OOOOOOO........OOOOOOO..#
     #..........*....*..........#
     #$......$.TT....TT.$......$#
-    ######XX############XX######`,{loops:[[3.5,3.5,9.5,4.5,3,1.1],[18.5,3.5,24.5,4.5,3,-1.1],[3.5,9.5,9.5,10.5,3,-1.1],[18.5,9.5,24.5,10.5,3,1.1]]}),C0("haunt","The Haunted House","Ghosts","A ghost that floats by blows out the guards\u2019 torches.","haunt",`
+    ######XX############XX######`,{loops:[[3.5,3.5,9.5,4.5,3,1.1],[18.5,3.5,24.5,4.5,3,-1.1],[3.5,9.5,9.5,10.5,3,-1.1],[18.5,9.5,24.5,10.5,3,1.1]]}),C0("haunt","The Haunted House","Ghosts","A ghost that floats by blows out the guards\u2019 flashlights.","haunt",`
     ####XX################XX####
     #$.....#$..........$#.....$#
     #..TT..#..TT....TT..#..TT..#
@@ -265,7 +265,7 @@
     ###DD##.....CCCC.....##DD###
     #K....#..............#....K#
     #$.$.$#...$.*..*.$...#$.$.$#
-    #######XX##########XX#######`),C0("pine","The Mountain Camp","Fog","No torch can see into the fog. Move along with it.","pine",`
+    #######XX##########XX#######`),C0("pine","The Mountain Camp","Fog","No flashlight can see into the fog.","pine",`
     #####XX##############XX#####
     #$......$..........$......$#
     #..B......B..$$..B......B..#
@@ -279,7 +279,7 @@
     #..TT.....B..$$..B.....TT..#
     #..TT..B............B..TT..#
     #$.......$..*..*..$.......$#
-    #####XX##############XX#####`,{fog:[[14,3.4,11,.8,2.1,.17,0,.3],[14,10.6,11,.8,2.1,.15,2.6,.27],[14,7,11.5,1.6,1.9,.2,4.2,.33],[5.5,7,1.6,4.6,1.8,.3,1,.21],[22.5,7,1.6,4.6,1.8,.26,3.3,.19]]}),C0("club","The Karaoke Club","Light-up floor","The dance floor lights up in turns. Step where it\u2019s dark.","club",`
+    #####XX##############XX#####`,{fog:[[14,3.4,11,.8,2.1,.17,0,.3],[14,10.6,11,.8,2.1,.15,2.6,.27],[14,7,11.5,1.6,1.9,.2,4.2,.33],[5.5,7,1.6,4.6,1.8,.3,1,.21],[22.5,7,1.6,4.6,1.8,.26,3.3,.19]]}),C0("club","The Karaoke Club","Light-up floor","The dance floor lights up in turns.","club",`
     ####XX################XX####
     #$....##$...CCCC...$##....$#
     #..TT.##....CCCC....##.TT..#
@@ -293,7 +293,7 @@
     #.......221144441122.......#
     #$.TT.....*......*.....TT.$#
     #.....$.TT..$..$..TT.$.....#
-    ####XX################XX####`),C0("mall","The Mall","Alarm tags","Whatever you take beeps until you\u2019re out. Be quick.","mall",`
+    ####XX################XX####`),C0("mall","The Mall","Alarm tags","Stolen things beep until they\u2019re out of the house.","mall",`
     ########XX########XX########
     #$....#.....$..$.....#....$#
     #.TTT....TT......TT....TTT.#
@@ -321,7 +321,7 @@
     #$.....$............$.....$#
     #..TT......TT..TT......TT..#
     #$.....$.....$$.....$.....$#
-    ####XX################XX####`),C0("costume","The Costume Shop","Disguises","Walk into the costumes and you look like a guard for a while.","costume",`
+    ####XX################XX####`),C0("costume","The Costume Shop","Disguises","Thieves can dress up as guards.","costume",`
     ###XX##################XX###
     #$....#..$........$..#....$#
     #..BB.#.....TTTT.....#.BB..#
