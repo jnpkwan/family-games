@@ -3,7 +3,7 @@
 import { keep, leastSeen } from './seen.js';
 import { MAPS } from './snatch-maps.js';
 export const W = 160, H = 80;
-export const TEAMS = [{ name: 'Sun', c: '#FFB31A', dark: '#A83E00' }, { name: 'Moon', c: '#7C87FF', dark: '#2B2A8C' }];
+export const TEAMS = [{ name: 'Sun', c: '#FFC62E', dark: '#8A5F00' }, { name: 'Moon', c: '#7C87FF', dark: '#2B2A8C' }];
 export const HOME = [[15, H / 2], [W - 15, H / 2]], GUARD = 10.5, GOAL = 8; // where the flags stand, how close their own team may come, and how close is home
 export { MAPS };
 export const mapOf = (m) => MAPS[m] || MAPS.school;

@@ -1,5 +1,5 @@
 /* Movers. It wears the same clothes as Simmer (simmer.css): the header, the phones, the page before a round. Here is only what's different: the colors, the load in each truck, the big things and how many they take. */
-[data-theme=movers]{--t0:#14C8A8;--t1:#FF5C93;--p0:#7BE8D4;--p1:#FFA3C2}
+[data-theme=movers]{--t0:#14C8A8;--t1:#FF5C93;--p0:#7BE8D4;--p1:#FFA3C2}[data-theme=movers] .tcard.tcard h2{color:#fff}
 [data-theme=movers] .pickteam.t0[aria-pressed=true]{background:linear-gradient(170deg,var(--p0),var(--t0))}[data-theme=movers] .pickteam.t1[aria-pressed=true]{background:linear-gradient(170deg,var(--p1),var(--t1))}
 [data-type=movers] #timerWrap{display:none!important}
 .movervan{display:block;overflow:visible}.intro .movervan{width:calc(var(--u)*42);margin-left:auto;filter:drop-shadow(0 30px 50px rgba(0,20,40,.35))}.movervan .pile{animation:mvjig .5s ease-in-out infinite alternate}@keyframes mvjig{from{transform:translateY(-2px) rotate(-.7deg)}to{transform:translateY(2px) rotate(.7deg)}}

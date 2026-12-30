@@ -2,7 +2,7 @@
 // It only draws. What happens is in snatch-sim.js, what the places look like in snatch-looks.js, and the flags and the people in snatch-people.js.
 import { W, H, TEAMS, HOME, GOAL, short } from './snatch-rules.js';
 import { DOOR, PAD } from './snatch-sim.js';
-import { EDGE, LOOKS, UP, TALL, paintGround, paintWall, paintPost, paintBlades, moonlit, round, emblem, mixc } from './snatch-looks.js';
+import { EDGE, LOOKS, UP, TALL, paintGround, paintWall, paintPost, paintBlades, moonlit, sunlit, past, round, emblem, mixc } from './snatch-looks.js';
 import { person, headAlone, flag, NEUTRAL, HIGH } from './snatch-people.js';
 import { paintBody } from './snatch-rides.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), lerp = (a, b, k) => a + (b - a) * k, FONT = '-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,"Segoe UI",Arial,sans-serif', INK = '#1A1140';
@@ -28,7 +28,7 @@ export function makeView({ canvas, sim, look, calm = false, me = '' }) {
   }
 
   /* ---------- pictures that stay the same ---------- */
-  function ground() { const px = Math.min(me ? 13 : 15, Math.ceil(s)); if (day && (inked >= px || inked > 11)) return; inked = px; day = paintGround({ look: M.look, nature, goal: sim.goal, circles: sim.circles, jails: sim.jails, tw: sim.tw, px }); night = moonlit(day); glow(day, HOME[0], '255,240,170', px); glow(night, HOME[1], '190,190,255', px); }
+  function ground() { const px = Math.min(me ? 13 : 15, Math.ceil(s)); if (day && (inked >= px || inked > 11)) return; inked = px; day = paintGround({ look: M.look, nature, goal: sim.goal, circles: sim.circles, jails: sim.jails, tw: sim.tw, px }); night = moonlit(day); sunlit(day, M.look); glow(day, HOME[0], '255,240,170', px); glow(night, HOME[1], '190,190,255', px); }
   function glow(im, [x, y], rgb, px) { const g = im.getContext('2d'), r = 74 * px, a = (x + EDGE) * px, b = (y + EDGE) * px, q = g.createRadialGradient(a, b, 0, a, b, r); g.setTransform(1, 0, 0, 1, 0, 0); q.addColorStop(0, `rgba(${rgb},.38)`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(0, 0, im.width, im.height); }
   // A picture for by day and one for by night, with room around it: [left, top, right, bottom] in steps from where it stands.
   function pic(id, room, paint) { const z = Math.min(24, Math.max(8, Math.ceil(s))), q = art[id]; if (q && (q.z >= z || q.z > 16)) return q; const e = document.createElement('canvas'), w = room[0] + room[2], h = room[1] + room[3]; e.width = Math.ceil(w * z); e.height = Math.ceil(h * z); const g = e.getContext('2d'); g.scale(z, z); g.translate(room[0], room[1]); paint(g); return (art[id] = { z, room, day: e, night: moonlit(e, 1) }); }
@@ -41,7 +41,7 @@ export function makeView({ canvas, sim, look, calm = false, me = '' }) {
   /* ---------- on the ground ---------- */
   function floor() {
     const lay = (im) => { c.save(); c.translate(X(W / 2, H / 2), Y(W / 2, H / 2)); c.rotate(-turn()); c.drawImage(im, -(W / 2 + EDGE) * s, -(H / 2 + EDGE) * s, (W + EDGE * 2) * s, (H + EDGE * 2) * s); c.restore(); };
-    inside(H2[0], () => { c.fillStyle = L.out; c.fillRect(0, 0, canvas.width, canvas.height); lay(day); }); inside(H2[1], () => { c.fillStyle = mixc(L.out, '#2A2C86', .7); c.fillRect(0, 0, canvas.width, canvas.height); lay(night); });
+    inside(H2[0], () => { c.fillStyle = past(M.look, 0); c.fillRect(0, 0, canvas.width, canvas.height); lay(day); }); inside(H2[1], () => { c.fillStyle = past(M.look, 1); c.fillRect(0, 0, canvas.width, canvas.height); lay(night); });
     const n = sim.now();
     n.belts.forEach(([x, y, w, h, vx, vy]) => flat(x + w / 2, y + h / 2, () => { c.fillStyle = '#4A5078'; round(c, -w / 2, -h / 2, w, h, 1.5); c.fill(); c.save(); c.clip(); c.fillStyle = '#6A71A0'; c.strokeStyle = '#FFD93D'; c.lineWidth = 1; c.lineCap = 'round'; c.lineJoin = 'round'; const a = vx ? w : h, d = Math.sign(vx || vy), z = (t * Math.abs(vx || vy)) % 8; if (!vx) c.rotate(Math.PI / 2); const b = vx ? h : w; for (let q = -a / 2 - 8; q < a / 2 + 8; q += 8) { const e = q + z * d; c.fillRect(e - 3.7, -b / 2, .4, b); c.beginPath(); c.moveTo(e - d, -b * .22); c.lineTo(e + d, 0); c.lineTo(e - d, b * .22); c.stroke(); } c.restore(); c.strokeStyle = '#fff'; c.lineWidth = .5; round(c, -w / 2, -h / 2, w, h, 1.5); c.stroke(); }));
     nature.discs.forEach(([x, y, r, w]) => flat(x, y, () => { c.fillStyle = 'rgba(26,17,64,.3)'; c.beginPath(); c.arc(.6, 1, r + .4, 0, TAU); c.fill(); c.rotate(w * sim.clock()); for (let i = 0; i < 12; i++) { c.fillStyle = ['#FF7B54', '#FFD93D', '#6BCB77', '#4D96FF'][i % 4]; c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, r, i / 12 * TAU, (i + 1.02) / 12 * TAU); c.fill(); } c.strokeStyle = '#fff'; c.lineWidth = .7; c.beginPath(); c.arc(0, 0, r - .3, 0, TAU); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(0, 0, 2.6, 0, TAU); c.fill(); c.fillStyle = '#FF7B54'; c.beginPath(); c.arc(0, 0, 1.5, 0, TAU); c.fill(); }));

@@ -2,7 +2,7 @@
 // t = one tile, hy = where the back wall starts, so everything far away stands right behind it. Mango cooks at sunset, Ube after dark.
 const TAU = Math.PI * 2, rnd = (n) => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 const TINT = [
-  { sky: ['#5A2307', '#A9500D', '#F6B04A'], far: '#C06A1C', mid: '#8C430F', near: '#5E2A0A', lit: '#FFE29A', land: ['#B0621D', '#7A3A0E'], line: '#C9782B', leaf: ['#7E8A22', '#586414'], sun: '#FFE3A0' },
+  { sky: ['#4A1028', '#A83E58', '#F6B04A'], far: '#B5506A', mid: '#8A2F50', near: '#571A38', lit: '#FFE29A', land: ['#9A3F5C', '#5E1F3E'], line: '#C46A80', leaf: ['#7E8A22', '#586414'], sun: '#FFE3A0' },
   { sky: ['#190A3F', '#43228F', '#A678EA'], far: '#6B43BE', mid: '#432384', near: '#28125A', lit: '#FFD98A', land: ['#5B37A6', '#34186E'], line: '#7450C2', leaf: ['#4E4BA8', '#352F7C'], sun: '#F3E9FF' }
 ];
 const SEA = [['#19808F', '#0B4F63'], ['#2C4FB0', '#16286B']];
@@ -34,7 +34,7 @@ export function scenery(c, { W, H, k, team, t, hy, ox, oy, M, YS, clear }) {
   else if (k === 'haunt') { hills(P.far, 1, 2.2); hills(P.mid, 4, 1.4); [.06, .38, .72, .95].forEach((f, i) => tree(W * f, base + t * .1, 1.1 + rnd(i) * .5)); tufts(); [.12, .27, .74, .9].forEach((f, i) => { const a = W * f, b = foot + t * (1.75 + i % 2 * .3); O(a, b + t * .05, t * .45, 'rgba(20,5,20,.3)', t * .12); R(a - t * .3, b - t * .8, t * .6, t * .85, t * .28, '#8D87A0'); R(a - t * .24, b - t * .73, t * .48, t * .78, t * .23, '#ABA5BE'); line('#6E6785', t * .06, [a, b - t * .55], [a, b - t * .2]); line('#6E6785', t * .06, [a - t * .12, b - t * .43], [a + t * .12, b - t * .43]); }); }
   else { hills(P.far, 7, 1.2); tent(W * .16, t * 3.2, t * 2.4, '#E8453A', '#FFF1DC'); tent(W * .55, t * 2.6, t * 1.9, '#1C9BB5', '#FFF1DC'); tufts(); const n = Math.ceil(W / t / .7), y = foot + t * 1.3; for (let i = 0; i <= n; i++) { const a = i * t * .7, b = y + Math.abs(Math.sin(i * .52)) * t * .3; poly(['#E8453A', '#FFC93C', '#1C9BB5', '#23A45B'][i % 4], [a, b], [a + t * .5, b + t * .03], [a + t * .25, b + t * .5]); } }
   // The names and the money stand on the top of the big screen (clear = how far down).
-  if (clear) { g = c.createLinearGradient(0, 0, 0, clear * 1.7); g.addColorStop(0, team ? 'rgba(20,8,52,.86)' : 'rgba(66,24,4,.86)'); g.addColorStop(.5, team ? 'rgba(20,8,52,.62)' : 'rgba(66,24,4,.62)'); g.addColorStop(1, 'rgba(30,10,30,0)'); c.fillStyle = g; c.fillRect(0, 0, W, clear * 1.7); }
+  if (clear) { g = c.createLinearGradient(0, 0, 0, clear * 1.7); g.addColorStop(0, team ? 'rgba(20,8,52,.86)' : 'rgba(58,10,32,.86)'); g.addColorStop(.5, team ? 'rgba(20,8,52,.62)' : 'rgba(58,10,32,.62)'); g.addColorStop(1, 'rgba(30,10,30,0)'); c.fillStyle = g; c.fillRect(0, 0, W, clear * 1.7); }
   // Everything around stays a little darker than the kitchen.
   g = c.createLinearGradient(0, base, 0, H); g.addColorStop(0, 'rgba(20,5,25,.05)'); g.addColorStop(1, 'rgba(20,5,25,.38)'); c.fillStyle = g; c.fillRect(0, base, W, H - base);
 }

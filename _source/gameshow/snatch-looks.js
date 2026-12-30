@@ -30,8 +30,14 @@ export const round = (c, x, y, w, h, r) => { c.beginPath(); c.roundRect(x, y, w,
 
 // Moonlight over a picture: everything turns blue, only where something is drawn.
 export function moonlit(im, soft = 0) {
-  const e = document.createElement('canvas'); e.width = im.width; e.height = im.height; const c = e.getContext('2d'); c.drawImage(im, 0, 0); c.globalCompositeOperation = 'multiply'; c.fillStyle = soft ? '#8488E0' : '#5C66D2'; c.fillRect(0, 0, e.width, e.height); if (!soft) { c.globalCompositeOperation = 'screen'; c.fillStyle = '#141452'; c.fillRect(0, 0, e.width, e.height); } c.globalCompositeOperation = 'destination-in'; c.drawImage(im, 0, 0); c.globalCompositeOperation = 'source-over'; return e;
+  const e = document.createElement('canvas'); e.width = im.width; e.height = im.height; const c = e.getContext('2d'); c.drawImage(im, 0, 0); c.globalCompositeOperation = 'multiply'; c.fillStyle = soft ? '#8488E0' : '#6A5CE0'; c.fillRect(0, 0, e.width, e.height); if (!soft) { c.globalCompositeOperation = 'screen'; c.fillStyle = '#1A1264'; c.fillRect(0, 0, e.width, e.height); } c.globalCompositeOperation = 'destination-in'; c.drawImage(im, 0, 0); c.globalCompositeOperation = 'source-over'; return e;
 }
+
+// And the sun over the other half: grass and earth turn golden, like late in the afternoon. Ice, water and streets stay what they are.
+const sunny = (look) => ['mow', 'brick'].includes((LOOKS[look] || LOOKS.grass).pat);
+export function sunlit(im, look) { if (!sunny(look)) return im; const c = im.getContext('2d'); c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(255,206,74,.34)'; c.fillRect(0, 0, im.width, im.height); c.restore(); return im; }
+// The one color past the edge of the picture, by day (0) and by night (1), so it runs on without a seam.
+export const past = (look, k) => { const o = (LOOKS[look] || LOOKS.grass).out; if (!k) return sunny(look) ? mixc(o, '#FFCE4A', .34) : o; const p = (h, i) => parseInt(h.slice(i, i + 2), 16); return `rgb(${[1, 3, 5].map((i) => { const m = p(o, i) * p('#6A5CE0', i) / 255, q = p('#1A1264', i); return Math.round(m + q - m * q / 255); }).join(',')})`; };
 
 /* ---------- the ground ---------- */
 // px = pixels for one step. what = { goal, circles, jails, many } so the right marks are on it. The line in the middle isn't, because it can move.

@@ -35,14 +35,14 @@ main:has(>:nth-child(13)){grid-auto-rows:var(--big,270px)}body:has(.card:nth-chi
 .easel{background:linear-gradient(#A30F52,#D42672 55%,#F57FA8);--glow:rgba(200,30,105,.5)}
 .quint{background:linear-gradient(#0A5F78,#1497A6 52%,#8FDCD2);--glow:rgba(12,110,130,.5)}
 .ruse{background:linear-gradient(#120E2B,#3A2257 55%,#B8694F);--glow:rgba(70,35,80,.5)}
-.differ{background:linear-gradient(#A56C00,#D69A00 60%,#FFD23C);--glow:rgba(170,126,0,.5)}
+.differ{background:linear-gradient(#A56C00,#D09400 60%,#DFA519);--glow:rgba(170,126,0,.5)}
 .seek{background:linear-gradient(#2C6B33,#4F9A45 60%,#A9D47A);--glow:rgba(50,110,50,.5)}
-.snatch{background:linear-gradient(100deg,#C75500,#EA8410 50%,#2B2A8C 50%);--glow:rgba(90,60,120,.5)}
-.simmer{background:linear-gradient(#3A1A10,#7E3517 55%,#C0622F);--glow:rgba(120,50,20,.5)}
-.movers{background:linear-gradient(#0B4F7A,#1C86B8 55%,#7CCBEA);--glow:rgba(20,100,150,.5)}
-.heist{background:linear-gradient(#0B0B3A,#2A2278 55%,#5B45B5);--glow:rgba(50,40,130,.5)}
+.snatch{background:linear-gradient(100deg,#C08400,#EDB21A 50%,#2B2A8C 50%);--glow:rgba(90,60,120,.5)}
+.simmer{background:linear-gradient(#2A0A18,#6A1A38 55%,#A83E58);--glow:rgba(120,30,60,.5)}
+.movers{background:linear-gradient(#A8426A,#E08596 55%,#FFD9D2);--glow:rgba(190,80,110,.5)}
+.heist{background:linear-gradient(#03191F,#0A3F48 55%,#1F7A78);--glow:rgba(8,64,74,.5)}
 .card.heist p{max-width:11em}
-.shove{background:linear-gradient(#4C52C2,#848CF2 58%,#CFD2FF);--glow:rgba(80,86,190,.5)}
+.shove{background:linear-gradient(#3F45B0,#5C63D6 58%,#838AEE);--glow:rgba(80,86,190,.5)}
 .tide{background:linear-gradient(#0A1045,#1B2A8C 58%,#5563D8);--glow:rgba(30,45,150,.5)}
 .shade{background:linear-gradient(#0E141B,#1B2632 60%,#34475A);--glow:rgba(20,30,42,.5)}
 .words{position:relative;z-index:3;padding:clamp(24px,8cqw,48px) clamp(24px,8cqw,48px) 0}

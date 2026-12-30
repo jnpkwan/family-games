@@ -2,7 +2,7 @@
 import { TEAMS } from './snatch-rules.js';
 import { emblem, round } from './snatch-looks.js';
 import { bobs } from './faces.js';
-const TAU = Math.PI * 2, INK = '#1A1140'; export const SHIRT = ['#F08A00', '#4F55E6'], RIM = ['#FFF1C9', '#DDE0FF'];
+const TAU = Math.PI * 2, INK = '#1A1140'; export const SHIRT = ['#E0A000', '#4F55E6'], RIM = ['#FFF1C9', '#DDE0FF'];
 export const NEUTRAL = { name: '', c: '#FF3D8B', dark: '#A3125A' }; // the one flag in the middle
 
 export const HIGH = 13.4;
