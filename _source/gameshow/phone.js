@@ -28,7 +28,7 @@ import * as Hunch from './hunch.js';
 import { makeFinale } from './bonus-phone.js';
 import { YOURS, makeMine } from './turn-sign.js';
 import { TRICKS, SAVED, questionOf, allAnswer, armed, owed, makeBother } from './feud-chaos.js';
-import { av, tag, watchFaces, saveFace, dropFace, hasFace, takeHead, recut, preview, nextShirt, sameShirt, initial, cutOut, bobs } from './faces.js';
+import { av, tag, watchFaces, saveFace, dropFace, hasFace, takeHead, recut, preview, nextShirt, nextMove, sameLook, initial, cutOut, bobs } from './faces.js';
 import { getReady } from './cut.js';
 import { sfx } from './sound.js';
 import { share, PLUS } from './invite.js';
@@ -61,8 +61,8 @@ const cur = () => { const k = (st && st.key) || 'lobby', g = gameAt(k) || (k ===
 const TEAM = (t) => SIDES[cur().game] ? SIDES[cur().game].team(t).name : esc((((info || {}).teams || [])[t] || {}).name || TEAMS0[t]);
 const alone = () => !!(st && typeof st.alone === 'boolean' ? st.alone : info && info.alone); // the host plays along on their own device: nobody has a big screen. Passage says so in the state (party.js)
 // The last selfie stays on this phone, so a new room doesn't ask for another one. Somebody who comes over from Passage was in the game already, so they walk right in.
-// Your bobblehead with a small shirt next to it: a tap is another color. The room hears about it when the tapping stops.
-let teeT = 0; const tee = (h) => `<button type="button" class="tee" data-tee aria-label="Change my shirt color">${h}<i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.500 4L3 7l2 4.200 2-.9V20h10v-9.700l2 .9L21 7l-5.500-3a3.500 3.500 0 0 1-7 0Z"/></svg></i></button>`;
+// Your bobblehead with two buttons: another move, and another color of shirt (a tap on yourself does that too). The room hears about it when the tapping stops.
+let teeT = 0; const tee = (h) => `<div class="tee"><button type="button" class="tfig" data-tee aria-label="Change my shirt color">${h}</button><button type="button" class="tbtn" data-move aria-label="Change my move"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.200" r="2.400"/><path d="M4 5.500l4.500 5h7l4.500-5M12 10.500v5M12 15.500l-4 5.500M12 15.500l4.500 2-1 3.500"/></svg></button><button type="button" class="tbtn r" data-tee aria-label="Change my shirt color"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.500 4L3 7l2 4.200 2-.9V20h10v-9.700l2 .9L21 7l-5.500-3a3.500 3.500 0 0 1-7 0Z"/></svg></button></div>`;
 const kept = () => (forced ? '' : store.get('gameshow-face')), keepFace = (d) => { if (!forced) store.set('gameshow-face', d); };
 let came = ''; try { came = moved ? '' : (sessionStorage.getItem('party-back') || '').trim().slice(0, 24); sessionStorage.removeItem('party-back'); } catch { /* they type their name */ }
 const nameOf = (pid) => esc((players[pid] || {}).name || 'Someone');
@@ -333,14 +333,14 @@ function view(s) {
   if (s.type === 'feud') return feud();
   if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse', 'differ', 'seek', 'toss', ...DIRECT].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);
   const r = onTable(), t = teams[me], score = r && r.score ? (night().on ? `You’re #${r.place} on the leaderboard with ${fmt(r.score)} points` : `${fmt(r.score)} points so far`) : '';
-  if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(kept() ? tee(av(myself, 'cheer')) : av(myself, 'cheer'), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : '') + (s.game === 'ruse' ? '<button type="button" class="ghost" data-guide>How to play</button>' : '') + '<button type="button" class="ghost" data-invite>Invite a friend</button><button type="button" class="ghost" data-cam>Change my selfie</button>' + OTHER() + bigScreen() };
+  if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(kept() ? tee(av(myself, 'move')) : av(myself, 'move'), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : '') + (s.game === 'ruse' ? '<button type="button" class="ghost" data-guide>How to play</button>' : '') + '<button type="button" class="ghost" data-invite>Invite a friend</button><button type="button" class="ghost" data-cam>Change my selfie</button>' + OTHER() + bigScreen() };
   if (s.type === 'rule') { const n = Object.values(players).filter((p) => p && p.name).length, two = twoTeams(st.game); return { key: `rule${n}`, html: big('🏆', 'Every game counts the same', `${cap(ladder(two ? 2 : n, G.night, fmt))}.${!two && n > 3 ? ' Everybody who plays gets points.' : ''}`) }; }
   if (s.type === 'intro' && s.game === 'ruse') { const k = Math.min(LAST, st.pg || 0), n = Object.values(players).filter((p) => p && p.name).length; return { key: `${s.key}${k}|${n}`, html: big(ART.ruse, STEPS[k].t, STEPS[k].p(n)) }; }
   if (s.type === 'intro') return { key: s.key, html: big(ART[s.game] || (lookOf(s.game) === 'wheel' ? DIAMOND : '📣'), NAMES[s.game], esc((Object.values(players).filter((p) => p && p.name).length > G[s.game].crowd && G[s.game].many) || G[s.game].line)) + (isDirect(s.game) && !alone() ? TURN : '') };
   if (s.type === 'teams') return t === undefined ? { key: 'teams', html: big('⏳', 'Picking teams…') } : pickTeam(t);
   if (s.type === 'final') {
     if (drum()) return { key: 'drum', html: big('<span class="shake">🥁</span>', 'And the winner is…') };
-    return { key: `final${r && r.place}${r && r.score}`, html: r && r.score && r.place <= 3 ? big(av(myself, r.place === 1 ? 'trophy' : 'cheer'), ['You win the night!', 'Second place!', 'Third place!'][r.place - 1], `${fmt(r.score)} points`) : big(myself && myself.name ? av(myself, 'dance') : '🎉', 'What a night!', r && r.score ? `You finished #${r.place} with ${fmt(r.score)} points` : 'Thanks for playing') };
+    return { key: `final${r && r.place}${r && r.score}`, html: r && r.score && r.place <= 3 ? big(av(myself, r.place === 1 ? 'trophy' : 'move'), ['You win the night!', 'Second place!', 'Third place!'][r.place - 1], `${fmt(r.score)} points`) : big(myself && myself.name ? av(myself, 'move') : '🎉', 'What a night!', r && r.score ? `You finished #${r.place} with ${fmt(r.score)} points` : 'Thanks for playing') };
   }
   if (s.type === 'trail') return { key: 'trail', html: big('🧳', NAMES.trail, 'Taking you there…') };
   if (s.type === 'board') { const m = result(gameAt(s.key) || (st.going ? st.game : '')); if (m) return m; }
@@ -520,14 +520,14 @@ const picker = (camera) => { const i = document.createElement('input'); i.type =
 const cam = picker(true), album = picker(false); let camT = 0;
 cam.onchange = album.onchange = async (e) => {
   const f = e.target.files && e.target.files[0]; if (!f) return; clearTimeout(camT); camNote = 'Making your bobblehead…'; render();
-  try { shot = sameShirt((await takeHead(f, 'cut/')).d, shot || kept()); camNote = ''; sfx.play('snap'); } catch { sfx.play('oops'); shot = ''; noCam = true; camNote = 'That photo didn’t work. Try another.'; }
+  try { shot = sameLook((await takeHead(f, 'cut/')).d, shot || kept()); camNote = ''; sfx.play('snap'); } catch { sfx.play('oops'); shot = ''; noCam = true; camNote = 'That photo didn’t work. Try another.'; }
   cam.value = album.value = ''; if (shot && myself && myself.name) { saveFace(net, me, shot); keepFace(shot); shot = ''; } render();
 };
 const stuck = () => { if (!noCam) { noCam = true; render(); } };
 cam.addEventListener('cancel', stuck);
 document.addEventListener('click', (e) => {
   const q = (x) => e.target.closest && e.target.closest(x);
-  if (q('[data-tee]')) { sfx.play('step'); if (joinName) { if (shot) shot = nextShirt(shot, '@me'); else keepFace(nextShirt(kept(), '@me')); } else if (hasFace(me)) { const d = nextShirt(kept(), me); keepFace(d); clearTimeout(teeT); teeT = setTimeout(() => { if (myself && myself.name) saveFace(net, me, kept()); }, 700); } }
+  if (q('[data-tee],[data-move]')) { const next = q('[data-move]') ? nextMove : nextShirt; sfx.play('step'); if (joinName) { if (shot) shot = next(shot, '@me'); else keepFace(next(kept(), '@me')); } else if (hasFace(me)) { const d = next(kept(), me); keepFace(d); clearTimeout(teeT); teeT = setTimeout(() => { if (myself && myself.name) saveFace(net, me, kept()); }, 700); } }
   if (q('[data-cam]')) { cam.click(); clearTimeout(camT); camT = setTimeout(stuck, 5000); }
   if (q('[data-newhere]')) newHere('');
   if (q('[data-other]')) { sheet.hidden = true; handOver(); }

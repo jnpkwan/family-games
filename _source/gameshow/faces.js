@@ -2,8 +2,8 @@
 // photo once and score updates never resend them. "New game" deletes them, and so do two hours without activity (room.js).
 // They're never written to a file or to this repo.
 import { esc } from './common.js';
-import { cutPhoto, outlineIn, shirtIn, dye } from './cut.js';
-import { makeBobbles, SHIRTS } from './bobble.js';
+import { cutPhoto, outlineIn, shirtIn, dye, moveIn, teach } from './cut.js';
+import { makeBobbles, SHIRTS, MOVES } from './bobble.js';
 
 const PATH = 'pics', MAX = 19500; // the database refuses anything over 20,000 characters
 const urls = {}, seen = {}; // player -> picture on this device, player -> the text it came from
@@ -29,24 +29,33 @@ export const bobs = makeBobbles({ url: faceURL, letter: (pid) => (letters[pid] &
 export const cutOut = (pid) => (urls[pid] && !bobs.waiting(pid) ? bobs.head(pid) : null);
 
 // Somebody who isn't in the game yet, with the photo they just took.
-export function preview(d, name, pid) { mine = pid; urls['@me'] = d; letters['@me'] = initial(name); return av({ pid: '@me', av: letters['@me'] }, 'cheer'); }
+export function preview(d, name, pid) { mine = pid; urls['@me'] = d; letters['@me'] = initial(name); return av({ pid: '@me', av: letters['@me'] }, 'move'); }
 
-// Another shirt. d = the selfie, pid = who's wearing it on this screen. Gives the selfie with the next color in it, and dresses them right away.
+// Another shirt, or another move. d = the selfie, pid = who it is on this screen. Gives the selfie with the next one in it, and shows it right away.
 // Until it's saved (saveFace), what the room still has doesn't change them back.
 const ahead = {};
-export function nextShirt(d, pid) { const k = shirtIn(d), n = ((k < 0 ? SHIRTS.indexOf(bobs.teeOf(pid)) : k) + 1) % SHIRTS.length, to = dye(d, n); bobs.src(pid); if (pid === '@me') { urls['@me'] = to; bobs.wear(pid, SHIRTS[n]); } else { ahead[pid] = to; show(pid, to, SHIRTS[n]); } return to; }
-// The same shirt on another photo of them.
-export const sameShirt = (d, was) => { const k = was ? shirtIn(was) : -1; return d && k >= 0 ? dye(d, k) : d; };
+function next(d, pid, k, L, now, put, key) { const n = ((k < 0 ? L.indexOf(now(pid)) : k) + 1) % L.length, to = put(d, n), what = { [key]: L[n] }; bobs.src(pid); if (pid === '@me') { urls['@me'] = to; bobs.wear(pid, what); } else { ahead[pid] = to; show(pid, to, what); } return to; }
+export const nextShirt = (d, pid) => next(d, pid, shirtIn(d), SHIRTS, bobs.teeOf, dye, 'tee');
+export const nextMove = (d, pid) => next(d, pid, moveIn(d), MOVES, bobs.moveOf, teach, 'move');
+// The same shirt and move on another photo of them.
+export const sameLook = (d, was) => { if (!d || !was) return d; const k = shirtIn(was), m = moveIn(was); if (k >= 0) d = dye(d, k); return m >= 0 ? teach(d, m) : d; };
 
-function show(pid, d, tee) {
+// The same move at the same moment on every screen: how far along it is comes from the clock of the room, and from who it is, so two people with the same move don't do it together.
+let clock = () => Date.now();
+const FIG = '.bobf[data-n] :is(.bobf-b,.bobf-h,.bobf-l)';
+function inStep(e) { if (!e.getAnimations) return; const f = e.closest('.bobf'), to = clock() % 3600000 + f.dataset.n * 7; e.getAnimations().forEach((a) => { if (/^bb/.test(a.animationName || '') && a.playState === 'running' && Math.abs(a.currentTime - to) > 60) a.currentTime = to; }); }
+if (typeof document !== 'undefined') { document.addEventListener('animationstart', (e) => { if (e.target.matches && e.target.matches(FIG)) inStep(e.target); }); setInterval(() => { if (!document.hidden) document.querySelectorAll(FIG).forEach(inStep); }, 3000); }
+
+function show(pid, d, what) {
   if (ahead[pid]) d = ahead[pid];
   if (seen[pid] === d) return; seen[pid] = d;
   if (urls[pid]) { const old = urls[pid]; setTimeout(() => URL.revokeObjectURL(old), 5000); delete urls[pid]; }
   const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(d || '');
   if (m) { try { const b = atob(m[1]), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); urls[pid] = URL.createObjectURL(new Blob([a], { type: 'image/jpeg' })); } catch { /* the initial stays */ } }
-  if (tee) bobs.wear(pid, tee); else redraw(pid);
+  if (what) bobs.wear(pid, what); else redraw(pid);
 }
 export function watchFaces(net, changed) {
+  clock = net.now;
   net.on(PATH, (v) => { const all = v || {}; new Set([...Object.keys(all), ...Object.keys(seen)]).forEach((pid) => show(pid, all[pid] && typeof all[pid].d === 'string' ? all[pid].d : '')); if (changed) changed(); });
 }
 export const saveFace = (net, pid, d) => { delete ahead[pid]; return net.set(`${PATH}/${pid}`, { d }); };
@@ -99,5 +108,5 @@ export async function takeHead(file, where) {
 // An older selfie, cut out now. Gives the new picture, '' when there's nothing to do (it's cut already, or there's no face in it), or null when it couldn't try.
 export async function recut(d, where) {
   if (outlineIn(d)) return '';
-  try { const img = await new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; i.src = d; }), got = await cutPhoto(img, 1, MAX, where); return got ? sameShirt(got.d, d) : ''; } catch (e) { console.warn('Not cut out', e); return null; }
+  try { const img = await new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; i.src = d; }), got = await cutPhoto(img, 1, MAX, where); return got ? sameLook(got.d, d) : ''; } catch (e) { console.warn('Not cut out', e); return null; }
 }

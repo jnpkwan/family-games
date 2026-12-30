@@ -4807,7 +4807,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
-const VERSION = '66258c1bd5';
+const VERSION = 'e728861781';
 const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
 if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
 /** The same page of the same release, whatever this browser has kept. */
@@ -4924,7 +4924,7 @@ function makeNet(buf) {
 }
 
 return {makeNet}})();
-const {getReady,tuck,outlineIn,shirtIn,dye,cutHead,cutPhoto,outline}=(()=>{// Cuts the head out of a selfie, on the phone that took it: finds the face, traces the jaw, tells hair from background, and gives back an outline.
+const {getReady,tuck,outlineIn,shirtIn,moveIn,dye,teach,cutHead,cutPhoto,outline}=(()=>{// Cuts the head out of a selfie, on the phone that took it: finds the face, traces the jaw, tells hair from background, and gives back an outline.
 // The outline travels inside the JPEG itself (a comment, which every browser skips), so a photo is still one picture and nothing else had to change.
 
 
@@ -5041,13 +5041,17 @@ function outlineIn(u) {
   return { skin: [u[10], u[11], u[12]], chin: [g(13), g(15)], L: Array.from({ length: n }, (_, i) => [g(18 + i * 4), g(20 + i * 4)]) };
 }
 
-// The shirt somebody picked goes along in the selfie too, as a note of its own after the outline: SHIRT and the number of the color.
-const SHIRT = 'tee1';
+// The shirt and the move somebody picked go along in the selfie too, each as a note of its own after the outline: four letters and a number.
+const SHIRT = 'tee1', MOVE = 'mov1';
 function notes(u) { const L = []; let i = 2; while (u[i] === 0xFF && u[i + 1] === 0xFE && i + 4 < u.length) { const n = 2 + (u[i + 2] << 8 | u[i + 3]); L.push([i, n, String.fromCharCode(...u.subarray(i + 4, i + 8))]); i += n; } return { L, end: i }; }
-function shirtIn(u) { try { if (typeof u === 'string') u = bytes(u); const n = notes(u).L.find((x) => x[2] === SHIRT); return n ? u[n[0] + 8] : -1; } catch { return -1; } } // -1 = none picked
-function dye(d, k) {
-  let u = bytes(d); const n = notes(u), had = n.L.find((x) => x[2] === SHIRT); if (had) { u[had[0] + 8] = k; return `data:image/jpeg;base64,${b64(u)}`; }
-  const c = [0xFF, 0xFE, 0, 7, ...[...SHIRT].map((t) => t.charCodeAt(0)), k], all = new Uint8Array(u.length + c.length); all.set(u.subarray(0, n.end)); all.set(c, n.end); all.set(u.subarray(n.end), n.end + c.length); return `data:image/jpeg;base64,${b64(all)}`;
+function noteIn(u, what) { try { if (typeof u === 'string') u = bytes(u); const n = notes(u).L.find((x) => x[2] === what); return n ? u[n[0] + 8] : -1; } catch { return -1; } } // -1 = none picked
+const shirtIn = (u) => noteIn(u, SHIRT);
+const moveIn = (u) => noteIn(u, MOVE);
+const dye = (d, k) => jot(d, k, SHIRT);
+const teach = (d, k) => jot(d, k, MOVE);
+function jot(d, k, what) {
+  let u = bytes(d); const n = notes(u), had = n.L.find((x) => x[2] === what); if (had) { u[had[0] + 8] = k; return `data:image/jpeg;base64,${b64(u)}`; }
+  const c = [0xFF, 0xFE, 0, 7, ...[...what].map((t) => t.charCodeAt(0)), k], all = new Uint8Array(u.length + c.length); all.set(u.subarray(0, n.end)); all.set(c, n.end); all.set(u.subarray(n.end), n.end + c.length); return `data:image/jpeg;base64,${b64(all)}`;
 }
 
 // img = a picture or canvas, W x H. Gives a small square JPEG of the head with its outline inside, or null when there's no face to be found.
@@ -5082,13 +5086,15 @@ async function cutPhoto(img, turn, max, where) {
 // The outline as a smooth path on x, z wide.
 function outline(x, L, z, dx = 0, dy = 0) { const n = L.length, m = (i) => [(L[i % n][0] + L[(i + 1) % n][0]) / 2 * z + dx, (L[i % n][1] + L[(i + 1) % n][1]) / 2 * z + dy]; x.beginPath(); x.moveTo(...m(0)); for (let i = 1; i <= n; i++) x.quadraticCurveTo(L[i % n][0] * z + dx, L[i % n][1] * z + dy, ...m(i)); x.closePath(); }
 
-return {getReady,tuck,outlineIn,shirtIn,dye,cutHead,cutPhoto,outline}})();
-const {SHIRTS,shirtOf,figure,makeBobbles,CUP}=(()=>{// The players as bobbleheads: the head cut out of their own selfie (cut.js), with a thick white edge, on a tiny cartoon body in the color of their team.
+return {getReady,tuck,outlineIn,shirtIn,moveIn,dye,teach,cutHead,cutPhoto,outline}})();
+const {SHIRTS,MOVES,shirtOf,figure,makeBobbles,CUP}=(()=>{// The players as bobbleheads: the head cut out of their own selfie (cut.js), with a thick white edge, on a tiny cartoon body in the color of their team.
 // One drawing for everything. figure() says where every arm and leg is, and two pens draw it: draw() on a canvas, for games where people run around,
 // and svg() for pages. All sizes are in units of a person 200 tall with their feet at 0,0.
 
 
 const SHIRTS = ['#E2435C', '#2F74D0', '#19A37A', '#F29F1F', '#8A55D7', '#EE6FA5', '#16A3B8', '#D9622B']; // new ones go at the end: people's selfies carry the number of theirs
+// What everybody does while they wait. Everybody has one of their own, until they pick another on their phone. New ones go at the end here too. The movement is in bobble.css.
+const MOVES = ['wave', 'cheer', 'dance', 'jacks', 'floss', 'run', 'flip', 'rock'];
 const TAU = Math.PI * 2, EDGE = 7, NECK = -76, HAIR = ['#2A1C18', '#4A2E1F', '#1B1B22', '#6A4227'], SKIN = ['#F0C39C', '#E0A878', '#C98A5B', '#F6D2B4'];
 const hash = (t) => [...String(t)].reduce((h, c) => (Math.imul(h ^ c.charCodeAt(0), 16777619)) >>> 0, 2166136261), hex = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, mix = (a, b, k) => { const p = hex(a), q = hex(b); return `#${p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 const shirtOf = (pid) => SHIRTS[hash(pid) % SHIRTS.length];
@@ -5107,6 +5113,13 @@ function figure(pose, t = 0, s = 0, dir = 0) {
   else if (pose === 'trophy') { const j = Math.abs(Math.sin(t * 4)); f.y = -j * 10; f.hand = [[-38, -52], [72, -140 - j * 6]]; f.held = [76, -150 - j * 6]; f.tilt = Math.sin(t * 4) * .06 - .05; }
   else if (pose === 'sulk') { f.hand = [[-26, -30], [26, -30]]; f.nod = 7; f.tilt = .13 + Math.sin(t * 1.3) * .05; f.squash = .95; }
   else if (pose === 'dance') { const k = Math.sin(t * 6), j = Math.sin(t * 3); f.y = -Math.abs(k) * 7; f.lean = j * .1; f.hand = j > 0 ? [[-44, -46 + k * 8], [64, -122 + k * 10]] : [[-64, -122 - k * 10], [44, -46 - k * 8]]; f.foot = [[-15, j > .3 ? -8 : 0], [15, j < -.3 ? -8 : 0]]; f.tilt = -j * .14; }
+  // (The next ones are only for pages: this is where they begin, bobble.css moves every arm and leg.)
+  else if (pose === 'wave') f.hand = [[-33, -40], [66, -128]];
+  else if (pose === 'jacks') f.hand = [[-36, -34], [36, -34]];
+  else if (pose === 'floss') f.hand = [[-42, -28], [42, -28]];
+  else if (pose === 'run') f.hand = [[-44, -66], [44, -66]];
+  else if (pose === 'flip') f.hand = [[-64, -112], [64, -112]];
+  else if (pose === 'rock') f.hand = [[-36, -46], [62, -138]];
   else { f.squash = 1 + breath * .012; f.hand = [[-33, -40 + breath], [33, -40 + breath]]; f.tilt = Math.sin(t * 1.7) * .045; }
   return f;
 }
@@ -5157,10 +5170,10 @@ function makeBobbles({ url, letter, changed, twin = (pid) => pid }) {
     const u = url(pid) || '', l = letter(pid) || '?', h = heads[pid] || (heads[pid] = {});
     if (h.u !== u || h.l !== l) {
       const again = h.u === u && u && !h.wait; h.u = u; h.l = l; if (again) return h; // only the letter on the shirt
-      if (!u || !h.is) { h.img = h.o = null; h.tee = ''; h.more = {}; h.is = makeHead(pid, l, null); h.src = h.is.c.toDataURL('image/png'); } h.wait = h.busy = !!u;
+      if (!u || !h.is) { h.img = h.o = null; h.tee = h.move = ''; h.more = {}; h.is = makeHead(pid, l, null); h.src = h.is.c.toDataURL('image/png'); } h.wait = h.busy = !!u;
       if (u) {
-        const im = new Image(), go = (o, tee) => { if (h.u !== u) return; h.tee = SHIRTS[tee] || ''; h.img = im; h.o = o; h.more = {}; h.is = makeHead(pid, l, im, o); h.wait = false; h.is.c.toBlob((b) => { if (h.u !== u) return; const old = h.blob; h.blob = b ? URL.createObjectURL(b) : ''; h.src = h.blob || h.is.c.toDataURL('image/png'); h.busy = false; if (old) setTimeout(() => URL.revokeObjectURL(old), 5000); if (changed) changed(pid); }, 'image/png'); };
-        im.onload = async () => { let o = null, tee = -1; try { const b = /^data:/.test(u) ? u : new Uint8Array(await (await fetch(u)).arrayBuffer()); tee = shirtIn(b); o = outlineIn(b); } catch { /* the egg */ } go(o, tee); }; im.onerror = () => { h.wait = h.busy = false; if (changed) changed(pid); }; im.src = u;
+        const im = new Image(), go = (o, tee, move) => { if (h.u !== u) return; h.tee = SHIRTS[tee] || ''; h.move = MOVES[move] || ''; h.img = im; h.o = o; h.more = {}; h.is = makeHead(pid, l, im, o); h.wait = false; h.is.c.toBlob((b) => { if (h.u !== u) return; const old = h.blob; h.blob = b ? URL.createObjectURL(b) : ''; h.src = h.blob || h.is.c.toDataURL('image/png'); h.busy = false; if (old) setTimeout(() => URL.revokeObjectURL(old), 5000); if (changed) changed(pid); }, 'image/png'); };
+        im.onload = async () => { let o = null, tee = -1, move = -1; try { const b = /^data:/.test(u) ? u : new Uint8Array(await (await fetch(u)).arrayBuffer()); tee = shirtIn(b); move = moveIn(b); o = outlineIn(b); } catch { /* the egg */ } go(o, tee, move); }; im.onerror = () => { h.wait = h.busy = false; if (changed) changed(pid); }; im.src = u;
       }
     }
     return h;
@@ -5189,22 +5202,26 @@ function makeBobbles({ url, letter, changed, twin = (pid) => pid }) {
       ink(x, p);
     }); x.restore();
   }
-  // The same person for a page. cls = a pose, and the page's own classes. Its movement is in bobble.css.
+  // The same person for a page. pose = one of figure(), or 'move' for the one they picked. cls = the page's own classes. Its movement is in bobble.css.
   function svg(pid, { pose = 'stand', shirt, cls = '' } = {}) {
-    const h = head(pid), is = dressed(pid, shirt), href = is === h.is ? h.src : is.src || (is.src = is.c.toDataURL('image/png')), f = figure(pose, 0, 0, 0), P = parts(f, { shirt: shirt || h.tee || shirtOf(twin(pid)), skin: is.skin, letter: h.l, edge: EDGE }), tag = (p) => (p.k === 'head' ? `<g transform="translate(${p.x} ${p.y})"><image class="bobf-h" href="${href}" x="${-is.x}" y="${-is.y}" width="${is.size}" height="${is.size}"/></g>` : p.k === 'held' ? (pose === 'trophy' ? `<g transform="translate(${p.x} ${p.y})">${CUP}</g>` : '') : p.k === 'text' ? `<text x="${p.x}" y="${p.y}" fill="${p.c}" font-size="23" font-weight="800" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" text-anchor="middle" dominant-baseline="central">${p.t.replace(/[<&]/g, '')}</text>` : `<path d="${p.d}" fill="${p.f || 'none'}"${p.s ? ` stroke="${p.s}" stroke-width="${p.w}"` : ''}/>`);
-    return `<svg class="bobf bobf-${pose} ${cls}" viewBox="-100 -212 200 222" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><g class="bobf-b"${h.busy && !h.blob ? ' opacity="0"' : ''}>${P.map(tag).join('')}</g></svg>`;
+    if (pose === 'move') pose = moveOf(pid);
+    const h = head(pid), is = dressed(pid, shirt), href = is === h.is ? h.src : is.src || (is.src = is.c.toDataURL('image/png')), f = figure(pose, 0, 0, 0), P = parts(f, { shirt: shirt || h.tee || shirtOf(twin(pid)), skin: is.skin, letter: h.l, edge: EDGE, still: !['jacks', 'run'].includes(pose) }), tag = (p) => (p.k === 'head' ? `<g transform="translate(${p.x} ${p.y})"><image class="bobf-h" href="${href}" x="${-is.x}" y="${-is.y}" width="${is.size}" height="${is.size}"/></g>` : p.k === 'held' ? (pose === 'trophy' ? `<g transform="translate(${p.x} ${p.y})">${CUP}</g>` : '') : p.k === 'text' ? `<text x="${p.x}" y="${p.y}" fill="${p.c}" font-size="23" font-weight="800" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" text-anchor="middle" dominant-baseline="central">${p.t.replace(/[<&]/g, '')}</text>` : `<path d="${p.d}" fill="${p.f || 'none'}"${p.s ? ` stroke="${p.s}" stroke-width="${p.w}"` : ''}/>`);
+    return `<svg class="bobf bobf-${pose} ${cls}" data-n="${hash(twin(pid)) % 997}" viewBox="-100 -212 200 222" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><g class="bobf-b"${h.busy && !h.blob ? ' opacity="0"' : ''}><path d="M-118 -240H118V26H-118Z" fill="#fff" fill-opacity="0"/>${limbs(P, tag)}</g></svg>`;
   }
   // The head alone, as the address of a picture, and whether their photo is still on its way.
-  // Only the shirt changed: no need to cut the head out again.
-  const wear = (pid, color) => { const h = head(pid); if (!h.busy) h.u = url(pid) || ''; h.tee = color; if (changed) changed(pid); };
+  // Only the shirt or the move changed (tee = a color, move = a name): no need to cut the head out again.
+  const wear = (pid, what) => { const h = head(pid); if (!h.busy) h.u = url(pid) || ''; Object.assign(h, what); if (changed) changed(pid); };
+  const moveOf = (pid) => head(pid).move || MOVES[hash(`${twin(pid)}moves`) % MOVES.length];
   const teeOf = (pid) => head(pid).tee || shirtOf(twin(pid)); // the shirt they wear when no team decides
   const src = (pid) => head(pid).src, waiting = (pid) => { const h = head(pid); return h.busy && !h.blob; };
-  return { draw, svg, src, teeOf, wear, waiting, head: dressed, forget: (pid) => { delete heads[pid]; delete moves[pid]; } };
+  return { draw, svg, src, teeOf, moveOf, wear, waiting, head: dressed, forget: (pid) => { delete heads[pid]; delete moves[pid]; } };
 }
 const CUP = `<g transform="translate(0 -6)"><path d="M-24 -62H24V-46Q24 -20 4 -15V-6H15V4H-15V-6H-4V-15Q-24 -20 -24 -46Z" fill="#FFC93C" stroke="#fff" stroke-width="12"/><path d="M-24 -55H-36Q-37 -33 -19 -31M24 -55H36Q37 -33 19 -31" fill="none" stroke="#F0A21A" stroke-width="6"/><path d="M-24 -62H24V-46Q24 -20 4 -15V-6H15V4H-15V-6H-4V-15Q-24 -20 -24 -46Z" fill="#FFC93C"/><path d="M6 -62H24V-46Q24 -20 4 -15Z" fill="#F0A21A"/><path d="M-15 -55V-42" stroke="#FFF3C9" stroke-width="5"/></g>`;
 
 /* ---------- the body: a list of shapes, back to front ---------- */
-function parts(f, { shirt, skin, letter, edge, rim = '#fff' }) {
+// For a page: the shapes of one arm or leg that follow each other go in a group (a0, a1, l0, l1), so bobble.css can move it. The see-through box behind them all keeps Safari from leaving bits of the edge behind when somebody jumps.
+const limbs = (P, tag) => { let h = '', at = ''; P.forEach((p) => { const g = p.g || ''; if (g !== at) { h += `${at ? '</g>' : ''}${g ? `<g class="bobf-l bobf-${g}">` : ''}`; at = g; } h += tag(p); }); return h + (at ? '</g>' : ''); };
+function parts(f, { shirt, skin, letter, edge, rim = '#fff', still }) {
   const sk = skin.startsWith('#') ? skin : `#${skin.match(/\d+/g).map((v) => (+v).toString(16).padStart(2, '0')).join('')}`, y = f.y, hip = -36 + y, sh = -70 * f.squash + y, tip = Math.tan(f.lean) * 40, n = (v) => Math.round(v * 10) / 10, dark = mix(shirt, '#1A1030', .24), pants = '#2C3150', L = [], white = [];
   const leg = (i) => { const [a, b] = f.foot[i], q = (i ? 1 : -1) * 10, by = b + Math.min(0, y) * (b < 0 || y > -8 ? .4 : 1) - 6; return { d: `M${q} ${n(hip)}Q${n((q + a) / 2 + (i ? 2 : -2))} ${n((hip + by) / 2)} ${n(a)} ${n(by)}`, a, by }; };
   const arm = (i) => { const k = i ? 1 : -1, x0 = k * 19 + tip, [a, b] = f.hand[i], Y = b + y, long = Math.hypot(a - x0, Y - sh), out = long < 50 ? 12 : 5; return { d: `M${n(x0)} ${n(sh)}Q${n((x0 + a) / 2 + k * out)} ${n((sh + Y) / 2 + (Y < sh ? 8 : 2))} ${n(a)} ${n(Y)}`, a, Y }; };
@@ -5212,15 +5229,15 @@ function parts(f, { shirt, skin, letter, edge, rim = '#fff' }) {
   const shoe = (g) => `M${n(g.a - 9)} ${n(g.by + 3)}Q${n(g.a - 9)} ${n(g.by - 6)} ${n(g.a)} ${n(g.by - 6)}T${n(g.a + 10)} ${n(g.by + 3)}Q${n(g.a)} ${n(g.by + 7)} ${n(g.a - 9)} ${n(g.by + 3)}Z`, ball = (a, b, r) => `M${n(a - r)} ${n(b)}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0Z`;
   const legs = [leg(0), leg(1)], arms = [arm(0), arm(1)];
   // The edge first, all the way around, so it reads as one sticker.
-  if (edge) { legs.forEach((g) => { white.push({ d: g.d, s: rim, w: 15 + edge * 2 }, { d: shoe(g), f: rim, s: rim, w: edge * 2 }); }); white.push({ d: torso, f: rim, s: rim, w: edge * 2 }); arms.forEach((g) => white.push({ d: g.d, s: rim, w: 14 + edge * 2 }, { d: ball(g.a, g.Y, 9), f: rim, s: rim, w: edge * 2 })); }
-  legs.forEach((g) => { L.push({ d: g.d, s: pants, w: 15 }, { d: shoe(g), f: '#fff', s: '#1C2038', w: 3 }); });
+  if (edge) { legs.forEach((g, i) => { white.push({ g: `l${i}`, d: g.d, s: rim, w: 15 + edge * 2 }, { g: `l${i}`, d: shoe(g), f: rim, s: rim, w: edge * 2 }); }); if (still) white.push({ d: `M-10 ${n(hip)}H10L${n(legs[1].a)} ${n(legs[1].by + 5)}H${n(legs[0].a)}Z`, f: rim }); white.push({ d: torso, f: rim, s: rim, w: edge * 2 }); arms.forEach((g, i) => white.push({ g: `a${i}`, d: g.d, s: rim, w: 14 + edge * 2 }, { g: `a${i}`, d: ball(g.a, g.Y, 9), f: rim, s: rim, w: edge * 2 })); }
+  legs.forEach((g, i) => { L.push({ g: `l${i}`, d: g.d, s: pants, w: 15 }, { g: `l${i}`, d: shoe(g), f: '#fff', s: '#1C2038', w: 3 }); });
   L.push({ d: torso, f: shirt }, { d: `M${n(8 + tip)} ${n(sh - 11)}H${n(15 + tip)}Q${n(27 + tip)} ${n(sh - 9)} ${n(26 + tip * .8)} ${n(sh + 10)}L22 ${n(hip - 2)}Q21 ${n(hip + 9)} 10 ${n(hip + 9)}H4Q16 ${n((sh + hip) / 2)} ${n(8 + tip)} ${n(sh - 11)}Z`, f: dark }, { k: 'text', x: n(tip * .5 - 1), y: n((sh + hip) / 2 + 7), a: f.lean, t: letter, c: 'rgba(255,255,255,.95)' });
-  const hands = arms.flatMap((g, i) => [{ d: g.d, s: i ? dark : mix(shirt, '#ffffff', .08), w: 14 }, { d: ball(g.a, g.Y, 9), f: sk, s: mix(sk, '#5A2A1A', .3), w: 1.6 }]);
+  const hands = arms.flatMap((g, i) => [{ g: `a${i}`, d: g.d, s: i ? dark : mix(shirt, '#ffffff', .08), w: 14 }, { g: `a${i}`, d: ball(g.a, g.Y, 9), f: sk, s: mix(sk, '#5A2A1A', .3), w: 1.6 }]);
   L.push({ d: `M${n(-15 + tip)} ${n(sh - 9)}Q${n(tip)} ${n(sh + 9)} ${n(15 + tip)} ${n(sh - 9)}Z`, f: 'rgba(20,10,40,.22)' });
   return [...white, ...L, ...hands, { k: 'head', x: n(tip * 1.25), y: n(NECK * f.squash + y + f.nod), a: f.tilt + f.lean * .4 }, ...(f.held ? [{ k: 'held', x: f.held[0], y: f.held[1] + y }] : [])];
 }
 
-return {SHIRTS,shirtOf,figure,makeBobbles,CUP}})();
+return {SHIRTS,MOVES,shirtOf,figure,makeBobbles,CUP}})();
 const {MYSELF,mySelfie,playerIn,pal,voters,crew,wall,teamList,gallery,bring,takeSelfie}=(()=>{// Everybody's selfie, next to their name. They live in the room that Flight shares with Carat and Chorus (g/rooms/CODE/pics/PLAYER, see
 // gameshow/faces.js), so nobody takes a second one. Each phone tells the game which player it is over there. Everybody is a bobblehead, like in the other games:
 // the head cut out of the selfie, or without one a drawn face under a cap with the first letter of the name.
@@ -7850,6 +7867,12 @@ const SCORES = {
     { i: 'vibes', comp: '..............x-', v: 0.07, pan: .35, echo: .35, mid: 66, lv: 's123' },
     { i: ['mute', 'vibes'], v: 0.17, pan: .08, echo: .3, let: 3, line: { A: ['A.4.0.5.9-......', '..9.8.9.4-......', 'A.4.0.5.9-..b.c-', '..c.b.a.9-......', '5.9.c.b.9-......', '..9.8.9.5-......', '4.7.9-..4.3.4-..', '8---b---e-......'], B: ['9.c.e.d.c-......', '..c.b.c.9-......', '9.c.e-..c.9.4-..', '................', 'b.d.f.e.b-......', '..b.a.b.9-......', '8.b.e-..d.b.8-..', '4.5.6.7.8-......'] } }
   ] }),
+  // Movers: a work song for people with their hands full. A tuba that walks, a banjo on the offbeat, and somebody whistling because the sofa isn't theirs. Boots and boxes for drums.
+  movers: score('movers', { loud: { s: 1.05, 1: 1.02, 2: 1.06, 3: 1.06 }, bpm: 138, grid: 2, swing: .22, key: 5, fast: 1.16, room: [.9, .4], form: 'AABA', chords: { A: 'C F C G7 C F G7 C', B: 'Am Em F C D7 D7 G7 G7' }, gains: { clarinet: 1.05 }, parts: [
+    { i: 'tuba', bass: 'R---5---', v: 0.13, echo: .05, lv: '13' }, { i: 'tuba', bass: 'R---5---', v: 0.13, echo: .05, lv: 's' }, { i: 'tuba', bass: 'R-3-5-a-', v: 0.13, echo: .05, lv: '2' }, { i: 'banjo', comp: '..x...x.', v: 0.12, pan: -.35, echo: .06, strum: .012, mid: 64, gate: .6, lv: 's13' }, { i: 'banjo', comp: '..x.o.xo', v: 0.12, pan: -.35, echo: .06, strum: .01, mid: 64, gate: .6, lv: '2' },
+    { i: 'thud', hit: 'x...x...', v: 0.19, echo: 0 }, { i: 'block', hit: '..x...x...x...xx', v: 0.1, pan: .4, echo: .1, lv: '123' }, { i: 'brush', hit: '..X...X.', v: 0.07, pan: .1, lv: 's123' }, { i: 'cow', hit: '..............x.', v: 0.05, pan: .5, echo: .12, lv: '123' }, { i: 'field', hit: '..............................xx', v: 0.1, pan: .15, echo: .1, lv: '123' }, { i: 'salt', hit: 'ooxoooxo', v: 0.08, pan: -.5, lv: '23' },
+    { i: ['whistle', 'clarinet'], v: 0.15, pan: .1, echo: .2, let: 2, line: { A: ['0-7-4-9-', 'c---9-5-', '7-9-c-4-', '7---2---', '7-c-g-j-', 'h-g-e-c-', 'b-e-7-b-', 'c---c-..'], B: ['9-9-c-9-', 'b---7---', '9-9-c-5-', '7-------', '6-9-c-e-', 'c-9-6---', '7-b-e-h-', 'g-e-b-7-'] } }
+  ] }),
   // Battle of the Generations: drums and lyres coming down the street on the thirty-first, with paper horns behind them.
   party: score('party', { loud: { s: 1.24, 1: 1.11, 2: 1.22, 3: 1.22 }, bpm: 128, swing: .06, key: 5, room: [1.2, .4], form: 'ABAC', chords: { A: 'C F G C Am Dm G C', B: 'F C G Am F C Dm,G C', C: 'C C F F G G C C' }, gains: { brass: 0.86 }, parts: [
     { i: 'boom', hit: 'X.....x.X.......', v: 0.15, echo: .08, lv: 's123' }, { i: 'field', hit: 'x.oox.oox.ooXoXo', v: 0.16, pan: .2, echo: .12 }, { i: 'field', hit: '....x.......x...', v: 0.17, pan: .2, echo: .12, lv: 's' }, { i: 'cow', hit: 'x..x..x...x.x...', v: 0.077, pan: -.4 }, { i: 'tamb', hit: '..x...x...x...x.', v: 0.092, pan: .45, lv: 's123' }, { i: 'crack', hit: '..........................................x.xx....x.............', v: 0.089, pan: -.7, echo: .5 }, { i: 'tuba', bass: 'R---..R-5---5---', v: 0.098, echo: .08, lv: 's123' }, { i: 'uke', comp: '..x...x...x...x.', v: 0.1, pan: -.3, mid: 68, lv: 's123' },
@@ -7961,7 +7984,7 @@ const KITS = {
   home: { key: 2, lead: 'vibes', bright: 'celesta', low: 'ep', horn: 'vibes', tick: 'rim' }, wheel: { key: 3, lead: 'vibes', bright: 'glass', low: 'ep', horn: 'mute', tick: 'rim' }, feud: { key: -5, lead: 'clav', bright: 'lyre', low: 'brass', horn: 'brass', tick: 'tock' },
   tempo: { key: -5, lead: 'celesta', bright: 'musicbox', low: 'pizz', horn: 'celesta', tick: 'tick' }, shade: { key: 2, minor: 1, lead: 'neon', bright: 'glass', low: 'sub', horn: 'neon', tick: 'snap' }, doodle: { key: 0, lead: 'marimba', bright: 'celesta', low: 'pizz', horn: 'whistle', tick: 'block' },
   bingo: { key: 5, lead: 'harp', bright: 'musicbox', low: 'harp', horn: 'flute', tick: 'block' }, ruse: { key: -2, minor: 1, lead: 'harpsi', bright: 'celesta', low: 'pizz', horn: 'accordion', tick: 'blockl' }, differ: { key: -5, lead: 'kalimba', bright: 'celesta', low: 'marimba', horn: 'kalimba', tick: 'rim' },
-  seek: { key: -2, lead: 'banjo', bright: 'lyre', low: 'tuba', horn: 'clarinet', tick: 'blockl' }, tide: { key: -5, minor: 1, lead: 'pan', bright: 'calliope', low: 'ebass', horn: 'twang', tick: 'tom' }, simmer: { key: 2, lead: 'uke', bright: 'lyre', low: 'pizz', horn: 'clarinet', tick: 'spoon' }, heist: { key: 1, minor: 1, lead: 'vibes', bright: 'celesta', low: 'pizz', horn: 'mute', tick: 'snap' }, shove: { key: -3, lead: 'marimba', bright: 'lyre', low: 'tuba', horn: 'brass', tick: 'block' },
+  seek: { key: -2, lead: 'banjo', bright: 'lyre', low: 'tuba', horn: 'clarinet', tick: 'blockl' }, tide: { key: -5, minor: 1, lead: 'pan', bright: 'calliope', low: 'ebass', horn: 'twang', tick: 'tom' }, simmer: { key: 2, lead: 'uke', bright: 'lyre', low: 'pizz', horn: 'clarinet', tick: 'spoon' }, movers: { key: 5, lead: 'banjo', bright: 'lyre', low: 'tuba', horn: 'clarinet', tick: 'block' }, heist: { key: 1, minor: 1, lead: 'vibes', bright: 'celesta', low: 'pizz', horn: 'mute', tick: 'snap' }, shove: { key: -3, lead: 'marimba', bright: 'lyre', low: 'tuba', horn: 'brass', tick: 'block' },
   party: { key: 5, lead: 'marimba', bright: 'lyre', low: 'tuba', horn: 'brass', tick: 'block' }, trail: { key: 5, minor: 1, lead: 'vibes', bright: 'celesta', low: 'pizz', horn: 'mute', tick: 'tock' }
 };
 // How loud each instrument has to be played to sound as loud as the others. Measured.
@@ -8037,6 +8060,8 @@ function makeKit(D, T) {
     meow: () => { note(620, 0, .16, .2, 'sawtooth', 980, 2400); note(980, .15, .34, .2, 'sawtooth', 520, 2200); }, crash: () => { drum('pot', 0, .5); drum('pot', .07, .35, 1.3); puff(0, .3, .4, 'highpass', 3000); [2489, 3136, 1865].forEach((f, i) => note(f, i * .04, .2, .08, 'triangle')); }, slide: () => { puff(0, 1.1, .3, 'lowpass', 420, 240, 1, .15); note(72, 0, 1, .3, 'sine', 58); },
     /* --- Heist: an old house at night --- */
     creak: () => { note(190, 0, .34, .16, 'sawtooth', 320, 900); note(330, .3, .22, .12, 'sawtooth', 240, 900); puff(0, .4, .1, 'bandpass', 700, 1200, 6, .05); }, bark: () => [0, .19].forEach((t) => { note(420, t, .11, .34, 'sawtooth', 190, 1300); puff(t, .09, .3, 'bandpass', 800, 500, 2); }), thunder: () => { puff(0, .12, .5, 'highpass', 1800); puff(.06, 1.7, .8, 'lowpass', 420, 70, .7, .03); note(62, .05, 1.2, .4, 'sine', 34); }, gleam: () => { P('bright', 7, 0, .16, .3); P('bright', 11, .06, .12, .5); },
+    /* --- Movers: something goes into the truck, a hen objects, a ghost helps itself --- */
+    loaded: () => { drum('boom', 0, .42, 1.2); puff(0, .08, .3, 'bandpass', 620); P('lead', 4, .05, .26, .1); P('lead', 7, .12, .3, .28); }, squawk: () => { [0, .1, .2].forEach((t, i) => note(620 + i * 90, t, .08, .16, 'sawtooth', 980 - i * 60, 2600)); puff(.02, .3, .12, 'bandpass', 1800, 900, 1.5); }, spook: () => { note(360, 0, .5, .18, 'sine', 620); note(600, .42, .6, .18, 'sine', 300); },
     /* --- Shove: toys, and what they fall on --- */
     whip: () => puff(0, .17, .5, 'bandpass', 480, 2500, 1.4, .04), thud: () => { drum('thud', 0, .7, 1 + Math.random() * .3); note(250 + Math.random() * 60, 0, .1, .34, 'triangle', 110); }, slam: () => { drum('boom', 0, .9, 1.15); drum('thud', 0, .8, 1.3); puff(0, .13, .7, 'lowpass', 1900, 320, 1.1); note(230, 0, .16, .34, 'triangle', 66); },
     slap: () => { puff(0, .05, .9, 'bandpass', 1900, 900, 1.1); drum('snap', 0, .5); }, toss: () => puff(0, .3, .28, 'bandpass', 700, 2200, 2, .08), boing: () => { note(230, 0, .3, .34, 'triangle', 560); note(460, .02, .2, .1, 'sine', 980); drum('block', 0, .4, .8); }, squeal: () => { note(620, 0, .13, .15, 'triangle', 1080); note(820, .14, .13, .15, 'triangle', 1240); }, drop: () => note(1350, 0, .8, .17, 'sine', 230),

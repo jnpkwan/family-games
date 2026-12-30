@@ -115,13 +115,17 @@ export function outlineIn(u) {
   return { skin: [u[10], u[11], u[12]], chin: [g(13), g(15)], L: Array.from({ length: n }, (_, i) => [g(18 + i * 4), g(20 + i * 4)]) };
 }
 
-// The shirt somebody picked goes along in the selfie too, as a note of its own after the outline: SHIRT and the number of the color.
-const SHIRT = 'tee1';
+// The shirt and the move somebody picked go along in the selfie too, each as a note of its own after the outline: four letters and a number.
+const SHIRT = 'tee1', MOVE = 'mov1';
 function notes(u) { const L = []; let i = 2; while (u[i] === 0xFF && u[i + 1] === 0xFE && i + 4 < u.length) { const n = 2 + (u[i + 2] << 8 | u[i + 3]); L.push([i, n, String.fromCharCode(...u.subarray(i + 4, i + 8))]); i += n; } return { L, end: i }; }
-export function shirtIn(u) { try { if (typeof u === 'string') u = bytes(u); const n = notes(u).L.find((x) => x[2] === SHIRT); return n ? u[n[0] + 8] : -1; } catch { return -1; } } // -1 = none picked
-export function dye(d, k) {
-  let u = bytes(d); const n = notes(u), had = n.L.find((x) => x[2] === SHIRT); if (had) { u[had[0] + 8] = k; return `data:image/jpeg;base64,${b64(u)}`; }
-  const c = [0xFF, 0xFE, 0, 7, ...[...SHIRT].map((t) => t.charCodeAt(0)), k], all = new Uint8Array(u.length + c.length); all.set(u.subarray(0, n.end)); all.set(c, n.end); all.set(u.subarray(n.end), n.end + c.length); return `data:image/jpeg;base64,${b64(all)}`;
+function noteIn(u, what) { try { if (typeof u === 'string') u = bytes(u); const n = notes(u).L.find((x) => x[2] === what); return n ? u[n[0] + 8] : -1; } catch { return -1; } } // -1 = none picked
+export const shirtIn = (u) => noteIn(u, SHIRT);
+export const moveIn = (u) => noteIn(u, MOVE);
+export const dye = (d, k) => jot(d, k, SHIRT);
+export const teach = (d, k) => jot(d, k, MOVE);
+function jot(d, k, what) {
+  let u = bytes(d); const n = notes(u), had = n.L.find((x) => x[2] === what); if (had) { u[had[0] + 8] = k; return `data:image/jpeg;base64,${b64(u)}`; }
+  const c = [0xFF, 0xFE, 0, 7, ...[...what].map((t) => t.charCodeAt(0)), k], all = new Uint8Array(u.length + c.length); all.set(u.subarray(0, n.end)); all.set(c, n.end); all.set(u.subarray(n.end), n.end + c.length); return `data:image/jpeg;base64,${b64(all)}`;
 }
 
 // img = a picture or canvas, W x H. Gives a small square JPEG of the head with its outline inside, or null when there's no face to be found.

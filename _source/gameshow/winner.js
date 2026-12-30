@@ -29,7 +29,7 @@ export function makeWinner(H) {
     h.innerHTML = big.split(' ').map((w) => `<span class="ww" aria-hidden="true">${chars(w).map((c) => `<i style="--n:${i++}">${esc(c)}</i>`).join('')}</span>`).join(' ');
     p.innerHTML = small || '&nbsp;'; p.classList.remove('in'); void p.offsetWidth; if (small) p.classList.add('in'); line(h, () => $('champ0').offsetHeight + 2);
   }
-  const group = (p, L) => `<div class="wp p${p}${L.length > 1 ? ' fwtie' : ''}${L.length > 6 ? ' fwcrowd' : ''}" style="${L.length ? sized(p === 1 ? FIRST : REST, L.length) : ''}">${L.length ? `<div class="fwg">${L.map((r) => `<figure><div class="wf">${H.av(r.p, p === 1 ? 'trophy' : 'cheer')}${p === 1 ? CROWN : ''}</div><figcaption>${esc(r.p.name)}</figcaption></figure>`).join('')}</div>${p > 1 ? `<p class="wpts"><b>${p}</b>${fmt(L[0].score)}</p>` : ''}` : ''}</div>`;
+  const group = (p, L) => `<div class="wp p${p}${L.length > 1 ? ' fwtie' : ''}${L.length > 6 ? ' fwcrowd' : ''}" style="${L.length ? sized(p === 1 ? FIRST : REST, L.length) : ''}">${L.length ? `<div class="fwg">${L.map((r) => `<figure><div class="wf">${H.av(r.p, p === 1 ? 'trophy' : 'move')}${p === 1 ? CROWN : ''}</div><figcaption>${esc(r.p.name)}</figcaption></figure>`).join('')}</div>${p > 1 ? `<p class="wpts"><b>${p}</b>${fmt(L[0].score)}</p>` : ''}` : ''}</div>`;
 
   // rk = the leaderboard. Gives a function that skips to the winner, or null when nobody has points.
   function build(el, rk) {
