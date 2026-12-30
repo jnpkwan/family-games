@@ -14,8 +14,8 @@ window.SHOW = {
     teams: 25, moved: 10, // to pick a side. Whenever somebody switches, there's at least this long left
     ending: 20,         // Carat's champion, before the scores
     wall: 26,           // Easel's gallery once the votes are in, or without a vote
-    many: 8, manyMore: 4, // more players than this: this much longer, because there's more to read
-    done: { any: 12, wheel: 10, bonus: 14, toss: 9, feud: 14, fast: 22, tempo: 10, bingo: 14, ruse: 13, tide: 15, simmer: 16, movers: 16, heist: 16, shove: 13, snatch: 15 } // how a round went, by game
+    done: { any: 10, bonus: 14, fast: 22 }, // how a round went, and then the next one: 10 in every game. Whatever a result plays has to fit in here. Only the rounds that end a game have longer: Carat's bonus round and Chorus's final round
+    many: 8, manyMore: 4 // more players than this: those two, and how a game finished, stay up this much longer, because there's more to read. Never the time between two rounds
   },
   // Before the first round everybody tries the game once, on their own phone. Nothing counts. Everybody practices for as long as they like and says when they're ready. Then it starts, or as soon as the host presses Start.
   // Once a night for each game, and again when somebody new has come in. Ruse, Simmer and Movers teach themselves, so they have none. Take a game out of the two lists and it has none either.

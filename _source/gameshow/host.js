@@ -856,7 +856,7 @@ function liveFeud() {
   for (let i = 0; i < st.slots; i++) {
     const e = $(`s${i}`), v = o[`s${i}`], on = e.classList.contains('open');
     if (!v) { if (on) { e.className = 'slot'; e.children[1].innerHTML = e.children[2].textContent = ''; } continue; } if (on) { if (!v.late && e.classList.contains('late')) { e.classList.remove('late'); if (!first) yes(i); } continue; } // accepted after the round
-    const wait = first ? 0 : m.k === 'face' ? 900 + d++ * 700 : st.phase === 'done' ? 500 + d++ * 550 : 350; e.classList.add('open');
+    const wait = first ? 0 : m.k === 'face' ? 900 + d++ * 700 : st.phase === 'done' ? 400 + d++ * 400 : 350; e.classList.add('open');
     const go = () => { e.children[1].textContent = v.text; e.children[2].textContent = v.pts; e.classList.toggle('late', !!v.late); fit(e.children[1]); if (first) return; if (v.late) sfx.play('pop'); else yes(i); if (!calm && v.late) e.animate([{ transform: 'rotateX(-80deg) scale(.96)', opacity: .2 }, { transform: 'none', opacity: 1 }], { duration: 950, easing: POP }); };
     if (wait) later(wait, go); else go();
   }
@@ -890,7 +890,7 @@ function liveFeud() {
     if (st.phase === 'choice') sfx.play('lead'); if (m.k === 'choice') { sfx.play(m.pass ? 'whoosh' : 'toot'); if (m.pass) later(350, () => sfx.play('gasp')); yell(m.pass ? 'Pass!' : 'Play!', 1500); cannons(m.team === 0, m.team === 1, 40); }
     if (st.phase === 'steal') { sfx.play('horn'); yell('Steal!', 1300); } if (st.phase === 'face') sfx.play('lead');
     // The round is won: whatever nobody found opens first, then the winners take the stage, and then the board comes back.
-    if (m.k === 'won') { if (m.team < 0) later(500, () => sfx.play('aww')); else later(d ? 900 + d * 550 : 300, bow); }
+    if (m.k === 'won') { if (m.team < 0) later(500, () => sfx.play('aww')); else later(d ? 600 + d * 400 : 300, bow); } // eight hidden answers and the bow still leave a moment with the board before the ten seconds are up (auto.done in content.js)
   } else if (first && st.phase === 'face' && net.now() - st.t0 < 2000) sfx.play('lead');
 }
 // Good answers: the row jumps out of the board, the room cheers, and the points fly to the bank.
@@ -914,7 +914,7 @@ function troubles(act) {
 let bowing = false;
 function bow() {
   if (!st || st.phase !== 'done' || !(st.won >= 0) || !$('mid')) return; bowing = true; sfx.play('fanfare5'); sfx.play('cheer'); cannons(true, true, 110); fx.rain(true); middle('done'); if (st.won === st.team) coins($('bank'), $(`tm${st.won}`), 18);
-  [1300, 2600, 4000, 5400].forEach((ms, k) => later(ms, () => { cannons(k % 2 === 0, k % 2 === 1, 70); sfx.play(k % 2 ? 'cheer' : 'pop'); })); later(5600, () => fx.rain(false)); later(7200, () => { bowing = false; middle('done'); });
+  [1200, 2400, 3500].forEach((ms, k) => later(ms, () => { cannons(k % 2 === 0, k % 2 === 1, 70); sfx.play(k % 2 ? 'cheer' : 'pop'); })); later(3400, () => fx.rain(false)); later(4600, () => { bowing = false; middle('done'); });
 }
 // What stands in front of the board: the two who face off, or the answer everybody is waiting on.
 function middle(ph) {
@@ -925,7 +925,7 @@ function middle(ph) {
   } else if (hold) { const a = st.hold.a; k = `ask${st.tk}`; h = `<div class="fask"><i>${av(players[a.pid])}</i><b>“${short(a.text)}”</b></div>`; }
   else if (st.phase === 'choice') { const p = st.turn; k = `pick${p}`; h = `<div class="fpick t${st.team}"><i>${av(players[p])}</i><h2>${nameOf(p)}, play or pass?</h2><div><button type="button" data-choose="play"><b>Play</b><small>Your team finds the rest</small></button><button type="button" data-choose="pass"><b>Pass</b><small>${team(1 - st.team).name} has to do it</small></button></div></div>`; }
   else if (bowing && st.phase === 'done') { k = 'bow'; h = hooray(side(st.won), players, st.won, solo() ? 'Nice round!' : `${team(st.won).name} wins!`, `+${fmt(st.bank)} points${side(st.won).length > 1 ? ' each' : ''}`); }
-  if (e._k !== k) { e._k = k; e.classList.toggle('bow', k === 'bow'); document.querySelector('.ff').classList.toggle('bows', k === 'bow'); if (h) { e.innerHTML = h; e.classList.add('fup'); if (k === 'bow') lineUp(e); } else e.classList.remove('fup'); }
+  if (e._k !== k) { e._k = k; if (k === 'bow') e.classList.add('bow'); else later(350, () => { if (e._k !== 'bow') e.classList.remove('bow'); }); /* faded first, or the winners jump aside */ document.querySelector('.ff').classList.toggle('bows', k === 'bow'); if (h) { e.innerHTML = h; e.classList.add('fup'); if (k === 'bow') lineUp(e); } else e.classList.remove('fup'); }
   if (ph === 'face') [0, 1].forEach((t) => {
     const d = e.querySelectorAll('.du')[t], p = st.face[t], a = hold ? st.hold.A[t] : null, set = a ? !!a.text : !!(p && typed(p)), says = a ? (a.text ? `“${short(a.text, 26)}”` : 'No answer') : '';
     if (set && !d.classList.contains('set') && !hold) sfx.play('pop'); d.classList.toggle('set', set); if (d._q !== says) { d._q = says; d.children[0].innerHTML = says; } const w = set && !hold ? 'Locked in' : ''; if (d.querySelector('small').textContent !== w) d.querySelector('small').textContent = w;

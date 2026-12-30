@@ -11,7 +11,8 @@ export function makeAuto({ A, st, put, now, type, typeAt, crowd, page, stay, bus
     if (t === 'intro') return (page() ? A.page : A.intro) * 1000;
     if (t === 'teams') return A.teams * 1000; if (t === 'ending') return (['hang', 'vote'].includes(s.phase) ? 0 : s.key === 'e-doodle' ? A.wall : A.ending) * 1000; // Easel's gallery has a clock of its own until the winner's up
     const own = stay && stay(); if (own) return own * 1000; // a page of Ruse's replay
-    return s.phase === 'done' ? ((A.done[typeAt()] || A.done.any) + (crowd() > A.many ? A.manyMore : 0)) * 1000 : 0;
+    if (s.phase !== 'done') return 0; const last = A.done[typeAt()]; // from one round to the next it's the same for everybody; the round that ends a game has its own time
+    return (last ? last + (crowd() > A.many ? A.manyMore : 0) : A.done.any) * 1000;
   }
   const paused = () => { const m = mark(); return !!span() && !!m && m.rest !== undefined; };
   const end = () => { const m = mark(); return m && m.till ? m.till : st().t0 + span(); };
