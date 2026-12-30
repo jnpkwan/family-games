@@ -49,6 +49,19 @@ function makeHead(pid, letter, img, o) {
   return { c, size: k, x: (chin[0] * z + d) / Z * k, y: (Math.max(chin[1], .9) * z + d) / Z * k, skin };
 }
 
+/* ---------- bodies, kept as pictures ---------- */
+const BOX = 118, KEEP = 16e6, bodies = new Map(); let held = 0; // half the width of the picture, in units, and how many pixels to keep at most
+function ink(x, p) {
+  if (p.k === 'text') { x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.font = '800 23px -apple-system,"Helvetica Neue",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(p.t, 0, 0); x.restore(); return; }
+  if (!p.d) return; const q = new Path2D(p.d); if (p.f) { x.fillStyle = p.f; x.fill(q); } if (p.s) { x.strokeStyle = p.s; x.lineWidth = p.w; x.stroke(q); }
+}
+const scaleOf = (x, k) => { if (!x.getTransform) return k * (window.devicePixelRatio || 1); const m = x.getTransform(); return Math.hypot(m.a, m.b); }; // pixels for one unit, on this canvas right now
+function body(key, k, list) {
+  const z = [48, 96, 160, 256, 400, 640].find((v) => v >= BOX * 2 * k * .9) || 900, id = `${key}|${z}`; let c = bodies.get(id); if (c) { bodies.delete(id); bodies.set(id, c); return c; }
+  c = document.createElement('canvas'); c.width = c.height = z; const x = c.getContext('2d'), u = z / (BOX * 2); x.setTransform(u, 0, 0, u, BOX * u, BOX * 1.6 * u); x.lineCap = x.lineJoin = 'round'; list.forEach((p) => ink(x, p));
+  bodies.set(id, c); held += z * z; while (held > KEEP && bodies.size > 1) { const [old, q] = bodies.entries().next().value; held -= q.width * q.height; q.width = q.height = 0; bodies.delete(old); } return c;
+}
+
 /* ---------- everybody's head ---------- */
 // url(pid) = the address of their selfie or '', letter(pid) = the first letter of their name.
 export function makeBobbles({ url, letter }) {
@@ -68,13 +81,18 @@ export function makeBobbles({ url, letter }) {
     const m = moves[pid] || (moves[pid] = { a: 0, v: 0, s: 0, t: o.t || 0, vx: 0 }), dt = Math.max(0, Math.min(.05, (o.t || 0) - m.t)), vx = o.vx || 0, speed = o.speed === undefined ? Math.abs(vx) : o.speed; m.t = o.t || 0; m.s += dt * Math.min(18, 7 + speed * 5) * (speed > .05 ? 1 : 0);
     // The head is on a spring. Starting, stopping and turning make it swing.
     m.v += (-(vx - m.vx) * 1.7); m.vx = vx; for (let i = 0; i < 2; i++) { m.v += (-150 * m.a - 6.5 * m.v) * dt / 2; m.a += m.v * dt / 2; } m.a = Math.max(-.5, Math.min(.5, m.a));
-    const pose = o.pose || (speed > .05 ? 'walk' : 'stand'), f = figure(pose, (o.t || 0) + hash(pid) % 7, o.step === undefined ? (speed > .05 ? m.s : 0) : o.step, o.dir || 0), k = H / 200, h = head(pid).is, shirt = o.shirt || shirtOf(pid);
+    const pose = o.pose || (speed > .05 ? 'walk' : 'stand'), step = o.step === undefined ? (speed > .05 ? m.s : 0) : o.step, turn = Math.sign(o.dir || 0);
+    // Twelve drawings make a step, and the body is kept as a picture: twenty people cost next to nothing. Only the head moves all the time.
+    const T = Math.round(((o.t || 0) + hash(pid) % 7) * 24) / 24, S = step ? (Math.round(step / TAU * 12) % 12 || 12) / 12 * TAU : 0, f = figure(pose, T, S, turn), k = H / 200, h = head(pid).is, shirt = o.shirt || shirtOf(pid);
     x.save(); x.translate(X, Y); x.scale(k, k); if (o.alpha !== undefined) x.globalAlpha *= o.alpha; if (pose === 'down') { x.translate(0, -26); x.rotate(1.45 * (o.dir < 0 ? -1 : 1)); x.translate(0, 60); }
-    x.lineCap = x.lineJoin = 'round'; parts(f, { shirt, skin: h.skin, letter: heads[pid].l, edge: o.edge === undefined ? EDGE : o.edge }).forEach((p) => {
+    const look = { shirt, skin: h.skin, letter: heads[pid].l, edge: o.edge === undefined ? EDGE : o.edge }, near = ['stand', 'walk', 'carry', 'lift', 'push'].includes(pose);
+    // (Standing, the breath is too small to see at this size, so one picture does.)
+    const F = near && pose !== 'stand' ? f : pose === 'stand' ? figure('stand', 0, 0, 0) : f, list = parts(F, look); if (near) { const b = body(`${pose}|${turn}|${pose === 'stand' ? 0 : S.toFixed(2)}|${shirt}|${h.skin}|${look.letter}|${look.edge}`, scaleOf(x, k), list); x.drawImage(b, -BOX, -BOX * 1.6, BOX * 2, BOX * 2); if (pose === 'stand') list.find((p) => p.k === 'head').a = f.tilt; }
+    x.lineCap = x.lineJoin = 'round'; list.forEach((p) => {
+      if (near && p.k !== 'head' && p.k !== 'held') return;
       if (p.k === 'head') { x.save(); x.translate(p.x, p.y); x.rotate(p.a + m.a); x.drawImage(h.c, -h.x, -h.y, h.size, h.size); x.restore(); return; }
       if (p.k === 'held') { if (o.held && f.held) { x.save(); x.translate(p.x, p.y); o.held(x, k); x.restore(); } return; }
-      if (p.k === 'text') { x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.font = '800 23px -apple-system,"Helvetica Neue",Arial,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(p.t, 0, 0); x.restore(); return; }
-      const q = new Path2D(p.d); if (p.f) { x.fillStyle = p.f; x.fill(q); } if (p.s) { x.strokeStyle = p.s; x.lineWidth = p.w; x.stroke(q); }
+      ink(x, p);
     }); x.restore();
   }
   // The same person for a page. cls = a pose, and the page's own classes. Its movement is in bobble.css.

@@ -3,6 +3,7 @@
 // They're never written to a file or to this repo.
 import { esc } from './common.js';
 import { cutPhoto } from './cut.js';
+import { makeBobbles } from './bobble.js';
 
 const PATH = 'pics', MAX = 19500; // the database refuses anything over 20,000 characters
 const urls = {}, seen = {}; // player -> picture on this device, player -> the text it came from
@@ -16,8 +17,12 @@ export const initial = (name) => ([...String(name)].find((c) => /[\p{L}\p{N}]/u.
 export const av = (p) => `<span class="av" data-f="${esc((p && p.pid) || '')}" data-e="${esc((p && p.av) || '🎉')}">${inside(p && p.pid, p)}</span>`;
 export const hasFace = (pid) => !!urls[pid];
 export const faceURL = (pid) => urls[pid] || ''; // for a canvas (Tide)
-// So av() can tell whose player record it has.
-export function tag(players) { Object.entries(players).forEach(([pid, p]) => { if (p && typeof p === 'object') Object.defineProperty(p, 'pid', { value: pid, configurable: true }); }); return players; }
+// So av() can tell whose player record it has, and a bobblehead without a photo knows its letter.
+const letters = {};
+export function tag(players) { Object.entries(players).forEach(([pid, p]) => { if (p && typeof p === 'object') letters[pid] = /^[\p{L}\p{N}]/u.test(p.av || '') ? p.av : initial(p.name || ''); if (p && typeof p === 'object') Object.defineProperty(p, 'pid', { value: pid, configurable: true }); }); return players; }
+
+// Every player as a bobblehead: bobs.draw(canvas context, player, x, y of the feet, height, { t, pose, shirt, dir, vx … }) and bobs.svg(player, { pose, shirt }) for pages. See bobble.js.
+export const bobs = makeBobbles({ url: faceURL, letter: (pid) => (letters[pid] && letters[pid] !== '🎉' ? letters[pid] : '★') });
 
 function show(pid, d) {
   if (seen[pid] === d) return; seen[pid] = d;
