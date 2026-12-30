@@ -30,12 +30,12 @@ export const PETALS = ['#FFFFFF', '#FF8B70', '#FFD94F', '#B9A4FF', '#FFA3C7'];
 // One flower, as wide as its font. What's in the middle is a number, a letter, or nothing.
 export const flower = (k, mid = '', cls = '', style = '') => `<i class="fl f${k} ${cls}" style="${style}"><b>${mid}</b></i>`;
 // Petals drifting down behind everything. edge = only along the sides, where nobody's reading.
-export const drift = (n = 9, edge = false) => `<div class="drifts" aria-hidden="true">${R(n).map((i) => `<i style="left:${edge ? (i % 2 ? 91 + i * 5 % 8 : i * 5 % 7 - 4) : (i * 37 + 9) % 100}%;--c:${PETALS[i % 5]};--t:${11 + i * 5 % 7}s;--d:${-i * 3.1}s;--z:${1 + i * 7 % 5 / 5}"></i>`).join('')}</div>`;
+export const drift = (n = 9, edge = false) => `<div class="drifts" aria-hidden="true">${R(n).map((i) => `<i style="left:${edge ? (i % 2 ? 95 + i * 5 % 5 : i * 5 % 7 - 4) : (i * 37 + 9) % 100}%;--c:${PETALS[i % 5]};--t:${11 + i * 5 % 7}s;--d:${-i * 3.1}s;--z:${1 + i * 7 % 5 / 5}"></i>`).join('')}</div>`;
 
 /* ---------- the bouquet ---------- */
 // Where the flowers go, from the back to the front, in flower widths from the middle. 24 of them (a full house) are the whole garden in one bunch.
 const both = (L) => L.flatMap(([x, y, r]) => [[-x, y, -r], [x, y, r]]);
-const [A4, A5, A8] = [both([[1.16, .1, 24], [.45, -.72, 8]]), both([[1.27, .16, 26], [.74, -.52, 14]]), both([[1.38, .02, 26], [.77, -.68, 14]])];
+const [A4, A5, A8] = [[...both([[1.16, .1, 24]]), [-.46, -.5, -8], [.4, -1.02, 6]], both([[1.27, .16, 26], [.74, -.52, 14]]), both([[1.38, .02, 26], [.77, -.68, 14]])];
 const DOME = { 4: A4, 5: [...A5, [0, -1.06, 0]], 8: [...A8, [0, -1.14, 0], ...both([[.72, .44, 12]]), [0, -.08, 0]] };
 const BALL = [4, 5, 6, 5, 4].flatMap((n, r) => R(n).map((i) => { const x = (i - (n - 1) / 2) * .69; return [x, -1.78 + r * .59 + x * x * .09, x * 14]; }));
 const dome = (n) => (DOME[n] || BALL).slice(0, n);

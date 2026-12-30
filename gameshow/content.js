@@ -207,12 +207,13 @@ window.SHOW = {
     openSeconds: 8,     // to mark the few numbers that are out at the start
     checkSeconds: 3,    // while a card is checked, somebody else with the same number can call it too, and share
     wonSeconds: 8,      // how long the winning card stays up
-    prizes: [400, 300, 200],
+    prizes: [400, 300, 200], // with a pack only the first two
     first: 200,         // extra for the first one to call it
+    solo: { most: 600, less: 30, from: 4, least: 150 }, // playing alone: this much, and less for every call after the fourth
     close: [100, 60, 30], // for everybody else: one square to go, two, three
     twists: {
       wild: ['One for free', 'Mark any one square you like. Choose well.'],
-      rush: ['In a hurry', 'The numbers come almost twice as quick.'],
+      rush: ['In a hurry', 'You get a lot less time for every call.'],
       double: ['Double prizes', 'Every prize is worth twice as much.']
     }
   },

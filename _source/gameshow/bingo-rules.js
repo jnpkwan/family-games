@@ -4,7 +4,7 @@
 import { setInterval } from './pause.js';
 import { flower, bouquet, BUTTERFLY } from './quint-flowers.js';
 const NAME = (typeof GAME_NAMES === 'undefined' ? {} : GAME_NAMES).bingo || 'Petal';
-export const COLS5 = [...(NAME.length === 5 ? NAME : 'Bingo').toUpperCase()], HUES = ['#0F8C9A', '#F2503C', '#E89A00', '#6C4BEA', '#E33A86'];
+export const COLS5 = [...(NAME.length === 5 ? NAME : 'Bingo').toUpperCase()], HUES = ['#0F8C9A', '#F2503C', '#A86F00', '#6C4BEA', '#E33A86'];
 const R = (n) => Array.from({ length: n }, (_, i) => i);
 const mix = (L, rnd = Math.random) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 export const colOf = (n) => Math.floor((n - 1) / 15), FREE = 12;
@@ -23,7 +23,7 @@ tee: { name: 'Big T', how: 'From one side to the middle, any way up', long: true
   two: { name: 'Two rows', how: 'Any two rows of five. They may cross', long: true, ways: LINES.flatMap((a, i) => LINES.slice(i + 1).map((b) => [...new Set([...a, ...b])])) }
 };
 // Five numbers are out when the cards are dealt, so there's something to pick from. After that everything is earned: a few come up at a time, and everybody keeps one of them.
-export const OPEN = 5, PER = 10; // PER = how many of the 15 in a column are in the bag this round
+export const OPEN = 5, PER = 10, WORDS = 7; // PER = how many of the 15 in a column are in the bag this round. WORDS = the same with a pack: fewer, so more people have the answer to every clue
 // The easy one first, a shape in the middle, and two rows to finish.
 export function drawBingo(G) {
   const seed = () => Math.floor(Math.random() * 1e9), rounds = ['line', mix(Object.keys(SHAPES).filter((k) => k !== 'line' && k !== 'two'))[0], 'two'].map((k) => ({ k, seed: seed() }));
@@ -45,9 +45,9 @@ function cardFor(st, pid, which) {
 export const pickOf = (st, pid) => (st.picks || {})[pid] || 0;
 // What a phone sends to pick one: 'C0', 'C1' or 'C2'. -1 = nothing picked.
 export const pickText = (which) => `C${which}`, picked = (text) => { const m = /^C([0-2])$/.exec(String(text || '')); return m ? +m[1] : -1; };
-// What a phone sends after every tap: 'M' and the squares it has marked, as one number. 'Q' instead of 'M' = this is the winning card, please check. '.7' at the end = square 7 was marked for free.
-export const markText = (kind, marks, wild) => `${kind}${marks.reduce((n, i) => n + 2 ** i, 0).toString(36)}${wild >= 0 ? `.${wild}` : ''}`;
-export function marksIn(text) { const m = /^[MQ]([0-9a-z]{1,6})(?:\.(\d{1,2}))?$/.exec(String(text || '')), n = m ? parseInt(m[1], 36) : 0; return { d: R(25).filter((i) => Math.floor(n / 2 ** i) % 2), w: m && m[2] ? +m[2] : -1 }; }
+// What a phone sends after every tap: 'M' and the squares it has marked, as one number. 'Q' instead of 'M' = this is the winning card, please check. '.7' = square 7 was marked for free. '!4' at the end = the one try for the fourth clue is gone.
+export const markText = (kind, marks, wild, out) => `${kind}${marks.reduce((n, i) => n + 2 ** i, 0).toString(36)}${wild >= 0 ? `.${wild}` : ''}${out ? `!${out}` : ''}`;
+export function marksIn(text) { const m = /^[MQ]([0-9a-z]{1,6})(?:\.(\d{1,2}))?(?:!(\d{1,2}))?$/.exec(String(text || '')), n = m ? parseInt(m[1], 36) : 0; return { d: R(25).filter((i) => Math.floor(n / 2 ** i) % 2), w: m && m[2] ? +m[2] : -1, out: m && m[3] ? +m[3] : 0 }; }
 export const isCall = (text) => /^Q/.test(String(text || ''));
 // The three to pick from. One is closer to done than another after the first numbers, so there's something to see: up to a dozen are dealt, and the first three that differ stay.
 const dealt = new Map();
@@ -68,9 +68,10 @@ export function cardState(st, pid, text) {
 export const step = (st) => (st.a ? 1 : 3), calls = (st) => Math.ceil((st.balls.length - st.open) / step(st));
 export const lastDraw = (st) => (st.balls.length > st.open ? st.balls.slice(-step(st)) : []);
 export const winnersOf = (st) => (st.wins || []).flatMap((g) => g.p.map((x) => x.pid));
-// Up to three prizes, and always somebody left who didn't get one. Alone, there's one.
-export const prizes = (st, B) => Math.max(1, Math.min(B.prizes.length, (st.cards || []).length - 1));
-export const prizeFor = (st, B, i) => (B.prizes[i] || 0) * (st.tw === 'double' ? 2 : 1), firstFor = (st, B) => ((st.cards || []).length > 1 ? B.first * (st.tw === 'double' ? 2 : 1) : 0);
+// Up to three prizes, two with a pack (or the first one waits for minutes), and always somebody left who didn't get one. Alone, there's one, and it gets smaller with every call.
+export const prizes = (st, B) => Math.max(1, Math.min(st.a ? 2 : B.prizes.length, (st.cards || []).length - 1));
+const alone = (st) => (st.cards || []).length < 2, solo = (st, B) => Math.max(B.solo.least, B.solo.most - B.solo.less * Math.max(0, ((st.wins || [])[0] || { n: calls(st) }).n - B.solo.from));
+export const prizeFor = (st, B, i) => (alone(st) ? solo(st, B) : B.prizes[i] || 0) * (st.tw === 'double' ? 2 : 1), firstFor = (st, B) => ((st.cards || []).length > 1 ? B.first * (st.tw === 'double' ? 2 : 1) : 0);
 
 /* ---------- with a pack (packs.js): clues instead of numbers ---------- */
 // The host puts the pack's 75 answers in the round (st.a), the 50 that are in the bag (st.pool), and the clues that are up (st.q). A number is still a number underneath, it only looks like a word.

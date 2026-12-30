@@ -3,7 +3,7 @@
 // With a pack (packs.js) one clue is up instead, and the answer is a word on some of the cards. Just before the next one comes, the answer is told and it's too late to tap it.
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for Tempo and Shade.
 import { fadeFrom } from './soft.js';
-import { COLS5, SHAPES, FREE, OPEN, PER, bloom, bunch, shapeSVG, turnShapes, cardState, step, calls, numberOf, plain, marksIn, markText, lastDraw, winnersOf, prizes, prizeFor, firstFor, colOf, cardsFor, best, pickText, picked, isCall, timeLeft, nextCall } from './bingo-rules.js';
+import { COLS5, SHAPES, FREE, OPEN, PER, WORDS, bloom, bunch, shapeSVG, turnShapes, cardState, step, calls, numberOf, plain, marksIn, markText, lastDraw, winnersOf, prizes, prizeFor, firstFor, colOf, cardsFor, best, pickText, picked, isCall, timeLeft, nextCall } from './bingo-rules.js';
 import { makeRows } from './quick.js';
 import { QUICK, isQuick } from './quick-rules.js';
 import { drift, flower } from './quint-flowers.js';
@@ -23,8 +23,8 @@ export function makeBingo(H) {
   /* ---------- the referee ---------- */
   function start(s, base) {
     if (s.r.tw) base.tw = s.r.tw; if (base.pk) base.cl = H.columns(base.pk); const W = base.pk && H.clues(base), cards = H.joined();
-    // Ten answers a column: the ones this pack hasn't shown for longest.
-    if (W) { base.a = W.map((c) => c.a); const L = sorted(base); base.pool = COLS5.flatMap((l, k) => L.filter((n) => colOf(n) === k).slice(0, PER)); }
+    // Seven answers a column: the ones this pack hasn't shown for longest.
+    if (W) { base.a = W.map((c) => c.a); const L = sorted(base); base.pool = COLS5.flatMap((l, k) => L.filter((n) => colOf(n) === k).slice(0, WORDS)); }
     // Nobody may be about to win with what they get for free.
     const st = Object.assign(base, { r: s.r, open: OPEN }), L = [...(base.pool || plain)]; let balls = [], most = -1;
     for (let i = 0; i < 30 && most < 2; i++) { for (let j = L.length - 1; j > 0; j--) { const x = Math.floor(Math.random() * (j + 1)); [L[j], L[x]] = [L[x], L[j]]; } const B0 = L.slice(0, OPEN), on = new Set(B0), least = Math.min(9, ...cards.flatMap((p) => cardsFor(Object.assign({}, st, { balls: B0 }), p).map((c) => best(s.r.k, (q) => on.has(c[q])).need))); if (least > most) { most = least; balls = B0; } }
@@ -65,10 +65,10 @@ export function makeBingo(H) {
       const wins = st.wins.concat({ p: L, n: calls(st) }); H.setPts(st.key, paid(Object.assign({}, st, { wins }))); H.put({ phase: 'won', wins, t0: now, limit: B.wonSeconds * 1000 });
     } else if (st.phase === 'won' && up) onward();
   }
-  // With a pack nobody waits for nothing: once everybody who has the answer has tapped it, it's told and the next clue comes.
+  // With a pack nobody waits for nothing: once everybody who has the answer has tapped it or used their one try, it's told and the next clue comes.
   function sooner(st, now) {
-    const tell = B.tellSeconds * 1000, n = lastDraw(st)[0], C = H.around(still(st)).map((p) => card(st, p)), has = C.filter((c) => c.card.includes(n)); if (!C.length || !C.every((c) => c.need)) return;
-    if (st.t0 + st.limit - now > tell + 500 && now - st.t0 > (has.length ? B.readSeconds : B.readSeconds + 2) * 1000 && has.every((c) => c.marks.has(c.card.indexOf(n)))) H.put({ limit: now - st.t0 + tell });
+    const tell = B.tellSeconds * 1000, n = lastDraw(st)[0], C = H.around(still(st)).map((p) => Object.assign(card(st, p), { out: marksIn((mine(p) || {}).text).out === calls(st) })), has = C.filter((c) => c.card.includes(n)); if (!C.length || !C.every((c) => c.need)) return;
+    if (st.t0 + st.limit - now > tell + 500 && now - st.t0 > (has.length ? B.readSeconds : B.readSeconds + 2) * 1000 && has.every((c) => c.out || c.marks.has(c.card.indexOf(n)))) H.put({ limit: now - st.t0 + tell });
   }
   function onward() { const st = H.st(); if (over(st) || last(st)) finish(); else draw(st, H.now()); }
   function finish() {
@@ -112,7 +112,7 @@ export function makeBingo(H) {
     const L = lastDraw(st), box = $('bnow'); box.className = `bnow n${L.length}`; box.innerHTML = L.map((n) => bloom(n, 'lf', true)).join(''); if (H.calm) return; const h = box.offsetHeight;
     [...box.children].forEach((e, i) => { const s = i % 2 ? -1 : 1; e.animate([{ transform: `translate(${s * h * .9}px,${-h * 1.1}px) scale(.25) rotate(${s * 260}deg)`, easing: 'cubic-bezier(.3,.3,.5,1)' }, { transform: `translate(${-s * h * .22}px,${-h * .42}px) scale(.55) rotate(${s * 90}deg)`, offset: .45, easing: 'cubic-bezier(.5,0,.4,1)' }, { transform: 'scale(1.1) rotate(-5deg)', offset: .8, easing: 'ease-out' }, { transform: 'none' }], { duration: 1250, delay: i * 420, fill: 'backwards' }); });
   }
-  const READY = `<div class="cfree"><p>Find the answer on your card</p><small>One clue at a time. Not everybody has every answer</small></div>`;
+  const READY = `<div class="cfree"><p>Find the answer on your card</p><small>One clue at a time, and one try for each</small></div>`;
   // A clue with its column in front of it, so everybody knows where to look. The answer comes up in the same place.
   const asked = (st) => `<div class="cq c${st.q.length}">${st.q.map(([col, q], i) => { const n = lastDraw(st)[i]; return `<div data-q="${n}" style="--l:${q.length}">${flower(colOf(n), COLS5[colOf(n)], 'lf')}<div><small>${H.esc(col)}</small><p>${H.esc(q)}</p><b class="ca" style="--a:${st.a[n - 1].length}" hidden>${H.esc(st.a[n - 1])}</b></div></div>`; }).join('')}</div>`;
   // Shortly before the next clue the answer is told. told = how many numbers were out when that happened.

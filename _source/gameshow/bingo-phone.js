@@ -7,8 +7,8 @@ import { flower, drift, PETALS, BUTTERFLY } from './quint-flowers.js';
 const KEY = 'gameshow-quint';
 export function makeCard(P) {
   const { G, big, fmt } = P, $ = (id) => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
-  let my = { tk: '', d: [], w: -1, k: '' }; // what's marked in this round, the free square if that's the twist, and what was kept from which call ('4:17' = the fourth call, square 17). Kept on the phone, so a reload doesn't lose it
-  const load = (tk) => { if (my.tk === tk) return; my = { tk, d: [], w: -1, k: '' }; try { const o = JSON.parse(sessionStorage.getItem(KEY) || '{}'); if (o.tk === tk && o.me === P.me && Array.isArray(o.d)) my = { tk, d: o.d, w: o.w, k: o.k || '' }; } catch { /* a fresh card */ }
+  let my = { tk: '', d: [], w: -1, k: '', out: 0 }; // what's marked in this round, the free square if that's the twist, and what was kept from which call ('4:17' = the fourth call, square 17). Kept on the phone, so a reload doesn't lose it
+  const load = (tk) => { if (my.tk === tk) return; my = { tk, d: [], w: -1, k: '', out: 0 }; try { const o = JSON.parse(sessionStorage.getItem(KEY) || '{}'); if (o.tk === tk && o.me === P.me && Array.isArray(o.d)) my = { tk, d: o.d, w: o.w, k: o.k || '', out: o.out || 0 }; } catch { /* a fresh card */ }
     const v = P.mine(); if (!my.d.length && v && v.tk === tk && picked(v.text) < 0) Object.assign(my, marksIn(v.text)); }; // another tab, or the phone forgot: the room still knows
   const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(Object.assign({ me: P.me }, my))); } catch { /* until the page closes */ } };
   const called = () => { const v = P.mine(), st = P.st(); return !!v && v.tk === st.tk && isCall(v.text); };
@@ -21,7 +21,8 @@ export function makeCard(P) {
   const buzz = (p) => { if (navigator.vibrate) navigator.vibrate(p); };
   const kept1 = (st) => { const [n, i] = my.k.split(':'); return n === `${calls(st)}` && calls(st) ? +i : -1; }; // the square kept from this call
   const late = (st) => !!st.a && !!st.limit && calls(st) > 0 && P.now() > st.t0 + st.limit - G.bingo.tellSeconds * 1000; // the answers are being told
-  const tell = (kind) => P.send({ tk: P.st().tk, t: P.now(), text: markText(kind, my.d, my.w) });
+  const tell = (kind) => P.send({ tk: P.st().tk, t: P.now(), text: markText(kind, my.d, my.w, my.out) });
+  const spent = (st) => !!st.a && (P.now() < my.no || (my.out > 0 && my.out === calls(st))); // the one try for this clue is gone
   const togo = () => best(P.st().r.k, (i) => my.d.includes(i));
 
   // The bouquet this phone won.
@@ -72,14 +73,14 @@ export function makeCard(P) {
   turnShapes();
   let seen = '', hint = 0;
   function bind(card) {
-    seen = ''; const box = $('qbox'), g = $('qcard'), fit = () => { const w = box.clientWidth, h = box.clientHeight; g.style.setProperty('--z', `${Math.floor(Math.min((w - 8) / 5, (h - 8) / 5.55))}px`); };
+    seen = ''; const box = $('qbox'), g = $('qcard'), fit = () => { const w = box.clientWidth, h = box.clientHeight; const z = Math.floor(Math.min((w - 10) / 5, (h - 10) / 5.5)); g.style.setProperty('--z', `${z}px`); g.style.setProperty('--x', `${P.st().a ? Math.floor(Math.min((w - 10) / 5, z * 1.6)) : z}px`); /* words get squares that are wider than they're high, where there's room */ };
     fit(); new ResizeObserver(fit).observe(box);
     g.onpointerdown = (e) => {
       const b = e.target.closest('button'), st = P.st(); if (!b || !up()) return; e.preventDefault(); const i = +b.dataset.i, n = card[i]; if (!n) return;
-      const now = lastDraw(st), one = kept1(st), first = st.balls.slice(0, st.open).includes(n), ok = first || (now.includes(n) && !late(st)), drop = (x) => { my.d = my.d.filter((q) => q !== x); };
-      if (my.d.includes(i)) { if (i === my.w) { my.w = -1; drop(i); } else if (i === one && !st.a) { my.k = ''; drop(i); } else return; save(); tell('M'); live(card); return; } // the free one can still move, and so can the one from this call
+      const now = lastDraw(st), one = kept1(st), first = st.balls.slice(0, st.open).includes(n), ok = first || (now.includes(n) && !late(st) && !spent(st)), drop = (x) => { my.d = my.d.filter((q) => q !== x); };
+      if (my.d.includes(i)) { if (i === my.w) { my.w = -1; drop(i); if (st.a && !st.try && now.length) my.out = calls(st); /* or the free one would be a way to try them all */ } else if (i === one && !st.a) { my.k = ''; drop(i); } else return; save(); tell('M'); live(card); return; } // the free one can still move, and so can the one from this call
       const free = !ok && st.tw === 'wild' && my.w < 0;
-      if (st.a && !ok && !free) { if (P.now() < my.no) return; my.no = P.now() + 2000; live(card); setTimeout(() => { if ($('qcard') === g) live(card); }, 2050); } else if (st.a && P.now() < my.no) return; // a wrong answer costs two seconds, or somebody could just tap everything
+      if (st.a && !ok && !free) { if (spent(st) || !now.length || late(st) || one >= 0) return; if (st.try) my.no = P.now() + 2000; else { my.out = calls(st); save(); tell('M'); } live(card); setTimeout(() => { if ($('qcard') === g) live(card); }, 2050); } // one try for every clue, or somebody could just tap down the column. While they practice it's only two seconds
       if (!ok && !free) { buzz([40, 30, 40]); P.tone([196]); if (!calm) b.animate([0, -7, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), 320); return; }
       if (free) my.w = i; else if (!first) { if (one >= 0) drop(one); my.k = `${calls(st)}:${i}`; } // only one from every call: the other one closes again
       my.d = my.d.concat(i); save(); tell('M'); buzz(18); P.tone(free ? [784, 1175] : [392 + colOf(n) * 66]); live(card); open(b);
@@ -102,10 +103,10 @@ export function makeCard(P) {
     }
     timeLeft(box, st.phase === 'drum' ? st : { limit: 0 }, P.now());
     // Halfway through a call the ones that are on the card light up, so nobody loses because they looked away. Not with a pack: there you have to know. The ones from the start light up at once.
-    const one = kept1(st), first = st.balls.slice(0, st.open), half = !st.a && L.length && st.phase === 'drum' && one < 0 && P.now() > st.t0 + st.limit * .5, lit = new Set(half ? first.concat(L) : first), t = togo(), near = t.need === 1 && !calm, none = (half || (st.a && L.length)) && !L.some((n) => card.includes(n)), to = hintTo.n && L.includes(hintTo.n) && P.now() < hintTo.until ? COLS5[colOf(hintTo.n)] : '', over = late(st), todo = first.some((n) => card.includes(n) && !my.d.includes(card.indexOf(n))), wrong = !!st.a && P.now() < my.no;
+    const one = kept1(st), first = st.balls.slice(0, st.open), half = !st.a && L.length && st.phase === 'drum' && one < 0 && P.now() > st.t0 + st.limit * .5, lit = new Set(half ? first.concat(L) : first), t = togo(), near = t.need === 1 && !calm, none = (half || (st.a && L.length)) && !L.some((n) => card.includes(n)), to = hintTo.n && L.includes(hintTo.n) && P.now() < hintTo.until ? COLS5[colOf(hintTo.n)] : '', over = late(st), todo = first.some((n) => card.includes(n) && !my.d.includes(card.indexOf(n))), wrong = spent(st);
     document.querySelectorAll('#qcard button').forEach((b, i) => { const on = i === FREE || my.d.includes(i), cls = `${i === FREE ? 'free ' : ''}${on ? 'in ' : ''}${i === my.w ? 'wild ' : ''}${i === one ? 'new ' : ''}${!on && lit.has(card[i]) ? 'miss ' : ''}${!t.need && t.way.includes(i) ? 'made' : near && !on && t.way.includes(i) ? 'near' : ''}`.trim(); if (b.className.replace(' bloom', '') !== cls) b.className = cls; });
     [...box.children].forEach((e, i) => e.classList.toggle('gone', one >= 0 && card[one] !== L[i])); // what they didn't keep fades
-    const say = st.phase === 'check' ? `<b>${P.nameOf(st.by)}</b> calls it! Have it too? Tap now` : st.phase === 'won' ? `<b>${st.wins[st.wins.length - 1].p.map((x) => P.nameOf(x.pid)).join(' & ')}</b> got it. ${st.a ? 'The next clue is' : 'Three more'} coming up` : !L.length ? (todo ? '<b>Tap the ones that light up.</b>' : `<b>Get ready.</b> ${st.a ? 'The first clue is' : 'Three flowers are'} coming`) : !t.need ? '<b>Tap the big button!</b>' : wrong ? '<b>Not that one!</b>' : st.a && todo && (one >= 0 || none) ? 'Tap the ones that light up too' : one >= 0 ? (st.a ? '<b>That’s right!</b> The next clue is coming' : '<b>That’s yours.</b> Tap to swap') : st.a && none ? '<b>Not on your card this time.</b>' : over ? 'Too late for this one' : to ? `Look under the <b>${to}</b> on your card` : st.a && st.tw === 'wild' && my.w < 0 ? '<b>Find the answer.</b> Or mark any one for free' : st.tw === 'wild' && my.w < 0 ? '<b>Keep one.</b> And mark any one square for free' : none ? 'None of these are yours' : st.a ? '<b>Find the answer on your card</b>' : '<b>Keep one.</b> Which do you need?'; const e = $('qsay'); if (e._h !== say) { e._h = say; e.innerHTML = say; } $('qcard').classList.toggle('no', wrong);
+    const say = st.phase === 'check' ? `<b>${P.nameOf(st.by)}</b> calls it! Have it too? Tap now` : st.phase === 'won' ? `<b>${st.wins[st.wins.length - 1].p.map((x) => P.nameOf(x.pid)).join(' & ')}</b> got it. ${st.a ? 'Next clue' : 'Three more'} coming up` : !L.length ? (todo ? '<b>Tap the ones that light up.</b>' : `<b>Get ready.</b> ${st.a ? 'The first clue is' : 'Three flowers are'} coming`) : !t.need ? '<b>Tap the big button!</b>' : todo ? '<b>Tap the ones that light up.</b>' : wrong ? `<b>Not that one!</b> ${st.try ? 'In the game you get one try' : 'One try for every clue'}` : one >= 0 ? (st.a ? '<b>That’s right!</b> The next clue is coming' : '<b>That’s yours.</b> Tap to swap') : st.a && none ? '<b>Not on your card this time.</b>' : over ? 'Too late for this one' : to ? `Look under the <b>${to}</b> on your card` : st.a && st.tw === 'wild' && my.w < 0 ? '<b>Find the answer.</b> Or mark any one for free' : st.tw === 'wild' && my.w < 0 ? '<b>Keep one.</b> And mark any one square for free' : none ? 'None of these are yours' : st.a ? '<b>Find the answer on your card</b>' : '<b>Keep one.</b> Which do you need?'; const e = $('qsay'); if (e._h !== say) { e._h = say; e.innerHTML = say; } $('qcard').classList.toggle('no', wrong);
     const c = $('qcall'), sent = called() && P.now() - P.mine().t < 6000, label = sent ? 'Checking your card…' : t.need ? `${t.need} to go` : `${P.NAMES.bingo}!`; if (c.textContent !== label) c.textContent = label; c.disabled = sent || !!t.need || !up(); c.classList.toggle('hot', !c.disabled);
   }
   // A tap that's right: the flower opens, and a few loose petals fly off it.
