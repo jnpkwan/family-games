@@ -79,9 +79,9 @@ function lend(begin, game) {
   if (window.CHOICE) window.CHOSEN(window.CHOICE); // tapped before this script was in
 }
 
-// The page underneath is still being put together. Runs then() once there's something to see: the player's page, the code to scan, or what went wrong.
+// The page underneath is still being put together. Runs then() once there's something to see: the player's page, the big screen's first page, or what went wrong.
 export function drawn(then) {
-  const since = Date.now(), up = () => { if (!$('gate').classList.contains('wait') && !$('gate').hidden) return true; if (!seat.on) return !!document.querySelector('#qr svg'); try { return !!frame.contentDocument.querySelector('#app main'); } catch { return false; } };
+  const since = Date.now(), up = () => { if (!$('gate').classList.contains('wait') && !$('gate').hidden) return true; if (!seat.on) return !!$('stage').childElementCount; try { return !!frame.contentDocument.querySelector('#app main'); } catch { return false; } };
   const t = setInterval(() => { if (!up() && Date.now() - since < 8000) return; clearInterval(t); then(); }, 60);
 }
 const away = (e) => { e.classList.add('gone'); setTimeout(() => e.remove(), calm ? 0 : 600); };

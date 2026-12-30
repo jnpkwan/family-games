@@ -328,7 +328,8 @@ function evenOut() { const L = [side(0), side(1)], k = L[0].length ? 1 : 0; if (
 // One person playing, on the phone that hosts, or in Chorus also with a big screen: no teams, no face-off and no steal. They find what they can until their misses run out.
 const solo = () => (seat.on || GAME === 'feud') && joined().length === 1;
 const least = GAME === 'ruse' ? G.ruse.least : ['feud', 'doodle'].includes(GAME) ? 2 : 0; // players it needs
-const tooFew = () => { if (joined().length >= least || (GAME === 'feud' && solo())) return false; toast(`${NAMES[GAME]} needs at least ${least === 2 ? 'two' : least} players`); return true; };
+const missing = () => (GAME === 'feud' && solo() ? 0 : Math.max(0, least - joined().length)); // how many more have to come in before it can start
+const tooFew = () => { if (!missing()) return false; toast(`${NAMES[GAME]} needs at least ${least === 2 ? 'two' : least} players`); return true; };
 const slots = () => Object.values((meta.now || {}).b || boardFor(cur().q, st.tw));
 const openOf = (x) => x.open || {};
 const allOpen = (o) => slots().every((_, i) => o[`s${i}`]);
@@ -481,7 +482,8 @@ let leapt = -1e4; // when the game last moved on by itself. Whoever pressed Next
 function next() { if (!ready() || !st || twice('next') || performance.now() - leapt < 1500) return; onNext(); }
 function onNext() {
   if (paused()) return hold();
-  if (st.wait) put({ wait: undefined });
+  // Easel, Ruse and Echo are drawn for the number of people. If that changed while it was waiting for Start, they're drawn again.
+  if (st.wait) { const were = st.wait; put({ wait: undefined }); if (['doodle', 'ruse', 'differ'].includes(GAME) && were !== joined().length && !missing() && !progress(mine())) deal(); }
   const s = cur(); if (st.phase === 'twist') return begin(); if (s.try) return open(after());
   if (st.phase === 'done' && Q.page && Q.page()) return; // Ruse plays back what really happened, a page at a time
   const wall = s.type === 'ending' && Q.wall; if (wall && st.phase === 'hang') return wall.step();
@@ -490,7 +492,7 @@ function onNext() {
     if (s.type === 'board' && toTable) return put({ cut: true }); // first how the game finished, then the leaderboard
     if (s.type === 'board') return progress(mine()) < mine().rounds.length ? startGame() : goHome();
     if (s.type === 'final') { if (!st.cut) put({ cut: true }); return; }
-    if (s.type === 'intro' && !joined().length) return open('lobby'); if (s.type === 'intro' && Q.page && Q.page()) return;
+    if (['rule', 'intro'].includes(s.type) && (!joined().length || missing())) return open('lobby'); if (s.type === 'intro' && Q.page && Q.page()) return;
     return open(upNext());
   }
   if (s.bonus && st.phase === 'meet') return X.letters();
@@ -593,7 +595,7 @@ function goTo(g, [pk, lv, maps] = []) {
 function back() {
   if (!st || cur().type === 'lobby' || twice('back')) return;
   if (midRound(st) && !quitLobby) { quitLobby = true; toast('Press ← again to leave this round'); setTimeout(() => { quitLobby = false; }, 4000); return; }
-  quitLobby = false; drop(); open('lobby');
+  quitLobby = false; drop(); if (!inAlready()) return open('lobby'); if (!(st.wait || st.key === 'now')) front();
 }
 // A game that was left in the middle starts from its first round when somebody opens it again, with new rounds. What was played counts as a game of its own (ledger.js).
 // Left = the room is somewhere else by now (all the games, or another one), or this one has been standing still for a while. A page that reloads, an update or a crash is not leaving.
@@ -604,17 +606,18 @@ function anew() {
   if (progress(mine())) { setMeta('win', winNow()); book(bank({ points, meta }, GAME)); } deal();
 }
 // What the screen starts with. A round, intro or team list of this game carries on where it was, and so does a reloaded page.
-// Anything else (the other game, an old leaderboard) makes way for this game's lobby. Names and scores stay.
+// Anything else (the other game, an old leaderboard, the code to scan) makes way for this game's first page. Names and scores stay.
 function arrive() {
   if (lost) return;
   const same = st && st.game === GAME && at(st.key) >= 0, nav = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null;
-  if (same && (!['board', 'final', 'ending'].includes(cur().type) || (nav && nav.type === 'reload'))) return put({});
+  if (same && !(cur().type === 'lobby' && inAlready()) && (!['board', 'final', 'ending'].includes(cur().type) || (nav && nav.type === 'reload'))) return put({});
   drop(); put(Object.assign(blank(), st && st.run ? { run: st.run } : {}), true);
-  // Everybody's in already, from the Players card or from the last game: no code to scan again. It opens on how to play, and waits there for the host, the way the lobby did (st.wait).
-  if (inAlready() && !tooFew()) { if (!progress(mine()) && !over()) { begins(); if (cur().type !== 'lobby') put({ wait: 1 }); } }
+  if (inAlready()) { if (over()) anew(); front(); }
 }
-// Enough people to skip the code. With somebody's own phone as the host, that somebody alone may still be waiting for the others.
-const inAlready = () => !watching && joined().length >= Math.max(least, seat.on && !seat.crowd ? 1 : 2);
+// Somebody is in already, from the Players card or from the last game: no code to scan again. One is enough, unless the game needs more. Whoever comes later gets in with "Let somebody in" in the command center.
+const inAlready = () => !watching && joined().length > 0 && !missing();
+// The first page when people are in: how to play. It waits there for the host, the way the lobby does (st.wait = how many were in). Half played, it's the scores so far, and Next goes on with the next round.
+function front() { if (progress(mine())) return open('now'); begins(); if (cur().type !== 'lobby') put({ wait: joined().length }); }
 
 /* ---------- screens ---------- */
 let called = ''; // the last Chorus turn that filled the screen
@@ -649,13 +652,16 @@ function leave() {
 const roll = (e, n) => { const from = e._n || 0; if (from === n) return; e._n = n; if (calm) { e.textContent = fmt(n); return; } e.dataset.n = n; e.dataset.from = from; countUp([e], 0, 700); };
 const nudge = (e) => { if (e && !calm) e.animate([0, -14, 12, -9, 6, -3, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 460, easing: 'ease-out' }); };
 const badge = () => { const t = twistOf(GAME, st.tw); return t ? `<span class="tw">${esc(t[0])}</span>` : ''; };
+// The headline over the code. Once somebody is in and the game needs more people, it says how many.
+const calls = () => { const n = joined().length ? missing() : 0; return watching ? 'You’re in!' : n ? `We need ${n === 1 ? 'one' : n} more` : seat.on ? 'Invite friends' : 'Grab your phone'; };
+const introText = (s) => esc((solo() && G[s.game].solo) || (s.game === 'doodle' ? introLine(joined().length, G.doodle) : G[s.game].line));
 function build(s) {
   const el = $('stage');
   if (s.type === 'lobby') {
-    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${packTag().slice(3)}</p><h1>${watching ? 'You’re in!' : seat.on ? 'Invite friends' : 'Grab your phone'}</h1>${watching ? '<p class="lede">We start soon. Friends can scan this too.</p>' : ''}<div class="qr" id="qr">${qr()}</div><p class="url">${typeIt()}</p><div class="row"><button type="button" id="share">Send the link</button>${seat.on ? '<button type="button" id="tobig">Make this the big screen</button>' : ''}<button type="button" id="ways">Change how we play</button></div>${mine().rounds.length ? '' : '<p class="none" id="none">The rounds didn’t load. Reload this page to try again.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
+    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${packTag().slice(3)}</p><h1 id="calls">${calls()}</h1>${watching ? '<p class="lede">We start soon. Friends can scan this too.</p>' : ''}<div class="qr" id="qr">${qr()}</div><p class="url">${typeIt()}</p><div class="row"><button type="button" id="share">Send the link</button>${seat.on ? '<button type="button" id="tobig">Make this the big screen</button>' : ''}<button type="button" id="ways">Change how we play</button></div>${mine().rounds.length ? '' : '<p class="none" id="none">The rounds didn’t load. Reload this page to try again.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
   } else if (s.type === 'rule') rules(el); else if (s.type === 'try') buildTry(el);
   else if (s.type === 'intro' && Q.intro) { el.innerHTML = Q.intro(); sfx.play('start'); } else if (s.type === 'intro') {
-    el.innerHTML = `<div class="intro ${lookOf(s.game)}"><div class="art">${ART[s.game] || (lookOf(s.game) === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`)}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc((solo() && G[s.game].solo) || (s.game === 'doodle' ? introLine(joined().length, G.doodle) : G[s.game].line))}</p></div></div>`;
+    el.innerHTML = `<div class="intro ${lookOf(s.game)}"><div class="art">${ART[s.game] || (lookOf(s.game) === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`)}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${introText(s)}</p></div></div>`;
     sfx.play('start');
   } else if (s.type === 'teams') el.innerHTML = `<div class="teams${SIDES[GAME] ? ' sided' : ''}"><h1>${SIDES[GAME] ? 'Pick your team' : 'Meet the teams'}</h1><div class="two" id="two"></div>${SIDES[GAME] ? `<p class="lede">Choose on your phone. ${SIDES[GAME].hint}</p>` : ''}<div class="row"><button type="button" id="shuffle">Shuffle the teams</button></div></div>`;
   else if (Q.is(s.type)) Q.build(el, s);
@@ -738,7 +744,7 @@ $('deco').innerHTML = GAME === 'bingo' ? [[-5, 66, 17, 0], [92, 76, 18, 1], [95,
   : isDirect(GAME) ? ''
   : lookOf(GAME) === 'wheel'
   ? [0, 4, 11, 9, 1, 3, 5, 7, 10].map((n, i) => { const near = i % 3; return `<i class="drift" style="--y:${[4, 78, 40, 88, 16, 62, 30, 70, 52][i]}%;--s:${[3.4, 5.5, 9][near]};--b:${[0, .12, .4][near]};--t:${[80, 60, 44][near]}s;--d:${-i * 9.7}s">${WEDGES[n].f}</i>`; }).join('')
-    + [[8, 12], [31, 90], [47, 18], [58, 70], [72, 8], [83, 46], [94, 82], [40, 52]].map(([x, y], i) => `<i class="glint" style="--x:${x}%;--y:${y}%;--s:${2.4 + i % 3};--t:${4 + i % 4}s;--d:${-i * 1.3}s"></i>`).join('')
+    + [[1, 34], [31, 90], [53, 24], [58, 70], [61, 2], [83, 46], [94, 82], [40, 52]].map(([x, y], i) => `<i class="glint" style="--x:${x}%;--y:${y}%;--s:${2.4 + i % 3};--t:${4 + i % 4}s;--d:${-i * 1.3}s"></i>`).join('')
   : [[2, 78, 9], [90, 6, 11, 1], [44, 3, 6], [36, 82, 7, 1], [86, 74, 10, 1], [57, 88, 5], [50, 44, 5, 1], [95, 42, 6, 1]].map(([x, y, s, r], i) => `<i class="bub${r ? ' r' : ''}" style="--x:${x - (r ? 6 : 0)}%;--y:${y}%;--s:${s};--t:${9 + i % 3 * 2}s;--d:${-i * 2.7}s"></i>`).join('');
 
 // The host renames a team right on its card. Players do it on their phones (phone.js).
@@ -759,9 +765,10 @@ function live(s) {
   phaseWas = st.phase;
   if (s.type === 'lobby') {
     const L = joined(); if (guests && L.some((p) => !guests.has(p))) sfx.joins(L.length); else if (guests && L.length < guests.size) sfx.play('bye'); guests = new Set(L);
-    $('joinCount').textContent = L.length ? `${L.length} in` : 'Waiting for the first player';
+    $('joinCount').textContent = L.length ? `${L.length} in` : 'Waiting for the first player'; if ($('calls').textContent !== calls()) $('calls').textContent = calls();
     arena.set($('arena'), L.map((pid) => ({ id: pid, cls: 'pill bbp', html: out === pid ? `<b>Click again to remove ${nameOf(pid)}</b>` : `<i>${av(players[pid], 'move')}</i><b>${nameOf(pid)}</b>` })));
   }
+  if (s.type === 'intro' && st.wait && !Q.intro) { const e = document.querySelector('#stage .intro .lede'), h = introText(s); if (e && e._h !== h) { if (e._h) e.innerHTML = h; e._h = h; } } // somebody came in while it waits
   if (s.type === 'teams') { const h = [0, 1].map(team).map((t, i) => `<div class="tcard t${i}"><h2>${t.crew}<span>${t.name}</span>${SIDES[GAME] ? '' : `<button type="button" class="ren" data-name="${i}" aria-label="Rename ${t.name}" title="Rename"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19ZM14 6.500l3.500 3.500"/></svg></button>`}<small>${side(i).length}</small></h2><div class="tbobs" style="--c:${side(i).length}">${side(i).map((p) => `<button type="button" data-swap="${esc(p)}" title="Click to switch sides">${av(players[p], 'move', tint(i))}<b>${nameOf(p)}</b></button>`).join('')}</div></div>`).join(''), b = $('two'); if (b._h !== h && !b.querySelector('input')) { b._h = h; b.innerHTML = h; } }
   if (s.try) liveTry(); if (s.bonus) X.live(); else if (s.type === 'wheel') liveWheel();
   if (s.fast) Fast.live(); else if (s.type === 'feud') liveFeud();
@@ -1037,8 +1044,8 @@ document.addEventListener('click', (e) => {
 });
 if (Q.speed) { $('speed').value = Q.speed(); $('speed').onchange = (e) => { Q.setSpeed(e.target.value); e.target.blur(); }; }
 $('jump').onchange = (e) => { const k = e.target.value; e.target.blur(); if (isRound(k) && played(k)) { if (st) e.target.value = st.key; return toast(`That round is finished, and its points stay. For new rounds, press Play again`); } open(k); };
-// The dock steps aside when the mouse rests, so the room only sees the game. In the lobby it stays.
-let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'rule', 'intro', 'try', 'board'].includes(cur().type) && !document.querySelector('.choose') && !deskOpen() && !frozen()) document.body.classList.add('idle'); else wake(); }, 3500); };
+// The dock steps aside when the mouse rests, so the room only sees the game. In the lobby it stays, and as long as the game waits for Start.
+let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && !st.wait && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'rule', 'intro', 'try', 'board'].includes(cur().type) && !document.querySelector('.choose') && !deskOpen() && !frozen()) document.body.classList.add('idle'); else wake(); }, 3500); };
 ['mousemove', 'pointerdown', 'keydown'].forEach((n) => document.addEventListener(n, wake)); wake();
 // Every button answers, unless what it does makes a sound already.
 document.addEventListener('click', (e) => { if (!watching && e.target.closest && e.target.closest('button,a,.opt')) sfx.touch(); });
@@ -1068,9 +1075,9 @@ const LEAD = { intro: 'Show how to play', rule: 'Show how points work', teams: '
 function brief(s = cur()) {
   const g = mine(), mid = midRound(st), left = g.rounds.length - progress(g), first = g.rounds.find((r) => !played(r.key)), step = ((Q.nextIs && Q.nextIs(st)) || '').replace(/ ?›$/, ''), pips = g.rounds.map((r) => (r.key === st.key ? (mid ? 'c' : '1') : played(r.key) ? '1' : '0')).join('');
   const to = s.type === 'lobby' || s.type === 'board' ? (left && first ? steps[at(first.key)] : null) : s.type === 'final' ? null : steps[at(upNext())], lead = !to ? '' : to.try ? 'Start the practice' : to.fast ? 'Start the final round' : to.bonus ? 'Start the bonus round' : to.n ? `Start round ${to.n}` : (to.type === 'ending' && Q.wall ? 'Open the gallery' : LEAD[to.type]) || 'Next';
-  const go = s.type === 'lobby' ? (!joined().length ? '' : over() ? 'Play again' : left === g.rounds.length ? `Start ${NAMES[GAME]}` : lead) : s.type === 'board' ? (toTable ? 'Show everybody’s scores' : left ? lead : 'Another game') : s.type === 'final' ? (st.cut ? 'Another game' : 'Show the winner') : s.try ? (startWord() === 'Start' ? lead : 'Skip practice') : step && (mid || step !== 'Next') ? (step === 'Show' ? 'Show the answer' : step === 'Next' ? 'Next one' : step) : (st.phase === 'twist' || (s.bonus && st.phase === 'meet') ? 'Start the round' : paged(s) ? 'Next page' : mid ? asking().replace(/\?$/, '') : s.type === 'ending' && Q.wall && st.phase === 'hang' ? 'Next' : lead);
+  const go = s.type === 'lobby' ? (!joined().length || missing() ? '' : over() ? 'Play again' : left === g.rounds.length ? `Start ${NAMES[GAME]}` : lead) : s.type === 'board' ? (toTable ? 'Show everybody’s scores' : left ? lead : 'Another game') : s.type === 'final' ? (st.cut ? 'Another game' : 'Show the winner') : s.try ? (startWord() === 'Start' ? lead : 'Skip practice') : step && (mid || step !== 'Next') ? (step === 'Show' ? 'Show the answer' : step === 'Next' ? 'Next one' : step) : (st.phase === 'twist' || (s.bonus && st.phase === 'meet') ? 'Start the round' : paged(s) ? 'Next page' : mid ? asking().replace(/\?$/, '') : s.type === 'ending' && Q.wall && st.phase === 'hang' ? 'Next' : lead);
   if (st.wait) return { pips, mid, hold: '', go: `Start ${NAMES[GAME]}`, now: 'Ready to start', next: called2(s.type === 'rule' ? steps[at(`i-${GAME}`)] : to) };
-  return { pips, mid, hold: canHold() ? (stopped() ? 'G' : 'P') : '', go: paused() ? 'Go on' : go, now: s.type === 'lobby' ? 'In the lobby' : s.n && !s.try && !mid ? `${called2(s)} is over` : called2(s), next: called2(to) };
+  return { pips, mid, hold: canHold() ? (stopped() ? 'G' : 'P') : '', go: paused() ? 'Go on' : go, now: s.type === 'lobby' ? (joined().length && missing() ? `${joined().length} in, needs ${missing()} more` : 'In the lobby') : s.n && !s.try && !mid ? `${called2(s)} is over` : called2(s), next: called2(to) };
 }
 let toldDesk = ''; const tellDesk = (s) => { if (watching || !claimed || !deskKey()) return; const b = brief(s), t = [b.pips, b.mid ? 1 : '', b.hold, b.go, b.now, b.next].join('|').slice(0, 80); if (t !== toldDesk) { toldDesk = t; net.set('ans/desk/now', { text: t, t: net.real() }); } };
 const desk = makeDesk({ root: $('desk'), act: run, set: $('extra'), me: () => document.body.dataset.me || '', shut: () => deskShow(false),
@@ -1101,7 +1108,7 @@ function run(op, a = [], away) {
   if (op === 'side' && players[x] && teamOf(x) !== undefined && !midRound(st) && (SIDES[GAME] || side(teamOf(x)).length > 1)) { setMeta('teams', Object.assign({}, meta.teams, { [x]: 1 - teamOf(x) })); schedule(); }
   if (op === 'drop' && liveGame(st) !== x) { const t = takeOut({ points, meta }, x); tookOut = Object.assign(t.back, { name: pastGame(x) || x }); book(t); }
   if (op === 'undrop' && tookOut) { const t = tookOut; tookOut = null; book(restore({ points, meta }, t)); }
-  if (op === 'unscore' && !away) { drop(); setMeta('win', winNow()); zero({ points, meta }); deal(); put(blank(), true); } if (op === 'unfresh' && !away && kept) oldNight(); if (op === 'close' && !away) closeUp();
+  if (op === 'unscore' && !away) { drop(); setMeta('win', winNow()); zero({ points, meta }); deal(); put(blank(), true); if (inAlready()) front(); } if (op === 'unfresh' && !away && kept) oldNight(); if (op === 'close' && !away) closeUp();
   desk.render();
 }
 // Two players who are one person (ledger.js): a phone that joined twice, or somebody who came back on another one.

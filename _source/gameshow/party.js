@@ -19,6 +19,8 @@ window.PARTY = {
     stayOpen(lost);
     return code;
   },
+  // How many people are registered already, from the Players card or another game.
+  folk: () => net.get('players').then((v) => Object.values(v || {}).filter((p) => p && p.name).length),
   // "Everybody to Passage", with the code of its own room. Says nothing when they've been told already.
   call(r, own) { room = r; alone = !!own; return here() ? Promise.resolve() : say('trail', { room, alone }); },
   // Back to waiting, unless another tab has started something else in the meantime.
