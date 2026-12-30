@@ -5,24 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Game shows · Big Screen</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=711c83b9dc">
-<link rel="stylesheet" href="quick.css?v=711c83b9dc">
-<link rel="stylesheet" href="doodle.css?v=711c83b9dc">
-<link rel="stylesheet" href="bingo.css?v=711c83b9dc">
-<link rel="stylesheet" href="ruse.css?v=711c83b9dc">
-<link rel="stylesheet" href="differ.css?v=711c83b9dc">
-<link rel="stylesheet" href="seek.css?v=711c83b9dc">
-<link rel="stylesheet" href="tide.css?v=711c83b9dc">
-<link rel="stylesheet" href="heist.css?v=711c83b9dc">
-<link rel="stylesheet" href="simmer.css?v=711c83b9dc">
-<link rel="stylesheet" href="snatch.css?v=711c83b9dc">
-<link rel="stylesheet" href="toss.css?v=711c83b9dc">
-<link rel="stylesheet" href="shove.css?v=711c83b9dc">
-<link rel="stylesheet" href="movers.css?v=711c83b9dc">
-<link rel="stylesheet" href="turn-sign.css?v=711c83b9dc">
-<link rel="stylesheet" href="carat.css?v=711c83b9dc">
-<link rel="stylesheet" href="practice.css?v=711c83b9dc">
-<link rel="stylesheet" href="winner.css?v=711c83b9dc">
+<link rel="stylesheet" href="theme.css?v=da5f43593c">
+<link rel="stylesheet" href="quick.css?v=da5f43593c">
+<link rel="stylesheet" href="doodle.css?v=da5f43593c">
+<link rel="stylesheet" href="bingo.css?v=da5f43593c">
+<link rel="stylesheet" href="ruse.css?v=da5f43593c">
+<link rel="stylesheet" href="differ.css?v=da5f43593c">
+<link rel="stylesheet" href="seek.css?v=da5f43593c">
+<link rel="stylesheet" href="tide.css?v=da5f43593c">
+<link rel="stylesheet" href="heist.css?v=da5f43593c">
+<link rel="stylesheet" href="simmer.css?v=da5f43593c">
+<link rel="stylesheet" href="snatch.css?v=da5f43593c">
+<link rel="stylesheet" href="toss.css?v=da5f43593c">
+<link rel="stylesheet" href="shove.css?v=da5f43593c">
+<link rel="stylesheet" href="movers.css?v=da5f43593c">
+<link rel="stylesheet" href="turn-sign.css?v=da5f43593c">
+<link rel="stylesheet" href="carat.css?v=da5f43593c">
+<link rel="stylesheet" href="practice.css?v=da5f43593c">
+<link rel="stylesheet" href="winner.css?v=da5f43593c">
 <style>
 /* The projector. One thing to look at per screen, big enough for the back of the room.
    The dock at the bottom is for the host. It fades away when the mouse rests, and comes back when it moves. */
@@ -45,7 +45,7 @@ h1{font-size:calc(var(--u)*6.2)}
 .crowd{height:100%;display:flex;flex-direction:column}:is(#joinCount,.w-joinCount){font-weight:600;font-size:calc(var(--u)*2.2);letter-spacing:-.025em;text-align:center;color:var(--soft)}.arena{position:relative;flex:1;--fit:1}.float{position:absolute;left:0;top:0;cursor:pointer;font-size:calc(var(--u)*2.1*var(--fit))}.pop{animation:in .8s var(--pop)}.pill{display:flex;align-items:center;gap:.4em;padding:.42em 1.05em .42em .5em;border-radius:2em;background:rgba(255,255,255,.16);box-shadow:var(--edge),0 8px 24px rgba(0,0,0,.18);white-space:nowrap}.pill b{font-weight:600}.pill i{font-style:normal;font-size:1.25em}
 /* intros, teams */
 .teams{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--u)*3.6)}
-.intro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:calc(var(--u)*6)}.intro h1{font-size:calc(var(--u)*9.4);letter-spacing:-.05em;margin-bottom:.25em}.art .wheel{width:calc(var(--u)*41);margin-left:auto;filter:drop-shadow(0 30px 60px rgba(0,0,0,.45))}.slow{animation:sp 60s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.intro{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:calc(var(--u)*6)}.intro h1{font-size:calc(var(--u)*9.4);letter-spacing:-.05em;margin-bottom:.25em}.art .wheel{width:calc(var(--u)*41);margin-left:auto;filter:drop-shadow(0 30px 60px rgba(24,6,50,.5))}.slow{animation:sp 60s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
 .says{display:flex;align-items:flex-start;justify-content:flex-end}.says>div{width:calc(var(--u)*19.5);aspect-ratio:1;border-radius:calc(var(--u)*6);display:grid;place-items:center;font-size:calc(var(--u)*9);background:linear-gradient(160deg,#FFD07A,var(--t0));box-shadow:var(--lift);animation:in .9s var(--pop)}.says .t1{background:linear-gradient(160deg,#7FEBC6,var(--t1));margin-left:calc(var(--u)*1.2);margin-top:calc(var(--u)*7);animation-delay:.12s;animation-fill-mode:backwards}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:calc(var(--u)*2.4);width:100%}.tcard{border-radius:calc(var(--u)*3.2);padding:calc(var(--u)*2.4);background:var(--glass);box-shadow:var(--edge)}.tcard h2{font-size:calc(var(--u)*3.2);margin-bottom:.7em}.t0.tcard h2{color:var(--t0)}.t1.tcard h2{color:var(--t1)}.tcard small{color:var(--soft);font-weight:500}.tcard div{display:flex;flex-wrap:wrap;gap:.5em;min-height:7em;align-content:flex-start}.tcard h2{display:flex;align-items:center;gap:.5em;min-width:0;margin:-.1em 0 .6em}.tcard h2 span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}.tcard h2 .crew{flex:none;height:2.5em;width:auto;border-radius:.8em .8em .8em .2em;background:var(--t0)}.tcard.t1 h2 .crew{background:var(--t1)}.tcard h2 small{margin-left:auto}.tcard h2 .ren{flex:none;display:grid;place-items:center;width:1.5em;height:1.5em;padding:0;font-size:.62em;border-radius:50%;opacity:.8}.ren svg{width:62%;height:62%;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.tcard h2 input{width:100%;font:inherit;letter-spacing:inherit;color:var(--ink);background:#fff;border:0;border-radius:.3em;padding:0 .3em}.tcard button{padding:.42em 1em .42em .5em;border-radius:2em;font-weight:500;animation:in .6s var(--soft-spring)}
 /*---------- the wheel game ----------*/
@@ -189,10 +189,10 @@ html.asking,html.asking body{height:auto;overflow:visible}html.asking{background
 .stage>div{transition:opacity .35s}.stage.twisting>div:not(.twist){opacity:0}.tw{display:inline-block;margin-left:.8em;padding:.12em .7em;border-radius:1em;background:var(--gold);color:var(--ink);font-weight:600;line-height:1.4}
 .url{line-height:1.45}.url b{font-size:1.45em;letter-spacing:.09em;color:#fff;margin-left:.15em}
 </style>
-<link rel="stylesheet" href="chorus.css?v=711c83b9dc">
-<link rel="stylesheet" href="stage-sizes.css?v=711c83b9dc">
-<link rel="stylesheet" href="desk.css?v=711c83b9dc">
-<link rel="stylesheet" href="bobble.css?v=711c83b9dc">
+<link rel="stylesheet" href="chorus.css?v=da5f43593c">
+<link rel="stylesheet" href="stage-sizes.css?v=da5f43593c">
+<link rel="stylesheet" href="desk.css?v=da5f43593c">
+<link rel="stylesheet" href="bobble.css?v=da5f43593c">
 </head>
 <script>
 // The page starts in the game's own color. Set any later, a first frame in the home blue could slip through.
@@ -236,9 +236,9 @@ document.write(`<body data-theme="${(/[?&]game=([a-z]+)/.exec(location.search) |
 <!-- Every step of the game in order. Nobody sees it: the tests jump with it. -->
 <select id="jump" hidden></select>
 <div id="gate" class="wait"><div><h1>Game Night</h1><p id="gateMsg">Check the internet, then try again.</p><button id="retry" type="button">Try again</button></div></div>
-<script src="content.js?v=711c83b9dc"></script>
-<script src="decks.js?v=711c83b9dc"></script>
-<script src="config.js?v=711c83b9dc"></script>
-<script src="js/host.js?v=711c83b9dc"></script>
+<script src="content.js?v=da5f43593c"></script>
+<script src="decks.js?v=da5f43593c"></script>
+<script src="config.js?v=da5f43593c"></script>
+<script src="js/host.js?v=da5f43593c"></script>
 </body>
 </html>

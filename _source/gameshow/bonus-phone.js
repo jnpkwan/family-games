@@ -15,12 +15,14 @@ export function makeFinale({ B, NAMES, me, esc, fmt, big, st, mine, now, send, a
     const s = st(), base = `${s.run}|${s.key}|${s.at}|${s.turn}`, name = nameOf(s.turn), ph = s.phase, m = s.msg || {}; if (at !== base) { at = base; draft = ''; }
     if (ph === 'meet') {
       const w = drum(); clearTimeout(T); if (w) { T = setTimeout(redraw, w + 40); return { key: `${base}|drum`, html: big('<span class="shake">🥁</span>', 'Who goes to the bonus round?') }; }
-      return { key: `${base}|meet`, html: my() ? big(DIAMOND, 'You’re in the bonus round!', `You get ${[...B.given].join(' ')}. Pick ${B.consonants} more consonants and ${B.vowels > 1 ? `${B.vowels} vowels` : 'a vowel'}, then solve it in ${B.solveSeconds} seconds.`) : big(face(s.turn), `${name} goes to the bonus round`, ''), bind: () => { if (my() && navigator.vibrate) navigator.vibrate([60, 60, 60, 60, 120]); } };
+      return { key: `${base}|meet`, html: my() ? big(DIAMOND, 'You’re in the bonus round!', `You get ${[...B.given].join(' ')}. Pick ${B.consonants} more consonants and ${B.vowels > 1 ? `${B.vowels} vowels` : 'a vowel'}, then solve it in ${B.solveSeconds} seconds.`) : big(face(s.turn), `${name} goes to the bonus round`, B.stealSeconds ? 'Watch closely. If they miss it, you get one guess.' : ''), bind: () => { if (my() && navigator.vibrate) navigator.vibrate([60, 60, 60, 60, 120]); } };
     }
     if (ph === 'done') {
+      if (m.k === 'stole') { const g = gemFor(m.pay), ans = alone() ? `<b class="ans">${esc(s.mask)}</b><br>` : ''; return { key: `${base}|done`, html: m.pid === me ? big(face(me, 'dance'), 'You took it!', `${g.name[0].toUpperCase()}${g.name.slice(1)}, worth ${fmt(m.pay)} points`) : big(g.f, `${nameOf(m.pid)} took it!`, `${ans}${fmt(m.pay)} points for ${nameOf(m.pid)}`) }; }
       const won = m.k === 'won', g = gemFor(m.pay), ans = alone() ? `<b class="ans">${esc(s.mask)}</b><br>` : '';
       return { key: `${base}|done`, html: my() ? big(won ? g.f : '⏰', won ? 'You got it!' : 'So close!', `${won ? `You win ${g.name}, worth ${fmt(m.pay)} points` : `It was <b class="ans">${esc(s.mask)}</b>`}`) : big(won ? g.f : '⏰', won ? `${name} got it!` : 'Out of time', `${ans}${won ? `${fmt(m.pay)} points for ${name}` : `${name} didn’t get it`}`) };
     }
+    if (ph === 'steal') return steal(base, name);
     if (!my()) return { key: `${base}|see|${ph === 'letters'}`, html: `${top()}<p class="now">${face(s.turn)} ${name} ${ph === 'letters' ? 'is picking letters' : 'is solving it'}${alone() ? '<br><b>Shhh. Don’t say it!</b>' : ''}</p>`, live };
     if (ph === 'letters') {
       const p = picksOf(got().text || '', B), sent = got().spin === s.tk, c = B.consonants - p.con.length, v = B.vowels - p.vow.length;
@@ -44,11 +46,19 @@ export function makeFinale({ B, NAMES, me, esc, fmt, big, st, mine, now, send, a
       bind: () => { const i = $('guess'); i.value = draft; i.oninput = () => { draft = i.value; }; $('solve').onsubmit = (e) => { e.preventDefault(); const t = i.value.trim(); if (!t) return; draft = i.value = ''; sfx.play('send'); send({ solve: { id: uid(), text: t, t: now() } }); }; } // the keyboard stays up for the next guess
     };
   }
+  // They missed it. Everybody else gets one guess, and the first right one takes the gem.
+  const guessed = () => { const g = (mine() || {}).solve; return !!((st().tries || {})[me] || (g && g.t > st().t0 - 300)); };
+  function steal(base, name) {
+    if (my()) return { key: `${base}|missed`, html: `${top()}${big('⏰', 'Time’s up!', 'Now everybody else gets one guess')}`, live };
+    if (guessed()) return { key: `${base}|shot${(st().tries || {})[me] ? 1 : 0}`, html: `${top()}${(st().tries || {})[me] ? big('🙈', 'Not it', 'Maybe somebody else knows') : big('<span class="shake">🤞</span>', 'Checking…')}`, live };
+    return { key: `${base}|steal`, html: `${top()}<p class="won"><b>${name} missed it!</b> You get one guess</p><form id="solve" class="solve"><input id="guess" maxlength="60" placeholder="Type the answer" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send"><button>Take the gem</button></form>`, live,
+      bind: () => { if (navigator.vibrate) navigator.vibrate([60, 60, 120]); const i = $('guess'); i.value = draft; i.oninput = () => { draft = i.value; }; $('solve').onsubmit = (e) => { e.preventDefault(); const t = i.value.trim(); if (!t || guessed()) return; draft = i.value = ''; i.blur(); sfx.play('send'); send({ solve: { id: uid(), text: t, t: now() } }); }; } };
+  }
   function ending() {
     const L = carat(), r = L.find((q) => q.pid === me), w = L.filter((q) => q.score && q.place === 1), k = `${st().at}|end${r && r.place}${r && r.score}`, pts = r && r.score ? `${fmt(r.score)} points` : '', names = w.map((q) => nameOf(q.pid)).join(' & ');
     if (r && r.score && r.place === 1) return { key: k, html: big(face(me, 'trophy'), w.length > 1 ? `You share ${NAMES.wheel}!` : L.length === 1 ? `You finished ${NAMES.wheel}!` : `You win ${NAMES.wheel}!`, pts) };
     return { key: k, html: big(r && r.score && r.place <= 3 ? ['🥈', '🥉'][r.place - 2] : '🎉', !w.length ? `That’s ${NAMES.wheel}!` : w.length > 3 ? `${w.length} people share it` : `${names} ${w.length > 1 ? 'share' : 'wins'} ${NAMES.wheel}!`, r && r.score ? `You finished #${r.place} with ${pts}` : 'Thanks for playing') };
   }
   // up() = this player has something to do. The clock only runs while they pick and while they solve.
-  return { view, ending, place: () => { const r = carat().find((q) => q.pid === me); return r && r.score ? r.place : 0; }, up: () => my() && ['letters', 'flip', 'solve'].includes(st().phase) };
+  return { view, ending, place: () => { const r = carat().find((q) => q.pid === me); return r && r.score ? r.place : 0; }, up: () => (st().phase === 'steal' ? !my() && !guessed() : my() && ['letters', 'flip', 'solve'].includes(st().phase)) };
 }

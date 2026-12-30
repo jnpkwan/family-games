@@ -94,7 +94,7 @@ export function makePractice(P) {
       shade: () => { if (raced(v.text).n >= PRACTICE.tiles) over('👀', `All ${PRACTICE.tiles}!`, `In the game there are ${GOAL}, and they get harder to see. A wrong tap freezes your board for ${G.shade.wrong} seconds.`); },
       doodle: () => over('☀️', 'Nice sun!', 'In the game, the others guess what you’re drawing while you draw it.'),
       bingo: () => isCall(v.text) && over('💐', `${P.NAMES.bingo}!`, 'In the game, whoever calls it first gets the most.'),
-      toss: () => (solves(v.text, SHOUT.text) ? over('🎉', 'You got it!', 'In the game, only the first one to type it gets the points.') : over('🙈', 'Not quite', `In the game, a wrong answer means you sit out the next ${W.lockTurns} letters.`)),
+      toss: () => (solves(v.text, SHOUT.text) ? over(P.meUp('dance'), 'You got it!', 'In the game, the first one to type it gets the most.') : over('🙈', 'Not quite', `In the game, a wrong answer means you sit out the next ${W.lockTurns} letters.`)),
       differ: () => { const n = seen(v.text).n; if (n >= PRACTICE.finds) over('👀', `You found ${n}!`, 'In the game there are eight.', 900); else if (seen(v.text).end) over('👀', 'That’s how it goes', 'Every one you find is worth points.'); },
       seek: () => { const s = foundIn(v.text)[0]; if (typeof s === 'number') over(ART.seek, 'You found it!', 'In the game, the faster you are, the more it pays.', 1800); }
     }[T.game]; F();

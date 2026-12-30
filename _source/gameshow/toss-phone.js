@@ -1,7 +1,7 @@
 // Glint on a phone: the clue, the answer as it fills up, what it's worth right now, and a box to type it in. The rules are in toss.js.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
 import { requestAnimationFrame } from './pause.js';
-import { tossWorth, boardOf } from './common.js';
+import { tossShare, boardOf } from './common.js';
 
 export function makeRace(P) {
   const { esc, fmt, big } = P, $ = (id) => document.getElementById(id); let draft = '', at = '', last = 0, told = 0;
@@ -15,22 +15,24 @@ export function makeRace(P) {
     let m = innerWidth < 700 ? 46 : 72; while (m > 12 && !fits(m)) m--; e.style.setProperty('--m', `${m}px`);
   }
   addEventListener('resize', () => requestAnimationFrame(size)); if (window.ResizeObserver) { const o = new ResizeObserver(size); P.seen = (e) => { o.disconnect(); o.observe(e); }; }
-  const up = () => P.st().phase === 'toss';
+  const got = () => P.st().got || [], up = () => P.st().phase === 'toss' && !got().includes(P.me);
 
   function view(base) {
     const st = P.st();
     if (st.phase === 'done') {
-      const won = st.won === P.me, ans = `<b class="ans">${esc(st.mask)}</b>`; draft = '';
-      return { key: `${base}|done`, html: big(won ? '🎉' : P.art, won ? 'You got it!' : st.won ? `${P.nameOf(st.won)} got it` : 'Nobody got it', won ? `+${fmt(st.pay)} points` : P.alone() ? ans : '') };
+      const won = st.won === P.me, ans = `<b class="ans">${esc(st.mask)}</b>`, i = (st.more || []).findIndex(([p]) => p === P.me); draft = '';
+      if (i >= 0) return { key: `${base}|done`, html: big(P.dance(), i ? 'Third to get it!' : 'Second to get it!', `+${fmt(st.more[i][1])} points`) };
+      return { key: `${base}|done`, html: big(won ? P.dance() : P.art, won ? 'You got it!' : st.won ? `${P.nameOf(st.won)} got it` : 'Nobody got it', won ? `+${fmt(st.pay)} points` : P.alone() ? ans : '') };
     }
+    if (got().includes(P.me)) { const i = got().indexOf(P.me); return { key: `${base}|got${st.tk}`, html: big(P.dance(), i ? 'You got it too!' : 'You got it first!', `+${fmt(tossShare(st, i))} points`) }; }
     if (at !== st.tk) { at = st.tk; draft = ''; told = my().t || 0; }
     return {
       key: `${base}|race${st.tk}`,
-      html: `<div class="tup" ><p class="hint"><span>${esc(st.hint)}</span></p><div class="mask" id="mask"></div><div class="tus"><p class="tuv"><small>First one wins</small><b id="tuv"></b></p><p class="tun" id="tun" aria-live="polite"></p></div><form id="tuform"><input id="tuin" maxlength="60" placeholder="Know it? Type it!" aria-label="Type the answer" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send"><button>Send</button></form></div>`,
+      html: `<div class="tup" ><p class="hint"><span>${esc(st.hint)}</span></p><div class="mask" id="mask"></div><div class="tus"><p class="tuv"><small id="tuh">First one wins</small><b id="tuv"></b></p><p class="tun" id="tun" aria-live="polite"></p></div><form id="tuform"><input id="tuin" maxlength="60" placeholder="Know it? Type it!" aria-label="Type the answer" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="send"><button>Send</button></form></div>`,
       live: () => {
-        const s = P.st(), e = $('mask'), m = tiles(); if (!e) return; if (e._h !== m) { e._h = m; e.innerHTML = m; size(); } const v = fmt(tossWorth(s)); if ($('tuv').textContent !== v) $('tuv').textContent = v;
+        const s = P.st(), e = $('mask'), m = tiles(); if (!e) return; if (e._h !== m) { e._h = m; e.innerHTML = m; size(); } const k = (s.got || []).length, v = fmt(tossShare(s, k)), h = k ? `${P.nameOf(s.got[0])} got it! ${k > 1 ? 'Third' : 'Second'} gets` : 'First one wins'; if ($('tuh')._h !== h) { $('tuh')._h = h; $('tuh').innerHTML = h; if (k && navigator.vibrate) navigator.vibrate(40); } if ($('tuv').textContent !== v) $('tuv').textContent = v;
         const n = out(), w = waits(), form = $('tuform'); form.classList.toggle('shut', !!(n || w)); form.querySelector('button').disabled = !!(n || w);
-        $('tun').textContent = w ? 'Checking…' : n ? `Not quite. Try again in ${n} letter${n > 1 ? 's' : ''}` : '';
+        $('tun').textContent = w ? 'Checking…' : n ? ((s.got || []).length ? 'Not quite. Next round!' : `Not quite. Try again in ${n} letter${n > 1 ? 's' : ''}`) : '';
         // It was wrong. The box and the keyboard stay, so they can be ready when their time is over.
         if (my().t && my().t !== told) { told = my().t; P.near('nope'); if (navigator.vibrate) navigator.vibrate(60); $('tuform').animate([0, -9, 8, -5, 0].map((x) => ({ transform: `translateX(${x}px)` })), 320); }
       },

@@ -96,8 +96,9 @@ export function flyFrom(els, from) {
     e.animate([{ transform: `translate(${dx}px,${dy}px) scale(${f ? 1.1 : .2})`, opacity: f ? 1 : 0 }, { transform: 'none', opacity: 1 }], { duration: 750, delay: i * 35, easing: 'cubic-bezier(.3,1.35,.5,1)', fill: 'backwards' });
   });
 }
+// Only words count up: a bobblehead has a data-n of its own (bobble.js), and writing a number in there wipes out the whole person.
 export function countUp(els, wait = 0, D = 1500) {
-  const t0 = performance.now() + wait, L = [...els].map((e) => ({ e, n: +e.dataset.n || 0, a: +e.dataset.from || 0 }));
+  const t0 = performance.now() + wait, L = [...els].filter((e) => !(e instanceof SVGElement)).map((e) => ({ e, n: +e.dataset.n || 0, a: +e.dataset.from || 0 }));
   const go = (t) => { const k = Math.max(0, Math.min(1, (t - t0) / D)), q = 1 - (1 - k) ** 3; L.forEach(({ e, n, a }) => { e.textContent = Math.round(a + (n - a) * q).toLocaleString('en-US'); }); if (k < 1 && L.some(({ e }) => e.isConnected)) requestAnimationFrame(go); };
   requestAnimationFrame(go);
 }

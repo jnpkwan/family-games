@@ -33,3 +33,6 @@ main:has(>.tup){min-height:0}.tup{flex:1;min-height:0;display:flex;flex-directio
 .typing .tup{gap:8px}.typing .tup .hint{font-size:clamp(21px,6.4vw,27px)}.short .tup .hint{font-size:20px}.short .tuv b{font-size:28px}.short .tuv small,.short .tun{font-size:18px}.short #tuform :is(input,button){height:50px}
 @media (max-aspect-ratio:1/1){.tiny .tuv{display:none}.tiny .tus:not(:has(.tun:not(:empty))){display:none}.tiny .tup{gap:4px}.tiny #tuform :is(input,button){height:44px}}
 @media (prefers-reduced-motion:reduce){.tup .mask i:not(.off):not(.mark),.tuq,.trickle b{animation:none}}
+/* Whoever has it already, and second and third */
+.tur .got{transform:scale(1.12)}.tur .got i>*{border-radius:50%;box-shadow:0 0 0 .07em var(--gold)}
+.tuwin .tumore{display:flex;flex-wrap:wrap;gap:0 1.1em;margin-top:.35em;font-size:max(16px,calc(var(--u)*2.2));font-weight:500;letter-spacing:-.02em;line-height:1.35;color:#fff}.tumore span{white-space:nowrap}

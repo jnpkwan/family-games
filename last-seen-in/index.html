@@ -4932,7 +4932,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
-const VERSION = 'ac6fce8199';
+const VERSION = '1328c6555e';
 const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
 if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
 /** The same page of the same release, whatever this browser has kept. */
@@ -5260,12 +5260,13 @@ function liveStep(e, t) {
 
 /* ---------- the head ---------- */
 // Without a photo it's a drawn one: a plain face under a cap with their letter on it.
-function drawn(x, z, pid, letter, cap, rim) {
+// mark = 's' stripes or 'd' dots on the cap, so two teams can be told apart without their colors.
+function drawn(x, z, pid, letter, cap, rim, mark) {
   const h = hash(pid), skin = SKIN[h % 4], hair = HAIR[(h >> 3) % 4], u = z / 200, e = (a, b, r, q, c) => { x.fillStyle = c; x.beginPath(); x.ellipse(a * u, b * u, r * u, q * u, 0, 0, TAU); x.fill(); }, line = (c, w, ...p) => { x.strokeStyle = c; x.lineWidth = w * u; x.lineCap = 'round'; x.beginPath(); x.moveTo(p[0] * u, p[1] * u); x.quadraticCurveTo(...p.slice(2).map((v) => v * u)); x.stroke(); };
   const shape = () => { x.beginPath(); x.moveTo(26 * u, 96 * u); x.bezierCurveTo(22 * u, 0, 178 * u, 0, 174 * u, 96 * u); x.bezierCurveTo(196 * u, 96 * u, 196 * u, 134 * u, 172 * u, 134 * u); x.bezierCurveTo(166 * u, 214 * u, 34 * u, 214 * u, 28 * u, 134 * u); x.bezierCurveTo(4 * u, 134 * u, 4 * u, 96 * u, 26 * u, 96 * u); x.closePath(); };
   x.lineJoin = 'round'; shape(); x.strokeStyle = rim; x.lineWidth = 24 * u; x.stroke(); x.fillStyle = skin; x.fill(); x.save(); shape(); x.clip();
   x.fillStyle = hair; x.fillRect(22 * u, 60 * u, 22 * u, 60 * u); x.fillRect(156 * u, 60 * u, 22 * u, 60 * u); e(20, 116, 9, 12, mix(skin, '#8A3B2A', .22)); e(180, 116, 9, 12, mix(skin, '#8A3B2A', .22));
-  x.fillStyle = cap; x.fillRect(0, 0, z, 72 * u); e(100, 76, 86, 15, mix(cap, '#000000', .28)); e(100, 69, 80, 12, cap); x.restore();
+  x.fillStyle = cap; x.fillRect(0, 0, z, 72 * u); if (mark === 's') { x.fillStyle = 'rgba(255,255,255,.92)'; [50, 137].forEach((a) => x.fillRect(a * u, 0, 13 * u, 72 * u)); } if (mark === 'd') [[52, 34], [148, 34], [38, 57], [66, 58], [134, 58], [162, 57], [78, 20], [122, 20]].forEach(([a, b]) => e(a, b, 5.4, 5.4, 'rgba(255,255,255,.92)')); e(100, 76, 86, 15, mix(cap, '#000000', .28)); e(100, 69, 80, 12, cap); x.restore();
   x.fillStyle = '#fff'; x.font = `800 ${40 * u}px -apple-system,"Helvetica Neue",Arial,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(letter, 100 * u, 50 * u);
   [66, 134].forEach((a) => { e(a, 122, 8.5, 11, '#241A1C'); e(a + 3, 118, 3, 3.6, '#fff'); }); line(hair, 6, 52, 101, 66, 94, 79, 101); line(hair, 6, 121, 101, 134, 94, 148, 101); e(50, 146, 12, 8, 'rgba(232,96,84,.32)'); e(150, 146, 12, 8, 'rgba(232,96,84,.32)'); line(mix(skin, '#7A3320', .4), 5, 95, 138, 100, 142, 105, 138); line('#7E2B2B', 6, 78, 156, 100, 178, 122, 156);
 }
@@ -5273,11 +5274,11 @@ function drawn(x, z, pid, letter, cap, rim) {
 const EGG = Array.from({ length: 40 }, (_, i) => { const a = i / 40 * TAU, y = Math.sin(a); return [.5 + Math.cos(a) * (.36 - y * .045), .49 + y * .455]; });
 const Z = 320, PAD = .07; // the head is drawn once at this size, and that picture is used from then on
 // Gives { c: a canvas with the head on it, w, h: its size in units, x, y: where the chin is on it, in units, top: where the hair begins, mid: halfway across, skin }.
-function makeHead(pid, letter, img, o, cap = shirtOf(pid), rim = '#fff') {
+function makeHead(pid, letter, img, o, cap = shirtOf(pid), rim = '#fff', mark = '') {
   const c = document.createElement('canvas'); c.width = c.height = Z; const x = c.getContext('2d'), z = Z * (1 - PAD * 2), d = Z * PAD; let L, chin, skin;
   if (img) {
     L = o ? o.L : EGG; chin = o ? o.chin : [.5, .945]; skin = o ? `rgb(${o.skin})` : SKIN[1]; x.save(); x.lineJoin = 'round'; outline(x, L, z, d, d); x.strokeStyle = x.fillStyle = rim; x.lineWidth = Z * .068; x.stroke(); x.fill(); x.clip(); x.imageSmoothingQuality = 'high'; x.drawImage(img, d, d, z, z); x.restore();
-  } else { x.save(); x.translate(d, d); drawn(x, z, pid, letter, cap, rim); x.restore(); L = [[.05, 0], [.95, .97]]; chin = [.5, .97]; skin = SKIN[hash(pid) % 4]; }
+  } else { x.save(); x.translate(d, d); drawn(x, z, pid, letter, cap, rim, mark); x.restore(); L = [[.05, 0], [.95, .97]]; chin = [.5, .97]; skin = SKIN[hash(pid) % 4]; }
   const ys = L.map((p) => p[1]), xs = L.map((p) => p[0]), tall = Math.max(...ys) - Math.min(...ys), wide = Math.max(...xs) - Math.min(...xs), k = Math.min(122 / tall, 134 / wide) / z * Z; // units for the whole canvas
   return { c, size: k, x: (chin[0] * z + d) / Z * k, y: (Math.max(chin[1], .9) * z + d) / Z * k, top: (Math.min(...ys) * z + d) / Z * k, mid: ((Math.min(...xs) + Math.max(...xs)) / 2 * z + d) / Z * k, skin };
 }
@@ -5313,8 +5314,8 @@ function makeBobbles({ url, letter, changed, twin = (pid) => pid, live }) {
     return h;
   }
   // The same head for a team: its color on the cap of a drawn one, and another edge than white.
-  function dressed(pid, cap, rim) {
-    const h = head(pid), a = h.img ? '' : cap || '', b = rim || ''; if (!a && !b) return h.is; const k = `${a}|${b}`; return h.more[k] || (h.more[k] = makeHead(pid, h.l, h.img, h.o, a || undefined, b || undefined));
+  function dressed(pid, cap, rim, mark) {
+    const h = head(pid), a = h.img ? '' : cap || '', b = rim || ''; if (!a && !b) return h.is; const m = h.img ? '' : mark || '', k = `${a}|${b}${m}`; return h.more[k] || (h.more[k] = makeHead(pid, h.l, h.img, h.o, a || undefined, b || undefined, m));
   }
   // x = the canvas, X and Y = where the feet are, H = how tall in pixels.
   // o: t (seconds), pose, shirt (a color), dir, vx (how fast to the side, in body heights a second: the head swings behind), step (or leave it out and it comes from the speed), speed, alpha, edge (0 = no edge around the body), rim (the color of the edge around head and body, white if left out), held(x, k) draws what they carry, with 0,0 in their hands.
@@ -5324,7 +5325,7 @@ function makeBobbles({ url, letter, changed, twin = (pid) => pid, live }) {
     m.v += (-(vx - m.vx) * 1.7); m.vx = vx; for (let i = 0; i < 2; i++) { m.v += (-150 * m.a - 6.5 * m.v) * dt / 2; m.a += m.v * dt / 2; } m.a = Math.max(-.5, Math.min(.5, m.a));
     const pose = o.pose || (speed > .05 ? 'walk' : 'stand'), step = o.step === undefined ? (speed > .05 ? m.s : 0) : o.step, turn = Math.sign(o.dir || 0);
     // Twelve drawings make a step, and the body is kept as a picture: twenty people cost next to nothing. Only the head moves all the time.
-    const T = Math.round(((o.t || 0) + hash(pid) % 7) * 24) / 24, S = step ? (Math.round(step / TAU * 12) % 12 || 12) / 12 * TAU : 0, f = figure(pose, T, S, turn), k = H / 200, h = dressed(pid, o.shirt, o.rim), shirt = o.shirt || heads[pid].tee || shirtOf(twin(pid));
+    const T = Math.round(((o.t || 0) + hash(pid) % 7) * 24) / 24, S = step ? (Math.round(step / TAU * 12) % 12 || 12) / 12 * TAU : 0, f = figure(pose, T, S, turn), k = H / 200, h = dressed(pid, o.shirt, o.rim, o.mark), shirt = o.shirt || heads[pid].tee || shirtOf(twin(pid));
     x.save(); x.translate(X, Y); x.scale(k, k); if (o.alpha !== undefined) x.globalAlpha *= o.alpha; if (pose === 'down') { x.translate(0, -26); x.rotate(1.45 * (o.dir < 0 ? -1 : 1)); x.translate(0, 60); }
     const look = { shirt, skin: h.skin, letter: heads[pid].l, edge: o.edge === undefined ? EDGE : o.edge, rim: o.rim || '#fff' }, near = ['stand', 'walk', 'carry', 'lift', 'push'].includes(pose);
     // (Standing, the breath is too small to see at this size, so one picture does.)
@@ -5337,9 +5338,9 @@ function makeBobbles({ url, letter, changed, twin = (pid) => pid, live }) {
     }); x.restore();
   }
   // The same person for a page. pose = one of figure(), or 'move' for the one they picked. cls = the page's own classes. Its movement is in bobble.css.
-  function svg(pid, { pose = 'stand', shirt, cls = '' } = {}) {
+  function svg(pid, { pose = 'stand', shirt, mark, cls = '' } = {}) {
     if (pose === 'move') pose = moveOf(pid);
-    const h = head(pid), is = dressed(pid, shirt), href = is === h.is ? h.src : is.src || (is.src = is.c.toDataURL('image/png')), on = !!live && LIVE.includes(pose), f = on ? liveFigure(pose, 0).f : figure(pose, 0, 0, 0), P = parts(f, { shirt: shirt || h.tee || shirtOf(twin(pid)), skin: is.skin, letter: h.l, edge: EDGE, still: !['jacks', 'run', 'walk'].includes(pose) }), tag = (p) => (p.k === 'head' ? `<g transform="translate(${p.x} ${p.y})"><image class="bobf-h" href="${href}" x="${-is.x}" y="${-is.y}" width="${is.size}" height="${is.size}"/></g>` : p.k === 'held' ? (pose === 'trophy' ? `<g transform="translate(${p.x} ${p.y})">${CUP}</g>` : '') : p.k === 'text' ? `<text x="${p.x}" y="${p.y}" fill="${p.c}" font-size="23" font-weight="800" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" text-anchor="middle" dominant-baseline="central">${p.t.replace(/[<&]/g, '')}</text>` : `<path d="${p.d}" fill="${p.f || 'none'}"${p.s ? ` stroke="${p.s}" stroke-width="${p.w}"` : ''}/>`);
+    const h = head(pid), is = dressed(pid, shirt, '', mark), href = is === h.is ? h.src : is.src || (is.src = is.c.toDataURL('image/png')), on = !!live && LIVE.includes(pose), f = on ? liveFigure(pose, 0).f : figure(pose, 0, 0, 0), P = parts(f, { shirt: shirt || h.tee || shirtOf(twin(pid)), skin: is.skin, letter: h.l, edge: EDGE, still: !['jacks', 'run', 'walk'].includes(pose) }), tag = (p) => (p.k === 'head' ? `<g transform="translate(${p.x} ${p.y})"><image class="bobf-h" href="${href}" x="${-is.x}" y="${-is.y}" width="${is.size}" height="${is.size}"/></g>` : p.k === 'held' ? (pose === 'trophy' ? `<g transform="translate(${p.x} ${p.y})">${CUP}</g>` : '') : p.k === 'text' ? `<text x="${p.x}" y="${p.y}" fill="${p.c}" font-size="23" font-weight="800" font-family="-apple-system,Helvetica Neue,Arial,sans-serif" text-anchor="middle" dominant-baseline="central">${p.t.replace(/[<&]/g, '')}</text>` : `<path d="${p.d}" fill="${p.f || 'none'}"${p.s ? ` stroke="${p.s}" stroke-width="${p.w}"` : ''}/>`);
     if (on) live();
     return `<svg class="bobf bobf-${pose}${on ? ' bobf-live' : ''} ${cls}"${on ? ` data-live="${pose}"` : ''} data-n="${hash(twin(pid)) % 997}" viewBox="-100 -212 200 222" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round"><g class="bobf-b"${h.busy && !h.blob ? ' opacity="0"' : ''}><path d="M-118 -240H118V26H-118Z" fill="#fff" fill-opacity="0"/>${on ? P.map(tag).join('') : limbs(P, tag)}</g></svg>`;
   }
@@ -8214,7 +8215,7 @@ function makeKit(D, T) {
     creak: () => { note(190, 0, .34, .16, 'sawtooth', 320, 900); note(330, .3, .22, .12, 'sawtooth', 240, 900); puff(0, .4, .1, 'bandpass', 700, 1200, 6, .05); }, bark: () => [0, .19].forEach((t) => { note(420, t, .11, .34, 'sawtooth', 190, 1300); puff(t, .09, .3, 'bandpass', 800, 500, 2); }), thunder: () => { puff(0, .12, .5, 'highpass', 1800); puff(.06, 1.7, .8, 'lowpass', 420, 70, .7, .03); note(62, .05, 1.2, .4, 'sine', 34); }, gleam: () => { P('bright', 7, 0, .16, .3); P('bright', 11, .06, .12, .5); },
     rocket: () => { note(520, 0, 1.5, .1, 'sine', 1900); puff(0, 1.5, .14, 'highpass', 2600, 6000, .7, .3); }, burst: () => { drum('boom', 0, .8, 1.1); puff(0, .1, .6, 'highpass', 1500); for (let i = 0; i < 7; i++) puff(.18 + i * .07 + Math.random() * .05, .05, .22, 'bandpass', 2200 + Math.random() * 2600, 0, 1.4); }, poweroff: () => { note(330, 0, 1.1, .3, 'sawtooth', 40, 900); drum('thud', 0, .7, .9); puff(0, .3, .3, 'lowpass', 900, 120); }, tagbeep: () => [0, .13].forEach((t) => note(1760, t, .08, .13, 'square', 1760, 4200)),
     /* --- Movers: something goes into the truck, a hen objects, a ghost helps itself --- */
-    loaded: () => { drum('boom', 0, .42, 1.2); puff(0, .08, .3, 'bandpass', 620); P('lead', 4, .05, .26, .1); P('lead', 7, .12, .3, .28); }, squawk: () => { [0, .1, .2].forEach((t, i) => note(620 + i * 90, t, .08, .16, 'sawtooth', 980 - i * 60, 2600)); puff(.02, .3, .12, 'bandpass', 1800, 900, 1.5); }, spook: () => { note(360, 0, .5, .18, 'sine', 620); note(600, .42, .6, .18, 'sine', 300); },
+    settle: () => { drum('boom', 0, .15, .72); puff(0, .1, .05, 'lowpass', 320); }, loaded: () => { drum('boom', 0, .42, 1.2); puff(0, .08, .3, 'bandpass', 620); P('lead', 4, .05, .26, .1); P('lead', 7, .12, .3, .28); }, squawk: () => { [0, .1, .2].forEach((t, i) => note(620 + i * 90, t, .08, .16, 'sawtooth', 980 - i * 60, 2600)); puff(.02, .3, .12, 'bandpass', 1800, 900, 1.5); }, spook: () => { note(360, 0, .5, .18, 'sine', 620); note(600, .42, .6, .18, 'sine', 300); },
     // Movers' surprises and odd houses: one is coming, rain, the bass from next door, the shrinking machine, a dog waking up, a toy train.
     alert: () => { [0, 4, 7, 11].forEach((i, n) => P('bright', i, n * .07, .26, .3)); P('horn', 7, .3, .26, .5); }, rain: () => { puff(0, 3.2, .3, 'highpass', 2400, 3400, .5, .5); puff(0, 3.2, .16, 'bandpass', 900, 700, .6, .5); }, bass: () => { for (let i = 0; i < 6; i++) { drum('boom', i * .5, .9, .8); note(i % 2 ? 65 : 55, i * .5, .3, .4, 'sine', 44); } }, zap: () => { note(1500, 0, .5, .2, 'sawtooth', 160, 3200); note(1800, .05, .45, .14, 'square', 240, 2600); P('bright', 12, .46, .2, .3); }, growl: () => { [0, .26].forEach((t) => note(96, t, .3, .34, 'sawtooth', 70, 620)); puff(0, .5, .16, 'bandpass', 260, 180, 3, .08); }, choo: () => { [0, .34].forEach((t) => { [523, 659, 784].forEach((f) => note(f, t, .24, .07, 'triangle')); puff(t, .22, .1, 'bandpass', 1500, 1700, 2, .02); }); },
     /* --- Eclipse: a surprise is on its way, and then each one in its own voice: running feet, a giant's steps, a flag on tiptoe, hooves, gold --- */
@@ -8223,6 +8224,8 @@ function makeKit(D, T) {
     hooves: () => { for (let i = 0; i < 18; i++) { const t = i * .085 + (i % 3 ? .012 : 0), g = Math.sin((i + 2) / 20 * Math.PI); drum(i % 3 ? 'tom' : 'boom', t, .35 + g * .5, .72 + (i % 3) * .08); } puff(0, 1.7, .4, 'lowpass', 170, 340, 1, .5); note(150, .3, .8, .16, 'sawtooth', 112, 620); }, golden: () => { [7, 9, 11, 14, 11, 14, 16, 18].forEach((i, n) => P('bright', i - 7, n * .07, .34, .8)); P('horn', 4, .1, .24, .2); P('horn', 7, .3, .28, .8); for (let i = 0; i < 6; i++) jingle(.1 + i * .12, .1); },
     /* --- Shove: toys, and what they fall on --- */
     whip: () => puff(0, .17, .5, 'bandpass', 480, 2500, 1.4, .04), thud: () => { drum('thud', 0, .7, 1 + Math.random() * .3); note(250 + Math.random() * 60, 0, .1, .34, 'triangle', 110); }, slam: () => { drum('boom', 0, .9, 1.15); drum('thud', 0, .8, 1.3); puff(0, .13, .7, 'lowpass', 1900, 320, 1.1); note(230, 0, .16, .34, 'triangle', 66); },
+    // An ordinary shove, and somebody who's gone for good. That one has to stand out.
+    jolt: () => { drum('boom', 0, .34, 1.2); drum('thud', 0, .8, 1.2); puff(0, .11, .42, 'lowpass', 1800, 380, 1.1); note(236, 0, .14, .24, 'triangle', 78); }, offgo: () => { drum('boom', 0, .84, .95); drum('thud', 0, .5, .8); drum('crash', .01, .13); puff(0, .32, .32, 'bandpass', 1500, 380, 1); note(300, 0, .3, .28, 'sine', 58); },
     slap: () => { puff(0, .05, .9, 'bandpass', 1900, 900, 1.1); drum('snap', 0, .5); }, toss: () => puff(0, .3, .28, 'bandpass', 700, 2200, 2, .08), boing: () => { note(230, 0, .3, .34, 'triangle', 560); note(460, .02, .2, .1, 'sine', 980); drum('block', 0, .4, .8); }, squeal: () => { note(620, 0, .13, .15, 'triangle', 1080); note(820, .14, .13, .15, 'triangle', 1240); }, drop: () => note(1350, 0, .8, .17, 'sine', 230),
     kaboom: () => { drum('boom', 0, 1.1, .7); puff(0, .55, .5, 'lowpass', 1400, 120, 1); puff(.02, .12, .4, 'bandpass', 2600); }, plunk: () => { drum('boom', 0, .4, .8); note(190, 0, .2, .34, 'sine', 62); }, crackle: () => { for (let i = 0; i < 5; i++) puff(i * .06 + Math.random() * .03, .03, .16 + Math.random() * .2, 'bandpass', 1300 + Math.random() * 2200, 0, 1.4); }, crumble: () => { drum('boom', 0, .35, .9); puff(0, .7, .5, 'lowpass', 800, 150, 1, .02); }, tock: () => { drum('tock', 0, 1); drum('block', 0, .35, .6); }, rumble: () => puff(0, 1, .4, 'lowpass', 230, 430, 2, .25), beat: () => { drum('boom', 0, 1, .9); drum('thud', 0, .8, .7); puff(0, .3, .3, 'lowpass', 500, 120); }, plink: () => { const i = any(FIVE) - 7; P('ep', i, 0, .5, .5); P('ep', i + 4, .02, .4, .5); },
     /* --- Flight --- */

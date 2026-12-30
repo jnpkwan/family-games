@@ -8,8 +8,8 @@ const ICON = { wait: '✋', look: '👀', next: '⚡', do: '👉' };
 const LOOK = ['look', 'Look at the big screen'], NEXT = ['next', 'Get ready. You’re next!'], ROUND = ['wait', 'Wait for the next round'], OTHERS = ['wait', 'Wait for the others'];
 
 const LINES = {
-  wheel: ({ st, ph, me, mine, next, guess }) => {
-    if (st.key === 'w-bonus') return ph === 'meet' || ph === 'done' ? LOOK : mine ? '' : ['wait', 'Watch, and don’t say it'];
+  wheel: ({ st, ph, me, mine, next, guess, up }) => {
+    if (st.key === 'w-bonus') return ph === 'meet' || ph === 'done' ? LOOK : ph === 'steal' ? (up ? ['do', 'Type it! One guess'] : OTHERS) : mine ? '' : ['wait', 'Watch, and don’t say it'];
     if (ph === 'shake') return LOOK; // a surprise between two turns
     if (ph === 'toss') return (((st.tries || {})[me] || {}).until || 0) > st.no ? ['wait', 'Wait for the next letter'] : ['do', 'Know it? Type it fast!'];
     if (guess) return ['do', 'Guess the letter'];
@@ -42,7 +42,7 @@ const LINES = {
   movers: ({ ph, plays }) => (ph === 'move' ? (plays ? '' : ['look', 'Watch the big screen. You carry next']) : undefined),
   shove: ({ st, ph, plays, now }) => (ph === 'over' ? '' : ph === 'done' && now < st.t0 + 1100 ? LOOK : ph === 'fight' ? (plays ? '' : ['look', 'Watch the big screen. You’re in the next one']) : undefined),
   snatch: ({ st, ph, plays, now }) => (ph === 'over' ? '' : ph === 'done' && now < st.t0 + 2500 ? LOOK : ph === 'run' ? (plays ? '' : ['look', 'Watch the big screen. You’re in the next one']) : undefined),
-  toss: ({ st, ph, me }) => (ph === 'toss' ? (((st.tries || {})[me] || {}).until > st.no ? ['wait', 'Wait for the next letter'] : ['do', 'Know it? Type it fast!']) : undefined)
+  toss: ({ st, ph, me }) => (ph === 'toss' ? ((st.got || []).includes(me) ? OTHERS : ((st.tries || {})[me] || {}).until > st.no ? ['wait', 'Wait for the next letter'] : ['do', 'Know it? Type it fast!']) : undefined)
 };
 
 // What the line says right now. c: st, type (the kind of screen), ph = phase, mine = it's this player's turn, next = they're after that, up = this phone has something to do,

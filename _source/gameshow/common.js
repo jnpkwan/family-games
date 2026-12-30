@@ -73,6 +73,8 @@ export const climbAt = (i, n) => { const L = G.wheel.climb; return L[n > 1 ? Mat
 export const xText = (x) => ({ 2: 'Double', 3: 'Triple', 4: 'Quadruple' }[x] || `${x}×`);
 // What a Toss-up pays right now: the more that's still hidden, the more it's worth.
 export const tossWorth = (st) => { const W = G.wheel, all = st.mask.replace(/[^A-Z_]/g, '').length || 1, hid = (st.mask.match(/_/g) || []).length; return Math.round((W.tossLeast + (W.tossMost - W.tossLeast) * hid / all) / 50) * 50 * (st.x || 1); };
+// In Glint second and third get a share of what the first one got. i = 0 for the first.
+export const tossShare = (st, i) => Math.round(tossWorth(st) * (i ? (G.toss.shares || [])[i - 1] || 0 : 1) / 50) * 50;
 export const VOWELS = 'AEIOU';
 // What a letter costs in this round (st). Vowels are free once only vowels are left, or when that's the twist.
 export const costOf = (l, st) => (VOWELS.includes(l) && !st.free && st.tw !== 'free' ? G.wheel.vowelCost : 0);

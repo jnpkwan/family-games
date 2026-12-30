@@ -45,9 +45,12 @@ window.SHOW = {
   },
   // Glint: Carat's puzzles without the wheel. Every round is worth the same. What a round pays, how fast the letters come and what a wrong answer costs are Carat's: tossMost, tossLeast, tossSeconds and lockTurns, below.
   toss: {
-    line: 'The answer fills up, letter by letter. The first to type it wins the round.',
+    line: 'The answer fills up, letter by letter. The first to type it gets the most.',
     solo: 'The answer fills up, letter by letter. The sooner you type it, the more you get.',
-    rounds: 10
+    rounds: 10,
+    // After the first right answer the letters stop for a moment, and the next ones can still score. The last one never does: two players have one prize, three have two.
+    shares: [.5, .25],  // what second and third get of what first got. [] = only the first one scores
+    nextSeconds: 6      // how long that moment is
   },
   wheel: {
     line: 'Spin, pick a letter, get paid. Know the answer? Anyone can solve it, any time.',
@@ -55,6 +58,7 @@ window.SHOW = {
     spinSeconds: 15,    // then the wheel spins by itself
     letterSeconds: 20,  // then the turn passes
     spinsPerTurn: 3,    // so nobody hogs the wheel
+    crowd: 8,           // with more players than this it's one spin per turn, so nobody waits too long
     vowelCost: 250,     // a vowel is bought with points from this puzzle, and pays nothing. Free once only vowels are left
     solvePerLetter: 100, solveLeast: 300, // solving pays for every letter still hidden
     // How a game builds up, puzzle by puzzle. x = what every prize is multiplied by. kind = '' plain, 'any' a surprise from the twists, or the name of one twist.
@@ -72,7 +76,7 @@ window.SHOW = {
     },
     shakeOdds: .7, shakeSeconds: 4.2, // how likely one is when the wheel moves on, and how long its card stays up
     rainPays: 100,      // a shower gives everybody one to five times this
-    tossMost: 1500, tossLeast: 300, tossSeconds: 45, // Toss-up, and every round of Glint: what it pays with everything hidden, what it pays at the end, and how long the board takes to fill
+    tossMost: 1500, tossLeast: 300, tossSeconds: 45, tossHold: 500, // Toss-up, and every round of Glint: what it pays with everything hidden, what it pays at the end, and how long the board takes to fill
     hotPays: 1000,      // the lucky letter
     guessPays: 100,     // while somebody else is up, everybody can guess which letter they'll call. What a right guess pays, if it's in the puzzle. 0 turns it off
     guessSeconds: 5,    // guessing stays open this long after the wheel stops
@@ -84,6 +88,7 @@ window.SHOW = {
       consonants: 3, vowels: 1, // how many more they pick
       pickSeconds: 30,          // then the rest is picked for them
       solveSeconds: 20,         // to type the answer, with as many tries as they like
+      stealSeconds: 15,         // if they miss: everybody else gets one guess, and the first right one takes the gem. 0 turns it off
       prizes: [2000, 3000, 4000, 5000] // points in the box: an emerald, a sapphire, a ruby or a diamond
     },
     twists: {

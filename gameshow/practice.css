@@ -54,3 +54,10 @@
 .trysay{margin-top:calc(var(--u)*2);font-size:max(16px,calc(var(--u)*2.2));font-weight:500;color:rgba(255,255,255,.86)}.trying .trysay+.row{margin-top:calc(var(--u)*1.8)}@media (max-aspect-ratio:1/1){.trysay{text-align:center}}
 .tdm .tryers{justify-content:center;max-width:calc(var(--u)*56);margin-top:calc(var(--u)*1.4);gap:calc(var(--u)*.7)}.tdm .tryers>span{background:#E9EDF8;box-shadow:none;color:#0C1238;font-size:calc(var(--u)*1.8);opacity:.6}.tdm .tryers.many>span{font-size:calc(var(--u)*1.45)}.tdm .tryers .did{opacity:1;background:#0C1238;color:#fff}.tdm .tryers .did::after{border-color:#5BE08F}
 .tdm.tryout{width:max-content;max-width:calc(var(--u)*92)}.tdm.tryout .tryers{max-width:calc(var(--u)*82);margin-inline:auto}.tdm.tryout .trysay{font-size:calc(var(--u)*2)}
+
+/* Glint's six letters share the page with everybody's name, so here they're a size smaller. fitTry in host.js makes the words fit whatever is left. */
+.trying .trickle{font-size:calc(var(--u)*7.4)}@media (min-aspect-ratio:1/1){.intro.trying{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}.trying:has(.tryers>:nth-child(13)) .trickle{font-size:calc(var(--u)*5)}}
+/* Most iPhones are 375 to 393 wide: there the words step back a little, so Skip stays on the screen with its margin. */
+@media (min-width:375px) and (max-width:401px){#head:has([data-skip]){gap:7px}#head:has([data-skip]) .tryon.no{font-size:16px;padding:0;letter-spacing:-.03em}}
+/* Carat's gems step back here, so they never shine through somebody's name. */
+body:has(.intro.trying) #deco .drift{opacity:.2}body:has(.intro.trying) #deco .glint{display:none}

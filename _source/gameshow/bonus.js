@@ -32,18 +32,27 @@ export function makeBonus({ B, NAMES, esc, fmt, hide, solves, calm, st, ans, met
     const T = text(), used = B.given + p.all, mask = hide(T, used), n = [...T].filter((c) => p.all.includes(c)).length;
     put({ phase: 'flip', used, picks: p.all, mask, n, t0: now(), limit: 2200 + n * 320 });
   }
-  function over(won) {
-    const { prize, p } = NOW(), pid = st().turn;
+  // pid = who gets the gem: the finalist, or whoever took it when they missed.
+  function over(won, pid = st().turn) {
+    const { prize, p } = NOW();
     if (won) pay(pid, prize);
     finished(BONUS_KEY, Object.assign({ t: p.hint }, won ? { b: prize, to: [pid] } : {}));
-    put({ phase: 'done', was: st().mask, mask: text(), limit: 0, t0: now(), msg: { k: won ? 'won' : 'lost', pid, pay: prize } });
+    put({ phase: 'done', was: st().mask, mask: text(), limit: 0, t0: now(), msg: { k: !won ? 'lost' : pid === st().turn ? 'won' : 'stole', pid, pay: prize } });
+  }
+  // They missed. Everybody else gets one guess, and the first right one takes the gem: so the last round can still change who wins.
+  const others = () => joined().filter((p) => p !== st().turn), HOLD = 500; let right = 0; // when the first right answer came in. The board waits a moment for phones that are slower
+  function steal(t) {
+    const s = st(), T = s.tries || {}, A = ans()[BONUS_KEY] || {}, news = others().filter((p) => !T[p] && (A[p] || {}).solve && A[p].solve.t > s.t0 - 300).map((p) => ({ p, v: A[p].solve })).sort((a, b) => a.v.t - b.v.t), good = news.filter(({ v }) => solves(v.text, text())), bad = news.find(({ v }) => !solves(v.text, text()));
+    if (bad) return put({ tries: Object.assign({}, T, { [bad.p]: 1 }), oops: { id: bad.v.id, pid: bad.p, text: String(bad.v.text).slice(0, 60) } });
+    if (good.length) { right = right || t; if (t > right + HOLD) { right = 0; over(true, good[0].p); } return; } right = 0;
+    if (t > s.t0 + s.limit + 700 || others().every((p) => T[p])) over(false);
   }
   function pass() { // the player left, or the host pressed Skip
     const r = heir(); if (r) return put(Object.assign(meet(r, (st().gone || []).concat(st().turn)), { mask: hide(NOW().p.text, ''), used: '', picks: undefined, oops: undefined }));
     over(false);
   }
   function ref(t) {
-    const s = st(), late = s.limit && t > s.t0 + s.limit; if (s.phase === 'done') return;
+    const s = st(), late = s.limit && t > s.t0 + s.limit; if (s.phase === 'done') return; if (s.phase === 'steal') return steal(t);
     if (!players()[s.turn]) return pass();
     if (s.phase === 'meet') { if (late) letters(); return; }
     if (s.phase === 'letters') { const p = said(); if (p.full && ready()) return turnOver(p); if (t > s.t0 + s.limit + 700) turnOver(fillPicks(p.all, B)); return; }
@@ -52,11 +61,12 @@ export function makeBonus({ B, NAMES, esc, fmt, hide, solves, calm, st, ans, met
     if (g && g.id !== s.heard) { if (solves(g.text, text())) return over(true); return put({ heard: g.id, oops: { id: g.id, pid: s.turn, text: String(g.text).slice(0, 60) } }); }
     if (!left(s.mask)) return over(true);
     if (s.phase === 'flip' && late) return put({ phase: 'solve', tk: tk(), t0: t, limit: B.solveSeconds * 1000 });
-    if (s.phase === 'solve' && t > s.t0 + s.limit + 700) over(false); // the last guess needs a moment to arrive
+    if (s.phase === 'solve' && t > s.t0 + s.limit + 700) { if (B.stealSeconds && others().length) put({ phase: 'steal', tk: tk(), t0: t, limit: B.stealSeconds * 1000, tries: {} }); else over(false); } // the last guess needs a moment to arrive
   }
   // A pretend player in the bonus round.
-  function bot(due) {
-    const s = st(), wild = [...'CDMPHGBFWY'].sort(() => Math.random() - .5).join('');
+  function bot(p, due) {
+    const s = st(); if (s.phase === 'steal' && p !== s.turn) return !(s.tries || {})[p] && due(`${s.tk}${p}`, 3000, 40000) ? { solve: { id: tk(), t: now(), text: Math.random() < .5 ? text() : 'Jingle all the way' } } : null; if (p !== s.turn) return null;
+    const wild = [...'CDMPHGBFWY'].sort(() => Math.random() - .5).join('');
     if (s.phase === 'letters' && due(s.tk, 2500, 5000)) return { tk: s.tk, t: now(), text: picksOf(`${wild}AOIU`, B).all, spin: s.tk };
     if (s.phase === 'solve' && due(s.tk, 5000, 12000)) return { solve: { id: tk(), t: now(), text: Math.random() < .6 ? text() : 'Jingle all the way' } };
     return null;
@@ -86,17 +96,17 @@ export function makeBonus({ B, NAMES, esc, fmt, hide, solves, calm, st, ans, met
     document.getElementById('hint').textContent = s.hint; document.getElementById('stage').classList.toggle('cbhush', on); tiles();
     const P = `<b>${who(s.turn)}</b>`, p = s.phase === 'letters' ? said() : picksOf(s.picks, B), need = [B.consonants - p.con.length, B.vowels - p.vow.length], next = s.phase === 'letters' && !awake(s.turn) && heir();
     const ask = p.full ? `${P} has four letters` : `${P}, pick ${[need[0] ? `${need[0]} consonant${need[0] > 1 ? 's' : ''}` : '', need[1] ? `${need[1] > 1 ? need[1] : 'a'} vowel${need[1] > 1 ? 's' : ''}` : ''].filter(Boolean).join(' and ')}`;
-    talk({ letters: next ? `${P}’s phone is asleep. Skip player gives it to ${nameOf(next.pid)}` : ask, flip: s.n ? `<strong>${s.n}</strong> more letter${s.n > 1 ? 's' : ''}!` : 'None of them are in there!', solve: `${P}, what is it? Guess as often as you like`, done: m.k === 'won' ? `${P} got it!` : 'Out of time. That’s the answer' }[s.phase] || '', s.phase === 'done' ? (m.k === 'won' ? 'good' : 'bad') : '');
+    talk({ letters: next ? `${P}’s phone is asleep. Skip player gives it to ${nameOf(next.pid)}` : ask, flip: s.n ? `<strong>${s.n}</strong> more letter${s.n > 1 ? 's' : ''}!` : 'None of them are in there!', solve: `${P}, what is it? Guess as often as you like`, steal: `${P} missed it. <strong>Anybody can take it!</strong>`, done: m.k === 'won' ? `${P} got it!` : m.k === 'stole' ? `<b>${who(m.pid)}</b> takes the gem!` : 'Nobody got it. That’s the answer' }[s.phase] || '', s.phase === 'done' ? (m.k === 'lost' ? 'bad' : 'good') : '');
     // The six free letters, and the four that are being picked. Everybody sees them land.
     const L = slots(p), h = `<span>${[...B.given].map((l) => `<i>${l}</i>`).join('')}</span><span>${L.map((l) => `<i class="${l ? `on${s.phase !== 'letters' && !text().includes(l) ? ' no' : ''}` : ''}">${l}</i>`).join('')}</span>`, r = document.getElementById('cbrow');
     if (r._h !== h) { r._h = h; r.innerHTML = h; if (p.all.length > picks.length && !first && !calm) { const i = L.findIndex((l) => l && !picks.includes(l)), e = r.lastChild.children[i]; if (e) e.animate([{ transform: 'scale(.3)', opacity: 0 }, { transform: 'scale(1.2)', opacity: 1, offset: .6 }, { transform: 'none' }], { duration: 420, easing: 'ease-out' }); } if (p.all.length > picks.length && !first && s.phase === 'letters') sfx('pop'); picks = p.all; }
     // The box
-    const b = document.getElementById('cbbox'), won = m.k === 'won', G = gemFor(m.pay); b.classList.toggle('hot', s.phase === 'solve'); b.classList.toggle('open', s.phase === 'done'); b.classList.toggle('lost', m.k === 'lost');
+    const b = document.getElementById('cbbox'), won = ['won', 'stole'].includes(m.k), G = gemFor(m.pay); b.classList.toggle('hot', ['solve', 'steal'].includes(s.phase)); b.classList.toggle('open', s.phase === 'done'); b.classList.toggle('lost', m.k === 'lost');
     if (s.phase === 'done' && !b.querySelector('.cbgem').innerHTML) b.querySelector('.cbgem').innerHTML = G.f;
-    const u = document.getElementById('up'), uh = s.phase === 'done' ? `<p class="cbwas">${won ? '<b>' : 'It was '}${won ? `${G.name[0].toUpperCase()}${G.name.slice(1)}` : G.name}${won ? `</b> <b data-n="${m.pay}">${fmt(m.pay)}</b>` : ` worth ${fmt(m.pay)}`}</p>` : sign({ face: face(s.turn), name: nameOf(s.turn), label: 'Up now', next: '' });
+    const u = document.getElementById('up'), uh = s.phase === 'done' ? `<p class="cbwas">${won ? '<b>' : 'It was '}${won ? `${G.name[0].toUpperCase()}${G.name.slice(1)}` : G.name}${won ? `</b> <b data-n="${m.pay}">${fmt(m.pay)}</b>` : ` worth ${fmt(m.pay)}`}</p>` : s.phase === 'steal' ? '<div class="cbworth cbgrab"><small>One guess each</small><b>First one wins</b></div>' : sign({ face: face(s.turn), name: nameOf(s.turn), label: 'Up now', next: '' });
     if (u._h !== uh) { u._h = uh; u.innerHTML = uh; if (won && !first) countUp(u.querySelectorAll('[data-n]')); }
     if (fresh && !first) {
-      if (s.phase === 'letters') sfx('lead'); if (s.phase === 'flip' && !s.n) sfx('nope'); if (s.phase === 'solve') sfx('go');
+      if (s.phase === 'letters') sfx('lead'); if (s.phase === 'flip' && !s.n) sfx('nope'); if (s.phase === 'solve') sfx('go'); if (s.phase === 'steal') { sfx('time'); later(500, () => { sfx('horn'); shine(b, 60); }); }
       if (s.phase === 'done') document.querySelectorAll('.toast').forEach((e) => e.remove());
       if (won) { sfx('toot'); shine(document.getElementById('discs'), 90); boom('#discs', 120, 2.2); later(600, () => { sfx('bells'); boom('#cbbox', 110, 2); shine(b, 60); }); } if (m.k === 'lost') { sfx('time'); later(600, () => sfx('open')); }
     }
