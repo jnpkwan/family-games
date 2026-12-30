@@ -139,14 +139,17 @@ const line = document.createElement('div'); line.className = 'gd'; line.hidden =
 function guide(s, joined) {
   // Without a big screen the phone shows the whole game, so there's no bar and no screens of a few words. The sizes (sizes.css) stay.
   const css = $('guidecss'), off = alone() || seat; if (css && css.disabled !== off) css.disabled = off;
-  const v = st && mine && mine.tk === st.tk, up = !!st && mustAct(), g = !joined || (st && st.try) || alone() || seat ? '' : guideFor({ st: st || {}, type: s.type, ph: (st || {}).phase, mine: !!turnNow() || (s.type === 'doodle' && draws(st || {}, me)), next: isNext(), up, guess: canGuess() && !Hunch.picked(st, mine), arms: s.type === 'feud' && (['play', 'steal'].includes((st || {}).phase) ? arsenal(teams[me]) : (st || {}).phase === 'done' ? keep(teams[me]) : {}).key === 'arm', sent: s.type === 'ruse' ? party.sent() : isQuick(s.type) && s.type !== 'tempo' ? !up : !!v, did: !!v, team: teams[me], out: !!st && s.type === 'ruse' && party.idle(), plays: !!$('pad') || !!$('stove'), name: nameOf, me, now: net.now() });
+  const v = st && mine && mine.tk === st.tk, up = !!st && mustAct(), g = !joined || (st && st.try) || alone() || seat ? '' : guideFor({ st: st || {}, type: s.type, ph: (st || {}).phase, solo: onlyMe(), mine: !!myGo() || (s.type === 'doodle' && draws(st || {}, me)), next: isNext(), up, guess: canGuess() && !Hunch.picked(st, mine), arms: s.type === 'feud' && (['play', 'steal'].includes((st || {}).phase) ? arsenal(teams[me]) : (st || {}).phase === 'done' ? keep(teams[me]) : {}).key === 'arm', sent: s.type === 'ruse' ? party.sent() : isQuick(s.type) && s.type !== 'tempo' ? !up : !!v, did: !!v, team: teams[me], out: !!st && s.type === 'ruse' && party.idle(), plays: !!$('pad') || !!$('stove'), name: nameOf, me, now: net.now() });
   if (line.parentNode !== $('app')) $('app').append(line); const h = g ? guideHTML(g) : ''; line.hidden = !g; if (line._h === h) return; line._h = h; line.innerHTML = h; line.className = `gd g-${g ? g[0] : ''}`; void line.offsetWidth; line.classList.add('new');
 }
 addEventListener('resize', () => fit());
 // Your turn, in a game where people take turns: the phone flashes, and the top bar says so until it's over (turn-sign.js). On your own it's always your turn.
 const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), flash = makeMine(calm);
 const isNext = () => !!st && String(st.nx || '').split(',').includes(me); // four at a time in Easel
-const turnNow = () => { const f = st && !st.try && myself && myself.name && !lobbyless && YOURS[cur().game]; return f && isRound(st.key) && Object.keys(players).length > 1 && !(st.key.startsWith('f-') && st.key !== 'f-fast' && mine && mine.tk === st.tk) ? f(st, me, teams[me]) : null; };
+const onlyMe = () => Object.keys(players).length < 2;
+// myGo = it's this player's go. turnNow = the same, for the big sign, which nobody needs who plays alone.
+const turnNow = () => (onlyMe() ? null : myGo());
+const myGo = () => { const f = st && !st.try && myself && myself.name && !lobbyless && YOURS[cur().game]; return f && isRound(st.key) && !(st.key.startsWith('f-') && st.key !== 'f-fast' && mine && mine.tk === st.tk) ? f(st, me, teams[me]) : null; };
 const ADD = `<button type="button" class="score add" data-invite aria-label="Invite a friend">${PLUS}<span>Invite</span></button>`; // in sight all the time, except when they're up or next
 function head() {
   if (drum() && $('head').innerHTML) return; const up = turnNow();
@@ -354,7 +357,7 @@ function wheel() {
   // Pressing a button closes the keyboard, and what moves because of that could slide the button out from under the finger. So the keyboard waits for the tap to be over.
   const steady = (e) => { if (e.target.closest('button')) e.preventDefault(); };
   const bindSolve = () => { $('play').onmousedown = $('solve').onmousedown = steady; $('play').onclick = () => { solving = false; render(); }; $('guess').value = draft; $('guess').oninput = (e) => { draft = e.target.value; }; $('solve').onsubmit = (e) => { e.preventDefault(); const t = draft.trim(); if (!t) return; draft = ''; $('guess').value = ''; $('guess').blur(); sfx.play('send'); send({ solve: { id: uid(), text: t, t: net.now() } }); }; };
-  if (my && ph === 'spin' && !solving) return { key: `${base}|spin${st.tk}${lost ? 'x' : ''}${mine && mine.spin === st.tk ? 1 : 0}`, html: `${top}<div class="flick" id="flick"><i class="pin"></i><div class="wheel" id="mini">${wheelSVG(st.tw, st.x)}</div></div><button type="button" class="go" id="spin">${st.sp > 1 ? `Spin again! ${st.sp} of ${G.wheel.spinsPerTurn}` : 'Your turn. Spin!'}</button>${know}`, live, bind: () => { bindFlick(); bindKnow(); if (wheelTk !== st.tk) { wheelTk = st.tk; if (navigator.vibrate) navigator.vibrate([40, 60, 40]); } } };
+  if (my && ph === 'spin' && !solving) return { key: `${base}|spin${st.tk}${lost ? 'x' : ''}${mine && mine.spin === st.tk ? 1 : 0}`, html: `${top}<div class="flick" id="flick" role="button" tabindex="0" aria-label="Spin the wheel"><div class="fw"><i class="pin"></i><div class="wheel" id="mini">${wheelSVG(st.tw, st.x)}</div>${SWIPE}</div></div><p class="spinsay" id="spinsay">${st.sp > 1 ? `<b>Spin again!</b> ${st.sp} of ${G.wheel.spinsPerTurn}` : '<b>Swipe the wheel!</b>'}</p>${know}`, live, bind: () => { bindFlick(); bindKnow(); if (wheelTk !== st.tk) { wheelTk = st.tk; if (navigator.vibrate) navigator.vibrate([40, 60, 40]); } } };
   if (my && ph === 'turning' && !solving) return { key: `${base}|turn${st.tk}`, html: `${top}${big('<span class="shake">🤞</span>', 'Round it goes…')}`, live };
   if (my && ph === 'letter' && !solving) return {
     still: `letter${st.tk}`, key: `${base}|letter${st.tk}|${mine && mine.letter && mine.letter.tk === st.tk ? 1 : 0}|${pick}${lost ? 'x' : ''}|${have}`,
@@ -371,16 +374,25 @@ function wheel() {
   }
   return { key: `${base}|watch`, html: `${top}<p class="now" id="now"></p><button type="button" class="ghost" id="play" hidden>Your turn! Go play</button>${solveBox}`, live, bind: bindSolve };
 }
-// Flick the wheel (a harder flick spins further), or press the button. Where it lands is decided on the big screen.
+// The wheel is the button: a swipe in any direction spins it, and a harder one spins it further. Where it lands is decided on the big screen.
+// Until somebody touches it, a hand shows how. A tap isn't a swipe, so it only shows the hand again. Whoever does nothing gets a spin when the time is up, and a keyboard or a screen reader can press it.
+const SWIPE = '<div class="fhand" aria-hidden="true"><svg viewBox="0 0 100 100"><path d="M59.4 12.4A39 39 0 0 1 87.6 39.9"/></svg><i>👆</i></div>';
 function bindFlick() {
-  const box = $('flick'), w = $('mini'); let from = null, turn = 0, speed = 0, last = 0, sent = !!(mine && mine.spin === st.tk);
+  const box = $('flick'), w = $('mini'), say = $('spinsay'); let from = null, at0 = null, turn = 0, moved = 0, far = 0, speed = 0, last = 0, sent = !!(mine && mine.spin === st.tk);
   const ang = (e) => { const r = box.getBoundingClientRect(); return Math.atan2(e.clientY - r.top - r.height / 2, e.clientX - r.left - r.width / 2) * 180 / Math.PI; };
-  const go = () => { if (sent) return; const way = speed < 0 ? -1 : 1, far = way * Math.min(1800, Math.max(720, Math.abs(speed) * 900)); sent = true; sfx.play('whoosh'); $('spin').disabled = true; if (w.animate) w.animate([{ transform: `rotate(${turn}deg)` }, { transform: `rotate(${turn + far}deg)` }], { duration: 2500, easing: 'cubic-bezier(.13,.62,.12,1)' }); if (navigator.vibrate) navigator.vibrate(30); const tk = st.tk; setTimeout(() => { if (st.tk === tk) send({ spin: tk }); }, 250); };
-  if (sent) $('spin').disabled = true;
-  box.onpointerdown = (e) => { e.preventDefault(); from = ang(e); try { box.setPointerCapture(e.pointerId); } catch { /* fine */ } };
-  box.onpointermove = (e) => { if (from === null || sent) return; let d = ang(e) - from; if (d > 180) d -= 360; if (d < -180) d += 360; from = ang(e); turn += d; const now = performance.now(); speed = speed * .6 + (d / Math.max(4, now - last)) * .4; last = now; w.style.transform = `rotate(${turn}deg)`; };
-  box.onpointerup = box.onpointercancel = () => { if (from !== null && Math.abs(turn) > 12) go(); from = null; };
-  $('spin').onclick = go;
+  const go = () => {
+    if (sent) return; sent = true; box.className = 'flick sent'; const to = (speed < 0 ? -1 : 1) * Math.min(1800, Math.max(720, Math.abs(speed) * 900)); sfx.play('whoosh');
+    if (w.animate) w.animate([{ transform: `rotate(${turn}deg)` }, { transform: `rotate(${turn + to}deg)` }], { duration: 2500, easing: 'cubic-bezier(.13,.62,.12,1)' }); if (navigator.vibrate) navigator.vibrate(30); const tk = st.tk; setTimeout(() => { if (st.tk === tk) send({ spin: tk }); }, 250);
+  };
+  const tease = () => { box.className = 'flick'; void box.offsetWidth; box.className = 'flick tease'; }; if (sent) box.className = 'flick sent'; else tease();
+  box.onpointerdown = (e) => {
+    if (sent || from !== null) return; e.preventDefault(); const m = getComputedStyle(w).transform.match(/-?[\d.e-]+/g); turn = m ? Math.atan2(m[1], m[0]) * 180 / Math.PI : 0; // it stops where the hand had taken it
+    box.className = 'flick held'; w.style.transform = `rotate(${turn}deg)`; from = ang(e); at0 = [e.clientX, e.clientY]; moved = far = speed = 0; last = performance.now(); try { box.setPointerCapture(e.pointerId); } catch { /* fine */ }
+  };
+  box.onpointermove = (e) => { if (from === null || sent) return; let d = ang(e) - from; if (d > 180) d -= 360; if (d < -180) d += 360; from = ang(e); turn += d; moved += d; far = Math.max(far, Math.hypot(e.clientX - at0[0], e.clientY - at0[1])); const now = performance.now(); speed = speed * .6 + (d / Math.max(4, now - last)) * .4; last = now; w.style.transform = `rotate(${turn}deg)`; };
+  // A swipe straight through the middle hardly turns the wheel, but it's a swipe all the same.
+  box.onpointerup = box.onpointercancel = () => { if (from === null) return; from = null; if (Math.abs(moved) > 12 || far > 24) return go(); tease(); say.classList.remove('nudge'); void say.offsetWidth; say.classList.add('nudge'); };
+  box.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } }; box.onclick = (e) => { if (!e.detail) go(); };
 }
 
 /* ---------- the answers game ---------- */

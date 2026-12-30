@@ -829,8 +829,15 @@ function feudMusic(now) {
 }
 // Every game has music from the lobby on, unless somebody mutes it: light between rounds and while people talk (Ruse), the whole band during one, faster when a long clock runs out. The numbers are in sound.js (band).
 // null = the game plays its own right now. The finale has its own fanfare.
+// Carat: every puzzle starts on the groove and drives harder once most of the board is up, or there's a Toss-up or a bonus round on. The last two puzzles drive from the start, and whoever solves one gets the horns.
+function wheelMusic(s, now) {
+  const ph = st.phase, T = String(st.mask || '').replace(/[^A-Z_•]/g, ''); if (ph === 'twist') return .5;
+  if (ph === 'done') return st.msg && st.msg.pid && st.msg.k !== 'lost' && now < st.t0 + 9000 ? 3 : .5;
+  if (s.bonus) return ph === 'meet' ? .5 : 2;
+  return ph === 'toss' || (s.n && s.of > 3 && s.n > s.of - 2) || (T.length && (T.match(/[_•]/g) || []).length <= T.length * .4) ? 2 : 1;
+}
 function music(type, now = 0) {
-  if (type === 'feud') return feudMusic(now);
+  if (type === 'feud') return feudMusic(now); if (type === 'wheel') return wheelMusic(cur(), now);
   if (type === 'final') return 0; if (['tide', 'simmer'].includes(type)) return null;
   if (!PLAYED.includes(type) || ['pick', 'done', 'twist', 'cards', 'night', 'dawn', 'talk', 'vote', 'verdict'].includes(st.phase)) return .5;
   if (type === 'bingo') return Q.hot(st) ? 2 : 1;

@@ -62,5 +62,29 @@ body main:has(>.hkq)>.mask.mask{--m:calc(clamp(19px,6.4vw,30px)*var(--k));gap:ca
 @media (max-height:500px) and (min-aspect-ratio:1/1){.hkq.hkq{grid-area:3/1/5/2;min-height:60px;margin:0;align-self:end}.hkq>.av{font-size:44px}.hkq b{font-size:22px}.hkq span{font-size:18px}main>.keys.hk.hk{grid-area:1/2/4/3;margin:0;gap:5px}main>.keys.hk.hk button{height:calc((100vh - 200px)/4);min-height:0;font-size:20px}body main:has(>.hkq)>.mask.mask{--m:calc(clamp(19px,3.3vw,28px)*var(--k));gap:calc(8px*var(--k)) 13px}}
 @media (max-width:340px){main:has(>.hkq){padding-top:0;padding-bottom:6px!important}main:has(>.hkq)>.know.know{min-height:38px;padding:3px 18px}}
 #play.back{background:var(--glass2);color:#fff}
+/* Your turn: the wheel you swipe, and the letters. These two pages are exactly as tall as the screen (dvh, so Safari's own bars count), and what's in the middle takes whatever room is left. So nothing ever ends up under the edge */
+.fw{position:relative;width:100%;height:100%}.flick.held{cursor:grabbing}.flick:focus-visible{outline:none}.flick:focus-visible .wheel{outline:4px solid #fff;outline-offset:4px;border-radius:50%}
+.spinsay{text-align:center;font-size:22px;line-height:1.1;color:var(--soft)}.spinsay b{font-size:1.45em;font-weight:700;letter-spacing:-.04em;color:#fff}.spinsay.nudge{animation:fnudge .5s var(--pop)}@keyframes fnudge{40%{transform:scale(1.14)}}
+.fhand{position:absolute;inset:0;pointer-events:none;opacity:0;filter:drop-shadow(0 3px 7px rgba(0,0,0,.55))}.fhand svg{width:100%;height:100%;overflow:visible}.fhand path{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round}.fhand i{position:absolute;left:87.6%;top:39.9%;font-style:normal;font-size:46px;line-height:1;transform:translate(-46%,-4%)}
+.flick.sent+.spinsay{opacity:.45}
+.tease .wheel{animation:fturn 3.2s .5s cubic-bezier(.5,0,.3,1) infinite}.tease .fhand{animation:fhand 3.2s .5s cubic-bezier(.5,0,.3,1) infinite}
+@keyframes fturn{0%,14%{transform:rotate(0)}46%,58%{transform:rotate(46deg)}88%,100%{transform:rotate(0)}}
+@keyframes fhand{0%{opacity:0;transform:rotate(-46deg)}10%,14%{opacity:1;transform:rotate(-46deg)}46%,54%{opacity:1;transform:rotate(0)}62%,100%{opacity:0;transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.tease .wheel,.spinsay.nudge{animation:none}.tease .fhand{animation:none;opacity:1}}
+@media not all and (max-height:500px) and (min-aspect-ratio:1/1){
+  #app:has(main:not(.passing)>:is(.flick,#take)){height:100vh;height:100dvh}#app main:has(>:is(.flick,#take)){min-height:0;gap:clamp(8px,1.7vh,16px)}#app main:has(>:is(.flick,#take))>:not(.flick,.keys){flex:none}
+  #app main>.flick.flick{flex:1 1 0;width:100%;max-width:none;min-height:0;aspect-ratio:auto;margin:0;container-type:size;display:grid;place-items:center}#app .flick>.fw{width:min(100cqw,98cqh);height:min(100cqw,98cqh)}
+  #app main:has(>#take)>.keys{flex:1 1 0;min-height:0;max-height:min(46vh,560px);margin:auto;gap:clamp(5px,.9vh,8px);grid-auto-rows:minmax(0,1fr)}#app main:has(>#take)>.keys button{height:auto;min-height:0;max-height:none}
+}
+@media (max-height:500px) and (min-aspect-ratio:1/1){
+  #app:has(main:not(.passing)>.flick){height:100vh;height:100dvh;overflow:clip}
+  #app main:has(>:is(.flick,#take)){grid-template-rows:auto 1fr auto auto;row-gap:6px}#app main:has(>:is(.flick,#take))>.know{grid-area:4/1;min-height:0;padding-block:6px}#app main>.flick.flick{grid-area:1/2/5/3;width:min(100%,calc(100vh - 84px));width:min(100%,calc(100dvh - 84px))}#app main:has(>.flick)>.spinsay{grid-area:3/1}.fhand i{font-size:36px}
+  #app main:has(>#take)>.keys{grid-area:1/2/4/3}#app main:has(>#take)>#take{grid-area:4/2;min-height:46px;padding-block:4px}#app main:has(>#take)>.keys button{height:min(52px,calc((100vh - 150px)/4));height:min(52px,calc((100dvh - 150px)/4));min-height:0}
+}
+/* A long puzzle on a small screen gets smaller before the wheel or the letters do (fit in guide.js) */
+#app main:has(>:is(.flick,#take))>.mask{--m:calc(clamp(19px,6.4vw,30px)*var(--k));gap:calc(8px*var(--k)) calc(15px*var(--k))}
+@media (min-width:700px) and (min-height:600px){#app main:has(>:is(.flick,#take))>.mask{--m:calc(42px*var(--k));gap:calc(12px*var(--k)) calc(24px*var(--k))}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){#app main:has(>:is(.flick,#take))>.mask{--m:calc(clamp(19px,3.3vw,28px)*var(--k))}}
+@media (min-width:700px) and (min-height:600px){.spinsay{font-size:31px}.fhand i{font-size:74px}}
 /* On the big screen, under whoever's up */
 .hkw .av{margin-right:.15em}.hkw b{display:inline-block;margin-right:.2em;padding:.05em .55em;border-radius:1em;background:#fff;color:var(--ink);animation:cbin .6s .65s var(--pop) backwards}

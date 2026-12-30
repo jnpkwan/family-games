@@ -41,8 +41,11 @@ const LINES = {
 };
 
 // What the line says right now. c: st, type (the kind of screen), ph = phase, mine = it's this player's turn, next = they're after that, up = this phone has something to do,
-// did = this phone has answered what was asked (sent = the same, for the games where everybody plays at once), arms = they can throw something at the other team (Chorus), team, guess = they can still guess the next letter (Carat), out = they left the round, plays = they're in this round, name(player), me, now.
-export function guideFor(c) {
+// did = this phone has answered what was asked (sent = the same, for the games where everybody plays at once), arms = they can throw something at the other team (Chorus), team, guess = they can still guess the next letter (Carat), out = they left the round, plays = they're in this round, solo = they play alone, name(player), me, now.
+export function guideFor(c) { const g = lineFor(c); return c.solo && g && ALONE.includes(g[1]) ? LOOK : g; }
+// Somebody who plays alone has nobody to wait for.
+const ALONE = ['Wait for your turn', 'Wait for the others', 'Watch, and don’t say it', 'Get ready. You’re next!'];
+function lineFor(c) {
   const { type, ph, more } = c;
   if (type === 'lobby') return ['wait', 'Wait here. We start soon']; if (type === 'intro' || type === 'rule') return LOOK;
   if (type === 'teams') return ['do', 'Sit with your team. Tap to switch']; if (type === 'ending' && ph === 'vote') return c.up ? '' : OTHERS; if (['board', 'final', 'ending'].includes(type)) return LOOK;
@@ -61,6 +64,6 @@ export function big(em, h, p = '') {
 }
 // If it still doesn't fit (a small phone, a long name), everything gets a little smaller until it does. Nobody has to scroll to read what to do.
 export function fit() {
-  const root = document.documentElement, app = document.getElementById('app'), over = () => app.offsetHeight > innerHeight + 1; root.style.removeProperty('--k'); if (!document.querySelector('.wait,.now,.hkq')) return;
-  for (let k = .94; k > .4 && over(); k -= .06) root.style.setProperty('--k', k.toFixed(2));
+  const root = document.documentElement, app = document.getElementById('app'), small = () => { const e = app.querySelector('main:not(.passing) > .keys:has(~ #take) button, main:not(.passing) .fw'); return !!e && e.offsetHeight < (e.className === 'fw' ? Math.min(230, innerWidth * .56) : 38); }, over = () => app.offsetHeight > innerHeight + 1 || app.scrollHeight > innerHeight + 1 || small(); root.style.removeProperty('--k'); if (!document.querySelector('.wait,.now,.hkq,#take,.fw')) return;
+  for (let k = .94; k > (small() ? .55 : .4) && over(); k -= .06) root.style.setProperty('--k', k.toFixed(2));
 }
