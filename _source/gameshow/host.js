@@ -45,14 +45,13 @@ if (!watching) { window.SOUND = sfx; window.TO_BIG = toBig; } // the host's own 
 const HOME = `../${rehearsal ? '?demo' : ''}`, asked = new URLSearchParams(location.search).get('game'), GAME = asked === 'feud' || isQuick(asked) ? asked : 'wheel', QK = isQuick(GAME), lost = !['wheel', 'feud'].includes(asked) && !QK;
 if (lost) location.replace(HOME);
 document.title = `${NAMES[GAME]} · Big Screen`; document.body.dataset.theme = $('deco').dataset.theme = GAME; $('gate').querySelector('h1').textContent = NAMES[GAME];
-// The party that's switched on decides the rounds. It can be edited while this screen is open.
-let decks = {}, active = '', picked = '', usual = '', deck = readDeck(null), pool = deck, steps = buildSteps(deck, GAME), GAMES = [];
+// The usual rounds: the starter ones in decks.js (deck) and the big pool in bank.js. Packs come from packs.js. What was saved on the edit page isn't played for now (README).
+const decks = Object.values(starters()).map(readDeck), deck = decks[0] || readDeck(null); let pool = deck, steps = buildSteps(deck, GAME), GAMES = [];
 const at = (key) => steps.findIndex((s) => s.key === key);
-// This room keeps the party it started with (picked). A new room starts with the one marked on the edit page (usual).
 function useDeck() {
-  if (arrived.has('decks') && !Object.keys(decks).length) decks = starters();
-  active = [picked, usual, ...Object.keys(decks)].find((k) => decks[k]) || '';
-  deck = readDeck(decks[active]); pool = withPacks(withBank(deck)); const D = meta.draw || {}, ids = { wheel: (D.wheel || {}).ids, feud: (D.feud || {}).ids, fast: (D.feud || {}).fast }; if (QK) ids[GAME] = (D[GAME] || {}).rounds;
+  pool = withPacks(withBank(deck));
+  ['puzzles', 'questions'].forEach((k) => { pool[k] = pool[k].concat(...decks.slice(1).map((x) => x[k])); }); // the other starter rounds aren't drawn any more, but a game that has them can be finished
+  const D = meta.draw || {}, ids = { wheel: (D.wheel || {}).ids, feud: (D.feud || {}).ids, fast: (D.feud || {}).fast }; if (QK) ids[GAME] = (D[GAME] || {}).rounds;
   steps = buildSteps(pool, GAME, ids);
   GAMES = ['wheel', 'feud'].map((id) => ({ id, rounds: buildSteps(pool, '', ids).filter((s) => s.type === id) }));
   if (QK) GAMES.push({ id: GAME, rounds: steps.filter((s) => s.type === GAME && !s.try) });
@@ -64,7 +63,7 @@ let wanted = []; // the maps somebody picked for Tide, while its rounds are draw
 function deal(keep) {
   const d = Object.assign({}, meta.done); if (!keep) mine().rounds.forEach((r) => { delete d[r.key]; });
   const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length, packed()) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length, whoSaw('differ', ans, joined())) : QK ? drawQuick(GAME, G, keeps(GAME) ? whoSaw(GAME, ans, joined()) : undefined, wanted, seat.level) : makeDraw(deck, GAME, packed()); if (keep) now.rounds = now.rounds.map((r, i) => keep[i] || r);
-  meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, seat.level ? { lv: seat.level } : {}, packed() ? { pk: packed() } : {}, now) }) }); net.set('meta', meta); useDeck(); tellPhones();
+  meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({}, seat.level ? { lv: seat.level } : {}, packed() ? { pk: packed() } : {}, now) }) }); net.set('meta', meta); useDeck(); tellPhones();
 }
 // The pack this game plays (packs.js), or a few of them, '' for the usual rounds. Without an answer to the question it stays as it was.
 const packed = () => { const p = seat.pack === undefined ? ((meta.draw || {})[GAME] || {}).pk || '' : seat.pack; return GAMES_WITH.includes(GAME) ? packsOf(p).join('-') : ''; };
@@ -80,10 +79,10 @@ function relevel() {
   if (QK) { if (!Array.isArray(d.rounds) || !(lv && (d.lv || 'medium') !== lv)) return; deal(mine().rounds.map((r) => (stays(r) ? r.r : null))); }
 }
 const levelName = (lv) => { const l = ((G[GAME] || {}).levels || {})[lv]; return l ? ` · ${esc(l.name)}` : ''; };
-const dealt = () => ((meta.draw || {})[GAME] || {}).d === active && mine().rounds.length > 0;
+const dealt = () => !!(meta.draw || {})[GAME] && mine().rounds.length > 0;
 const TAB = Math.random().toString(36).slice(2, 9); // only one open projector screen referees: the last one opened or clicked
 let st = null, players = {}, points = {}, ans = {}, meta = {}, here = {}, user = null, bots = false;
-const arrived = new Set(), ready = () => arrived.size >= 9;
+const arrived = new Set(), ready = () => arrived.size >= 6;
 const fx = makeFx($('fx'), GAME === 'bingo' && PETALS), arena = makeArena((x, y) => { fx.burst(x, y); sfx.play('pop'); });
 let waits = []; const later = (ms, f) => waits.push(setTimeout(f, ms));
 let raf = 0; const schedule = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; render(); }); };
@@ -553,7 +552,7 @@ function render() {
   const pages = paged(s), early = beforeTry(), skipName = early ? 'Skip practice' : pages ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
   document.body.classList.toggle('pretry', early); document.body.classList.toggle('intry', !!s.try); $('skip').hidden = !(early || pages || (s.bonus && X.skips()) || (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'choice', 'play', 'pick', 'quick'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
   $('counts').hidden = !(s.type === 'feud' && undo && (undo.face || undo.a.text) && st.phase !== 'done');
-  ['edit', 'set'].forEach((id) => { $(id).hidden = s.type !== 'lobby' || QK; }); $('back').hidden = $('invite0').hidden = s.type === 'lobby'; if (s.type === 'lobby') invite.show(false); else invite.look();
+  $('back').hidden = $('invite0').hidden = s.type === 'lobby'; if (s.type === 'lobby') invite.show(false); else invite.look();
   $('scores').hidden = midRound(st) || ['board', 'final', 'ending'].includes(s.type);
   $('more').hidden = !['spin', 'letter', 'letters', 'solve', 'face', 'choice', 'quick', 'play', 'steal', 'draw'].includes(st.phase) && !(Q.more && Q.more(st));
   $('hold').hidden = !(Q.holds && Q.holds()) && !Auto.on(); $('hold').textContent = st.hold || Auto.paused() ? 'Go on' : 'Pause'; $('pace').hidden = !Q.speed;
@@ -574,7 +573,7 @@ const badge = () => { const t = twistOf(GAME, st.tw); return t ? `<span class="t
 function build(s) {
   const el = $('stage');
   if (s.type === 'lobby') {
-    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${packTag() ? packTag().slice(3) : esc(deck.title)}</p><h1>${watching ? 'You’re in!' : seat.on ? 'Invite friends' : 'Grab your phone'}</h1>${watching ? '<p class="lede">We start soon. Friends can scan this too.</p>' : ''}<div class="qr" id="qr">${qr()}</div><p class="url">${typeIt()}</p><div class="row"><button type="button" id="share">Send the link</button>${seat.on ? '<button type="button" id="tobig">Make this the big screen</button>' : ''}<button type="button" id="ways">Change how we play</button></div>${mine().rounds.length ? '' : '<p class="none" id="none">This party has no rounds for this game yet. Press Edit questions to add some.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
+    el.innerHTML = `<div class="lobby"><div class="join"><p class="eyebrow"><b>${NAMES[GAME]}</b> ${packTag().slice(3)}</p><h1>${watching ? 'You’re in!' : seat.on ? 'Invite friends' : 'Grab your phone'}</h1>${watching ? '<p class="lede">We start soon. Friends can scan this too.</p>' : ''}<div class="qr" id="qr">${qr()}</div><p class="url">${typeIt()}</p><div class="row"><button type="button" id="share">Send the link</button>${seat.on ? '<button type="button" id="tobig">Make this the big screen</button>' : ''}<button type="button" id="ways">Change how we play</button></div>${mine().rounds.length ? '' : '<p class="none" id="none">The rounds didn’t load. Reload this page to try again.</p>'}</div><div class="crowd"><p id="joinCount"></p><div class="arena" id="arena"></div></div></div>`;
   } else if (s.type === 'rule') rules(el); else if (s.type === 'try') buildTry(el);
   else if (s.type === 'intro' && Q.intro) { el.innerHTML = Q.intro(); sfx.play('start'); } else if (s.type === 'intro') {
     el.innerHTML = `<div class="intro ${s.game}"><div class="art">${ART[s.game] || (s.game === 'wheel' ? `<div class="wheel slow">${wheelSVG()}</div>` : `<div class="says">${[0, 1].map((t) => `<div class="t${t}">${crew(t)}</div>`).join('')}</div>`)}</div><div><h1>${NAMES[s.game]}</h1><p class="lede">${esc((solo() && G[s.game].solo) || (joined().length > G[s.game].crowd && G[s.game].many) || G[s.game].line)}</p></div></div>`;
@@ -638,7 +637,6 @@ function finale(el) {
   crownNow = () => { waits.forEach(clearTimeout); waits = []; crownNow = null; show.crown(); };
   if (st.cut || calm || net.now() - st.t0 > FINALE - 1000) return crownNow(); show.start();
 }
-function drawParties() { const p = $('party'); if (document.activeElement !== p) p.innerHTML = Object.entries(decks).map(([id, d]) => `<option value="${esc(id)}"${id === active ? ' selected' : ''}>${esc(d.name)}</option>`).join(''); }
 
 // Gems drift by at their own pace, nearer ones bigger and softer, with a glint here and there. Bubbles pop up around the edges, like a room full of answers.
 $('deco').innerHTML = GAME === 'bingo' ? [[-5, 66, 17, 0], [92, 76, 18, 1], [95, 5, 12, 2, 1], [44, -13, 13, 3, 1], [58, 92, 15, 4]].map(([x, y, s, k, far], i) => `<i class="bob5${far ? ' far' : ''}" style="--x:${x}%;--y:${y}%;--s:${s};--t:${6 + i % 3 * 2}s;--d:${-i * 1.7}s">${flower(k)}</i>`).join('') + drift(8, true)
@@ -671,7 +669,7 @@ function live(s) {
   if (s.type === 'seek' && phaseWas === 'show' && st.phase === 'look') fadeFrom($('skv'), { ms: 450 }); // the picture goes to another part of the scene
   phaseWas = st.phase;
   if (s.type === 'lobby') {
-    drawParties(); const L = joined(); if (guests && L.some((p) => !guests.has(p))) sfx.joins(L.length); else if (guests && L.length < guests.size) sfx.play('bye'); guests = new Set(L);
+    const L = joined(); if (guests && L.some((p) => !guests.has(p))) sfx.joins(L.length); else if (guests && L.length < guests.size) sfx.play('bye'); guests = new Set(L);
     $('joinCount').textContent = L.length ? `${L.length} in` : 'Waiting for the first player';
     arena.set($('arena'), L.map((pid) => ({ id: pid, cls: 'pill', html: out === pid ? `<b>Click again to remove ${nameOf(pid)}</b>` : `<i>${av(players[pid])}</i><b>${nameOf(pid)}</b>` })));
   }
@@ -957,7 +955,6 @@ document.addEventListener('click', (e) => {
 });
 if (Q.speed) { $('speed').value = Q.speed(); $('speed').onchange = (e) => { Q.setSpeed(e.target.value); e.target.blur(); }; }
 $('jump').onchange = (e) => { const k = e.target.value; e.target.blur(); if (isRound(k) && played(k)) { if (st) e.target.value = st.key; return toast(`That round is finished, and its points stay. For new rounds, press Play again`); } open(k); };
-document.addEventListener('change', (e) => { if (e.target.id === 'party') { net.set('deck', e.target.value); e.target.blur(); } });
 // The dock steps aside when the mouse rests, so the room only sees the game. In the lobby it stays.
 let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'rule', 'intro', 'try', 'board'].includes(cur().type) && !document.querySelector('.choose') && !deskOpen()) document.body.classList.add('idle'); else wake(); }, 3500); };
 ['mousemove', 'pointerdown', 'keydown'].forEach((n) => document.addEventListener(n, wake)); wake();
@@ -1022,7 +1019,6 @@ function oldNight() {
 // Closing the game for good deletes the whole room at once: names, scores and photos.
 async function closeUp() { desk.say('Closing…', 0); wiping = true; keepNight(null); try { await closeRoom(); homeward(GAME, card(), () => { location.href = HOME; }); } catch { wiping = false; desk.say('Not closed. Check the internet and try again.'); } }
 const hear = makeEar({ key: deskKey, room: () => (net.live ? roomCode() : 'DEMO'), now: () => net.now(), mine: () => !watching && ready() && !!st && st.ref === TAB, remove: (who) => net.remove(`ans/ctl/${who}`), run: (op, a) => run(op, a, true) });
-$('edit').href = `edit.html?game=${GAME}${rehearsal ? '&demo' : ''}`;
 $('mode').textContent = net.live ? '' : 'Rehearsal';
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
@@ -1030,21 +1026,17 @@ noZoom(); if (!watching) { goOutside(NAMES[GAME]); keepAwake(); watchConnection(
 // Phones only learn the party's title, its teams and which rounds exist. Never the answers.
 // few = the packs that are nearly played out tonight, and what their tiles say about it: the picker on the host's phone can't see what was shown here.
 const few = () => { const F = Object.entries(PACKS).map(([id]) => [id, id && GAMES_WITH.includes(GAME) ? leftNote(GAME, newLeft(GAME, id)) : '']).filter(([, t]) => t); return F.length ? Object.fromEntries(F) : undefined; };
-function tellPhones() { if (!user || !claimed) return; const i = { few: few(), title: deck.title, alone: seat.on || undefined, teams: teamNames().map((name) => ({ name })), wheel: GAMES[0].rounds.map((r) => r.key), feud: GAMES[1].rounds.map((r) => r.key) }, j = JSON.stringify(i); if (j !== told) { told = j; net.set('info', i); } }
+function tellPhones() { if (!user || !claimed) return; const i = { few: few(), title: NAMES[GAME], alone: seat.on || undefined, teams: teamNames().map((name) => ({ name })), wheel: GAMES[0].rounds.map((r) => r.key), feud: GAMES[1].rounds.map((r) => r.key) }, j = JSON.stringify(i); if (j !== told) { told = j; net.set('info', i); } }
 let claimed = false, told = '';
 const got = (k) => { arrived.add(k); if (ready() && user && !claimed && !watching) { claimed = true;
   if (!dealt()) deal(); else if (wasLeft()) anew(); else relevel(); arrive();
-  if (picked !== active) net.set('deck', active); tellPhones(); keepRoster(); } schedule(); };
-// Another party was picked, or the open one was edited down to nothing: draw again.
-const fresh = () => { if (claimed && !dealt()) deal(); else tellPhones(); };
+  tellPhones(); keepRoster(); } schedule(); };
 function listen() {
+  useDeck();
   net.on('state', (v) => { st = v; got('state'); });
   net.on('players', (v) => { players = tag(v || {}); got('players'); keepRoster(); });
   net.on('points', (v) => { points = v || {}; got('points'); keepRoster(); });
   net.on('ans', (v) => { ans = v || {}; if (Q.read && !watching) Q.read(ans); got('ans'); hear(ans.ctl); });
-  net.on('decks', (v) => { decks = v || {}; useDeck(); fresh(); got('decks'); });
-  net.on('active', (v) => { usual = v || ''; useDeck(); fresh(); got('active'); });
-  net.on('deck', (v) => { picked = v || ''; useDeck(); fresh(); got('deck'); });
   net.on('meta', (v) => { const was = JSON.stringify(meta.draw); meta = v || {}; if (JSON.stringify(meta.draw) !== was) useDeck(); got('meta'); });
   net.on('here', (v) => { here = v || {}; if (deskOpen()) desk.render(); });
   watchFaces(net, schedule);

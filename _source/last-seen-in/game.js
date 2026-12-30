@@ -472,12 +472,12 @@ const SCREENS = {
         ${btn('phones', '<b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span>', 'way-card')}
         <p class="hascode"><a href="../gameshow/">I have a code to join</a></p>`,
       one: () => `<h2>How hard?</h2>${levels()}
-        <div class="row">${btn('start', 'Start', 'go')}${btn('back', 'Back')}</div>`,
+        <div class="row">${btn('back', 'Back')}${btn('start', 'Start', 'go')}</div>`,
       own: () => (G.me ? `<h2>${G.lead === 'me' ? `${esc(G.me)}, you are the lead detective` : `${esc(nameOf(G.lead))} is the lead detective`}</h2><p>The others scan this with their phone camera${party ? ', once for all the games' : ' and type their name'}.</p>
         <div class="join">${partyWait ? '<div class="qr wait" role="status" aria-label="Getting the code"></div>' : qr(joinUrl())}<p class="hand">${partyWait ? 'Getting the code…' : `Or open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\/?\?.*/, ''))} and type <b>${party || G.room}</b>`}</p></div>
         ${linkButton()}${wall(roll(), G.lead)}${party && !mySelfie() ? btn('selfie', 'Take your selfie', 'wide') : ''}${team().length > 1 ? '' : '<p>Waiting for the others…</p>'}
         ${rolesCard()}${levels()}
-        <div class="row">${btn('start', 'Start', 'go')}${btn('nophones', 'Back')}${btn('screen', 'Make this the big screen', 'quiet')}</div>` : `<h2>What is your name?</h2><form class="named" id="mine"><label>You lead to begin with. You can hand it over later.<input id="myname" maxlength="16" autocomplete="given-name" value="${esc(G.myName)}"></label><div class="row"><button class="go">Next</button>${btn('back', 'Back')}</div></form>`),
+        <div class="row">${btn('nophones', 'Back')}${btn('screen', 'Make this the big screen', 'quiet')}${btn('start', 'Start', 'go')}</div>` : `<h2>What is your name?</h2><form class="named" id="mine"><label>You lead to begin with. You can hand it over later.<input id="myname" maxlength="16" autocomplete="given-name" value="${esc(G.myName)}"></label><div class="row">${btn('back', 'Back')}<button class="go">Next</button></div></form>`),
       phones: () => teamPanel(false),
     }[way]()}
       <div class="row extras">${btn('places', `Countries (${pool().length})`, 'quiet')}</div>

@@ -1,4 +1,4 @@
-// The starter parties. They're copied into the database the first time the host signs in; after that, change them on edit.html.
+// The usual rounds and team names: the first of these, plus the big pool in _source/gameshow/bank.js.
 // Only the projector and the edit page load this. Don't read it if you want to play!
 // Answers: one line each, best answer first. After the first comma come other ways to say it.
 window.STARTERS = [

@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1C0838">
 <title>Edit the games</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=f5313f5314">
+<link rel="stylesheet" href="theme.css?v=8bfee89ace">
 <style>
 /* The edit page turns into the game you pick: its light, its tiles, its board. White slots are what you can type in. */
 html{background:#1C0838}body{min-height:100vh;font-size:17px;line-height:1.4}
@@ -20,16 +20,9 @@ h1{font-size:clamp(38px,6.4vw,60px);margin:14px 0 22px}h2{font-size:28px}.lead{c
 .pick>span{position:absolute;z-index:1;top:20px;left:22px}.pick b{display:block;font-size:34px;font-weight:700;letter-spacing:-.045em;line-height:1.05}.pick small{display:block;margin-top:5px;font-size:16px;color:rgba(255,255,255,.88)}
 #pickWheel .wheel{position:absolute;right:-64px;bottom:-112px;width:290px;height:290px;transition:transform 2.6s cubic-bezier(.12,.7,.1,1);filter:drop-shadow(0 14px 26px rgba(0,0,0,.35))}
 #pickFeud .art{position:absolute;right:18px;bottom:18px;left:18px;display:flex;justify-content:flex-end}#pickFeud .art span{flex:none;width:84px;height:84px;margin-left:-12px;border-radius:50%;overflow:hidden;box-shadow:0 8px 18px rgba(0,0,0,.24)}.t0{background:var(--t0)}.t1{background:var(--t1)}.face{width:100%;height:100%}
-/* What both games share */
-.shared{margin-top:26px;padding:22px;border-radius:30px;background:var(--glass);box-shadow:var(--edge)}.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
-.both{display:inline-flex;align-items:center;gap:7px;font-size:15px;font-weight:500;color:rgba(255,255,255,.86)}.both .gem{width:24px;height:24px}.both span{width:24px;height:24px;margin-left:-11px;border-radius:50%;overflow:hidden}
-#parties{display:grid;grid-template-columns:repeat(auto-fill,minmax(188px,1fr));gap:12px;margin:18px 0 14px}
-.party{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-height:104px;padding:16px 18px;border-radius:22px;text-align:left;background:var(--glass);box-shadow:var(--edge)}.party:hover{background:var(--glass2)}.party b{display:block;font-size:20px;font-weight:600;letter-spacing:-.03em;line-height:1.15;overflow-wrap:anywhere;min-height:1.15em}.party small{display:block;margin-top:4px;font-size:15px;color:var(--soft)}
-.party u{margin-top:9px;padding:3px 10px;border-radius:12px;font-size:13px;font-weight:600;text-decoration:none;background:rgba(255,255,255,.2)}.party[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:var(--lift)}.party[aria-pressed=true] small{color:#6E6E73}.party[aria-pressed=true] u{background:#E8E8ED}
-.party.new{flex-direction:row;align-items:center;gap:9px;background:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.24)}.party.new b{font-size:17px;min-height:0}
-.acts,.tools,.clear{display:flex;flex-wrap:wrap;gap:8px}.acts{margin-top:14px}
-.glass{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 18px;border-radius:22px;background:var(--glass2);box-shadow:var(--edge);font-weight:500;font-size:16px}.glass:hover:not(:disabled){background:rgba(255,255,255,.27)}.glass:disabled{opacity:.35;cursor:default}.sure{background:#C9251B!important}.white,#more[aria-expanded=true]{background:#fff!important;color:var(--ink)}
-#details{margin-top:16px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;font-size:15px;font-weight:500;color:rgba(255,255,255,.8)}
+.tools,.clear{display:flex;flex-wrap:wrap;gap:8px}
+.glass{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:9px 18px;border-radius:22px;background:var(--glass2);box-shadow:var(--edge);font-weight:500;font-size:16px}.glass:hover:not(:disabled){background:rgba(255,255,255,.27)}.glass:disabled{opacity:.35;cursor:default}.sure{background:#C9251B!important}.white{background:#fff!important;color:var(--ink)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;font-size:15px;font-weight:500;color:rgba(255,255,255,.8)}
 input,textarea{width:100%;background:#fff;color:var(--ink);border-radius:16px;padding:12px 16px;font-size:17px}label input,label textarea{margin-top:6px}::placeholder{color:#8A8A90;opacity:1}
 /* This game's own part */
 .mine{margin-top:44px}.mine h2{font-size:clamp(30px,4.6vw,42px)}.mine h2 span{opacity:.55;font-weight:600;margin-left:.2em}.mine .lead{margin-top:6px}.stage .clue{line-height:1.15}
@@ -48,7 +41,7 @@ input,textarea{width:100%;background:#fff;color:var(--ink);border-radius:16px;pa
 /* Housekeeping, apart from the content */
 #rooms{margin-top:72px;padding-top:30px;border-top:1px solid rgba(255,255,255,.16)}#rooms p{margin-top:8px}#rooms .clear{margin-top:16px}#allNote:empty{display:none}#roomsNote{font-weight:500}.small{font-size:15px;color:var(--soft);max-width:60ch}
 @media (max-width:640px){.pick{height:172px;border-radius:26px}.pick>span{top:16px;left:16px}.pick b{font-size:27px}.pick small{font-size:15px}#pickWheel .wheel{right:-70px;bottom:-112px;width:226px;height:226px}#pickFeud .art{right:12px;bottom:12px}#pickFeud .art span{width:60px;height:60px;margin-left:-16px}
-  .shared{padding:18px 16px;border-radius:26px}#parties{grid-template-columns:1fr 1fr;gap:10px}.party{min-height:96px;padding:14px}.party b{font-size:18px}.pair,#teams{grid-template-columns:1fr}.sum{padding:15px 14px;gap:10px}.edit{padding:0 14px 16px}.edit .sum{width:calc(100% + 28px);margin:0 -14px}.gist b{font-size:18px}.also{padding-left:4px}.party.new{grid-column:1/-1;min-height:52px;padding:10px 16px;justify-content:center}.party.new b{min-height:0}.pick[aria-pressed=false] .wheel{right:-128px!important;bottom:-128px!important}.ans{display:block}.nudge{float:right;gap:0;margin:4px 0 0 4px}.nudge button{background:none}.also{display:block;padding:8px 0 0 4px}.also>*{margin:0 4px 7px 0;vertical-align:middle}.tools .glass s{display:none}.tools .glass span{text-transform:capitalize}.slot i{width:34px}.slot b{padding-right:13px}.slot input{font-size:17px}.tools .glass{padding:9px 14px}.tiles.mini{font-size:min(20px,5.2vw)}}
+  .pair,#teams{grid-template-columns:1fr}.sum{padding:15px 14px;gap:10px}.edit{padding:0 14px 16px}.edit .sum{width:calc(100% + 28px);margin:0 -14px}.gist b{font-size:18px}.also{padding-left:4px}.pick[aria-pressed=false] .wheel{right:-128px!important;bottom:-128px!important}.ans{display:block}.nudge{float:right;gap:0;margin:4px 0 0 4px}.nudge button{background:none}.also{display:block;padding:8px 0 0 4px}.also>*{margin:0 4px 7px 0;vertical-align:middle}.tools .glass s{display:none}.tools .glass span{text-transform:capitalize}.slot i{width:34px}.slot b{padding-right:13px}.slot input{font-size:17px}.tools .glass{padding:9px 14px}.tiles.mini{font-size:min(20px,5.2vw)}}
 @media (max-width:359px){.pick b{font-size:23px}.pick small{font-size:14px}}.glass s{text-decoration:none}
 </style>
 </head>
@@ -57,17 +50,13 @@ input,textarea{width:100%;background:#fff;color:var(--ink);border-radius:16px;pa
   <div class="nav"><a href="../">‹ Games</a><span id="saved" role="status"></span></div>
   <h1>Edit the games</h1>
   <div class="games"><button type="button" class="pick" id="pickWheel" data-game="wheel" data-theme="wheel"><span><b></b><small></small></span></button><button type="button" class="pick" id="pickFeud" data-game="feud" data-theme="feud"><span><b></b><small></small></span></button></div>
-  <section class="shared"><div class="head"><h2>Party</h2><span class="both"></span></div>
-    <div id="parties"></div><p class="lead" id="why"></p>
-    <div class="acts"><button type="button" class="glass white" id="use">Make it the default</button><button type="button" class="glass" id="more" aria-controls="details">Rename</button><button type="button" class="glass" id="copy">Copy it</button><button type="button" class="glass" id="del">Delete</button></div>
-    <div id="details" class="pair" hidden><label>Party name<input id="name" maxlength="40" autocomplete="off"></label><label>Title on the big screen<input id="title" maxlength="40" autocomplete="off"></label></div></section>
   <section class="mine"><div id="teams"></div><h2><b id="what"></b> <span id="count"></span></h2><p class="lead" id="how"></p><ol id="list"></ol><button type="button" class="glass white" id="add"></button></section>
   <section id="rooms" hidden><h2>Open games</h2><p id="roomsNote"></p><p class="small">Idle means nobody has used it for 6 hours. Idle games also clear by themselves the next time someone opens a game.</p><div class="clear"><button id="sweep" class="glass" type="button">Clear the idle ones</button><button id="all" class="glass" type="button">Clear all</button></div><p class="small" id="allNote" role="status"></p></section>
 </div>
 <div id="gate" class="wait"><div><h1>Edit the games</h1><p>Only the owner can change the questions. This page shows every answer.</p><button id="signin" type="button">Sign in with Google</button><p id="gateMsg"></p></div></div>
-<script src="content.js?v=f5313f5314"></script>
-<script src="decks.js?v=f5313f5314"></script>
-<script src="config.js?v=f5313f5314"></script>
-<script src="js/edit.js?v=f5313f5314"></script>
+<script src="content.js?v=8bfee89ace"></script>
+<script src="decks.js?v=8bfee89ace"></script>
+<script src="config.js?v=8bfee89ace"></script>
+<script src="js/edit.js?v=8bfee89ace"></script>
 </body>
 </html>

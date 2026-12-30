@@ -1,5 +1,5 @@
 // The edit page. Pick a game, and the page turns into that game: Carat's puzzles on its tiles, Chorus's questions on its board.
-// A saved party holds both games' content. Changes save by themselves, and nothing is rewritten unless it was edited.
+// Both games' rounds are saved together. Older saved parties stay in the database, but nobody picks one any more: The usual plays the default one (active). Changes save by themselves, and nothing is rewritten unless it was edited.
 import { net, rehearsal } from './net.js';
 import { hostAuth } from './auth.js';
 import { goOutside } from './outside.js';
@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id), all = (q, el = document) => [...e
 const DRAWN = `Each game draws ${S.rounds}: new ones you wrote come first, and the big pool fills the rest.`;
 const KEY = 'gameshow-edit', asked = new URLSearchParams(location.search).get('game');
 let game = ['wheel', 'feud'].includes(asked) ? asked : 'wheel'; if (!asked) try { game = localStorage.getItem(KEY) === 'feud' ? 'feud' : 'wheel'; } catch { /* private mode */ }
-let decks = null, active = null, id = '', d = null, open = '', more = false, rows = null, user = null, timer = 0;
+let decks = null, active = null, id = '', d = null, open = '', rows = null, user = null, timer = 0;
 const later = () => { $('saved').textContent = 'Saving…'; clearTimeout(timer); timer = setTimeout(save, 600); };
 function save() {
   clearTimeout(timer); timer = 0; if (!d) return Promise.resolve();
@@ -37,20 +37,12 @@ const longest = (t) => Math.max(1, ...String(t || '').trim().split(/\s+/).map((w
 const pills = (q) => { const B = readBoard(q.answers).slice(0, MAX); return B.map((a) => `<span>${esc(a.text)}</span>`).join('') || '<em class="ghost">No answers yet</em>'; };
 
 function draw() {
-  document.body.dataset.theme = game; const list = order();
+  document.body.dataset.theme = game;
   all('[data-game]').forEach((b) => { b.setAttribute('aria-pressed', String(b.dataset.game === game)); const n = ready(d, b.dataset.game === 'wheel'); b.querySelector('small').textContent = some(n, b.dataset.game === 'wheel'); });
-  $('parties').innerHTML = list.map(([k, x]) => { const r = readDeck(x); return `<button type="button" class="party" data-party="${esc(k)}" aria-pressed="${k === id}"><b>${esc(r.name)}</b><small>${some(ready(r))}</small>${k === active ? '<u>Default</u>' : ''}</button>`; }).join('') + `<button type="button" class="party new" id="fresh">${ico('plus')}<b>New party</b></button>`;
-  why();
-  $('use').hidden = id === active; $('del').hidden = list.length < 2 || id === active;
-  $('more').setAttribute('aria-expanded', String(more)); $('details').hidden = !more;
-  $('name').value = d.name; $('title').value = d.title;
   $('teams').hidden = W(); $('teams').innerHTML = W() ? '' : d.teams.map((t, i) => `<label class="team t${i}">${crew(i)}<span><small>Team ${i + 1}</small><input data-team="${i}" value="${esc(t.name)}" maxlength="22" aria-label="Name of team ${i + 1}"></span></label>`).join('');
   $('what').textContent = W() ? `${NAMES.wheel} puzzles` : `${NAMES.feud} questions`; $('how').textContent = W() ? `Players see the clue, then uncover the answer letter by letter. ${DRAWN}` : `Best answer first. It’s worth the most. ${DRAWN}`;
   $('add').innerHTML = `${ico('plus')}${W() ? 'Add a puzzle' : 'Add a question'}`;
   items();
-}
-function why() {
-  $('why').innerHTML = id === active ? `<b>${esc(d.name)}</b> is the default. Both games open with it, and a host can switch parties in the ••• menu.` : `Both games open with <b>${esc(readDeck(decks[active]).name)}</b>, the default. A host can switch to <b>${esc(d.name)}</b> in the ••• menu.`;
 }
 function items() {
   const n = L().length; if (!L().some((x) => x.id === open)) open = '';
@@ -73,7 +65,7 @@ function keep() { now().answers = rows.map((r) => [r.text, ...r.also].map((t) =>
 // What still needs doing, and the counts.
 function marks() {
   all('.item').forEach((li) => { const x = L().find((y) => y.id === li.dataset.id), bad = issue(x), e = li.querySelector('.issue'); e.textContent = bad ? `${bad}. The game skips this one until then.` : ''; li.classList.toggle('bad', !!bad); });
-  const n = some(ready(d)); $('count').textContent = ready(d); const g = document.querySelector(`[data-game=${game}] small`); if (g) g.textContent = n; const p = document.querySelector('.party[aria-pressed=true] small'); if (p) p.textContent = n;
+  const n = some(ready(d)); $('count').textContent = ready(d); const g = document.querySelector(`[data-game=${game}] small`); if (g) g.textContent = n;
   const a = $('addAnswer'); if (a) a.hidden = rows.length >= MAX;
 }
 const grow = () => all('textarea').forEach((t) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; });
@@ -114,9 +106,7 @@ document.addEventListener('input', (e) => {
     const r = rows[+v.a], [first, ...rest] = t.value.split(','); if (rest.length) { t.value = first.trim(); r.text = first.trim(); const extra = rest.map((s) => s.trim()).filter(Boolean); r.also.push(...extra); keep(); return boardAgain(`[data-tag="${v.a}"]`); }
     r.text = t.value; return keep();
   } else if (v.tag) { if (/,/.test(t.value)) tag(t); return; }
-  else if (v.team) d.teams[+v.team].name = t.value;
-  else if (t.id === 'name') { d.name = t.value; const b = document.querySelector('.party[aria-pressed=true] b'); b.textContent = t.value; why(); }
-  else if (t.id === 'title') d.title = t.value; else return;
+  else if (v.team) d.teams[+v.team].name = t.value; else return;
   marks(); later();
 });
 function tag(t, stay = true) {
@@ -130,7 +120,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && v.tag) { e.preventDefault(); tag(t); }
   else if (e.key === 'Backspace' && v.tag && !t.value && rows[+v.tag].also.length) { e.preventDefault(); rows[+v.tag].also.pop(); keep(); boardAgain(`[data-tag="${v.tag}"]`); }
   else if (e.key === 'Enter' && v.a) { e.preventDefault(); const nx = document.querySelector(`[data-a="${+v.a + 1}"]`); if (nx) nx.focus(); else if (rows.length < MAX && t.value.trim()) newAnswer(); }
-  else if (e.key === 'Enter' && (v.k || v.team || t.id === 'name' || t.id === 'title')) { e.preventDefault(); t.blur(); }
+  else if (e.key === 'Enter' && (v.k || v.team)) { e.preventDefault(); t.blur(); }
 });
 function newAnswer() { rows.push({ id: uid(), text: '', also: [] }); boardAgain(`[data-a="${rows.length - 1}"]`); }
 
@@ -139,7 +129,6 @@ const twice = (b, key, f) => { if (sure === key) { sure = ''; f(); return; } sur
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('button'); if (!b || !d) return; const v = b.dataset;
   if (v.game) { if (v.game !== game) { game = v.game; open = ''; try { localStorage.setItem(KEY, game); } catch { /* private mode */ } draw(); enter(); } flourish(game); }
-  if (v.party && v.party !== id) { moved('.party', 'party', () => pick(v.party)); enter(); }
   if (v.open !== undefined) toggle(v.open);
   if (v.move) { const i = L().indexOf(now()), j = i + +v.move; [L()[i], L()[j]] = [L()[j], L()[i]]; moved('.item', 'id', items); later(); const f = document.querySelector(`[data-move="${v.move}"]`); if (f) f.focus({ preventScroll: true }); document.querySelector('.edit').scrollIntoView({ block: 'nearest' }); }
   if (v.up) { const i = +v.up; [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; keep(); boardAgain(); }
@@ -148,22 +137,12 @@ document.addEventListener('click', (e) => {
   if (b.id === 'addAnswer') newAnswer();
   if (b.id === 'cut') twice(b, `cut${open}`, () => { L().splice(L().indexOf(now()), 1); open = ''; moved('.item', 'id', items); later(); });
   if (b.id === 'add') { const x = W() ? { id: uid(), hint: '', text: '' } : { id: uid(), q: '', answers: '' }; L().push(x); toggle(x.id); if (rows) { rows = [1, 2, 3].map(() => ({ id: uid(), text: '', also: [] })); boardAgain(); } later(); document.querySelector('.edit [data-k]').focus(); }
-  if (b.id === 'more') { more = !more; b.setAttribute('aria-expanded', String(more)); $('details').hidden = !more; if (more) play($('details'), [{ opacity: 0, transform: 'translateY(-10px)' }, { opacity: 1, transform: 'none' }]); }
-  if (b.id === 'use') { save(); net.set('active', id); }
-  if (b.id === 'copy' || b.id === 'fresh') {
-    save(); const k = `p${uid()}`, src = readDeck(d), copy = b.id === 'copy';
-    // New ids, so the copy keeps its own scores.
-    decks[k] = { name: copy ? `${src.name} copy` : 'New party', title: copy ? src.title : 'Game Night', teams: src.teams, at: Date.now(), puzzles: copy ? src.puzzles.map((p) => Object.assign({}, p, { id: uid() })) : [], questions: copy ? src.questions.map((q) => Object.assign({}, q, { id: uid() })) : [] };
-    id = k; d = readDeck(decks[k]); open = ''; more = true; moved('.party', 'party', draw); save(); $('name').select();
-  }
-  if (b.id === 'del') twice(b, 'del', () => { clearTimeout(timer); timer = 0; net.remove(`decks/${id}`); delete decks[id]; more = false; pick(active in decks ? active : order()[0][0]); $('saved').textContent = 'Deleted'; });
 });
 
 /* ---------- the two games to pick from ---------- */
 $('pickWheel').insertAdjacentHTML('beforeend', `<div class="art"><div class="wheel">${wheelSVG()}</div></div>`);
 $('pickFeud').insertAdjacentHTML('beforeend', `<div class="art">${[[0, 0], [1, 1], [0, 3], [1, 2]].map(([t, n]) => `<span class="t${t}">${face(t, n)}</span>`).join('')}</div>`);
 $('pickWheel').querySelector('b').textContent = NAMES.wheel; $('pickFeud').querySelector('b').textContent = NAMES.feud;
-all('.both').forEach((e) => { e.innerHTML = `${WEDGES[0].f}<span class="t0">${face(0, 1)}</span>Shared by ${NAMES.wheel} and ${NAMES.feud}`; });
 document.body.dataset.theme = game; if (rehearsal) $('saved').textContent = 'Rehearsal';
 
 goOutside(`${NAMES.wheel} and ${NAMES.feud}`); watchConnection(net);
@@ -199,9 +178,9 @@ $('all').onclick = async () => {
   if (armed) { const L = found; calm(); return wipe(L); }
   $('all').disabled = true; const busy = await count(); if (!found.length) return; // a fresh count, so the warning is true right now
   $('all').textContent = `Yes, clear ${games(found.length)}`; $('all').classList.add('sure');
-  $('allNote').textContent = `${busy ? `${busy} of them ${busy === 1 ? 'was' : 'were'} used in the last 15 minutes. If people are still playing, their game ends.` : 'None were used in the last 15 minutes.'} Names, scores and photos go too. Your saved parties stay.`;
+  $('allNote').textContent = `${busy ? `${busy} of them ${busy === 1 ? 'was' : 'were'} used in the last 15 minutes. If people are still playing, their game ends.` : 'None were used in the last 15 minutes.'} Names, scores and photos go too. Your puzzles, questions and team names stay.`;
   armed = setTimeout(calm, 15e3);
 };
 // The copy being edited here is never replaced by an update, so typing can't be lost.
 net.on('decks', (v) => { const had = decks; decks = v || {}; if (had && d && id && timer) decks[id] = had[id] || decks[id]; start(); });
-net.on('active', (v) => { active = v || ''; start(); if (d) draw(); });
+net.on('active', (v) => { active = v || ''; start(); });

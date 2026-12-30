@@ -1,5 +1,5 @@
 // Settings for the game shows: timings and points. They apply to every party.
-// The puzzles, questions, answers and team names are edited on edit.html, not here.
+// The puzzles, questions and answers are in bank.js and the packs (_source/gameshow), and in decks.js.
 window.SHOW = {
   most: 20,             // players in one game. The next one hears that it's full
   rounds: 8,            // rounds in one game, drawn at random. The host's screen doesn't repeat one until it has shown them all
