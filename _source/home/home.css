@@ -41,7 +41,7 @@ main:has(>:nth-child(13)){grid-auto-rows:var(--big,270px)}body:has(.card:nth-chi
 .movers{background:linear-gradient(#0B4F7A,#1C86B8 55%,#7CCBEA);--glow:rgba(20,100,150,.5)}
 .heist{background:linear-gradient(#0B0B3A,#2A2278 55%,#5B45B5);--glow:rgba(50,40,130,.5)}
 .card.heist p{max-width:11em}
-.shove{background:linear-gradient(#B5380A,#EE7414 55%,#FFB93F);--glow:rgba(190,80,15,.5)}
+.shove{background:linear-gradient(#456F00,#82B416 60%,#DDEB62);--glow:rgba(90,130,10,.5)}
 .tide{background:linear-gradient(#0A1045,#1B2A8C 58%,#5563D8);--glow:rgba(30,45,150,.5)}
 .shade{background:linear-gradient(#0E141B,#1B2632 60%,#34475A);--glow:rgba(20,30,42,.5)}
 .words{position:relative;z-index:3;padding:clamp(24px,8cqw,48px) clamp(24px,8cqw,48px) 0}

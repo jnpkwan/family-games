@@ -200,7 +200,7 @@ const hop = i => casts[i].forEach(([e, up], n) => e.animate([{ translate: '0 0',
 
 /* ---------- which card has the room's attention ---------- */
 // By name, so the cards can stand in any order: what each one does when somebody looks, and the color it gives the room.
-const LOOKED = { deadon: [stopClock, '#E4F5EE'], shade: [find, '#E9EDF1'], differ: [change, '#FBF0DC'], seek: [spy, '#EFF5DF'], trail: [startle, '#E6F1FB'], carat: [flick, '#F2EAFA'], chorus: [answer, '#FCEBE4'], easel: [doodle, '#FCE8F0'], quint: [pop, '#E2F4F4'], ruse: [slip, '#EFEAF6'], tide: [crash, '#E6EAFB'], simmer: [boil, '#FBEBDD'], movers: [heave, '#E3F2FA'], heist: [shine, '#EAE8F9'], shove: [bash, '#FDEBD8'] };
+const LOOKED = { deadon: [stopClock, '#E4F5EE'], shade: [find, '#E9EDF1'], differ: [change, '#FBF0DC'], seek: [spy, '#EFF5DF'], trail: [startle, '#E6F1FB'], carat: [flick, '#F2EAFA'], chorus: [answer, '#FCEBE4'], easel: [doodle, '#FCE8F0'], quint: [pop, '#E2F4F4'], ruse: [slip, '#EFEAF6'], tide: [crash, '#E6EAFB'], simmer: [boil, '#FBEBDD'], movers: [heave, '#E3F2FA'], heist: [shine, '#EAE8F9'], shove: [bash, '#F1F7DC'] };
 const [TRICK, ROOM] = [0, 1].map(n => cards.map(c => LOOKED[Object.keys(LOOKED).find(k => c.classList.contains(k))][n]));
 let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0), lastHop = cards.map(() => 0);
 function focus(i) {
