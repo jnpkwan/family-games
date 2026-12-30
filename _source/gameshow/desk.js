@@ -12,7 +12,7 @@ const D = { players: null, points: null, meta: null, here: {}, st: null, info: n
 const ready = () => D.players && D.points && D.meta;
 const desk = makeDesk({
   root, remote: true, act: order,
-  data: () => (there && ready() ? { players: D.players, points: D.points, meta: D.meta, here: D.here, st: D.st, N: G.night, now: () => net.now(), teams: ((D.info || {}).teams || []).map((t) => t.name) } : null),
+  data: () => (there && ready() ? { players: D.players, points: D.points, meta: D.meta, here: D.here, st: D.st, N: G.night, now: () => net.now(), teams: ((D.info || {}).teams || []).map((t) => t.name), few: (D.info || {}).few } : null),
   extra: () => '<section><p class="dk-end">Starting a new night or closing the game wipes everybody’s scores, so that’s only on the big screen’s own dashboard.</p></section>'
 });
 let waiting = 0;

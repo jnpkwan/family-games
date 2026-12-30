@@ -14,7 +14,7 @@ export function makeBingo(H) {
   let speed = 'normal'; try { speed = localStorage.getItem(PACE) || speed; } catch { /* private mode */ } if (!SPEEDS[speed]) speed = 'normal';
   const pace = (st) => Math.round((st.a ? B.clueSeconds : B.seconds) * SPEEDS[speed] * (st.tw !== 'rush' ? 1 : st.a ? .75 : .65) * 1000);
   // The pack's clues, and the numbers from the one shown longest ago to the one just shown, new ones in any order.
-  const clue = (st, n) => H.clues(st.pk)[n - 1], sorted = (pk) => H.clues(pk).map((c, i) => ({ n: i + 1, at: H.shown('bingo', c), x: Math.random() })).sort((a, b) => a.at - b.at || a.x - b.x).map((c) => c.n);
+  const clue = (st, n) => H.clues(st)[n - 1], sorted = (st) => H.clues(st).map((c, i) => ({ n: i + 1, at: H.shown('bingo', c), x: Math.random() })).sort((a, b) => a.at - b.at || a.x - b.x).map((c) => c.n);
   const mine = (pid) => { const v = (H.ans()[H.st().key] || {})[pid]; return v && v.tk === H.st().tk && v.text ? v : null; };
   // What somebody's phone has marked so far.
   const card = (st, pid, text) => { const v = mine(pid); return cardState(st, pid, text === undefined ? (v ? v.text : '') : text); };
@@ -22,9 +22,9 @@ export function makeBingo(H) {
 
   /* ---------- the referee ---------- */
   function start(s, base) {
-    if (s.r.tw) base.tw = s.r.tw; const W = base.pk && H.clues(base.pk), cards = H.joined();
+    if (s.r.tw) base.tw = s.r.tw; if (base.pk) base.cl = H.columns(base.pk); const W = base.pk && H.clues(base), cards = H.joined();
     // Ten answers a column: the ones this pack hasn't shown for longest.
-    if (W) { base.a = W.map((c) => c.a); const L = sorted(base.pk); base.pool = COLS5.flatMap((l, k) => L.filter((n) => colOf(n) === k).slice(0, PER)); }
+    if (W) { base.a = W.map((c) => c.a); const L = sorted(base); base.pool = COLS5.flatMap((l, k) => L.filter((n) => colOf(n) === k).slice(0, PER)); }
     // Nobody may be about to win with what they get for free.
     const st = Object.assign(base, { r: s.r, open: OPEN }), L = [...(base.pool || plain)]; let balls = [], most = -1;
     for (let i = 0; i < 30 && most < 2; i++) { for (let j = L.length - 1; j > 0; j--) { const x = Math.floor(Math.random() * (j + 1)); [L[j], L[x]] = [L[x], L[j]]; } const B0 = L.slice(0, OPEN), on = new Set(B0), least = Math.min(9, ...cards.flatMap((p) => cardsFor(Object.assign({}, st, { balls: B0 }), p).map((c) => best(s.r.k, (q) => on.has(c[q])).need))); if (least > most) { most = least; balls = B0; } }
@@ -40,7 +40,7 @@ export function makeBingo(H) {
   }
   function deal(st, now) { const picks = {}; st.cards.forEach((p) => { picks[p] = Math.max(0, choice(p)); }); H.put({ phase: 'drum', picks, tk: H.tk(), t0: now, limit: B.openSeconds * 1000, hold: undefined }); }
   function draw(st, now) {
-    const got = nextCall(st, still(st), st.a ? sorted(st.pk).filter((n) => st.pool.includes(n)) : plain, (p) => card(st, p)), balls = st.balls.concat(got);
+    const got = nextCall(st, still(st), st.a ? sorted(st).filter((n) => st.pool.includes(n)) : plain, (p) => card(st, p), st.a ? (n) => !H.tonight('bingo', clue(st, n)) : undefined), balls = st.balls.concat(got);
     const q = st.a ? { q: got.map((n) => { const c = clue(st, n); H.remember('bingo', c); return [c.col, c.q]; }) } : {};
     H.put(Object.assign(q, { phase: 'drum', balls, t0: now, limit: pace(st) }));
   }
@@ -96,7 +96,7 @@ export function makeBingo(H) {
     $('bnow').onclick = () => { const f = $('flip'); if (f && !f.hidden && f.textContent === 'My card') f.click(); };
   }
   // With a pack the bed is a list: the answers so far, each behind the letter of its column.
-  const words = (st) => COLS5.map((l, k) => `<div class="bw">${flower(k, l)}<small>${H.esc(H.clues(st.pk)[k * 15].col)}</small><div>${st.a.slice(k * 15, k * 15 + 15).map((w, i) => `<span class="chip shut" data-n="${k * 15 + i + 1}">${H.esc(w)}</span>`).join('')}</div></div>`).join('');
+  const words = (st) => COLS5.map((l, k) => `<div class="bw">${flower(k, l)}<small>${H.esc(H.clues(st)[k * 15].col)}</small><div>${st.a.slice(k * 15, k * 15 + 15).map((w, i) => `<span class="chip shut" data-n="${k * 15 + i + 1}">${H.esc(w)}</span>`).join('')}</div></div>`).join('');
   // As big as the fullest row allows.
   const fits = (e) => { const c = [...e.children].filter((x) => x.offsetWidth), z = c[c.length - 1]; return !z || z.offsetTop + z.offsetHeight - c[0].offsetTop <= e.clientHeight && c.every((x) => x.offsetWidth <= e.clientWidth); }; // offsets, because a chip that is still popping in is bigger than it will be
   function fitWords() {

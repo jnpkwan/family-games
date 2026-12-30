@@ -27,8 +27,8 @@ export const pickPack = (id) => { seat.pack = id; const u = new URL(location.hre
 // Runs begin() once we know how this screen is used. joinURL is the page that asks for a code.
 // own = this game has a page of its own, as Tempo and Shade do. It asks, and playing alone happens there too.
 // together = this game needs at least two, so there's no playing it alone.
-// levels = this game's easy, medium and hard, from content.js. packs = the packs it can play.
-export function chooseSeat({ game, home, joinURL, own, together, levels, packs }, begin) {
+// levels = this game's easy, medium and hard, from content.js. packs = the packs it can play. few = what to say instead of what it's about, for the ones that are nearly played out tonight.
+export function chooseSeat({ game, home, joinURL, own, together, levels, packs, few = {} }, begin) {
   const set = new URLSearchParams(location.search).get('level'); if (levels && HARD.includes(set)) seat.level = set;
   const about = new URLSearchParams(location.search).get('pack'); if (packs && about !== null) seat.pack = about.split('-').filter((id) => id && packs[id]).join('-'); const askPack = !!packs && seat.pack === undefined, askLevel = levels && !seat.level;
   if (own && !['phones', 'big'].includes(asked)) return lend(begin, game);
@@ -39,11 +39,11 @@ export function chooseSeat({ game, home, joinURL, own, together, levels, packs }
     <button type="button" class="way" data-how="phones"><b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span></button>
     <button type="button" class="way" data-how="big"><b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span></button>
     <a class="code" href="${joinURL}">I have a code to join</a>`, hard = () => `<h2>How hard?</h2><fieldset aria-label="How hard?">${listed(levels)}</fieldset><div class="go"><button type="button" data-start>Start</button><button type="button" ${packs ? 'data-abouts' : 'data-ways'}>Back</button></div>`,
-    abouts = () => `<h2>What’s it about?</h2><p class="mix">Pick one, or mix a few.</p><div class="packs" role="group" aria-label="What’s it about?">${Object.entries(packs).map(([id, p]) => `<label class="way"><input type="checkbox" name="pack" value="${id}"${(seat.pack || '').split('-').includes(id) ? ' checked' : ''}><b>${p.name}</b><span>${p.note}</span></label>`).join('')}</div><div class="go"><button type="button" data-about>${levels ? 'Next' : 'Start'}</button><button type="button" data-ways>Back</button></div>`;
+    abouts = () => `<h2>What’s it about?</h2><p class="mix">Pick one, or mix a few.</p><div class="packs" role="group" aria-label="What’s it about?">${Object.entries(packs).map(([id, p]) => `<label class="way"><input type="checkbox" name="pack" value="${id}"${(seat.pack || '').split('-').includes(id) ? ' checked' : ''}><b>${p.name}</b><span${few[id] ? ' class="few"' : ''}>${few[id] || p.note}</span></label>`).join('')}</div><div class="go"><button type="button" data-about>${levels ? 'Next' : 'Start'}</button><button type="button" data-ways>Back</button></div>`;
   box.innerHTML = `${opening(game)}<a class="up" href="${home}">‹ Games</a><section class="pick">${!known ? ways : askPack ? abouts() : hard()}</section>`;
   document.body.append(box); asking(true); play(box, game);
   // The next question comes up in the same spot, so the second half of a double tap would answer it before anybody has read it.
-  let since = performance.now(); const early = (e) => e.detail > 0 && performance.now() - since < 450;
+  let since = performance.now(); const early = (e) => e.detail > 0 && e.timeStamp - since < (e.detail > 1 ? 900 : 450); // when it was tapped, not when a busy phone got to it
   box.onchange = (e) => { if (e.target.name !== 'pack') return; const L = [...box.querySelectorAll('[name=pack]')], on = e.target.value && L.some((x) => x.value && x.checked); L.forEach((x) => { if (!on) x.checked = !x.value; else if (!x.value) x.checked = false; }); };
   box.onclick = (e) => {
     if (goingHome(e, game)) return; if (early(e)) return e.preventDefault();

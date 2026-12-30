@@ -25,4 +25,12 @@ export const CLUES = Object.fromEntries(Object.entries(FILES).map(([pack, f]) =>
 // The clues for what was picked. A mix takes whole columns, so every column is still about one thing: the packs take turns.
 // Which one starts depends on the answers: no word may be on a card twice. The second one goes first, or two columns are called Places.
 const mixed = {}, blend = (L, s) => [0, 1, 2, 3, 4].flatMap((c) => CLUES[L[(c + s) % L.length]].slice(c * 15, c * 15 + 15)), once = (C) => new Set(C.map((x) => x.a.toLowerCase())).size === C.length;
+// A round of Petal gets five columns, and says which: ['songs0', 'trivia3', …]. One pack has exactly five. In a mix it's the ones that were used least tonight (worn(clue) = it was up already),
+// as evenly from every pack as that goes, never two with the same name or the same answer.
+export function columnsOf(pick, worn) {
+  const L = packsOf(pick), all = L.flatMap((id) => [0, 1, 2, 3, 4].map((c) => { const C = CLUES[id].slice(c * 15, c * 15 + 15); return { id, key: `${id}${c}`, C, w: C.filter(worn).length, r: Math.random() }; })), out = []; if (L.length < 2) return all.map((x) => x.key);
+  while (out.length < 5) { const ok = all.filter((x) => !out.includes(x) && !out.some((o) => o.C[0].col === x.C[0].col || !once(o.C.concat(x.C)))), cost = (x) => (x.w > 5 ? 100 : 0) + out.filter((o) => o.id === x.id).length * 20 + x.w + x.r; out.push(ok.sort((a, b) => cost(a) - cost(b))[0]); }
+  return out.map((x) => x.key);
+}
+export const cluesIn = (cols) => { const k = cols.join(); return mixed[k] = mixed[k] || cols.flatMap((x) => { const c = +x.slice(-1) * 15; return CLUES[x.slice(0, -1)].slice(c, c + 15); }); };
 export const cluesOf = (pick) => { const L = packsOf(pick), k = L.join('-'); return L.length < 2 ? CLUES[k] : (mixed[k] = mixed[k] || blend(L, [1, 0, 2, 3].find((s) => once(blend(L, s))) || 0)); };

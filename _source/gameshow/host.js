@@ -15,8 +15,8 @@ import { openRoom, stayOpen, closeRoom } from './room.js';
 import { makeWinner } from './winner.js';
 import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, ladder, nth, medal, payOf } from './common.js';
 import { keeps, note, whoSaw } from './seen.js';
-import { makeDraw, drawDoodle, drawRuse, drawDiffer, remember, shown, withBank, withPacks } from './draw.js';
-import { PACKS, NUMBERS, GAMES_WITH, packName, packsOf, cluesOf } from './packs.js';
+import { makeDraw, drawDoodle, drawRuse, drawDiffer, remember, shown, tonight, newLeft, leftNote, withBank, withPacks } from './draw.js';
+import { PACKS, NUMBERS, GAMES_WITH, packName, packsOf, cluesOf, cluesIn, columnsOf } from './packs.js';
 import { av, tag, watchFaces, dropFace, initial, faceURL } from './faces.js';
 import { makeQuick } from './quick.js';
 import { makeDoodle } from './doodle.js';
@@ -60,27 +60,24 @@ function useDeck() {
 }
 let wanted = []; // the maps somebody picked for Tide, while its rounds are drawn
 // Every game gets its own draw: which rounds, in what order, and which one has a twist. It's kept with the room, so a reloaded page carries on with the same one.
-// keep = rounds that stay as they are, in their own places.
+// keep = rounds that stay as they are, in their own places (not in Carat and Chorus: those only ever get a whole new draw).
 function deal(keep) {
   const d = Object.assign({}, meta.done); if (!keep) mine().rounds.forEach((r) => { delete d[r.key]; });
-  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length, packed()) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length, whoSaw('differ', ans, joined())) : QK ? drawQuick(GAME, G, keeps(GAME) ? whoSaw(GAME, ans, joined()) : undefined, wanted) : makeDraw(deck, GAME, packed(), (keep || []).filter(Boolean)); if (keep && QK) now.rounds = now.rounds.map((r, i) => keep[i] || r); else if (keep) keepRounds(now, keep);
+  const now = GAME === 'doodle' ? drawDoodle(joined().length, seat.level || undefined, keep && keep.length, packed()) : GAME === 'ruse' ? drawRuse(joined().length) : GAME === 'differ' ? drawDiffer(joined().length, whoSaw('differ', ans, joined())) : QK ? drawQuick(GAME, G, keeps(GAME) ? whoSaw(GAME, ans, joined()) : undefined, wanted) : makeDraw(deck, GAME, packed()); if (keep) now.rounds = now.rounds.map((r, i) => keep[i] || r);
   meta = Object.assign({}, meta, { done: d, draw: Object.assign({}, meta.draw, { [GAME]: Object.assign({ d: active }, seat.level ? { lv: seat.level } : {}, packed() ? { pk: packed() } : {}, now) }) }); net.set('meta', meta); useDeck(); tellPhones();
 }
 // The pack this game plays (packs.js), or a few of them, '' for the usual rounds. Without an answer to the question it stays as it was.
 const packed = () => { const p = seat.pack === undefined ? ((meta.draw || {})[GAME] || {}).pk || '' : seat.pack; return GAMES_WITH.includes(GAME) ? packsOf(p).join('-') : ''; };
 const packTag = () => { const n = packName(((meta.draw || {})[GAME] || {}).pk); return n ? ` · ${esc(n)}` : ''; };
-// Carat and Chorus: the rounds that were played go back in their places, each with its own twist.
-function keepRounds(now, keep) {
-  const old = ((meta.draw || {})[GAME] || {}).tw || {};
-  now.ids = Array.from({ length: Math.max(now.ids.length, keep.length) }, (_, i) => { const id = keep[i]; if (!id) return now.ids[i]; const tw = now.tw[now.ids[i]]; delete now.tw[now.ids[i]]; if (old[id] || tw) now.tw[id] = old[id] || tw; return id; }).filter(Boolean);
-}
 // Somebody came back to a game that's half played and picked another level or pack: the rounds still to come are drawn again for it.
-// With another pack, a round that was left halfway goes too: nobody who picks Trivia should get the question that was still up from Church.
+// Another pack is another game: what was played keeps its points (ledger.js), and all the rounds are new ones. Nobody who picks Songs gets the rest of Church first.
 function relevel() {
   const d = (meta.draw || {})[GAME], lv = seat.level, pack = (d.pk || '') !== packed(), stays = (r) => played(r.key) || (st && st.key === r.key);
-  if (pack && st && st.game === GAME && (isTry(st.key) || mine().rounds.some((r) => r.key === st.key && !played(r.key)))) { drop(); put(Object.assign(blank(), st.run ? { run: st.run } : {}), true); }
-  if (QK) { if (!Array.isArray(d.rounds) || !(pack || (lv && (d.lv || 'medium') !== lv))) return; return deal(mine().rounds.map((r) => (stays(r) ? r.r : null))); }
-  if (pack) deal(mine().rounds.filter((r) => r.key.slice(2) !== 'bonus' && r.key !== 'f-fast').map((r) => (stays(r) ? (r.p || r.q).id : null)));
+  if (pack) {
+    if (st && st.game === GAME && (isTry(st.key) || mine().rounds.some((r) => r.key === st.key))) { drop(); put(Object.assign(blank(), st.run ? { run: st.run } : {}), true); }
+    if (progress(mine())) { setMeta('win', winNow()); book(bank({ points, meta }, GAME)); } return deal();
+  }
+  if (QK) { if (!Array.isArray(d.rounds) || !(lv && (d.lv || 'medium') !== lv)) return; deal(mine().rounds.map((r) => (stays(r) ? r.r : null))); }
 }
 const levelName = (lv) => { const l = ((G[GAME] || {}).levels || {})[lv]; return l ? ` · ${esc(l.name)}` : ''; };
 const dealt = () => ((meta.draw || {})[GAME] || {}).d === active && mine().rounds.length > 0;
@@ -133,7 +130,7 @@ function open(key) {
   const now = net.now(), base = { key, game: GAME, run: (st && st.run) || newRun(), phase: 'show', t0: now, at: now, limit: 0 };
   if (seat.level) base.lv = seat.level; if (packed()) base.pk = packed();
   if (key === 'now' && underway()) base.going = 1;
-  undo = null;
+  undo = null; if (!isRound(key)) tellPhones(); // some packs may have few new ones left by now. Not during a round: the phones draw themselves again for it
   if (Q.is(s.type)) { net.remove(`ans/${s.key}`); ans = Object.assign({}, ans, { [s.key]: null }); setPts(s.key, null); setMeta('done', Object.assign({}, meta.done, { [s.key]: null })); return Q.start(s, base); }
   if (s.bonus) {
     net.remove(`ans/${s.key}`); ans = Object.assign({}, ans, { [s.key]: null }); setPts(s.key, null); setMeta('done', Object.assign({}, meta.done, { [s.key]: null }));
@@ -405,7 +402,7 @@ function refFeud(now) {
 }
 
 /* ---------- Tempo and Shade: quick.js. Doodle: doodle.js. Petal: bingo.js. Ruse: ruse.js. Echo: differ.js. Seek: seek.js. Tide: tide.js. Simmer: simmer.js ---------- */
-const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, isMe: (p) => document.body.classList.contains('seated') && myId() === p, badge: () => badge(), level: () => packTag() + levelName(st.lv), boom, rain: (on) => fx.rain(on), sfx: (n) => sfx.play(n), hide, awake, remember, shown, clues: cluesOf, takeTurn: (L) => takeTurn(L), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
+const Q = ({ doodle: makeDoodle, bingo: makeBingo, ruse: makeRuse, differ: makeDiffer, seek: makeSeek, tide: makeTide, simmer: makeSimmer }[GAME] || makeQuick)({ caller, G, NAMES, esc, fmt, calm, SETTLE, st: () => st, ans: () => ans, type: () => cur().type, now: () => net.now(), tk, put, announce, begin: () => begin(), teams: () => { fillTeams(); return Object.assign({}, meta.teams); }, moveTeams: () => moveTeams(), setPts, finished, joined, around, who, nameOf, isMe: (p) => document.body.classList.contains('seated') && myId() === p, badge: () => badge(), level: () => packTag() + levelName(st.lv), boom, rain: (on) => fx.rain(on), sfx: (n) => sfx.play(n), hide, awake, remember, shown, clues: (st) => (st.cl ? cluesIn(st.cl) : cluesOf(st.pk)), columns: (pick) => columnsOf(pick, (c) => tonight('bingo', c)), tonight, takeTurn: (L) => takeTurn(L), wipe: (k) => { net.remove(`ans/${k}`); ans = Object.assign({}, ans, { [k]: null }); }, ink: (k, v) => net.update(`ans/ink-${k}`, v),
   roll: (ms) => sfx.roll(ms), later: (ms, f) => later(ms, f), say: (t) => { if (!watching) sfx.say(t); }, eyebrow: () => { const s = cur(); return `<b>${NAMES[s.game]}</b> Round ${s.n} of ${s.of}${packTag()}${levelName(st.lv)}${badge()}`; },
   // Tide and Simmer keep their teams in meta, and talk to the phones themselves (tide-link.js).
   meta: () => meta, setMeta, rounds: () => mine().rounds.map((r) => r.key), mine: () => st.ref === TAB && !watching, faceURL, band: (on, tune) => { if (!watching) sfx.band(on, tune); }, pen: (c, y) => { if (!watching) sfx.ink(c, y); }, write: (p, v) => net.update(p, v), erase: (p) => net.remove(p),
@@ -980,7 +977,7 @@ const deskURL = () => { let k = deskKey(); if (!k) { k = makeKey(); try { localS
 const deskOpen = () => !$('desk').hidden;
 const deskShow = (on) => { if (watching || on === deskOpen()) return; $('desk').hidden = !on; $('desk0').setAttribute('aria-expanded', String(on)); if (on) { menu(false); invite.show(false); $('desk').querySelector('.dk-code').textContent = rehearsal ? 'Rehearsal' : roomCode(); desk.render(); $('desk').querySelector('.dk-x').focus({ preventScroll: true }); } else { phoneCode = false; desk.reset(); } wake(); };
 const desk = makeDesk({ root: $('desk'), act: run, me: () => document.body.dataset.me || '', shut: () => deskShow(false),
-  data: () => (ready() && st ? { players, points, meta, here, st, N: G.night, now: () => net.now(), teams: teamNames(), back: tookOut && tookOut.name, wiped: !!kept && !!kept.soft && !anyPoints() } : null),
+  data: () => (ready() && st ? { players, points, meta, here, st, N: G.night, now: () => net.now(), teams: teamNames(), few: few(), back: tookOut && tookOut.name, wiped: !!kept && !!kept.soft && !anyPoints() } : null),
   extra: (d, btn) => { const url = phoneCode && deskURL(); return `<section><h3>Use your phone</h3>${phoneCode ? (url ? `<div class="dk-qr">${qrOf(url)}<p>Scan it with your own phone. Whoever has this code can run the game, so put it away after.</p></div>${btn('phone', 'Put it away')}` : '<p>This browser doesn’t keep anything (private mode), so the phone can’t be linked.</p>') : `<p>This same dashboard on your own phone, so the big screen stays on the game.</p>${btn('phone', 'Use my phone for this')}`}</section>`; },
   last: (d, btn) => `<h3>End of the night</h3>${kept && !kept.soft && !Object.keys(points).some((k) => points[k]) ? `<div class="dk-undo"><span>The last night was cleared.</span>${btn('unfresh', 'Bring it back')}</div>` : ''}<p>Clearing the scores keeps everybody in. A new night clears the names too. Closing deletes the whole room.</p><div class="dk-do">${Object.values(d.points).some((r) => r && Object.values(r).some(Boolean)) ? btn('unscore', 'Clear the scores', 'Clear everybody’s points?', 'bad') : ''}${btn('fresh', 'Start a new night', 'Clear all names and scores?', 'bad')}${btn('close', 'Close the game', 'Delete names, scores and photos?', 'bad')}</div>` });
 $('desk0').onclick = () => { deskShow(!deskOpen()); $('desk0').blur(); };
@@ -1029,7 +1026,9 @@ $('mode').textContent = net.live ? '' : 'Rehearsal';
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 noZoom(); if (!watching) { goOutside(NAMES[GAME]); keepAwake(); watchConnection(net); stayFresh(() => !!st && ['wheel', 'feud', ...Q.all].includes(cur().type) && st.phase !== 'done'); }
 // Phones only learn the party's title, its teams and which rounds exist. Never the answers.
-function tellPhones() { if (!user || !claimed) return; const i = { title: deck.title, alone: seat.on || undefined, teams: teamNames().map((name) => ({ name })), wheel: GAMES[0].rounds.map((r) => r.key), feud: GAMES[1].rounds.map((r) => r.key) }, j = JSON.stringify(i); if (j !== told) { told = j; net.set('info', i); } }
+// few = the packs that are nearly played out tonight, and what their tiles say about it: the picker on the host's phone can't see what was shown here.
+const few = () => { const F = Object.entries(PACKS).map(([id]) => [id, id && GAMES_WITH.includes(GAME) ? leftNote(GAME, newLeft(GAME, id)) : '']).filter(([, t]) => t); return F.length ? Object.fromEntries(F) : undefined; };
+function tellPhones() { if (!user || !claimed) return; const i = { few: few(), title: deck.title, alone: seat.on || undefined, teams: teamNames().map((name) => ({ name })), wheel: GAMES[0].rounds.map((r) => r.key), feud: GAMES[1].rounds.map((r) => r.key) }, j = JSON.stringify(i); if (j !== told) { told = j; net.set('info', i); } }
 let claimed = false, told = '';
 const got = (k) => { arrived.add(k); if (ready() && user && !claimed && !watching) { claimed = true;
   if (!dealt()) deal(); else relevel(); arrive();
@@ -1057,4 +1056,4 @@ if (watching && !lost) {
   ['click', 'keydown', 'change', 'input'].forEach((n) => addEventListener(n, (e) => { e.stopImmediatePropagation(); e.preventDefault(); }, true)); // only the host runs the game
   document.body.classList.add('seated', 'watch'); useRoom(watching); seat.on = true; user = true; $('gate').hidden = true;
   window.BOARD = { ready: () => ready() && !!st && !!built }; listen(); got('auth');
-} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN, own: ['tempo', 'shade'].includes(GAME), together: ['doodle', 'ruse'].includes(GAME), levels: (G[GAME] || {}).levels, packs: GAMES_WITH.includes(GAME) && (GAME === 'bingo' ? Object.assign({}, PACKS, { '': NUMBERS }) : PACKS) }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; standUp(roomCode(), (me) => { net.remove(`players/${me}`); dropFace(net, me); }); if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(`./?${rehearsal ? 'demo' : `c=${roomCode()}`}&seat&v=${VERSION}`); clearTimeout(tooLong); if (seat.on) drawn(() => { $('gate').hidden = true; }); else $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
+} else if (!lost) chooseSeat({ game: GAME, home: HOME, joinURL: JOIN, own: ['tempo', 'shade'].includes(GAME), together: ['doodle', 'ruse'].includes(GAME), levels: (G[GAME] || {}).levels, packs: GAMES_WITH.includes(GAME) && (GAME === 'bingo' ? Object.assign({}, PACKS, { '': NUMBERS }) : PACKS), few: few() }, () => { const tooLong = setTimeout(() => slow('This is taking a while. Check the internet.'), 7500); openRoom().then(() => { user = true; standUp(roomCode(), (me) => { net.remove(`players/${me}`); dropFace(net, me); }); if (seat.on) $('skip').textContent = 'Skip'; if (seat.on) sit(`./?${rehearsal ? 'demo' : `c=${roomCode()}`}&seat&v=${VERSION}`); clearTimeout(tooLong); if (seat.on) drawn(() => { $('gate').hidden = true; }); else $('gate').hidden = true; listen(); got('auth'); stayOpen(); }, (e) => { console.warn(e); clearTimeout(tooLong); slow('The game couldn’t start. Check the internet and try again.'); }); });
