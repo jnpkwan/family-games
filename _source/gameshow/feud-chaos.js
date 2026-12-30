@@ -97,6 +97,6 @@ export function fling(m, { from, to, face, stage, clock, calm, sfx, name }) {
 /** The twist is drawn like a prize on a wheel: the names roll by, slower and slower, and the last one stays. */
 export function rollName(h1, names, last, { calm, tick, done }) {
   if (calm) return done(); const line = h1.nextElementSibling, L = [...names].sort(() => Math.random() - .5).filter((n) => n !== last); if (line) line.style.visibility = 'hidden'; h1.style.animation = 'none'; let i = 0;
-  const step = () => { if (!h1.isConnected) return; if (i >= 13) { h1.textContent = last; if (line) line.style.visibility = ''; h1.animate([{ transform: 'scale(1.5)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)' }); return done(); } h1.textContent = L[i % L.length]; h1.animate([{ transform: 'translateY(-34%)', opacity: .2 }, { transform: 'none', opacity: .75 }], { duration: 70, fill: 'forwards' }); tick(); i++; setTimeout(step, 55 + i * i * 1.5); };
+  const step = () => { if (!h1.isConnected) return; if (i >= 13) { h1.textContent = last; if (line) line.style.visibility = ''; h1.animate([{ transform: 'scale(1.5)', opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)', fill: 'forwards' }); return done(); } h1.textContent = L[i % L.length]; h1.animate([{ transform: 'translateY(-34%)', opacity: .2 }, { transform: 'none', opacity: .75 }], { duration: 70, fill: 'forwards' }); tick(); i++; setTimeout(step, 55 + i * i * 1.5); };
   step();
 }

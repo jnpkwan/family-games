@@ -10,23 +10,23 @@
 <meta property="og:description" content="Tap to join, then type your name.">
 <meta property="og:image" content="https://jnpkwan.github.io/family-games/icon.png">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="theme.css?v=b98edd25e0">
-<link rel="stylesheet" href="quick.css?v=b98edd25e0">
-<link rel="stylesheet" href="doodle.css?v=b98edd25e0">
-<link rel="stylesheet" href="bingo.css?v=b98edd25e0">
-<link rel="stylesheet" href="ruse.css?v=b98edd25e0">
-<link rel="stylesheet" href="differ.css?v=b98edd25e0">
-<link rel="stylesheet" href="seek.css?v=b98edd25e0">
-<link rel="stylesheet" href="tide.css?v=b98edd25e0">
-<link rel="stylesheet" href="heist.css?v=b98edd25e0">
-<link rel="stylesheet" href="simmer.css?v=b98edd25e0">
-<link rel="stylesheet" href="snatch.css?v=b98edd25e0">
-<link rel="stylesheet" href="toss.css?v=b98edd25e0">
-<link rel="stylesheet" href="shove.css?v=b98edd25e0">
-<link rel="stylesheet" href="movers.css?v=b98edd25e0">
-<link rel="stylesheet" href="turn-sign.css?v=b98edd25e0">
-<link rel="stylesheet" href="carat.css?v=b98edd25e0">
-<link rel="stylesheet" href="practice.css?v=b98edd25e0">
+<link rel="stylesheet" href="theme.css?v=8a08278435">
+<link rel="stylesheet" href="quick.css?v=8a08278435">
+<link rel="stylesheet" href="doodle.css?v=8a08278435">
+<link rel="stylesheet" href="bingo.css?v=8a08278435">
+<link rel="stylesheet" href="ruse.css?v=8a08278435">
+<link rel="stylesheet" href="differ.css?v=8a08278435">
+<link rel="stylesheet" href="seek.css?v=8a08278435">
+<link rel="stylesheet" href="tide.css?v=8a08278435">
+<link rel="stylesheet" href="heist.css?v=8a08278435">
+<link rel="stylesheet" href="simmer.css?v=8a08278435">
+<link rel="stylesheet" href="snatch.css?v=8a08278435">
+<link rel="stylesheet" href="toss.css?v=8a08278435">
+<link rel="stylesheet" href="shove.css?v=8a08278435">
+<link rel="stylesheet" href="movers.css?v=8a08278435">
+<link rel="stylesheet" href="turn-sign.css?v=8a08278435">
+<link rel="stylesheet" href="carat.css?v=8a08278435">
+<link rel="stylesheet" href="practice.css?v=8a08278435">
 <style>
 /* The phones. One thing to do per screen, in big plain letters. The waiting screens wear the game's card color. */
 body::before{transition:opacity 1s}.first,.first :is(body,#card){transition:none!important}body[data-type=lobby],body[data-type=intro]{--soft:rgba(255,255,255,.88);--glass:rgba(255,255,255,.18);--glass2:rgba(255,255,255,.24)}body :is(#card,.w-card){position:fixed;inset:0;z-index:-1;background:var(--card);opacity:0;transition:opacity 1s}body:is([data-type=lobby],[data-type=intro]) :is(#card,.w-card){opacity:1}
@@ -91,8 +91,10 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 .side{display:inline-block;width:.62em;height:.62em;margin-left:.45em;border-radius:50%;background:var(--t0)}.side.t1{background:var(--t1)}.wait .em .crew{width:min(300px,72vw);line-height:0}
 :is(#say,.w-say){display:flex;flex-direction:column;gap:12px}
 .myteam{flex:1;display:flex;flex-direction:column;gap:18px;border-radius:34px;padding:26px 20px;text-align:center;background:var(--glass);box-shadow:var(--edge)}.myteam.t0,.myteam:not(.t1){border-bottom-left-radius:8px}.myteam.t1{border-bottom-right-radius:8px}.myteam.t0{background:linear-gradient(170deg,#FFCB70,var(--t0));color:var(--ink)}.myteam.t1{background:linear-gradient(170deg,#74E8C0,var(--t1));color:var(--ink)}.myteam.t0 :is(.hint,.wait p),.myteam.t1 :is(.hint,.wait p){color:rgba(29,29,31,.76)}
-.farm{width:100%}.farm>p{font-weight:650;font-size:18px;margin-bottom:8px}.farm>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}.farm button{min-height:104px;padding:10px 8px 12px;border-radius:24px;background:#2A0B12;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:opacity .25s,transform .15s}.farm button:active{transform:scale(.95)}.farm button:disabled{opacity:.38}.farm i{font-style:normal;font-size:32px;line-height:1.1}.farm b{font-size:21px;letter-spacing:-.03em;line-height:1.1}.farm.fsave>div{grid-template-columns:repeat(3,1fr)}.fsave b{font-size:19px;text-wrap:balance}.fsave button{padding:10px 4px 12px}.farm small{font-size:18px;line-height:1.1;letter-spacing:-.02em;opacity:.85;text-wrap:balance}.myteam:has(.farm){gap:12px;padding:18px 14px}.myteam:has(.farm) h1.q{font-size:27px}.myteam.myteam:has(.farm) .now{font-size:22px}.myteam.myteam:has(.farm) .now>:is(.av,.shake):first-child{display:inline-block;vertical-align:middle;margin:0 .3em 0 0;font-size:32px}
-.go.slick{width:168px;min-width:0;align-self:center}.fdone{font-size:20px;padding:16px;border-radius:24px;background:rgba(29,29,31,.1)}.fdone b{display:block;font-size:26px;letter-spacing:-.03em}h1.q.gone{opacity:.55;font-style:italic}
+.farm{width:100%}.farm>p{font-weight:650;font-size:18px;margin-bottom:8px}.farm>div{display:grid;grid-template-columns:1fr 1fr;gap:10px}.farm button{min-height:104px;padding:10px 8px 12px;border-radius:24px;background:#fff;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:opacity .25s,transform .15s}.farm button:active{transform:scale(.95)}.farm button:disabled{opacity:.38}.farm i{font-style:normal;font-size:32px;line-height:1.1}.farm b{font-size:21px;letter-spacing:-.03em;line-height:1.1}.farm.fsave>div{grid-template-columns:repeat(3,1fr)}.fsave b{font-size:19px;text-wrap:balance}.fsave button{padding:10px 4px 12px}.farm small{font-size:18px;line-height:1.1;letter-spacing:-.02em;opacity:.85;text-wrap:balance}.myteam:has(.farm){gap:12px;padding:18px 14px}.myteam:has(.farm) h1.q{font-size:27px}.myteam.myteam:has(.farm) .now{font-size:22px}.myteam.myteam:has(.farm) .now>:is(.av,.shake):first-child{display:inline-block;vertical-align:middle;margin:0 .3em 0 0;font-size:32px}
+/* Chorus is on stage here too: the curtain, the question on it, and your team's color on its name. */
+[data-theme=feud] .myteam{--c:var(--t0);padding:0;border-radius:0;background:none;box-shadow:none;color:#fff}[data-theme=feud] .myteam.t1{--c:var(--t1)}[data-theme=feud] .myteam.myteam>.hint{align-self:center;padding:7px 20px 8px;border-radius:24px;background:var(--c);color:var(--ink);font-weight:650}[data-theme=feud] .myteam .hint:empty{display:none}[data-theme=feud] .myteam>.hint .tw{background:#fff;color:var(--ink)}[data-theme=feud] .myteam.myteam .wait p{color:rgba(255,255,255,.88)}[data-theme=feud] .myteam:has(.farm){padding:0}
+.go.slick{width:168px;min-width:0;align-self:center}.fdone{font-size:20px;padding:16px;border-radius:24px;background:rgba(59,7,18,.5)}.fdone b{display:block;font-size:26px;letter-spacing:-.03em}h1.q.gone{opacity:.55;font-style:italic}
 .fsplat,.fbig,.fhey{position:fixed;z-index:60;pointer-events:none}.fsplat{transform:translate(-50%,-50%)}.fsplat svg{display:block;width:100%;height:auto;overflow:visible}.fbig{left:0;right:0;top:calc(var(--vv,100vh)*.36);translate:0 -50%;text-align:center;font-size:44vmin;line-height:1;font-weight:800;letter-spacing:-.06em;color:#FFD84D;-webkit-text-stroke:.08em #5A0A2E;paint-order:stroke fill;animation:fbig 1.3s ease-out both}@keyframes fbig{0%{transform:scale(.3);opacity:0}14%{transform:scale(1.15);opacity:1}70%{transform:none;opacity:1}100%{transform:scale(1.2);opacity:0}}
 .fhey{left:0;right:0;width:fit-content;margin:auto;top:calc(env(safe-area-inset-top) + 64px);max-width:92vw;padding:9px 18px 10px;border-radius:24px;background:#fff;color:var(--ink);font-size:20px;font-weight:650;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35);z-index:61}
 .choice{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}.choice .go{display:grid;gap:4px;align-content:center;min-height:140px;padding:14px}.choice .go+.go{background:var(--gold)}.choice b{font-size:34px;letter-spacing:-.04em;line-height:1}.choice small{font-size:15px;font-weight:500;line-height:1.2}.rename{min-height:44px;padding:0 22px;border-radius:22px;background:var(--glass2);color:#fff;font-weight:600;font-size:17px;align-self:center}.taken{color:var(--gold)!important;font-weight:700}#teamname{display:flex;flex-direction:column;gap:12px;width:100%}
@@ -129,14 +131,14 @@ input.code{font-size:34px;font-weight:700;letter-spacing:.3em;text-indent:.3em;t
 @supports(height:1dvh){.flick{width:min(100%,46dvh,340px)}@media (min-width:700px) and (min-height:600px){.flick{width:min(100%,46dvh,480px)}}@media (max-height:500px) and (min-aspect-ratio:1/1){main>.flick{width:min(100%,calc(100dvh - 118px))}.keys button{height:calc((100dvh - 150px)/4)}}}
 #paused{z-index:35}
 </style>
-<link rel="stylesheet" href="sizes.css?v=b98edd25e0">
-<link rel="stylesheet" id="guidecss" href="guide.css?v=b98edd25e0">
-<link rel="stylesheet" href="bobble.css?v=b98edd25e0">
+<link rel="stylesheet" href="sizes.css?v=8a08278435">
+<link rel="stylesheet" id="guidecss" href="guide.css?v=8a08278435">
+<link rel="stylesheet" href="bobble.css?v=8a08278435">
 </head>
 <body data-theme="home">
 <div id="card"></div><div id="app"></div>
-<script src="content.js?v=b98edd25e0"></script>
-<script src="config.js?v=b98edd25e0"></script>
-<script src="js/phone.js?v=b98edd25e0"></script>
+<script src="content.js?v=8a08278435"></script>
+<script src="config.js?v=8a08278435"></script>
+<script src="js/phone.js?v=8a08278435"></script>
 </body>
 </html>

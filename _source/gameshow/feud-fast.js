@@ -5,7 +5,7 @@ import { esc, fmt, match, norm, boardFor } from './common.js';
 import { hear } from './heard.js';
 import { av } from './faces.js';
 import { sign } from './turn-sign.js';
-import { hooray, lineUp } from './feud-stage.js';
+import { hooray, lineUp, rival, SET } from './feud-stage.js';
 
 export const TROPHY = '<svg class="cup" viewBox="0 0 120 130" aria-hidden="true"><path d="M26 22H6Q4 58 38 62M94 22H114Q116 58 82 62" fill="none" stroke="#E69A14" stroke-width="9" stroke-linecap="round"/><path d="M22 8H98Q98 78 60 82Q22 78 22 8Z" fill="#FFD257"/><path d="M34 14H48Q46 54 56 72Q34 58 34 14Z" fill="#FFF3C4"/><path d="M52 80H68V100H52Z" fill="#E69A14"/><path d="M34 98H86V112H34Z" fill="#FFD257"/><path d="M26 110H94V126H26Z" fill="#8A3A12"/><path d="M60 24l6 13 14 1.500-10.500 9.500 3 14L60 55l-12.500 7 3-14L40 38.500 54 37Z" fill="#fff"/></svg>';
 export const FAST = 'f-fast';
@@ -64,7 +64,7 @@ export function makeFast(H) {
   let was = '', open = {}, bowed = false;
   function build(el) {
     was = ''; open = {}; bowed = false;
-    el.innerHTML = `<div class="ff fast"><i class="fbeam b0"></i><i class="fbeam b1"></i><p class="eyebrow"><b>${esc(H.NAME)}</b> The final round</p><h1 class="q">${N()} quick questions for the trophy</h1><div class="fst"><div class="fhd"><span></span><b id="fh0"></b><b id="fh1"></b></div>${qs().map((q, i) => `<div class="frw" id="fr${i}"><span>${esc(q.q)}</span><button type="button" data-fix="0.${i}"><b></b><em></em></button><button type="button" data-fix="1.${i}"><b></b><em></em></button></div>`).join('')}</div><div class="foot"><p class="talk" id="talk"></p><div class="fgl"><i id="fbar"></i><span id="fgoal"></span><b id="bank">0</b></div></div><div class="fmid" id="mid"></div></div>`;
+    el.innerHTML = `<div class="ff fast">${SET}<i class="fbeam b0"></i><i class="fbeam b1"></i><p class="eyebrow"><b>${esc(H.NAME)}</b> The final round</p><h1 class="q">${N()} quick questions for the trophy</h1><div class="fst"><div class="fhd"><span></span><b id="fh0"></b><b id="fh1"></b></div>${qs().map((q, i) => `<div class="frw" id="fr${i}"><span>${esc(q.q)}</span><button type="button" data-fix="0.${i}"><b></b><em></em></button><button type="button" data-fix="1.${i}"><b></b><em></em></button></div>`).join('')}</div><div class="foot"><p class="talk" id="talk"></p><div class="fgl"><i id="fbar"></i><span id="fgoal"></span><b id="bank">0</b></div></div><div class="fmid" id="mid"></div></div>`;
   }
   const $ = (id) => document.getElementById(id), html = (e, h) => { if (e && e._h !== h) { e._h = h; e.innerHTML = h; } };
   function live() {
@@ -89,7 +89,7 @@ export function makeFast(H) {
     H.talk(ph === 'pick' ? `${team} plays the final round!` : ph === 'ready' ? `<b>${name(p)}</b> is next` : ph === 'quick' ? ((st.msg || {}).k === 'dup' ? `“${esc(st.msg.text)}” is taken. <b>${name(p)}</b>, say something else!` : sign({ face: av(H.players()[p]), name: name(p), label: `Question ${st.i + 1} of ${N()}`, next: !st.h && st.duo[1] ? name(st.duo[1]) : '' })) : ph === 'tally' ? `How did <b>${name(p)}</b> do?` : alone() ? `${fmt(st.bank)} points. What a finish!` : `${team} takes ${fmt(st.bank)} points${each()}!`, ph === 'done' ? 'good' : (st.msg || {}).k === 'dup' ? 'bad' : '');
     let k = '', h = '';
     if (ph === 'pick') { k = `pick${st.duo.join()}${H.side(st.team).join()}`; h = `<div class="fvol t${st.team}"><h2>${team} plays the final!</h2><p>${left > 0 ? `${left === 2 ? 'Two players' : st.duo.length ? 'One more player' : 'One player'}: tap “I’ll go” on your phone` : 'Here they come!'}</p><div>${H.side(st.team).map((q) => `<button type="button" data-duo="${esc(q)}" class="${st.duo.includes(q) ? 'on' : ''}"><i>${av(H.players()[q])}</i><b>${name(q)}</b></button>`).join('')}</div></div>`; }
-    if (ph === 'ready') { k = `ready${st.h}`; h = `<div class="fvol one t${st.team}"><i>${av(H.players()[p])}</i><h2>${name(p)}, get ready!</h2><p>${st.h ? 'Same questions. You can’t repeat an answer.' : `${N()} questions, ${F.fastFirst} seconds. First thing that comes to mind!`}</p></div>`; }
+    if (ph === 'ready') { k = `ready${st.h}`; h = `<div class="fvol one t${st.team}"><i>${rival(H.players()[p], st.team)}</i><h2>${name(p)}, get ready!</h2><p>${st.h ? 'Same questions. You can’t repeat an answer.' : `${N()} questions, ${F.fastFirst} seconds. First thing that comes to mind!`}</p></div>`; }
     if (ph === 'done' && (bowed || first)) { bowed = true; k = `champ${st.bank}`; h = hooray(H.side(st.team), H.players(), st.team, alone() ? 'You did it!' : `${team} wins it all!`, `+${fmt(st.bank)} points${each()}`, TROPHY); }
     const e = $('mid'); if (e._k !== k) { e._k = k; e.classList.toggle('fup', !!k); document.querySelector('.ff').classList.toggle('bows', !!k); if (h) { e.innerHTML = h; lineUp(e); } }
     if (!fresh || first) return;

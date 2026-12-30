@@ -462,7 +462,7 @@ const told = (m) => {
 // The final round (feud-fast.js). The questions come one after the other in the same box, so the keyboard stays up.
 function fast() {
   const ph = st.phase, t = teams[me], base = `${st.run}|${st.key}|${st.at}`, ours = t === st.team, m = st.msg || {}, tell = (text) => { mine = { tk: st.tk, text, t: net.now() }; net.set(`ans/${st.key}/${me}`, mine); };
-  if (ph === 'done') { const p = (points[st.key] || {})[me] || 0; return { key: `${base}|done${p}`, html: `<div class="myteam t${t}">${ours ? big(av(myself, 'trophy'), alone() ? 'You did it!' : 'You’re the champions!', `+${fmt(p)} points`) : big('👏', `${TEAM(st.team)} wins!`, 'What a game. Rematch?')}</div>` }; }
+  if (ph === 'done') { const p = (points[st.key] || {})[me] || 0; return { key: `${base}|done${t}${p}`, html: `<div class="myteam t${t}">${ours ? big(av(myself, 'trophy'), alone() ? 'You did it!' : 'You’re the champions!', `+${fmt(p)} points`) : big('👏', `${TEAM(st.team)} wins!`, 'What a game. Rematch?')}</div>` }; }
   if (ph === 'pick' && ours && !st.full) {
     if ((st.duo || []).includes(me)) return { key: `${base}|in`, html: big('💪', 'You’re in!', 'Waiting for one more') };
     return { key: `${base}|pick`, html: `<p class="hint">${TEAM(t)} plays the final round!</p><h1 class="q">Two of you answer ${G.feud.finalQuestions} quick questions for the whole team</h1><button type="button" class="go" id="illgo">I’ll go!</button>`, bind: () => { $('illgo').onclick = () => { sfx.play('send'); tell('go'); $('illgo').disabled = true; $('illgo').textContent = 'You’re in the running…'; }; } };
@@ -473,7 +473,7 @@ function fast() {
       live: () => { const n = m.k === 'dup' ? `“${esc(m.text)}” is taken. Say something else!` : `Question ${st.i + 1} of ${G.feud.finalQuestions}`, q = $('fq'); if ($('fno')._h !== n) { $('fno')._h = n; $('fno').innerHTML = n; $('fno').classList.toggle('taken', m.k === 'dup'); if (m.k === 'dup') sfx.play('oops'); } if (q.textContent !== st.q) { q.textContent = st.q; if (navigator.vibrate) navigator.vibrate(30); } } };
   }
   const p = st.turn, say = ph === 'pick' ? big(crew(st.team), `${TEAM(st.team)} plays the final!`, ours ? 'Here they come' : 'Watch who they send in') : ph === 'ready' ? (p === me ? big('🫣', 'You’re next!', st.h ? 'Same questions, but you can’t repeat an answer' : `${G.feud.finalQuestions} questions, ${G.feud.fastFirst} seconds. Type fast!`) : big(av(players[p]), `${nameOf(p)} is next`, watch())) : big(av(players[p]), ph === 'tally' ? `How did ${p === me ? 'you' : nameOf(p)} do?` : `${nameOf(p)} is answering`, ph === 'quick' && ours ? 'No helping!' : watch());
-  return { key: `${base}|${ph}${st.h}${st.turn}`, html: `<div class="myteam t${t}">${say}</div>` };
+  return { key: `${base}|${ph}${t}${st.h}${st.turn}`, html: `<div class="myteam t${t}">${say}</div>` };
 }
 // While the other team answers, everybody on this one can throw something at them: once a round, and once a turn in Total chaos (feud-chaos.js).
 const bother = makeBother({ calm: matchMedia('(prefers-reduced-motion:reduce)').matches, sfx: (n) => sfx.play(n), name: (p) => nameOf(p) });
@@ -506,7 +506,7 @@ function feud() {
   }
   const up = (ph === 'face' && (st.face || []).includes(me)) || (ph === 'play' && st.turn === me) || (allAnswer(st) && t === (ph === 'steal' ? steal : st.team)), every = allAnswer(st), Q = questionOf(st), ask = `<h1 class="q${Q.gone ? ' gone' : ''}">${esc(Q.text)}</h1>`;
   bother(st, net.now(), up, t);
-  if (ph === 'done') { const p = (points[st.key] || {})[me] || 0, won = st.won === t, K = keep(t); return { key: `${base}|done${p}${K.key}`, bind: K.bind, live: K.live, still: `done${base}${p}`, html: `<div class="myteam t${t}">${big(won ? '🎉' : crew(t || 0), solo() ? (won ? 'Nice round!' : 'Not this round') : won ? 'Your team takes it!' : 'Not this round', p ? `+${fmt(p)} points` : watch())}${K.html || mini()}</div>` }; }
+  if (ph === 'done') { const p = (points[st.key] || {})[me] || 0, won = st.won === t, K = keep(t); return { key: `${base}|done${t}${p}${K.key}`, bind: K.bind, live: K.live, still: `done${base}${t}${p}`, html: `<div class="myteam t${t}">${big(won ? '🎉' : crew(t || 0), solo() ? (won ? 'Nice round!' : 'Not this round') : won ? 'Your team takes it!' : 'Not this round', p ? `+${fmt(p)} points` : watch())}${K.html || mini()}</div>` }; }
   if (up) {
     const sent = mine && mine.tk === st.tk, title = ph === 'face' ? (st.tw === 'flip' ? 'Face-off! Go for the rarest answer' : st.tw === 'lucky' ? 'Face-off! Any answer could win' : 'Face-off! Go for the top answer') : ph === 'steal' ? 'Steal it! One answer' : m.k === 'dup' ? 'Already up. Try another' : every ? 'All together! Say what your team will say' : alone() && ph === 'play' && st.x ? `You’re up! ${st.x} miss${st.x > 1 ? 'es' : ''} so far` : 'You’re up!';
     if (sent) return { key: `${base}|sent${st.tk}`, html: big('🤞', `“${esc(mine.text)}”`, every ? 'Your team’s most common answer counts' : watch()) };

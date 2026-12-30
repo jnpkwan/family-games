@@ -26,7 +26,7 @@ import { makeBingo } from './bingo.js';
 import { makeFast } from './feud-fast.js';
 import { makeAccept, addMiss, refused, leftOver, over as shut, short as clip } from './accept.js';
 import { hear as keepWord } from './heard.js';
-import { drawCrowd, hooray, lineUp } from './feud-stage.js';
+import { drawCrowd, hooray, lineUp, rival, SET } from './feud-stage.js';
 import { questionOf, allAnswer, landing, savedUp, payback, messIn, fling, rollName } from './feud-chaos.js';
 import { flower, drift, PETALS } from './quint-flowers.js';
 import { makeRuse } from './ruse.js';
@@ -664,7 +664,7 @@ function build(s) {
     el.innerHTML = `<div class="wof${st.tw === 'toss' ? ' cbtoss' : ''}"><div class="left"><p class="eyebrow"><b>${NAMES.wheel}</b> Puzzle ${s.n} of ${s.of}${packTag()}${st.x ? `<span class="tw cbx">${xText(st.x)} prizes</span>` : ''}${badge()}</p><h2 id="hint"></h2><div class="discs" id="discs"></div><p class="talk" id="talk"></p><div class="used" id="used"></div></div>
       <div class="right"><div class="wheelbox"><i class="pin"></i><div class="wheel" id="wheel">${wheelSVG(st.tw, st.x)}</div></div><div class="up" id="up"></div></div></div>`;
   } else if (s.fast) Fast.build(el); else if (s.type === 'feud') {
-    el.innerHTML = `<div class="ff"><p class="eyebrow"><b>${NAMES.feud}</b> Round ${s.n} of ${s.of}${packTag()}${badge()}</p><h1 class="q">${esc(st.q)}</h1><div class="field"><i class="fbeam b0"></i><i class="fbeam b1"></i><div class="tm t0" id="tm0"><div class="finfo"></div><div class="fam" id="fam0"></div><i class="fdesk"></i></div><div class="bb"><svg class="bulbs" aria-hidden="true"><rect/><rect class="o"/></svg><div class="slots" id="slots" style="--n:${st.slots}">${Array.from({ length: st.slots }, (_, i) => `<div class="slot" id="s${i}" style="--r:${i}"><i>${i + 1}</i><b></b><em></em></div>`).join('')}</div><div class="fmid" id="mid"></div></div><div class="tm t1" id="tm1"><div class="finfo"></div><div class="fam" id="fam1"></div><i class="fdesk"></i></div></div><div class="foot"><p class="talk" id="talk"></p><button id="counts" class="accept" type="button" hidden title="It means the same as one on the board"></button><div class="bank"><b id="bank">0</b></div></div></div>`;
+    el.innerHTML = `<div class="ff"><p class="eyebrow"><b>${NAMES.feud}</b> Round ${s.n} of ${s.of}${packTag()}${badge()}</p><h1 class="q">${esc(st.q)}</h1>${SET}<div class="field"><i class="ffloor"></i><div class="tm t0" id="tm0"><div class="finfo"></div><div class="fam" id="fam0"></div><i class="fdesk"></i></div><div class="bb"><svg class="bulbs" aria-hidden="true"><rect/><rect class="o"/></svg><div class="slots" id="slots" style="--n:${st.slots}">${Array.from({ length: st.slots }, (_, i) => `<div class="slot" id="s${i}" style="--r:${i}"><i>${i + 1}</i><b></b><em></em></div>`).join('')}</div><div class="fmid" id="mid"></div></div><div class="tm t1" id="tm1"><div class="finfo"></div><div class="fam" id="fam1"></div><i class="fdesk"></i></div></div><div class="foot"><p class="talk" id="talk"></p><button id="counts" class="accept" type="button" hidden title="It means the same as one on the board"></button><div class="bank"><b id="bank">0</b></div></div></div>`;
   } else if (s.type === 'board') scores(el, s); else if (s.type === 'final') finale(el);
   if (s.type === 'intro' && !Q.pages && joined().length > 1) reminder(el);
 }
@@ -864,7 +864,7 @@ function liveFeud() {
     // Everybody's face, all the time. Out in front: whoever is up, or just was.
     const L = side(t), lead = me ? L[0] : ph === 'face' ? (st.face || [])[t] : m.k === 'face' && m.a ? (m.a[t] || {}).pid : m.k === 'choice' ? (teamOf(m.pid) === t ? m.pid : '') : t === act && !steal && st.phase !== 'done' ? st.turn : '', every = allAnswer(st) && t === act, ok = every ? L.filter(typed) : [];
     const h = `<h3>${team(t).name}</h3>${every ? `<p>${ok.length} of ${around(L).length} answered</p>` : ''}${st.team === t && !['done', 'choice'].includes(st.phase) && m.k !== 'choice' && ph !== 'face' ? `<div class="xs">${Array.from({ length: misses(st) }, (_, k) => k).map((k) => `<u>${k < st.x ? CROSS : ''}</u>`).join('')}</div>` : ''}`, e = $(`tm${t}`);
-    if (e._h !== h) { e._h = h; e.firstChild.innerHTML = h; } const f = feel(t, act, m); if (e.dataset.feel !== f) e.dataset.feel = f; e.classList.toggle('on', act === t || ph === 'face'); e.classList.toggle('creep', edge && t !== st.team); e.classList.toggle('raid', ph === 'steal' && act === t); e.classList.toggle('won', st.phase === 'done' && st.won === t); drawCrowd($(`fam${t}`), L, players, t, { lead, ok }); // last: on your own, the panel is hidden until it's on
+    if (e._h !== h) { e._h = h; e.firstChild.innerHTML = h; } fit(e.querySelector('h3')); const f = feel(t, act, m); if (e.dataset.feel !== f) e.dataset.feel = f; e.classList.toggle('on', act === t || ph === 'face'); e.classList.toggle('creep', edge && t !== st.team); e.classList.toggle('raid', ph === 'steal' && act === t); e.classList.toggle('won', st.phase === 'done' && st.won === t); drawCrowd($(`fam${t}`), ph === 'face' ? L.filter((p) => p !== lead) : L, players, t, { lead, ok }); // last: on your own, the panel is hidden until it's on
   });
   roll($('bank'), st.bank); troubles(act);
   const short = (t) => ([...t].length > 34 ? `${[...t].slice(0, 32).join('').trim()}…` : t), q = (a) => (a.text ? `“${esc(short(a.text))}”` : 'nothing'), P = m.pid ? `<b>${who(m.pid)}</b>` : '';
@@ -900,7 +900,7 @@ function yes(i) {
 const flown = new Set();
 function troubles(act) {
   messIn(st).forEach((m) => {
-    const id = `${m.p}${m.t}`; if (flown.has(id)) return; flown.add(id); const foe = m.to === undefined ? act : m.to; if (net.now() - m.t > 2500 || foe < 0) return; const at = (p) => document.querySelector(`.fam .fp[data-p="${p}"]`), up = st.phase === 'face' ? st.face[foe] : st.turn, face = up ? at(up) : document.querySelector(`#fam${foe} .fp`);
+    const id = `${m.p}${m.t}`; if (flown.has(id)) return; flown.add(id); const foe = m.to === undefined ? act : m.to; if (net.now() - m.t > 2500 || foe < 0) return; const at = (p) => document.querySelector(`:is(.fam .fp,.du>i)[data-p="${p}"]`), up = st.phase === 'face' ? st.face[foe] : st.turn, face = up ? at(up) : document.querySelector(`#fam${foe} .fp`);
     fling(m, { from: m.p ? at(m.p) || $(`tm${1 - foe}`) : null, to: face || $(`tm${foe}`), face, stage: $('stage'), clock: $('timerWrap'), calm, sfx: (n) => sfx.play(n), name: nameOf });
   });
 }
@@ -914,7 +914,7 @@ function middle(ph) {
   const e = $('mid'), hold = st.phase === 'hold', short = (t, n = 44) => esc([...t].length > n ? `${[...t].slice(0, n).join('').replace(/\s+\S*$/, '')}…` : t); let k = '', h = '';
   if (ph === 'face') {
     k = `duel${st.face.join()}`;
-    h = `<div class="duo">${[0, 1].map((t) => { const p = st.face[t]; return `<div class="du t${t}"><q></q><i>${p ? av(players[p]) : '…'}</i><div class="fstand"><b>${p ? nameOf(p) : 'Nobody'}</b><small></small></div></div>`; }).join('<strong>VS</strong>')}</div>`;
+    h = `<div class="duo">${[0, 1].map((t) => { const p = st.face[t]; return `<div class="du t${t}"><q></q><i${p ? ` data-p="${esc(p)}"` : ''}>${p ? rival(players[p], t) : ''}</i><div class="fstand"><b>${p ? nameOf(p) : 'Nobody'}</b><small></small></div></div>`; }).join('<strong>VS</strong>')}</div>`;
   } else if (hold) { const a = st.hold.a; k = `ask${st.tk}`; h = `<div class="fask"><i>${av(players[a.pid])}</i><b>“${short(a.text)}”</b></div>`; }
   else if (st.phase === 'choice') { const p = st.turn; k = `pick${p}`; h = `<div class="fpick t${st.team}"><i>${av(players[p])}</i><h2>${nameOf(p)}, play or pass?</h2><div><button type="button" data-choose="play"><b>Play</b><small>Your team finds the rest</small></button><button type="button" data-choose="pass"><b>Pass</b><small>${team(1 - st.team).name} has to do it</small></button></div></div>`; }
   else if (bowing && st.phase === 'done') { k = 'bow'; h = hooray(side(st.won), players, st.won, solo() ? 'Nice round!' : `${team(st.won).name} wins!`, `+${fmt(st.bank)} points${side(st.won).length > 1 ? ' each' : ''}`); }
