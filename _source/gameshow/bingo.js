@@ -81,7 +81,7 @@ export function makeBingo(H) {
   }
   // The host's own two controls: pause, and how fast the numbers come.
   function setSpeed(v) { if (!SPEEDS[v]) return; speed = v; try { localStorage.setItem(PACE, v); } catch { /* until the page closes */ } }
-  const next = () => { if (H.st().phase === 'pick') { deal(H.st(), H.now()); return true; } if (H.st().phase !== 'won') return false; onward(); return true; };
+  const nextIs = (st) => (['pick', 'won'].includes(st.phase) ? 'Next ›' : ''), move = () => (H.st().phase === 'pick' ? deal(H.st(), H.now()) : onward());
 
   /* ---------- the screen ---------- */
   let was = {}; turnShapes();
@@ -182,5 +182,5 @@ export function makeBingo(H) {
   }
   // The music picks up once somebody needs just one more.
   const hot = (st) => ['drum', 'check'].includes(st.phase) && calls(st) > 0 && playing(st).some((p) => card(st, p).need < 2);
-  return { hot, is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: () => false, next, setSpeed, speed: () => speed };
+  return { hot, is: isQuick, all: QUICK, start, finish, ref, build, live, bot, racing: () => false, nextIs, step: move, setSpeed, speed: () => speed };
 }

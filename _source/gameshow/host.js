@@ -467,6 +467,14 @@ const X = makeBonus({ B: W.bonus, NAMES, esc, fmt, hide, solves, calm, st: () =>
 
 /* ---------- moving the game along ---------- */
 let sure = null; // Next in the middle of a round asks first
+// What comes after this round, in the words of the question. The game's own question wins, when Next only moves on inside the round (Ruse: don't wait for the others).
+const leaving = () => { const n = steps[at(upNext())] || {}; return `End round, ${n.fast ? 'go to final round' : n.bonus ? 'go to bonus round' : n.type === 'ending' ? (Q.wall ? 'see the gallery' : 'see the winner') : n.type === 'board' ? 'see the scores' : 'go to next round'}`; };
+const asking = () => (Q.asks && Q.asks(st)) || `${leaving()}?`;
+// The round that's on stops here and the next one starts, with no results in between. It counts for nobody, and it doesn't come back. The rounds before it keep their points.
+function endRound() {
+  const k = st.key, to = upNext(); if (['feud', 'doodle', 'ruse'].includes((steps[at(to)] || {}).type) && tooFew()) return; // the next one couldn't start, so this one stays
+  setPts(k, null); setMeta('done', Object.assign({}, meta.done, { [k]: 1 })); setMeta('win', winNow()); open(to);
+}
 // A double-click is one click: it may not answer its own question, or skip the screen it just opened.
 const taps = {}, twice = (id) => { const now = performance.now(), quick = now - (taps[id] || -1e4) < 600; taps[id] = now; return quick; };
 let leapt = -1e4; // when the game last moved on by itself. Whoever pressed Next at that same moment meant the screen that just left
@@ -485,12 +493,12 @@ function onNext() {
     if (s.type === 'intro' && !joined().length) return open('lobby'); if (s.type === 'intro' && Q.page && Q.page()) return;
     return open(upNext());
   }
-  if (s.type === 'bingo' && Q.next()) return;
   if (s.bonus && st.phase === 'meet') return X.letters();
   if (Q.nextIs && Q.nextIs(st)) return Q.step(); // a round made of steps: on to the next one
-  if (sure !== st.at) { sure = st.at; label(); setTimeout(() => { sure = null; label(); }, 4000); return; }
+  const own = !!wall || !!(Q.asks && Q.asks(st)); // on to the next part of the same thing
+  if (sure !== st.at) { sure = st.at; label(); if (!own) toast('This round won’t count'); setTimeout(() => { sure = null; label(); }, 4000); return; }
   sure = null; label();
-  if (wall) wall.step(); else if (Q.is(s.type)) Q.finish(); else if (s.bonus) X.over(false); else if (s.type === 'wheel') solved(null); else { if (st.team === undefined) put({ bank: 0 }); win(); }
+  if (wall) wall.step(); else if (own) Q.finish(); else endRound();
 }
 // A practice round nobody needs is skipped.
 const ok = (k) => (k === tryKey(GAME) && !needTry() ? (steps[at(k) + 1] || {}).key : k);
@@ -519,7 +527,7 @@ const soon = () => {
 };
 const count = () => { const n = Auto.left(), e = $('auto'), p = Auto.paused(); e.hidden = n === null && !p; const t = p ? 'Paused' : n === null ? '' : `${soon()} in <b>${Math.max(1, n)}</b>`; if (e._h !== t) { e._h = t; e.innerHTML = t; } };
 const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || plain)) { b.textContent = t || plain; b.classList.toggle('ask', !!t); } };
-const label = () => { if (paused()) ask('next', '', 'Go on ›'); else ask('next', sure && st && sure === st.at ? (Q.asks && Q.asks(st)) || 'End this round?' : '', st && cur().type === 'lobby' && over() ? 'Play again ›' : st && (st.wait || (seat.on && cur().type === 'lobby')) ? 'Start ›' : `${(st && ((cur().try && `${startWord()} ›`) || (Q.nextIs && Q.nextIs(st)))) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); };
+const label = () => { if (paused()) ask('next', '', 'Go on ›'); else ask('next', sure && st && sure === st.at ? asking() : '', st && cur().type === 'lobby' && over() ? 'Play again ›' : st && (st.wait || (seat.on && cur().type === 'lobby')) ? 'Start ›' : `${(st && ((cur().try && `${startWord()} ›`) || (Q.nextIs && Q.nextIs(st)))) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); };
 const paged = (s) => (s.type === 'intro' || st.phase === 'done') && !!Q.skipPages && Q.skipPages(); // pages to read that can be skipped
 function skip() {
   const s = cur(); if (!st || twice('skip')) return; if (beforeTry()) return passTry(); if (paged(s)) return open(s.type === 'intro' ? upNext() : after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
@@ -1060,7 +1068,7 @@ const LEAD = { intro: 'Show how to play', rule: 'Show how points work', teams: '
 function brief(s = cur()) {
   const g = mine(), mid = midRound(st), left = g.rounds.length - progress(g), first = g.rounds.find((r) => !played(r.key)), step = ((Q.nextIs && Q.nextIs(st)) || '').replace(/ ?›$/, ''), pips = g.rounds.map((r) => (r.key === st.key ? (mid ? 'c' : '1') : played(r.key) ? '1' : '0')).join('');
   const to = s.type === 'lobby' || s.type === 'board' ? (left && first ? steps[at(first.key)] : null) : s.type === 'final' ? null : steps[at(upNext())], lead = !to ? '' : to.try ? 'Start the practice' : to.fast ? 'Start the final round' : to.bonus ? 'Start the bonus round' : to.n ? `Start round ${to.n}` : (to.type === 'ending' && Q.wall ? 'Open the gallery' : LEAD[to.type]) || 'Next';
-  const go = s.type === 'lobby' ? (!joined().length ? '' : over() ? 'Play again' : left === g.rounds.length ? `Start ${NAMES[GAME]}` : lead) : s.type === 'board' ? (toTable ? 'Show everybody’s scores' : left ? lead : 'Another game') : s.type === 'final' ? (st.cut ? 'Another game' : 'Show the winner') : s.try ? (startWord() === 'Start' ? lead : 'Skip practice') : step && (mid || step !== 'Next') ? (step === 'Show' ? 'Show the answer' : step === 'Next' ? 'Next one' : step) : (st.phase === 'twist' ? 'Start the round' : paged(s) ? 'Next page' : mid ? 'End this round' : s.type === 'ending' && Q.wall && st.phase === 'hang' ? 'Next' : lead);
+  const go = s.type === 'lobby' ? (!joined().length ? '' : over() ? 'Play again' : left === g.rounds.length ? `Start ${NAMES[GAME]}` : lead) : s.type === 'board' ? (toTable ? 'Show everybody’s scores' : left ? lead : 'Another game') : s.type === 'final' ? (st.cut ? 'Another game' : 'Show the winner') : s.try ? (startWord() === 'Start' ? lead : 'Skip practice') : step && (mid || step !== 'Next') ? (step === 'Show' ? 'Show the answer' : step === 'Next' ? 'Next one' : step) : (st.phase === 'twist' || (s.bonus && st.phase === 'meet') ? 'Start the round' : paged(s) ? 'Next page' : mid ? asking().replace(/\?$/, '') : s.type === 'ending' && Q.wall && st.phase === 'hang' ? 'Next' : lead);
   if (st.wait) return { pips, mid, hold: '', go: `Start ${NAMES[GAME]}`, now: 'Ready to start', next: called2(s.type === 'rule' ? steps[at(`i-${GAME}`)] : to) };
   return { pips, mid, hold: canHold() ? (stopped() ? 'G' : 'P') : '', go: paused() ? 'Go on' : go, now: s.type === 'lobby' ? 'In the lobby' : s.n && !s.try && !mid ? `${called2(s)} is over` : called2(s), next: called2(to) };
 }
