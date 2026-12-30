@@ -511,7 +511,7 @@ cam.addEventListener('cancel', stuck);
 document.addEventListener('click', (e) => {
   const q = (x) => e.target.closest && e.target.closest(x);
   if (q('[data-cam]')) { cam.click(); clearTimeout(camT); camT = setTimeout(stuck, 5000); }
-  if (q('[data-newhere]')) { store.set('gameshow-name', ''); store.set('gamenight-name', ''); newHere(''); }
+  if (q('[data-newhere]')) newHere('');
   if (q('[data-other]')) { sheet.hidden = true; handOver(); }
   if (q('[data-takeback]')) { store.set('gameshow-me', moved.id); store.set('gameshow-claim', moved.id); try { sessionStorage.setItem('party-back', moved.name); } catch { /* they type it */ } session.set('gameshow-moved', null); location.reload(); }
   if (q('[data-new]')) { const n = asked; asked = ''; if (q('[data-new]').dataset.new === '1') newHere(n); else { joinName = n; render(); } }
@@ -535,7 +535,15 @@ function walkIn() {
 const had = () => (!players[me] && who[me] && Object.values(points).some((r) => r && r[me] !== undefined) ? who[me] : '');
 let fixing = false; // they pressed Change my name, so it's still the same person
 let asked = '', askedOf = ''; // the name somebody typed while this phone still holds another one's points
-function newHere(name) { store.set('gameshow-me', `p${uid()}`); store.set('gameshow-face', ''); try { if (name) sessionStorage.setItem('party-back', name); } catch { /* they type it again */ } session.set('gameshow-moved', null); location.reload(); }
+// The phone forgets whoever had it: name, selfie and player, here and in Flight, which keeps a name of its own for its phone page and one for the case that's open.
+// What they won stays in the room, and Flight's stamps stay on the phone.
+function forget() {
+  try {
+    ['gameshow-name', 'gamenight-name', 'gameshow-face', 'gameshow-claim', 'last-seen-in-phone'].forEach((k) => localStorage.removeItem(k)); ['party-back', 'party-name'].forEach((k) => sessionStorage.removeItem(k));
+    const f = JSON.parse(localStorage.getItem('last-seen-in-v1') || 'null'); if (f && (f.me || f.myName)) localStorage.setItem('last-seen-in-v1', JSON.stringify(Object.assign(f, { me: '', myName: '', room: '', lead: '', order: [], last: {}, roles: {} })));
+  } catch { /* private mode: nothing is kept anyway */ }
+}
+function newHere(name) { forget(); store.set('gameshow-me', `p${uid()}`); if (name) store.set('gameshow-name', name); try { if (name) sessionStorage.setItem('party-back', name); } catch { /* they type it again */ } session.set('gameshow-moved', null); location.reload(); }
 // Somebody borrows this device. Whoever was on it stays in the game with their points, without a device, until they type their name on another one or come back here.
 function handOver() {
   if (forced || leftNow || !myself) return; leftNow = true; const name = myself.name; sfx.play('step');
@@ -563,7 +571,7 @@ function join() {
         if (full()) { sfx.play('oops'); $('nameMsg').textContent = `${name} isn’t in this game yet.`; return; }
         // Another name than last time, on a phone that knows somebody: a new person, or only a new name?
         askedOf = had() || (!fixing && !seat && kept() && (store.get('gameshow-name') || store.get('gamenight-name'))) || '';
-        store.set('gameshow-name', name); $('nameIn').blur(); sfx.play('step'); if (!forced && askedOf && askedOf.toLowerCase() !== name.toLowerCase()) asked = name; else joinName = name; render();
+        store.set('gameshow-name', name); store.set('gamenight-name', ''); $('nameIn').blur(); sfx.play('step'); if (!forced && askedOf && askedOf.toLowerCase() !== name.toLowerCase()) asked = name; else joinName = name; render();
       };
     }
   };
