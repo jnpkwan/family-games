@@ -1,6 +1,6 @@
 // How the battle looks, on the big screen and on every phone that has no big screen to look at. This file has the camera and says what goes where; tide-gl.js draws it.
 // The paint on the floor is drawn from the same cells the game counts, so what you see is what scores. Names and shouts go on a second canvas on top.
-import { W, H, TEAMS, BASE, BASE_R, RING, mapOf } from './tide-rules.js';
+import { W, H, TEAMS, BASE, BASE_R, RING, short, mapOf } from './tide-rules.js';
 import { lookOf } from './tide-looks.js';
 import { CW, CH } from './tide-sim.js';
 import { makeGL } from './tide-gl.js';
@@ -11,7 +11,7 @@ const FONT = '-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,"Segoe UI",Ar
 // me = whose eyes: the camera follows them, with their own side at the bottom (or at the left on a wide screen). Without it, the whole floor is in the picture.
 export function makeView({ floor, top, sim, look, calm, me = '' }) {
   const C = TEAMS.map((t) => rgb(t.c)), D = TEAMS.map((t) => rgb(t.dark)), gl = makeGL(floor, { tex: sim.tex, walls: sim.walls, pools: sim.pools, belts: sim.belts, slides: sim.movers(), look: mapOf(sim.map).look, colors: [C[0], C[1], D[0], D[1]], ice: sim.tw === 'ice' }) || plain(floor, sim), x = top.getContext('2d');
-  let bits = [], pops = [], rings = [], shake = 0, night = null, wide = 1, tall = 1, dpr = 1, box = [0, 0, 0, 0], cam = null, whole = true, slow = 0, quality = 1, drawn = {}, slots = {}; const squash = {}, lean = {}, tilt = {};
+  let bits = [], pops = [], rings = [], shake = 0, night = null, wide = 1, tall = 1, dpr = 1, box = [0, 0, 0, 0], cam = null, whole = true, slow = 0, quality = 1, drawn = {}, slots = {}; const lifts = {}, squash = {}, lean = {}, tilt = {};
 
   /* ---------- the camera ---------- */
   // inset = what lies over the picture: [top, right, bottom, left], in pixels.
@@ -124,9 +124,16 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
   const label = (t, a, b, s, c, line) => { x.font = `700 ${s}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = s * .26; x.strokeStyle = line; x.strokeText(t, a, b); x.fillStyle = c; x.fillText(t, a, b); };
   function words(V, alive, ready, dt) {
     const least = 11 * dpr, u = Math.min(top.width, top.height * 1.7) / 100; if (sim.tw === 'dark' && !ready && !whole_()) dark(V, alive);
-    alive.forEach((p) => { if (p.id.startsWith('cpu-') || (p.id === me && !ready)) return; const [a, b, k] = spot(V, p.x, p.y, p.r * (p.k_ || 1) * 2.5); if (a < -60 || b < -60 || a > top.width + 60 || b > top.height + 60) return; const s = Math.max(least, me ? 12.5 * dpr : u * 1.25, 0) * (ready ? 1.35 : 1), n = look(p.id).name, h = x.measureText(n).width / 2 + 4; label(n, clamp(a, h, top.width - h), Math.max(box[0] * dpr + s, b - s * .3), s, '#fff', TEAMS[p.team].dark); if (p.away) label('zzz', a + k * 3, b + s, s, '#fff', '#141A3C'); });
     sim.drops.forEach((d) => { if (d.wait > 0) { const [a, b, k] = spot(V, d.x, d.y, 0); label(String(Math.ceil(d.wait)), a, b, k * 4, '#fff', '#141A3C'); } });
     pops = pops.filter((q) => (q.age += dt) < 1.15); pops.forEach((q) => { const g = Math.min(1, q.age * 8), s = (me ? 21 * dpr : u * 2.7) * (q.big ? 1 : .66) * (g + Math.sin(g * Math.PI) * .4), [a, b] = spot(V, q.x, q.y, 6 + q.age * 5); if (a < -80 || a > top.width + 80) return; x.font = `700 ${s}px ${FONT}`; const h = x.measureText(q.t).width / 2 + 8; x.globalAlpha = Math.min(1, (1.15 - q.age) * 4); label(q.t, clamp(a, h, Math.max(h, top.width - h)), clamp(b - q.up * (me ? 25 * dpr : u * 3.1), box[0] * dpr + s * 2, top.height), Math.max(1, s), '#fff', TEAMS[q.k].dark); x.globalAlpha = 1; });
+    // Names. Two that would lie on top of each other: the second one moves up, and stays there until there's room again.
+    const s = Math.max(least, me ? 12.5 * dpr : u * 1.35) * (ready ? 1.35 : 1), done = []; x.font = `700 ${s}px ${FONT}`;
+    alive.forEach((p) => {
+      if (p.id.startsWith('cpu-') || (p.id === me && !ready)) return; const [a, b, k] = spot(V, p.x, p.y, p.r * (p.k_ || 1) * 2.5); if (a < -60 || b < -60 || a > top.width + 60 || b > top.height + 60) return;
+      const n = short(look(p.id).name), h = x.measureText(n).width / 2 + 4, m = clamp(a, h, top.width - h), base = Math.max(box[0] * dpr + s, b - s * .3), l = lifts[p.id] = lifts[p.id] || { to: 0, at: 0 }, free = (q) => base - q * s * 1.1 > box[0] * dpr && done.every((d) => Math.abs(d.m - m) > d.h + h || Math.abs(d.y - (base - q * s * 1.1)) > s * (q === l.to ? .95 : 1.15));
+      const lower = [0, 1, 2, 3].find(free); if (lower !== undefined && (!free(l.to) || lower < l.to)) l.to = lower; l.at += (l.to - l.at) * Math.min(1, dt * 12); done.push({ m, h, y: base - l.to * s * 1.1 });
+      label(n, m, base - l.at * s * 1.1, s, '#fff', TEAMS[p.team].dark); if (p.away) label('zzz', a + k * 3, b + s, s, '#fff', '#141A3C'); x.font = `700 ${s}px ${FONT}`;
+    });
   }
   const whole_ = () => whole && !!me;
   // Lights out: a black sheet with a hole around everybody. On your own phone, only around your own team.

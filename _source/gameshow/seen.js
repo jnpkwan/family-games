@@ -1,4 +1,4 @@
-// What everybody has already seen, so nobody gets the same picture twice while there are others left. Used by Echo (differ) and Seek.
+// What everybody has already seen, so nobody gets the same picture twice while there are others left. Used by Echo (differ), Seek and Tide.
 // Every device writes down what was really shown on it, players' phones and the big screen alike. When somebody joins, their phone tells the room, and the host draws what the fewest people there know, and what was longest ago.
 // It travels as ans/seen-<game>/<player> = { text }, one letter for every picture, which fits the database rules as they are.
 //

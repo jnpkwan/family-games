@@ -1,5 +1,6 @@
 // Tide: two teams paint the same floor, and each other. This file has the maps, the draw of a game, and how phones and the big screen talk.
 // The battle itself is in tide-sim.js, how it looks in tide-view.js, the referee in tide.js, the controls in tide-phone.js.
+import { keep, leastSeen } from './seen.js';
 export const W = 160, H = 80, CELL = .5; // the floor, in steps, and how fine the paint is
 export const TEAMS = [{ name: 'Coral', c: '#FF5340', dark: '#B81E17' }, { name: 'Marine', c: '#2F5BFF', dark: '#1226A3' }];
 export const BASE = [[10, H / 2], [W - 10, H / 2]], BASE_R = 9;
@@ -26,14 +27,21 @@ export const wallsOf = (m) => twin(mapOf(m).walls, over), poolsOf = (m) => twin(
 export const floodAt = (m, t) => { const far = mapOf(m).flood; if (!far || t < 10) return 0; const u = (t - 10) % 22, k = u < 1.8 ? u / 1.8 : u < 5 ? 1 : u < 7.4 ? 1 - (u - 5) / 2.4 : 0; return far * k * k * (3 - 2 * k); };
 
 // Two ways to win a round. cover: more of the floor. hold: a ring in the middle has to stay yours.
+// A score in words: percent of the floor, or seconds in a round about the ring (secs = how many take it). A second counts once it's over.
+// ended = the round is over, and the winner's number comes first. If both would read the same, they get a decimal, so nobody wins 35% to 35%.
+export const amount = (v, secs, d = 0) => { const n = secs ? v * secs + 1e-6 : v * 100; return secs ? `${(Math.floor(n * 10 ** d) / 10 ** d).toFixed(d)}s` : `${n.toFixed(d)}%`; };
+export const ended = ([a, b], secs) => { const L = [Math.max(a, b), Math.min(a, b)], d = a === b ? 0 : [0, 1, 2].find((k) => amount(L[0], secs, k) !== amount(L[1], secs, k)) || 0; return L.map((v) => amount(v, secs, d)).join(' to '); };
+// How much of the bar a team fills. Seconds in the ring: half of it each, so they meet in the middle and never cover each other.
+export const filled = (v, secs) => `${(v * (secs ? 50 : 100)).toFixed(1)}%`;
+// Long names on the floor and in the messages. The result shows them whole.
+export const short = (n) => { const L = [...String(n)]; return L.length > 15 ? `${L.slice(0, 14).join('').trim()}…` : L.join(''); };
 export const GOALS = { cover: ['Cover the floor', 'Most color wins.'], hold: ['Hold the ring', 'Paint the ring in the middle and keep it.'] }, RING = [W / 2, H / 2, 15];
 const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-// A round has started here, so the next game goes somewhere else.
-export function wasHere(m) { try { const L = JSON.parse(localStorage.getItem('tide-maps')) || []; localStorage.setItem('tide-maps', JSON.stringify([m, ...L.filter((x) => x !== m)].slice(0, 5))); } catch { /* private window */ } }
-// Five places, and not the last five. The second and fourth round are about the ring, the third and the last have a surprise. want = the ones somebody picked. They all come up, and the rest is filled in.
-export function drawTide(G, want = []) {
-  let last = []; try { last = JSON.parse(localStorage.getItem('tide-maps')) || []; } catch { /* private window */ }
-  const all = Object.keys(MAPS), ours = all.filter((m) => want.includes(m)), rest = all.filter((m) => !ours.includes(m)), maps = mix([...mix(ours), ...mix(rest.filter((m) => !last.includes(m))), ...mix(rest.filter((m) => last.includes(m)))].slice(0, G.tide.rounds)), tw = mix(Object.keys(G.tide.twists));
+// Every phone and the big screen remember the places they have played (seen.js), so the room gets new ones, whichever device hosts. before = the list the hosting device kept until now, newest first.
+keep('tide', { all: Object.keys(MAPS), of: (st) => (st.r && !st.secs && MAPS[st.r.m] && ['fight', 'done'].includes(st.phase) ? [st.r.m] : []), before: (demo) => { try { return demo ? {} : Object.fromEntries((JSON.parse(localStorage.getItem('tide-maps')) || []).map((m, i) => [m, Date.now() - (i + 1) * 36e5])); } catch { return {}; } } });
+// Five places. want = the ones somebody picked: they come first, because a game can be over after three. Then what the fewest people here have played, and what was longest ago. The second and fourth round are about the ring, the third and the last have a surprise.
+export function drawTide(G, saw, want = []) {
+  const all = Object.keys(MAPS), ours = mix(all.filter((m) => want.includes(m))), maps = [...ours, ...leastSeen(all.filter((m) => !ours.includes(m)), saw)].slice(0, G.tide.rounds), tw = mix(Object.keys(G.tide.twists));
   return { rounds: maps.map((m, i) => Object.assign({ m }, i % 2 ? { g: 'hold' } : {}, G.twists && i && i % 2 === 0 ? { tw: tw[i % tw.length] } : {})) };
 }
 

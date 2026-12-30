@@ -2,7 +2,7 @@
 // With a big screen, the phone is only the controls, one big patch of your team's color. With no big screen it's the whole battle, seen from right behind you.
 // phone.js follows the room and draws the page. It passes in what this needs as P.
 import { turnNote } from './turn-note.js';
-import { TEAMS, GOALS, RING, KITS, mapOf, packPad, readMe } from './tide-rules.js';
+import { TEAMS, GOALS, amount, ended, filled, RING, KITS, mapOf, packPad, readMe } from './tide-rules.js';
 import { callScreen } from './tide-link.js';
 import { makeMirror } from './tide-mirror.js';
 import { makeView } from './tide-view.js';
@@ -147,8 +147,8 @@ export function makePad(P) {
     if (A.mirror && g > 1 && A.mirror.quiet > 2500) { if (!was.lost) { was.lost = 1; hint('Waiting for the leader’s phone…'); } } else was.lost = 0;
   }
   // In a round about the ring it's seconds, not percent.
-  const ringy = () => (P.st().r || {}).g === 'hold', amount = (v) => (ringy() ? `${Math.round(v * T.holdSeconds)}s` : `${Math.round(v * 100)}%`);
-  const bar = (a, b) => { const e = $('abar'); e.style.setProperty('--a', `${(a * 100).toFixed(1)}%`); e.style.setProperty('--b', `${(b * 100).toFixed(1)}%`); [a, b].forEach((v, k) => { const t = amount(v), n = $(`an${k}`); if (n.textContent !== t) n.textContent = t; }); };
+  const ringy = () => (P.st().r || {}).g === 'hold', secs = () => (ringy() ? T.holdSeconds : 0);
+  const bar = (a, b) => { const e = $('abar'); e.style.setProperty('--a', filled(a, secs())); e.style.setProperty('--b', filled(b, secs())); [a, b].forEach((v, k) => { const t = amount(v, secs()), n = $(`an${k}`); if (n.textContent !== t) n.textContent = t; }); };
   // The whole floor, small, with my team on it.
   let small = null; function map() {
     const A = arena, c = $('amap'), st = P.st(); if (!c) return; const tall = innerHeight > innerWidth, w = tall ? 80 : 160, h = tall ? 160 : 80; if (c.width !== w) { c.width = w; c.height = h; } if (!small) { small = document.createElement('canvas'); small.width = 160; small.height = 80; }
@@ -162,7 +162,7 @@ export function makePad(P) {
     later(1300, () => { if (b && !old) b.roll(1500); const t0 = performance.now(), go = () => { if (!$('abar')) return; const k = old || calm ? 1 : Math.min(1, (performance.now() - t0) / 1500), q = 1 - (1 - k) ** 2; bar(a[t] * q, a[1 - t] * q); if (k < 1) requestAnimationFrame(go); }; go(); });
     later(3000, () => {
       if (!$('tdo')) return; $('ap0').innerHTML = pips(t, st.won); $('ap1').innerHTML = pips(1 - t, st.won); const best = (k) => { const q = Math.max(0, ...L.map((x) => x[k])); return q ? L.filter((x) => x[k] === q)[0] : null; }, row = (h, k, unit) => { const x = best(k); return x ? `<p><small>${h}</small><span>${P.who(x.pid)}</span><b>${x[k]}${unit}</b></p>` : ''; };
-      $('tdo').innerHTML = `<div class="tdw ${st.win < 0 ? '' : `t${st.win}`}"><h1>${headline(st, t)}</h1><p>${ringy() ? 'Held the ring ' : ''}${amount(a[t])} to ${amount(a[1 - t])}. ${over(st) ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p>${r ? `<p class="yours"><b>+${fmt(r.p)}</b>${tally(r)}</p>` : ''}${L.length > 1 ? `<div class="tda">${row('Most paint', 'a', '%')}${row('Most splats', 'k', '')}</div>` : ''}<div id="tdswap"></div></div>`; live(); if (!old) { buzz(st.win === t ? [40, 60, 40, 60, 120] : 60); play(st.win === t || P.seat ? (over(st) ? 'fanfare' : 'toot') : 'time'); }
+      $('tdo').innerHTML = `<div class="tdw ${st.win < 0 ? '' : `t${st.win}`}"><h1>${headline(st, t)}</h1><p>${ringy() ? 'Held the ring ' : ''}${ended(a, secs())}. ${over(st) ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p>${r ? `<p class="yours"><b>+${fmt(r.p)}</b>${tally(r)}</p>` : ''}${L.length > 1 ? `<div class="tda">${row('Most paint', 'a', '%')}${row('Most splats', 'k', '')}</div>` : ''}<div id="tdswap"></div></div>`; live(); if (!old) { buzz(st.win === t ? [40, 60, 40, 60, 120] : 60); play(st.win === t || P.seat ? (over(st) ? 'fanfare' : 'toot') : 'time'); }
     });
   }
 

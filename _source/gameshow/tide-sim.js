@@ -23,30 +23,31 @@ export function makeSim({ people, map, goal = '', tw = '', T, rnd = Math.random,
   const under = (x, y) => owner(clamp(Math.floor(y / CELL), 0, CH - 1) * CW + clamp(Math.floor(x / CELL), 0, CW - 1));
 
   // One round dab of paint. Its edge is soft, so the drawing can be smoother than the cells. Returns how many cells changed hands.
-  function paint(k, x, y, r) {
+  // by = whose paint it is. Every spot counts once for them, however often it changes hands, so nobody paints more than the whole floor.
+  function paint(k, x, y, r, by) {
     const x0 = Math.max(0, Math.floor((x - r - 1) / CELL)), x1 = Math.min(CW - 1, Math.ceil((x + r + 1) / CELL)), y0 = Math.max(0, Math.floor((y - r - 1) / CELL)), y1 = Math.min(CH - 1, Math.ceil((y + r + 1) / CELL)); let won = 0;
     for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
       const i = cy * CW + cx; if (solid[i] || home[i] === 1 - k) continue;
       const v = clamp(r - Math.hypot((cx + .5) * CELL - x, (cy + .5) * CELL - y) + .5, 0, 1) * 255; if (v <= 0) continue;
       const j = i * 4, was = owner(i); if (v > tex[j + k]) tex[j + k] = v; if (255 - v < tex[j + 1 - k]) tex[j + 1 - k] = 255 - v; if (v > tex[j + 2]) tex[j + 2] = v;
-      const now = owner(i); if (now !== was) { if (was >= 0) count[was]--; if (now >= 0) count[now]++; if (now === k) won++; }
+      const now = owner(i); if (now !== was) { if (was >= 0) count[was]--; if (now >= 0) count[now]++; if (now === k) { won++; if (by && !by.mine[i]) { by.mine[i] = 1; by.area++; } } }
     }
     return won;
   }
-  function splash(k, x, y, r, n = 6) { let won = paint(k, x, y, r); for (let i = 0; i < n; i++) { const a = rnd() * TAU, d = r * (.75 + rnd() * .75); won += paint(k, x + Math.cos(a) * d, y + Math.sin(a) * d, r * (.16 + rnd() * .24)); } return won; }
+  function splash(k, x, y, r, n = 6, by) { let won = paint(k, x, y, r, by); for (let i = 0; i < n; i++) { const a = rnd() * TAU, d = r * (.75 + rnd() * .75); won += paint(k, x + Math.cos(a) * d, y + Math.sin(a) * d, r * (.16 + rnd() * .24), by); } return won; }
   // Painting pays into the wave.
-  function credit(p, won) { if (!p || !won) return; p.area += won; const full = p.wave >= 100; p.wave = Math.min(100, p.wave + won * CELL * CELL * T.waveCharge * kit(p).load * (tw === 'surge' ? 3 : 1)); if (!full && p.wave >= 100) events.push({ k: 'ready', id: p.id }); }
+  function credit(p, won) { if (!p || !won) return; const full = p.wave >= 100; p.wave = Math.min(100, p.wave + won * CELL * CELL * T.waveCharge * kit(p).load * (tw === 'surge' ? 3 : 1)); if (!full && p.wave >= 100) events.push({ k: 'ready', id: p.id }); }
 
   /* ---------- the players ---------- */
   // Everybody has their own place at home, in two columns, so they can find themselves.
   function start(p) { const L = P.filter((q) => q.team === p.team), n = Math.max(0, L.indexOf(p)), many = Math.max(L.length, 1), rows = Math.ceil(many / 2), gap = Math.min(13, (H - 14) / rows), one = many < 4, col = one ? 0 : n % 2, row = one ? n - (many - 1) / 2 : (n >> 1) - (rows - 1) / 2 + (col ? .5 : 0) - .25; p.x = p.team ? W - (one ? 10 : 6 + col * 9.5) : one ? 10 : 6 + col * 9.5; p.y = clamp(H / 2 + row * gap, R, H - R); p.vx = p.vy = 0; p.dir = p.team ? Math.PI : 0; p.hp = 100; p.ink = 100; p.dead = 0; p.safe = 1.6; p.big = 0; p.kit = p.pick; }
-  function add({ id, team, bot, kit: k = bot ? Math.floor(rnd() * KITS.length) : 0 }) { const p = { id, team, bot: !!bot, kit: k, pick: k, r: R, wave: 0, area: 0, kills: 0, deaths: 0, hits: 0, cool: 0, rest: 9, in: { a: 0, m: 0, fire: false }, want: false, ai: { t: 0 } }; P.push(p); start(p); return p; }
+  function add({ id, team, bot, kit: k = bot ? Math.floor(rnd() * KITS.length) : 0 }) { const p = { id, team, bot: !!bot, kit: k, pick: k, r: R, wave: 0, area: 0, mine: new Uint8Array(N), kills: 0, deaths: 0, hits: 0, cool: 0, rest: 9, in: { a: 0, m: 0, fire: false }, want: false, ai: { t: 0 } }; P.push(p); start(p); return p; }
   function remove(id) { const i = P.findIndex((p) => p.id === id); if (i >= 0) P.splice(i, 1); }
   people.forEach(add); P.forEach(start);
   const get = (id) => P.find((p) => p.id === id);
   function splat(p, by) {
     p.dead = T.backSeconds; p.deaths++; p.by = by ? by.id : ''; const k = by ? by.team : 1 - p.team; if (by) by.kills++;
-    const won = splash(k, p.x, p.y, T.splatSize, 14); credit(by, won); events.push({ k: 'splat', id: p.id, by: p.by, team: k, x: p.x, y: p.y });
+    const won = splash(k, p.x, p.y, T.splatSize, 14, by); credit(by, won); events.push({ k: 'splat', id: p.id, by: p.by, team: k, x: p.x, y: p.y });
     if (P.filter((q) => q.team === p.team).length > 1 && P.every((q) => q.team !== p.team || q.dead > 0)) events.push({ k: 'wipe', team: k });
   }
   function hurt(p, n, by) { if (p.dead > 0 || p.safe > 0) return; p.hp -= (p.big > 0 ? n * .4 : n) * (tw === 'glass' ? 9 : 1); p.rest = 0; p.hits++; if (p.hp <= 0) splat(p, by); else events.push({ k: 'hit', id: p.id, by: by.id, team: by.team, x: p.x, y: p.y }); }
@@ -82,7 +83,7 @@ export function makeSim({ people, map, goal = '', tw = '', T, rnd = Math.random,
     p.safe = Math.max(0, p.safe - dt); p.big = Math.max(0, p.big - dt); p.cool -= dt; p.rest += dt; p.aim = null;
     const c = p.in, on = under(p.x, p.y), mine = on === p.team, theirs = on === 1 - p.team, K = kit(p), firing = c.fire && p.ink >= K.shotInk; run(p, dt, on, firing);
     // What's under the brush.
-    if (Math.hypot(p.vx, p.vy) > 2) credit(p, paint(p.team, p.x, p.y, p.r * wide(p)));
+    if (Math.hypot(p.vx, p.vy) > 2) credit(p, paint(p.team, p.x, p.y, p.r * wide(p), p));
     p.ink = Math.min(100, p.ink + dt * (firing ? 0 : mine ? T.refillHome : T.refill)); if (p.rest > 1.6 && !theirs) p.hp = Math.min(100, p.hp + dt * 45);
     if (firing) p.aim = aim(p);
     if (firing && p.cool <= 0) { p.ink -= K.shotInk; p.shot = t; shots.push(...launch(p, p.aim)); events.push({ k: 'shot', id: p.id, team: p.team }); }
@@ -100,14 +101,14 @@ export function makeSim({ people, map, goal = '', tw = '', T, rnd = Math.random,
   function fly(dt) {
     for (let i = shots.length - 1; i >= 0; i--) {
       const s = shots[i], d = s.v * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.far -= d; s.drip -= d; let end = s.far <= 0;
-      if (s.drip <= 0) { s.drip = s.line || 2.6 + rnd() * 2; credit(s.by, paint(s.team, s.x, s.y, s.line ? 1.15 : .9 + rnd() * .5)); }
+      if (s.drip <= 0) { s.drip = s.line || 2.6 + rnd() * 2; credit(s.by, paint(s.team, s.x, s.y, s.line ? 1.15 : .9 + rnd() * .5, s.by)); }
       if (s.x < 0 || s.y < 0 || s.x > W || s.y > H || inWall(s.x, s.y, .4)) end = true;
       const q = P.find((x) => x.team !== s.team && !(x.dead > 0) && Math.hypot(x.x - s.x, x.y - s.y) < x.r + .8); if (q) { end = true; hurt(q, s.hurt, s.by); }
-      if (end) { if (s.boom) events.push({ k: 'plop', team: s.team, x: s.x, y: s.y, big: s.boom }); if (s.near) P.forEach((o) => { if (o !== q && o.team !== s.team && Math.hypot(o.x - s.x, o.y - s.y) < s.boom + o.r) hurt(o, s.near, s.by); }); credit(s.by, splash(s.team, s.x, s.y, s.boom || 1.9, s.boom ? 8 : 3)); shots.splice(i, 1); }
+      if (end) { if (s.boom) events.push({ k: 'plop', team: s.team, x: s.x, y: s.y, big: s.boom }); if (s.near) P.forEach((o) => { if (o !== q && o.team !== s.team && Math.hypot(o.x - s.x, o.y - s.y) < s.boom + o.r) hurt(o, s.near, s.by); }); credit(s.by, splash(s.team, s.x, s.y, s.boom || 1.9, s.boom ? 8 : 3, s.by)); shots.splice(i, 1); }
     }
     for (let i = waves.length - 1; i >= 0; i--) {
       const w = waves[i], d = T.waveSpeed * dt, c = Math.cos(w.a), s = Math.sin(w.a); w.gone += d; w.x += c * d; w.y += s * d;
-      for (let o = -T.waveWide; o <= T.waveWide; o += 2) { const b = -Math.abs(o) * .35; credit(null, w.by.area += paint(w.team, w.x + c * b - s * o, w.y + s * b + c * o, 2.2)); }
+      for (let o = -T.waveWide; o <= T.waveWide; o += 2) { const b = -Math.abs(o) * .35; paint(w.team, w.x + c * b - s * o, w.y + s * b + c * o, 2.2, w.by); }
       P.forEach((q) => { if (q.team === w.team || q.dead > 0 || q.safe > 0 || w.hit.has(q)) return; const dx = q.x - w.x, dy = q.y - w.y, along = dx * c + dy * s, side = Math.abs(dy * c - dx * s); if (along < q.r + 1.5 && along > -6 && side < T.waveWide + q.r * .7) { w.hit.add(q); splat(q, w.by); } });
       if (w.gone > T.waveFar || w.x < -9 || w.x > W + 9 || w.y < -9 || w.y > H + 9) waves.splice(i, 1);
     }
