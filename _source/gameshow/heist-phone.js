@@ -13,6 +13,7 @@ import { loot as lootSVG } from './heist-art.js';
 import { rules, twist, face, portrait, named, shout as shoutIn } from './heist-say.js';
 import { LOUD } from './heist-sounds.js';
 import { TURN } from './tide-phone.js';
+import { makeLost, QUIET } from './gone.js';
 import { bobs } from './faces.js';
 
 export function makeLoft(P) {
@@ -95,23 +96,25 @@ export function makeLoft(P) {
   // My own team is always on the left.
   const cash = (k, i) => `<div class="hsv t${k}"><small>${named(k)}</small><strong id="hsp${i}">₱0</strong><span class="pips" id="hsn${i}">${pips(k, won())}</span></div>`;
   const house = (st, t = 0) => `<div class="loft full t${t} ${role()}" id="loft"><canvas id="hsk"></canvas><div class="hsbar" id="hsbar">${cash(t, 0)}<strong class="hsx" id="hsx"></strong>${cash(1 - t, 1)}</div><i class="hsmap" id="hsmap"></i><div class="hscoach" id="hscoach"></div>${thumbs(role())}<div class="hsout" id="hsout"></div><div class="sms hsw" id="hsw"></div><div class="hsz" id="hsz"></div><div id="hsbrief"></div></div>`;
+  let lost = null; // the leader's phone, or the big screen, went quiet: it's locked, somebody called, or its page reloads. Everything keeps still until it's back (gone.js).
   function enter() {
-    const st = P.st(), t = team() || 0; if (K && K.off) K.off(); const mirror = P.seat ? null : makeMirror({ map: st.r.m, chaos: st.tw, at: st.at, me: P.me });
+    const st = P.st(), t = team() || 0; if (!lost) lost = makeLost(P.alone() ? undefined : 'Waiting for the big screen…'); if (K && K.off) K.off(); const mirror = P.seat ? null : makeMirror({ map: st.r.m, chaos: st.tw, at: st.at, me: P.me });
     K = { at: `${st.at}`, t, role: role(), view: null, mirror, last: 0, off: null, from: 0, seen: 0, n: null, path: 0, born: performance.now(), banked: 0, still: 0, x: 0, y: 0 }; requestAnimationFrame(loop);
   }
   function loop(ms) {
     const k = K, st = P.st(), c = $('hsk'); if (!k || !c || !st || k.at !== `${st.at}`) return leave(); requestAnimationFrame(loop); const dt = k.last ? Math.min(.1, (ms - k.last) / 1000) : 0; k.last = ms; const g = since(), on = up(), b = boss(), M = k.mirror; let n = null, E = [];
     if (!P.seat) document.documentElement.classList.add('sneaking');
+    const quiet = lost(!!M && on && g > 1 && g < spanOf(st, T) && M.quiet > QUIET && (M.heard || ms - k.born > 7000));
     if (M) {
       if (link && link.up()) { if (k.off) { k.off(); k.off = null; } k.from = ms; } else if (!k.off && ms - (k.from || (k.from = ms)) > 2500) k.off = P.net.on(`ans/rtj-${k.role === 't' ? 0 : 1}`, (v) => { if (!(link && link.up())) M.pieces(v); });
-      n = M.step(dt, pad, on && g > 0 && g < spanOf(st, T), link ? link.rtt : 0); E = M.take();
+      n = M.step(quiet ? 0 : dt, pad, on && !quiet && g > 0 && g < spanOf(st, T), link ? link.rtt : 0); E = M.take();
     } else if (b && b.at === k.at) { n = b.sim.snap(); if (k.role === 'g' && !n.over) n.P = n.P.filter((p) => p.role === 'g' || p.jail > 0 || p.lit > 0 || p.wax || p.mask); E = b.events.filter((e) => e.no > k.seen); if (E.length) k.seen = E[E.length - 1].no; } // a guard who leads sees no more than any other guard
     const B = M ? M.B : b && b.at === k.at ? b.sim.B : null; if (!k.view && B) { k.B = B; k.view = makeView({ canvas: c, B, look, calm, me: P.me, side: k.role, zoom: 8.6, guards: list().filter((w) => w[1] !== robs(st)).length }); }
     const bar = $('hsbar'), m = $('hsmap'), wide = innerWidth > innerHeight; if (k.view) k.view.size(c.clientWidth, c.clientHeight, wide ? [bar.offsetTop + bar.offsetHeight, 6, 6, 6] : [m.offsetTop + m.offsetHeight + 12, 4, innerHeight - $('hsbtn').offsetTop + 6, 4]);
     if (n) { k.n = n; const p = n.P.find((q) => q.id === P.me); if (p) { button(p); guide(p, n, ms, g); } E.forEach((e) => happened(e, p)); const a = [...Object.values(st.cash || [0, 0])]; if (on) a[robs(st)] += n.cash; money(a[k.t], a[1 - k.t]); }
-    if (k.n && k.view) k.view.frame(k.n, Math.min(dt, .05), { map: on ? [m.offsetLeft + 4, m.offsetTop + 4, m.offsetWidth - 8] : null, to: k.to }); if (on) clock(g); else if (k.res !== st.phase) { k.res = st.phase; word = null; result(st); }
+    if (k.n && k.view) k.view.frame(k.n, Math.min(dt, .05), { map: on ? [m.offsetLeft + 4, m.offsetTop + 4, m.offsetWidth - 8] : null, to: k.to }); if (on) { if (!quiet) clock(g); } else if (k.res !== st.phase) { k.res = st.phase; word = null; result(st); }
   }
-  function leave() { document.documentElement.classList.remove('sneaking'); if (!K) return; if (K.off) K.off(); K = null; if (P.seat) { try { window.parent.HEIST.band(0); } catch { /* closing */ } } }
+  function leave() { document.documentElement.classList.remove('sneaking'); if (lost) lost(false); if (!K) return; if (K.off) K.off(); K = null; if (P.seat) { try { window.parent.HEIST.band(0); } catch { /* closing */ } } }
   // The next step, in a few words, and dots on the floor that lead there. The words go away once you've got the hang of it, and come back when you stand still or something's wrong.
   function guide(p, n, ms, g) {
     const k = K; if (!up() || g < 0) return coach(''); if (Math.hypot(p.x - k.x, p.y - k.y) > .6) { k.x = p.x; k.y = p.y; k.still = ms; } const new_ = k.banked < 2 || ms - k.still > 4000, pals = n.P.filter((q) => q.role === 't' && q.jail > 0).length, all = n.P.filter((q) => q.role === 't').length;
@@ -136,8 +139,6 @@ export function makeLoft(P) {
     const all = spanOf(P.st(), T), left = Math.max(0, Math.ceil(all - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('hsx'), t = mmss(g < 0 ? all : left); if (c.textContent !== t) c.textContent = t; c.classList.toggle('hurry', left <= 10 && g > 0);
     if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); if (P.alone()) play('beep'); } was.n = n; } else if (!was.go) { was.go = 1; if (g < 2) { shout('Lights out!', -1, 900); if (P.alone()) play('horn'); } }
     const b = boss(); if (b) b.band(g < 0 ? 0 : left <= 20 ? 2 : 1, 'heist'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; note('Last 20 seconds!', 1800, true); if (P.alone()) play('go'); }
-    // The leader's phone went quiet: it's locked, or somebody called.
-    if (K.mirror && g > 1 && K.mirror.quiet > 2500 && (K.mirror.heard || performance.now() - K.born > 7000)) { if (!was.lost) { was.lost = 1; note(P.alone() ? 'Waiting for the leader’s phone…' : 'Waiting for the big screen…', 2600); } } else was.lost = 0;
   }
   // Only without a big screen: half time, and how it ended.
   function result(st) {

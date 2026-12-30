@@ -8,7 +8,9 @@ const SIZE = (k) => LOOT[k][1], lerp = (a, b, k) => a + (b - a) * k, clamp = (x,
 export function makeMirror({ map, chaos, at, me }) {
   const B = plan(map, chaos), stamp = stampOf(at), snaps = [], events = []; let now = 0, off = null, gap = .066, heard = 0, seen = 0, my = null, past = [], lag = .06, still = true, dash = 0;
   function hear(text) {
-    const s = String(text), i = s.indexOf('~'); if (s.slice(0, i) !== stamp) return; const n = unpack(s.slice(i + 1)), end = snaps[snaps.length - 1]; if (!n) return; heard = performance.now();
+    const s = String(text), i = s.indexOf('~'); if (s.slice(0, i) !== stamp) return; const n = unpack(s.slice(i + 1)); let end = snaps[snaps.length - 1]; if (!n) return; const away = performance.now() - heard; heard = performance.now();
+    // The leader's page was reloaded, and the round goes on from a moment ago: forget what came after that. (Something old that merely took its time comes while there's news all the time.)
+    if (end && n.t < end.t - .3 && away > 900) { snaps.length = 0; past = []; off = null; my = null; end = null; seen = Math.max(0, ...n.ev.map((e) => e.no)); }
     n.ev.forEach((e) => { if (e.no > seen) { seen = e.no; events.push(e); } }); if (end && n.t <= end.t) return;
     const o = n.t - now; if (off === null || Math.abs(o - off) > .6) off = o; else off += (o - off) * .08; if (end && n.t - end.t < 2) gap = gap * .85 + (n.t - end.t) * .15; snaps.push(n); if (snaps.length > 12) snaps.shift(); const p = n.P.find((q) => q.id === me); if (p) correct(p);
   }
