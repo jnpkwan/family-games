@@ -476,7 +476,8 @@ window.SHOW = {
     step: 24, stepTime: .1,              // with nobody in reach you only take a small step
     beat: .09, daze: .4,                 // the moment everything stops when it lands, and how long they can't do anything back
     hit: 56, hitMore: 26, wear: 3.1,     // how hard it lands, and how soon the slide wears off
-    brace: .32,                          // every teammate right behind you takes this much off a shove
+    brace: .32,                          // every teammate who stands still next to you takes this much off a shove, up to three of them
+    duo: { within: .3, force: 1.35, daze: 1 }, // two teammates who shove the same one within this many seconds: how much harder than the biggest shove, and how long they're dizzy
     aimHelp: .95, reach: 14, reachMore: 3, // a thumb isn't precise, so a shove bends toward somebody who's nearly in line. reach = how far away they can be, reachMore = and what holding adds
     miss: .06, missMore: .1,             // seconds you're off balance after shoving nobody
     throwEvery: 1.5, throwTime: .75, throwHit: 32, throwWide: 4.6, // slippers from the saucers
@@ -486,7 +487,7 @@ window.SHOW = {
       bomb: { first: 3, seconds: 80, extra: 20, back: 3, fuse: [9, 14] }, // fuse = seconds until it goes off, somewhere in between
       crown: { first: 15, seconds: 75, extra: 15, back: 3 },
       giant: { back: 4 },
-      pack: { first: 6, seconds: 75, extra: 15, back: 3, slow: .84, toss: 19 }, // slow = how fast you are with a present in your arms, toss = how far you throw one
+      pack: { first: 8, seconds: 75, extra: 15, back: 3, slow: .84, toss: 19 }, // slow = how fast you are with a present in your arms, toss = how far you throw one
       // videoke: first = songs, song = how many seconds one is, slow = how fast the singer is on the stage, carry = and on the way there, charge = seconds until the next high note, again = until somebody who lost the mic can pick it up
       videoke: { first: 3, song: 6, seconds: 85, extra: 15, back: 3, slow: .5, carry: .84, charge: 3.5, again: 1 },
       lechon: { first: 2, seconds: 80, extra: 15, back: 3, slow: .66, toss: 15 }, // slow = how fast you are with it when you're alone
