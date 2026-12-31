@@ -13,7 +13,7 @@ const FONT = '-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,"Segoe UI",Ar
 // me = whose eyes: the camera follows them, with their own side at the bottom (or at the left on a wide screen). Without it, the whole floor is in the picture.
 export function makeView({ floor, top, sim, look, calm, me = '' }) {
   const C = TEAMS.map((t) => rgb(t.c)), D = TEAMS.map((t) => rgb(t.dark)), x = top.getContext('2d');
-  let bits = [], pops = [], rings = [], shake = 0, night = null, wide = 1, tall = 1, dpr = 1, box = [0, 0, 0, 0], cam = null, whole = true, slow = 0, quality = 1, drawn = {}, slots = {}; const lifts = {}, squash = {}, lean = {}, tilt = {};
+  let bits = [], pops = [], rings = [], shake = 0, night = null, wide = 1, tall = 1, dpr = 1, box = [0, 0, 0, 0], cam = null, whole = true, slow = 0, was30 = 0, quality = 1, drawn = {}, slots = {}; const lifts = {}, squash = {}, lean = {}, tilt = {};
 
   /* ---------- the graphics ---------- */
   // A busy phone or TV stick can take a page's graphics away in the middle of a round. They're made again right away, and the paint comes back from the cells the game counts.
@@ -171,8 +171,9 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
 
   // ready = still counting down, so names are big and everybody can find themselves.
   function frame(dt, ready) {
-    // A phone that can't keep up gets a slightly coarser picture instead of a slower one.
-    slow = slow * .96 + (dt > .0235 ? .04 : 0); if (slow > .55 && quality > .5 && dt > 0) { quality *= .82; slow = 0; }
+    // A phone that can't keep up gets a slightly coarser picture instead of a slower one. An iPhone that saves its battery makes exactly 30 pictures a second, whatever they look like,
+    // so a steady 30 isn't slow: a coarser picture wouldn't make it any faster.
+    const saver = Math.abs(dt - 1 / 30) < .003 && Math.abs(dt - was30) < .003; was30 = dt; slow = slow * .96 + (dt > .0235 && !saver ? .04 : 0); if (slow > .55 && quality > .5 && dt > 0) { quality *= .82; slow = 0; }
     mend(); aim(dt); shake = Math.max(0, shake - dt * 2.6); const t = performance.now() / 1000, s = calm ? 0 : shake * shake * .012, V = matrix(Object.assign({}, cam, { sx: cam.sx + Math.sin(t * 71) * s, sy: cam.sy + Math.cos(t * 83) * s }));
     const alive = sim.P.filter((p) => !(p.dead > 0)).sort((a, b) => (a.x - b.x) * -Math.cos(cam.up) + (a.y - b.y) * -Math.sin(cam.up)); scene(t, dt, ready, alive); gl.draw(V, t, spot, top, { movers: sim.movers(), flood: sim.flood(), how: sim.nature.how, belts: sim.now().belts, zones: things.zones(), holes: things.holes() }); x.clearRect(0, 0, top.width, top.height); words(V, alive, ready, dt);
   }

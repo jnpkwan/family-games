@@ -2,6 +2,7 @@
 //
 // The game's own clock (net.now) stops, and with it whatever counts down: turns, rounds, stoves, the next screen. It's in the state, so a reload stays paused:
 //   st.ps = { at }        paused. at = what the game's clock says until somebody presses Go on
+//   st.ps = { …, q: 1 }  paused by itself, because the phone that leads was locked, got a call or went to another app (host.js). It goes on by itself when that phone is back
 //   st.ps = { s, at, go } going on. go = the real time it starts again, a moment later so people can look up. From then on the game's clock is s behind the real one
 // Presence, rooms and who joined when use the real clock (net.real).
 //
@@ -11,12 +12,14 @@
 const B = { set: window.setTimeout.bind(window), clear: window.clearTimeout.bind(window), every: window.setInterval.bind(window), frame: window.requestAnimationFrame.bind(window), drop: window.cancelAnimationFrame.bind(window), now: () => window.performance.now() };
 
 /* ---------- the game's clock ---------- */
-let ps = null, real = () => Date.now(), still = false, wake = 0, told = 'false|false'; const heard = [];
+let ps = null, real = () => Date.now(), still = false, wake = 0, told = 'false|false|false'; const heard = [];
 export const gameTime = (t) => (!ps ? t : ps.at !== undefined && !(ps.go <= t) ? ps.at : t - (ps.s || 0));
 /** Nothing moves: paused, or in the seconds before it goes on. */
 export const frozen = () => !!ps && ps.at !== undefined && !(ps.go <= real());
 /** Somebody has to press Go on. */
 export const paused = () => frozen() && !ps.go;
+/** Paused by itself: the phone that leads is away. */
+export const leaderAway = () => paused() && !!ps.q;
 /** Seconds until it goes on, 0 = it isn't about to. */
 export const comingBack = () => (frozen() && ps.go ? Math.max(1, Math.ceil((ps.go - real()) / 1000)) : 0);
 export const stop = () => ({ s: (ps || {}).s || 0, at: gameTime(real()) });
@@ -30,7 +33,7 @@ export function follow(p) { ps = p && typeof p === 'object' ? p : null; look(); 
 export const onPause = (f) => { heard.push(f); };
 function look() {
   const f = frozen(); B.clear(wake); if (f && ps.go) wake = B.set(look, Math.max(15, (ps.go - real()) % 1000 || 1000));
-  if (f && !still) freeze(); else if (!f && still) thaw(); const k = `${f}|${f && comingBack()}`; if (k !== told) { told = k; heard.forEach((h) => h(f)); }
+  if (f && !still) freeze(); else if (!f && still) thaw(); const k = `${f}|${f && comingBack()}|${leaderAway()}`; if (k !== told) { told = k; heard.forEach((h) => h(f)); }
 }
 
 /* ---------- this page's own clocks ---------- */
@@ -61,7 +64,7 @@ export function makeCover({ go, through = () => false, hint = '' }) {
   const e = document.createElement('div'); e.id = 'paused'; e.hidden = true; e.setAttribute('role', 'status'); document.body.append(e);
   e.addEventListener('click', (x) => { if (go && x.target.closest('button')) go(); });
   onPause((f) => {
-    const n = comingBack(), h = !f ? '' : n ? `<b class="pz-n">${n}</b>` : `<h1>Paused</h1>${hint ? `<p>${hint}</p>` : ''}${go ? '<button type="button">Go on</button>' : ''}`;
+    const n = comingBack(), h = !f ? '' : n ? `<b class="pz-n">${n}</b>` : `<h1>${leaderAway() && !go ? 'Waiting for the leader’s phone' : 'Paused'}</h1>${hint ? `<p>${leaderAway() ? 'The game goes on when it’s back.' : hint}</p>` : ''}${go ? '<button type="button">Go on</button>' : ''}`;
     if (f && e.hidden && document.activeElement && document.activeElement !== document.body && !document.activeElement.closest('#desk')) document.activeElement.blur();
     e.hidden = !f; e.classList.toggle('through', !!n && through()); document.body.classList.toggle('still', f); if (e._h !== h) { e._h = h; e.innerHTML = h; }
   });

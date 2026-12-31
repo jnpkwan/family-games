@@ -5,6 +5,7 @@ import { cluesFor, clueText, pictureOf, hintFor, sceneOf, fits, foundIn, wrongIn
 import { makeView } from './seek-view.js';
 import { makeMess, troubleFor } from './seek-chaos.js';
 import { minus, plus, zoomers } from './zoom-buttons.js';
+import { noSwipeBack } from './edge.js';
 
 export function makeHunt(P) {
   const { G, fmt, big } = P, state = () => { const st = P.st(); if (st) T = rulesAt(G.seek, st); return st; }, $ = (id) => document.getElementById(id), calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -34,7 +35,7 @@ export function makeHunt(P) {
   function bind() {
     if (mess) mess.stop(); if (view) view.stop(); const st = state(); hit_ = ''; off = 0; spotted = {}; was = ''; ran = {}; busy = false; $('hno').onclick = call;
     // The page only draws again when something happens in the room. The hint, and the picture that goes away, come from the clock.
-    const box = $('hunt'), tick = setInterval(() => { if (box.isConnected) live(); else clearInterval(tick); }, 200);
+    noSwipeBack($('hunt')); const box = $('hunt'), tick = setInterval(() => { if (box.isConnected) live(); else clearInterval(tick); }, 200);
     // What lies over the picture: the clue at the top, and the host's bar or the Board button at the bottom, or at the side when an iPhone is held sideways.
     const barred = () => document.documentElement.classList.contains('seat'), low = matchMedia('(max-height:500px) and (min-aspect-ratio:1/1)');
     const lid = () => { const c = $('hq'); return c ? c.offsetTop + c.offsetHeight + 8 : 0; }, foot = () => (barred() && !low.matches ? 78 : 0), side = () => (barred() && low.matches ? 108 : 0);

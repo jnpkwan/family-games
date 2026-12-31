@@ -4,6 +4,7 @@ import { setTimeout, setInterval, requestAnimationFrame, performance } from './p
 import { EIGHT, W, H, changed, hit, pairOf, pieces, rulesOf, seen, there, unpiece, untwist, waitFor, wayOf } from './differ-rules.js';
 import { closer, flicker, frame, play, ring } from './differ-look.js';
 import { fingers } from './fingers.js';
+import { noSwipeBack } from './edge.js';
 import { minus, plus, zoomers } from './zoom-buttons.js';
 import { SEND, makeMess, sendable, sends, thrown, troubleAt } from './differ-chaos.js';
 
@@ -89,7 +90,7 @@ export function makeLook(P) {
     note = NOTES[tw] || (P.st().need ? 'Tap two things that aren’t the same' : 'Tap what’s different'); loop();
     // One finger moves both pictures, two zoom them. In a turned picture everything goes the way the finger goes.
     let pic = null, k = 0; const way = () => wayOf(D, tw, since());
-    fingers($('dfb'), { calm, can: (e) => !over && since() >= 0 && left() > 0 && !!e.target.closest('.pic'), start: (e) => { pic = e.target.closest('.pic'); k = +pic.dataset.side; }, move: (dx, dy) => near(k).move(apart ? 0 : k, way(), dx, dy), zoom: (n, x, y) => near(k).zoom(apart ? 0 : k, way(), n, x, y), rest: () => { (apart || [one]).forEach((e) => e.rest()); ends(); }, tap });
+    noSwipeBack(box); fingers($('dfb'), { calm, can: (e) => !over && since() >= 0 && left() > 0 && !!e.target.closest('.pic'), start: (e) => { pic = e.target.closest('.pic'); k = +pic.dataset.side; }, move: (dx, dy) => near(k).move(apart ? 0 : k, way(), dx, dy), zoom: (n, x, y) => near(k).zoom(apart ? 0 : k, way(), n, x, y), rest: () => { (apart || [one]).forEach((e) => e.rest()); ends(); }, tap });
     // The buttons go in on the middle of what's on the screen. In pieces the two pictures zoom apart from each other, so there they do both.
     const each = () => apart || [one], ends = zoomers(box, (n) => { if (over || since() < 0) return; each().forEach((e) => { e.zoom(0, '', n, ...e.middle()); e.rest(); }); }, () => [each().every((e) => e.cam.z <= 1), each().every((e) => e.most())]);
     function tap(X, Y) {

@@ -1,6 +1,6 @@
 // Projector screen. The host is the referee: it moves the game along, judges the answers and writes the scores.
 import { qr, qrOf, typeIt, share } from './invite.js';
-import { setTimeout as gameTimeout, clearTimeout as clearGame, requestAnimationFrame as gameFrame, follow, frozen, paused, stop, goOn, carryOn, onPause, makeCover } from './pause.js';
+import { setTimeout as gameTimeout, clearTimeout as clearGame, requestAnimationFrame as gameFrame, follow, frozen, paused, leaderAway, stop, goOn, carryOn, onPause, makeCover } from './pause.js';
 import { sending, sendingTo } from './send.js';
 import { net, rehearsal, roomCode, useRoom, watching } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
@@ -550,6 +550,11 @@ function hold() {
   if (!paused()) { put({ ps: stop() }); return keepRound(); } const more = Q.unpause && Q.unpause(st), ms = !more && (isRound(st.key) || cur().try) && st.phase !== 'done' ? 3000 : 0;
   put(Object.assign({ ps: goOn(ms) }, more)); label();
 }
+// With no big screen, the phone that leads runs the game. When it's locked, gets a call or goes to another app, the game pauses by itself, so nobody's turn or time runs out, and it goes on by itself
+// (3, 2, 1) as soon as that phone is back, also when its page had to load again. Somebody's own Pause stays one. The games with thumbs wait in their own way (gone.js).
+const standBy = () => { if (!document.hidden || !seat.on || watching || !ready() || !st || st.ref !== TAB || isDirect(cur().type) || paused() || Auto.paused() || !canHold()) return; put({ ps: Object.assign(stop(), { q: 1 }) }); };
+const backAgain = () => { if (!document.hidden && !watching && ready() && st && st.ref === TAB && leaderAway()) hold(); };
+document.addEventListener('visibilitychange', () => { standBy(); backAgain(); });
 // A game with thumbs lives on this page, not in the room. Every few seconds what's on its field is written down here, and once more when the page goes, so a reload, an update or a crash
 // brings the round back where it was (comeBack). A game needs only two things for that: Q.save() = the round as plain data, or null when there's nothing to keep, and it opens a round with H.kept() if there is one.
 const KEEP = 'gameshow-paused', roundIs = () => `${roomCode()}|${st.run}|${st.at}|${st.phase}`; let keepAt = 0, keepGap = 2000;
@@ -1019,7 +1024,7 @@ setInterval(() => {
   if (timed && st.limit) { $('timer').textContent = sec; $('ring').style.strokeDashoffset = 100 - 100 * Math.min(1, leftMs / st.limit); if (sec !== lastSec) { if (sec > 0 && sec <= 5) sfx.play('tick'); lastSec = sec; } }
   const band = music(s.type, now); if (band !== null && !watching) sfx.band(band, lookOf(GAME), GAME === 'seek' && st.r ? st.r.w : undefined);
   count(); if (watching) return; label();
-  if (st.ref !== TAB || frozen()) return; // paused: nobody's time runs out
+  backAgain(); if (st.ref !== TAB || frozen()) return; // paused: nobody's time runs out
   if (undrawn) render(); // or the referee would see the last round, which is over, and end the new one with its result
   if (bots) botTick(now);
   if (s.type === 'wheel') refWheel(now); else if (s.type === 'feud') refFeud(now); else if (s.type === 'try' || (s.try && st.phase === 'over')) refTry(); else if (Q.is(s.type)) Q.ref(now); else if (s.type === 'ending' && Q.wall) Q.wall.ref(now); else if (s.type === 'teams') { if (joined().some((p) => teamOf(p) === undefined)) fillTeams(); else moveTeams(); }
