@@ -1,13 +1,13 @@
-// What Put It Away! and Hands Off My Coke! share: walking around on a floor. No page in here, so it runs in Node too, for the tests.
+// What the three games share: walking around on a floor. No page in here, so it runs in Node too, for the tests.
 // Everything is in tiles: x to the right, y toward you. The clock goes in steps of 1/60 of a second, always the same, so the same moves give the same game on every phone.
 export const DT = 1 / 60, R = .27;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 // How much floor everything takes: width and depth. The drawings are Haven's (gameshow/movers-art.js).
-export const FOOT = { table: [1.6, .74], sofa: [1.7, .72], chair: [.5, .46], fridge: [.8, .7], stove: [.78, .7], washer: [.78, .7], plant: [.44, .4], rice: [.52, .48], water: [.5, .46], karaoke: [.78, .54], sack: [.56, .5], tree: [.42, .36], bush: [.9, .5], crate: [.66, .54], post: [.24, .2], box: [.66, .54] };
+export const FOOT = { table: [1.6, .74], sofa: [1.7, .72], chair: [.5, .46], fridge: [.8, .7], stove: [.78, .7], washer: [.78, .7], plant: [.44, .4], rice: [.52, .48], water: [.5, .46], karaoke: [.78, .54], sack: [.56, .5], tree: [.42, .36], bush: [.9, .5], crate: [.66, .54], post: [.24, .2], box: [.66, .54], tv: [.9, .4], bed: [1.86, .84], closet: [1.42, .66], tub: [1.66, .82], tank: [1.24, .6], piano: [1.62, .8], pool: [1.9, .92], toilet: [.5, .56], palm: [.42, .36], rock: [.7, .5], mail: [.36, .3], lechon: [1.6, .6], lamp: [.4, .36], fan: [.44, .4], case: [.62, .32], pail: [.46, .4], bear: [.52, .42], globe: [.42, .38], guitar: [.42, .34], safe: [.8, .7] };
 
-// things = [[kind, x, y] …], with x, y in the middle of each. y0 = how far up anybody can walk, y1 = how far down.
+// things = [[kind, x, y] …], with x, y in the middle of each. A wall says its own width and depth: ['wall', x, y, width, depth]. y0 = how far up anybody can walk, y1 = how far down.
 export function makeFloor({ w, y0, y1, things }) {
-  const S = things.map(([k, x, y]) => { const [a, b] = FOOT[k]; return [x - a / 2, y - b / 2, x + a / 2, y + b / 2]; });
+  const S = things.map(([k, x, y, w1, d1]) => { const [a, b] = w1 ? [w1, d1] : FOOT[k]; return [x - a / 2, y - b / 2, x + a / 2, y + b / 2]; });
   const free = (x, y, r = R) => x >= r && x <= w - r && y >= y0 && y <= y1 && !S.some(([a, b, c, d]) => Math.hypot(x - clamp(x, a, c), y - clamp(y, b, d)) < r - 1e-6);
   // Out of whatever they walked into, so they slide along it.
   function push(p, r = R) {

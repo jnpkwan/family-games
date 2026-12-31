@@ -30,12 +30,11 @@ export const PANTRY = {
   fast: [24, 30, 32] // seconds in each kitchen that earn the full 1,000
 };
 export const HUNT = {
-  seconds: 150, // to find all 10
+  seconds: 150, // to find all 10 (it's also in words in app.js)
   wrong: 3,     // seconds a look-alike costs
-  warm: { id: 'pool', name: 'The pool' }, // the practice map, with 3 Cokes. It's a part of the beach that isn't on the real one
-  help: 15,     // seconds without a find before one of them sparkles
-  // One map for each try, in this order, and each is about half as big again as the one before (draw/scenes.js). The drawings are in draw/, and
-  // draw/make.mjs turns them into new-year/pics. fast: seconds for all 10 that earn everything a map has.
-  // top: the most a map is worth. Only the best map counts, so the bigger ones have to be worth more, or nobody would play on after a good first one.
-  maps: [{ id: 'beach', name: 'Pearl Farm', fast: 20, top: 800, line: 'The family reunion on Samal.' }, { id: 'store', name: 'The hardware store', fast: 30, top: 900, line: 'Everybody’s shopping today.' }, { id: 'city', name: 'New Year in the city', fast: 40, top: 1000, line: 'One minute to midnight, and the whole city’s outside.' }]
+  warm: { id: 'room', name: 'The living room' }, // the practice place, with 3 Cokes
+  help: 14,     // seconds without a find before an arrow points at one of them
+  // One place for each try, in this order, and each is bigger than the one before (PLACES in find-sim.js). fast: seconds for all 10 that earn everything a place has.
+  // top: the most a place is worth. Only the best one counts, so the bigger ones have to be worth more, or nobody would play on after a good first one.
+  maps: [{ id: 'house', name: 'The house', fast: 30, top: 800, line: 'It was here a minute ago.' }, { id: 'store', name: 'The grocery', fast: 40, top: 900, line: 'Six shelves, and no lights.' }, { id: 'street', name: 'The street', fast: 45, top: 1000, line: 'The whole neighborhood is dark.' }]
 };

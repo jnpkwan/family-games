@@ -1,7 +1,7 @@
-// What Put It Away! and Hands Off My Coke! look like: one canvas with a floor on it, seen from above and a bit from the front, like Haven. The furniture is Haven's
+// What the three games look like: one canvas with a floor on it, seen from above and a bit from the front, like Haven. The furniture is Haven's
 // (gameshow/movers-art.js), the people are everybody's own bobbleheads (people.js), and the Coke is the one from the hunt (draw/coke.js).
 import { LOOKS, YS, ZS, sprite, shade } from '../gameshow/movers-art.js';
-import { COKES, RED, DEEP, wave } from './draw/coke.js';
+import { COKES, FAKES, RED, DEEP, wave } from './draw/coke.js';
 import { bobs } from './people.js';
 import { calm } from './fx.js';
 import { R } from './roam.js';
@@ -9,21 +9,22 @@ export { YS, ZS, shade, LOOKS };
 const TAU = Math.PI * 2, FONT = 'Display, Inter, system-ui, sans-serif', INK = '#2A1420', TALL = 1.62; // how tall somebody is, in tiles
 export const HIGH = { can: .62, bottle: .9, pack: .74 }; // how tall each of them stands, in tiles
 // A case of cans: a red box with the tops of three of them looking out.
-const PACK = [`${[-17, 0, 17].map((a) => `<g transform="translate(${a} -14) scale(.62)">${COKES.can[0]}</g>`).join('')}<path d="M-29-30H29L27 0H-27Z" fill="${RED}"/><path d="M14-30H29L27 0H12Z" fill="${DEEP}"/><g transform="scale(2 1)">${wave(13.8, -19, 9)}</g><path d="M-9-28Q0-36 9-28" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`, 58, 44], ART = { can: COKES.can, bottle: COKES.bottle, pack: PACK };
+const PACK = [`${[-17, 0, 17].map((a) => `<g transform="translate(${a} -14) scale(.62)">${COKES.can[0]}</g>`).join('')}<path d="M-29-30H29L27 0H-27Z" fill="${RED}"/><path d="M14-30H29L27 0H12Z" fill="${DEEP}"/><g transform="scale(2 1)">${wave(13.8, -19, 9)}</g><path d="M-9-28Q0-36 9-28" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`, 58, 44], ART = { ...FAKES, ...COKES, pack: PACK };
+Object.keys(ART).forEach((k) => { if (!HIGH[k]) HIGH[k] = ART[k][2] * .0124; }); // the golden ones and the look-alikes, as big as they'd be next to a can
 const pics = {}; let asked = null;
-// The three drawings as pictures. They're in the page itself, so this never waits for the network.
+// The drawings as pictures. They're in the page itself, so this never waits for the network.
 export function loadArt() {
   if (!asked) asked = Promise.all(Object.keys(ART).map((k) => new Promise((ok) => { const [svg, w, h] = ART[k], H = 220, W = Math.round(H * (w + 4) / (h + 4)), im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(im, 0, 0, W, H); const g = document.createElement('canvas'), y = g.getContext('2d'); g.width = W; g.height = H; y.drawImage(c, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#FFF3DC'; y.fillRect(0, 0, W, H); pics[k] = { c, g, w: W, h: H }; ok(); }; im.onerror = ok; im.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-w / 2 - 2} ${-h - 2} ${w + 4} ${h + 4}" width="${W}" height="${H}">${svg}</svg>`)}`; })));
   return asked;
 }
 
-// host = the element it fills. eye = how far down the one it follows stands. w, h = the floor in tiles, back = how much of the wall shows above it, in tiles. across = how many tiles fit from left to right at the most (0: all of it).
+// host = the element it fills. eye = how far down the one it follows stands. w, h = the floor in tiles, back = how much of the wall shows above it, in tiles. across = how many tiles fit from left to right at the most (0: all of it), or a way to work that out from the width and the height.
 export function makeStage(host, { w, h, back, across = 0, eye = .42 }) {
   const cv = document.createElement('canvas'); cv.className = 'floor'; host.appendChild(cv); const x = cv.getContext('2d'); let W = 0, H = 0, t = 40, ox = 0, oy = 0, k = 1, cam = null, base = null, bits = [], pops = [], dt = 0, now = 0;
   const X = (a) => ox + a * t, Y = (b, z = 0) => oy + b * YS * t - z * ZS * t;
   function size() {
     const r = host.getBoundingClientRect(); k = Math.min(window.devicePixelRatio || 1, 2.5); const a = Math.max(1, Math.round(host.clientWidth * k)), b = Math.max(1, Math.round((host.clientHeight || r.height) * k)); if (a === W && b === H) return false; cv.width = W = a; cv.height = H = b; base = null; cam = null;
-    const all = h * YS + back; t = Math.max(8, Math.floor(across ? W / across : Math.min(W / w, H / all))); ox = Math.round((W - w * t) / 2); oy = Math.round(back * t + Math.max(0, (H - all * t) * .42)); return true;
+    const all = h * YS + back; t = Math.max(8, Math.floor(across ? W / (typeof across === 'function' ? across(W, H) : across) : Math.min(W / w, H / all))); ox = Math.round((W - w * t) / 2); oy = Math.round(back * t + Math.max(0, (H - all * t) * .42)); return true;
   }
   // When it doesn't fit, it follows somebody.
   function follow(px, py, d) { if (!across) return; const all = (h * YS + back) * t, cx = w * t <= W ? (W - w * t) / 2 : Math.max(W - w * t, Math.min(0, W / 2 - px * t)), cy = Math.max(H - all, Math.min(0, H * eye - (py * YS + back) * t)) + back * t; if (!cam) cam = [cx, cy]; const q = Math.min(1, d * 3); cam[0] += (cx - cam[0]) * q; cam[1] += (cy - cam[1]) * q; [ox, oy] = cam; }

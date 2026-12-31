@@ -6,7 +6,7 @@ import { check } from './dashboard/checks.js';
 import { GENS, OPENS, CLOSE, STEAL, PANTRY, HUNT } from './content.js';
 import { makePantry, helper as putter, KITCHENS } from './pantry-sim.js';
 import { makeSteal, helper as thief, FIELDS } from './steal-sim.js';
-import { SPOTS } from './spots.js';
+import { makeFind, helper as finder, PLACES } from './find-sim.js';
 const U = 'http://127.0.0.1:9000', NS = '?ns=ny-test', raw = readFileSync(new URL('../../database.rules.json', import.meta.url), 'utf8'); let bad = 0, n = 0;
 const is = (what, got, want) => { n++; if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.log(`✗ ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); } };
 const put = async (p, v, own) => (await fetch(`${U}/${p}.json${NS}`, { method: 'PUT', body: JSON.stringify(v), headers: own ? { Authorization: 'Bearer owner' } : {} })).status === 200, get = async (p) => (await fetch(`${U}/${p}.json${NS}`)).json(), NOW = { '.sv': 'timestamp' };
@@ -21,7 +21,7 @@ const P = (t, h, k) => ({ t1: { p: t - 50 }, t2: { p: t }, h1: { p: h }, h2: { p
 is('total', tally(P(800, 600, 500)).total, 1900); is('half done', tally({ t1: { p: 5 }, h1: { p: 900 } }).all, false);
 const R = standings({ a: { name: 'A', gen: 3 }, b: { name: 'B', gen: 4 }, c: { name: 'C', gen: 4 }, d: { name: 'D', gen: 4 } }, { a: P(800, 600, 500), b: P(900, 900, 900), c: P(500, 500, 500), d: { t1: { p: 1 } } }, GENS);
 is('the average in each game, added up', [R[0].gen, R[0].score, R[0].played, R[1].gen, R[1].score, R[2].place], ['3', 1900, 1, '4', (900 + 500 + 1) / 3 + 700 + 700, 0]); is('ranking', ranked(R).map((x) => x.name + x.place), ['B1', 'A2', 'C3', 'D4']);
-HUNT.maps.map((m) => m.id).forEach((id) => { is(`${id}: 10 Cokes`, [SPOTS[id].cokes.length, SPOTS[id].cokes.filter((c) => c.k.startsWith('gold')).length, SPOTS[id].cokes[9].k.startsWith('gold')], [10, 1, true]); });
+HUNT.maps.forEach((m, i) => { const K = PLACES[m.id], S = makeFind(K), bot = finder(S, { think: 1 }); while (!S.done() && S.t < HUNT.seconds) S.step(bot(), HUNT.help); const T = S.t + S.wrong * HUNT.wrong; is(`${m.id}: 10 Cokes, the last one golden, and it can be done`, [K.coke.length, K.coke.filter((c) => c[0].startsWith('gold')).length, K.coke[9][0].startsWith('gold'), S.left().length, T < 60], [10, 1, true, 0, true]); is(`${m.id} on the dashboard`, check('hunt', { s: 0, f: 9e4, p: huntPoints(9, 1, T, m), d: `9,1,${T.toFixed(1)}` }, 1e6, i).kind, 'done'); [...K.coke, ...K.fakes].forEach(([k, x, y]) => { const [a, b] = S.F.reach(x, y); is(`${m.id}: ${k} at ${x}, ${y} can be picked up`, Math.hypot(a - x, b - y) < .4, true); }); });
 const moves = [...readFileSync(new URL('./style.css', import.meta.url), 'utf8').matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]); is('no two animations share a name', moves.filter((x, i) => moves.indexOf(x) !== i), []); // the second one would quietly replace the first
 is('same dates in the rules', [raw.includes(`$s.beginsWith('t') ? ${OPENS.steal} : $s.beginsWith('h') ? ${OPENS.pantry} : ${OPENS.hunt})`), raw.includes(`: ${CLOSE})`)], [true, true]);
 

@@ -3,7 +3,7 @@ import { TITLE, TAG, CLAN, SITE, GENS, HUNT, MIDNIGHT, NAMES, PANTRY, STEAL, YEA
 import { clocked, timed } from '../gameshow/shade-rules.js';
 import * as net from './net.js';
 import { SLOTS, tally, standings, ranked, proper } from './score.js';
-import { hunt, fetchPicture, spriteOf } from './hunt.js';
+import { hunt, spriteOf } from './find.js';
 import { steal } from './steal.js';
 import { pantry } from './pantry.js';
 import * as people from './people.js';
@@ -54,7 +54,7 @@ speaker.onclick = () => { sfx.mute(!sfx.muted); drawSpeaker(); sfx.play('sparkle
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && b !== speaker && screen !== 'play') sfx.play('tap'); });
 const wear = (g) => { const c = GENS[g] || { color: '#1D333E', deep: '#13252E', ink: '#FFFAF0' }; ['color', 'deep', 'ink'].forEach((k) => app.style.setProperty(`--${k}`, c[k])); };
 // A warm, slow tune on every page (evening.js), and in a game the tune of that game: Eclipse's for stealing, and Haven's for putting away.
-sfx.band(() => (screen === 'play' && cur() ? { tune: { hunt: 'seek', steal: 'heist', pantry: 'movers' }[cur().g], level: cur().g === 'hunt' ? 1 : .8 } : screen === 'drum' ? { tune: 'roll', level: 1 } : over() ? { tune: 'win', level: screen === 'won' && !landed ? 0 : 1 } : { tune: 'evening', level: 1 })); // the ending: a drumroll, silence, and then the party starts on "wins!"
+sfx.band(() => (screen === 'play' && cur() ? { tune: { hunt: 'seek', steal: 'heist', pantry: 'movers' }[cur().g], level: .8 } : screen === 'drum' ? { tune: 'roll', level: 1 } : over() ? { tune: 'win', level: screen === 'won' && !landed ? 0 : 1 } : { tune: 'evening', level: 1 })); // the ending: a drumroll, silence, and then the party starts on "wins!"
 let skies = [];
 // Screens in FULL have the sky behind them, all the way down.
 const FULL = ['gate', 'home', 'gens', 'same', 'load', 'selfie', 'drum'];
@@ -94,7 +94,7 @@ const top = (l, t = '') => `<header class="top">${l ? `<button class="back" data
 const swatch = (g) => `--c:${G(g).color};--d:${G(g).deep};--i:${G(g).ink}`;
 document.addEventListener('click', (e) => {
   const b = e.target.closest && e.target.closest('[data-go]'); if (!b || b.disabled) return; say(''); tapped = b; const [to, x] = b.dataset.go.split(':');
-  if (to === 'menu') menu(); else if (to === 'home') home(); else if (to === 'board') { board(); refresh().then(settled).then(() => { if (screen === 'board') board(true); }).catch(() => {}); } else if (to === 'intro') intro(x); else if (to === 'start') start(x, b); else if (to === 'warm') warm(x, b); else if (to === 'redo') selfie(true); else if (to === 'replay') { crowned = false; victory(); } else if (to === 'won') { if (champs().length) victory(); else board(); } else if (to === 'me') mePoster(); else if (to === 'rules') rules(); else if (to === 'gens') pickGen(mine().name, true);
+  if (to === 'menu') menu(); else if (to === 'home') home(); else if (to === 'board') { board(); refresh().then(settled).then(() => { if (screen === 'board') board(true); }).catch(() => {}); } else if (to === 'intro') intro(x); else if (to === 'start') start(x, b); else if (to === 'warm') warm(x); else if (to === 'redo') selfie(true); else if (to === 'replay') { crowned = false; victory(); } else if (to === 'won') { if (champs().length) victory(); else board(); } else if (to === 'me') mePoster(); else if (to === 'rules') rules(); else if (to === 'gens') pickGen(mine().name, true);
   else if (to === 'switch') { const n = mine() ? mine().name : ''; leave(); home(); say(`${n}’s scores are saved. The same name and generation brings them back.`); }
 });
 
@@ -250,16 +250,15 @@ const gameOf = (s) => IDS.find((g) => SLOTS[g].includes(s));
 /* ---------- menu ---------- */
 const COKE = `<span class="art cokes" aria-hidden="true">${spriteOf('can')}${spriteOf('bottle')}</span>`;
 const GRAB = `<span class="art grab" aria-hidden="true"><u></u><u></u><u></u>${spriteOf('bottle')}</span>`, SHELF = `<span class="art shelf" aria-hidden="true"><i>${spriteOf('can')}${spriteOf('bottle')}${spriteOf('can')}</i><i>${spriteOf('bottle')}${spriteOf('can')}</i></span>`, ART = { hunt: COKE, steal: GRAB, pantry: SHELF };
-const huntMap = () => HUNT.maps[Math.max(0, SLOTS.hunt.indexOf(next('hunt')))].id; // the one that's up next
 // Who has the Coke: one of the other generations, and the other one the next time.
 const foeOf = (n) => { const L = Object.keys(GENS).filter((g) => +g !== +myGen()); return +L[(Math.max(0, n) + myGen()) % L.length]; }, foe = () => foeOf(SLOTS.steal.indexOf(next('steal')));
-// Who walks around in the two walking games: people from the family, the ones with a selfie first. Until there are enough of them, drawn ones fill in.
+// Who walks around in the games: people from the family, the ones with a selfie first. Until there are enough of them, drawn ones fill in.
 function cast(n = Math.max(0, SLOTS.steal.indexOf(next('steal')))) {
   const g = myGen(), f = foeOf(n), all = Object.keys(data.players).filter((p) => p !== me).sort((a, b) => good(faces[b]) - good(faces[a]) || (a < b ? -1 : 1)), some = (L, k, h) => Array.from({ length: k }, (_, i) => { const at = (i + n * k) % Math.max(k, L.length), p = L[at]; if (p) return p; const x = `extra${h}${i}`; people.know(x, '', h, ''); return x; }), of = (p) => people.shirt((data.players[p] || {}).gen || +String(p).charAt(5) || g);
   return { me, gen: g, foe: f, shirt: people.shirt(g), of, mates: some(all.filter((p) => +data.players[p].gen === g), 2, g), foes: some(all.filter((p) => +data.players[p].gen === f), 3, f), kids: some(all, 2, 5) };
 }
 casting(cast);
-const LINE = { hunt: () => 'The Coke is missing. Find it in the crowd', steal: () => `${The(foe())} got to it first. Run over and steal it`, pantry: () => 'You got it home! Get it all on the shelves, fast' }, PART = { hunt: 'First, find it', steal: 'Then, steal it', pantry: 'Last, put it away' };
+const LINE = { hunt: () => 'Brownout! Grab a flashlight and find the Coke', steal: () => `${The(foe())} got to it first. Run over and steal it`, pantry: () => 'You got it home! Get it all on the shelves, fast' }, PART = { hunt: 'First, find it', steal: 'Then, steal it', pantry: 'Last, put it away' };
 function status(g) {
   const n = left(g).length, all = SLOTS[g].length, t = T(); if (over()) return 'Closed'; if (shut(g)) return opens(g);
   return n === all ? `${all} tries, the best one counts` : n ? `${plural(n, 'try', 'tries')} left` : 'All tries used';
@@ -271,7 +270,7 @@ function menu(keep) {
   show('menu', `<section class="hero">${top('', `${esc(mine().name)}, ${G(g).tag.replace(' ', '\u00a0')}`)}<p class="cdn"${data.close === MIDNIGHT ? ' data-tag="until the winner reveal"' : ''}></p><h2>${over() ? 'It’s over! See who won' : talk(R)}</h2><button class="race" data-go="${over() ? 'won' : 'board'}" aria-label="${over() ? 'See who won' : 'See every score'}">${race(R)}</button></section>${tallies(R)}
     ${over() ? '' : '<section class="now" id="now"></section>'}
     <section class="mine"><p>${rank} <button class="more" data-go="board">See every score</button><br><button class="more" data-go="rules">How the points work</button></p><button class="total" data-go="me" aria-label="${esc(mine().name)}, ${fmt(t.total)} points">${face(me)}<span><b>${fmt(t.total)}</b> points</span></button></section>
-    <section class="games">${IDS.map((x) => { const off = over() || shut(x), has = t[x] || t.did[x], used = !left(x).length; return `<button class="game ${x}${off ? ' off' : ''}" data-go="intro:${x}"${off ? ' disabled' : ''}>${live(x, { map: huntMap(), still: off })}<span class="with" data-with="${x}"></span><span class="tx"><small class="fin">${PART[x]}</small><b>${NAMES[x]}</b><span>${LINE[x]()}</span><span class="row"><small>${has && !off && !used ? `Best so far ${fmt(t[x])}. ` : ''}${status(x)}</small>${off || used ? (has ? `<strong>${fmt(t[x])}</strong>` : '') : '<i class="pill">Play</i>'}</span></span></button>`; }).join('')}</section>
+    <section class="games">${IDS.map((x) => { const off = over() || shut(x), has = t[x] || t.did[x], used = !left(x).length; return `<button class="game ${x}${off ? ' off' : ''}" data-go="intro:${x}"${off ? ' disabled' : ''}>${live(x, { still: off })}<span class="with" data-with="${x}"></span><span class="tx"><small class="fin">${PART[x]}</small><b>${NAMES[x]}</b><span>${LINE[x]()}</span><span class="row"><small>${has && !off && !used ? `Best so far ${fmt(t[x])}. ` : ''}${status(x)}</small>${off || used ? (has ? `<strong>${fmt(t[x])}</strong>` : '') : '<i class="pill">Play</i>'}</span></span></button>`; }).join('')}</section>
     ${N.length ? `<section class="news"><h2>Just now in the family</h2><ul>${N.map((n) => { const P = data.players[n.pid]; return `<li>${face(n.pid)}<span><b>${esc(P.name)}</b> got ${fmt(n.p)} <span class="nb">in ${NAMES[gameOf(n.slot)]}</span></span><small>${ago(n.f)}</small></li>`; }).join('')}</ul></section>` : ''}
     <div class="foot"><p class="hint">${over() ? '' : until()}</p>${!t.any && !Object.keys(plays()).length && !over() ? '<button class="plain" data-go="gens">Change my generation</button>' : ''}<button class="plain redo" data-go="redo"${net.able() && !over() ? '' : ' hidden'}>Change my selfie</button><button class="plain" data-go="switch">Not ${esc(mine().name)}? Switch player</button></div>`, { keep });
   if (!keep && t.total) countUp(app.querySelector('.total b'), t.total, 700);
@@ -281,7 +280,7 @@ function menu(keep) {
 const HOW = {
   steal: () => [`Run over the line, grab a Coke from their table, and bring it to your side. One at a time, ${STEAL.goal} in all.`, 'If they touch you over there, you lose it. They get tired quickly, so keep moving.', 'They come for yours too. Touch them on your side to stop them.', `Tap where to run, or press and drag. You have ${STEAL.seconds} seconds.`],
   pantry: () => ['The Coke is by the door. Walk over it to pick it up, 3 at a time.', 'Cans, bottles and cases each have their own shelf. Walk up to it and they go on by themselves.', 'Careful: bump into a pet or a cousin and you drop one.', 'Tap where to walk, or press and drag.'],
-  hunt: () => ['Find 10 Cokes: cans and bottles. One is golden, and worth extra.', `Drag to look around, and pinch to look closer. You have ${HUNT.seconds / 60} minutes.`, 'Stuck? Wait a moment, and one of them starts to sparkle.', `Careful: other cans and red things are hiding too. Each one you fall for costs ${HUNT.wrong} seconds.`]
+  hunt: () => ['Walk around in the dark and find 10 Cokes. Walk up to one to take it. One is golden, and worth extra.', 'Every few seconds a firework lights everything up. Look around, quick!', `Careful: other cans are lying around too. Each one you pick up costs ${HUNT.wrong} seconds.`, `Tap where to walk, or press and drag. You have two and a half minutes.`]
 };
 const did = (g, s) => { const v = plays()[s], [a, b, c] = String(v.d || '').split(','); return g === 'steal' ? (+a >= STEAL.goal ? timed(+c) : a ? `${a} of ${STEAL.goal}` : '') : g === 'pantry' ? (+a >= PANTRY.all ? timed(+c) : a ? `${a} of ${PANTRY.all}` : '') : a ? `${+a + +b} of 10` : ''; };
 const tryName = (g, i) => (g === 'hunt' ? HUNT.maps[i].name : `Try ${i + 1}`);
@@ -289,37 +288,34 @@ const tryName = (g, i) => (g === 'hunt' ? HUNT.maps[i].name : `Try ${i + 1}`);
 const ARROWS = '<svg viewBox="0 0 40 40"><path d="M20 5v30M5 20h30M15 9l5-5 5 5M15 31l5 5 5-5M9 15l-5 5 5 5M31 15l5 5-5 5"/></svg>', TILE = (cls, inner) => `<i class="st ${cls}" aria-hidden="true">${inner}</i>`, STEPS = {
   steal: [TILE('s-coke', GRAB), TILE('s-no', '<b>!</b>'), TILE('s-line', '<u></u><u></u>'), TILE('s-drag', ARROWS)],
   pantry: [TILE('s-coke', COKE), TILE('s-coke', SHELF), TILE('s-no', '<b>!</b>'), TILE('s-drag', ARROWS)],
-  hunt: [TILE('s-coke', COKE), TILE('s-drag', ARROWS), TILE('s-spark', '<u></u><u></u>'), TILE('s-fake', `<svg viewBox="-20 -52 40 58">${FAKES.blue[0]}</svg><s></s>`)]
+  hunt: [TILE('s-coke', COKE), TILE('s-spark', '<u></u><u></u>'), TILE('s-fake', `<svg viewBox="-20 -52 40 58">${FAKES.blue[0]}</svg><s></s>`), TILE('s-drag', ARROWS)]
 };
-// The three tries, side by side: what they got, which one is next, and in the hunt which map it is.
-const tries = (g, n, best) => `<ol class="tries">${SLOTS[g].map((x, i) => { const v = plays()[x], m = g === 'hunt' ? HUNT.maps[i] : null; return `<li class="${done(v) ? (v.p === best ? 'ace' : 'was') : i === n ? 'now' : 'wait'}${m ? ' mapt' : ''}">${m ? `<img src="pics/${m.id}-small.jpg?${PICS}" alt="">` : ''}<span>${tryName(g, i)}</span><b>${done(v) ? fmt(v.p) : m ? `<small>up to</small> ${fmt(m.top)}` : i === n ? 'Next' : '–'}</b>${done(v) && did(g, x) ? `<small>${did(g, x)}</small>` : ''}</li>`; }).join('')}</ol>`;
+// The three tries, side by side: what they got, which one is next, and in the hunt which place it is.
+const tries = (g, n, best) => `<ol class="tries">${SLOTS[g].map((x, i) => { const v = plays()[x], m = g === 'hunt' ? HUNT.maps[i] : null; return `<li class="${done(v) ? (v.p === best ? 'ace' : 'was') : i === n ? 'now' : 'wait'}"><span>${tryName(g, i)}</span><b>${done(v) ? fmt(v.p) : m ? `<small>up to</small> ${fmt(m.top)}` : i === n ? 'Next' : '–'}</b>${done(v) && did(g, x) ? `<small>${did(g, x)}</small>` : ''}</li>`; }).join('')}</ol>`;
 const ONCE = 'Once you start, the clock doesn’t stop.';
 function intro(g) {
-  drill = null; if (!mine()) { home(); return; } if (shut(g) || !faced()) { menu(); return; } const s = next(g), n = SLOTS[g].indexOf(s), all = SLOTS[g].length, some = SLOTS[g].filter((x) => done(plays()[x])), map = g === 'hunt' && s ? HUNT.maps[n] : null, what = g === 'hunt' ? 'map' : 'try';
-  show('intro', `${top('menu')}<div class="intro"><div class="stage ${g}">${live(g, { big: true, map: huntMap() })}<span class="with" data-with="${g}"></span><div class="tx"><h1>${NAMES[g]}</h1><p>${map ? `<b>${map.name}.</b> ${map.line}` : `${LINE[g]()}.`}</p></div></div>
+  drill = null; if (!mine()) { home(); return; } if (shut(g) || !faced()) { menu(); return; } const s = next(g), n = SLOTS[g].indexOf(s), all = SLOTS[g].length, some = SLOTS[g].filter((x) => done(plays()[x])), map = g === 'hunt' && s ? HUNT.maps[n] : null, what = 'try';
+  show('intro', `${top('menu')}<div class="intro"><div class="stage ${g}">${live(g)}<span class="with" data-with="${g}"></span><div class="tx"><h1>${NAMES[g]}</h1><p>${map ? `<b>${map.name}.</b> ${map.line}` : `${LINE[g]()}.`}</p></div></div>
     ${some.length ? '' : `<ul class="how">${HOW[g]().map((x, i) => `<li>${STEPS[g][i]}<span>${x}</span></li>`).join('')}</ul>`}<h2>${s ? `Only your best ${what} counts` : 'All done. Your best one counts'}</h2>${tries(g, n, T()[g])}<button class="more pts-link" data-go="rules">How the points work</button>
     <div class="go">${over() ? '<p class="hint">The games are closed.</p>' : s ? `<div><button class="second" data-go="warm:${g}">Practice</button><button class="cta" data-go="start:${g}">Start ${what} ${n + 1} of ${all}</button></div><p class="hint">${ONCE}</p>` : `<button class="cta" data-go="menu">Back to the games</button>`}</div></div>`);
 }
 
 /* ---------- practice ---------- */
 // A short round that isn't saved anywhere, on boards of its own. As often as they like, and a try that's still going stays as it is.
-async function warm(g, b) {
-  if (starting || !mine() || shut(g) || over()) return; const from = screen; let pics = null;
-  if (g === 'hunt') { starting = true; const was = b.textContent; b.disabled = true; b.textContent = 'Loading…'; try { pics = await fetchPicture(HUNT.warm.id); } catch { say('The practice map didn’t load. Check your connection and try again.'); } starting = false; if (b.isConnected) { b.disabled = false; b.textContent = was; } if (!pics || screen !== from) return; }
-  drill = { g, warm: true, pics }; countdown();
+function warm(g) {
+  if (starting || !mine() || shut(g) || over()) return;
+  drill = { g, warm: true }; countdown();
 }
 function warmed(g, x) {
-  drill = null; const s = next(g), what = g === 'hunt' ? 'map' : 'try', found = g === 'hunt' ? x.red + (x.gold ? 1 : 0) : 0, [n, unit] = g === 'steal' ? [`${x.n} of 3`, 'Cokes brought home'] : g === 'pantry' ? [clocked(x.s), `seconds for ${plural(x.n, 'Coke')}`] : [`${found} of 3`, found > 2 ? `Cokes in ${timed(x.s)}` : 'Cokes'];
+  drill = null; const s = next(g), what = 'try', found = g === 'hunt' ? x.red + (x.gold ? 1 : 0) : 0, [n, unit] = g === 'steal' ? [`${x.n} of 3`, 'Cokes brought home'] : g === 'pantry' ? [clocked(x.s), `seconds for ${plural(x.n, 'Coke')}`] : [`${found} of 3`, found > 2 ? `Cokes in ${timed(x.s)}` : 'Cokes'];
   show('warm', `${head('menu')}${star(0, 'wave')}<h1>Nice warm-up!</h1><p class="pts"><b>${n}</b><small>${unit}</small></p><p class="lead">That was practice, so it didn’t count. Ready for the real one?</p>${s ? `<button class="cta" data-go="start:${g}">Start ${what} ${SLOTS[g].indexOf(s) + 1} of ${SLOTS[g].length}</button>` : ''}<button class="second" data-go="warm:${g}">Practice again</button><p class="hint">${ONCE}</p>`); sfx.play('sparkle');
 }
-let starting = false, pieces = null;
+let starting = false;
 async function start(g, b) {
   const s = next(g); if (starting || !s) return; starting = true; const was = b.textContent, n = SLOTS[g].indexOf(s), old = plays()[s]; b.disabled = true; b.textContent = 'Getting ready…';
   const back = (t) => { starting = false; if (t) say(t); if (b.isConnected) { b.disabled = false; b.textContent = was; } };
   if (run && run.slot === s && run.pid === me && old && old.k === run.k) { starting = false; resume(); return; }
   if (old && net.now() < old.s + 3e5) { back(`This one was started on another phone. If that’s not you, try again in ${plural(Math.ceil((old.s + 3e5 - net.now()) / 6e4), 'minute')}.`); return; }
-  // The map has to be here before the clock starts.
-  if (g === 'hunt') { try { pieces = await fetchPicture(HUNT.maps[n].id, (x) => { if (b.isConnected) b.textContent = `Loading the map… ${Math.round(x * 100)}%`; }); } catch { back('The map didn’t load. Check your connection and try again. Nothing was used up.'); return; } }
   if (!['intro', 'warm'].includes(screen)) { starting = false; return; }
   let v; try { v = await net.start(me, s); }
   catch (e) {
@@ -328,22 +324,21 @@ async function start(g, b) {
   }
   (data.plays[me] = data.plays[me] || {})[s] = v; starting = false; keepRun({ pid: me, slot: s, g, n, s: v.s, k: v.k }); countdown();
 }
-async function resume() {
-  const r = run; if (r.g === 'hunt') { show('load', '<div class="mid"><h1>Back to the hunt…</h1><p class="lead" id="pc">Loading the map</p></div>'); try { pieces = await fetchPicture(HUNT.maps[r.n].id, (x) => { if ($('pc')) $('pc').textContent = `Loading the map… ${Math.round(x * 100)}%`; }); } catch { show('load', '<div class="mid"><h1>No signal</h1><p class="lead">The map didn’t load.</p><button class="cta" id="again">Try again</button></div>'); $('again').onclick = resume; return; } }
+function resume() {
   play();
 }
 function countdown() {
-  awake(); const r = cur(), M = present(); show('play', `<div class="count">${live(r.g, { big: true, map: r.warm ? HUNT.maps[0].id : huntMap() })}<p>${drill ? 'Practice' : NAMES[r.g]}</p><b id="cd">3</b>${M.length ? `<div class="along"><div>${M.slice(0, 5).map((m) => face(m.pid)).join('')}</div><p>${who(M)} ${M.length > 1 ? 'are' : 'is'} here with you</p></div>` : ''}</div>`); beat(); let k = 3; sfx.play('beep'); jump($('cd'), 1.5);
+  awake(); const r = cur(), M = present(); show('play', `<div class="count">${live(r.g)}<p>${drill ? 'Practice' : NAMES[r.g]}</p><b id="cd">3</b>${M.length ? `<div class="along"><div>${M.slice(0, 5).map((m) => face(m.pid)).join('')}</div><p>${who(M)} ${M.length > 1 ? 'are' : 'is'} here with you</p></div>` : ''}</div>`); beat(); let k = 3; sfx.play('beep'); jump($('cd'), 1.5);
   const iv = setInterval(() => { sfx.play(--k ? 'beep' : 'go'); if (k) { $('cd').textContent = k; jump($('cd'), 1.5); return; } clearInterval(iv); stop = null; play(); }, 800); stop = () => clearInterval(iv);
 }
 function play() {
   const r = cur(), game = { hunt, steal, pantry }[r.g], who = cast(r.n || 0); awake(); show('play', `${drill ? `<p class="drill"><span>Practice. Nothing counts.</span><button type="button" data-go="intro:${r.g}">Stop</button></p>` : ''}<div class="box" id="box"></div>`);
-  if (drill) { stop = game($('box'), r, () => {}, (p, d, x) => { sleep(); warmed(r.g, x); }, me, r.g === 'hunt' ? r.pics : who); return; }
+  if (drill) { stop = game($('box'), r, () => {}, (p, d, x) => { sleep(); warmed(r.g, x); }, me, who); return; }
   stop = game($('box'), r, () => keepRun(r), (p, d, x) => {
-    sleep(); const before = { me: T(), R: rows() }, v = { s: r.s, k: r.k }; Object.assign((data.plays[me] = data.plays[me] || {})[r.slot] = { ...v }, { p, d, f: net.now() }); keepRun(null); pieces = null;
+    sleep(); const before = { me: T(), R: rows() }, v = { s: r.s, k: r.k }; Object.assign((data.plays[me] = data.plays[me] || {})[r.slot] = { ...v }, { p, d, f: net.now() }); keepRun(null);
     const sent = net.finish(me, r.slot, v, p, d); result(r, p, x, before);
     sent.then((ok) => { if (!ok) say('No signal. Your score is saved on this phone and will send by itself.'); else refresh().catch(() => {}); });
-  }, me, r.g === 'hunt' ? pieces : who);
+  }, me, who);
 }
 
 /* ---------- how the points work ---------- */
@@ -352,7 +347,7 @@ function rules() {
   const from = ['home', 'board'].includes(screen) ? screen : mine() ? 'menu' : 'home', big = (n, what, say) => `<li><b>${n}</b><div><h2>${what}</h2><p>${say}</p></div></li>`, game = (g, say) => `<li class="${g}"><span class="ic">${ART[g]}</span><div><h2>${NAMES[g]}</h2><p>${say}</p></div></li>`;
   show('rules', `${top(from)}<h1>How the points work</h1>
     <ul class="easy">${big(3, 'games', 'Up to 1,000 points in each.')}${big(3, 'tries at each game', 'Only your best one counts.')}${big(1, 'winning generation', 'We use the average, so a small generation can beat a big one.')}</ul>
-    <ul class="easy">${game('hunt', 'The more Cokes you find, the more points. The golden one is worth extra, and so are the bigger maps.')}${game('steal', 'The more Cokes you bring home, the more points.')}${game('pantry', 'The faster it’s all on the shelves, the more points.')}</ul>
+    <ul class="easy">${game('hunt', 'The more Cokes you find, the more points. The golden one is worth extra, and so are the bigger places.')}${game('steal', 'The more Cokes you bring home, the more points.')}${game('pantry', 'The faster it’s all on the shelves, the more points.')}</ul>
     <button class="cta" data-go="${from}">${from === 'board' ? 'Back to the scores' : from === 'menu' ? 'Back to the games' : 'Got it'}</button>`, { gen: mine() ? myGen() : 0 });
 }
 
@@ -361,7 +356,7 @@ function result(r, p, x, before) {
   const { g, n } = r, t = T(), R = rows(), gen = myGen(), mineNow = R.find((q) => q.gen === String(gen)), old = before.R.find((q) => q.gen === String(gen)), s = next(g), had = before.me.did[g], bestT = had && p > before.me[g], just = t.all && !before.me.all, found = x.red + (x.gold ? 1 : 0);
   const line = `${g === 'steal' ? (x.n >= STEAL.goal ? `All ${STEAL.goal} home in ${timed(x.s)}!` : x.n ? `You stole ${x.n} of their ${STEAL.goal} Cokes.` : 'They kept every Coke this time.') : g === 'pantry' ? (x.n >= PANTRY.all ? `All ${PANTRY.all} put away in ${timed(x.s)}.` : `${x.n} of ${PANTRY.all} put away before time ran out.`) : found > 9 ? `All 10 Cokes in ${timed(x.s)}!` : `${found} of 10 Cokes${x.gold ? ', golden one included!' : '. The golden one got away.'}`}${had ? (bestT ? ' Your best yet!' : ` Your best is still ${fmt(t[g])}.`) : ''}`;
   const moved = just ? `Found, stolen, put away: the Coke is safe! ${The(gen)} is now at ${fmt(mineNow.score)}${mineNow.place && old.played && mineNow.place < old.place ? `, up to #${mineNow.place}` : ''}.` : Math.round(mineNow.score) !== Math.round(old.score) ? `That moves ${th(gen)} to ${fmt(mineNow.score)}.` : '';
-  const closed = over(), nxt = closed ? 0 : IDS.find((q) => q !== g && !t.did[q] && !shut(q)), more = s && !closed, on = nxt ? `<button class="cta" data-go="intro:${nxt}">Next game: ${NAMES[nxt]}</button>` : '', again = more ? `<button class="${on ? 'second' : 'cta'}" data-go="intro:${g}">${g === 'hunt' ? `Next map, worth up to ${fmt(HUNT.maps[n + 1].top)}` : `Try again (${left(g).length} left)`}</button>` : '';
+  const closed = over(), nxt = closed ? 0 : IDS.find((q) => q !== g && !t.did[q] && !shut(q)), more = s && !closed, on = nxt ? `<button class="cta" data-go="intro:${nxt}">Next game: ${NAMES[nxt]}</button>` : '', again = more ? `<button class="${on ? 'second' : 'cta'}" data-go="intro:${g}">${g === 'hunt' ? `Next place, worth up to ${fmt(HUNT.maps[n + 1].top)}` : `Try again (${left(g).length} left)`}</button>` : '';
   show('result', `${head('menu')}${star(0, 'cheer')}${whom()}<p class="pts"><b id="pt">${fmt(p)}</b><small>points in ${NAMES[g]}${g === 'hunt' ? '' : ` <span class="nb">(try ${n + 1})</span>`}</small></p><p class="lead">${line}${moved ? ` <b>${moved}</b>` : ''}</p>${on}${again}<button class="${on || again ? 'plain' : 'cta'}" data-go="board">See the scores</button>`);
   countUp($('pt'), p); if (just) { sfx.play('fanfare'); fireworks(9, () => sfx.play('boom')); } else if (p >= 600 || bestT) { sfx.play('best'); fireworks(3, () => sfx.play('boom')); } else sfx.play('sparkle');
 }
