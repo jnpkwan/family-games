@@ -3,15 +3,20 @@
 import { dice } from './shove-places.js';
 import { R } from './shove-rules.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const CALM = ['pizza', 'choco', 'flan', 'pancake', 'mooncake', 'halohalo', 'ice'];
+const CALM = ['pizza', 'choco', 'flan', 'pancake', 'mooncake', 'halohalo', 'ice'], ROOMY = [...CALM, 'donut', 'sushi']; // ROOMY = the same, for a mission that doesn't need the middle
 // And places that are lively by themselves, where a mission works as well. No guest comes there.
-export const LIVELY = ['tray', 'banig', 'popcorn', 'checkout', 'sandbar', 'banca', 'billiard', 'jeepney', 'rice', 'kite', 'fridge', 'court', 'washer', 'drum', 'treadmill', 'lazy'];
+export const LIVELY = ['tray', 'banig', 'popcorn', 'checkout', 'sandbar', 'banca', 'billiard', 'jeepney', 'rice', 'kite', 'fridge', 'court', 'washer', 'drum', 'treadmill', 'lazy', 'vinyl', 'clock', 'mayon', 'trampoline'];
 
 // name = on the card, line = what to do, with how many it takes, me = what it says on the phone of whoever has it, unit = what the number behind the best one means.
 export const MISSIONS = {
-  videoke: { name: 'Videoke', say: 'Keep somebody singing on your stage. Shove their singer off.', line: (n) => `Keep somebody singing on your stage, and shove their singer off. First team to sing for ${n} seconds wins.`, label: (n) => `First to sing ${n} seconds`, late: 'Last seconds', many: (f, n) => (n > 13 ? f - 10 : n > 8 ? f - 5 : f), close: 6, me: ['You’ve got the mic!', 'Stay on your stage. Your button is the high note.'], most: 'Longest on the mic', unit: ' s', did: (n) => `sang for ${n} s`, only: CALM }
+  videoke: { name: 'Videoke', say: 'One mic. Shove whoever has it, and sing on your own stage.', line: (n) => `There’s only one mic. Grab it and sing on your own stage. Shove whoever has it and it’s yours. First to ${n} songs.`, label: (n) => `First to ${n} songs`, yay: 'Next song!', many: (f, n) => (n > 15 ? f - 1 : f), faces: { v: ['mic', 'Sing…'], V: ['mic', 'Birit!'] }, me: ['You’ve got the mic!', 'Take it to your stage and sing. Up there your button is the high note.'], most: 'Longest on the mic', unit: ' s', did: (n) => `sang for ${n} s`, only: CALM },
+  lechon: { name: 'Guard the lechon', say: 'Steal their lechon and carry it to your table. Touch yours to bring it back.', line: (n) => `Steal their lechon and carry it to your table. It’s lighter with a friend beside you. First to ${n}.`, label: (n) => `First to steal ${n}`, me: ['You’ve got their lechon!', 'Carry it to your table. A friend beside you makes it lighter.'], most: 'Best lechon thief', did: (n) => `got away with ${n} lechon`, yay: 'Lechon!', faces: { L: ['lechon', 'Throw'] }, only: ROOMY },
+  halo: { name: 'Halo-halo', say: 'Your glass shows what goes in next. Find it, bring it, fill it up.', line: (n) => `Your glass shows what goes in next. Find it and bring it. First to fill it with ${n} wins.`, label: (n) => `First to ${n} layers`, me: ['Got it!', 'Does your glass want this one? Bring it, or throw it in.'], most: 'Best halo-halo maker', did: (n) => `put in ${n}`, many: (f, n) => f + (n > 8 ? 1 : 0), faces: { I: ['glass', 'Throw'] }, only: ROOMY },
+  jaws: { name: 'Shark attack', say: 'Shove your own panda into the shark’s mouth. Keep theirs away from it.', line: (n) => `Shove your own panda off the edge, right where the shark is. Keep theirs away from it. First to ${n}.`, label: (n) => `First to feed it ${n} times`, most: 'Best shark feeder', did: (n) => `fed the shark ${n}`, yay: 'CHOMP!', floor: 1, only: ROOMY, also: ['tray', 'banig', 'court', 'washer', 'lazy', 'sandbar', 'fridge', 'kite'] }
 };
-Object.values(MISSIONS).forEach((o) => { o.next = 1; o.mission = 1; o.also = o.also || LIVELY; });
+// faces = what's on the button of whoever has something, by what role() says about them. floor = half of it falls away, like with the crown.
+export const ROLES = Object.assign({}, ...Object.values(MISSIONS).map((o) => o.faces || {}));
+Object.values(MISSIONS).forEach((o) => { o.next = 1; o.mission = 1; o.also = o.also || LIVELY.filter((m) => m !== 'trampoline' || o.name !== 'Videoke'); });
 
 // How many it takes. With more people it can be more, or less when there are more of them to stop you.
 export const firstOf = (T, kind, n) => { const f = ((T.goals || {})[kind] || {}).first, o = MISSIONS[kind]; return o && o.many ? o.many(f, n) : f; };
@@ -25,17 +30,28 @@ export function makeMission(kind, { P, W, T, S, seed, n, say, knock, fall, drift
  const rank = (p, o) => mates(p.team).filter(up).sort((a, b) => far(a, o) - far(b, o)).indexOf(p);
   // Round things that nobody walks through. at = {x, y, r}
   const solid = [], round = (p) => solid.forEach((b) => { const x = p.x - b.x, y = p.y - b.y, d = Math.hypot(x, y) || .01, q = b.r + R * .8; if (d >= q || p.z > 9) return; const px = b.x + x / d * q, py = b.y + y / d * q; if (W.solid(px, py, now())) { p.x = px; p.y = py; } });
-  const M = MAKE[kind]({ P, W, T, S, C, R, r, n, k: W.k, say, knock, fall, drift, now, up, things, thing, score, done, point, holds, mates, rank, solid, first, isOver: () => !!over });
+  // Where a team has its things: on its own side, and never over the edge. r = how big it is.
+  const homes = (r1, y = 0) => { let x = 27 * W.k; for (let i = 0; i < 9 && !W.solid(x + r1, y, 0); i++) x--; return [-1, 1].map((q, team) => ({ x: q * x, y, r: r1, team })); };
+  // Something that lies around, flies or falls. Says true when it's gone over the edge.
+  function flies(o, dt) { if (o.z > 0 || o.vz) { o.vz -= 80 * dt; o.z += o.vz * dt; if (o.z <= 0) { o.z = 0; o.vz = o.vz < -12 ? -o.vz * .35 : 0; } } const low = o.z < 1, w = Math.exp(-(low ? 3.6 : .15) * dt), [dx, dy] = low ? drift(o) : [0, 0]; o.vx *= w; o.vy *= w; o.x += (o.vx + dx * .8) * dt; o.y += (o.vy + dy * .8) * dt; return low && !W.solid(o.x, o.y, now()); }
+  // Whoever is closest picks it up, if may(q) says so.
+  function picks(o, may = () => true, d0 = R * 1.8) { if (now() <= 0 || o.cool > 0 || o.z > 8) return null; let b = null, d = d0; P.forEach((q) => { if (!up(q) || q.daze > .1 || q.safe > .5 || q.z > 4 || holds(q) || (q === o.last && o.free > now()) || !may(q)) return; const v = far(q, o); if (v < d) { d = v; b = q; } }); return b; }
+  function spill(o) { const p = o.p; if (!p) return; o.p = null; o.last = p; o.free = now() + .8; o.cool = .25; const v = Math.hypot(p.kx, p.ky), a = v > 3 ? Math.atan2(p.ky, p.kx) + (r() - .5) * 1.4 : r() * TAU; let f = 11; if (!W.solid(p.x + Math.cos(a) * 11, p.y + Math.sin(a) * 11, now())) f = -f; o.x = p.x; o.y = p.y; o.z = Math.max(7, p.z + 7); o.vx = Math.cos(a) * f; o.vy = Math.sin(a) * f; o.vz = 18; say('lose', { id: p.id, x: p.x, y: p.y }); }
+  // The button: throw it. Toward its place b it lands in it, as long as that's not too far.
+  function lob(p, b, l0) { const o = holds(p); if (!o) return; const a0 = p.in.m > .15 ? p.in.a : p.dir, d = far(b, p), to = Math.atan2(b.y - p.y, b.x - p.x), off = Math.abs(((to - a0 + Math.PI * 3) % TAU + TAU) % TAU - Math.PI), aim = d < l0 + b.r && off < .8, a = aim ? to : a0, l = aim ? d : l0 * .8, T0 = .55; o.p = null; o.last = p; o.by = p; o.free = now() + .7; o.cool = .1; o.x = p.x; o.y = p.y; o.z = p.z + 7; o.vx = Math.cos(a) * l / T0; o.vy = Math.sin(a) * l / T0; o.vz = 80 * T0 / 2 - 7 / T0; p.dir = a; say('lob', { id: p.id, x: p.x, y: p.y }); }
+  // What every computer player does with somebody of the other team: get close and shove.
+  const hunts = (p, f, { go, fire, still, S }, hurry) => { if (far(f, p) < 12 && p.daze <= 0 && Math.random() < S.brave * .8) { fire(f, Math.random() < .7 ? .06 : .2); return true; } if (!hurry) { still(); return true; } go(f.x + f.vx * .2, f.y + f.vy * .2); return true; };
+  const M = MAKE[kind]({ homes, flies, picks, spill, lob, hunts, mark: W.postsAt, T0: T, P, W, T, S, C, R, r, n, k: W.k, say, knock, fall, drift, now, up, things, thing, score, done, point, holds, mates, rank, solid, first, isOver: () => !!over });
   // Time's up: whoever is ahead. If it's a tie, the next one decides, and in the end whoever has it, or a coin.
   function clock() { if (over || !C.seconds || now() <= C.seconds) return; const d = score[0] - score[1]; if (Math.abs(d) > .5) return done(d > 0 ? 0 : 1); if (now() > C.seconds + C.extra) done(M.tie ? M.tie() : d ? (d > 0 ? 0 : 1) : first); }
   function step(dt) { M.step(dt); P.forEach((p) => { if (up(p)) { round(p); if (M.stay) M.stay(p); } }); clock(); }
   const time = () => (C.seconds ? C.seconds - now() : 99), save = (no) => ({ score, over, things: things.map((o) => Object.assign({}, o, { p: no(o.p), by: no(o.by), last: no(o.last) })), more: M.save ? M.save() : null });
   function load(v) { score.splice(0, 2, ...v.score); over = v.over; things.splice(0, 99, ...v.things.map((o) => Object.assign(o, { p: P[o.p] || null, by: P[o.by] || null, last: P[o.last] || null }))); if (M.load) M.load(v.more); }
   return {
-    mission: info, M, save, load, kind, C, boxes: [], RB: 0, side: () => 0, things, score, step, holds, back: C.back || 0, get over() { return over; }, falls: () => null, kick: () => null, boot() {},
+    mission: info, M, save, load, kind, C, boxes: [], RB: M.RB || 0, side: () => 0, things, score, step, holds, back: C.back || 0, get over() { return over; }, falls: () => null, kick: (p) => (M.kick ? M.kick(p) : null), boot: (...a) => M.boot && M.boot(...a),
     // holding = the button does something else for whoever has it, and toss is what it does.
     holding: (p) => !!(M.button && M.button(p)), toss: (p) => M.button && M.button(p) && M.press(p), hit: (p, q) => M.hit && M.hit(p, q), knocked: (q) => M.knocked && M.knocked(q), out: (p, by) => M.out && M.out(p, by), speed: (p) => (M.speed ? M.speed(p) : 1), role: (p) => (M.role ? M.role(p) : ''),
-    keepOut(p) { round(p); if (M.stay) M.stay(p); }, bot: (p, o) => M.bot(p, o), points: () => score.map((v) => Math.floor(v + 1e-6)),
+    keepOut(p) { round(p); if (M.stay) M.stay(p); if (M.aside) M.aside(p); }, bot: (p, o) => M.bot(p, o), points: () => score.map((v) => Math.floor(v + 1e-6)),
     label: () => { const L = time(); return L > 15 ? info.label(C.first) : L > 0 ? `${Math.ceil(L)} seconds left` : info.late || 'Next point wins'; }, hot: () => Math.max(...score) >= C.first - (info.close || 1) || time() < 12,
     // On a phone that only watches: what the leader said.
     show(s, list) { score[0] = s.score[0]; score[1] = s.score[1]; s.L.forEach((o, i) => { const e = things[i] || thing({}), p = o.who < 255 && list[o.who] ? P.find((q) => q.id === list[o.who][0]) : null; Object.assign(e, { p: p || null, x: o.x, y: o.y, z: o.z, vx: o.vx, vy: o.vy, n: o.n, wait: o.away ? 1 : 0 }); }); }
@@ -44,37 +60,139 @@ export function makeMission(kind, { P, W, T, S, seed, n, say, knock, fall, drift
 
 const MAKE = {
   /* ---------- videoke ---------- */
-  // Each team has a stage. Whoever is on their own first has the mic and sings until somebody shoves them. Both sing at the same time, and the first song that's finished wins.
+  // One mic, and each team has a stage of its own. Get the mic, carry it to your stage, and sing there. Shove whoever has it and it's yours. Only the team with the mic can sing, so everybody always wants the same thing. After every song it goes back to the middle, so nobody can sit on it. A song that was cut short goes on where it stopped.
   // The mic also is a weapon: once in a while a high note blows everybody of the other team off the stage.
-  videoke({ P, W, C, R, k, say, knock, now, up, thing, score, done, holds, mates, solid, first, isOver }) {
-    const r0 = 9.5 * Math.min(1.2, k); let out = 25 * k; for (let i = 0; i < 9 && !W.solid(out + r0, 1.5, 0); i++) out--; /* not over the edge */ const Q = [-1, 1].map((q, team) => ({ x: q * out, y: 1.5, r: r0, team })), tv = Q.map((q) => ({ x: q.x, y: q.y - r0 - 4, r: 4 })), mics = Q.map((q) => thing({ k: 'mic', x: q.x, y: q.y })), LOUD = 17, sings = (p) => mics[p.team].p === p; tv.forEach((b) => W.solid(b.x, b.y, 0) && solid.push(b));
-    const loose = (o, team) => { const p = o.p; if (!p) return; o.p = null; o.last = p; o.free = now() + 2; o.cool = C.again; o.n = 0; o.x = Q[team].x; o.y = Q[team].y; say('lose', { id: p.id, x: p.x, y: p.y }); };
+  videoke({ P, W, C, R, r, k, say, knock, now, up, thing, score, done, holds, mates, solid, flies, picks, isOver }) {
+    const r0 = 9.5 * Math.min(1.2, k); let out = 25 * k; for (let i = 0; i < 9 && !W.solid(out + r0, 1.5, 0); i++) out--; /* not over the edge */ const Q = [-1, 1].map((q, team) => ({ x: q * out, y: 1.5, r: r0, team })), tv = Q.map((q) => ({ x: q.x, y: q.y - r0 - 4, r: 4 })), LOUD = 17; tv.forEach((b) => W.solid(b.x, b.y, 0) && solid.push(b));
+    // It starts in the middle, as far from the one stage as from the other, or as near to that as there is a floor.
+    const mid = () => { for (let i = 0; i < 40; i++) { const y = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.5; if ([[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]].every(([a, b]) => W.solid(a, y + b, Math.max(0, now())))) return y; } return 0; };
+    const o = thing({ k: 'mic', x: 0, y: mid() }), home = (p) => far(p, Q[p.team]) < Q[p.team].r + 1, sings = (p) => o.p === p && home(p);
+    const fresh = () => { Object.assign(o, { p: null, last: null, x: 0, y: mid(), z: 45, vx: 0, vy: 0, vz: 0, n: 0, wait: 0, cool: 0 }); say('fresh', { x: o.x, y: o.y }); }, have = (p, q) => { o.p = p; o.n = 0; o.z = 0; o.vx = o.vy = o.vz = 0; say('take', { id: p.id, x: p.x, y: p.y, q }); };
+    // It falls out of the hand, and not over the edge.
+    const drop = () => { const p = o.p; if (!p) return; o.p = null; o.last = p; o.at = now(); o.free = now() + C.again; o.cool = .2; o.n = 0; const l = Math.hypot(p.x, p.y) || 1, v = W.solid(p.x, p.y, now()) ? 7 : 24; o.x = p.x; o.y = p.y; o.z = Math.max(6, p.z + 6); o.vx = -p.x / l * v + (r() - .5) * 8; o.vy = -p.y / l * v + (r() - .5) * 8; o.vz = 20; say('lose', { id: p.id, x: p.x, y: p.y }); };
     return {
-      Q, tv, LOUD,
+      Q, tv, LOUD, sings, tie: () => (o.p ? o.p.team : score[0] > score[1] ? 0 : 1),
       step(dt) {
-        const t = now(); if (t <= 0 || isOver()) return; const ends = [];
-        mics.forEach((o, team) => {
-          const q = Q[team], p = o.p; o.cool = Math.max(0, (o.cool || 0) - dt); if (p && (!up(p) || far(p, q) > q.r + 2.5)) return loose(o, team);
-          if (p) { o.x = p.x; o.y = p.y; o.n = Math.min(1, o.n + dt / C.charge); const was = Math.floor(score[team]); p.goals += dt; score[team] = Math.min(C.first, score[team] + dt); if (Math.floor(score[team]) !== was) say('second', { id: p.id, team, x: p.x, y: p.y }); if (score[team] >= C.first) ends.push(team); return; }
-          if (o.cool > 0) return; let b = null, d = 99; mates(team).forEach((m) => { if (!up(m) || m.z > 3 || m.daze > .1 || m.safe > .5 || (m === o.last && o.free > t)) return; const v = far(m, q); if (v < q.r + .4 && v < d) { d = v; b = m; } }); if (b) { o.p = b; o.n = 0; say('take', { id: b.id, x: b.x, y: b.y }); }
-        });
-        if (ends.length) done(ends.length > 1 ? first : ends[0]);
+        const t = now(); if (t <= 0 || isOver()) return; o.cool = Math.max(0, (o.cool || 0) - dt); const p = o.p;
+        if (p) { if (!up(p)) return drop(); o.x = p.x; o.y = p.y; if (!sings(p)) { o.n = 0; return; } const team = p.team, was = Math.floor(score[team] + 1e-6), sec = Math.floor(p.goals); o.n = Math.min(1, o.n + dt / C.charge); p.goals += dt; score[team] = Math.min(was + 1, score[team] + dt / C.song); if (Math.floor(p.goals) !== sec) say('second', { id: p.id, team, x: p.x, y: p.y });
+          // The song is over: the mic is for whoever gets it again.
+          if (score[team] >= was + 1 - 1e-6) { score[team] = was + 1; say('point', { team, x: p.x, y: p.y }); if (was + 1 >= C.first || t > C.seconds) done(team); else fresh(); } return; }
+        if (flies(o, dt)) return fresh(); const b = picks(o, () => true, R * 1.9); if (b) have(b, 0);
       },
       // The high note: everybody of the other team who stands close flies off.
-      button: sings, press(p) { const o = mics[p.team]; if (o.n < 1) return; o.n = 0; say('birit', { id: p.id, x: p.x, y: p.y, q: 1 }); P.forEach((q) => { if (q.team === p.team || !up(q) || q.safe > 0) return; const d = far(p, q) || .01; if (d > LOUD) return; if (knock(q, (q.x - p.x) / d, (q.y - p.y) / d, 54 / W.bouncy, p.id, .4, .5)) { p.lands++; say('hit', { id: q.id, by: p.id, q: .2, x: q.x, y: q.y }); } }); },
-      knocked(q) { if (sings(q)) loose(mics[q.team], q.team); }, speed: (p) => (holds(p) ? C.slow : 1), role: (p) => (sings(p) ? (mics[p.team].n >= 1 ? 'V' : 'v') : ''),
+      button: (p) => sings(p), press(p) { if (o.n < 1) return; o.n = 0; say('birit', { id: p.id, x: p.x, y: p.y, q: 1 }); P.forEach((q) => { if (q.team === p.team || !up(q) || q.safe > 0) return; const d = far(p, q) || .01; if (d > LOUD) return; if (knock(q, (q.x - p.x) / d, (q.y - p.y) / d, 54 / W.bouncy, p.id, .4, .5)) { p.lands++; say('hit', { id: q.id, by: p.id, q: .2, x: q.x, y: q.y }); } }); },
+      // Whoever shoves the singer has the mic. With anything else it falls down.
+      knocked(q) { if (o.p === q) drop(); }, hit(p, q) { if (!o.p && o.last === q && o.at === now() && p.team !== q.team && up(p)) have(p, 1); },
+      speed: (p) => (o.p !== p ? 1 : home(p) ? C.slow : C.carry), role: (p) => (o.p !== p ? '' : !home(p) ? 'm' : o.n >= 1 ? 'V' : 'v'),
       // A singer doesn't walk off the stage by accident.
-      stay(p) { if (!sings(p) || Math.hypot(p.kx, p.ky) > 6 || p.air) return; const q = Q[p.team], d = far(p, q), m = q.r - .6; if (d > m) { p.x = q.x + (p.x - q.x) / d * m; p.y = q.y + (p.y - q.y) / d * m; } },
+      stay(p) { if (!sings(p) || Math.hypot(p.kx, p.ky) > 6 || p.air) return; const q = Q[p.team], d = far(p, q), m = q.r - .6; if (d > m && d < q.r) { p.x = q.x + (p.x - q.x) / d * m; p.y = q.y + (p.y - q.y) / d * m; } },
       bot(p, { go, fire, foes, still, S }) {
-        const q = Q[p.team], o = mics[p.team], their = mics[1 - p.team], e = Q[1 - p.team], hurry = Math.random() < S.brave + .3;
-        if (o.p === p) { if (o.n >= 1 && foes.some((f) => far(f, p) < LOUD * .72) && Math.random() < S.brave * .7) { p.in.taps = (p.in.taps + 1) % 256; return true; } if (far(p, q) > 3) go(q.x, q.y, .7); else still(); return true; }
-        const L = mates(p.team).filter((m) => up(m) && m !== o.p), i = L.sort((a, b) => far(a, q) - far(b, q)).indexOf(p), home = Math.max(1, Math.floor(L.length * .4));
-        // Nobody sings: the nearest one goes, and one more, in case it's the one who just lost the mic.
-        if (!o.p && i < 2) { go(q.x, q.y); return true; }
-        const hunt = (f) => { if (far(f, p) < 12 && p.daze <= 0 && Math.random() < S.brave * .75) { fire(f, Math.random() < .7 ? .06 : .2); return true; } if (!hurry) { still(); return true; } go(f.x, f.y); return true; };
-        // Some stay at home and shove whoever comes. The others go and get their singer.
-        const near = foes.filter((f) => far(f, q) < q.r + 10).sort((a, b) => far(a, p) - far(b, p))[0]; if (i < home) { if (near) return hunt(near); if (far(p, q) > q.r + 6) { go(q.x, q.y + 4); return true; } still(); return true; }
-        const f = their.p || foes.filter((a) => far(a, e) < e.r + 8).sort((a, b) => far(a, p) - far(b, p))[0]; return f && i - home < 4 ? hunt(f) : false;
+        const q = Q[p.team], e = Q[1 - p.team], c = o.p, hurry = Math.random() < S.brave + .3, close = (a, L) => L.filter(up).sort((b, d) => far(b, a) - far(d, a)), hunt = (f) => { if (far(f, p) < 12 && p.daze <= 0 && Math.random() < S.brave * .75) { fire(f, Math.random() < .7 ? .06 : .2); return true; } if (!hurry) { still(); return true; } go(f.x + f.vx * .2, f.y + f.vy * .2); return true; };
+        if (c === p) { if (o.n >= 1 && foes.some((f) => far(f, p) < LOUD * .72) && Math.random() < S.brave * .7) { p.in.taps = (p.in.taps + 1) % 256; return true; } if (far(p, q) > 3) go(q.x, q.y, home(p) ? .7 : 1); else still(); return true; }
+        const L = mates(p.team), i = close(o, L.filter((m) => m !== c)).indexOf(p);
+        // It lies there: the nearest three run for it, the others stand between it and the other team's stage.
+        if (!c) { if (i < 3) { if (!hurry) { still(); return true; } go(o.x + o.vx * .3, o.y + o.vy * .3); return true; } const x = (o.x + e.x) / 2, y = (o.y + e.y) / 2 + (i % 2 ? 7 : -7); if (Math.hypot(x - p.x, y - p.y) > 5) { go(x, y); return true; } return false; }
+        // One of us has it: shove whoever comes near. One of them has it: get it, and the rest wait on the way.
+        if (c.team === p.team) { const f = foes.filter((a) => far(a, c) < 20).sort((a, b) => far(a, p) - far(b, p))[0]; if (f && i < Math.max(2, L.length * .35)) return hunt(f); const x = c.x - Math.sign(q.x) * 8, y = c.y + (i % 2 ? 7 : -5); if (Math.hypot(x - p.x, y - p.y) > 5) { go(x, y); return true; } still(); return true; }
+        if (i < Math.max(2, Math.ceil(L.length * .6))) return hunt(c); return false;
+      }
+    };
+  },
+
+  /* ---------- guard the lechon ---------- */
+  // Each team has one on its own table. Carry theirs to yours. It's heavy, and lighter with a friend beside you. Your own goes home as soon as one of you touches it.
+  lechon({ P, C, R, now, up, thing, say, point, holds, mates, homes, flies, picks, spill, lob, hunts, isOver }) {
+    const Q = homes(6.5), L = Q.map((q, i) => thing({ k: i, x: q.x, y: q.y, n: 1 })), theirs = (p) => L[1 - p.team], home = (o) => { const q = Q[L.indexOf(o)]; Object.assign(o, { p: null, x: q.x, y: q.y, z: 0, vx: 0, vy: 0, vz: 0, n: 1, wait: 0, cool: .6, lost: 0 }); };
+    const table = (o, k, p) => { if (p && p.team === k) p.goals++; home(o); o.z = -90; o.wait = 1.6; point(k, Q[k]); };
+    return {
+      Q, home: (o) => o.n > .5,
+      step(dt) {
+        L.forEach((o, k) => {
+          o.cool = Math.max(0, (o.cool || 0) - dt); if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) { home(o); o.z = 40; say('fresh', { x: o.x, y: o.y }); } return; } const p = o.p, own = Q[1 - k];
+          if (p) { if (!up(p)) return spill(o); o.x = p.x; o.y = p.y; o.z = p.z; o.n = 0; if (!isOver() && now() > 0 && far(p, own) < own.r + 1.5 && p.z < 6) table(o, 1 - k, p); return; }
+          if (flies(o, dt)) { home(o); o.z = 40; say('fresh', { x: o.x, y: o.y }); return; } if (o.n < .5) { o.lost += dt; if (!isOver() && o.z < 9 && far(o, own) < own.r + .6) return table(o, 1 - k, o.by); if (o.lost > 9) { home(o); return; } }
+          const b = picks(o, (q) => q.team !== k || o.n < .5, R * 2); if (!b) return; if (b.team === k) { home(o); say('save', { id: b.id, by: b.id, x: b.x, y: b.y }); b.saves++; return; } o.p = b; o.by = b; o.n = 0; o.lost = 0; say('take', { id: b.id, x: b.x, y: b.y });
+        });
+      },
+      knocked(q) { const o = holds(q); if (o) spill(o); }, button: (p) => !!holds(p), press: (p) => lob(p, Q[p.team], C.toss), role: (p) => (holds(p) ? 'L' : ''),
+      speed(p) { if (!holds(p)) return 1; const n = mates(p.team).filter((q) => q !== p && up(q) && far(q, p) < 11).length; return Math.min(.95, C.slow + n * .17); },
+      bot(p, k) {
+        const { go, foes, still, S } = k, o = theirs(p), mine = L[p.team], q = Q[p.team], e = Q[1 - p.team], hurry = Math.random() < S.brave + .3;
+        if (o.p === p) { const d = far(p, q); if (d < C.toss && foes.some((f) => far(f, p) < 11) && Math.random() < S.brave) { p.in.a = Math.atan2(q.y - p.y, q.x - p.x); p.in.m = 1; p.in.taps = (p.in.taps + 1) % 256; return true; } go(q.x, q.y); return true; }
+        const all = mates(p.team).filter((m) => up(m) && m !== o.p), at = (z) => [...all].sort((a, b) => far(a, z) - far(b, z)).indexOf(p), some = (f) => Math.max(1, Math.round(all.length * f));
+        // Ours is gone: get whoever has it, or touch it when it's lying there.
+        if (mine.p && at(mine) < some(.6)) return hunts(p, mine.p, k, hurry); if (!mine.p && mine.n < .5 && mine.wait <= 0 && at(mine) < 2) { go(mine.x, mine.y); return true; }
+        // One of us has theirs: walk beside, and shove whoever comes.
+        if (o.p && at(o) < some(.5)) { const f = foes.filter((a) => far(a, o.p) < 15).sort((a, b) => far(a, p) - far(b, p))[0]; if (f && far(f, p) < 13) return hunts(p, f, k, hurry); const s = P.indexOf(p) % 2 ? 6 : -6; go(o.p.x + (q.x > 0 ? 2 : -2), o.p.y + s); return true; }
+        const guards = Math.floor(all.length * .34), i = at(q); if (i < guards) { const f = foes.filter((a) => far(a, q) < 24).sort((a, b) => far(a, q) - far(b, q))[0]; if (f) return hunts(p, f, k, hurry); if (far(p, q) > 12) go(q.x + (q.x > 0 ? -8 : 8), q.y); else still(); return true; }
+        if (!o.p && o.wait <= 0) { const f = foes.filter((a) => far(a, p) < 10)[0]; if (f && Math.random() < .5) return hunts(p, f, k, hurry); if (!hurry) { still(); return true; } if (at(o) < 3) { go(o.x, o.y); return true; } const g = foes.filter((a) => far(a, e) < 22)[0]; return g ? hunts(p, g, k, hurry) : false; } return false;
+      }
+    };
+  },
+
+  /* ---------- halo-halo ---------- */
+  // Both glasses want the same things in the same order. Only the next one goes in, anything else bounces off. Take what the others need, and they wait.
+  halo({ C, now, r, n, up, things, thing, W, say, point, holds, mates, homes, flies, picks, spill, lob, hunts, score, solid, first, isOver }) {
+    const KINDS = 6, Q = homes(5), order = []; while (order.length < C.first + 2) { const L = [0, 1, 2, 3, 4, 5].sort(() => r() - .5); if (order.length && order[order.length - 1] === L[0]) L.reverse(); order.push(...L); } Q.forEach((q) => solid.push(q)); for (let i = 0; i < clamp(Math.round(n / 3) + 1, 3, 5); i++) thing({ wait: .3 + i * .6, z: -90 });
+    const kindOf = (o) => Math.round(o.n * 10), next = (k) => (score[k] < C.first ? order[Math.round(score[k])] : -1); void KINDS; void first;
+    // What comes down next: something one of the glasses needs and that isn't there yet, and otherwise anything.
+    const fresh = (o) => { const there = things.filter((q) => q !== o && q.wait <= 0).map(kindOf), need = [0, 1].map(next).filter((k) => k >= 0 && !there.includes(k)), k = need.length ? need[Math.floor(r() * need.length)] : Math.floor(r() * 6); for (let i = 0; i < 20; i++) { o.x = (r() - .5) * 18 * W.k; o.y = (r() - .5) * 48 * W.k; if (W.solid(o.x, o.y, now()) && !W.postsAt(now()).some((q) => far(q, o) < q.r + 3) && !things.some((q) => q !== o && !q.p && q.wait <= 0 && far(q, o) < 8)) break; } if (!W.solid(o.x, o.y, now())) [o.x, o.y] = W.landing(now(), r); Object.assign(o, { z: 44, vx: 0, vy: 0, vz: 0, wait: 0, n: k / 10, by: null, old: 0 }); say('fresh', { x: o.x, y: o.y }); };
+    const into = (o, k, p) => { if (kindOf(o) === next(k)) { if (p && p.team === k) p.goals++; Object.assign(o, { p: null, x: Q[k].x, y: Q[k].y, z: -90, vx: 0, vy: 0, vz: 0, wait: .9 }); point(k, Q[k]); return; } const b = Q[k], y = r() - .5; Object.assign(o, { p: null, last: p || null, free: now() + 1.2, cool: .3, x: b.x + (b.x < 0 ? 1 : -1) * (b.r + 1), y: b.y, z: 9, vx: (b.x < 0 ? 1 : -1) * 20, vy: y * 26, vz: 22, by: null }); say('nope', { id: p ? p.id : '', x: b.x, y: b.y, q: next(k) / 10 }); };
+    return {
+      Q, order, next, kindOf,
+      step(dt) {
+        things.forEach((o) => {
+          o.cool = Math.max(0, (o.cool || 0) - dt); const p = o.p; if (p) { if (!up(p)) return spill(o); o.x = p.x; o.y = p.y; o.z = p.z; if (!isOver() && now() > 0 && far(p, Q[p.team]) < Q[p.team].r + 5.4 && p.z < 6) into(o, p.team, p); return; }
+          if (o.wait > 0) { o.wait -= dt; if (o.z > -80) { o.vz -= 92 * dt; o.z += o.vz * dt; } if (o.wait <= 0) fresh(o); return; }
+          if (flies(o, dt)) { o.wait = 1; o.vz = 4; return; } if (!isOver() && now() > 0 && o.vz <= 0 && o.z < 9) { const b = Q.find((q) => far(q, o) < q.r + .6); if (b) return into(o, b.team, o.by); }
+          // Nobody needs it anymore, or it's been lying there: it makes room for something else.
+          o.old = (o.old || 0) + dt; if (o.old > 7 && ![next(0), next(1)].includes(kindOf(o))) { o.wait = .4; o.z = -90; return; } const b = picks(o); if (b) { o.p = b; o.by = b; o.old = 0; say('take', { id: b.id, x: b.x, y: b.y }); }
+        });
+      },
+      knocked(q) { const o = holds(q); if (o) spill(o); }, button: (p) => !!holds(p), press: (p) => lob(p, Q[p.team], C.toss), role: (p) => (holds(p) ? 'I' : ''), speed: (p) => (holds(p) ? C.slow : 1),
+      bot(p, k) {
+        const { go, foes, still, S } = k, o = holds(p), q = Q[p.team], want = next(p.team), theirs = next(1 - p.team), hurry = Math.random() < S.brave + .3, i = (z) => mates(p.team).filter((m) => up(m) && !holds(m)).sort((a, b) => far(a, z) - far(b, z)).indexOf(p);
+        if (o) { if (kindOf(o) === want) { const d = far(p, q); if (d < C.toss + 2 && (d < 14 || foes.some((f) => far(f, p) < 11)) && Math.random() < S.brave + .1) { p.in.a = Math.atan2(q.y - p.y, q.x - p.x); p.in.m = 1; p.in.taps = (p.in.taps + 1) % 256; return true; } go(q.x, q.y); return true; }
+          // Not ours. If they need it, keep it away from them, and otherwise get rid of it.
+          if (kindOf(o) === theirs && Math.random() < .9) { const e = Q[1 - p.team]; go(p.x + (p.x - e.x) * .4, p.y * .6); return true; } if (Math.random() < .3) p.in.taps = (p.in.taps + 1) % 256; else still(); return true; }
+        const good = things.filter((z) => !z.p && z.wait <= 0 && z.z < 20 && kindOf(z) === want).sort((a, b) => far(a, p) - far(b, p))[0]; if (good && i(good) < 2) { if (!hurry) { still(); return true; } go(good.x, good.y); return true; }
+        const thief = foes.filter((f) => holds(f)).sort((a, b) => far(a, p) - far(b, p))[0]; if (thief && i(thief) < 3) return hunts(p, thief, k, hurry); const other = things.filter((z) => !z.p && z.wait <= 0 && z.z < 20 && kindOf(z) === theirs)[0]; if (other && i(other) < 1 && far(other, p) < 26) { go(other.x, other.y); return true; } return false;
+      }
+    };
+  },
+
+  /* ---------- shark attack ---------- */
+  // Each team has a panda. The shark swims to whichever is closest to the edge, and it only counts when the panda goes over right where the shark is.
+  jaws({ P, W, C, R, now, r, up, thing, say, knock, fall, drift, point, mates, hunts, isOver }) {
+    const RB = 5.4, B = [0, 1].map((k) => thing({ k, x: (k ? 1 : -1) * 13, y: 0 })), fish = thing({ k: 2, x: 0, y: 40 }); let a = Math.PI / 2, way = 1;
+    const rim = (g) => { let d = 14; while (d < 78 && W.solid(Math.cos(g) * d, Math.sin(g) * d, now())) d += 1.5; return d; }, turn = (x) => ((x + Math.PI) % TAU + TAU) % TAU - Math.PI, live = (b) => b.wait <= 0;
+    const kick = (p) => { const L = B.filter((b) => live(b) && b.z < 8).sort((x, y) => far(x, p) - far(y, p)); return L[0] && far(L[0], p) < 40 ? L[0] : null; };
+    return {
+      RB, kick, B, fish,
+      boot(p, g, q, power) { const b = kick(p); if (!b) return; const x = b.x - p.x, y = b.y - p.y, d = Math.hypot(x, y) || .01, ux = Math.cos(g) * .6 + x / d * .4, uy = Math.sin(g) * .6 + y / d * .4, l = Math.hypot(ux, uy) || 1, v = (C.kick + C.kickMore * q) * power; b.vx = ux / l * v; b.vy = uy / l * v; if (q > .4) b.vz = 7; b.by = p; b.hot = now() + 1.2; say('boot', { id: p.id, x: b.x - x / d * RB, y: b.y - y / d * RB, q }); },
+      aside(p) { B.forEach((b) => { if (!live(b) || p.z > 8) return; const x = p.x - b.x, y = p.y - b.y, d = Math.hypot(x, y) || .01, q = RB + R * .85; if (d >= q) return; const px = b.x + x / d * q, py = b.y + y / d * q; if (W.solid(px, py, now())) { p.x = px; p.y = py; } }); },
+      step(dt) {
+        const t = now(), T = B.filter(live).sort((x, y) => Math.hypot(y.x + y.vx * .4, y.y + y.vy * .4) - Math.hypot(x.x + x.vx * .4, x.y + x.vy * .4))[0]; if (T && t > 0) { const d = turn(Math.atan2(T.y + T.vy * .3, T.x + T.vx * .3) - a), m = Math.min(Math.abs(d), C.swim * dt); if (Math.abs(d) > .05) way = Math.sign(d); a += Math.sign(d) * m; } const D = rim(a) + 5; fish.x = Math.cos(a) * D; fish.y = Math.sin(a) * D; fish.z = 0; fish.vx = -Math.sin(a) * way * 8; fish.vy = Math.cos(a) * way * 8; fish.n = T && Math.hypot(T.x, T.y) > rim(a) - 16 && far(T, fish) < 26 ? 1 : 0;
+        // It also bites whoever hangs there.
+        if (t > 2) P.forEach((p) => { if (p.how === 'h' && (p.hang.age || 0) > .7 && far(p, fish) < 7) { say('chomp', { id: p.id, x: p.x, y: p.y }); fall(p); p.hang = null; p.z = -9; p.vz = -20; } });
+        B.forEach((b, k) => {
+          if (b.wait > 0) { b.wait -= dt; if (b.z > -80) { b.vz -= 92 * dt; b.z += b.vz * dt; b.x += b.vx * dt; b.y += b.vy * dt; } if (b.wait <= 0) { let x = (k ? 1 : -1) * 10, y = (r() - .5) * 16; if (!W.solid(x, y, t)) [x, y] = W.landing(t, r); Object.assign(b, { x, y, z: 46, vx: 0, vy: 0, vz: 0, wait: 0, by: null }); say('fresh', { x, y }); } return; }
+          if (b.z > 0 || b.vz) { b.vz -= 80 * dt; b.z += b.vz * dt; if (b.z <= 0) { b.z = 0; b.vz = b.vz < -14 ? -b.vz * .4 : 0; } } const low = b.z < 1.5, [dx, dy] = low ? drift(b) : [0, 0], w = Math.exp(-(low ? (W.ice ? .5 : 1.35) : .3) * dt); b.vx = (b.vx + dx * dt * .6) * w; b.vy = (b.vy + dy * dt * .6) * w; b.x += b.vx * dt; b.y += b.vy * dt; const v = Math.hypot(b.vx, b.vy);
+          W.postsAt(t).forEach((o) => { const x = b.x - o.x, y = b.y - o.y, d = Math.hypot(x, y) || .01, q = o.r + RB; if (d >= q) return; const nx = x / d, ny = y / d, u = b.vx * nx + b.vy * ny; b.x = o.x + nx * q; b.y = o.y + ny * q; if (u < 0) { b.vx -= 1.6 * u * nx; b.vy -= 1.6 * u * ny; } });
+          P.forEach((p) => {
+            if (!up(p) || p.z > b.z + 5 || b.z > 9) return; const x = b.x - p.x, y = b.y - p.y, d = Math.hypot(x, y) || .01, q = RB + R * .85; if (d >= q) return; const nx = x / d, ny = y / d, vp = (p.vx + p.kx) * nx + (p.vy + p.ky) * ny, vb = b.vx * nx + b.vy * ny;
+            if (-vb > 24 && b.by !== p && !p.dash) { if (knock(p, -nx, -ny, Math.min(36, -vb * .75), b.by && b.by.team !== p.team ? b.by.id : '', .35)) say('bonk', { id: p.id, x: p.x, y: p.y }); b.vx *= .7; b.vy *= .7; return; }
+            const push = vp * (p.dash ? .8 : .35); if (vp > 0 && push > vb) { b.vx += nx * (push - vb); b.vy += ny * (push - vb); if (vp > 6) b.by = p; } const o = q - d, px = p.x - nx * o * .6, py = p.y - ny * o * .6; b.x += nx * o * .5; b.y += ny * o * .5; if (W.solid(px, py, t)) { p.x = px; p.y = py; }
+          });
+          if (low && !W.solid(b.x, b.y, t)) { const fed = far(b, fish) < C.bite; b.vz = Math.max(b.vz, 5); b.wait = 1.8; if (!fed) { say('wide', { x: b.x, y: b.y }); return; } if (isOver() || t <= 0) return; b.z = -60; if (b.by && b.by.team === k) b.by.goals++; say('chomp', { id: '', x: fish.x, y: fish.y }); point(k, { x: b.x, y: b.y }); }
+        }); const [b, c] = B; if (live(b) && live(c)) { const x = c.x - b.x, y = c.y - b.y, d = Math.hypot(x, y) || .01; if (d < RB * 2) { const nx = x / d, ny = y / d, u = (b.vx - c.vx) * nx + (b.vy - c.vy) * ny, o = (RB * 2 - d) / 2; b.x -= nx * o; b.y -= ny * o; c.x += nx * o; c.y += ny * o; if (u > 0) { b.vx -= u * nx * .9; b.vy -= u * ny * .9; c.vx += u * nx * .9; c.vy += u * ny * .9; } } }
+      },
+      save: () => ({ a, way }), load(v) { a = v.a; way = v.way; },
+      bot(p, k) {
+        const { go, fire, foes, still, S } = k, mine = B[p.team], their = B[1 - p.team], L = mates(p.team).filter(up), i = [...L].sort((x, y) => far(x, mine) - far(y, mine)).indexOf(p), many = Math.max(1, Math.ceil(L.length * .5)), hurry = Math.random() < S.brave + .3;
+        // Behind it, in line with where it has to go, and then shove.
+        const roll = (b, tx, ty, j) => { const l = Math.hypot(tx - b.x, ty - b.y) || 1, ux = (tx - b.x) / l, uy = (ty - b.y) / l, x = b.x - p.x, y = b.y - p.y, d = Math.hypot(x, y) || 1, line = (x * ux + y * uy) / d; if (d < RB + 8 && line > .6 && p.daze <= 0) { if (Math.random() < S.brave * .8) { fire(b, Math.random() < .6 ? .08 : .2 + Math.random() * .3); return true; } go(b.x, b.y); return true; } if (!hurry) { still(); return true; } const side = (x * uy - y * ux) > 0 ? -1 : 1, off = line < .2 && d < RB + 9 ? 11 * side : (j % 2 ? 2.5 : -2.5) * Math.min(j, 2); go(b.x - ux * (RB + 5) - uy * off, b.y - uy * (RB + 5) + ux * off); return true; };
+        if (live(mine) && i < many) return roll(mine, fish.x, fish.y, i); const j = [...L].sort((x, y) => far(x, their) - far(y, their)).indexOf(p); if (live(their) && j < 2 && Math.hypot(their.x, their.y) > 12) return roll(their, -fish.x * .3, -fish.y * .3, j); const f = foes.filter((q) => far(q, their) < 16).sort((x, y) => far(x, p) - far(y, p))[0]; return f ? hunts(p, f, k, hurry) : false;
       }
     };
   }

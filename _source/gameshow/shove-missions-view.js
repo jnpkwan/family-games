@@ -1,48 +1,108 @@
 // How the missions of Brink look while they're played (shove-missions.js). shove-extras-view.js calls this and passes on the tools of shove-view.js as V, and put = one of the drawings of shove-extras-art.js.
 // Every mission has: floor = what lies flat, list = what stands up, with how far to the front it is, carry = what somebody has, home = the way to go, for whoever has something.
 import { TEAMS } from './shove-rules.js';
+import { panda } from './shove-extras-art.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), CREAM = '#FFF6E9', GOLD = '#FFD43B', INK = '#22102B', FONT = '"Google Sans Flex",system-ui,sans-serif';
 
-export function makeMissionView(V, { sim, calm, put, ring, spot }) {
+export function makeMissionView(V, { sim, calm, put, ring, spot, shark, bite }) {
   const { c, X, Y, K, ball, burst } = V, G = sim.goal, M = G.M;
   // A word or a number in the middle of something.
   const text = (s, x, y, z, col, line = '') => { c.font = `900 ${z}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; if (line) { c.lineJoin = 'round'; c.lineWidth = z * .28; c.strokeStyle = line; c.strokeText(s, x, y); } c.fillStyle = col; c.fillText(s, x, y); };
   // A music note, z = how big.
   const note = (x, y, z, col, a = 0) => { c.save(); c.translate(x, y); c.rotate(a); const go = (w, f) => { c.lineWidth = w; c.strokeStyle = f; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(z * .3, z * .45); c.lineTo(z * .3, -z * .75); c.quadraticCurveTo(z * .75, -z * .6, z * .8, -z * .1); c.stroke(); c.beginPath(); c.ellipse(0, z * .5, z * .36, z * .27, -.4, 0, TAU); c.fillStyle = f; c.fill(); if (w > z * .3) c.stroke(); }; go(z * .5, '#fff'); go(z * .2, col); c.restore(); };
+  // Little arrows on the floor from here to there, n of them. from = how far away the first one is.
+  const lead = (a, b, col, n = 3, from = 7, stop = 8, z0 = 1.7) => { const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), g = Math.atan2(dy, dx); for (let i = 0; i < n; i++) { const u = from + i * 3.6; if (u > d - stop) return; c.save(); c.translate(X(a.x + dx / d * u), Y(a.y + dy / d * u, V.gz(a.x, a.y))); c.scale(1, K); c.rotate(g); const z = V.s * z0 * (calm ? 1 : 1 + .2 * Math.max(0, Math.sin(V.time * 9 - i * 1.1))); c.beginPath(); c.moveTo(-z * .5, -z); c.lineTo(z * .5, 0); c.lineTo(-z * .5, z); c.lineCap = c.lineJoin = 'round'; c.lineWidth = z * 1.15; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = z * .75; c.strokeStyle = col; c.stroke(); c.restore(); } };
+  const shade = (o, r) => { if (o.wait > 0) return; const k = clamp(1 - o.z / 60, .3, 1); c.beginPath(); c.ellipse(X(o.x), Y(o.y, V.gz(o.x, o.y)) + V.s * .4, r * V.s * k, r * V.s * K * k, 0, 0, TAU); c.fillStyle = 'rgba(20,8,30,.3)'; c.fill(); }, bob = (o, q = 3) => (o.z > 0 || calm ? 0 : Math.abs(Math.sin(V.time * q + o.x)));
+  const box = (x, y, w, h, r, f) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = f; c.fill(); };
   const LOOK = {
+    lechon() {
+      const Q = M.Q, L = G.things, hop = [0, 0];
+      return {
+        floor() {
+          Q.forEach((q, k) => { const T = TEAMS[k], o = L[k], gone = o.n < .5 && o.wait <= 0; spot(q.x, q.y + 1, q.r + 1, 'rgba(20,8,30,.28)'); spot(q.x, q.y, q.r + 1, CREAM); spot(q.x, q.y, q.r + .2, T.c); spot(q.x, q.y, q.r - .8, CREAM);
+            // A banana leaf to lay it on.
+            c.save(); c.translate(X(q.x), Y(q.y)); c.scale(V.s, V.s * K); c.beginPath(); c.moveTo(-5.4, 0); c.quadraticCurveTo(-2, -4.6, 5.4, -.6); c.quadraticCurveTo(2, 4.8, -5.4, 0); c.fillStyle = '#2F9B4B'; c.fill(); c.lineWidth = .35; c.strokeStyle = '#8FD98A'; c.beginPath(); c.moveTo(-5, 0); c.quadraticCurveTo(0, .8, 5, -.5); [-3, -1, 1, 3].forEach((x) => { c.moveTo(x, .2); c.lineTo(x + 1, -2.2 + Math.abs(x) * .4); c.moveTo(x, .2); c.lineTo(x + 1, 2.3 - Math.abs(x) * .4); }); c.stroke(); c.restore();
+            if (gone && !calm) ring(q.x, q.y, q.r + 2 + Math.sin(V.time * 9) * .8, .9, '#FF3B4E'); });
+          L.forEach((o) => { if (!o.p) shade(o, 4.4); if (!o.p && o.wait <= 0 && o.n < .5) ring(o.x, o.y, 5.4 + Math.sin(V.time * 6) * .4, .7, GOLD); });
+        },
+        list() {
+          const out = []; Q.forEach((q, k) => { if (hop[k] > 0) hop[k] = Math.max(0, hop[k] - .03); const n = G.score[k]; if (n > 0) out.push([q.y - q.r, () => { for (let i = 0; i < n; i++) put('lechon', X(q.x + (i - (n - 1) / 2) * 6), Y(q.y - q.r - 1.5) - V.s * (2 + Math.sin(Math.PI * hop[k]) * 4), V.s * .72, (i % 2 ? 1 : -1) * .1); }]); });
+          L.forEach((o, k) => { if (o.p || o.wait > 0 && o.z < -70) return; out.push([o.y + 1, () => { put('lechon', X(o.x), Y(o.y, o.z + (o.n > .5 ? 2.4 : 3 + bob(o))), V.s * 1.35, o.n > .5 ? 0 : Math.sin(V.time * 2) * .12); /* a flag in its back says whose it is */ const s = V.s, x = X(o.x) - s * 1.5, y = Y(o.y, o.z) - s * 6; c.lineCap = c.lineJoin = 'round'; const f = () => { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - s * 6.4); c.lineTo(x + s * 4.4, y - s * 4.7); c.lineTo(x, y - s * 3); }; f(); c.lineWidth = s * 1.5; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = TEAMS[k].c; c.fill(); f(); c.lineWidth = s * .6; c.strokeStyle = TEAMS[k].dark; c.stroke(); }, o]); }); return out;
+        },
+        carry(p, o, x, y, rh, s, a) { put('lechon', x, y - rh * 1.55 - s * 1.4, s * 1.3, a * .5 + (calm ? 0 : Math.sin(V.time * 11) * .07)); }, home(p) { lead(p, Q[p.team], TEAMS[p.team].c); },
+        react(e) { if (e.k === 'point') { hop[e.team] = 1; burst(e.x, e.y, 8, 26, [TEAMS[e.team].c, TEAMS[e.team].hi, GOLD, '#fff'], 32); V.jolt(.8); return true; } if (e.k === 'save' && e.id && e.id === e.by) { const p = sim.get(e.id); V.cry(e, 'SAFE!', p ? TEAMS[p.team].c : '#19A37A', .9); burst(e.x, e.y, 6, 10, [GOLD, '#fff'], 20); return true; } return false; }
+      };
+    },
+    halo() {
+      const Q = M.Q, pop = [0, 0], shake = [0, 0], COL = ['#7B3FC4', '#F6C945', '#FFE9A0', '#2FBF71', '#B3264A', '#CDEEFF'], name = (o) => `halo${M.kindOf(o)}`;
+      const glass = (q, k) => {
+        const s = V.s, T = TEAMS[k], n = Math.round(G.score[k]), N = G.C.first, x = X(q.x) + (calm ? 0 : Math.sin(V.time * 40) * shake[k] * s), y = Y(q.y) + s * 1.6, h = s * 14, w1 = s * 5, w0 = s * 3.5, at = (u) => w0 + (w1 - w0) * u; if (pop[k] > 0) pop[k] = Math.max(0, pop[k] - .035); shake[k] = Math.max(0, shake[k] - .04); const up = Math.sin(Math.PI * pop[k]) * s * 1.2;
+        c.lineJoin = c.lineCap = 'round'; c.beginPath(); c.ellipse(x, y, w1 * 1.15, w1 * .5, 0, 0, TAU); c.fillStyle = 'rgba(20,8,30,.3)'; c.fill(); c.beginPath(); c.ellipse(x, y - s * .3, w0 * 1.25, w0 * .5, 0, 0, TAU); c.lineWidth = s * 1.4; c.strokeStyle = CREAM; c.stroke(); c.fillStyle = T.c; c.fill();
+        const cup = () => { c.beginPath(); c.moveTo(x - w1, y - h - up); c.lineTo(x - w0, y - s * .8); c.quadraticCurveTo(x, y + s * .9, x + w0, y - s * .8); c.lineTo(x + w1, y - h - up); c.closePath(); }; cup(); c.lineWidth = s * 1.8; c.strokeStyle = CREAM; c.stroke(); c.fillStyle = 'rgba(225,243,255,.85)'; c.fill(); c.save(); cup(); c.clip();
+        for (let i = 0; i < n; i++) { const u0 = i / (N + .4), u1 = (i + 1) / (N + .4), y0 = y - u0 * (h + up), y1 = y - u1 * (h + up); c.fillStyle = COL[M.order[i]]; c.fillRect(x - w1, y1, w1 * 2, y0 - y1 + (i ? 0 : s * 2)); c.beginPath(); c.ellipse(x, y1, at(u1) * 1.02, s * .8, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.ellipse(x, y1, at(u1) * .9, s * .45, 0, 0, TAU); c.fill(); }
+        c.fillStyle = 'rgba(255,255,255,.4)'; c.fillRect(x - w0 * .85, y - h, s * .9, h * .85); c.restore(); c.beginPath(); c.ellipse(x, y - h - up, w1, s * 1.1, 0, 0, TAU); c.lineWidth = s * .55; c.strokeStyle = T.c; c.stroke();
+        // What goes in next, in a bubble over it.
+        const kind = M.next(k); if (kind < 0) return; const bx = x, by = y - h - s * 7.4 - up - (calm ? 0 : Math.abs(Math.sin(V.time * 3 + k)) * s * .7), r = s * 5; c.beginPath(); c.moveTo(bx - s * 1.8, by + r * .8); c.lineTo(bx, by + r + s * 2); c.lineTo(bx + s * 1.8, by + r * .8); c.closePath(); c.fillStyle = T.c; c.fill(); ball(bx, by, r, T.c); ball(bx, by, r - s * .75, '#fff'); put(`halo${kind}`, bx, by, s * 1.02, calm ? 0 : Math.sin(V.time * 3) * .08);
+      };
+      return {
+        floor() { Q.forEach((q, k) => { spot(q.x, q.y, q.r + 5.4, `${TEAMS[k].c}44`); ring(q.x, q.y, q.r + 5.4, .5, TEAMS[k].c); }); G.things.forEach((o) => { if (o.p || o.wait > 0) return; shade(o, 3); const k = M.kindOf(o), a = M.next(0) === k, b = M.next(1) === k; if (o.z < 12 && (a || b)) { const r = 4.4 + Math.sin(V.time * 5 + o.x) * .4; ring(o.x, o.y, r, 1.5, '#fff'); ring(o.x, o.y, r, .9, TEAMS[a ? 0 : 1].c); if (a && b) ring(o.x, o.y, r + 1.4, .9, TEAMS[1].c); } }); },
+        list() { const out = Q.map((q, k) => [q.y + 2, () => glass(q, k), q]); G.things.forEach((o) => { if (o.p || o.wait > 0 && o.z < -70) return; out.push([o.y, () => put(name(o), X(o.x), Y(o.y, o.z + 3 + bob(o)), V.s * 1.05, Math.sin(V.time * 2 + o.x) * .1), o]); }); return out; },
+        carry(p, o, x, y, rh, s, a) { put(name(o), x, y - rh * 1.75 - s * .6, s * 1.05, a * .6); }, home(p) { const o = G.holds(p); if (o && M.kindOf(o) === M.next(p.team)) lead(p, Q[p.team], TEAMS[p.team].c, 3, 7, 11); },
+        react(e) { if (e.k === 'point') { pop[e.team] = 1; burst(e.x, e.y, 14, 22, [TEAMS[e.team].c, TEAMS[e.team].hi, GOLD, '#fff'], 30); return true; } if (e.k === 'nope') { const k = e.x < 0 ? 0 : 1; shake[k] = 1; V.cry({ x: e.x, y: e.y + 6 }, 'NOT YET!', TEAMS[k].c, .8); return true; } return false; }
+      };
+    },
+    jaws() {
+      const roll = [0, 0], fin = () => { const f = G.things[2]; return { x: f.x, y: f.y, a: Math.atan2(f.y, f.x), way: Math.sign(-f.vx * f.y + f.vy * f.x) || 1, hungry: f.n > .5 ? 1 : 0 }; };
+      const one = (o, k) => { const s = V.s, r = M.RB * s, x = X(o.x), y = Y(o.y, o.z + (o.wait > 0 ? 0 : V.gz(o.x, o.y))) - r * .7, T = TEAMS[k]; c.save(); c.translate(x, y); panda(c, r * 1.05, 'roll', Math.sin(roll[k]) * .5, V.time); c.restore();
+        // Its headband says whose it is.
+        c.save(); c.translate(x, y); c.rotate(Math.sin(roll[k]) * .5); c.lineCap = 'round'; c.beginPath(); c.arc(0, -r * .05, r * .93, -2.5, -.64); c.lineWidth = r * .36; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = r * .24; c.strokeStyle = T.c; c.stroke(); c.beginPath(); c.moveTo(r * .74, -r * .6); c.lineTo(r * 1.15, -r * .95); c.moveTo(r * .74, -r * .6); c.lineTo(r * 1.25, -r * .5); c.lineWidth = r * .26; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = r * .16; c.strokeStyle = T.c; c.stroke(); c.restore(); };
+      const gone = (y) => M.B.forEach((o, k) => { if (o.wait > 0 && o.z > -58 && (o.y > 0) === y) one(o, k); });
+      return {
+        floor(dt) {
+          const f = fin(); M.B.forEach((o, k) => { const v = Math.hypot(o.vx, o.vy); roll[k] += (o.vx >= 0 ? 1 : -1) * v / M.RB * dt; if (o.wait > 0) return; shade(o, M.RB); ring(o.x, o.y, M.RB + 1.2, 1.5, '#fff'); ring(o.x, o.y, M.RB + 1.2, .9, TEAMS[k].c); lead(o, f, TEAMS[k].c, 3, M.RB + 4, 9, 1.5); });
+          // Where it bites: a red piece of the edge.
+          const w = G.C.bite * .8, d = Math.hypot(f.x, f.y) || 1, g = f.a; c.lineCap = 'round'; [[1.9, '#fff'], [1.15, '#FF3B4E']].forEach(([l, col]) => { c.beginPath(); for (let i = -6; i <= 6; i++) { const u = g + i / 6 * w / d; let q = d; for (let j = 0; j < 14 && !sim.W.solid(Math.cos(u) * q, Math.sin(u) * q, Math.max(0, sim.t)); j++) q -= .7; const x = X(Math.cos(u) * (q - 1)), y = Y(Math.sin(u) * (q - 1)); c[i > -6 ? 'lineTo' : 'moveTo'](x, y); } c.lineWidth = l * V.s * (f.hungry && !calm ? 1.25 + .2 * Math.sin(V.time * 16) : 1); c.strokeStyle = col; c.stroke(); });
+        },
+        list: () => M.B.map((o, k) => (o.wait > 0 ? null : [o.y + 1, () => one(o, k), o])).filter(Boolean),
+        behind() { const f = fin(); if (f.y <= 0) shark(f); gone(false); }, before() { const f = fin(); gone(true); if (f.y > 0) shark(f); },
+        react(e) { if (e.k === 'point') { bite(e); V.cry(e, 'CHOMP!', TEAMS[e.team].c, 1.2); burst(e.x * .95, e.y * .95, 4, 34, [TEAMS[e.team].c, '#8FD8FF', '#fff', GOLD], 38); V.jolt(1.4); return true; } if (e.k === 'chomp' && !e.id) return true; return false; }
+      };
+    },
     videoke() {
-      const mics = G.things, notes = []; let since = 0, wave = 0, at = null;
+      const notes = []; let since = 0, wave = 0, at = null;
       return {
         floor(dt) {
           M.Q.forEach((Q, k) => {
-            const o = mics[k], p = o.p, T = TEAMS[k], r = Q.r, beat = calm || !p ? 0 : Math.max(0, Math.sin(V.time * 7.5 + k * 2)); spot(Q.x, Q.y + 1.1, r + 1.5, 'rgba(20,8,30,.28)'); spot(Q.x, Q.y + .55, r + 1.1, '#3A2299'); spot(Q.x, Q.y, r + 1.1, CREAM); spot(Q.x, Q.y, r + .5, T.c); spot(Q.x, Q.y, r - .6, '#4B34B8'); spot(Q.x, Q.y, r * .7, '#5F49D6'); spot(Q.x, Q.y, r * .4, '#7F6BF0');
+            const o = G.things[0], p = o.p && M.sings(o.p) && o.p.team === k ? o.p : null, T = TEAMS[k], r = Q.r, beat = calm || !p ? 0 : Math.max(0, Math.sin(V.time * 7.5 + k * 2)); spot(Q.x, Q.y + 1.1, r + 1.5, 'rgba(20,8,30,.28)'); spot(Q.x, Q.y + .55, r + 1.1, '#3A2299'); spot(Q.x, Q.y, r + 1.1, CREAM); spot(Q.x, Q.y, r + .5, T.c); spot(Q.x, Q.y, r - .6, '#4B34B8'); spot(Q.x, Q.y, r * .7, '#5F49D6'); spot(Q.x, Q.y, r * .4, '#7F6BF0');
             // The lamps round the edge go on one after the other.
             for (let i = 0; i < 14; i++) { const a = i * TAU / 14, on = (i + Math.floor(V.time * 6)) % 3 === 0; ball(X(Q.x + Math.cos(a) * r), Y(Q.y + Math.sin(a) * r), V.s * (on && p ? .62 : .44), on && p ? '#fff' : GOLD); }
             if (beat > .1) ring(Q.x, Q.y, r * (.45 + beat * .25), .4, 'rgba(255,255,255,.4)'); if (p) { spot(p.x, p.y, 5.2, 'rgba(255,240,170,.75)'); ring(p.x, p.y, 5.2, .8, GOLD); if (o.n >= 1) ring(p.x, p.y, M.LOUD * (calm ? 1 : .94 + .06 * Math.sin(V.time * 12)), .6, 'rgba(255,212,59,.8)'); }
           });
+          const m = G.things[0]; if (m.p) { if (!M.sings(m.p)) { ring(m.p.x, m.p.y, 5.2, 1.5, '#fff'); ring(m.p.x, m.p.y, 5.2, .9, GOLD); } } else if (m.wait <= 0) { shade(m, 3); const r = 5 + (calm ? 0 : Math.sin(V.time * 6) * .6); ring(m.x, m.y, r, 1.6, '#fff'); ring(m.x, m.y, r, 1, GOLD); }
           if (wave > 0 && at) { const u = 1 - wave / .5; [0, .16, .32].forEach((d) => { const v = clamp(u * 1.3 - d, 0, 1); if (v > 0 && v < 1) ring(at.x, at.y, M.LOUD * (.25 + v), 1.5 * (1 - v) + .3, `rgba(255,255,255,${1 - v})`); }); wave -= dt; }
         },
         list(dt) {
           const s = V.s, L = [], some = !calm && (since += dt) > .3; if (some) since = 0;
           M.Q.forEach((Q, k) => {
-            const o = mics[k], p = o.p, T = TEAMS[k], tv = M.tv[k]; L.push([tv.y + 2, () => {
+            const o = G.things[0], p = o.p && M.sings(o.p) && o.p.team === k ? o.p : null, T = TEAMS[k], tv = M.tv[k]; L.push([tv.y + 2, () => {
               const x = X(tv.x), y = Y(tv.y), w = s * 10.5, h = s * 13, hop = calm || !p ? 0 : Math.abs(Math.sin(V.time * 7.5 + k * 2)) * s * .35, B = (a, b, q, z, rr, f) => { c.beginPath(); c.roundRect(a, b, q, z, rr); c.fillStyle = f; c.fill(); };
               c.beginPath(); c.ellipse(x, y + s, w * .62, s * 1.6, 0, 0, TAU); c.fillStyle = 'rgba(20,8,30,.3)'; c.fill(); B(x - w / 2 - s * .5, y - h - s * .5 - hop, w + s, h + s * 1.5 + hop, s * 1.3, CREAM); B(x - w / 2, y - h - hop, w, h + hop + s * .5, s, T.c); B(x - w / 2 + s * .6, y - h + s * .6 - hop, w - s * 1.2, h * .52, s * .6, '#1E1B5E');
-              // On the screen: how long they've sung, and how far the song is.
-              const my = y - h + s * .6 + h * .26 - hop, u = clamp(G.score[k] / G.C.first, 0, 1); text(String(Math.floor(G.score[k] + 1e-6)), x, my - s * .5, s * 4.4, p ? '#fff' : 'rgba(255,255,255,.55)'); B(x - w * .36, my + s * 2, w * .72, s * .8, s * .4, 'rgba(255,255,255,.3)'); if (u > .02) B(x - w * .36, my + s * 2, w * .72 * u, s * .8, s * .4, T.hi);
+              // On the screen: how many songs they've sung, and how far this one is.
+              const my = y - h + s * .6 + h * .26 - hop, u = G.score[k] >= G.C.first ? 1 : (G.score[k] + 1e-6) % 1; text(String(Math.floor(G.score[k] + 1e-6)), x, my - s * .5, s * 4.4, p ? '#fff' : 'rgba(255,255,255,.55)'); B(x - w * .36, my + s * 2, w * .72, s * .8, s * .4, 'rgba(255,255,255,.3)'); if (u > .02) B(x - w * .36, my + s * 2, w * .72 * u, s * .8, s * .4, T.hi);
               [-1, 1].forEach((q) => { ball(x + q * w * .25, y - h * .2, s * 1.6, 'rgba(20,8,30,.35)'); ball(x + q * w * .25, y - h * .2, s * (p && !calm ? .85 + .25 * Math.sin(V.time * 15) : .85), T.hi); }); ball(x, y - h * .27, s * .5, GOLD);
             }, tv]);
-            // Nobody sings: the mic stands there, and an arrow says so.
-            if (!p) L.push([Q.y, () => { const x = X(Q.x), y = Y(Q.y); c.lineCap = 'round'; [[s * 1.5, CREAM], [s * .7, INK]].forEach(([w, f]) => { c.lineWidth = w; c.strokeStyle = f; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - s * 6); c.stroke(); c.beginPath(); c.ellipse(x, y, s * 1.8, s * .9, 0, 0, TAU); c.stroke(); }); put('mic', x, y - s * 7.4, s * 1.05, .5); const b = calm ? 0 : Math.abs(Math.sin(V.time * 4)) * s * 1.4, y1 = y - s * 13 - b; c.lineJoin = 'round'; [[s * 2.3, '#fff'], [s * 1.3, T.c]].forEach(([w, f]) => { c.lineWidth = w; c.strokeStyle = f; c.beginPath(); c.moveTo(x - s * 1.8, y1 - s * 1.5); c.lineTo(x, y1); c.lineTo(x + s * 1.8, y1 - s * 1.5); c.stroke(); }); }, Q]);
-            else if (some) notes.push({ x: p.x, y: p.y, z: 15, w: (k ? 1 : -1) * (6 + Math.random() * 6), age: 0, col: T.c });
+            if (p && some) notes.push({ x: p.x, y: p.y, z: 15, w: (k ? 1 : -1) * (6 + Math.random() * 6), age: 0, col: T.c });
           });
+          // The one mic: it stands up when it lies there, and an arrow over it says so.
+          const m = G.things[0]; if (!m.p && m.wait <= 0) L.push([m.y, () => { const x = X(m.x), y = Y(m.y, m.z) - s * (4.2 + bob(m, 4) * 1.2); put('mic', x, y, s * 1.5, m.z > 0 ? V.time * 9 : .35); if (m.z > 3) return; const y1 = y - s * 8, line = () => { c.beginPath(); c.moveTo(x - s * 2, y1 - s * 1.7); c.lineTo(x, y1); c.lineTo(x + s * 2, y1 - s * 1.7); c.stroke(); }; c.lineJoin = c.lineCap = 'round'; c.lineWidth = s * 2.5; c.strokeStyle = '#fff'; line(); c.lineWidth = s * 1.4; c.strokeStyle = '#7A3FF2'; line(); }, m]);
           for (let i = notes.length - 1; i >= 0; i--) if ((notes[i].age += dt) > 1.3) notes.splice(i, 1); if (notes.length) L.push([999, () => notes.forEach((q) => { const u = q.age / 1.3; c.globalAlpha = Math.min(1, (1 - u) * 2.5); note(X(q.x + q.w * u + Math.sin(u * 7) * 1.2), Y(q.y, q.z + u * 13), V.s * 2.1, q.col, Math.sin(u * 8) * .3); c.globalAlpha = 1; })]); return L;
         },
-        // In the hand, up at the mouth, and it swings along.
-        carry(p, o, x, y, rh, s) { const a = Math.cos(p.dir) >= 0 ? 1 : -1; put('mic', x + a * rh * .95, y + rh * .75, s * .95, -a * (.55 + (calm ? 0 : Math.sin(V.time * 7.5) * .12))); if (o.n >= 1 && !calm) { const b = .5 + .5 * Math.sin(V.time * 12); c.globalAlpha = .55 + b * .45; for (let i = 0; i < 3; i++) { const g = -Math.PI / 2 + (i - 1) * .6; c.beginPath(); c.moveTo(x + Math.cos(g) * rh * 1.35, y + Math.sin(g) * rh * 1.35); c.lineTo(x + Math.cos(g) * rh * (1.65 + b * .2), y + Math.sin(g) * rh * (1.65 + b * .2)); c.lineCap = 'round'; c.lineWidth = s * .9; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = s * .55; c.strokeStyle = GOLD; c.stroke(); } c.globalAlpha = 1; } },
-        react(e) { if (e.k === 'birit') { wave = .5; at = { x: e.x, y: e.y }; const p = sim.get(e.id); V.cry(e, 'BIRIT!', p ? TEAMS[p.team].c : '#7A3FF2', 1); burst(e.x, e.y, 12, 24, [GOLD, '#fff', '#A67BFF'], 40); V.jolt(1.1); return true; } if (e.k === 'take') { burst(e.x, e.y, 12, 14, ['#A67BFF', '#fff', GOLD], 22); return true; } return e.k === 'second'; } // the number on the screen counts already
+        home(p) { if (!M.sings(p)) lead(p, M.Q[p.team], TEAMS[p.team].c, 3, 7, 9); },
+        // On the stage it's up at the mouth and swings along. On the way there it's high over the head, for everybody to see.
+        carry(p, o, x, y, rh, s, g) { if (!M.sings(p)) { put('mic', x, y - rh * 1.7 - s, s * 1.35, (g || 0) + .35 + (calm ? 0 : Math.sin(V.time * 10) * .15)); return; } const a = Math.cos(p.dir) >= 0 ? 1 : -1; put('mic', x + a * rh * .95, y + rh * .75, s * .95, -a * (.55 + (calm ? 0 : Math.sin(V.time * 7.5) * .12))); if (o.n >= 1 && !calm) { const b = .5 + .5 * Math.sin(V.time * 12); c.globalAlpha = .55 + b * .45; for (let i = 0; i < 3; i++) { const g = -Math.PI / 2 + (i - 1) * .6; c.beginPath(); c.moveTo(x + Math.cos(g) * rh * 1.35, y + Math.sin(g) * rh * 1.35); c.lineTo(x + Math.cos(g) * rh * (1.65 + b * .2), y + Math.sin(g) * rh * (1.65 + b * .2)); c.lineCap = 'round'; c.lineWidth = s * .9; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = s * .55; c.strokeStyle = GOLD; c.stroke(); } c.globalAlpha = 1; } },
+        react(e) { if (e.k === 'birit') { wave = .5; at = { x: e.x, y: e.y }; const p = sim.get(e.id); V.cry(e, 'BIRIT!', p ? TEAMS[p.team].c : '#7A3FF2', 1); burst(e.x, e.y, 12, 24, [GOLD, '#fff', '#A67BFF'], 40); V.jolt(1.1); return true; } if (e.k === 'take') { burst(e.x, e.y, 12, 14, ['#A67BFF', '#fff', GOLD], 22); const p = sim.get(e.id); if (p) V.cry(e, 'GOT THE MIC!', TEAMS[p.team].c, .9); return true; } if (e.k === 'point') { V.cry(e, 'BRAVO!', TEAMS[e.team].c, 1); burst(e.x, e.y, 10, 30, [TEAMS[e.team].c, TEAMS[e.team].hi, GOLD, '#fff'], 34); return true; } return e.k === 'second'; } // the number on the screen counts already
       };
     }
   };
-  const A = LOOK[G.kind](), none = () => {}; return { floor: none, carry: none, home: none, list: () => [], react: () => false, ...A };
+  const A = LOOK[G.kind](), none = () => {}; return { floor: none, carry: none, home: none, behind: none, before: none, list: () => [], react: () => false, ...A };
 }

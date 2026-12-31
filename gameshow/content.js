@@ -487,12 +487,16 @@ window.SHOW = {
       crown: { first: 15, seconds: 75, extra: 15, back: 3 },
       giant: { back: 4 },
       pack: { first: 6, seconds: 75, extra: 15, back: 3, slow: .84, toss: 19 }, // slow = how fast you are with a present in your arms, toss = how far you throw one
-      videoke: { first: 25, seconds: 75, extra: 15, back: 3, slow: .5, charge: 3.5, again: 1.4 } // first = seconds on the mic, slow = how fast the singer is, charge = seconds until the next high note, again = until the mic is back after somebody lost it
+      // videoke: first = songs, song = how many seconds one is, slow = how fast the singer is on the stage, carry = and on the way there, charge = seconds until the next high note, again = until somebody who lost the mic can pick it up
+      videoke: { first: 3, song: 6, seconds: 85, extra: 15, back: 3, slow: .5, carry: .84, charge: 3.5, again: 1 },
+      lechon: { first: 2, seconds: 80, extra: 15, back: 3, slow: .66, toss: 15 }, // slow = how fast you are with it when you're alone
+      halo: { first: 5, seconds: 90, extra: 15, back: 3, slow: .86, toss: 18 },
+      jaws: { first: 4, seconds: 85, extra: 15, back: 3, kick: 25, kickMore: 20, swim: .6, bite: 10.5 } // swim = how fast the shark goes round, bite = how close the panda has to come down
     },
     giantWeight: .42,                    // how far a giant flies, compared with everybody else
     win: 300, ko: 60, block: 15, save: 40, stand: 100, // block = knocking somebody off when that isn't what the round is about
                                              // points: for everybody on the winning team, for knocking somebody off, for pulling somebody up, for still standing at the end
-    did: { ball: 100, bomb: 80, crown: 10, giant: 150, pack: 60, videoke: 10 } // and for a goal, for somebody the bomb got after you passed it on, for every second with the crown, for knocking the giant off, for packing a present, for every second on the mic
+    did: { ball: 100, bomb: 80, crown: 10, giant: 150, pack: 60, videoke: 10, lechon: 100, halo: 60, jaws: 100 } // and for a goal, for somebody the bomb got after you passed it on, for every second with the crown, for knocking the giant off, for packing a present, for every second on the mic
   },
   // Capture the flag for two teams, one in the sun and one in the moonlight.
   snatch: {
