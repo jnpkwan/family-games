@@ -17,6 +17,9 @@ export const MISSIONS = {
   potluck: { name: 'Potluck', say: 'Tita calls a dish. Bring it to your table before they do.', line: (n) => `Tita calls a dish, and both teams want it. Bring it to your table first. First to ${n} dishes.`, label: (n) => `First to ${n} dishes`, me: ['Got a dish!', 'Is it the one Tita wants? Bring it to your table.'], most: 'Best waiter', did: (n) => `served ${n}`, many: (f, n) => f + (n > 4 ? 2 : 0), faces: { D: ['dish0', 'Throw'] }, only: ROOMY },
   candles: { name: 'Birthday candles', say: 'Blow out their candles, and light your own again.', line: (n) => `Stand at one of their candles to blow it out. Stand at your own to light it again. Blow out all ${n} to win.`, label: (n) => `Blow out all ${n} of theirs`, most: 'Best at blowing', did: (n) => `did ${n} candles`, many: (f, n) => f + (n > 12 ? 1 : 0), only: ROOMY },
   lola: { name: 'Walk Lola across', say: 'She walks when one of you is beside her. She stops when they stand in her way.', line: (n) => `Walk beside your Lola and she crosses the floor. She stops when they’re in her way. First to ${n} times across.`, label: (n) => `First to walk her across ${n} times`, yay: 'Salamat!', most: 'Best grandchild', did: (n) => `walked her for ${n} s`, only: ROOMY },
+  chairs: { name: 'Trip to Jerusalem', say: 'When the music stops, sit down. There’s always one chair too few.', line: (n) => `When the music stops, run for a chair. Shove them off theirs. The team with more seats gets the point. First to ${n}.`, label: (n) => `First to ${n} points`, most: 'Fastest to a chair', did: (n) => `got ${n} seats`, faces: { S: ['chair', 'Sitting'] }, only: CALM },
+  tower: { name: 'Stack the tower', say: 'Stack boxes on your side. Run into theirs to knock one off.', line: (n) => `Stack boxes on your side, and shove their tower to knock one off. First to ${n} high.`, label: (n) => `First to ${n} high`, me: ['You’ve got a box!', 'Bring it to your tower.'], most: 'Best builder', did: (n) => `stacked ${n}`, faces: { T: ['crate', 'Throw'] }, only: ROOMY },
+  photo: { name: 'Family picture', say: 'Get into Tita’s picture before the flash, and shove them out of it.', line: (n) => `Get into the frame before the flash, and shove them out of it. The team with more people in the picture gets it. First to ${n}.`, label: (n) => `First to ${n} pictures`, most: 'In every picture', did: (n) => `in ${n} pictures`, only: ROOMY },
   jaws: { name: 'Shark attack', say: 'Shove your own panda into the shark’s mouth. Keep theirs away from it.', line: (n) => `Shove your own panda off the edge, right where the shark is. Keep theirs away from it. First to ${n}.`, label: (n) => `First to feed it ${n} times`, most: 'Best shark feeder', did: (n) => `fed the shark ${n}`, yay: 'CHOMP!', floor: 1, only: ROOMY, also: ['tray', 'banig', 'court', 'washer', 'lazy', 'sandbar', 'fridge', 'kite'] }
 };
 // faces = what's on the button of whoever has something, by what role() says about them. floor = half of it falls away, like with the crown.
@@ -300,6 +303,85 @@ const MAKE = {
         if (i < w && o.wait <= 0) { if (block && Math.random() < .85) return hunts(p, block, k, hurry); const x = o.x - way(p.team) * 3, y = o.y + (i % 2 ? -6 : 6); if (Math.hypot(x - p.x, y - p.y) > 2.5) go(x, y); else still(); return true; }
         // The others stand in front of theirs, and shove whoever walks her.
         if (e.wait > 0) return false; const f = foes.filter((q) => far(q, e) < BESIDE + 2).sort((a, b) => far(a, p) - far(b, p))[0]; if (f && far(f, p) < 13) return hunts(p, f, k, hurry); const x = e.x + way(1 - p.team) * 7, y = e.y + ((i - w) % 2 ? 5 : 0); if (!hurry) { still(); return true; } if (Math.hypot(x - p.x, y - p.y) > 3) go(x, y); else still(); return true;
+      }
+    };
+  },
+
+  /* ---------- trip to Jerusalem ---------- */
+  // While the music plays a rope keeps everybody away from the chairs. Then it stops. One chair less than there are people, and always an odd number, so one team has more. Whoever sits stays there until somebody shoves them off.
+  // n of every chair says how far it is: under .3 the music plays, under .7 it's time to sit, and over that they're counted.
+  chairs({ P, W, C, R, n, r, now, up, thing, say, point, holds, mates, rank, hunts, isOver }) {
+    let N = Math.min(9, n - 1); if (N % 2 === 0) N--; N = Math.max(1, N); const RR = N === 1 ? 0 : clamp(5 + N * 1.2, 8, 15.5), ROPE = RR + 6, L = Array.from({ length: N }, (_, k) => thing({ k })), S = { ph: 0, at: 0, len: 3, full: 0, beat: 0, song: 0 };
+    const set = () => { const a0 = r() * TAU; L.forEach((o, k) => { const a = a0 + k / N * TAU; let x = 0, y = 0; for (let i = 0; i < 12; i++) { const q = RR + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 1.6; x = Math.cos(a) * q; y = Math.sin(a) * q; if (W.solid(x, y, Math.max(0, now()) + 4)) break; } Object.assign(o, { p: null, x, y, n: 0, cool: 0, last: null }); }); }; set();
+    const music = () => { S.ph = 0; S.at = now(); S.len = 2.4 + r() * 3.4; S.full = 0; S.song++; set(); };
+    return {
+      L, ROPE, playing: () => L[0].n < .3, open: () => L[0].n > .3 && L[0].n < .7,
+      stay(p) { if (now() <= 0 || L[0].n > .3 || p.z > 9 || isOver()) return; const d = Math.hypot(p.x, p.y) || .01; if (d >= ROPE) return; const x = p.x / d * ROPE, y = p.y / d * ROPE; if (W.solid(x, y, now())) { const k = Math.min(1, .25 + d / ROPE * .4); p.x += (x - p.x) * k; p.y += (y - p.y) * k; } },
+      step(dt) {
+        const t = now(); if (t <= 0 || isOver()) return; const u = t - S.at;
+        if (S.ph === 0) { S.beat -= dt; if (S.beat <= 0) { S.beat = .96; say('second', { team: S.song % 2, x: 0, y: 0 }); } if (u >= S.len) { S.ph = 1; S.at = t; L.forEach((o) => { o.n = .5; }); say('stop', { x: 0, y: 0 }); } return; }
+        if (S.ph === 2) { if (u > 1.4) music(); return; }
+        L.forEach((o) => { o.cool = Math.max(0, o.cool - dt); const p = o.p; if (p) { if (!up(p) || p.daze > .1) { o.p = null; o.last = p; o.free = t + .9; o.cool = .3; return; } p.x = o.x; p.y = o.y; p.vx = p.vy = 0; p.dash = null; return; } if (o.cool > 0) return; const q = P.filter((m) => up(m) && m.daze <= .1 && m.z < 4 && !(m.safe > .5) && !holds(m) && !(m === o.last && o.free > t) && far(m, o) < R * 1.75).sort((a, b) => far(a, o) - far(b, o))[0]; if (q) { o.p = q; say('take', { id: q.id, x: o.x, y: o.y, q: 1 }); } });
+        S.full = L.every((o) => o.p) ? S.full + dt : 0; if (S.full < (n > 8 ? 1.3 : 1.9) && u < (n > 8 ? 7 : 9)) return;
+        const c = [0, 1].map((k) => L.filter((o) => o.p && o.p.team === k).length); L.forEach((o) => { o.n = 1; if (o.p) o.p.goals++; }); S.ph = 2; S.at = t; if (c[0] !== c[1]) point(c[0] > c[1] ? 0 : 1, { x: 0, y: 0 }); else say('nope', { id: '', x: 0, y: 0, q: 0 });
+      },
+      knocked(q) { const o = holds(q); if (!o) return; o.p = null; o.last = q; o.free = now() + 1.2; o.cool = .25; }, button: (p) => !!holds(p), press: () => {}, role: (p) => (holds(p) ? 'S' : ''), speed: (p) => (holds(p) ? .01 : 1),
+      save: () => ({ ...S }), load(v) { Object.assign(S, v); },
+      bot(p, k) {
+        const { go, foes, still, S: Z } = k, hurry = Math.random() < Z.brave + .35; if (holds(p)) { still(); return true; }
+        if (S.ph !== 1) { const f = foes.filter((q) => far(q, p) < 12)[0]; if (f && Math.random() < Z.brave * .25) return hunts(p, f, k, hurry); if (!hurry) { still(); return true; } const a = Math.atan2(p.y, p.x) + .5; let q = ROPE + 4; while (q > ROPE && !W.solid(Math.cos(a) * (q + 3), Math.sin(a) * (q + 3), now())) q--; go(Math.cos(a) * q, Math.sin(a) * q); return true; }
+        const c = L.filter((o) => !o.p).sort((a, b) => far(a, p) - far(b, p)).find((o) => rank(p, o) < 2); if (c) { if (!hurry) { still(); return true; } go(c.x, c.y); return true; } const f = foes.filter((q) => holds(q)).sort((a, b) => far(a, p) - far(b, p))[0]; return f ? hunts(p, f, k, hurry) : false;
+      }
+    };
+  },
+
+  /* ---------- stack the tower ---------- */
+  // The score is how high it is. Shove into theirs, and the top one falls off and lies there for whoever gets it.
+  tower({ P, W, C, R, n, r, now, up, things, thing, say, point, holds, mates, homes, flies, picks, spill, lob, hunts, score, solid, knock, isOver }) {
+    const Q = homes(4.6), cool = [0, 0]; Q.forEach((q) => solid.push(q)); for (let i = 0; i < clamp(Math.round(n / 5) + 1, 2, 5); i++) thing({ wait: .3 + i * .6, z: -90 });
+    const fresh = (o) => { for (let i = 0; i < 20; i++) { o.x = (r() - .5) * 16 * W.k; o.y = (r() - .5) * 46 * W.k; if (W.solid(o.x, o.y, now()) && !W.postsAt(now()).some((q) => far(q, o) < q.r + 3) && !things.some((q) => q !== o && !q.p && q.wait <= 0 && far(q, o) < 8)) break; } if (!W.solid(o.x, o.y, now())) [o.x, o.y] = W.landing(now(), r); Object.assign(o, { z: 44, vx: 0, vy: 0, vz: 0, wait: 0, by: null, last: null }); say('fresh', { x: o.x, y: o.y }); };
+    const add = (o, k, p) => { if (p && p.team === k) p.goals++; Object.assign(o, { p: null, x: Q[k].x, y: Q[k].y, z: -90, vx: 0, vy: 0, vz: 0, wait: 1.3 }); point(k, Q[k]); };
+    // Somebody ran into it.
+    const topple = (k, p) => { cool[k] = 1.8; const q = Q[k], a = Math.atan2(p.y - q.y, p.x - q.x); say('crash', { id: p.id, team: k, x: q.x, y: q.y }); knock(p, Math.cos(a), Math.sin(a), 20 / W.bouncy, '', .15, .2); for (let i = 0; i < (n > 14 ? 2 : 1) && score[k] >= 1; i++) { score[k]--; const o = things.find((z) => !z.p && z.wait > 0); if (!o) continue; const b = Math.atan2(-q.y, -q.x) + (r() - .5) * 1.8; Object.assign(o, { x: q.x + Math.cos(b) * (q.r + 3), y: q.y + Math.sin(b) * (q.r + 3), z: 16, vx: Math.cos(b) * 20, vy: Math.sin(b) * 20, vz: 16, wait: 0, cool: .5, by: null, last: null }); } };
+    return {
+      Q,
+      step(dt) {
+        [0, 1].forEach((k) => { cool[k] = Math.max(0, cool[k] - dt); if (cool[k] || isOver() || now() <= 0) return; const p = P.find((m) => up(m) && m.team !== k && m.dash && m.z < 6 && far(m, Q[k]) < Q[k].r + R + 1.2 && (Q[k].x - m.x) * m.vx + (Q[k].y - m.y) * m.vy > 0); if (p) topple(k, p); });
+        things.forEach((o) => {
+          o.cool = Math.max(0, (o.cool || 0) - dt); const p = o.p; if (p) { if (!up(p)) return spill(o); o.x = p.x; o.y = p.y; o.z = p.z; if (!isOver() && now() > 0 && far(p, Q[p.team]) < Q[p.team].r + 5 && p.z < 6) add(o, p.team, p); return; }
+          if (o.wait > 0) { o.wait -= dt; if (o.z > -80) { o.vz -= 92 * dt; o.z += o.vz * dt; } if (o.wait <= 0) fresh(o); return; }
+          if (flies(o, dt)) { o.wait = 1; o.vz = 4; return; } if (!isOver() && now() > 0 && o.by && o.vz <= 0 && o.z < 9) { const b = Q.find((q) => far(q, o) < q.r + .8); if (b && b.team === o.by.team) return add(o, b.team, o.by); } if (o.z <= 0) o.by = null; const b = picks(o); if (b) { o.p = b; o.by = b; say('take', { id: b.id, x: b.x, y: b.y }); }
+        });
+      },
+      knocked(q) { const o = holds(q); if (o) spill(o); }, button: (p) => !!holds(p), press: (p) => lob(p, Q[p.team], C.toss), role: (p) => (holds(p) ? 'T' : ''), speed: (p) => (holds(p) ? C.slow : 1), save: () => [...cool], load(v) { cool.splice(0, 2, ...v); },
+      bot(p, k) {
+        const { go, foes, still, S } = k, o = holds(p), q = Q[p.team], e = Q[1 - p.team], T = mates(p.team).filter(up), me = T.indexOf(p), hurry = Math.random() < S.brave + .3;
+        if (o) { const d = far(p, q); if (d < C.toss + 2 && (d < 13 || foes.some((f) => far(f, p) < 11)) && Math.random() < S.brave + .1) { p.in.a = Math.atan2(q.y - p.y, q.x - p.x); p.in.m = 1; p.in.taps = (p.in.taps + 1) % 256; return true; } go(q.x, q.y); return true; }
+        // One in three guards the tower when somebody comes near it, one in four goes for theirs, and the rest build.
+        const near = foes.filter((f) => far(f, q) < 15 && !holds(f)).sort((a, b) => far(a, p) - far(b, p))[0]; if (near && me % 3 === 0 && T.length > 1) return hunts(p, near, k, hurry);
+        if (score[1 - p.team] >= 1 && (me % 3 === 1 || score[1 - p.team] >= C.first - 2 && me % 2)) { const d = far(p, e); if (d < e.r + 11 && p.daze <= 0) { if (Math.random() < S.brave * .6) { p.in.a = Math.atan2(e.y - p.y, e.x - p.x); p.in.m = 1; p.in.taps = (p.in.taps + 1) % 256; } else still(); return true; } if (!hurry) { still(); return true; } go(e.x, e.y); return true; }
+        const i = (z) => T.filter((m) => !holds(m)).sort((a, b) => far(a, z) - far(b, z)).indexOf(p), good = things.filter((z) => !z.p && z.wait <= 0 && z.z < 20).sort((a, b) => far(a, p) - far(b, p)).find((z) => i(z) < 2); if (good) { if (!hurry) { still(); return true; } go(good.x, good.y); return true; }
+        const thief = foes.filter((f) => holds(f)).sort((a, b) => far(a, p) - far(b, p))[0]; return thief ? hunts(p, thief, k, hurry) : false;
+      }
+    };
+  },
+
+  /* ---------- family picture ---------- */
+  // One frame on the floor and a countdown. n = how far that is, 1 = the flash. As many from both teams? Then she takes another one right away.
+  photo({ P, W, C, R, n, r, now, up, thing, say, point, rank, hunts, isOver }) {
+    const RF = clamp(5.5 + Math.sqrt(n) * 1.65, 8, 13), F = thing({ x: 0, y: 0, wait: .6 }), S = { len: C.pose + 1, first: 1 }, inside = (k) => P.filter((p) => p.team === k && up(p) && p.z < 8 && far(p, F) < RF);
+    const place = () => { const x0 = F.x, y0 = F.y, t = Math.max(0, now()); for (let i = 0; i < 60; i++) { const a = r() * TAU, d = Math.sqrt(r()) * .75, x = Math.cos(a) * d * W.wideAt(t + 4), y = Math.sin(a) * d * W.deepAt(t + 4), q = i < 40 ? RF * .8 : 4; if (!S.first && i < 40 && Math.hypot(x - x0, y - y0) < 18) continue; if (![[0, 0], [q, 0], [-q, 0], [0, q], [0, -q]].every(([u, v]) => W.solid(x + u, y + v, t + 4)) || W.postsAt(t).some((o) => Math.hypot(o.x - x, o.y - y) < o.r + 4)) continue; F.x = x; F.y = y; break; } }; if (n) { F.x = 0; F.y = 0; if (![[0, 0], [5, 0], [-5, 0], [0, 5], [0, -5]].every(([u, v]) => W.solid(u, v, 3))) place(); }
+    return {
+      F, RF, inside, count: () => [inside(0).length, inside(1).length],
+      step(dt) {
+        const t = now(); if (t <= 0 || isOver()) return; if (F.wait > 0) { F.wait -= dt; if (F.wait <= 0) { if (!S.first) place(); S.first = 0; F.wait = 0; F.n = 0; say('fresh', { x: F.x, y: F.y }); } return; }
+        if (!W.solid(F.x, F.y, t)) { place(); F.n = Math.min(F.n, .3); } const was = Math.floor(F.n * S.len); F.n = Math.min(1, F.n + dt / S.len); if (Math.floor(F.n * S.len) !== was && F.n < 1) say('fuse', { x: F.x, y: F.y, q: F.n }); if (F.n < 1) return;
+        const c = [inside(0), inside(1)], k = c[0].length === c[1].length ? -1 : c[0].length > c[1].length ? 0 : 1; say('snap', { team: Math.max(0, k), x: F.x, y: F.y, q: k < 0 ? 1 : 0 }); if (k < 0) { S.len = 2.4; F.n = .001; return; } c[k].forEach((p) => { p.goals++; }); S.len = C.pose; F.wait = 1; point(k, F);
+      },
+      save: () => ({ ...S }), load(v) { Object.assign(S, v); },
+      bot(p, k) {
+        const { go, foes, still, S: Z } = k, hurry = Math.random() < Z.brave + .35; if (F.wait > 0) return false; const d = far(p, F), f = foes.filter((q) => far(q, F) < RF + 3).sort((a, b) => far(a, p) - far(b, p))[0]; if (f && far(f, p) < 13 && Math.random() < .75) return hunts(p, f, k, hurry);
+        if (!hurry) { still(); return true; } const a = rank(p, F) * 2.4 + p.team, q = RF * .55; if (d > RF * .8) go(F.x + Math.cos(a) * q, F.y + Math.sin(a) * q); else still(); return true;
       }
     };
   },

@@ -15,7 +15,7 @@ export function makeMirror({ who, crew, map, seed, n, T, skill, trial, goal, ext
   function all(v) {
     const m = readAll(v); if (m.stamp !== stamp || m.crew !== (no & 255)) return; heard = performance.now(); full = true;
     const o = m.t - now; if (off === null || Math.abs(o - off) > .6) off = o; else off += (o - off) * .08; if (m.t > lastAt) { if (lastAt && m.t - lastAt < 2) gap = gap * .85 + (m.t - lastAt) * .15; lastAt = m.t; }
-    else if (m.t < lastAt - .5) { lastAt = m.t; lastNews = -1; about.length = lie.length = 0; past = []; Object.keys(B).forEach((k) => delete B[k]); } // the leader's page was reloaded, and the round goes on from a moment ago
+    else if (m.t < lastAt - .5) { lastAt = m.t; lastNews = -1; about.length = lie.length = 0; rest = null; past = []; Object.keys(B).forEach((k) => delete B[k]); } // the leader's page was reloaded, and the round goes on from a moment ago
     else if (m.t < lastAt - .02) return;
     m.L.forEach((s, i) => { const w = list[m.from + i], p = w && base.get(w[0]); if (!p) return; s.t = m.t; const L = B[p.id] = B[p.id] || []; L.push(s); if (L.length > 8) L.shift(); if (p.id === me) correct(p, s); });
   }
@@ -32,8 +32,9 @@ export function makeMirror({ who, crew, map, seed, n, T, skill, trial, goal, ext
       if (e.k === 'shove' && e.id === me && now - seen < 1) return; if (e.k === 'hit' && e.by === me) { const p = base.get(me); if (p && p.dash) { p.dash = null; p.vx = p.vy = 0; } } events.push(e);
     });
   }
-  function hear(d) { if (typeof d === 'string') { if (d[0] === 'E') { const i = d.indexOf('|'); if (+d.slice(1, i) === stamp) news(d.slice(i + 1)); } return; } const v = new Uint8Array(d); if (v[0] === 1 && v[1] === stamp) all(v); if (v[0] === 2 && v[1] === stamp) goals(v); if (v[0] === 3 && v[1] === stamp) lies(v); if (v[0] === 4 && v[1] === stamp) held(v); }
-  function goals(v) { const m = readGoal(v), l = about[about.length - 1]; if (m.crew !== (no & 255) || (l && m.t < l.t)) return; about.push(m); if (about.length > 8) about.shift(); }
+  function hear(d) { if (typeof d === 'string') { if (d[0] === 'E') { const i = d.indexOf('|'); if (+d.slice(1, i) === stamp) news(d.slice(i + 1)); } return; } const v = new Uint8Array(d); if (v[0] === 1 && v[1] === stamp) all(v); if ((v[0] === 2 || v[0] === 5) && v[1] === stamp) goals(v); if (v[0] === 3 && v[1] === stamp) lies(v); if (v[0] === 4 && v[1] === stamp) held(v); }
+  // The second half of it can come before or after the first one, or not at all.
+  let rest = null; function goals(v) { const m = readGoal(v), l = about[about.length - 1]; if (m.crew !== (no & 255) || (l && m.t < l.t)) return; if (m.from) { rest = m; if (l) l.L.splice(m.from, 99, ...m.L); return; } if (rest && m.L.length === rest.from) m.L.push(...rest.L); about.push(m); if (about.length > 8) about.shift(); }
   // What lies around, and what everybody holds.
   let part = null; function lies(v) { const m = readThings(v), l = lie[lie.length - 1]; if (m.crew !== (no & 255) || (l && m.t <= l.t)) return; if (m.L.length < m.all) { if (!part || part.t !== m.t) part = { t: m.t, L: [], n: 0 }; m.L.forEach((o, i) => { if (!part.L[m.from + i]) part.n++; part.L[m.from + i] = o; }); if (part.n < m.all) return; m.L = part.L; part = null; } lie.push(m); if (lie.length > 8) lie.shift(); }
   function held(v) { const m = readHeld(v); if (m.crew !== (no & 255)) return; m.L.forEach((h, i) => { const p = list[i] && base.get(list[i][0]); if (p) Object.assign(p, h); }); }

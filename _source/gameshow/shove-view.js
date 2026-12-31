@@ -208,7 +208,7 @@ export function makeView({ floor, top, sim, look, calm, me }) {
   }
 
   // Version 4 brings its own drawings (shove-extras-view.js).
-  const X4 = makeExtrasView({ get head() { return pad[4] ?? pad[0]; }, c, X, Y, K, H, ball, puff, burst, crumb, cry, state, gz, plain, flat: (z = 0) => flat(z), jolt: (k) => { shake = Math.max(shake, s * k); }, get s() { return s; }, get time() { return time; }, get w() { return w; }, get h() { return h; }, get pad() { return pad; } }, { sim, look: L, me, calm });
+  const X4 = makeExtrasView({ me, get head() { return pad[4] ?? pad[0]; }, c, X, Y, K, H, ball, puff, burst, crumb, cry, state, gz, plain, flat: (z = 0) => flat(z), jolt: (k) => { shake = Math.max(shake, s * k); }, get s() { return s; }, get time() { return time; }, get w() { return w; }, get h() { return h; }, get pad() { return pad; } }, { sim, look: L, me, calm });
 
   /* ---------- one picture ---------- */
   // Fewer than 26 pictures a second for a second and a half: that's too much for it. (An iPhone that saves its battery makes 30, and that's fine.)
