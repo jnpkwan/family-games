@@ -1,7 +1,7 @@
 // Turns any camera photo into a small square picture for next to the player's scores.
 const MAX = 19500;
 // Older browsers draw a photo the way the camera was held. Read which way is up from the file itself.
-async function turnOf(file) {
+export async function turnOf(file) {
   if (window.CSS && CSS.supports && CSS.supports('image-orientation', 'from-image')) return 1; // the browser does it
   const v = new DataView(await new Response(file.slice(0, 131072)).arrayBuffer()); let i = 2;
   if (v.byteLength < 4 || v.getUint16(0) !== 0xFFD8) return 1;
@@ -16,11 +16,12 @@ async function turnOf(file) {
   }
   return 1;
 }
-// A camera photo of any size -> a small square picture, about 14 KB.
+export const picture = (src) => new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; setTimeout(no, 15000); i.src = src; });
+// A camera photo of any size -> a small square picture, about 14 KB. Only for a photo without a face that can be cut out (people.js).
 export async function shrink(file) {
   const src = URL.createObjectURL(file);
   try {
-    const img = await new Promise((yes, no) => { const i = new Image(); i.onload = () => yes(i); i.onerror = no; setTimeout(no, 15000); i.src = src; });
+    const img = await picture(src);
     const turn = await turnOf(file).catch(() => 1), w = img.naturalWidth, h = img.naturalHeight, s = Math.min(w, h); if (!s) throw new Error('empty');
     for (const [size, q] of [[320, .72], [320, .55], [256, .6], [256, .42], [200, .5], [160, .4]]) {
       const c = document.createElement('canvas'); c.width = c.height = size; const x = c.getContext('2d');

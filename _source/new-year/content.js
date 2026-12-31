@@ -4,7 +4,7 @@ export const DB = 'https://kwan-family-games-default-rtdb.asia-southeast1.fireba
 export const TITLE = 'Battle of the Chiew Generations', TAG = 'The New Year’s Edition', CLAN = 'Chiew Family';
 // One game opens a day, at midnight in Manila (UTC+8), and stays open until the end. Signing up is possible before the first one.
 // These dates are in database.rules.json too, so change both.
-export const OPENS = { tempo: Date.UTC(2026, 11, 28, 16, 0), shade: Date.UTC(2026, 11, 29, 16, 0), hunt: Date.UTC(2026, 11, 30, 16, 0) };
+export const OPENS = { steal: Date.UTC(2026, 11, 28, 16, 0), pantry: Date.UTC(2026, 11, 29, 16, 0), hunt: Date.UTC(2026, 11, 30, 16, 0) };
 // Midnight, New Year's Eve, in Manila: what everybody is counting down to. The games close then, and every phone shows the winner.
 export const MIDNIGHT = Date.UTC(2026, 11, 31, 16, 0), CLOSE = MIDNIGHT, YEAR = 2027;
 // The generations, oldest first. The database only accepts these three, so change database.rules.json too.
@@ -13,21 +13,21 @@ export const GENS = {
   4: { name: '4th Generation', short: '4th', tag: '4th Gen', color: '#8FAF9A', deep: '#648671', ink: '#14262F' },
   5: { name: '5th Generation', short: '5th', tag: '5th Gen', color: '#E8C94A', deep: '#C09A22', ink: '#14262F' }
 };
-// What the games are called, everywhere. In the code they're still tempo, shade and hunt.
-export const NAMES = { tempo: 'Wait for It', shade: 'Oddball', hunt: 'Where’s My Coke?' };
+// What the games are called, everywhere.
+// Together they're one story: find the Coke, steal it from the other generation, and put it away.
+export const NAMES = { hunt: 'Where’s My Coke?', steal: 'Hands Off My Coke!', pantry: 'Put It Away!' };
 // Every game is worth 1,000 points. What earns them is in score.js.
-export const TEMPO = {
-  tries: 3,
-  warm: [5, 7, 6, 9, 8], // practice is one of these
-  // Everybody gets the same times in the same try. They always add up to 42 seconds, and one round is odd: [which, how].
-  sets: [{ s: [6, 9, 5, 12, 10], odd: 3, how: 'down' }, { s: [7, 10, 4, 9, 12], odd: 4, how: 'twice' }, { s: [5, 8, 11, 6, 12], odd: 2, how: 'blind' }]
+export const STEAL = {
+  tries: 3,    // each on another street (FIELDS in steal-sim.js, with how fast the other team is)
+  goal: 10,    // Cokes to bring home
+  seconds: 75, // to do it
+  fast: 40     // seconds for all 10 that earn the full 1,000
 };
-export const SHADE = {
-  tries: 3, seeds: [270101, 270102, 270103],
-  find: 20,     // tiles in one race. It starts easy, and ends hard (boards.js)
-  longest: 120, // seconds. Whoever isn't done by then gets points for how far they got
-  warm: 5,      // tiles in a practice round
-  fast: 27      // seconds for all of them that earn the full 1,000
+export const PANTRY = {
+  tries: 3,          // each in another kitchen (KITCHENS in pantry-sim.js), with 15 Cokes in it
+  all: 15,
+  longest: 120,      // seconds. Whoever isn't done by then gets points for how far they got
+  fast: [24, 30, 32] // seconds in each kitchen that earn the full 1,000
 };
 export const HUNT = {
   seconds: 150, // to find all 10

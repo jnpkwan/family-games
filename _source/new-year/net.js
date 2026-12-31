@@ -59,16 +59,18 @@ const db = demo ? pretend : real;
 export async function load() {
   const [players, plays, settings, out, faced, here] = await Promise.all([db.get('players'), db.get('plays'), db.get('settings'), db.get('out'), db.keys('faces'), db.get('here').catch(() => null), setClock()]), S = settings || {}, gone = out || {}, P = {};
   Object.keys(players || {}).forEach((p) => { if (players[p] && players[p].name && !gone[p]) P[p] = { ...players[p], name: proper(players[p].name) }; });
-  return { players: P, plays: plays || {}, here: here || {}, out: gone, faced, opens: demo ? {} : +S.open ? Object.fromEntries(Object.keys(OPENS).map((g) => [g, +S.open])) : OPENS, close: demo ? Date.now() + (ended ? -36e5 : 9e8) : +S.close || CLOSE };
+  return { players: P, plays: plays || {}, here: plain(here), out: gone, faced, opens: demo ? {} : +S.open ? Object.fromEntries(Object.keys(OPENS).map((g) => [g, +S.open])) : OPENS, close: demo ? Date.now() + (ended ? -36e5 : 9e8) : +S.close || CLOSE };
 }
 export async function join(pid, name, gen) { const v = await db.put(`players/${pid}`, { name, gen: +gen, at: STAMP }); learn(v.at); return v; }
 // A selfie: 20 KB at most, and a new one takes the place of the old one. The database only lets players start a game once theirs is there.
 // Who has the game open right now, and what they're doing: every phone says so now and then. It's a nicety, so nothing waits for it and nothing is ever said when it fails.
 // A database with the older rules refuses it. Those rules don't let anybody change their selfie either, so `able` is also how the page knows that it can.
+// (The database knows two of the games by the names of the ones that were there before them.)
+const WIRE = { steal: 'tempo', pantry: 'shade' }, BACK = { tempo: 'steal', shade: 'pantry' }, plain = (h) => Object.fromEntries(Object.entries(h || {}).filter(([, v]) => v).map(([p, v]) => [p, { ...v, on: BACK[v.on] || v.on }]));
 let ok = false, no = 0;
 export const able = () => ok;
-export async function here(pid, on) { if (Date.now() - no < 3e5) return; try { const v = await db.put(`here/${pid}`, { at: STAMP, on }); ok = true; if (v) learn(v.at); } catch (e) { if (refused(e)) { ok = false; no = Date.now(); } } }
-export const others = () => db.get('here');
+export async function here(pid, on) { if (Date.now() - no < 3e5) return; try { const v = await db.put(`here/${pid}`, { at: STAMP, on: WIRE[on] || on }); ok = true; if (v) learn(v.at); } catch (e) { if (refused(e)) { ok = false; no = Date.now(); } } }
+export const others = () => db.get('here').then(plain);
 export const saveFace = (pid, d) => db.put(`faces/${pid}`, d);
 export const face = (pid) => db.get(`faces/${pid}`);
 export const refused = (e) => e instanceof Refused;

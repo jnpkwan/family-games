@@ -47,9 +47,9 @@ export function celebrate(app, score, landed) {
   later(here(() => goOn(app)), t);
   // The three best players, third place first
   const C = [...app.querySelectorAll('.best li')], H = [...app.querySelectorAll('.trio li,.top3:not(.best) li')], back = [...H].sort((a, b) => b.className.localeCompare(a.className)); seen(H[0] && H[0].parentNode, () => back.forEach((li, i) => later(here(() => {
-    const first = li.classList.contains('m1'), pic = li.querySelector('.pic'), hat = li.querySelector('.crown'), n = li.querySelector('strong'); li.classList.add('up'); countUp(n, +n.textContent.replace(/\D/g, ''), 900); sfx.play(first ? 'best' : 'pop', i); sfx.buzz(first ? 80 : 20);
+    const first = li.classList.contains('m1'), pic = li.querySelector('.pic'), n = li.querySelector('strong'); li.classList.add('up'); countUp(n, +n.textContent.replace(/\D/g, ''), 900); sfx.play(first ? 'best' : 'pop', i); sfx.buzz(first ? 80 : 20);
     pic.animate([{ transform: 'translateY(70%) scale(.2) rotate(-160deg)', opacity: 0 }, { transform: 'scale(1.16) rotate(8deg)', opacity: 1, offset: .65 }, { transform: 'none', opacity: 1 }], { duration: first ? 820 : 640, easing: UP }); [...li.children].slice(1).forEach((e, k) => e.animate([{ transform: 'translateY(1rem)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: 160 + k * 70, easing: UP, fill: 'backwards' }));
-    later(here(() => shell(...mid(pic), first ? 110 : 46, ['#F6CF4E', '#E4EAED', '#D99A6C'][+li.className[1] - 1])), 420); if (hat) hat.animate([{ transform: 'translateY(-14rem) rotate(-50deg)', opacity: 0 }, { transform: 'translateY(0) rotate(0) scale(1.25,.75)', opacity: 1, offset: .8 }, { transform: 'none', opacity: 1 }], { duration: 700, delay: 520, easing: 'cubic-bezier(.5,0,.6,1)', fill: 'backwards' });
+    later(here(() => shell(...mid(pic), first ? 110 : 46, ['#F6CF4E', '#E4EAED', '#D99A6C'][+li.className[1] - 1])), 420);
   }), 100 + i * Math.min(520, 2600 / H.length)))); [...H, ...C].forEach((li) => { li.onclick = () => { jump(li.querySelector('.pic'), 1.25); shell(...mid(li.querySelector('.pic')), 90); sfx.play('pop', 5); }; });
   // The podium comes up, third place first, and then whoever was best at a game gets the ribbon
   const P = [...app.querySelectorAll('.podium li')];

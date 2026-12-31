@@ -4,7 +4,7 @@ const FAMILY = {
   4: 'Kuya Jun,Ate Trina,Migs,Carlo,Bianca,Paolo,Kat,Enzo,Mika,Rafa',
   5: 'Bea,Sofia,Lucas,Mia,Noah,Ella,Gab,Zoe,Kian,Ava'
 };
-// [Tempo, Shade, Coke Hunt], in the order of the names. The three best come from three generations, and somebody else is best at each game.
+// [steal, pantry, hunt], in the order of the names. The three best come from three generations, and somebody else is best at each game.
 const SCORES = {
   3: [[860, 850, 880], [930, 540, 610], [690, 700, 650], [720, 480, 700], [610, 560, 720], [780, 600, 580], [540, 620, 640], [650, 510, 690], [700, 640, 560], [590, 470, 730]],
   4: [[890, 880, 900], [850, 760, 790], [720, 790, 740], [810, 700, 760], [690, 820, 720], [760, 740, 810], [830, 690, 700], [640, 780, 830], [700, 650, 960], [740, 720, 690]],

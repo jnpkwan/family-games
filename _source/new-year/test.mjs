@@ -1,22 +1,29 @@
 // Checks the scoring, and the database rules against the Firebase emulator:
 //   java -jar firebase-database-emulator.jar --port 9000 &  node test.mjs
 import { readFileSync } from 'node:fs';
-import { tempoRound, raceTime, racePoints, huntPoints, tally, standings, ranked, proper } from './score.js';
+import { stealPoints, pantryTime, pantryPoints, huntPoints, tally, standings, ranked, proper } from './score.js';
 import { check } from './dashboard/checks.js';
-import { GENS, OPENS, CLOSE, SHADE, HUNT } from './content.js';
+import { GENS, OPENS, CLOSE, STEAL, PANTRY, HUNT } from './content.js';
+import { makePantry, helper as putter, KITCHENS } from './pantry-sim.js';
+import { makeSteal, helper as thief, FIELDS } from './steal-sim.js';
 import { SPOTS } from './spots.js';
 const U = 'http://127.0.0.1:9000', NS = '?ns=ny-test', raw = readFileSync(new URL('../../database.rules.json', import.meta.url), 'utf8'); let bad = 0, n = 0;
 const is = (what, got, want) => { n++; if (JSON.stringify(got) !== JSON.stringify(want)) { bad++; console.log(`✗ ${what}: ${JSON.stringify(got)}, not ${JSON.stringify(want)}`); } };
 const put = async (p, v, own) => (await fetch(`${U}/${p}.json${NS}`, { method: 'PUT', body: JSON.stringify(v), headers: own ? { Authorization: 'Bearer owner' } : {} })).status === 200, get = async (p) => (await fetch(`${U}/${p}.json${NS}`)).json(), NOW = { '.sv': 'timestamp' };
 
-is('capitals', ['bop', 'tita baby', 'ana-maria', 'JP', 'élan', 'iPhone'].map(proper), ['Bop', 'Tita Baby', 'Ana-Maria', 'JP', 'Élan', 'IPhone']); is('dead on', tempoRound(.05), 200); is('four seconds off', tempoRound(4), 0); is('fast race', racePoints(raceTime(SHADE.find, SHADE.fast)), 1000); is('nothing found', racePoints(raceTime(0, SHADE.longest)), 0); is('the dashboard agrees with the game', HUNT.maps.map((m, i) => check('hunt', { s: 0, f: 9e4, p: huntPoints(9, 1, 60, m), d: '9,1,60.0' }, 1e6, i).kind), ['done', 'done', 'done']); is('all Cokes, quick', HUNT.maps.map((m) => huntPoints(9, 1, m.fast, m)), [800, 900, 1000]); is('all Cokes, slow', huntPoints(9, 1, 150, HUNT.maps[2]), 650); is('no gold, no speed', huntPoints(9, 0, 40, HUNT.maps[0]), 432);
+is('capitals', ['bop', 'tita baby', 'ana-maria', 'JP', 'élan', 'iPhone'].map(proper), ['Bop', 'Tita Baby', 'Ana-Maria', 'JP', 'Élan', 'IPhone']); is('all Cokes stolen, quick', stealPoints(STEAL.goal, STEAL.fast), 1000); is('all stolen, just in time', stealPoints(STEAL.goal, STEAL.seconds), 900); is('none stolen', stealPoints(0, STEAL.seconds), 0); is('half stolen', stealPoints(5, STEAL.seconds), 450);
+is('a fast kitchen', PANTRY.fast.map((s, i) => pantryPoints(pantryTime(PANTRY.all, s), i)), [1000, 1000, 1000]); is('nothing put away', pantryPoints(pantryTime(0, PANTRY.longest), 0), 0); is('one more away is worth more', Array.from({ length: PANTRY.all }, (_, n) => pantryPoints(pantryTime(n + 1, 120), 1) > pantryPoints(pantryTime(n, 120), 1)).every(Boolean), true);
+// The computer plays every kitchen and every street, and the dashboard has to agree with what it got.
+KITCHENS.forEach((K, i) => { const S = makePantry(K), bot = putter(S, { think: .2 }); while (!S.done() && S.t < 120) S.step(bot()); is(`kitchen ${i + 1}: 15 Cokes, and it can be done`, [K.coke.length, S.left(), S.t < 60], [PANTRY.all, 0, true]); is(`kitchen ${i + 1} on the dashboard`, check('pantry', { s: 0, f: 9e4, p: pantryPoints(pantryTime(PANTRY.all, S.t), i), d: `15,${S.bumps},${S.t.toFixed(1)}` }, 1e6, i).kind, 'done'); });
+FIELDS.forEach((K, i) => { const S = makeSteal(K), bot = thief(S, { care: 1.7, nap: .1 }); while (!S.done()) S.step(bot()); const n = S.home(); is(`street ${i + 1}: Cokes come home`, n >= 3, true); is(`street ${i + 1}: no Coke gets lost`, S.I.length, STEAL.goal); is(`street ${i + 1} on the dashboard`, check('steal', { s: 0, f: 9e4, p: stealPoints(n, S.t), d: `${n},${S.caught},${S.t.toFixed(1)}` }, 1e6, i).kind, 'done'); });
+is('the dashboard agrees with the game', HUNT.maps.map((m, i) => check('hunt', { s: 0, f: 9e4, p: huntPoints(9, 1, 60, m), d: '9,1,60.0' }, 1e6, i).kind), ['done', 'done', 'done']); is('all Cokes, quick', HUNT.maps.map((m) => huntPoints(9, 1, m.fast, m)), [800, 900, 1000]); is('all Cokes, slow', huntPoints(9, 1, 150, HUNT.maps[2]), 650); is('no gold, no speed', huntPoints(9, 0, 40, HUNT.maps[0]), 432);
 const P = (t, h, k) => ({ t1: { p: t - 50 }, t2: { p: t }, h1: { p: h }, h2: { p: h - 90 }, k1: { p: k - 200 }, k3: { p: k } });
 is('total', tally(P(800, 600, 500)).total, 1900); is('half done', tally({ t1: { p: 5 }, h1: { p: 900 } }).all, false);
 const R = standings({ a: { name: 'A', gen: 3 }, b: { name: 'B', gen: 4 }, c: { name: 'C', gen: 4 }, d: { name: 'D', gen: 4 } }, { a: P(800, 600, 500), b: P(900, 900, 900), c: P(500, 500, 500), d: { t1: { p: 1 } } }, GENS);
 is('the average in each game, added up', [R[0].gen, R[0].score, R[0].played, R[1].gen, R[1].score, R[2].place], ['3', 1900, 1, '4', (900 + 500 + 1) / 3 + 700 + 700, 0]); is('ranking', ranked(R).map((x) => x.name + x.place), ['B1', 'A2', 'C3', 'D4']);
 HUNT.maps.map((m) => m.id).forEach((id) => { is(`${id}: 10 Cokes`, [SPOTS[id].cokes.length, SPOTS[id].cokes.filter((c) => c.k.startsWith('gold')).length, SPOTS[id].cokes[9].k.startsWith('gold')], [10, 1, true]); });
 const moves = [...readFileSync(new URL('./style.css', import.meta.url), 'utf8').matchAll(/@keyframes ([\w-]+)/g)].map((m) => m[1]); is('no two animations share a name', moves.filter((x, i) => moves.indexOf(x) !== i), []); // the second one would quietly replace the first
-is('same dates in the rules', [raw.includes(`$s.beginsWith('t') ? ${OPENS.tempo} : $s.beginsWith('h') ? ${OPENS.shade} : ${OPENS.hunt})`), raw.includes(`: ${CLOSE})`)], [true, true]);
+is('same dates in the rules', [raw.includes(`$s.beginsWith('t') ? ${OPENS.steal} : $s.beginsWith('h') ? ${OPENS.pantry} : ${OPENS.hunt})`), raw.includes(`: ${CLOSE})`)], [true, true]);
 
 const up = await fetch(`${U}/.settings/rules.json${NS}`, { method: 'PUT', body: raw, headers: { Authorization: 'Bearer owner' } }); is('rules accepted', up.status, 200); if (up.status !== 200) console.log(await up.text());
 await put('ny', null, 1); await put('ny/settings', { open: 1, close: Date.now() + 9e6 }, 1);
@@ -31,7 +38,7 @@ await put(`ny/plays/${A}/h1`, { s: Date.now() - 301000, k: 'old' }, 1); is('star
 await put('ny/settings/close', Date.now() - 6e4, 1); is('start after closing', await put(`ny/plays/${A}/h2`, { s: NOW, k: 'k' }), false); is('join after closing', await put('ny/players/pzzzzzzzzz1', me()), false); is('finish just after closing', await put(`ny/plays/${A}/h1`, { s: s2, k: 'new', p: 5, d: '', f: NOW }), true);
 await put('ny/settings', { open: Date.now() + 9e6, close: Date.now() + 9e7 }, 1); is('join before it opens', await put('ny/players/pzzzzzzzzz1', me()), false);
 // One game a day, with the clock where it is now: each game opens on its own date. Without settings, the dates in the rules count.
-await put('ny/settings', { close: Date.now() + 9e7 }, 1); for (const [slot, g] of [['t2', 'tempo'], ['h3', 'shade'], ['k1', 'hunt']]) is(`${g} opens on its day`, await put(`ny/plays/${A}/${slot}`, { s: NOW, k: 'k' }), Date.now() >= OPENS[g]);
+await put('ny/settings', { close: Date.now() + 9e7 }, 1); for (const [slot, g] of [['t2', 'steal'], ['h3', 'pantry'], ['k1', 'hunt']]) is(`${g} opens on its day`, await put(`ny/plays/${A}/${slot}`, { s: NOW, k: 'k' }), Date.now() >= OPENS[g]);
 for (const days of [0, 1, 2]) { // the same rules, with the dates moved so that today is each of the three days
   const by = Math.floor(Date.now() / 1000) * 1000 - 5000 - Object.values(OPENS)[days], moved = Object.values(OPENS).reduce((q, x) => q.split(String(x)).join(String(x + by)), raw); await fetch(`${U}/.settings/rules.json${NS}`, { method: 'PUT', body: moved, headers: { Authorization: 'Bearer owner' } }); await put(`ny/plays/${A}`, { t1: { s: 1, k: 'k', p: 1, d: '', f: 1 } }, 1);
   is(`day ${days + 1}`, await Promise.all(['t2', 'h2', 'k2'].map((x) => put(`ny/plays/${A}/${x}`, { s: NOW, k: 'k' }))), [true, days > 0, days > 1]);

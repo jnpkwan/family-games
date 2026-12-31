@@ -2,12 +2,10 @@
 // Browsers keep it off until the first tap. Nothing here may ever stop a game: if sound isn't available, every call does nothing.
 // It's always on when the page opens. The speaker turns it off for this visit.
 import { makePlayer } from '../sound/player.js';
-import { SCORES } from '../sound/scores.js';
-import { SPEEDS } from './bump.js';
 import './win.js';
 import './evening.js';
 const LOUD = 1.57, HOLD = { best: 1.6 }, OWN = { pop: 'cork', horn: 'horns' };
-let muted = false, ctx = null, P = null, song = null, quiet = false;      // song = what the music asks (see band)
+let muted = false, ctx = null, P = null, song = null;      // song = what the music asks (see band)
 
 // Phones can cut the sound off halfway: a call, the camera, the lock screen, or for no reason they give. So it's checked all the time, and put right by itself.
 let out = null, ear = null, heard = 0, moved = 0, clock = -1, asked = 0, fixes = 0, frozen = false; const wave = new Float32Array(2048);
@@ -27,7 +25,7 @@ function beat() {
     const t = performance.now(), here = !document.hidden; if (!here) { heard = moved = t; return; }
     if (ctx.state !== 'running') { heard = moved = t; if (t - asked > 1000) { asked = t; ctx.resume().catch(() => {}); } return; }
     if (ctx.currentTime !== clock) { clock = ctx.currentTime; moved = t; } else if (t - moved > 1500) { frozen = true; heard = t; return; }
-    const on = !muted && song, s = on && song(), level = on && !quiet ? s.level : 0; if (on && s.tune === 'bump') SCORES.bump.bpm = SPEEDS[s.round % SPEEDS.length]; P.band(level, on && s.tune);
+    const on = !muted && song, s = on && song(), level = on ? s.level : 0; P.band(level, on && s.tune);
     try { if (on) P.tick(); } catch { const b = P.beat; if (b) { b.n++; b.next += b.step; } } // one note that can't be played never holds up the rest
     // Asked for music, but there's nothing to hear: start the band over.
     if (level) { ear.getFloatTimeDomainData(wave); if (wave.some((v) => Math.abs(v) > .001)) { heard = t; fixes = 0; } else if (t - heard > 2600 * (1 + fixes)) { fixes = Math.min(9, fixes + 1); hire(); } } else heard = t;
@@ -40,8 +38,6 @@ const run = (name, x) => { const n = OWN[name] || name; if (!P.kit.has(n)) retur
 export const sfx = {
   /** Background music. ask() is called all the time and says { tune, level }. */
   band(ask) { song = ask; },
-  /** No music at all while somebody has to count in their head. */
-  still(on) { quiet = on; },
   play(name, x) {
     try {
       if (muted || !P || document.hidden) return;
