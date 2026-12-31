@@ -1,5 +1,5 @@
 // Where's My Coke?: what it looks like, and a round of it. The rules are in find-sim.js.
-import { PLACES, makeFind, helper, EVERY } from './find-sim.js';
+import { PLACES, makeFind, helper } from './find-sim.js';
 import { YS, ZS, shade, loadArt, makeStage } from './stage.js';
 import { makeDark } from './dark.js';
 import { arena } from './arena.js';
@@ -48,13 +48,13 @@ function wall(g, K, id, [, cx, cy, w, d], n) {
 const sparkler = (g, k, now) => { const { x, t } = g, a = g.X(k.x) + t * .36 * (k.vx < 0 ? -1 : 1), b = g.Y(k.y) - t * .95; x.strokeStyle = '#8C8577'; x.lineWidth = t * .04; x.beginPath(); x.moveTo(a - t * .06, b + t * .34); x.lineTo(a, b); x.stroke(); x.strokeStyle = '#FFE7A0'; x.lineWidth = t * .035; x.beginPath(); for (let i = 0; i < 8; i++) { const d = i / 8 * TAU + (calm ? 0 : Math.floor(now * 16) * 1.3), r = t * (.12 + ((i * 7 + (calm ? 0 : Math.floor(now * 16))) % 5) * .035); x.moveTo(a, b); x.lineTo(a + Math.cos(d) * r, b + Math.sin(d) * r); } x.stroke(); x.fillStyle = '#FFFAF0'; x.beginPath(); x.arc(a, b, t * .06, 0, TAU); x.fill(); };
 
 // cast = { me, shirt, kids: two of the family, of: the shirt of one of them }
-export function makeSee(id, cast, deep = .955) {
+export function makeSee(id, cast, deep = PLACES[id].deep || .955) {
   const K = PLACES[id], dark = makeDark(); return { view: { w: K.w, h: K.h, back: BACK, across: near, eye: .5 }, draw(g, S, now, dt, A) {
     const { me } = S, t = g.t, x = g.x; g.follow(me.x, me.y, dt); g.ground((c, z, pad) => { const L = -pad.l; LOOK[id].ground(c, z, K, pad, L, K.w * z + pad.l * 2, K.h * YS * z + pad.d); });
     const L = K.things.map((q, n) => (q[0] === 'wall' ? [q[2] + q[4] / 2, () => wall(g, K, id, q, n)] : [q[2], () => g.thing(q[0], q[1], q[2])]));
-    S.I.forEach((c) => { if (!c.got) L.push([c.y, () => { g.shadow(c.x, c.y, .22); g.coke(c.k, c.x, c.y + .05, 0, { s: 1.16 }); }]); });
+    S.I.forEach((c) => { if (c.got || (c.by && c.by.k === 'kid')) return; L.push([c.y + (c.by ? .02 : 0), () => { if (!c.by) g.shadow(c.x, c.y, .22); g.coke(c.k, c.x, c.y + .05, c.by ? .85 : 0, { s: 1.16 }); }]); });
     S.fakes.forEach((c) => { const u = c.got ? (S.t - (c.when || -9)) / .5 : 0; if (u < 1) L.push([c.y, () => { g.shadow(c.x, c.y, .22, .22 * (1 - u)); g.coke(c.k, c.x, c.y + .05, u * .5, { s: 1.16, alpha: 1 - u }); }]); });
-    S.roam.forEach((r) => L.push([r.y, () => { if (r.k !== 'kid') { g.pet(r.k, r); return; } g.person(cast.kids[r.n], { ...r, dir: Math.atan2(r.vy, r.vx) }, { tall: 1.3, shirt: cast.of(cast.kids[r.n]) }); sparkler(g, r, now); }]));
+    S.roam.forEach((r) => L.push([r.y, () => { if (r.k !== 'kid') { g.pet(r.k, r); return; } g.person(cast.kids[r.n], { ...r, dir: Math.atan2(r.vy, r.vx) }, { tall: 1.3, shirt: cast.of(cast.kids[r.n]), hold: r.has >= 0 && !S.I[r.has].got ? [S.I[r.has].k] : [] }); if (!(r.has >= 0 && !S.I[r.has].got)) sparkler(g, r, now); }]));
     const got = S.last && S.t - S.last.t < .75; L.push([me.y, () => g.person(cast.me, me, { shirt: cast.shirt, me: 1, pose: got ? undefined : A && A.over ? 'cheer' : me.stun > 0 ? 'sulk' : undefined, hold: got ? [S.last.k] : [] })]);
     L.sort((a, b) => a[0] - b[0]).forEach((q) => q[1]()); if (A && A.over) S.lit = Math.min(1, (S.lit || 0) + dt * 1.6); dark(g, S, now, dt, deep * (1 - (S.lit || 0)));
     // Stuck: one of them shines through the dark, and an arrow points the way.
@@ -65,15 +65,17 @@ export function makeSee(id, cast, deep = .955) {
 }
 function react(e, g, S) {
   if (e.k === 'got') { S.last = { k: e.c.k, t: S.t }; g.spray(e.c.x, e.c.y, .6, e.c.gold ? ['#FFC93C', '#FFF3C9', '#F0D68A'] : ['#FFF3C9', '#F0D68A', '#E61B27'], e.c.gold ? 34 : 16, 3); if (e.c.gold) g.pop('The golden one!', e.x, e.y - 1, '#F0D68A', 1.1); }
+  if (e.k === 'moved') e.L.forEach((c) => g.spray(c.was[0], c.was[1], .5, ['#FFF3C9', '#8FC0EE'], 8, 2)); if (e.k === 'got' && e.c.by) g.pop('Caught you!', e.x, e.y - .4, '#F0D68A');
   if (e.k === 'fake') g.pop('Nope!', e.x, e.y, '#FFB3A6'); if (e.k === 'bump') g.pop(e.who.k === 'kid' ? 'Boo!' : 'Eek!', e.x, e.y, '#FFE0B0');
 }
 // run = { t0, w: seconds for wrong ones, f: which ones are found }.
 export function hunt(box, run, save, done, me, cast) {
   const map = run.warm ? HUNT.warm : HUNT.maps[run.n], K = PLACES[map.id], all = K.coke.length; run.t0 = run.t0 || Date.now(); run.w = run.w || 0; run.f = (run.f || []).filter((i) => i >= 0 && i < all); save(); const S = makeFind(K, run.f); let show = 0;
   return arena(box, { S, see: makeSee(map.id, cast), wall: '#0D1A22', seconds: HUNT.seconds, plus: () => run.w, run, goal: all, first: run.f.length, tip: run.f.length ? '' : 'Tap where to walk, or press and drag',
-    tick(A) { const n = Math.floor((S.t + EVERY - 1.2) / EVERY); if (n !== show) { show = n; sfx.play('boom'); if (!slow() && !calm) shell(innerWidth * (.2 + (n * .37) % .6), innerHeight * .2, 34); if (n === 1 && !run.f.length) A.say('Look around, quick!'); } },
+    tick(A) { const n = Math.floor((S.t + S.every - 1.2) / S.every); if (n !== show) { show = n; sfx.play('boom'); if (!slow() && !calm) shell(innerWidth * (.2 + (n * .37) % .6), innerHeight * .2, 34); if (n === 1 && !run.f.length) A.say('Look around, quick!'); } },
     heard(e, A) {
-      react(e, A.stage, S); if (e.k === 'got') { run.f = S.found(); save(); sfx.play('pop', e.n); sfx.buzz(e.c.gold ? 80 : 25); A.count(e.n); if (e.c.gold || e.n === all) { const [x, y] = A.stage.page(e.c.x, e.c.y, 1); foam(x, y, true); } if (e.c.gold) setTimeout(() => sfx.play('best'), 150); if (e.n === all) A.say('All of them!'); else if (e.n === all - 1) A.say('One more!'); else if (e.n === all / 2) A.say('Halfway!'); }
+      react(e, A.stage, S); if (e.k === 'got') { run.f = S.found(); save(); sfx.play('pop', e.n); sfx.buzz(e.c.gold ? 80 : 25); A.count(e.n); if (e.c.gold || e.n === all) { const [x, y] = A.stage.page(e.c.x, e.c.y, 1); foam(x, y, true); } if (e.c.gold) setTimeout(() => sfx.play('best'), 150); if (e.n === all) A.say('All of them!'); else if (e.n === all - 1) A.say('One more!'); else if (e.n === all / 2 && !S.K.move) A.say('Halfway!'); }
+      if (e.k === 'moved') { sfx.play('whoosh'); sfx.buzz(60); A.say('Uh-oh! Somebody moved the rest.', 2600); }
       if (e.k === 'fake') { run.w += HUNT.wrong; save(); sfx.play('bad'); sfx.buzz(60); A.say(`${FAKES[e.c.k][3]} −${HUNT.wrong} seconds`, 1900); }
       if (e.k === 'bump') { sfx.play('bad'); sfx.buzz(40); } if (e.k === 'hint') { sfx.play('sparkle'); A.say('Stuck? Follow the arrow.', 2400); }
     },

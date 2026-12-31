@@ -4,7 +4,7 @@ const clamp = (x) => Math.max(0, Math.min(1, x));
 /* Hands Off My Coke!: 90 for every Coke at home when the time is up. With all 10 there it's over right away, and being quick earns the last 100. */
 export const EACH_HOME = 90;
 export const stealPoints = (n, s) => n * EACH_HOME + (n >= STEAL.goal ? Math.round((1000 - STEAL.goal * EACH_HOME) * clamp((STEAL.seconds - s) / (STEAL.seconds - STEAL.fast))) : 0);
-/* Put It Away!: a race. The faster the more, and the first seconds count the most: from 1,000 for a very fast one down to 0 for one that put nothing away. i = which kitchen. */
+/* Home Sweet Coke!: a race. The faster the more, and the first seconds count the most: from 1,000 for a very fast one down to 0 for one that put nothing away. i = which kitchen. */
 export const EACH_LEFT = 8; // seconds for every Coke that isn't away when time's up
 const NONE = PANTRY.longest + PANTRY.all * EACH_LEFT;
 export const pantryTime = (n, s) => (n >= PANTRY.all ? Math.min(s, PANTRY.longest) : PANTRY.longest + (PANTRY.all - n) * EACH_LEFT);

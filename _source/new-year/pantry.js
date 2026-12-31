@@ -1,4 +1,4 @@
-// Put It Away!: what it looks like, and a round of it. The rules are in pantry-sim.js.
+// Home Sweet Coke!: what it looks like, and a round of it. The rules are in pantry-sim.js.
 import { makePantry, helper, KITCHENS, WARM, SPOT, SLIDE, FUSE, BLACK, W, H } from './pantry-sim.js';
 import { makeDark } from './dark.js';
 import { YS, shade, loadArt, makeStage } from './stage.js';

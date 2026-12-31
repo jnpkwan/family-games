@@ -1,4 +1,4 @@
-// Put It Away!: the groceries are by the door, and all the Coke has to go on the pantry shelves: cans with cans, bottles with bottles, cases with cases.
+// Home Sweet Coke!: the groceries are by the door, and all the Coke has to go on the pantry shelves: cans with cans, bottles with bottles, cases with cases.
 // No page in here (pantry.js has that). It's Haven, small and for one: three kitchens, each with something else in the way.
 import { makeFloor, walk, body, stroll, R, DT } from './roam.js';
 export const W = 9, H = 10.6, HOLDS = 3, KINDS = ['can', 'bottle', 'pack'];
