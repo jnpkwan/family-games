@@ -4,13 +4,13 @@
 import { makePlayer } from '../sound/player.js';
 import './win.js';
 import './evening.js';
-const LOUD = 1.57, HOLD = { best: 1.6 }, OWN = { pop: 'cork', horn: 'horns' };
+const LOUD = 1.57, HOLD = { best: 1.6 }, OWN = { pop: 'cork', horn: 'horns' }, OF = { seek: 'seek', snatch: 'snatch', movers: 'movers' }; let kit = ''; // in a game, the effects are played on that game's own instruments too
 let muted = false, ctx = null, P = null, song = null;      // song = what the music asks (see band)
 
 // Phones can cut the sound off halfway: a call, the camera, the lock screen, or for no reason they give. So it's checked all the time, and put right by itself.
 let out = null, ear = null, heard = 0, moved = 0, clock = -1, asked = 0, fixes = 0, frozen = false; const wave = new Float32Array(2048);
 // The band and its instruments, from scratch, on the sound the page already has.
-function hire() { if (out) out.disconnect(); out = ctx.createGain(); ear = ctx.createAnalyser(); ear.fftSize = 2048; out.connect(ctx.destination); out.connect(ear); P = makePlayer(ctx, out, muted ? 0 : LOUD, 'party'); P.desk.room(1.2, .4); heard = performance.now(); }
+function hire() { if (out) out.disconnect(); out = ctx.createGain(); ear = ctx.createAnalyser(); ear.fftSize = 2048; out.connect(ctx.destination); out.connect(ear); P = makePlayer(ctx, out, muted ? 0 : LOUD, 'party'); P.desk.room(1.2, .4); kit = ''; heard = performance.now(); }
 function open(AC) { const old = ctx; ctx = new AC(); clock = -1; moved = performance.now(); frozen = false; hire(); if (old) old.close().catch(() => {}); }
 function unlock() {
   try {
@@ -25,7 +25,7 @@ function beat() {
     const t = performance.now(), here = !document.hidden; if (!here) { heard = moved = t; return; }
     if (ctx.state !== 'running') { heard = moved = t; if (t - asked > 1000) { asked = t; ctx.resume().catch(() => {}); } return; }
     if (ctx.currentTime !== clock) { clock = ctx.currentTime; moved = t; } else if (t - moved > 1500) { frozen = true; heard = t; return; }
-    const on = !muted && song, s = on && song(), level = on ? s.level : 0; P.band(level, on && s.tune);
+    const on = !muted && song, s = on && song(), level = on ? s.level : 0; if (on && kit !== s.tune) { kit = s.tune; P.kit.use(OF[kit] || 'party'); } P.band(level, on && s.tune);
     try { if (on) P.tick(); } catch { const b = P.beat; if (b) { b.n++; b.next += b.step; } } // one note that can't be played never holds up the rest
     // Asked for music, but there's nothing to hear: start the band over.
     if (level) { ear.getFloatTimeDomainData(wave); if (wave.some((v) => Math.abs(v) > .001)) { heard = t; fixes = 0; } else if (t - heard > 2600 * (1 + fixes)) { fixes = Math.min(9, fixes + 1); hire(); } } else heard = t;
