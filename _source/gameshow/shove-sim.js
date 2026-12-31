@@ -29,7 +29,7 @@ export function makeSim({ people, map, seed = 1, n = people.length, T: T0, skill
 
   /* ---------- a shove ---------- */
   // Who's nearly in line? The closer and the straighter, the better.
-  function aim(p, a, more = 0) { let best = null, s = 9; P.forEach((q) => { if (q.team === p.team || !alive(q) || q.safe > 0 || q.just > .05) return; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > T.reach + R + more) return; const off = Math.abs(turnTo(a, Math.atan2(dy, dx))), wide = d < R * 3 ? T.aimHelp * 1.5 : T.aimHelp; if (off > wide) return; const c = off + d / T.reach * .7; if (c < s) { s = c; best = q; } }); const b = A.kick(p); if (b) { const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy), off = Math.abs(turnTo(a, Math.atan2(dy, dx))), c = off + Math.max(0, d - A.RB) / T.reach * .7; if (d < T.reach + A.RB && off < T.aimHelp * 1.4 && c < s) best = b; } return best; }
+  function aim(p, a, more = 0) { let best = null, s = 9; P.forEach((q) => { if (q.team === p.team || !alive(q) || q.safe > 0 || q.just > .05) return; const dx = q.x - p.x, dy = q.y - p.y, d = Math.hypot(dx, dy); if (d > T.reach + R + more) return; const off = Math.abs(turnTo(a, Math.atan2(dy, dx))), easy = q.how === 'h' && !p.bot && !p.away /* a person at the edge means the one who hangs there */, wide = d < R * 3 || easy ? T.aimHelp * 1.5 : T.aimHelp; if (off > wide) return; const c = off + d / T.reach * .7 - (easy ? .6 : 0); if (c < s) { s = c; best = q; } }); const b = A.kick(p); if (b) { const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy), off = Math.abs(turnTo(a, Math.atan2(dy, dx))), c = off + Math.max(0, d - A.RB) / T.reach * .7; if (d < T.reach + A.RB && off < T.aimHelp * 1.4 && c < s) best = b; } return best; }
   // How far it is to the edge that way, or 0 when they'd stop before it.
   const SLIDE = .42, brink = (q, ux, uy, far) => { for (let i = 1; i <= far; i++) if (!W.solid(q.x + ux * i, q.y + uy * i, t)) return i; return 0; };
   // Who a shove would land on right now, where they'd slide to, and if that's over the edge. The picture and the button show it, so a press is never a guess.
@@ -58,7 +58,7 @@ export function makeSim({ people, map, seed = 1, n = people.length, T: T0, skill
 
   /* ---------- the edge ---------- */
   function grab(p, x, y, far = 5.5) {
-    const L = W.ledge(x, y, t, far); if (!L || p.hangs > 4) return false; const [ex, ey, ox, oy] = L; p.how = 'h'; p.hang = { x: ex, y: ey, ox, oy, left: Math.max(1.1, S.hang * Math.pow(.72, p.hangs)), help: null, aid: 0 }; p.hangs++; p.n = 0; p.dash = null; p.held = false; p.load = 0; p.daze = 0; p.kx = p.ky = p.vx = p.vy = p.vz = 0; p.air = false; p.dir = Math.atan2(-oy, -ox); hold(p); A.knocked(p); say('hang', { id: p.id, x: ex, y: ey }); return true;
+    const L = W.ledge(x, y, t, far); if (!L || p.hangs > 4) return false; const [ex, ey, ox, oy] = L; p.how = 'h'; p.hang = { x: ex, y: ey, ox, oy, left: Math.max(1.1, S.hang * Math.pow(.8, p.hangs)), help: null, aid: 0 }; p.hangs++; p.n = 0; p.dash = null; p.held = false; p.load = 0; p.daze = 0; p.just = .2; p.safe = p.stuck = 0; /* a blink to see that they caught the edge, and then they can be shoved off */ p.kx = p.ky = p.vx = p.vy = p.vz = 0; p.air = false; p.dir = Math.atan2(-oy, -ox); hold(p); A.knocked(p); say('hang', { id: p.id, x: ex, y: ey }); return true;
   }
   const hold = (p) => { p.x = p.hang.x + p.hang.ox * R * .8; p.y = p.hang.y + p.hang.oy * R * .8; p.z = -R * 1.5 * (1 - p.n * .7); };
   function let_go(p, out = 9) { const h = p.hang; p.how = 'f'; p.hang = null; p.kx = h ? h.ox * out : p.kx; p.ky = h ? h.oy * out : p.ky; p.vz = 6; p.n = 0; say('fall', { id: p.id, x: p.x, y: p.y }); }
@@ -66,7 +66,7 @@ export function makeSim({ people, map, seed = 1, n = people.length, T: T0, skill
   function hanging(p, dt) {
     const h = p.hang; if (W.spinAt(t)) { const w = W.turnAt(t) * dt, c = Math.cos(w), s = Math.sin(w), turn = (x, y) => [x * c - y * s, x * s + y * c]; [h.x, h.y] = turn(h.x, h.y); [h.ox, h.oy] = turn(h.ox, h.oy); }
     if (!W.solid(h.x - h.ox * .3, h.y - h.oy * .3, t)) { const L = W.ledge(p.x, p.y, t, 4.5); if (!L) return let_go(p); [h.x, h.y, h.ox, h.oy] = L; }
-    h.left -= dt; p.n += dt * .1; if (p.in.taps !== p.taps) { p.n += .24; p.taps = p.in.taps; say('tug', { id: p.id }); }
+    h.left -= dt; p.just = Math.max(0, p.just - dt); p.n += dt * .1; if (p.in.taps !== p.taps) { p.n += T.tug; p.taps = p.in.taps; say('tug', { id: p.id }); }
     h.help = null; P.forEach((m) => { if (m !== p && m.team === p.team && up(m) && !m.air && m.daze <= 0 && Math.hypot(m.x - h.x, m.y - h.y) < R * 2.7) h.help = m; }); if (h.help) { p.n += dt * 1.15; h.left = Math.max(h.left, .5); h.aid += dt; if (!h.who) h.who = h.help.id; }
     hold(p); if (p.n >= 1) { p.how = 'u'; p.x = h.x - h.ox * R * .9; p.y = h.y - h.oy * R * .9; for (let i = 0; i < 6 && !W.solid(p.x, p.y, t); i++) { p.x += h.ox * .5; p.y += h.oy * .5; } p.z = 0; p.vz = 12; p.air = true; p.safe = .7; p.hang = null; p.n = 0; p.vx = p.vy = p.kx = p.ky = 0; const m = h.aid > .22 && get(h.who); if (m) { m.saves++; say('save', { id: p.id, by: m.id, x: p.x, y: p.y }); } else say('climb', { id: p.id, x: p.x, y: p.y }); } else if (h.left <= 0) let_go(p);
   }

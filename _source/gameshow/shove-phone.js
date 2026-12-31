@@ -103,11 +103,11 @@ export function makeGloves(P) {
     ${thumbs()}<div class="ahint" id="ahint"></div><div class="pout" id="pout"></div><div class="tds" id="tds"></div><div class="tdo" id="tdo"></div></div>`;
   function enter() {
     const st = P.st(); if (arena && arena.view) arena.view.stop(); const t = team() || 0, who = st.who || Object.entries(st.teams || {}), mirror = P.seat ? null : makeMirror({ who, crew: st.crew || 0, map: st.r.m, seed: st.r.s, n: st.size || who.length, T, skill: T.levels[st.lv] || T.levels.medium, trial: !!st.secs, goal: st.r.g, me: P.me, at: st.at });
-    arena = { at: `${st.at}`, t, mirror, view: null, sim: mirror && mirror.sim, last: 0, line: -1, res: false, off: null }; if (mirror) show(mirror.sim); requestAnimationFrame(loop);
+    if ($('tdo')) $('tdo').parentNode.classList.remove('clean'); arena = { at: `${st.at}`, t, mirror, view: null, sim: mirror && mirror.sim, last: 0, line: -1, res: false, off: null }; if (mirror) show(mirror.sim); requestAnimationFrame(loop);
   }
   function show(sim) { arena.sim = sim; if (arena.view) { arena.view.stop(); ['aa', 'ab'].forEach((id) => $(id).replaceWith(Object.assign(document.createElement('canvas'), { id }))); } arena.view = makeView({ floor: $('aa'), top: $('ab'), sim, look: face, calm, me: P.me }); }
   function loop(ms) {
-    const A = arena, box = $('tfield'), st = P.st(); if (!A || !box || !st || A.at !== `${st.at}`) { leave(); return; } requestAnimationFrame(loop); const dt = A.last ? Math.min(.1, (ms - A.last) / 1000) : 0; A.last = ms; const g = since(), fight = st.phase === 'fight', b = boss();
+    const A = arena, box = $('tfield'), st = P.st(); if (!A || !box || !st || A.at !== `${st.at}`) { leave(); return; } requestAnimationFrame(loop); if (A.clean && ms - A.clean > 700) return; const dt = A.last ? Math.min(.1, (ms - A.last) / 1000) : 0; A.last = ms; const g = since(), fight = st.phase === 'fight', b = boss();
     if (!A.view) { if (!b || b.at !== A.at) return; show(b.sim); } if (b && b.at === A.at && b.sim !== A.sim) show(b.sim);
     if (!P.seat) document.documentElement.classList.toggle('tiding', true);
     const M = A.mirror, quiet = lost(!!M && fight && g > 1 && M.quiet > QUIET); let E = []; // the leader's phone is locked, or its page reloads: everything keeps still until it's back
@@ -115,7 +115,7 @@ export function makeGloves(P) {
       if (st.who) M.crew(st.who, st.crew || 0); if (link && link.up()) { if (A.off) { A.off(); A.off = null; } } else if (!A.off && ms - (A.since || (A.since = ms)) > 2500) A.off = P.net.on('ans/rtc-all', (v) => { if (!(link && link.up())) M.pieces(v); });
       if (!quiet) { M.step(dt, pad, fight && g > 0, link ? link.rtt : 0); E = M.sim.take(); }
     } else if (b) E = b.take();
-    E.forEach(happened); const p = A.sim.get(P.me); if (p) mine({ how: p.how, n: p.n, hits: mineToo.hits, lands: mineToo.lands, kos: mineToo.kos, saves: mineToo.saves, prey: fight && g > 0 ? preyOf(A.sim.prey(p)) : 0, back: p.back, by: A.by, role: A.sim.goal.role(p) });
+    if (!A.clean) E.forEach(happened); const p = A.sim.get(P.me); if (p) mine({ how: p.how, n: p.n, hits: mineToo.hits, lands: mineToo.lands, kos: mineToo.kos, saves: mineToo.saves, prey: fight && g > 0 ? preyOf(A.sim.prey(p)) : 0, back: p.back, by: A.by, role: A.sim.goal.role(p) });
     const near = fight && g > -2.4, hud = document.querySelector('.ahud'), tall = innerHeight > innerWidth; A.view.wide(!near); $('pad').classList.toggle('far', fight && !near);
     // Upright, the thumbs have the bottom and the fight the rest. Sideways it's in between.
     A.view.size(box.clientWidth, box.clientHeight, tall ? [hud.offsetTop + hud.offsetHeight + 6, 0, near || !fight ? Math.min(innerHeight * .27, 230) : 90, 0] : [hud.offsetTop + 14, near ? innerWidth * .1 : 0, 6, near ? innerWidth * .15 : 0]); A.view.frame(Math.min(dt, .05), fight && g < 0);
@@ -137,7 +137,7 @@ export function makeGloves(P) {
   function result(st) {
     const A = arena, t = A.t, old = P.now() - st.t0 > 5000, L = Object.values(st.res || {}), r = L.find((x) => x.pid === P.me), later = (ms, f) => (old || calm ? f() : setTimeout(() => { if (arena === A) f(); }, ms)), b = boss(); if (b) b.band(0); pad.m = 0; pad.fire = false; $('pad').classList.add('over'); $('pout').innerHTML = ''; if ($('ahint')) $('ahint').classList.remove('on');
     later(700, () => {
-      if (!$('tdo')) return; $('ap0').innerHTML = pips(t, st.won); $('ap1').innerHTML = pips(1 - t, st.won); const kind = (st.r || {}).g, best = (k) => { const q = Math.max(0, ...L.map((x) => x[k])); return q ? L.filter((x) => x[k] === q)[0] : null; }, row = (h, k) => { const x = best(k); return x ? `<p><small>${h}</small><span>${P.who(x.pid)}</span><b>${k === 'g' && kind === 'giant' ? '' : x[k]}${k === 'g' && kind === 'crown' ? ' s' : ''}</b></p>` : ''; };
+      if (!$('tdo')) return; A.clean = performance.now(); $('tdo').parentNode.classList.add('clean'); $('ap0').innerHTML = pips(t, st.won); $('ap1').innerHTML = pips(1 - t, st.won); const kind = (st.r || {}).g, best = (k) => { const q = Math.max(0, ...L.map((x) => x[k])); return q ? L.filter((x) => x[k] === q)[0] : null; }, row = (h, k) => { const x = best(k); return x ? `<p><small>${h}</small><span>${P.who(x.pid)}</span><b>${k === 'g' && kind === 'giant' ? '' : x[k]}${k === 'g' && kind === 'crown' ? ' s' : ''}</b></p>` : ''; };
       $('tdo').innerHTML = `<div class="tdw ${st.win < 0 ? '' : `t${st.win}`}"><div class="svwin n0">${crowd([P.me], t, mood(st, t))}</div><h1>${headline(st, t)}</h1><p>${st.win < 0 ? 'Nobody gets this one' : over(st) ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p>${r ? `<p class="yours"><b>+${fmt(r.p)}</b>${tally(r)}</p>` : ''}${L.length > 1 ? `<div class="tda">${goalOf(kind).most ? row(goalOf(kind).most, 'g') : row('Most pulled up', 's')}${row('Most knocked off', 'k')}</div>` : ''}<div id="tdswap"></div></div>`; live(); if (!old) { play(st.win === t || (P.seat && st.win >= 0) ? (over(st) ? 'fanfare' : 'toot') : 'time'); }
     });
   }

@@ -21,6 +21,9 @@
 .svme .svb{height:min(30vh,230px);overflow:visible}.svwin.n0{--h:120px}.tarena.shove .tdw{margin-top:110px}
 @media (prefers-reduced-motion:reduce){.svb .bobf-b,.svb .bobf-h{animation:none!important}}
 
+/* The winners have the screen to themselves: the fight behind them goes, and so do the small faces next to the count. */
+#svb,#ab{transition:opacity .45s}.clean :is(#svb,#ab,#tds,.svr,.svc small,.acount small){opacity:0}.clean .svr{transition:opacity .45s}
+
 /* ---------- the phones ---------- */
 .myteam.shove.t0{background:linear-gradient(170deg,#FF86AF,#D9306D)}.myteam.shove.t1{background:linear-gradient(170deg,#1FA08E,#066457)}
 body[data-type=shove]{overflow:hidden;position:fixed;inset:0}body[data-type=shove] header{position:relative;z-index:2;width:100%}body[data-type=shove] #app:has(.pad){max-width:none}

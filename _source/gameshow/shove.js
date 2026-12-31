@@ -86,10 +86,10 @@ export function makeShove(H) {
   // As far as the time since the last picture, in steps no longer than a sixtieth of a second.
   function advance(dt) { const all = Math.min(dt, .1), n = Math.ceil(all / .017); for (let i = 0; i < n; i++) sim.step(all / n); }
   function loop(ms) {
-    raf = 0; const box = $('tdf'), st = H.st(); if (!box || !sim || !st) { H.band(0); return; } if (H.seated) return behind(ms); raf = requestAnimationFrame(loop); const dt = last ? (ms - last) / 1000 : 0; last = ms; const g = gone(), fight = st.phase === 'fight';
+    raf = 0; const box = $('tdf'), st = H.st(); if (!box || !sim || !st) { H.band(0); return; } if (H.seated) return behind(ms); if (was.clean && ms - was.clean > 700) return; /* the winners have the screen to themselves: the fight behind them is over, and quiet */ raf = requestAnimationFrame(loop); const dt = last ? (ms - last) / 1000 : 0; last = ms; const g = gone(), fight = st.phase === 'fight';
     if (fight && dt > 1) { H.put({ t0: st.t0 + dt * 1000 }); return; } // this tab was hidden: the round waits for it
     view.size(innerWidth, innerHeight, [$('tdh').offsetHeight + $('tdh').offsetTop, 0, $('tdk').offsetHeight * .6, 0]);
-    if (g > 0 && (fight || (sim.over() && sim.t < sim.over().at + 9))) { advance(dt); sim.take().forEach(react); }
+    if (g > 0 && !was.clean && (fight || (sim.over() && sim.t < sim.over().at + 9))) { advance(dt); sim.take().forEach(react); }
     if (fight && ms - told > 60) { told = ms; tell(); clock(g); } view.frame(Math.min(dt, .05), fight && g < 0);
   }
   // The fight without a picture: this page is behind the leader's own.
@@ -129,7 +129,7 @@ export function makeShove(H) {
     H.band(0); const old = H.now() - st.t0 > 4000 || !sim, L = Object.values(st.res || {}), box = $('tdo'), later = (ms, f) => (old || H.calm ? f() : H.later(ms, f)); $('tdm').classList.add('off'); $('tdk').innerHTML = $('tdl').textContent = ''; if (!sim) $('tdh').classList.add('late');
     const kind = (st.r || {}).g, over = Math.max(...st.won) >= T.wins, best = (k) => { const top = Math.max(0, ...L.map((r) => r[k])); return top ? L.filter((r) => r[k] === top).slice(0, 2) : []; }, row = (h, k) => { const B = best(k); return B.length ? `<p><small>${h}</small><span>${B.map((r) => H.who(r.pid)).join(' ')}</span><b>${k === 'g' && kind === 'giant' ? '' : B[0][k]}${k === 'g' && kind === 'crown' ? ' s' : ''}</b></p>` : ''; }, up = L.filter((r) => r.u && r.team === st.win), side = (st.who || []).filter((w) => w[1] === st.win).map((w) => w[0]).slice(0, 10), top = (L.find((r) => r.team === st.win) || {}).pid; // who took it stands on top of the card, and at the very end the best of them has the cup
     later(700, () => {
-      if (!$('tdo')) return; [0, 1].forEach((k) => { $(`tdp${k}`).innerHTML = pips(k, st.won); }); const head = st.win < 0 ? 'Everybody fell!' : over ? `${TEAMS[st.win].name} wins it all!` : `${TEAMS[st.win].name} takes it!`;
+      if (!$('tdo')) return; was.clean = performance.now(); box.parentNode.classList.add('clean'); [0, 1].forEach((k) => { $(`tdp${k}`).innerHTML = pips(k, st.won); }); const head = st.win < 0 ? 'Everybody fell!' : over ? `${TEAMS[st.win].name} wins it all!` : `${TEAMS[st.win].name} takes it!`;
       box.innerHTML = `<div class="tdw ${st.win < 0 ? '' : `t${st.win}`}">${st.win < 0 ? '' : `<div class="svwin n${side.length > 6 ? 2 : 1}">${side.length ? crowd(side, st.win, (id) => (over && L[0] && id === top ? 'trophy' : 'cheer')) : gang(st.win)}</div>`}<h1>${head}</h1><p>${st.win < 0 ? 'Nobody gets this one' : over ? `${Math.max(...st.won)} rounds to ${Math.min(...st.won)}` : `First to ${T.wins} rounds`}</p><div class="tda">${goalOf(kind).most ? row(goalOf(kind).most, 'g') : ''}${row('Most knocked off', 'k')}${kind === 'stand' || !goalOf(kind).most ? row('Most pulled up', 's') : ''}${up.length ? `<p><small>Still standing</small><span>${up.slice(0, 3).map((r) => H.who(r.pid)).join(' ')}</span>${up.length > 3 ? `<b>+${up.length - 3}</b>` : ''}</p>` : ''}${L.length ? `<p><small>Best score</small><span>${H.who(L[0].pid)}</span><b>+${fmt(L[0].p)}</b></p>` : ''}</div></div>`;
       if (!old) { H.sfx(over ? 'fanfare' : st.win < 0 ? 'time' : 'toot'); H.boom('.tdw h1', over ? 160 : 90, 2.2); }
     });

@@ -470,6 +470,7 @@ window.SHOW = {
     },
     speed: 25, grip: 17, stop: 26,       // how fast you walk, how sharply you turn and how dead you stop
     charge: .7,                          // seconds of holding the button for the biggest shove
+    tug: .15,                            // how far one tap pulls you up when you hang on the edge (1 = all the way). Smaller = more time to shove somebody off
     rest: .6,                            // after a shove nobody can hit you again for this long
     dash: 78, dashMore: 20,              // how fast you're at somebody who's in reach
     step: 24, stepTime: .1,              // with nobody in reach you only take a small step
