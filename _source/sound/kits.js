@@ -11,7 +11,7 @@ const KITS = {
 };
 // How loud each instrument has to be played to sound as loud as the others. Measured.
 const EVEN = { nylon: .79, uke: .95, banjo: .98, harp: .72, harpsi: 1.16, pizz: 1.2, clav: .97, marimba: 1.07, vibes: .72, lyre: .81, celesta: .8, musicbox: .74, kalimba: .87, pan: 1.05, glass: .81, ep: .47, whistle: .4, flute: .39, clarinet: .38, accordion: .5, mute: .31, twang: .74, calliope: .52, brass: .58, neon: .63, strings: .65, horn: .34, tuba: .45, ebass: .64, sub: .67, bass: .77 };
-const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10], CALL = [0, 4, 2, 5, 7], FIVE = [0, 1, 2, 4, 5, 7, 8, 9]; // CALL = the family call, as steps of the scale
+const MAJOR = [0, 2, 4, 5, 7, 9, 11], MINOR = [0, 2, 3, 5, 7, 8, 10], CALL = [0, 4, 2, 5, 7], SONG = [4, 4, 5, 4, 7, 6, 4, 4, 5, 4, 8, 7, 4, 4, 11, 9, 7, 6, 5, 10, 10, 9, 7, 8, 7, 7], FIVE = [0, 1, 2, 4, 5, 7, 8, 9]; // CALL = the family call, as steps of the scale
 // How far the music steps back for an effect, and for how long.
 const DUCK = { fanfare: [.75, 3.6], fanfare5: [.65, 2.2], toot: [.5, 1.2], start: [.5, .9], yes: [.45, .9], cheer: [.4, 1.8], nope: [.5, .9], buzz: [.7, 1.1], cue: [.5, .8], hand: [.45, .6], bonk: [.5, .9], hit: [.45, .7], gasp: [.6, 1.4], aww: [.4, 1], horn: [.5, 1], bells: [.4, 1.6], time: [.4, .8], turn: [.4, .7], caught: [.5, 1], thunder: [.5, 1.6], win: [.55, 1.4], lose: [.5, 1.2], auld: [1, 12.2], best: [.6, 1.8], night: [.4, 1.3] };
 
@@ -35,7 +35,7 @@ export function makeTools(D) {
 }
 
 export function makeKit(D, T) {
-  const { note, puff } = T, now = () => D.ctx.currentTime, any = (L) => L[Math.floor(Math.random() * L.length)]; let K = KITS.party;
+  const { note, puff } = T, now = () => D.ctx.currentTime, any = (L) => L[Math.floor(Math.random() * L.length)]; let K = KITS.party, sung = 0;
   // One note of the game's own scale: step i, 0 is home, 7 the same an octave up.
   const step = (i) => { const s = K.minor ? MINOR : MAJOR; return 72 + K.key - (K.minor ? 3 : 0) + s[((i % 7) + 7) % 7] + 12 * Math.floor(i / 7); };
   const on = (name, m, at, g, len, o) => D.hit(D.effects, name, m, now() + at, g * (EVEN[name] || 1), Object.assign({ len }, o)), P = (who, i, at, g, len, o) => on(K[who] || who, step(i), at, g, len, o);
@@ -101,6 +101,8 @@ export function makeKit(D, T) {
     hooves: () => { for (let i = 0; i < 18; i++) { const t = i * .085 + (i % 3 ? .012 : 0), g = Math.sin((i + 2) / 20 * Math.PI); drum(i % 3 ? 'tom' : 'boom', t, .35 + g * .5, .72 + (i % 3) * .08); } puff(0, 1.7, .4, 'lowpass', 170, 340, 1, .5); note(150, .3, .8, .16, 'sawtooth', 112, 620); }, golden: () => { [7, 9, 11, 14, 11, 14, 16, 18].forEach((i, n) => P('bright', i - 7, n * .07, .34, .8)); P('horn', 4, .1, .24, .2); P('horn', 7, .3, .28, .8); for (let i = 0; i < 6; i++) jingle(.1 + i * .12, .1); },
     /* --- Shove: toys, and what they fall on --- */
     whip: () => puff(0, .17, .5, 'bandpass', 480, 2500, 1.4, .04), thud: () => { drum('thud', 0, .7, 1 + Math.random() * .3); note(250 + Math.random() * 60, 0, .1, .34, 'triangle', 110); }, slam: () => { drum('boom', 0, .9, 1.15); drum('thud', 0, .8, 1.3); puff(0, .13, .7, 'lowpass', 1900, 320, 1.1); note(230, 0, .16, .34, 'triangle', 66); },
+    // Videoke: everybody's birthday song, two notes at a time, a little flat, and the high note.
+    sing: () => { [0, .48].forEach((t) => { const f = 440 * 2 ** ((step(SONG[sung++ % SONG.length] - 7) - 69) / 12); note(f * .955, t, .44, .16, 'triangle', f); note(f * 1.91, t, .4, .05, 'sawtooth', f * 2, 1800); }); }, birit: () => { note(620, 0, .85, .22, 'sawtooth', 1320, 2600); note(930, .04, .8, .12, 'triangle', 1980); puff(0, .7, .2, 'bandpass', 1400, 3600, 2, .1); for (let i = 0; i < 5; i++) note(1320 + (i % 2) * 70, .42 + i * .07, .08, .09, 'triangle'); },
     // An ordinary shove, and somebody who's gone for good. That one has to stand out.
     jolt: () => { drum('boom', 0, .34, 1.2); drum('thud', 0, .8, 1.2); puff(0, .11, .42, 'lowpass', 1800, 380, 1.1); note(236, 0, .14, .24, 'triangle', 78); }, offgo: () => { drum('boom', 0, .84, .95); drum('thud', 0, .5, .8); drum('crash', .01, .13); puff(0, .32, .32, 'bandpass', 1500, 380, 1); note(300, 0, .3, .28, 'sine', 58); },
     slap: () => { puff(0, .05, .9, 'bandpass', 1900, 900, 1.1); drum('snap', 0, .5); }, toss: () => puff(0, .3, .28, 'bandpass', 700, 2200, 2, .08), boing: () => { note(230, 0, .3, .34, 'triangle', 560); note(460, .02, .2, .1, 'sine', 980); drum('block', 0, .4, .8); }, squeal: () => { note(620, 0, .13, .15, 'triangle', 1080); note(820, .14, .13, .15, 'triangle', 1240); }, drop: () => note(1350, 0, .8, .17, 'sine', 230),

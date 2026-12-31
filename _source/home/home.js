@@ -169,7 +169,7 @@ async function boil() { if (boiling) return; boiling = true; stove.classList.add
 const sofa = $('.card.movers'); let lifting = false;
 async function heave() { if (lifting) return; lifting = true; sofa.classList.add('heave'); await wait(950); sofa.classList.remove('heave'); lifting = false; }
 
-/* ---------- The donut: one more goes over the edge ---------- */
+/* ---------- The donut: the high note ---------- */
 const rim = $('.card.shove'); let bashing = false;
 async function bash() { if (bashing) return; bashing = true; rim.classList.add('bash'); await wait(900); rim.classList.remove('bash'); bashing = false; }
 
@@ -198,7 +198,7 @@ async function crash() {
 
 /* ---------- Somebody is looking: whoever is on the card jumps, at once, whatever the card was in the middle of ---------- */
 // How high: a share of itself for a picture of its own, px (units of its drawing) for a part of one.
-const CAST = { carat: ['.ride', '-9%'], chorus: ['.p', '-30px'], easel: ['.crayon', '-9%'], quint: ['.bloom', '-11%'], ruse: ['.guest', '-7%'], simmer: ['.bob6', '-30px'], snatch: ['.dashr', '-30px'], movers: ['.who6', '-14px'], heist: ['.tip', '-26px'], shove: ['.bob6', '-26px'], deadon: ['.boss,.egg,.glass', '-16%'], shade: ['.tiles b', '-34%'], differ: ['.purr', '-30px'], seek: ['.who', '-26px'] };
+const CAST = { carat: ['.ride', '-9%'], chorus: ['.p', '-30px'], easel: ['.crayon', '-9%'], quint: ['.bloom', '-11%'], ruse: ['.guest', '-7%'], simmer: ['.bob6', '-30px'], snatch: ['.dashr', '-30px'], movers: ['.who6', '-14px'], heist: ['.tip', '-26px'], shove: ['.svsing,.svrun', '-26px'], deadon: ['.boss,.egg,.glass', '-16%'], shade: ['.tiles b', '-34%'], differ: ['.purr', '-30px'], seek: ['.who', '-26px'] };
 const casts = cards.map(c => { const k = Object.keys(CAST).find(n => c.classList.contains(n)); return k ? all(CAST[k][0], c).map(e => [e, CAST[k][1]]) : []; });
 const hop = i => casts[i].forEach(([e, up], n) => e.animate([{ translate: '0 0', easing: 'cubic-bezier(.2,.7,.4,1)' }, { translate: `0 ${up}`, offset: .38, easing: 'cubic-bezier(.6,0,.8,.5)' }, { translate: '0 0', offset: .74, easing: 'ease-out' }, { translate: `0 calc(${up}*.18)`, offset: .86, easing: 'ease-in' }, { translate: '0 0' }], { duration: 640, delay: Math.min(n * 60, 60 * (n % 7)) }));
 

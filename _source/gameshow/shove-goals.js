@@ -4,6 +4,7 @@
 // pack = carry presents to your team's box (only in version 4, drawShove in shove-rules.js).
 import { dice } from './shove-places.js';
 import { R } from './shove-rules.js';
+import { MISSIONS, LIVELY, firstOf, makeMission } from './shove-missions.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 // name and say are on the card before the round, label is what the two numbers at the top count, me = what it says on the phone of whoever has it. not = places where it makes no sense.
 export const GOALS = {
@@ -12,18 +13,20 @@ export const GOALS = {
   bomb: { name: 'Hot bomb', say: 'Got the bomb? Shove somebody to pass it on.', label: (n) => `First to ${n}`, me: ['You’ve got the bomb!', 'Shove one of them to pass it on.'], most: 'Best bomb pass', did: (n) => `got ${n} of them with the bomb` },
   crown: { name: 'Keep the crown', say: 'Wear it as long as you can. Shove whoever has it.', label: (n) => `First to ${n} seconds`, me: ['You’ve got the crown!', 'Run! Every second counts.'], most: 'Longest with the crown', did: (n) => `wore the crown for ${n} s` },
   giant: { name: 'Giants', say: 'Each team has a giant. Knock theirs off first.', label: () => 'Still on it', me: ['You’re the giant!', 'Stay on. If you fall, they win.'], most: 'Giant slayer', did: () => 'knocked the giant off' },
-  pack: { name: 'Pack the box', say: 'Grab a present, run it to your team’s box. Shove whoever carries one.', label: (n) => `First to ${n}`, me: ['You’ve got a present!', 'Run to your box, or throw it in.'], most: 'Most presents packed', did: (n) => `packed ${n}`, next: 1, only: ['pizza', 'choco', 'flan', 'pancake', 'mooncake', 'sushi', 'halohalo'] }
+  pack: { name: 'Pack the box', say: 'Grab a present, run it to your team’s box. Shove whoever carries one.', label: (n) => `First to ${n}`, me: ['You’ve got a present!', 'Run to your box, or throw it in.'], most: 'Most presents packed', did: (n) => `packed ${n}`, next: 1, only: ['pizza', 'choco', 'flan', 'pancake', 'mooncake', 'sushi', 'halohalo'], also: LIVELY },
+  ...MISSIONS
 };
 export const goalOf = (g) => GOALS[g] || GOALS.stand;
 // The line on the card, with how many it takes.
 export const packFirst = (first, n) => first + clamp(Math.round((n - 8) / 3), 0, 4); // more people, more presents
-export const sayGoal = (T, g, n = 6) => { const o = goalOf(g), c = Object.assign({}, (T.goals || {})[g]); if (g === 'pack') c.first = packFirst(c.first, n); return g === 'crown' ? `Wear it for ${c.first} seconds, as a team. Shove whoever has it.` : c.first ? `${o.say} First to ${c.first}.` : o.say; };
+export const sayGoal = (T, g, n = 6) => { const o = goalOf(g), c = Object.assign({}, (T.goals || {})[g]); if (g === 'pack') c.first = packFirst(c.first, n); if (MISSIONS[g]) c.first = firstOf(T, g, n); return o.line ? o.line(c.first) : g === 'crown' ? `Wear it for ${c.first} seconds, as a team. Shove whoever has it.` : c.first ? `${o.say} First to ${c.first}.` : o.say; };
 // The floor falls apart as usual when that's what the round is about. With a ball it stays whole, and otherwise only about half of it goes.
-export const timesOf = (T, g) => (g === 'ball' || g === 'pack' ? Object.assign({}, T, { calmSeconds: 1e4, coreSeconds: 2e4, lastSeconds: 3e4 }) : g === 'bomb' || g === 'crown' ? Object.assign({}, T, { calmSeconds: 13, coreSeconds: 135, lastSeconds: 1e4 }) : T);
+export const timesOf = (T, g) => (g === 'ball' || g === 'pack' || MISSIONS[g] ? Object.assign({}, T, { calmSeconds: 1e4, coreSeconds: 2e4, lastSeconds: 3e4 }) : g === 'bomb' || g === 'crown' ? Object.assign({}, T, { calmSeconds: 13, coreSeconds: 135, lastSeconds: 1e4 }) : T);
 export const longest = (T, g) => { const c = (T.goals || {})[g]; return c && c.seconds ? c.seconds + c.extra : T.lastSeconds; };
 
 // sim = the few things of the fight this needs. It says what happened with sim.say, like the fight does.
-export function makeGoal(kind, { P, W, T, S, seed, n, say, knock, fall, drift, now }) {
+export function makeGoal(kind, ctx) {
+  if (MISSIONS[kind]) return makeMission(kind, ctx); const { P, W, T, S, seed, n, say, knock, fall, drift, now } = ctx;
   const C = Object.assign({}, (T.goals || {})[kind], kind === 'pack' ? { first: packFirst(T.goals.pack.first, n) } : {}), r = dice(seed * 13 + 5), things = [], score = [0, 0], lost = [null, null], up = (p) => p.how === 'u', on = (p) => p.how === 'u' || p.how === 'h'; let over = null, set = false;
   const thing = (o) => Object.assign({ p: null, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, n: 0, wait: 0, how: 'u' }, o), RB = 6.4, mates = (k) => P.filter((p) => p.team === k), pick = (L) => L[Math.floor(r() * L.length)];
   if (kind === 'ball' || kind === 'crown') things.push(thing({ z: kind === 'ball' ? RB : 0 })); if (kind === 'crown' && !W.solid(0, 0, 0)) [things[0].x, things[0].y] = W.landing(0, r); if (kind === 'bomb') for (let i = 0; i < (n > 9 ? 2 : 1); i++) things.push(thing({ wait: 1.2, k: i ? 1 : 0 })); if (kind === 'giant') things.push(thing(), thing());

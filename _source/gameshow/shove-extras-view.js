@@ -2,6 +2,7 @@
 // The drawings themselves are in shove-extras-art.js.
 import { TEAMS } from './shove-rules.js';
 import { DRAW, panda, tita, canopy } from './shove-extras-art.js';
+import { makeMissionView } from './shove-missions-view.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), CREAM = '#FFF6E9', GOLD = '#FFD43B', RED = '#FF3B4E', INK = '#22102B', WET = '#8FD8FF';
 
 export function makeExtrasView(V, { sim, look: L, me, calm }) {
@@ -9,6 +10,8 @@ export function makeExtrasView(V, { sim, look: L, me, calm }) {
   // One of the drawings, z times as big as a floor unit, standing on (x, y).
   const put = (k, x, y, z, a = 0, c2) => { c.save(); c.translate(x, y); c.rotate(a); c.scale(z, z); DRAW[k](c, c2); c.restore(); };
   const ring = (x, y, r, w, col, z = 0) => { c.beginPath(); c.ellipse(X(x), Y(y, z), r * V.s, r * K * V.s, 0, 0, TAU); c.lineWidth = w * V.s; c.strokeStyle = col; c.stroke(); }, spot = (x, y, r, col, z = 0) => { c.beginPath(); c.ellipse(X(x), Y(y, z), r * V.s, r * K * V.s, 0, 0, TAU); c.fillStyle = col; c.fill(); };
+
+  const Mi = sim.goal.mission ? makeMissionView(V, { sim, calm, put, ring, spot }) : null; let step = 0; // this round's mission
 
   /* ---------- the upper level ---------- */
   const walls = W.tiers.map((p) => { const n = p.poly.length; let a = 0; p.poly.forEach((u, i) => { const v = p.poly[(i + 1) % n]; a += u[0] * v[1] - v[0] * u[1]; }); const d = a > 0 ? 1 : -1; return p.poly.map((u, i) => { const v = p.poly[(i + 1) % n], l = Math.hypot(v[0] - u[0], v[1] - u[1]) || 1; return { a: u, b: v, x: (v[1] - u[1]) / l * d, y: -(v[0] - u[0]) / l * d }; }).filter((e) => e.y > .02 || Math.abs(e.x) > .5); });
@@ -37,7 +40,7 @@ export function makeExtrasView(V, { sim, look: L, me, calm }) {
       if (u < 1.7) { const on = Math.sin(V.time * (u < .7 ? 34 : 18)) > 0, r = E.SPOUT * (1 + (u / 1.7) * .25); spot(b.x, b.y, E.SPOUT, `rgba(143,216,255,${.35 + .25 * (1.7 - u)})`); ring(b.x, b.y, r, 1.5, '#fff'); ring(b.x, b.y, r, .8, on ? '#2E7CF6' : WET); for (let i = 0; i < 6; i++) { const f = (V.time * 1.7 + i * .17) % 1, a = i * 2.4; ball(X(b.x + Math.cos(a) * 5 * (i % 3) / 2), Y(b.y + Math.sin(a) * 4, f * 5), V.s * (.5 + (i % 3) * .3) * (1 - f * .6), 'rgba(255,255,255,.85)'); } } }
     if (b.tail && u < 1.8 && u > 0) { const x = Math.cos(b.a) * W.wideAt(t) * .72, y = Math.sin(b.a) * W.deepAt(t) * .72, g = Math.atan2(Math.sin(b.a) * K, Math.cos(b.a)), z = 1 + .2 * Math.sin(V.time * 18); [-1, 0, 1].forEach((i) => { c.save(); c.translate(X(x - Math.sin(b.a) * i * 12), Y(y + Math.cos(b.a) * i * 12, 1)); c.rotate(g); const s = V.s * 2.6 * z; c.beginPath(); c.moveTo(s * 1.4, 0); c.lineTo(-s * .4, -s * 1.2); c.lineTo(-s * .4, s * 1.2); c.closePath(); c.lineJoin = 'round'; c.lineWidth = s * .5; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#2E7CF6'; c.fill(); c.restore(); }); }
   }
-  function floor() { const t = now(); tramps(t); whaleUnder(t); E.things.forEach((o) => { if (o.k === 'panda') { if (o.how === 'roll' || o.how === 'sleep') { if (W.solid(o.x, o.y, t)) spot(o.x, o.y + .8, E.RP * 1.05, 'rgba(20,8,30,.28)'); } return; } if (hid(o) || !W.solid(o.x, o.y, t)) return; const z = W.high(o.x, o.y, t), k = 1 / (1 + Math.max(0, o.z) * .05); if (o.k === 'item') { spot(o.x, o.y, (3.7 + Math.sin(V.time * 5 + o.i) * .35) * k, 'rgba(255,255,255,.55)', z); ring(o.x, o.y, (3.7 + Math.sin(V.time * 5 + o.i) * .35) * k, .5, GOLD, z); } else spot(o.x, o.y + .3, 2.3, 'rgba(20,8,30,.25)', z); }); }
+  function floor(dt = 0) { const t = now(); step = dt; if (Mi) Mi.floor(dt); tramps(t); whaleUnder(t); E.things.forEach((o) => { if (o.k === 'panda') { if (o.how === 'roll' || o.how === 'sleep') { if (W.solid(o.x, o.y, t)) spot(o.x, o.y + .8, E.RP * 1.05, 'rgba(20,8,30,.28)'); } return; } if (hid(o) || !W.solid(o.x, o.y, t)) return; const z = W.high(o.x, o.y, t), k = 1 / (1 + Math.max(0, o.z) * .05); if (o.k === 'item') { spot(o.x, o.y, (3.7 + Math.sin(V.time * 5 + o.i) * .35) * k, 'rgba(255,255,255,.55)', z); ring(o.x, o.y, (3.7 + Math.sin(V.time * 5 + o.i) * .35) * k, .5, GOLD, z); } else spot(o.x, o.y + .3, 2.3, 'rgba(20,8,30,.25)', z); }); }
 
   /* ---------- what stands up ---------- */
   function bear(o, dt) {
@@ -81,7 +84,7 @@ export function makeExtrasView(V, { sim, look: L, me, calm }) {
     c.fillStyle = '#C9985C'; c.fillRect(x0, top, x1 - x0, yb - top); c.fillStyle = T.c; c.fillRect(x0, top + h * .2, x1 - x0, h * .6); c.fillStyle = CREAM; c.fillRect(x0, top + h * .16, x1 - x0, s * .34); c.fillRect(x0, top + h * .8, x1 - x0, s * .34); c.font = `900 ${h * .48}px "Google Sans Flex",system-ui,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff'; c.fillText(`${n}/${m}`, (x0 + x1) / 2, top + h * .52);
   }
   // Whoever carries one sees which way home is.
-  function home(p) { const b = sim.goal.boxes[p.team], dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy); if (d < 11) return; const g = Math.atan2(dy, dx), T = TEAMS[p.team]; for (let i = 0; i < 3; i++) { const u = 7 + i * 3.6; if (u > d - 7) return; c.save(); c.translate(X(p.x + dx / d * u), Y(p.y + dy / d * u, V.gz(p.x, p.y))); c.scale(1, K); c.rotate(g); const z = V.s * 1.7 * (calm ? 1 : 1 + .2 * Math.max(0, Math.sin(V.time * 9 - i * 1.1))); c.beginPath(); c.moveTo(-z * .5, -z); c.lineTo(z * .5, 0); c.lineTo(-z * .5, z); c.lineCap = c.lineJoin = 'round'; c.lineWidth = z * 1.15; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = z * .75; c.strokeStyle = T.c; c.stroke(); c.restore(); } }
+  function home(p) { if (Mi) return Mi.home(p); const b = sim.goal.boxes[p.team], dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy); if (d < 11) return; const g = Math.atan2(dy, dx), T = TEAMS[p.team]; for (let i = 0; i < 3; i++) { const u = 7 + i * 3.6; if (u > d - 7) return; c.save(); c.translate(X(p.x + dx / d * u), Y(p.y + dy / d * u, V.gz(p.x, p.y))); c.scale(1, K); c.rotate(g); const z = V.s * 1.7 * (calm ? 1 : 1 + .2 * Math.max(0, Math.sin(V.time * 9 - i * 1.1))); c.beginPath(); c.moveTo(-z * .5, -z); c.lineTo(z * .5, 0); c.lineTo(-z * .5, z); c.lineCap = c.lineJoin = 'round'; c.lineWidth = z * 1.15; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = z * .75; c.strokeStyle = T.c; c.stroke(); c.restore(); } }
 
   /* ---------- over everything ---------- */
   function snap(t, dt) {
@@ -100,7 +103,7 @@ export function makeExtrasView(V, { sim, look: L, me, calm }) {
   }
   // Something happened. True = that was all, and shove-view.js needn't do anything.
   function react(e) {
-    const p = e.id && sim.get(e.id), own = !me || e.id === me || e.by === me; switch (e.k) {
+    if (Mi && Mi.react(e)) return true; const p = e.id && sim.get(e.id), own = !me || e.id === me || e.by === me; switch (e.k) {
       case 'use': if (e.q === 1) acts.push({ k: 'string', id: e.id, by: e.by, x: e.x, y: e.y, age: 0, life: .42 }); if (e.q === 2) acts.push({ k: 'sweep', id: e.id, a: p ? p.dir : 0, age: 0, life: .36 }); return true;
       case 'grab': case 'open': burst(e.x, e.y, 6, own ? 12 : 5, [GOLD, '#fff', '#A67BFF'], 18); if (e.k === 'open') V.cry(e, e.q ? 'NICE!' : 'SOCKS!', e.q ? '#17A35B' : '#7A3FF2', .8); return true;
       case 'up': { const o = E.tramps.find((q) => Math.hypot(q.x - e.x, q.y - e.y) < 6); if (o) o.v = 1; puff(e.x, e.y, 5); return true; }
@@ -123,9 +126,9 @@ export function makeExtrasView(V, { sim, look: L, me, calm }) {
     }
   }
   return {
-    on: E.on || W.tiers.length > 0 || sim.goal.kind === 'pack', floor, deck, hid, held, gift, photo, react, home,
+    on: E.on || W.tiers.length > 0 || sim.goal.kind === 'pack' || !!Mi, carry: (p, o, ...q) => Mi && Mi.carry(p, o, ...q), floor, deck, hid, held, gift, photo, react, home,
     // Everything that stands on the map, with how far to the front it is.
-    list(dt) { const t = now(), out = []; E.things.forEach((o) => { if (o.k === 'panda') { if (o.how !== 'away') out.push([o.how === 'fall' && o.y < 0 ? -999 : o.y, () => bear(o, dt), o]); } else out.push([o.y - 1, () => item(o), o]); }); const b = E.blowAt(t); if (b && !b.tail && t > b.t) out.push([b.y + 1, () => spout(b, t), b]); if (sim.goal.boxes.length) sim.goal.boxes.forEach((q, i) => out.push([q.y + 2, () => crate(q, i), q])); return out; },
+    list(dt) { const t = now(), out = []; E.things.forEach((o) => { if (o.k === 'panda') { if (o.how !== 'away') out.push([o.how === 'fall' && o.y < 0 ? -999 : o.y, () => bear(o, dt), o]); } else out.push([o.y - 1, () => item(o), o]); }); const b = E.blowAt(t); if (b && !b.tail && t > b.t) out.push([b.y + 1, () => spout(b, t), b]); if (sim.goal.boxes.length) sim.goal.boxes.forEach((q, i) => out.push([q.y + 2, () => crate(q, i), q])); if (Mi) out.push(...Mi.list(step)); return out; },
     behind() { const t = now(), f = sim.t > 0 && E.sharkAt(t); whale(false); if (f && f.y <= 0) shark(f, t); }, before() { const t = now(), f = sim.t > 0 && E.sharkAt(t); whale(true); if (f && f.y > 0) shark(f, t); },
     over(dt) { moves(dt); snap(now(), dt); }
   };

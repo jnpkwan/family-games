@@ -456,7 +456,7 @@ window.SHOW = {
     }
   },
   shove: {
-    line: 'Two teams, six ways to win. Shove the others off before they shove you.',
+    line: 'Two teams, a new mission every round. The first to finish it wins. Shove the others so they can’t.',
     rounds: 5, wins: 3, // first to three rounds takes it
     leadSeconds: 6,     // to read what this place does and find yourself. The first round has three more
     calmSeconds: 9, coreSeconds: 46, lastSeconds: 60, // when the first piece falls, when only the middle is left, and when that goes too. So a round is never longer than about a minute
@@ -486,11 +486,13 @@ window.SHOW = {
       bomb: { first: 3, seconds: 80, extra: 20, back: 3, fuse: [9, 14] }, // fuse = seconds until it goes off, somewhere in between
       crown: { first: 15, seconds: 75, extra: 15, back: 3 },
       giant: { back: 4 },
-      pack: { first: 6, seconds: 75, extra: 15, back: 3, slow: .84, toss: 19 } // slow = how fast you are with a present in your arms, toss = how far you throw one
+      pack: { first: 6, seconds: 75, extra: 15, back: 3, slow: .84, toss: 19 }, // slow = how fast you are with a present in your arms, toss = how far you throw one
+      videoke: { first: 25, seconds: 75, extra: 15, back: 3, slow: .5, charge: 3.5, again: 1.4 } // first = seconds on the mic, slow = how fast the singer is, charge = seconds until the next high note, again = until the mic is back after somebody lost it
     },
     giantWeight: .42,                    // how far a giant flies, compared with everybody else
-    win: 300, ko: 60, save: 40, stand: 100, // points: for everybody on the winning team, for knocking somebody off, for pulling somebody up, for still standing at the end
-    did: { ball: 100, bomb: 80, crown: 10, giant: 150, pack: 60 } // and for a goal, for somebody the bomb got after you passed it on, for every second with the crown, for knocking the giant off, for packing a present
+    win: 300, ko: 60, block: 15, save: 40, stand: 100, // block = knocking somebody off when that isn't what the round is about
+                                             // points: for everybody on the winning team, for knocking somebody off, for pulling somebody up, for still standing at the end
+    did: { ball: 100, bomb: 80, crown: 10, giant: 150, pack: 60, videoke: 10 } // and for a goal, for somebody the bomb got after you passed it on, for every second with the crown, for knocking the giant off, for packing a present, for every second on the mic
   },
   // Capture the flag for two teams, one in the sun and one in the moonlight.
   snatch: {

@@ -116,8 +116,8 @@ export function play(box, game) {
   const push = () => { const a = [38, 52, 61, 47, 55][n++ % 5]; line.innerHTML = `<span>Coral ${a}%, Marine ${100 - a - 3}%</span>`; if (!calm) later(1900, push); };
   // Orders come in, one after the other, and with each one the pot goes off.
   const cookUp = () => { const [d, k, p] = [['Tapsilog', 'Mango', 48], ['Halo-halo', 'Ube', 45], ['Sinigang', 'Mango', 52], ['Siopao', 'Ube', 41], ['Lumpia', 'Mango', 36]][n++ % 5]; line.innerHTML = `<span>${d}! ₱${p} for ${k}</span>`; if (calm) return; const e = $('.scene'); e.classList.add('boil'); later(1100, () => e.classList.remove('boil')); later(2200, cookUp); };
-  // One goes over the edge after the other, and the count goes down.
-  const bash = () => { const [a, b] = [[6, 5], [5, 5], [5, 4], [4, 3], [3, 1]][n++ % 5]; line.innerHTML = `<span>Guava ${a}, Pandan ${b}</span>`; if (calm) return; const e = $('.scene'); e.classList.add('bash'); later(900, () => e.classList.remove('bash')); later(2200, bash); };
+  // One mission after the other.
+  const bash = () => { const t = ['Keep singing!', 'Pack the box!', 'Keep the crown!', 'Pass the bomb!', 'Mind the panda!'][n++ % 5]; line.innerHTML = `<span>${t}</span>`; if (calm) return; const e = $('.scene'); e.classList.add('bash'); later(900, () => e.classList.remove('bash')); later(2200, bash); };
   // One getaway after the other, and with each one the light sweeps over the lawn.
   const sneak = () => { const [w, p] = [['The lechon', 600], ['Lolo’s watch', 150], ['The rice cooker', 250], ['The karaoke machine', 600], ['The last ube', 300]][n++ % 5]; line.innerHTML = `<span>${w} is gone! ₱${p}</span>`; if (calm) return; const e = $('.scene'); e.classList.add('found'); later(1600, () => e.classList.remove('found')); later(3400, sneak); };
   // The sofa goes up, and the two under it say so.
