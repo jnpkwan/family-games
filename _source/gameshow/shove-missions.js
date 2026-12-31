@@ -12,6 +12,7 @@ export const MISSIONS = {
   videoke: { name: 'Videoke', say: 'One mic. Shove whoever has it, and sing on your own stage.', line: (n) => `There’s only one mic. Grab it and sing on your own stage. Shove whoever has it and it’s yours. First to ${n} songs.`, label: (n) => `First to ${n} songs`, yay: 'Next song!', many: (f, n) => (n > 15 ? f - 1 : f), faces: { v: ['mic', 'Sing…'], V: ['mic', 'Birit!'] }, me: ['You’ve got the mic!', 'Take it to your stage and sing. Up there your button is the high note.'], most: 'Longest on the mic', unit: ' s', did: (n) => `sang for ${n} s`, only: CALM },
   lechon: { name: 'Guard the lechon', say: 'Steal their lechon and carry it to your table. Touch yours to bring it back.', line: (n) => `Steal their lechon and carry it to your table. It’s lighter with a friend beside you. First to ${n}.`, label: (n) => `First to steal ${n}`, me: ['You’ve got their lechon!', 'Carry it to your table. A friend beside you makes it lighter.'], most: 'Best lechon thief', did: (n) => `got away with ${n} lechon`, yay: 'Lechon!', faces: { L: ['lechon', 'Throw'] }, only: ROOMY },
   halo: { name: 'Halo-halo', say: 'Your glass shows what goes in next. Find it, bring it, fill it up.', line: (n) => `Your glass shows what goes in next. Find it and bring it. First to fill it with ${n} wins.`, label: (n) => `First to ${n} layers`, me: ['Got it!', 'Does your glass want this one? Bring it, or throw it in.'], most: 'Best halo-halo maker', did: (n) => `put in ${n}`, many: (f, n) => f + (n > 8 ? 1 : 0), faces: { I: ['glass', 'Throw'] }, only: ROOMY },
+  captain: { name: 'Captain’s stars', say: 'Only your captain can grab the stars. Clear the way, and stop theirs.', line: (n) => `Only your captain can grab the stars. Clear the way for yours and shove theirs. First to ${n}.`, label: (n) => `First to ${n} stars`, me: ['You’re the captain!', 'Grab the stars. Only you can.'], most: 'Best captain', did: (n) => `grabbed ${n} stars`, many: (f, n) => f + (n > 12 ? 1 : 0), only: ROOMY },
   jaws: { name: 'Shark attack', say: 'Shove your own panda into the shark’s mouth. Keep theirs away from it.', line: (n) => `Shove your own panda off the edge, right where the shark is. Keep theirs away from it. First to ${n}.`, label: (n) => `First to feed it ${n} times`, most: 'Best shark feeder', did: (n) => `fed the shark ${n}`, yay: 'CHOMP!', floor: 1, only: ROOMY, also: ['tray', 'banig', 'court', 'washer', 'lazy', 'sandbar', 'fridge', 'kite'] }
 };
 // faces = what's on the button of whoever has something, by what role() says about them. floor = half of it falls away, like with the crown.
@@ -157,6 +158,33 @@ const MAKE = {
           if (kindOf(o) === theirs && Math.random() < .9) { const e = Q[1 - p.team]; go(p.x + (p.x - e.x) * .4, p.y * .6); return true; } if (Math.random() < .3) p.in.taps = (p.in.taps + 1) % 256; else still(); return true; }
         const good = things.filter((z) => !z.p && z.wait <= 0 && z.z < 20 && kindOf(z) === want).sort((a, b) => far(a, p) - far(b, p))[0]; if (good && i(good) < 2) { if (!hurry) { still(); return true; } go(good.x, good.y); return true; }
         const thief = foes.filter((f) => holds(f)).sort((a, b) => far(a, p) - far(b, p))[0]; if (thief && i(thief) < 3) return hunts(p, thief, k, hurry); const other = things.filter((z) => !z.p && z.wait <= 0 && z.z < 20 && kindOf(z) === theirs)[0]; if (other && i(other) < 1 && far(other, p) < 26) { go(other.x, other.y); return true; } return false;
+      }
+    };
+  },
+
+  /* ---------- the captain ---------- */
+  // The captain wears the hat. Stars drop down one after the other, and only the two captains can have them. Off the edge, and the hat goes to whoever of the team is closest.
+  captain({ P, W, C, R, n, r, now, up, thing, say, point, mates, hunts, drift, isOver }) {
+    const hats = [0, 1].map((k) => thing({ k, x: k ? 20 : -20, y: 0 })), stars = (n > 10 ? [2, 3] : [2]).map((k) => thing({ k, x: 0, y: 0, z: 40, wait: k === 2 ? .01 : 1.5 })), cap = (k) => hats[k].p, is = (p) => cap(p.team) === p;
+    // Somewhere that's about as far from the one captain as from the other, and never where it just was.
+    const place = (o) => { const t = Math.max(0, now()), A = [0, 1].map((k) => cap(k) || { x: k ? 20 : -20, y: 0 }); let b = [0, 0], s = 1e9; for (let i = 0; i < 40; i++) { const a = r() * TAU, d = Math.sqrt(r()) * .8, x = Math.cos(a) * d * W.wideAt(t + 2), y = Math.sin(a) * d * W.deepAt(t + 2); if (![[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].every(([u, v]) => W.solid(x + u, y + v, t + 3)) || W.postsAt(t).some((q) => Math.hypot(q.x - x, q.y - y) < q.r + 6)) continue; const u = A.map((q) => Math.hypot(q.x - x, q.y - y)), c = Math.abs(u[0] - u[1]) + Math.max(0, 16 - Math.min(...u)) * 2 + Math.max(0, 14 - Math.hypot(o.x - x, o.y - y)) + (stars.some((q) => q !== o && Math.hypot(q.x - x, q.y - y) < 14) ? 20 : 0); if (c < s) { s = c; b = [x, y]; } } Object.assign(o, { x: b[0], y: b[1], z: 40, vx: 0, vy: 0, vz: 0, wait: 0 }); say('fresh', { x: o.x, y: o.y }); };
+    const choose = (k) => { const h = hats[k], L = mates(k).filter(up), real = L.filter((p) => !p.bot && !p.away), b = (real.length && !h.last ? real : L).filter((p) => p !== h.last || L.length < 2).sort((a, c) => far(a, h) - far(c, h))[0]; if (!b) return; h.p = b; h.last = b; h.by = null; say('take', { id: b.id, x: b.x, y: b.y }); };
+    return {
+      hats, stars, is,
+      step(dt) {
+        const t = now(); hats.forEach((h, k) => { if (h.p && h.p.how !== 'u' && h.p.how !== 'h') { say('lose', { id: h.p.id, x: h.x, y: h.y }); h.p = null; } if (!h.p) { if (h.x || h.y) choose(k); } if (h.p) { h.x = h.p.x; h.y = h.p.y; } });
+        if (t <= 0 || isOver()) return; stars.forEach((o) => {
+          if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) place(o); return; } if (o.z > 0) { o.vz -= 80 * dt; o.z = Math.max(0, o.z + o.vz * dt); if (!o.z) o.vz = 0; } else { const [dx, dy] = drift(o); o.x += dx * dt * .8; o.y += dy * dt * .8; if (!W.solid(o.x, o.y, t)) { o.wait = .4; return; } }
+          if (o.z > 7) return; const L = [0, 1].map(cap).filter((p) => p && up(p) && p.daze <= .1 && p.z < 6 && far(p, o) < R * 2).sort((a, b) => far(a, o) - far(b, o)); if (!L.length) return; L[0].goals++; o.wait = .9; point(L[0].team, { x: o.x, y: o.y });
+        });
+      },
+      role: (p) => (is(p) ? 'k' : ''), save: () => ({}),
+      bot(p, k) {
+        const { go, foes, still, S } = k, me = cap(p.team), their = cap(1 - p.team), hurry = Math.random() < S.brave + .3, L = stars.filter((o) => o.wait <= 0 && o.z < 30).sort((a, b) => far(a, p) - far(b, p)), o = L[0];
+        if (me === p) { if (!o) return false; const f = foes.find((q) => far(q, p) < 11); if (f && far(o, p) > 12 && Math.random() < S.brave * .25) return hunts(p, f, k, hurry); if (!hurry) { still(); return true; } go(o.x, o.y); return true; }
+        const T = mates(p.team).filter((m) => up(m) && m !== me), i = [...T].sort((a, b) => (their ? far(a, their) - far(b, their) : 0)).indexOf(p);
+        // The closest ones go and get their captain, the others clear the way for their own.
+        if (their && up(their) && i < Math.min(4, Math.max(1, Math.round(T.length * .55)))) return hunts(p, their, k, hurry); if (!me) return false; const g = o || me, f = foes.filter((q) => far(q, g) < 20 || far(q, me) < 14).sort((a, b) => far(a, p) - far(b, p))[0]; if (f) return hunts(p, f, k, hurry); const x = (g.x + me.x) / 2, y = (g.y + me.y) / 2 + (i % 2 ? 7 : -7); if (Math.hypot(x - p.x, y - p.y) > 6) { go(x, y); return true; } still(); return true;
       }
     };
   },

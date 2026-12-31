@@ -477,7 +477,7 @@ window.SHOW = {
     beat: .09, daze: .4,                 // the moment everything stops when it lands, and how long they can't do anything back
     hit: 56, hitMore: 26, wear: 3.1,     // how hard it lands, and how soon the slide wears off
     brace: .32,                          // every teammate who stands still next to you takes this much off a shove, up to three of them
-    duo: { within: .3, force: 1.35, daze: 1 }, // two teammates who shove the same one within this many seconds: how much harder than the biggest shove, and how long they're dizzy
+    duo: { within: .3, rest: 3, force: 1.35, daze: 1 }, // two teammates who shove the same one within this many seconds: rest = with 20 people at least this many seconds between two of the same team (with fewer less), how much harder than the biggest shove, and how long they're dizzy
     aimHelp: .95, reach: 14, reachMore: 3, // a thumb isn't precise, so a shove bends toward somebody who's nearly in line. reach = how far away they can be, reachMore = and what holding adds
     miss: .06, missMore: .1,             // seconds you're off balance after shoving nobody
     throwEvery: 1.5, throwTime: .75, throwHit: 32, throwWide: 4.6, // slippers from the saucers
@@ -492,12 +492,13 @@ window.SHOW = {
       videoke: { first: 3, song: 6, seconds: 85, extra: 15, back: 3, slow: .5, carry: .84, charge: 3.5, again: 1 },
       lechon: { first: 2, seconds: 80, extra: 15, back: 3, slow: .66, toss: 15 }, // slow = how fast you are with it when you're alone
       halo: { first: 5, seconds: 90, extra: 15, back: 3, slow: .86, toss: 18 },
+      captain: { first: 6, seconds: 80, extra: 15, back: 3 },
       jaws: { first: 4, seconds: 85, extra: 15, back: 3, kick: 25, kickMore: 20, swim: .6, bite: 10.5 } // swim = how fast the shark goes round, bite = how close the panda has to come down
     },
     giantWeight: .42,                    // how far a giant flies, compared with everybody else
     win: 300, ko: 60, block: 15, save: 40, stand: 100, // block = knocking somebody off when that isn't what the round is about
                                              // points: for everybody on the winning team, for knocking somebody off, for pulling somebody up, for still standing at the end
-    did: { ball: 100, bomb: 80, crown: 10, giant: 150, pack: 60, videoke: 10, lechon: 100, halo: 60, jaws: 100 } // and for a goal, for somebody the bomb got after you passed it on, for every second with the crown, for knocking the giant off, for packing a present, for every second on the mic
+    did: { ball: 100, bomb: 80, crown: 10, giant: 150, pack: 60, videoke: 10, lechon: 100, halo: 60, jaws: 100, captain: 60 } // and for a goal, for somebody the bomb got after you passed it on, for every second with the crown, for knocking the giant off, for packing a present, for every second on the mic
   },
   // Capture the flag for two teams, one in the sun and one in the moonlight.
   snatch: {

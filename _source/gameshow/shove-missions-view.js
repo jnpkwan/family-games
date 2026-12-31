@@ -51,6 +51,18 @@ export function makeMissionView(V, { sim, calm, put, ring, spot, shark, bite }) 
         react(e) { if (e.k === 'point') { pop[e.team] = 1; burst(e.x, e.y, 14, 22, [TEAMS[e.team].c, TEAMS[e.team].hi, GOLD, '#fff'], 30); return true; } if (e.k === 'nope') { const k = e.x < 0 ? 0 : 1; shake[k] = 1; V.cry({ x: e.x, y: e.y + 6 }, 'NOT YET!', TEAMS[k].c, .8); return true; } return false; }
       };
     },
+    captain() {
+      const near = (p) => M.stars.filter((o) => o.wait <= 0).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+      return {
+        floor() {
+          M.hats.forEach((h, k) => { const p = h.p; if (!p || p.how !== 'u') return; const r = 5.6 + (calm ? 0 : Math.sin(V.time * 6 + k) * .4); spot(p.x, p.y, r, `${TEAMS[k].c}55`); ring(p.x, p.y, r, 1.7, '#fff'); ring(p.x, p.y, r, 1.05, TEAMS[k].c); });
+          M.stars.forEach((o) => { if (o.wait > 0) return; shade(o, 3); const r = 5.6 + (calm ? 0 : Math.sin(V.time * 7) * .6); spot(o.x, o.y, r, 'rgba(255,236,150,.5)'); ring(o.x, o.y, r, 1.6, '#fff'); ring(o.x, o.y, r, 1, GOLD); });
+        },
+        list: () => M.stars.filter((o) => o.wait <= 0).map((o) => [o.y + .5, () => put('star', X(o.x), Y(o.y, o.z + 5 + bob(o) * 1.4), V.s * 1.35, calm ? 0 : Math.sin(V.time * 2.4 + o.k) * .16), o]),
+        carry(p, o, x, y, rh, s, a) { put('hat', x, y - rh * .95, rh * .3, a * .6, TEAMS[p.team].c); }, home(p) { const o = near(p); if (o) lead(p, o, GOLD, 3, 7, 7); },
+        react(e) { if (e.k === 'point') { burst(e.x, e.y, 6, 26, [GOLD, '#fff', TEAMS[e.team].c], 34); V.cry(e, 'STAR!', TEAMS[e.team].c, .9); V.jolt(.6); return true; } if (e.k === 'take') { const p = sim.get(e.id); if (p && sim.t > .5) V.cry(e, 'CAPTAIN!', TEAMS[p.team].c, 1); return true; } return e.k === 'lose'; }
+      };
+    },
     jaws() {
       const roll = [0, 0], fin = () => { const f = G.things[2]; return { x: f.x, y: f.y, a: Math.atan2(f.y, f.x), way: Math.sign(-f.vx * f.y + f.vy * f.x) || 1, hungry: f.n > .5 ? 1 : 0 }; };
       const one = (o, k) => { const s = V.s, r = M.RB * s, x = X(o.x), y = Y(o.y, o.z + (o.wait > 0 ? 0 : V.gz(o.x, o.y))) - r * .7, T = TEAMS[k]; c.save(); c.translate(x, y); panda(c, r * 1.05, 'roll', Math.sin(roll[k]) * .5, V.time); c.restore();
