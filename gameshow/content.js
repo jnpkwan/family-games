@@ -456,7 +456,7 @@ window.SHOW = {
     }
   },
   shove: {
-    line: 'Two teams, five ways to win. Shove the others off before they shove you.',
+    line: 'Two teams, six ways to win. Shove the others off before they shove you.',
     rounds: 5, wins: 3, // first to three rounds takes it
     leadSeconds: 6,     // to read what this place does and find yourself. The first round has three more
     calmSeconds: 9, coreSeconds: 46, lastSeconds: 60, // when the first piece falls, when only the middle is left, and when that goes too. So a round is never longer than about a minute
