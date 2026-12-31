@@ -54,7 +54,7 @@ const drawSpeaker = () => { speaker.setAttribute('aria-label', sfx.muted ? 'Soun
 speaker.onclick = () => { sfx.mute(!sfx.muted); drawSpeaker(); sfx.play('sparkle'); }; drawSpeaker();
 document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button'); if (b && b !== speaker && screen !== 'play') sfx.play('tap'); });
 const wear = (g) => { const c = GENS[g] || { color: '#1D333E', deep: '#13252E', ink: '#FFFAF0' }; ['color', 'deep', 'ink'].forEach((k) => app.style.setProperty(`--${k}`, c[k])); };
-// A warm, slow tune on every page (evening.js), and in a game the tune of that game, played the way it's played there: Eclipse's (snatch) for stealing, and Haven's (movers) for putting away.
+// A lively street band on every page (evening.js), and in a game the tune of that game, played the way it's played there: Eclipse's (snatch) for stealing, and Haven's (movers) for putting away.
 sfx.band(() => (screen === 'play' && cur() ? { tune: { hunt: 'seek', steal: 'snatch', pantry: 'movers' }[cur().g], level: mood.hot ? 2 : 1 } : screen === 'drum' ? { tune: 'roll', level: 1 } : over() ? { tune: 'win', level: screen === 'won' && !landed ? 0 : 1 } : { tune: 'evening', level: 1 })); // the ending: a drumroll, silence, and then the party starts on "wins!"
 let skies = [];
 // Screens in FULL have the sky behind them, all the way down.

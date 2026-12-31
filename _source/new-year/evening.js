@@ -1,17 +1,17 @@
-// The music of every page that isn't a game: a warm band on a rooftop on the last night of the year. People leave this one on for a long time, so nothing in it is loud, high or sharp:
-// an electric piano, a guitar, a round bass, a shaker and a conga, and a tune that says a few notes and then waits. It has whole stretches without a tune, and a turn takes two minutes.
-// The second time around the guitar has the tune, so it's four minutes before anything comes back the same.
+// The music of every page that isn't a game: the street gets ready for the last night of the year. It's lively, because the games are: congas, claps on two and four, a bass that skips,
+// a ukulele on the offbeat, and horns that answer. People leave it on for a long time, so the tune stays in the middle, never shrill, and there are stretches with only the groove.
+// A turn takes almost two minutes, and the second time around a muted trumpet has the tune, so it's nearly four before anything comes back the same.
 // It is in the key of the party, whose effects play over it.
 import { SCORES } from '../sound/scores.js';
 SCORES.evening = {
-  id: 'evening', beats: 4, grid: 4, key: 5, swing: .14, room: [1.7, .65], bpm: 96, loud: { s: 1.25, 1: 1.25, 2: 1.25, 3: 1.25 }, form: 'CABCDB', gains: { nylon: 1.1 },
-  chords: { A: 'C6 Am7 Dm7 G9 C6 Am7 FM7 G9', B: 'FM7 Em7 Dm7 CM9 FM7 Em7 Dm7 Gs', C: 'Am9 FM7 CM9 G9 Am9 FM7 Dm9 G9', D: 'C6 Am7 FM7 Fm6 Em7 Am7 Dm7 G9' }, parts: [
-    { i: 'thud', hit: 'x.....x.x.......', v: .15, echo: 0 }, { i: 'rim', hit: '....x.......x...', v: .05, pan: .2, echo: .25 }, { i: 'shaker', hit: 'o.x.o.x.o.x.o.xo', v: .05, pan: .4 }, { i: 'conga', hit: '......o....x..o.', v: .07, pan: -.35, off: 'C' },
-    { i: 'bass', bass: 'R-----5---R-5---', v: .14, echo: .04 }, { i: 'ep', comp: 'x-------..o-----', v: .085, pan: -.15, echo: .25, strum: .02, mid: 61 }, { i: 'nylon', comp: '......x-......o-', v: .06, pan: .35, echo: .2, strum: .015, mid: 65, on: 'ABD' }, { i: 'nylon', arp: '..0...1.2...3.1.', v: .075, pan: .35, echo: .25, let: 0, mid: 64, on: 'C' },
-    { i: 'pad', comp: 'x---------------', v: .028, echo: .5, mid: 60, strum: 0, on: 'BD' },
-    { i: ['vibes', 'nylon'], v: .15, pan: .08, echo: .35, oct: -1, line: {
-      A: ['0---7---4-------', '9-----7-4-------', '5---9---c-----9-', 'b-------7-------', '0---7---4-------', 'c-----b-9-------', '9---7---4---2---', 'B---------------'],
-      B: ['....c---9-------', '....b---7-------', '....9---5-----4-', '4---------------', '....c---e-------', '....e---b-------', '9---c---9---5---', '7---------------'],
-      D: ['g-----e-c-------', '9---7-----------', 'c-----b-9-------', '8---5-----------', '7-----9-b-------', 'c---9-----------', '9---5---4---2---', '2---B-----------'] } }
+  id: 'evening', beats: 4, grid: 4, key: 5, swing: .1, room: [1.1, .4], bpm: 122, loud: { s: 1.22, 1: 1.22, 2: 1.22, 3: 1.22 }, form: 'CABACDB', gains: { marimba: 1.1, mute: .95 },
+  chords: { A: 'C Am F G C Am Dm,G C', B: 'F G Em Am F G C C7', C: 'Am F C G Am F Dm G', D: 'Dm G C Am Dm G F,G C' }, parts: [
+    { i: 'kick', hit: 'X.....x.X.......X.....x.X..x....', v: .17, echo: 0 }, { i: 'clap', hit: '....x.......x...', v: .085, echo: .18, off: 'C' }, { i: 'rim', hit: '....x.......x..o', v: .07, pan: .2, echo: .2, on: 'C' }, { i: 'shaker', hit: 'o.xoo.xoo.xoo.xo', v: .06, pan: .4 },
+    { i: 'conga', hit: '..x...xx..x...x.', v: .1, pan: -.35 }, { i: 'congal', hit: 'x..x....x.......', v: .09, pan: -.2 }, { i: 'cow', hit: 'x.....x...x.....', v: .035, pan: .5, echo: .15, on: 'BD' }, { i: 'field', hit: '................................................................................................................o.o.o.x.x.xxxxXX', v: .09, pan: .1, echo: .15 },
+    { i: 'ebass', bass: 'R..R..5.R.8.5.a.', v: .13, echo: .03 }, { i: 'uke', comp: '..x...x...x...x.', v: .09, pan: -.35, echo: .08, mid: 65, gate: .6 }, { i: 'clav', comp: '...x..x....x..x.', v: .045, pan: .4, echo: .1, mid: 62, gate: .5, on: 'BC' }, { i: 'brass', comp: '..............x-x...............', v: .085, pan: -.2, echo: .2, mid: 62, gate: .5, on: 'BD' },
+    { i: ['marimba', 'mute'], v: .16, pan: .08, echo: .22, oct: -1, let: 3, line: {
+      A: ['0..4..7.9.7.4...', '9..7..4.0.......', '5..9..c.9.7.5...', '7..b..e.b.......', '0..4..7.9.7.4...', 'c..b..9.7.4.....', '5.9.c.9.7.b.e.b.', 'c...7...c.......'],
+      B: ['c.c...9.c...h...', 'b.b...7.b...e...', 'b.b...7.b...g...', 'g..e..c.9.......', 'c.c...9.c...h...', 'e.e...b.e...j...', 'j..g..e.c.......', '................'],
+      D: ['9...5.9.c...9...', '..b.e.b.7.......', '7...4.7.c...7...', '..9.c.9.4.......', '9...5.9.c...e...', '..h.e.b.7.......', '9.c.9.5.b.e.b.7.', 'c.......c.......'] } }
   ]
 };
