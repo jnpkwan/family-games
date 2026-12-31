@@ -43,8 +43,8 @@ import { makeShove } from './shove.js';
 import { makeAuto } from './auto.js';
 import { tries, tryKey, isTry, pictureFor } from './practice.js';
 import { bank, takeOut, restore, merge, roster, slim, fit as trim, pastGame } from './ledger.js';
-import { makeDesk, quietOnes } from './desk-view.js';
-import { makeEar, deskKey as keyOf, deskURL as urlOf } from './desk-wire.js';
+import { makeDesk, quietOnes, phoneCard } from './desk-view.js';
+import { makeEar, makeSeats } from './desk-wire.js';
 import { seat, way, chooseSeat, askAgain, pickPack, pickLevel, toBig, standUp, sit, turnSeat, flip, drawn } from './seat.js';
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
@@ -1106,9 +1106,11 @@ let crowd = 0, tookOut = null, kept = null, wiping = false, phoneCode = false;
 // Cleared scores can be brought back for as long as this tab is open and nobody has scored again.
 const KEPT = 'gameshow-kept', keepNight = (v) => { kept = v; try { if (v) sessionStorage.setItem(KEPT, JSON.stringify(v)); else sessionStorage.removeItem(KEPT); } catch { /* only until this page reloads, then */ } };
 try { kept = JSON.parse(sessionStorage.getItem(KEPT) || 'null'); } catch { /* nothing kept */ }
-const deskKey = () => keyOf(roomCode(), rehearsal), deskURL = () => urlOf(roomCode(), rehearsal);
+// The phones that may run the night. One that comes in puts the code away by itself.
+const seats = makeSeats({ room: roomCode, demo: rehearsal, now: () => net.real(), tell: (k, text) => net.set(`ans/desk/${k}`, { text, t: net.real() }), changed: (n) => { if (n) { phoneCode = false; seats.shut(); desk.say(`${esc(n)} can run the game now.`); } tellDesk(cur()); desk.render(); } });
+const showCode = (on) => { if (on === phoneCode) return; phoneCode = on; if (on) seats.open(); else seats.shut(); };
 const deskOpen = () => !$('desk').hidden;
-const deskShow = (on) => { if (watching || on === deskOpen()) return; $('desk').hidden = !on; $('desk0').setAttribute('aria-expanded', String(on)); if (on) { menu(false); $('desk').querySelector('.dk-code').textContent = rehearsal ? 'Rehearsal' : roomCode(); desk.render(); $('desk').querySelector('.dk-body').scrollTop = 0; $('desk').querySelector('.dk-x').focus({ preventScroll: true }); } else { phoneCode = false; desk.reset(); } wake(); };
+const deskShow = (on) => { if (watching || on === deskOpen()) return; $('desk').hidden = !on; $('desk0').setAttribute('aria-expanded', String(on)); if (on) { menu(false); $('desk').querySelector('.dk-code').textContent = rehearsal ? 'Rehearsal' : roomCode(); desk.render(); $('desk').querySelector('.dk-body').scrollTop = 0; $('desk').querySelector('.dk-x').focus({ preventScroll: true }); } else { showCode(false); desk.reset(); } wake(); };
 // What's on and what's next, in words: for the command center here, and as one short line for the one on the host's phone (ans/desk/now, 80 characters at most).
 const called2 = (x) => (!x ? '' : x.fast ? 'The final round' : x.bonus ? 'The bonus round' : x.try ? 'A practice round' : x.n ? `Round ${x.n}` : x.type === 'intro' ? 'How to play' : x.type === 'final' ? 'The final scores' : x.type === 'board' ? 'The scores' : where(x));
 const LEAD = { intro: 'Show how to play', rule: 'Show how points work', teams: 'Pick the teams', ending: 'Show the winner', board: 'Show the scores', final: 'Show the final scores' };
@@ -1119,11 +1121,11 @@ function brief(s = cur()) {
   if (st.wait) return { pips, mid, hold: '', go: `Start ${NAMES[GAME]}`, now: 'Ready to start', next: called2(s.type === 'rule' ? steps[at(`i-${GAME}`)] : to) };
   return { pips, mid, hold: canHold() ? (stopped() ? 'G' : 'P') : '', go: paused() ? 'Go on' : go, now: s.type === 'lobby' ? (joined().length && missing() ? `${joined().length} in, needs ${missing()} more` : 'In the lobby') : s.n && !s.try && !mid ? `${called2(s)} is over` : called2(s), next: called2(to) };
 }
-let toldDesk = ''; const tellDesk = (s) => { if (watching || !claimed || !deskKey()) return; const b = brief(s), t = [b.pips, b.mid ? 1 : '', b.hold, b.go, b.now, b.next].join('|').slice(0, 80); if (t !== toldDesk) { toldDesk = t; net.set('ans/desk/now', { text: t, t: net.real() }); } };
+let toldDesk = ''; const tellDesk = (s) => { if (watching || !claimed || !seats.any()) return; const b = brief(s), t = [b.pips, b.mid ? 1 : '', b.hold, b.go, b.now, b.next].join('|').slice(0, 80); if (t !== toldDesk) { toldDesk = t; net.set('ans/desk/now', { text: t, t: net.real() }); } };
 const desk = makeDesk({ root: $('desk'), act: run, set: $('extra'), me: () => document.body.dataset.me || '', shut: () => deskShow(false),
   data: () => (ready() && st ? { run: brief(), players, points, meta, here, st, N: G.night, now: () => net.real(), teams: teamNames(), few: few(), back: tookOut && tookOut.name, wiped: !!kept && !anyPoints(), scored: anyPoints() } : null),
   join: () => ({ qr: qr(), typed: typeIt(), send: share }),
-  extra: (d, btn) => { const url = phoneCode && deskURL(); return `<section><h3>Use your phone</h3>${phoneCode ? (url ? `<div class="dk-qr">${qrOf(url)}<p>Scan it with your own phone. Whoever has this code can run the game, so put it away after.</p></div>${btn('phone', 'Put it away')}` : '<p>This browser doesn’t keep anything (private mode), so the phone can’t be linked.</p>') : `<p>The same command center on your own phone, so the big screen stays on the game.</p>${btn('phone', 'Use my phone for this')}`}</section>`; },
+  extra: (d, btn) => phoneCard({ seats, up: phoneCode, qrOf, btn, line: 'The same command center on your own phone, so the big screen stays on the game.' }),
   last: (d, btn) => `${d.scored ? btn('unscore', 'Clear the scores', 'Clear everybody’s points?<small>Everybody stays in</small>', 'red') : ''}${btn('close', 'End the night', 'Delete the names, scores and photos?<small>This can’t be undone</small>', 'red')}` });
 $('desk0').onclick = () => { deskShow(!deskOpen()); $('desk0').blur(); };
 $('desk').querySelector('.dk-x').onclick = () => deskShow(false);
@@ -1131,7 +1133,8 @@ const nameIn = (pid) => (players[pid] || {}).name || (meta.who || {})[pid];
 // away = it came from the host's phone. Whatever wipes the room only works on this screen.
 function run(op, a = [], away) {
   if (watching || !ready() || !st) return; if (st.ref !== TAB) put({}); const [x, y] = a;
-  if (op === 'phone' && !away) { phoneCode = !phoneCode; desk.render(); tellDesk(cur()); }
+  if (op === 'phone' && !away) { showCode(!phoneCode); desk.render(); tellDesk(cur()); }
+  if (op === 'kick') seats.kick(x);
   if (op === 'next') { if (midRound(st)) sure = st.at; leapt = -1e4; onNext(); }
   if (op === 'again' && again({ pack: a.length ? x || '' : undefined, level: y, maps: (a[2] || '').split('-').filter(Boolean) }) && !away) deskShow(false);
   if (op === 'hold' && canHold()) hold();
@@ -1163,7 +1166,7 @@ function oldNight() {
 }
 // Closing the game for good deletes the whole room at once: names, scores and photos.
 async function closeUp() { desk.say('Closing…', 0); wiping = true; keepNight(null); try { await closeRoom(); homeward(lookOf(GAME), card(), () => { location.href = HOME; }); } catch { wiping = false; desk.say('Not closed. Check the internet and try again.'); } }
-const hear = makeEar({ key: deskKey, room: () => (net.live ? roomCode() : 'DEMO'), now: () => net.real(), mine: () => !watching && ready() && !!st && st.ref === TAB, remove: (who) => net.remove(`ans/ctl/${who}`), run: (op, a) => run(op, a, true) });
+const hear = makeEar({ seats, room: () => (net.live ? roomCode() : 'DEMO'), now: () => net.real(), mine: () => !watching && ready() && !!st && st.ref === TAB, remove: (who) => net.remove(`ans/ctl/${who}`), reply: (who, text) => net.set(`ans/desk/${who}`, { text, t: net.real() }), run: (op, a) => run(op, a, true) });
 if (!watching) makeCover({ go: hold, through: () => isDirect(cur().type) }); onPause((f) => { sfx.freeze(f); if (!f) wake(); schedule(); }); // one Go on for everybody
 $('mode').textContent = net.live ? '' : 'Rehearsal';
 
@@ -1177,7 +1180,7 @@ let claimed = false, told = '';
 const got = (k) => { arrived.add(k); if (ready() && user && !claimed && !watching) { claimed = true;
   { const u = new URL(location.href), m = u.searchParams.get('maps'); if (m) { wanted = m.split('-'); u.searchParams.delete('maps'); history.replaceState(null, '', u); } } // Tide's maps, picked in the command center (goTo)
   if (!dealt()) deal(); else if (wanted.length || wasLeft()) anew(); else relevel(); wanted = []; arrive();
-  tellPhones(); keepRoster(); } schedule(); };
+  tellPhones(); keepRoster(); seats.start(); } schedule(); };
 function listen() {
   useDeck();
   net.on('state', (v) => { st = v; follow(v && v.ps); got('state'); });

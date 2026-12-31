@@ -2,13 +2,13 @@
 // It's the same room the games on this device use (room.js), so whoever comes in here is in every game after it. The list and its buttons are the dashboard's (desk-view.js).
 // It never touches a game that was left open: it only tells the phones to wait when there's nothing on.
 import { net, roomCode, rehearsal } from './net.js';
-import { G, uid, keepAwake, watchConnection } from './common.js';
+import { G, uid, esc, keepAwake, watchConnection } from './common.js';
 import { stayFresh, noZoom, VERSION } from './fresh.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
 import { tag, watchFaces, initial, dropFace } from './faces.js';
 import { qr, qrOf, typeIt, share } from './invite.js';
-import { makeDesk, quietOnes } from './desk-view.js';
-import { makeEar, deskKey, deskURL } from './desk-wire.js';
+import { makeDesk, quietOnes, phoneCard } from './desk-view.js';
+import { makeEar, makeSeats } from './desk-wire.js';
 import { bank, takeOut, restore, merge, roster, slim, fit, pastGame } from './ledger.js';
 import { PLAYED } from './quick-rules.js';
 
@@ -22,15 +22,18 @@ const book = (b) => { const x = slim(b, ''); D.points = x.points; D.meta = fit(x
 const wait = () => { const t = net.now(); D.st = { key: 'menu', run: (D.st && D.st.run) || `r${Date.now().toString(36)}`, phase: 'show', t0: t, at: t, limit: 0, ref: TAB, v: VERSION }; return net.set('state', D.st); };
 const drop = (p) => { net.remove(`players/${p}`); dropFace(net, p); };
 
+// The phones that may run the night (desk-wire.js). One that comes in puts the code away by itself.
+const seats = makeSeats({ room: roomCode, demo: rehearsal, now: () => net.now(), tell: (k, text) => net.set(`ans/desk/${k}`, { text, t: net.now() }), changed: (n) => { if (n) { phoneCode = false; seats.shut(); desk.say(`${esc(n)} can run the game now.`); } desk.render(); } });
+const showCode = (on) => { if (on === phoneCode) return; phoneCode = on; if (on) seats.open(); else seats.shut(); };
 const desk = makeDesk({ root: $('desk'), lobby: true, act: run,
   data: () => (ready() ? { players: D.players, points: D.points, meta: D.meta, here: D.here, st: D.st, N: G.night, now: () => net.now(), teams: [], back: tookOut && tookOut.name, wiped: !!kept && !any(), scored: any() } : null),
-  extra: (d, btn) => { const url = phoneCode && deskURL(roomCode(), rehearsal); return `<section><h3>Use your phone</h3>${phoneCode ? (url ? `<div class="dk-qr">${qrOf(url)}<p>Scan it with your own phone. Whoever has this code can run the game, so put it away after.</p></div>${btn('phone', 'Put it away')}` : '<p>This browser doesn’t keep anything (private mode), so the phone can’t be linked.</p>') : `<p>The same list on your own phone. It works while this page or a game is open here.</p>${btn('phone', 'Use my phone for this')}`}</section>`; },
+  extra: (d, btn) => phoneCard({ seats, up: phoneCode, qrOf, btn, line: 'The same list on your own phone. It works while this page or a game is open here.' }),
   last: (d, btn) => `${d.scored ? btn('unscore', 'Clear the scores', 'Clear everybody’s points?<small>Everybody stays in</small>', 'red') : ''}${btn('close', 'End the night', 'Delete the names, scores and photos?<small>This can’t be undone</small>', 'red')}` });
 
 // away = it came from the host's phone. Whatever wipes something only works here.
 function run(op, a = [], away) {
   if (!ready() || wiping) return; const [x, y] = a, { players, points, meta } = D;
-  if (op === 'phone' && !away) phoneCode = !phoneCode;
+  if (op === 'phone' && !away) showCode(!phoneCode); if (op === 'kick') seats.kick(x);
   if (op === 'name' && players[x] && y) { const n = a.slice(1).join(' ').trim().slice(0, 24), same = Object.keys(players).some((p) => p !== x && players[p] && String(players[p].name).toLowerCase() === n.toLowerCase()); if (n && !same) net.update(`players/${x}`, { name: n, av: initial(n) }); }
   if (op === 'out' && players[x]) drop(x);
   if (op === 'free' && players[x]) { net.update(`players/${x}`, { team: 'free' }); net.remove(`here/${x}`); }
@@ -51,14 +54,14 @@ async function shut() { desk.say('Closing…', 0); wiping = true; keep(null); tr
 // Somebody who comes back under the same name gets their points, here too (ledger.js).
 let rosterT = 0; const names = () => { clearTimeout(rosterT); rosterT = setTimeout(() => { if (!ready() || wiping || !(D.st && D.st.key === 'menu')) return; const r = roster(D, D.players); if (r.who) { D.meta = Object.assign({}, D.meta, { who: r.who }); net.set('meta', D.meta); } r.back.forEach(([old, now]) => same(old, now)); }, 80); };
 // The host's phone sends its orders here while no game is open. A game that's running answers them itself.
-const hear = makeEar({ key: () => deskKey(roomCode(), rehearsal), room: () => (net.live ? roomCode() : 'DEMO'), now: () => net.now(), mine: () => ready() && !!D.st && ['menu', 'lobby'].includes(D.st.key), remove: (who) => net.remove(`ans/ctl/${who}`), run: (op, a) => run(op, a, true) });
+const hear = makeEar({ seats, room: () => (net.live ? roomCode() : 'DEMO'), now: () => net.now(), mine: () => ready() && !!D.st && ['menu', 'lobby'].includes(D.st.key), remove: (who) => net.remove(`ans/ctl/${who}`), reply: (who, text) => net.set(`ans/desk/${who}`, { text, t: net.now() }), run: (op, a) => run(op, a, true) });
 
 function open() {
   $('way').innerHTML = '<h1>Players</h1><p id="msg">Opening your room…</p>';
   openRoom().then(() => {
     $('way').innerHTML = `<h1>Scan to join</h1><div class="lb-qr">${qr()}</div><p>${typeIt()}</p><button type="button" id="send">Send the link</button>`; $('send').onclick = () => share();
     const on = (p, k, or, f = (v) => v) => net.on(p, (v) => { D[k] = f(v || or); if (['players', 'points', 'meta', 'st'].includes(k)) names(); desk.render(); });
-    on('players', 'players', {}, tag); on('points', 'points', {}); on('meta', 'meta', {}); on('here', 'here', {}); net.on('ans/ctl', hear);
+    on('players', 'players', {}, tag); on('points', 'points', {}); on('meta', 'meta', {}); on('here', 'here', {}); seats.start(); net.on('ans/ctl', hear);
     net.on('state', (v) => { D.st = v || null; if (!v && !wiping) wait(); names(); desk.render(); }); watchFaces(net, desk.render);
     stayOpen(() => location.reload());
   }).catch((e) => { console.warn(e); $('way').innerHTML = '<h1>Players</h1><p>The room couldn’t open. Check the internet.</p><button type="button" id="again">Try again</button>'; $('again').onclick = open; });

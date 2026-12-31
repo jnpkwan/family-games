@@ -1,18 +1,27 @@
 // The command center: what's on and what's next, the few buttons that run the night, who is playing and on what, what was played, and the buttons that change something. The same panel opens on the big screen (host.js) and on the host's own phone (desk.js).
 // Nothing here changes the game itself. It calls act(op, [args]), and host.js does the work:
-//   asked · count|refused answer|what it means, or #the number on the board · again|packs|level|Tide's maps · go|game|packs|level|maps (another game, from the phone) · home · hold · board · next · name|player|new name · out|player · free|player (somebody else has their device) · sweep (everybody who went quiet) · same|from|to · side|player · drop|play · undrop · unscore · unfresh · close
+//   asked · count|refused answer|what it means, or #the number on the board · again|packs|level|Tide's maps · go|game|packs|level|maps (another game, from the phone) · home · hold · board · next · name|player|new name · out|player · free|player (somebody else has their device) · sweep (everybody who went quiet) · same|from|to · side|player · drop|play · undrop · unscore · unfresh · close · phone (put the code for the host's phone up or away) · kick|phone
 import { gameAt, lookOf, INSIDE, G, esc, fmt, NAMES, SIDES, ranking, nightOf, liveGame, isRound, nth, medal, TEAMS0 } from './common.js';
 import { gone, plays } from './ledger.js';
 import { av } from './faces.js';
 import { PACKS, NUMBERS, GAMES_WITH, packsOf } from './packs.js';
 import { MAPS } from './tide-rules.js';
 import { refused, leftOver, over, short } from './accept.js';
+import { MOST } from './desk-wire.js';
 
 const AWAKE = 30000, QUIET = 120000; // phones say "still here" every eight seconds
 // Whoever hasn't been heard of for two minutes: a phone in a pocket, or somebody who went home.
 export const quietOnes = ({ players, here, now }, me = '') => Object.keys(players).filter((p) => players[p] && players[p].name && p !== me && !p.startsWith('bot-') && now() - Math.max((here[p] || {}).t || 0, players[p].at || 0) > QUIET);
 const ago = (ms) => { const m = Math.round(ms / 60000); return m < 1 ? 'less than a minute' : m < 60 ? `${m} min` : `${Math.floor(m / 60)} h`; };
 const midway = (st) => !!st && isRound(st.key) && !/-try$/.test(st.key) && st.phase !== 'done';
+
+// The phones that run the night (desk-wire.js), as a list. me = this phone, which can't take itself off.
+export const phoneList = (L, btn, me = '') => (L.length ? `<ul>${L.map((p) => `<li><div class="dk-row"><span class="dk-name"><b>${esc(p.n)}</b>${p.i === me ? '<small>This phone</small>' : ''}</span>${p.i === me ? '' : btn(`kick|${p.i}`, 'Take off', 'Take it off?', 'bad')}</div></li>`).join('')}</ul>` : '');
+// The same on the big screen, with the code to link one. up = the code is showing.
+export function phoneCard({ seats, up, qrOf, btn, line }) {
+  const L = seats.phones(), url = up && seats.url();
+  return `<section><h3>Use your phone${L.length ? ` <em>${L.length} of ${MOST}</em>` : ''}</h3>${L.length ? '' : up ? '' : `<p>${line}</p>`}${phoneList(L, btn)}${up ? (url ? `<div class="dk-qr">${qrOf(url)}<p>Scan it with your own phone. Whoever scans it can run the game, ${MOST === 2 ? 'two' : MOST} phones at most. It stops working a minute after it’s put away.</p></div>${btn('phone', 'Put it away')}` : '<p>This browser doesn’t keep anything (private mode), so the phone can’t be linked.</p>') : L.length >= MOST ? `<p>${MOST === 2 ? 'Two' : MOST} phones is the most. Take one off to link another.</p>` : `<div class="dk-way">${btn('phone', L.length ? 'Link one more phone' : 'Use my phone for this')}</div>`}</section>`;
+}
 
 // remote = this is the phone. me = the player who sits on this device. extra() = more sections at the bottom. last() = what clears or closes something, at the very end.
 // d.run = what the big screen is doing (brief in host.js). set = the settings of this screen, an element that stays the same one so a slider can be dragged.

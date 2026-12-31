@@ -4,7 +4,7 @@ import { fadeFrom, onward } from './soft.js';
 import { net, isCode, useRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { STEPS, LAST, guide as howTo } from './ruse-how.js';
-import { G, xText, boardOf, tossWorth, NAMES, SIDES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, lookOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, DIRECT, isDirect, ART, PLAYED, gameAt, isRound, nightOf, liveGame, ladder, nth, medal, payOf } from './common.js';
+import { G, xText, boardOf, tossWorth, NAMES, SIDES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, lookOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, DIRECT, isDirect, ART, PLAYED, gameAt, isRound, nightOf, liveGame, ladder, nth, medal, payOf, kind } from './common.js';
 import { goOutside } from './outside.js';
 import { keeps, note, tale } from './seen.js';
 import { makePlay } from './quick-phone.js';
@@ -647,7 +647,6 @@ setInterval(hop, 700); addEventListener('pageshow', (e) => { if (e.persisted) go
 makeCover(Object.assign({ hint: 'The game goes on in a moment.', through: () => DIRECT.includes(cur().type) }, seat ? { hint: '', go: () => { try { window.parent.HOLD(); } catch { /* closing */ } } } : {})); onPause((f) => { if (!f && navigator.vibrate) navigator.vibrate(30); });
 keepAwake(); noZoom(); if (!seat) { goOutside('Game Night'); watchConnection(net); stayFresh(() => !!st && PLAYED.includes(cur().type) && st.phase !== 'done'); }
 let leftNow = false; // this page is about to reload as somebody new
-const kind = () => { const ua = navigator.userAgent; return /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'PC' : ''; }; // for the host's dashboard
 const beat = () => { if (myself && myself.name && !document.hidden && !leftNow) net.set(`here/${me}`, { d: kind(), t: net.real() }); };
 const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase();
 if (!net.live) useRoom('DEMO'); else if (isCode(code)) useRoom(code); else lobbyless = 'ask';
