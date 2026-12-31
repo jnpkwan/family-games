@@ -195,3 +195,5 @@ body[data-screen=play]{background:var(--night);background:var(--edge)}
 @media (max-height:520px) and (min-width:560px){.count b{font-size:11rem}}
 @media (prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
 @media (min-width:32rem){.hero:before{left:-50vw;right:-50vw}.race{overflow:visible}.race .town,.crews .town{left:calc(50% - 50vw);right:calc(50% - 50vw)}}
+.to small{display:block;margin-top:.15rem;font:500 1.05rem/1.25 var(--type);letter-spacing:0}
+[data-screen=result] .star{--s:min(14rem,calc(var(--H)*.22));margin-top:1rem}[data-screen=result] .pts b{font-size:5rem}
