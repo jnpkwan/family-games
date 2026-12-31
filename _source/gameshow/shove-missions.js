@@ -13,6 +13,10 @@ export const MISSIONS = {
   lechon: { name: 'Guard the lechon', say: 'Steal their lechon and carry it to your table. Touch yours to bring it back.', line: (n) => `Steal their lechon and carry it to your table. It’s lighter with a friend beside you. First to ${n}.`, label: (n) => `First to steal ${n}`, me: ['You’ve got their lechon!', 'Carry it to your table. A friend beside you makes it lighter.'], most: 'Best lechon thief', did: (n) => `got away with ${n} lechon`, yay: 'Lechon!', faces: { L: ['lechon', 'Throw'] }, only: ROOMY },
   halo: { name: 'Halo-halo', say: 'Your glass shows what goes in next. Find it, bring it, fill it up.', line: (n) => `Your glass shows what goes in next. Find it and bring it. First to fill it with ${n} wins.`, label: (n) => `First to ${n} layers`, me: ['Got it!', 'Does your glass want this one? Bring it, or throw it in.'], most: 'Best halo-halo maker', did: (n) => `put in ${n}`, many: (f, n) => f + (n > 8 ? 1 : 0), faces: { I: ['glass', 'Throw'] }, only: ROOMY },
   captain: { name: 'Captain’s stars', say: 'Only your captain can grab the stars. Clear the way, and stop theirs.', line: (n) => `Only your captain can grab the stars. Clear the way for yours and shove theirs. First to ${n}.`, label: (n) => `First to ${n} stars`, me: ['You’re the captain!', 'Grab the stars. Only you can.'], most: 'Best captain', did: (n) => `grabbed ${n} stars`, many: (f, n) => f + (n > 12 ? 1 : 0), only: ROOMY },
+  feed: { name: 'Feed the panda', say: 'Bring it bamboo. It rolls over the other team every time you feed it.', line: (n) => `Bring the panda bamboo. Every time you feed it, it rolls over the other team. First to feed it ${n} times.`, label: (n) => `First to feed it ${n} times`, me: ['You’ve got bamboo!', 'Bring it to the panda, or throw it.'], most: 'The panda’s best friend', did: (n) => `fed the panda ${n} times`, many: (f, n) => f + (n > 4 ? 3 : 0), faces: { A: ['bamboo', 'Throw'] }, only: CALM },
+  potluck: { name: 'Potluck', say: 'Tita calls a dish. Bring it to your table before they do.', line: (n) => `Tita calls a dish, and both teams want it. Bring it to your table first. First to ${n} dishes.`, label: (n) => `First to ${n} dishes`, me: ['Got a dish!', 'Is it the one Tita wants? Bring it to your table.'], most: 'Best waiter', did: (n) => `served ${n}`, many: (f, n) => f + (n > 4 ? 2 : 0), faces: { D: ['dish0', 'Throw'] }, only: ROOMY },
+  candles: { name: 'Birthday candles', say: 'Blow out their candles, and light your own again.', line: (n) => `Stand at one of their candles to blow it out. Stand at your own to light it again. Blow out all ${n} to win.`, label: (n) => `Blow out all ${n} of theirs`, most: 'Best at blowing', did: (n) => `did ${n} candles`, many: (f, n) => f + (n > 12 ? 1 : 0), only: ROOMY },
+  lola: { name: 'Walk Lola across', say: 'She walks when one of you is beside her. She stops when they stand in her way.', line: (n) => `Walk beside your Lola and she crosses the floor. She stops when they’re in her way. First to ${n} times across.`, label: (n) => `First to walk her across ${n} times`, yay: 'Salamat!', most: 'Best grandchild', did: (n) => `walked her for ${n} s`, only: ROOMY },
   jaws: { name: 'Shark attack', say: 'Shove your own panda into the shark’s mouth. Keep theirs away from it.', line: (n) => `Shove your own panda off the edge, right where the shark is. Keep theirs away from it. First to ${n}.`, label: (n) => `First to feed it ${n} times`, most: 'Best shark feeder', did: (n) => `fed the shark ${n}`, yay: 'CHOMP!', floor: 1, only: ROOMY, also: ['tray', 'banig', 'court', 'washer', 'lazy', 'sandbar', 'fridge', 'kite'] }
 };
 // faces = what's on the button of whoever has something, by what role() says about them. floor = half of it falls away, like with the crown.
@@ -185,6 +189,117 @@ const MAKE = {
         const T = mates(p.team).filter((m) => up(m) && m !== me), i = [...T].sort((a, b) => (their ? far(a, their) - far(b, their) : 0)).indexOf(p);
         // The closest ones go and get their captain, the others clear the way for their own.
         if (their && up(their) && i < Math.min(4, Math.max(1, Math.round(T.length * .55)))) return hunts(p, their, k, hurry); if (!me) return false; const g = o || me, f = foes.filter((q) => far(q, g) < 20 || far(q, me) < 14).sort((a, b) => far(a, p) - far(b, p))[0]; if (f) return hunts(p, f, k, hurry); const x = (g.x + me.x) / 2, y = (g.y + me.y) / 2 + (i % 2 ? 7 : -7); if (Math.hypot(x - p.x, y - p.y) > 6) { go(x, y); return true; } still(); return true;
+      }
+    };
+  },
+
+  /* ---------- feed the panda ---------- */
+  // One panda in the middle, and bamboo that comes down. Whoever feeds it is its friend, and it rolls over somebody of the other team. It never rolls off.
+  feed({ P, W, C, R, n, r, now, up, thing, things, say, knock, point, holds, mates, flies, picks, spill, lob, hunts, isOver }) {
+    const RB = 6.4, B = thing({ k: 0, x: 0, y: 0, n: .5 }), L = []; for (let i = 0; i < clamp(Math.round(n / 4) + 1, 2, 4); i++) L.push(thing({ k: 1, wait: .3 + i * .7, z: -90 })); let till = 0;
+    const safe = (x, y) => [[RB + 1, 0], [-RB - 1, 0], [0, RB + 1], [0, -RB - 1]].every(([a, b]) => W.solid(x + a, y + b, now())), mouth = Object.defineProperties({ r: RB }, { x: { get: () => B.x, enumerable: true }, y: { get: () => B.y, enumerable: true } });
+    const fresh = (o) => { for (let i = 0; i < 30; i++) { o.x = (r() - .5) * 60 * W.k; o.y = (r() - .5) * 46 * W.k; if (W.solid(o.x, o.y, now()) && W.solid(o.x + 3, o.y, now()) && W.solid(o.x - 3, o.y, now()) && far(o, B) > 17 && !W.postsAt(now()).some((q) => far(q, o) < q.r + 4) && !L.some((q) => q !== o && !q.p && q.wait <= 0 && far(q, o) < 10)) break; } Object.assign(o, { z: 44, vx: 0, vy: 0, vz: 0, wait: 0, by: null, last: null }); say('fresh', { x: o.x, y: o.y }); };
+    const eat = (o, p) => { const k = p.team; p.goals++; Object.assign(o, { p: null, z: -90, vx: 0, vy: 0, vz: 0, wait: 1.1 }); B.n = k ? .8 : .2; B.by = p; till = now() + 1.5; const q = P.filter((m) => up(m) && m.team !== k).sort((a, b) => far(a, B) - far(b, B))[0]; if (q) { const d = far(q, B) || 1; B.vx = (q.x - B.x) / d * 36; B.vy = (q.y - B.y) / d * 36; } point(k, { x: B.x, y: B.y }); };
+    return {
+      B, RB, rolling: () => Math.hypot(B.vx, B.vy) > 9,
+      aside(p) { if (p.z > 9) return; const x = p.x - B.x, y = p.y - B.y, d = Math.hypot(x, y) || .01, q = RB + R * .85; if (d >= q) return; const px = B.x + x / d * q, py = B.y + y / d * q; if (W.solid(px, py, now())) { p.x = px; p.y = py; } },
+      step(dt) {
+        const t = now(), v0 = Math.hypot(B.vx, B.vy), k = B.n > .6 ? 1 : B.n < .4 ? 0 : -1;
+        if (v0 > .5) { const w = Math.exp(-(t < till ? .5 : 3) * dt); B.vx *= w; B.vy *= w; const x = B.x + B.vx * dt, y = B.y + B.vy * dt; if (safe(x, y)) { B.x = x; B.y = y; } else { const l = Math.hypot(B.x, B.y) || 1; B.vx = -B.x / l * v0 * .55; B.vy = -B.y / l * v0 * .55; till = Math.min(till, t + .3); if (!safe(B.x, B.y)) { B.x -= B.x / l * 12 * dt; B.y -= B.y / l * 12 * dt; } } } else B.vx = B.vy = 0;
+        W.postsAt(t).forEach((o) => { const x = B.x - o.x, y = B.y - o.y, d = Math.hypot(x, y) || .01, q = o.r + RB; if (d < q) { B.x = o.x + x / d * q; B.y = o.y + y / d * q; } });
+        P.forEach((p) => { if (!up(p) || p.z > 9) return; const x = p.x - B.x, y = p.y - B.y, d = Math.hypot(x, y) || .01, q = RB + R * .85; if (d >= q) return; const nx = x / d, ny = y / d; if (v0 > 11 && p.team !== k && !(p.pan > t)) { p.pan = t + .9; if (knock(p, nx * .6 + B.vx / v0 * .4, ny * .6 + B.vy / v0 * .4, clamp(v0 * 1.5, 34, 58) / W.bouncy, B.by ? B.by.id : '', .5, .5)) say('bonk', { id: p.id, x: p.x, y: p.y }); return; } const px = B.x + nx * q, py = B.y + ny * q; if (W.solid(px, py, t)) { p.x = px; p.y = py; } });
+        L.forEach((o) => {
+          o.cool = Math.max(0, (o.cool || 0) - dt); const p = o.p; if (p) { if (!up(p)) return spill(o); o.x = p.x; o.y = p.y; o.z = p.z; if (!isOver() && t > 0 && far(p, B) < RB + R + 2.6 && p.z < 6) eat(o, p); return; }
+          if (o.wait > 0) { o.wait -= dt; if (o.z > -80) { o.vz -= 92 * dt; o.z += o.vz * dt; } if (o.wait <= 0) fresh(o); return; }
+          if (flies(o, dt)) { o.wait = 1; o.vz = 4; return; } if (!isOver() && t > 0 && o.by && o.vz <= 0 && o.z < 9 && far(o, B) < RB + 1.5) return eat(o, o.by); if (o.z <= 0) o.by = null; const b = picks(o); if (b) { o.p = b; o.by = b; say('take', { id: b.id, x: b.x, y: b.y }); }
+        }); void things;
+      },
+      knocked(q) { const o = holds(q); if (o) spill(o); }, button: (p) => !!holds(p), press: (p) => lob(p, mouth, C.toss), role: (p) => (holds(p) ? 'A' : ''), speed: (p) => (holds(p) ? C.slow : 1), save: () => ({ till }), load(v) { till = v.till; },
+      bot(p, k) {
+        const { go, foes, still, S } = k, o = holds(p), hurry = Math.random() < S.brave + .3, i = (z) => mates(p.team).filter((m) => up(m) && !holds(m)).sort((a, b) => far(a, z) - far(b, z)).indexOf(p);
+        if (o) { const d = far(p, B); if (d < C.toss && foes.some((f) => far(f, p) < 11) && Math.random() < S.brave * .6) { p.in.a = Math.atan2(B.y - p.y, B.x - p.x); p.in.m = 1; p.in.taps = (p.in.taps + 1) % 256; return true; } go(B.x, B.y); return true; }
+        const good = L.filter((z) => !z.p && z.wait <= 0 && z.z < 20).sort((a, b) => far(a, p) - far(b, p)), g = good.find((z) => i(z) < 1); if (g) { if (!hurry) { still(); return true; } go(g.x, g.y); return true; }
+        const thief = foes.filter((f) => holds(f)).sort((a, b) => far(a, p) - far(b, p))[0]; if (thief && i(thief) < 3) return hunts(p, thief, k, hurry); if (good[0] && i(good[0]) < 2) { go(good[0].x, good[0].y); return true; } return false;
+      }
+    };
+  },
+
+  /* ---------- potluck ---------- */
+  // A few dishes on the floor, a table for each team, and Tita calls one: that one has to get to your table before it gets to theirs. Which one is next follows from the round's number, so every phone knows.
+  potluck({ C, W, now, r, up, things, thing, say, point, holds, mates, homes, flies, picks, spill, lob, hunts, score, solid, isOver }) {
+    const KINDS = 5, Q = homes(5.4), order = []; for (let i = 0; i < 24; i++) { let k = Math.floor(r() * KINDS); if (k === order[i - 1]) k = (k + 1 + Math.floor(r() * (KINDS - 1))) % KINDS; order.push(k); } Q.forEach((q) => solid.push(q));
+    const called = () => order[Math.round(score[0] + score[1]) % order.length], spots = [[0, -.52], [0, .52], [-.24, 0], [.24, 0], [0, 0]], clear = (x, y) => W.solid(x, y, now()) && W.solid(x + 3, y, now()) && W.solid(x - 3, y, now()) && !W.postsAt(now()).some((q) => Math.hypot(q.x - x, q.y - y) < q.r + 4);
+    const put = (o, z = 40) => { const [a, b] = spots[o.k]; let x = 0, y = 0; for (let i = 0; i < 20; i++) { const u = 1 - i * .06; x = a * W.wideAt(0) * u + (i ? (r() - .5) * 6 : 0); y = b * W.deepAt(0) * u + (i ? (r() - .5) * 6 : 0); if (clear(x, y) && !things.some((q) => q !== o && !q.p && q.wait <= 0 && far(q, { x, y }) < 7)) break; } if (!W.solid(x, y, now())) [x, y] = W.landing(now(), r); Object.assign(o, { p: null, x, y, z, vx: 0, vy: 0, vz: 0, wait: 0, by: null }); }; for (let i = 0; i < KINDS; i++) put(thing({ k: i, wait: 1 }), 0);
+    const serve = (o, k, p) => { if (o.k === called()) { if (p && p.team === k) p.goals++; Object.assign(o, { p: null, x: Q[k].x, y: Q[k].y, z: -90, vx: 0, vy: 0, vz: 0, wait: 1.3 }); point(k, Q[k]); return; } const b = Q[k], s = b.x < 0 ? 1 : -1; Object.assign(o, { p: null, last: p || null, free: now() + 1.2, cool: .3, x: b.x + s * (b.r + 1), y: b.y, z: 9, vx: s * 26, vy: (r() - .5) * 26, vz: 22, by: null }); say('nope', { id: p ? p.id : '', x: b.x, y: b.y, q: called() / 10 }); };
+    return {
+      Q, called,
+      step(dt) {
+        things.forEach((o) => {
+          o.cool = Math.max(0, (o.cool || 0) - dt); const p = o.p; if (p) { if (!up(p)) return spill(o); o.x = p.x; o.y = p.y; o.z = p.z; if (!isOver() && now() > 0 && far(p, Q[p.team]) < Q[p.team].r + 5.4 && p.z < 6) serve(o, p.team, p); return; }
+          if (o.wait > 0) { o.wait -= dt; if (o.z > -80) { o.vz -= 92 * dt; o.z += o.vz * dt; } if (o.wait <= 0) { put(o); say('fresh', { x: o.x, y: o.y }); } return; }
+          if (flies(o, dt)) { o.wait = .8; o.vz = 4; return; } if (!isOver() && now() > 0 && o.by && o.vz <= 0 && o.z < 9) { const b = Q.find((q) => far(q, o) < q.r + .6); if (b) return serve(o, b.team, o.by); } const b = picks(o); if (b) { o.p = b; o.by = b; say('take', { id: b.id, x: b.x, y: b.y, q: o.k === called() ? 1 : 0 }); }
+        });
+      },
+      knocked(q) { const o = holds(q); if (o) spill(o); }, button: (p) => !!holds(p), press: (p) => lob(p, Q[p.team], C.toss), role: (p) => (holds(p) ? 'D' : ''), speed: (p) => (holds(p) ? C.slow : 1),
+      bot(p, k) {
+        const { go, foes, still, S } = k, o = holds(p), q = Q[p.team], hurry = Math.random() < S.brave + .3, tap = () => { p.in.taps = (p.in.taps + 1) % 256; return true; };
+        if (o) { if (o.k !== called()) return Math.random() < .5 ? tap() : (still(), true); const d = far(p, q); if (d < C.toss + 2 && (d < 13 || foes.some((f) => far(f, p) < 11)) && Math.random() < S.brave + .1) { p.in.a = Math.atan2(q.y - p.y, q.x - p.x); p.in.m = 1; return tap(); } go(q.x, q.y); return true; }
+        const c = things.find((z) => z.k === called()), L = mates(p.team).filter(up), i = [...L].sort((a, b) => far(a, c) - far(b, c)).indexOf(p); if (!c || c.wait > 0) return false;
+        if (!c.p) { if (i < 3) { if (!hurry) { still(); return true; } go(c.x, c.y); return true; } return false; } if (c.p.team !== p.team) return i < Math.max(2, Math.ceil(L.length * .6)) ? hunts(p, c.p, k, hurry) : false; const f = foes.filter((a) => far(a, c) < 20).sort((a, b) => far(a, p) - far(b, p))[0]; return f && i < 5 ? hunts(p, f, k, hurry) : false;
+      }
+    };
+  },
+
+  /* ---------- birthday candles ---------- */
+  // Each team has a few candles on its own half. Stand at one of theirs and it goes out, stand at one of yours and it's lit again. If both stand there nothing happens, so somebody has to go. The score is how many of theirs are out.
+  // Which ones are lit goes to the phones as one number for each team.
+  candles({ P, W, C, R, n, r, now, up, thing, say, score, done, mates, hunts, isOver }) {
+    const N = C.first, SETS = { 4: [[.3, -.5], [.3, .5], [.66, -.22], [.66, .24]], 5: [[.24, -.56], [.24, .56], [.5, 0], [.72, -.3], [.72, .3]] }, spots = [0, 1].map((k) => SETS[N].map(([a, b]) => { const s = k ? 1 : -1; let u = 1, x = 0, y = 0; for (let i = 0; i < 14; i++, u -= .05) { x = s * a * W.wideAt(0) * u; y = b * W.deepAt(0) * u; if ([[4, 0], [-4, 0], [0, 4], [0, -4]].every(([p, q]) => W.solid(x + p, y + q, 0)) && !W.postsAt(0).some((q) => Math.hypot(q.x - x, q.y - y) < q.r + 5)) break; } return { x, y, team: k, lit: 1, go: 0 }; })), all = spots.flat(), NEAR = R * 2.1, slow = n <= 4 ? 2.2 : n <= 8 ? 1.6 : n <= 14 ? 1.2 : 1; void r;
+    // The fewer they have left, the longer the next one takes: nobody is finished in ten seconds.
+    const takes = (k, lit) => (lit ? C.blow * slow * (1 + score[1 - k] * .2) : C.light);
+    const book = [0, 1].map((k) => thing({ k, x: k ? 20 : -20, y: 0 })), write = () => { book.forEach((o, k) => { o.n = spots[k].reduce((s, q, i) => s | (q.lit ? 1 << i : 0), 0) / 127; }); [0, 1].forEach((k) => { score[k] = spots[1 - k].filter((q) => !q.lit).length; }); }; write();
+    const isLit = (k, i) => !!(Math.round(book[k].n * 127) >> i & 1), at = (q) => P.filter((p) => up(p) && p.z < 4 && p.daze <= .1 && !(p.safe > .5) && far(p, q) < NEAR);
+    return {
+      spots, isLit, NEAR, takes,
+      // What's going on at one of them: 0 to 1, and which team is at it. Every phone works it out by itself.
+      busy(q, lit) { const L = at(q), a = L.some((p) => p.team === q.team), b = L.some((p) => p.team !== q.team); return a === b ? '' : a ? (lit ? '' : 'light') : lit ? 'blow' : ''; },
+      step(dt) {
+        if (now() <= 0 || isOver()) return; all.forEach((q) => {
+          const L = at(q), a = L.filter((p) => p.team === q.team), b = L.filter((p) => p.team !== q.team), who = q.lit ? b : a, no = q.lit ? a : b; if (!who.length || no.length) { q.go = Math.max(0, q.go - dt * 1.5); return; } q.go += dt / takes(q.team, q.lit); if (q.go < 1) return; q.go = 0; q.lit = q.lit ? 0 : 1; who.sort((x, y) => far(x, q) - far(y, q))[0].goals++; write(); say(q.lit ? 'save' : 'point', q.lit ? { id: who[0].id, by: who[0].id, x: q.x, y: q.y } : { team: 1 - q.team, x: q.x, y: q.y }); if (score[1 - q.team] >= N) done(1 - q.team);
+        });
+      },
+      save: () => all.map((q) => [q.lit, q.go]), load(v) { v.forEach((a, i) => { all[i].lit = a[0]; all[i].go = a[1]; }); write(); },
+      bot(p, k) {
+        const { go, foes, still, S } = k, L = mates(p.team).filter(up), hurry = Math.random() < S.brave + .3, me = L.indexOf(p), home = me % 3 === 0 && L.length > 1, near = foes.filter((f) => far(f, p) < 11).sort((a, b) => far(a, p) - far(b, p))[0], mine = all.filter((q) => q.team === p.team), M = p.mind;
+        const there = all.find((q) => far(q, p) < NEAR * .9), work = there && ((there.team === p.team) !== !!there.lit); if (work) { if (near && Math.random() < S.brave * .7) return hunts(p, near, k, hurry); still(); return true; }
+        // One in three looks after their own: whoever stands at one has to go, and what's out is lit again.
+        if (home || score[1 - p.team] >= N - 1) { const thief = foes.filter((f) => mine.some((q) => q.lit && far(q, f) < NEAR + 3)).sort((a, b) => far(a, p) - far(b, p))[0]; if (thief) return hunts(p, thief, k, hurry); const out = mine.filter((q) => !q.lit).sort((a, b) => far(a, p) - far(b, p))[0]; if (out) { go(out.x, out.y); return true; } if (home && S.brave < .6) { still(); return true; } }
+        if (!M.cake || !M.cake.lit || M.cake.team === p.team || Math.random() < .02) M.cake = all.filter((q) => q.team !== p.team && q.lit).sort((a, b) => far(a, p) + L.filter((m) => m !== p && far(m, a) < 9).length * 16 - far(b, p) - L.filter((m) => m !== p && far(m, b) < 9).length * 16)[0] || null; if (!M.cake) return false; if (!hurry) { still(); return true; } go(M.cake.x, M.cake.y); return true;
+      }
+    };
+  },
+
+  /* ---------- walk Lola across ---------- */
+  // Each team has a Lola, who wants to get to the other side. She walks when one of her own is beside her, and faster with two. Somebody of the other team in front of her, and she stops for a chat. She never falls off.
+  lola({ P, W, C, R, n, now, up, thing, say, score, done, mates, hunts, isOver }) {
+    let end = 30 * W.k, side = Math.min(14 * W.k, W.deepAt(0) * .5); const free = (x, y) => [[4, 0], [0, 6], [0, -6]].every(([a, b]) => W.solid(x + a, y + b, 0) && W.solid(-x - a, y + b, 0)); while (side > 7 && !(free(12, side) && free(12, -side))) side--; while (end > 14 && !(free(end, side) && free(end, -side))) end--; const lane = [-side, side], RL = 3.4, L = [0, 1].map((k) => thing({ k, x: (k ? 1 : -1) * end, y: lane[k], n: 0 })), way = (k) => (k ? -1 : 1), goal = (k) => way(k) * end, BESIDE = 9.5;
+    const near = (o, k) => P.filter((p) => up(p) && p.z < 6 && p.daze <= .1 && p.team === k && far(p, o) < BESIDE), stops = (o) => near(o, 1 - o.k).some((p) => (p.x - o.x) * way(o.k) > -R * .6), state = (o) => (o.wait > 0 ? 'home' : stops(o) ? 'chat' : near(o, o.k).length ? 'walk' : 'wait');
+    return {
+      L, end, state, goal, way,
+      aside(p) { if (p.z > 8) return; L.forEach((o) => { if (o.wait > 0) return; const x = p.x - o.x, y = p.y - o.y, d = Math.hypot(x, y) || .01, q = RL + R * .8; if (d >= q) return; const px = o.x + x / d * q, py = o.y + y / d * q; if (W.solid(px, py, now())) { p.x = px; p.y = py; } }); },
+      step(dt) {
+        if (now() <= 0 || isOver()) return; L.forEach((o) => {
+          const k = o.k; if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) { o.x = -goal(k); o.y = lane[k]; o.vx = 0; o.wait = 0; say('fresh', { x: o.x, y: o.y }); } return; }
+          const A = near(o, k), go = state(o) === 'walk'; o.vx = go ? way(k) * (A.length > 1 ? C.fast : C.walk) * (n > 14 ? 1.4 : n > 8 ? 1.2 : 1) : 0; o.x += o.vx * dt; if (go) A.forEach((p) => { p.goals += dt; }); const u = clamp((o.x * way(k) + end) / (2 * end), 0, 1), was = Math.floor(score[k] + 1e-6); score[k] = was + Math.min(.95, u * .95);
+          if (o.x * way(k) >= end) { score[k] = was + 1; o.vx = 0; o.wait = 1.4; say('point', { team: k, x: o.x, y: o.y }); if (was + 1 >= C.first || now() > C.seconds) done(k); }
+        });
+      },
+      role: () => '',
+      bot(p, k) {
+        const { go, foes, still, S } = k, o = L[p.team], e = L[1 - p.team], T = mates(p.team).filter(up), i = [...T].sort((a, b) => far(a, o) - far(b, o)).indexOf(p), w = Math.max(1, Math.round(T.length * .4)), hurry = Math.random() < S.brave + .3, block = foes.filter((f) => far(f, o) < BESIDE + 3).sort((a, b) => far(a, p) - far(b, p))[0];
+        if (i < w && o.wait <= 0) { if (block && Math.random() < .85) return hunts(p, block, k, hurry); const x = o.x - way(p.team) * 3, y = o.y + (i % 2 ? -6 : 6); if (Math.hypot(x - p.x, y - p.y) > 2.5) go(x, y); else still(); return true; }
+        // The others stand in front of theirs, and shove whoever walks her.
+        if (e.wait > 0) return false; const f = foes.filter((q) => far(q, e) < BESIDE + 2).sort((a, b) => far(a, p) - far(b, p))[0]; if (f && far(f, p) < 13) return hunts(p, f, k, hurry); const x = e.x + way(1 - p.team) * 7, y = e.y + ((i - w) % 2 ? 5 : 0); if (!hurry) { still(); return true; } if (Math.hypot(x - p.x, y - p.y) > 3) go(x, y); else still(); return true;
       }
     };
   },

@@ -1,7 +1,7 @@
 // How the missions of Brink look while they're played (shove-missions.js). shove-extras-view.js calls this and passes on the tools of shove-view.js as V, and put = one of the drawings of shove-extras-art.js.
 // Every mission has: floor = what lies flat, list = what stands up, with how far to the front it is, carry = what somebody has, home = the way to go, for whoever has something.
 import { TEAMS } from './shove-rules.js';
-import { panda } from './shove-extras-art.js';
+import { DRAW, panda } from './shove-extras-art.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), CREAM = '#FFF6E9', GOLD = '#FFD43B', INK = '#22102B', FONT = '"Google Sans Flex",system-ui,sans-serif';
 
 export function makeMissionView(V, { sim, calm, put, ring, spot, shark, bite }) {
@@ -61,6 +61,74 @@ export function makeMissionView(V, { sim, calm, put, ring, spot, shark, bite }) 
         list: () => M.stars.filter((o) => o.wait <= 0).map((o) => [o.y + .5, () => put('star', X(o.x), Y(o.y, o.z + 5 + bob(o) * 1.4), V.s * 1.35, calm ? 0 : Math.sin(V.time * 2.4 + o.k) * .16), o]),
         carry(p, o, x, y, rh, s, a) { put('hat', x, y - rh * .95, rh * .3, a * .6, TEAMS[p.team].c); }, home(p) { const o = near(p); if (o) lead(p, o, GOLD, 3, 7, 7); },
         react(e) { if (e.k === 'point') { burst(e.x, e.y, 6, 26, [GOLD, '#fff', TEAMS[e.team].c], 34); V.cry(e, 'STAR!', TEAMS[e.team].c, .9); V.jolt(.6); return true; } if (e.k === 'take') { const p = sim.get(e.id); if (p && sim.t > .5) V.cry(e, 'CAPTAIN!', TEAMS[p.team].c, 1); return true; } return e.k === 'lose'; }
+      };
+    },
+    feed() {
+      let roll = 0, love = 0, last = null; const B = () => G.things[0], side = () => (B().n > .6 ? 1 : B().n < .4 ? 0 : -1);
+      return {
+        floor() { const b = B(), k = side(), r = M.RB; spot(b.x, b.y + .6, r * 1.02, 'rgba(20,8,30,.3)'); if (k >= 0) { const q = r + 3 + (calm ? 0 : Math.sin(V.time * 6) * .4); spot(b.x, b.y, q, `${TEAMS[k].c}44`); ring(b.x, b.y, q, 1.6, '#fff'); ring(b.x, b.y, q, 1, TEAMS[k].c); } G.things.forEach((o) => { if (o.k !== 1 || o.p || o.wait > 0) return; shade(o, 3); ring(o.x, o.y, 4.8 + (calm ? 0 : Math.sin(V.time * 6 + o.x) * .4), 1, '#fff'); }); },
+        list() {
+          const b = B(), out = []; if (last && !calm) roll += Math.hypot(b.x - last.x, b.y - last.y) / M.RB * (b.x < last.x ? -1 : 1); last = { x: b.x, y: b.y }; if (!M.rolling()) roll *= .9; if (love > 0) love = Math.max(0, love - .012);
+          out.push([b.y + 2, () => { const s = V.s, r = M.RB * s, x = X(b.x), y = Y(b.y, V.gz(b.x, b.y)) - r * .62; c.save(); c.translate(x, y); panda(c, r * 1.1, 'roll', M.rolling() ? roll : Math.sin(V.time * 2) * (calm ? 0 : .06), V.time); c.restore();
+            const k = side(); if (k >= 0) { /* a heart in the color of its friends */ const z = s * (2.3 + (calm ? 0 : Math.sin(V.time * 7) * .2) + love * 1.6), hx = x, hy = y - r * 1.55, H = () => { c.beginPath(); c.moveTo(hx, hy + z); c.bezierCurveTo(hx - z * 2, hy - z * .3, hx - z, hy - z * 1.5, hx, hy - z * .45); c.bezierCurveTo(hx + z, hy - z * 1.5, hx + z * 2, hy - z * .3, hx, hy + z); c.closePath(); }; H(); c.lineJoin = 'round'; c.lineWidth = z * .7; c.strokeStyle = CREAM; c.stroke(); c.fillStyle = TEAMS[k].c; c.fill(); } }, b]);
+          G.things.forEach((o) => { if (o.k !== 1 || o.p || o.wait > 0 && o.z < -70) return; out.push([o.y, () => put('bamboo', X(o.x), Y(o.y, o.z + 3.4 + bob(o)), V.s * 1.15, calm ? 0 : Math.sin(V.time * 2 + o.x) * .12), o]); }); return out;
+        },
+        carry(p, o, x, y, rh, s, a) { put('bamboo', x, y - rh * 1.7 - s * .6, s * 1.15, a * .6); }, home(p) { lead(p, B(), TEAMS[p.team].c, 3, 7, 11); },
+        react(e) { if (e.k === 'point') { love = 1; const T = TEAMS[e.team]; burst(e.x, e.y, 12, 22, [T.c, T.hi, '#7ED07F', '#fff'], 30); V.cry({ x: e.x, y: e.y - 6 }, 'YUM!', T.c, 1); V.jolt(.7); return true; } return false; }
+      };
+    },
+    potluck() {
+      const Q = M.Q, pop = [0, 0], shake = [0, 0], NAME = ['LUMPIA', 'PANCIT', 'BARBECUE', 'SPAGHETTI', 'LECHE FLAN']; let was = -1, at = -9;
+      const table = (q, k) => {
+        const s = V.s, T = TEAMS[k], r = q.r * s * 1.05; if (pop[k] > 0) pop[k] = Math.max(0, pop[k] - .035); shake[k] *= .92; const x = X(q.x) + (calm ? 0 : Math.sin(V.time * 40) * shake[k] * s), y = Y(q.y) - s * 1.4, ry = r * K;
+        c.beginPath(); c.ellipse(x, y + s * 3, r, ry, 0, 0, TAU); c.fillStyle = 'rgba(20,8,30,.3)'; c.fill(); const cloth = (g) => { c.beginPath(); c.ellipse(x, y, r + g, ry + g, 0, Math.PI, 0); c.lineTo(x + r + g, y + s * 2.4); c.ellipse(x, y + s * 2.4, r + g, ry + g, 0, 0, Math.PI); c.closePath(); }; cloth(s * .9); c.fillStyle = CREAM; c.fill(); cloth(0); c.fillStyle = T.lo || T.c; c.fill(); c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, TAU); c.fillStyle = T.c; c.fill(); c.lineWidth = s * .45; c.strokeStyle = 'rgba(255,255,255,.75)'; c.setLineDash([s * 1.1, s * .9]); c.beginPath(); c.ellipse(x, y, r * .84, ry * .84, 0, 0, TAU); c.stroke(); c.setLineDash([]);
+        // Everything that was served so far is on it.
+        const n = Math.round(G.score[k]), up = Math.sin(Math.PI * pop[k]) * s * 4; for (let i = 0; i < n; i++) { const row = Math.floor(i / 3), m = Math.min(3, n - row * 3); put('dish' + (i * 2 + k) % 5, x + (i % 3 - (m - 1) / 2) * r * .62, y - s * 1.2 + (row - (n > 3 ? .5 : 0)) * ry * .7 - (i === n - 1 ? up : 0), s * .5); }
+      };
+      return {
+        floor() { Q.forEach((q, k) => { spot(q.x, q.y, q.r + 5.4, `${TEAMS[k].c}44`); ring(q.x, q.y, q.r + 5.4, .5, TEAMS[k].c); }); const k = M.called(); G.things.forEach((o) => { if (o.p || o.wait > 0) return; shade(o, 3.6); if (o.k === k && o.z < 12) { const r = 5.8 + (calm ? 0 : Math.sin(V.time * 7) * .6); spot(o.x, o.y, r, 'rgba(255,236,150,.55)'); ring(o.x, o.y, r, 1.7, '#fff'); ring(o.x, o.y, r, 1.05, GOLD); } }); },
+        list() { const out = Q.map((q, k) => [q.y + 2, () => table(q, k), q]), k = M.called(); G.things.forEach((o) => { if (o.p || o.wait > 0 && o.z < -70) return; const on = o.k === k; out.push([o.y, () => put('dish' + o.k, X(o.x), Y(o.y, o.z + 3 + (on ? bob(o, 5) * 1.5 : 0)), V.s * (on ? 1.2 : .95), on && !calm ? Math.sin(V.time * 5) * .07 : 0), o]); }); return out; },
+        carry(p, o, x, y, rh, s, a) { const on = o.k === M.called(); put('dish' + o.k, x, y - rh * 1.7 - s * .4, s * (on ? 1.15 : .9), a * .5); }, home(p) { const o = G.holds(p); if (o && o.k === M.called()) lead(p, Q[p.team], TEAMS[p.team].c, 3, 7, 11); },
+        // Tita calls it out at the top: the dish and its name, for everybody.
+        before() {
+          if (sim.over()) return; const k = M.called(); if (k !== was) { was = k; at = V.time; } const s = V.s, z = Math.max(s * 3.4, Math.min(V.w * .035, 34)), t = calm ? 1 : clamp((V.time - at) / .25, 0, 1), g = t < 1 ? .7 + t * .45 : 1 + Math.max(0, .15 - (V.time - at - .25)) * 1, x = V.w / 2; c.font = `900 ${z}px ${FONT}`; const w = c.measureText(NAME[k]).width + z * 3.1, h = z * 1.9, yy = (V.head || 0) + h * .5 + 8;
+          c.save(); c.translate(x, yy); c.scale(g, g); box(-w / 2 - z * .16, -h / 2 - z * .16, w + z * .32, h + z * .32, h * .6, CREAM); box(-w / 2, -h / 2, w, h, h * .5, '#7A3FF2'); put('dish' + k, -w / 2 + z * 1.15, 0, z * .27); text(NAME[k], z * .85, z * .06, z, '#fff'); c.restore();
+        },
+        react(e) { if (e.k === 'point') { pop[e.team] = 1; burst(e.x, e.y, 10, 24, [TEAMS[e.team].c, TEAMS[e.team].hi, GOLD, '#fff'], 32); V.jolt(.6); return true; } if (e.k === 'nope') { const k = e.x < 0 ? 0 : 1; shake[k] = 1; V.cry({ x: e.x, y: e.y + 6 }, 'NOT THAT ONE!', TEAMS[k].c, .8); return true; } return false; }
+      };
+    },
+    candles() {
+      const S = M.spots, go = S.map((L) => L.map(() => 0)), lit = (k, i) => M.isLit(k, i); let then = V.time;
+      return {
+        floor() {
+          const dt = clamp(V.time - then, 0, .1); then = V.time; S.forEach((L, k) => L.forEach((q, i) => {
+            const T = TEAMS[k], on = lit(k, i), b = sim.t > 0 && !sim.over() ? M.busy(q, on) : '', E = TEAMS[b === 'blow' ? 1 - k : k], r = M.NEAR; go[k][i] = b ? Math.min(1, go[k][i] + dt / M.takes(k, on)) : Math.max(0, go[k][i] - dt * 1.5);
+            // A cake under it, and round that the ring that fills up.
+            spot(q.x, q.y, r, on ? `${T.c}3a` : 'rgba(20,8,30,.22)'); ring(q.x, q.y, r, .8, on ? T.c : 'rgba(255,255,255,.75)'); if (go[k][i] > .03) { c.beginPath(); c.ellipse(X(q.x), Y(q.y), r * V.s, r * V.s * K, 0, -Math.PI / 2, -Math.PI / 2 + TAU * go[k][i]); c.lineCap = 'round'; c.lineWidth = V.s * 2.2; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = V.s * 1.4; c.strokeStyle = E.c; c.stroke(); }
+          }));
+        },
+        list() {
+          const out = []; S.forEach((L, k) => L.forEach((q, i) => out.push([q.y, () => {
+            const s = V.s, T = TEAMS[k], x = X(q.x), y = Y(q.y), on = lit(k, i), w = s * 3.7, h = s * 2.6; [[w + s * .7, CREAM, s * .5], [w, '#FFB3CF', 0]].forEach(([u, f, g]) => { c.beginPath(); c.ellipse(x, y - h, u, u * K, 0, Math.PI, 0); c.lineTo(x + u, y + g); c.ellipse(x, y + g, u, u * K, 0, 0, Math.PI); c.closePath(); c.fillStyle = f; c.fill(); }); c.beginPath(); c.ellipse(x, y - h, w, w * K, 0, 0, TAU); c.fillStyle = '#FFF4F8'; c.fill(); for (let j = 0; j < 5; j++) { const a = Math.PI * (.1 + j * .2), u = x + Math.cos(a) * w, v = y - h + Math.sin(a) * w * K; c.beginPath(); c.arc(u, v + s * .3, s * .62, 0, TAU); c.fill(); }
+            const top = y - h - s * 5.4; put('wick', x, top + s * 2.1, s * 1.05, 0, T.c); if (on) { const b = go[k][i], a = calm ? 0 : Math.sin(V.time * 9 + i * 2 + k) * .1 + (b > .05 ? Math.sin(V.time * 34) * .3 * b : 0), z = s * 1.2 * (1 - b * .45) * (calm ? 1 : 1 + Math.sin(V.time * 13 + i) * .06); c.beginPath(); c.arc(x, top - s * 4.3, s * 4.6, 0, TAU); c.fillStyle = 'rgba(255,220,110,.28)'; c.fill(); put('fire', x, top - s * 4.2, z, a); } else if (!calm) for (let j = 0; j < 3; j++) { const u = (V.time * .5 + j / 3) % 1; c.beginPath(); c.arc(x + Math.sin(u * 7 + j) * s * .9, top - s * (3 + u * 6), s * (.5 + u * .9), 0, TAU); c.fillStyle = `rgba(230,226,240,${.65 * (1 - u)})`; c.fill(); }
+          }, q]))); return out;
+        },
+        react(e) { if (e.k === 'point') { V.cry(e, 'WHOOSH!', TEAMS[e.team].c, .9); burst(e.x, e.y, 9, 16, ['#fff', '#DAD6E8', TEAMS[e.team].c], 24); V.jolt(.5); return true; } if (e.k === 'save' && e.id && e.id === e.by) { const p = sim.get(e.id); V.cry(e, 'LIT!', p ? TEAMS[p.team].c : GOLD, .9); burst(e.x, e.y, 9, 14, [GOLD, '#FFF1A8', '#fff'], 24); return true; } return false; }
+      };
+    },
+    lola() {
+      const SAY = [['Kumain ka na?', 'Ang laki mo na!', 'Nasaan ang nanay mo?', 'May asawa ka na?'], ['Beside me!', 'Hold my hand!']], glad = [0, 0], walk = [0, 0];
+      const bub = (x, y, z, s0, col) => { c.font = `800 ${z}px ${FONT}`; const w = c.measureText(s0).width + z * 1.5, h = z * 1.85, X0 = clamp(x, w / 2 + 4, V.w - w / 2 - 4); c.beginPath(); c.moveTo(x - z * .5, y - 2); c.lineTo(x, y + z * .75); c.lineTo(x + z * .5, y - 2); c.closePath(); c.fillStyle = col; c.fill(); box(X0 - w / 2 - z * .14, y - h - z * .14, w + z * .28, h + z * .28, z * .95, col); box(X0 - w / 2, y - h, w, h, z * .85, '#fff'); text(s0, X0, y - h / 2 + z * .05, z, INK); };
+      return {
+        floor() {
+          M.L.forEach((o, k) => { const T = TEAMS[k], g = M.goal(k), w = M.way(k), y = o.y; // where she's going: a mat with her color, and a dotted line to it
+            c.save(); c.setLineDash([V.s * 1.6, V.s * 1.6]); c.lineCap = 'round'; c.beginPath(); c.moveTo(X(-g), Y(y)); c.lineTo(X(g), Y(y)); c.lineWidth = V.s * .9; c.strokeStyle = `${T.c}88`; c.stroke(); c.restore(); spot(g, y, 5, CREAM); spot(g, y, 4.4, T.c); ring(g, y, 3, .5, 'rgba(255,255,255,.8)'); if (o.wait > 0) return; const s = M.state(o), r = 9.5; spot(o.x, y, r, s === 'chat' ? 'rgba(255,59,78,.2)' : `${T.c}33`); ring(o.x, y, r, s === 'walk' ? 1.4 : .8, s === 'chat' ? '#FF3B4E' : T.c); shade({ x: o.x, y, z: 0, wait: 0 }, 3.4); if (s === 'walk') lead({ x: o.x, y }, { x: g, y }, T.c, 3, 7, 4); });
+        },
+        list() {
+          return M.L.map((o, k) => [o.y + 3, () => { if (glad[k] > 0) glad[k] = Math.max(0, glad[k] - .02); if (o.wait > 0 && !glad[k]) return; const s = V.s, S0 = o.wait > 0 ? 'home' : M.state(o), go = S0 === 'walk' && !calm; if (go) walk[k] += .16; const x = X(o.x), y = Y(o.y, V.gz(o.x, o.y)), hop = go ? Math.abs(Math.sin(walk[k])) * s * .9 : Math.sin(Math.PI * glad[k]) * s * 3; c.save(); c.translate(x, y - s * 6.2 - hop); c.rotate(go ? Math.sin(walk[k]) * .09 : 0); c.scale((k ? -1 : 1) * s * 1.6, s * 1.6); DRAW.lola(c, TEAMS[k].c); c.restore();
+            if (sim.t <= 0 || sim.over() || o.wait > 0) return; const z = Math.max(s * 2.2, Math.min(15, V.w * .02)); if (S0 === 'chat') bub(x, y - s * 16, z, SAY[0][(Math.floor(sim.t / 2.5) + k) % 4], '#FF3B4E'); else if (S0 === 'wait') bub(x, y - s * 16, z, SAY[1][k], TEAMS[k].c); }, o]);
+        },
+        react(e) { if (e.k === 'point') { glad[e.team] = 1; burst(e.x, e.y, 10, 24, [TEAMS[e.team].c, TEAMS[e.team].hi, GOLD, '#fff'], 32); V.cry({ x: e.x, y: e.y - 5 }, 'SALAMAT!', TEAMS[e.team].c, 1); V.jolt(.6); return true; } return false; }
       };
     },
     jaws() {

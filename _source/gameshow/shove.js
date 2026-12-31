@@ -92,7 +92,7 @@ export function makeShove(H) {
   function loop(ms) {
     raf = 0; const box = $('tdf'), st = H.st(); if (!box || !sim || !st) { H.band(0); return; } if (H.seated) return behind(ms); if (was.clean && ms - was.clean > 700) return; /* the winners have the screen to themselves: the fight behind them is over, and quiet */ raf = requestAnimationFrame(loop); const dt = last ? (ms - last) / 1000 : 0; last = ms; const g = gone(), fight = st.phase === 'fight';
     if (fight && dt > 1) { H.put({ t0: st.t0 + dt * 1000 }); return; } // this tab was hidden: the round waits for it
-    view.size(innerWidth, innerHeight, [$('tdh').offsetHeight + $('tdh').offsetTop, 0, $('tdk').offsetHeight * .6, 0]);
+    view.size(innerWidth, innerHeight, [$('tdh').offsetHeight + $('tdh').offsetTop, 0, $('tdk').offsetHeight * .6, 0, $('tdh').offsetHeight + $('tdh').offsetTop + $('svl').offsetHeight * 1.25]);
     if (g > 0 && !was.clean && (fight || (sim.over() && sim.t < sim.over().at + 9))) { advance(dt); sim.take().forEach(react); }
     if (fight && ms - told > 60) { told = ms; tell(); clock(g); } view.frame(Math.min(dt, .05), fight && g < 0);
   }
