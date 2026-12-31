@@ -11,6 +11,8 @@ export const HIGH = { can: .62, bottle: .9, pack: .74 }; // how tall each of the
 // A case of cans: a red box with the tops of three of them looking out.
 const PACK = [`${[-17, 0, 17].map((a) => `<g transform="translate(${a} -14) scale(.62)">${COKES.can[0]}</g>`).join('')}<path d="M-29-30H29L27 0H-27Z" fill="${RED}"/><path d="M14-30H29L27 0H12Z" fill="${DEEP}"/><g transform="scale(2 1)">${wave(13.8, -19, 9)}</g><path d="M-9-28Q0-36 9-28" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>`, 58, 44], ART = { ...FAKES, ...COKES, pack: PACK };
 Object.keys(ART).forEach((k) => { if (!HIGH[k]) HIGH[k] = ART[k][2] * .0124; }); // the golden ones and the look-alikes, as big as they'd be next to a can
+// A slipper, for throwing.
+ART.shoe = ['<path d="M-13-42C-13-52 11-54 13-41C14-30 9-24 10-13C10-3 6 0 0 0C-7 0-10-4-10-13C-10-24-14-30-13-42Z" fill="#2F6FC4"/><path d="M-9-41C-9-48 8-49 9-40C10-30 6-24 6-13C6-6 4-4 0-4C-4-4-6-7-6-13C-6-24-10-32-9-41Z" fill="#8FC0EE"/><path d="M-11-24Q-9-34 0-40Q9-33 10-23" fill="none" stroke="#FFFAF0" stroke-width="5.5" stroke-linecap="round"/>', 28, 52]; HIGH.shoe = .82;
 const pics = {}; let asked = null;
 // The drawings as pictures. They're in the page itself, so this never waits for the network.
 export function loadArt() {

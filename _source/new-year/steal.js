@@ -1,11 +1,11 @@
 // Hands Off My Coke!: what it looks like, and a round of it. The rules are in steal-sim.js.
-import { makeSteal, helper, FIELDS, WARM, GOAL, SECONDS, LINE, W, H } from './steal-sim.js';
+import { makeSteal, helper, FIELDS, WARM, GOAL, SECONDS, LINE, FLY, W, H } from './steal-sim.js';
 import { YS, shade, loadArt, makeStage } from './stage.js';
 import { arena } from './arena.js';
 import { GENS } from './content.js';
 import { stealPoints } from './score.js';
 import { sfx } from './sound.js';
-import { calm, foam } from './fx.js';
+import { calm, foam, shell, slow } from './fx.js';
 const TAU = Math.PI * 2, BACK = 1.9, view = { w: W, h: H, back: BACK }, UP = .62; // UP = how high the tables are, in tiles
 
 // A street party at night: their half at the top, ours at the bottom, each in the color of its generation.
@@ -32,29 +32,36 @@ export function makeSee(K, n, cast) {
     const L = [[.62, () => { table(g, .35, wide, them.color); S.I.forEach((c) => { if (c.at === 'theirs') g.coke(c.k, 0, 0, 0, { at: [g.X(c.x), g.Y(.72) - UP * t - (calm ? 0 : Math.max(0, Math.sin(now * 3 - c.i * .6)) * .06 * t)], s: .95 }); }); }]];
     const y1 = H - .72; L.push([H - .3, () => { table(g, y1, wide, us.color); S.I.forEach((c) => { const X = g.X(c.x), Y = g.Y(y1 + .37) - UP * t; if (c.at !== 'ours') { g.coke(c.k, 0, 0, 0, { at: [X, Y], s: .95, ghost: 1, alpha: .3 }); return; } const k = c.when === undefined || calm ? 1 : Math.min(1, (S.t - c.when) / .55); if (k < 1 && c.from) { const e = k * k * (3 - 2 * k); g.coke(c.k, 0, 0, 0, { at: [g.X(c.from[0]) * (1 - e) + X * e, g.Y(c.from[1], 2.6) * (1 - e) + Y * e - Math.sin(k * Math.PI) * t * 1.1], turn: (1 - k) * 6, s: .95 }); } else g.coke(c.k, 0, 0, 0, { at: [X, Y], s: .95 }); }); }]);
     K.things.forEach(([k, a, b]) => L.push([b, () => g.thing(k, a, b)]));
-    const foe = (p, id, hold) => L.push([p.y, () => { g.person(id, p, { shirt: deep(them), rim: '#1B2430', pose: p.out > 0 || p.rest > .3 ? 'sulk' : undefined, hold, alpha: p.out > 0 ? Math.min(1, p.out * 2) : 1 }); if (p.hunts || (p.on && !p.out)) g.words('!', g.X(p.x), g.Y(p.y, 3.05), t * .62, '#FFD257'); }]);
+    const foe = (p, id, hold) => L.push([p.y, () => { g.person(id, p, { shirt: deep(them), rim: '#1B2430', pose: p.out > 0 || p.rest > .3 ? 'sulk' : S.awe ? 'cheer' : undefined, hold, alpha: p.out > 0 ? Math.min(1, p.out * 2) : 1 }); if (S.awe) return; if (p.hunts || (p.on && !p.out)) g.words('!', g.X(p.x), g.Y(p.y, 3.05), t * .62, '#FFD257'); }]);
     S.guards.forEach((p, i) => foe(p, cast.foes[i], [])); if (S.raider) foe(S.raider, cast.foes[2], S.raider.has >= 0 ? [S.I[S.raider.has].k] : []);
-    S.mates.forEach((p, i) => L.push([p.y, () => g.person(cast.mates[i], p, { shirt: deep(us) })]));
+    S.mates.forEach((p, i) => L.push([p.y, () => g.person(cast.mates[i], p, { shirt: deep(us), pose: S.awe ? 'cheer' : undefined })]));
+    if (S.beast && S.beast.on) L.push([S.beast.y, () => g.pet(S.beast.k, S.beast)]);
+    const shoe = S.shoe; if (shoe && shoe.at === 'floor') L.push([H.y - .1, () => { const p = calm ? 1 : 1 + Math.sin(now * 6) * .12; x.fillStyle = 'rgba(255,250,240,.55)'; x.beginPath(); x.ellipse(g.X(shoe.x), g.Y(shoe.y), t * .5 * p, t * .3 * p, 0, 0, TAU); x.fill(); g.coke('shoe', shoe.x, shoe.y + .1, calm ? 0 : Math.abs(Math.sin(now * 3)) * .25, { turn: .35 }); }]);
     // Caught: they sit it out where it happened, and then they're back at the start.
-    L.push([me.y, () => g.person(cast.me, me, { shirt: deep(us), me: me.out <= 0, pose: A && A.over ? 'cheer' : me.out > 0 ? 'sulk' : me.has < 0 && me.joy > 0 ? 'cheer' : undefined, hold: me.has >= 0 ? [S.I[me.has].k] : [], alpha: me.out > 0 ? Math.min(1, me.out * 2.5) : me.safe > 0 && me.has < 0 && !calm ? .55 + .45 * Math.abs(Math.sin(now * 14)) : 1 })]);
+    L.push([me.y, () => g.person(cast.me, me, { shirt: deep(us), me: me.out <= 0, pose: A && A.over ? 'cheer' : me.out > 0 || S.stun > 0 ? 'sulk' : me.has < 0 && me.joy > 0 ? 'cheer' : undefined, hold: [...(me.has >= 0 ? [S.I[me.has].k] : []), ...(shoe && shoe.at === 'me' ? ['shoe'] : [])], alpha: me.out > 0 ? Math.min(1, me.out * 2.5) : me.safe > 0 && me.has < 0 && !calm ? .55 + .45 * Math.abs(Math.sin(now * 14)) : 1 })]);
     L.sort((a, b) => a[0] - b[0]).forEach((q) => q[1]());
     if (me.has >= 0 && me.y < LINE && !calm) { const X = g.X(me.x), Y = g.Y(me.y) + t * (.55 + Math.sin(now * 9) * .08); x.fillStyle = '#FFFAF0'; x.strokeStyle = '#2A1420'; x.lineWidth = t * .06; x.lineJoin = 'round'; x.beginPath(); x.moveTo(X, Y + t * .36); x.lineTo(X + t * .3, Y); x.lineTo(X - t * .3, Y); x.closePath(); x.stroke(); x.fill(); }
+    if (shoe && shoe.at === 'air') { const u = Math.min(1, (S.t - shoe.t) / FLY); g.coke('shoe', shoe.from[0] * (1 - u) + shoe.to.x * u, shoe.from[1] * (1 - u) + shoe.to.y * u, 2 - u * .4 + Math.sin(u * Math.PI) * .6, { turn: u * 14 }); }
     g.over(); if (A) g.thumb(A.T);
   } };
 }
 function react(e, g) {
+  if (e.k === 'hit') { g.pop('Bonk!', e.by.x, e.by.y, '#8FC0EE', 1.2); g.spray(e.by.x, e.by.y, 2.4, ['#FFD257', '#FFFAF0'], 16, 3); } if (e.k === 'butt') g.pop('Beeeh!', e.x, e.y, '#FFE0B0', 1.1); if (e.k === 'show') g.pop('Ooooh!', W / 2, 3.2, '#F0D68A', 1.3);
   if (e.k === 'grab') { g.pop('Got one!', e.x, e.y, '#FFF3C9'); g.spray(e.c.x, 1, 1, ['#FFF3C9', '#E61B27'], 10); } if (e.k === 'home') { e.c.from = [e.x, e.y]; g.pop('Yes!', e.x, e.y, '#F0D68A', 1.2); g.spray(e.x, e.y, 2, ['#FFF3C9', '#F0D68A', '#E61B27'], 22, 3.2); }
   if (e.k === 'caught') g.pop('Caught!', e.x, e.y, '#FFB3A6', 1.15); if (e.k === 'tired') g.pop('Phew…', e.by.x, e.by.y, '#DCE3E0', .8); if (e.k === 'tagged') { g.pop(e.saved ? 'Got it back!' : 'Tagged!', e.px, e.py, '#CDE5D3'); g.spray(e.px, e.py, 1.4, ['#CDE5D3', '#FFFAF0'], 12); }
 }
 // run = { t0, w: times caught, h: Cokes home }.
 export function steal(box, run, save, done, me, cast) {
-  const n = run.warm ? 3 : run.n % FIELDS.length, K = run.warm ? WARM : FIELDS[n], goal = K.goal || GOAL; run.t0 = run.t0 || Date.now(); run.w = run.w || 0; run.h = run.h || 0; save(); const S = makeSteal(K, run.h), had = run.w, keep = () => { run.h = S.home(); run.w = had + S.caught; save(); };
+  const n = run.warm ? 3 : run.n % FIELDS.length, K = run.warm ? WARM : FIELDS[n], goal = K.goal || GOAL; run.t0 = run.t0 || Date.now(); run.w = run.w || 0; run.h = run.h || 0; save(); const S = makeSteal(K, run.h), told = {}, had = run.w, keep = () => { run.h = S.home(); run.w = had + S.caught; save(); };
   return arena(box, { S, see: makeSee(K, n, cast), wall: '#13252E', seconds: SECONDS, run, goal, first: run.h, tip: run.h ? '' : 'Tap where to run, or press and drag',
     heard(e, A) {
       react(e, A.stage);
       if (e.k === 'grab') { sfx.play('pop', 4); sfx.buzz(20); if (!run.h && !run.w) A.say('Now bring it home!', 2200); }
       if (e.k === 'home') { keep(); sfx.play('next', e.n); sfx.buzz(30); A.count(e.n); const [x, y] = A.stage.page(e.x, e.y, 2); foam(x, y, e.n === goal); if (e.n === goal - 1) A.say('One more!'); else if (e.n === goal / 2) A.say('Halfway!'); }
       if (e.k === 'caught') { keep(); sfx.play('bad'); sfx.buzz(80); if (e.lost >= 0) A.say('They took it back!'); }
+      if (e.k === 'slipper' && !told.shoe) { told.shoe = 1; A.say('A tsinelas! Get it.', 2000); } if (e.k === 'armed') { sfx.play('pop', 6); if (!told.arm) { told.arm = 1; A.say('Get close to one of them, and it flies!', 2400); } } if (e.k === 'throw') sfx.play('whoosh'); if (e.k === 'hit') { sfx.play('bonk'); sfx.buzz(30); }
+      if (e.k === 'show') { [0, 260, 620, 1100].forEach((ms, i) => setTimeout(() => { if (!box.isConnected || !box.querySelector('.sh')) return; sfx.play('boom'); if (!calm && !slow()) shell(innerWidth * (.2 + (i * .37) % .65), innerHeight * (.16 + (i % 2) * .08), 40); }, ms)); A.say('Fireworks! They’re not looking. Go!', 2500); }
+      if (e.k === 'beast') { sfx.play('horn'); A.say(`Watch out, ${e.by.k === 'pig' ? 'a pig' : 'a goat'} got loose!`, 2200); } if (e.k === 'butt') { sfx.play('bad'); sfx.buzz(60); }
       if (e.k === 'raid') { sfx.play('beep'); A.say('They’re coming for yours!', 2200); }
       if (e.k === 'took') { sfx.play('bad'); A.say('Stop them! Touch them!', 2200); keep(); A.count(run.h); }
       if (e.k === 'lost') { sfx.play('bad'); A.say('They got away with one!', 1900); }

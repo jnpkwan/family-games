@@ -1,13 +1,14 @@
 // Where's My Coke?: what it looks like, and a round of it. The rules are in find-sim.js.
-import { PLACES, makeFind, helper, flash, EVERY } from './find-sim.js';
+import { PLACES, makeFind, helper, EVERY } from './find-sim.js';
 import { YS, ZS, shade, loadArt, makeStage } from './stage.js';
+import { makeDark } from './dark.js';
 import { arena } from './arena.js';
 import { HUNT } from './content.js';
 import { COKES, FAKES } from './draw/coke.js';
 import { huntPoints } from './score.js';
 import { sfx } from './sound.js';
 import { calm, foam, shell, slow } from './fx.js';
-const TAU = Math.PI * 2, BACK = 2.1, NIGHT = '9,12,32', near = (W, H) => Math.max(7, 7.6 * W / H); // how many tiles are on the screen, from left to right
+const TAU = Math.PI * 2, BACK = 2.1, near = (W, H) => Math.max(7, 7.6 * W / H); // how many tiles are on the screen, from left to right
 export const spriteOf = (k) => { const [art, w, h] = COKES[k]; return `<svg viewBox="${-w / 2 - 2} ${-h - 2} ${w + 4} ${h + 4}" aria-hidden="true">${art}</svg>`; };
 
 /* ---------- the three places, and the practice room ---------- */
@@ -42,26 +43,10 @@ function wall(g, K, id, [, cx, cy, w, d], n) {
   x.strokeStyle = '#2A1420'; x.lineWidth = Math.max(1.2, t * .04); x.strokeRect(a, y0, W, y1 - y0);
 }
 
-/* ---------- the dark ---------- */
-// It's painted small and drawn big, which makes the edges of the light soft and keeps old phones quick.
-function makeDark() {
-  const c = document.createElement('canvas'), y = c.getContext('2d'), Q = 6; let ang = -Math.PI / 2, beam = 1;
-  const hole = (a, b, r, k, from = 0) => { const g = y.createRadialGradient(a, b, 0, a, b, r); g.addColorStop(0, `rgba(0,0,0,${k})`); g.addColorStop(from, `rgba(0,0,0,${k})`); g.addColorStop(1, 'rgba(0,0,0,0)'); y.fillStyle = g; };
-  return (g, S, now, dt, deep) => {
-    const { me } = S, t = g.t / Q, W = Math.ceil(g.W / Q), H = Math.ceil(g.H / Q), light = flash(S.t); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
-    let turn = (me.dir - ang) % TAU; if (turn > Math.PI) turn -= TAU; if (turn < -Math.PI) turn += TAU; ang += turn * Math.min(1, dt * 9); beam += ((S.out > 0 ? (calm ? .15 : Math.sin(now * 40) > .5 ? .5 : .1) : 1) - beam) * Math.min(1, dt * 14);
-    y.globalCompositeOperation = 'source-over'; y.clearRect(0, 0, W, H); y.fillStyle = `rgba(${NIGHT},${(deep * (1 - .82 * light)).toFixed(3)})`; y.fillRect(0, 0, W, H); y.globalCompositeOperation = 'destination-out';
-    const a = g.X(me.x) / Q, b = g.Y(me.y, .7) / Q, r = (1.1 + .75 * beam) * t; hole(a, b, r, .95, .45); y.beginPath(); y.arc(a, b, r, 0, TAU); y.fill();
-    const far = 4.6 * t; [.66, .52, .38].forEach((w) => { hole(a, b, far, .62 * beam, .5); y.beginPath(); y.moveTo(a, b); y.arc(a, b, far, ang - w, ang + w); y.closePath(); y.fill(); });
-    S.roam.forEach((k) => { if (k.k !== 'kid') return; const p = g.X(k.x) / Q, q = g.Y(k.y, 1.2) / Q, z = (1.05 + (calm ? 0 : Math.sin(now * 23 + k.n * 5) * .07)) * t; hole(p, q, z, .7, .2); y.beginPath(); y.arc(p, q, z, 0, TAU); y.fill(); });
-    const { x } = g; x.imageSmoothingEnabled = true; x.drawImage(c, 0, 0, W * Q, H * Q);
-    const A = g.X(me.x), B = g.Y(me.y, .7), G = x.createRadialGradient(A, B, 0, A, B, 4.6 * g.t); G.addColorStop(0, `rgba(255,214,130,${.2 * beam})`); G.addColorStop(1, 'rgba(255,214,130,0)'); x.fillStyle = G; x.beginPath(); x.moveTo(A, B); x.arc(A, B, 4.6 * g.t, ang - .55, ang + .55); x.closePath(); x.fill();
-  };
-}
+/* ---------- a round of it ---------- */
 // A sparkler in a kid's hand.
 const sparkler = (g, k, now) => { const { x, t } = g, a = g.X(k.x) + t * .36 * (k.vx < 0 ? -1 : 1), b = g.Y(k.y) - t * .95; x.strokeStyle = '#8C8577'; x.lineWidth = t * .04; x.beginPath(); x.moveTo(a - t * .06, b + t * .34); x.lineTo(a, b); x.stroke(); x.strokeStyle = '#FFE7A0'; x.lineWidth = t * .035; x.beginPath(); for (let i = 0; i < 8; i++) { const d = i / 8 * TAU + (calm ? 0 : Math.floor(now * 16) * 1.3), r = t * (.12 + ((i * 7 + (calm ? 0 : Math.floor(now * 16))) % 5) * .035); x.moveTo(a, b); x.lineTo(a + Math.cos(d) * r, b + Math.sin(d) * r); } x.stroke(); x.fillStyle = '#FFFAF0'; x.beginPath(); x.arc(a, b, t * .06, 0, TAU); x.fill(); };
 
-/* ---------- a round of it ---------- */
 // cast = { me, shirt, kids: two of the family, of: the shirt of one of them }
 export function makeSee(id, cast, deep = .955) {
   const K = PLACES[id], dark = makeDark(); return { view: { w: K.w, h: K.h, back: BACK, across: near, eye: .5 }, draw(g, S, now, dt, A) {
