@@ -1,7 +1,9 @@
 // The places of Shove: forty giant things from around the house, with toys fighting on top. This file has the first sixteen: their shapes, the order they fall apart in, and what each one does to you. The other twenty-four are in shove-more.js.
+// Version 4 has four more, with two levels or a seesaw: shove-next.js. They only come up there.
 // Everything here follows from the round's number (seed) and the time, so the device that leads and every phone work out the same thing without telling each other. How they look is in shove-paint.js.
 import { TAU, clamp, dice, piece, arc, ring, disc, blocks, cake } from './shove-shapes.js';
 import { MORE } from './shove-more.js';
+import { NEXT } from './shove-next.js';
 export { dice };
 
 /* ---------- the places ---------- */
@@ -23,7 +25,8 @@ export const PLACES = {
   billiard: { name: 'Pool table', say: 'Look out for the balls. They don’t stop for you.', balls: 1, cut: (r) => blocks(6, 4, 13.4, 13, (i, j, d) => clamp((1 - d) * .55 + r() * .42, 0, .98), (i, j) => (i === 2 || i === 3) && (j === 1 || j === 2)) },
   ice: { name: 'Ice block', say: 'It’s melting, and nobody can stop.', ice: 1, cut: cake(40, 11, 8, 14, 28) },
   sink: { name: 'Kitchen sink', say: 'The plug is out. The drain pulls you in.', drain: 7.5, cut: (r) => { const s = Math.floor(r() * 9); return [...ring(27, 42, 10, .3, () => r() * .5), ...ring(7.5, 27, 9, 0, () => .55 + r() * .4)].map((p, i) => (i >= 10 && [0, 1, 2].includes((i - 10 - s + 9) % 9) ? Object.assign(p, { o: 1, keep: true }) : p)); } },
-  ...MORE
+  ...MORE,
+  ...NEXT
 };
 export const placeOf = (m) => PLACES[m] || PLACES.pizza;
 
@@ -31,8 +34,9 @@ export const placeOf = (m) => PLACES[m] || PLACES.pizza;
 const GRID = 240, STEP = .5, HALF = GRID * STEP / 2;
 // How much bigger it is for more people. Two teams of three have a small one, two of ten a big one.
 export const sizeFor = (n) => clamp(.79 + n * .015, .85, 1.09);
-export function makePlace({ map, seed, n, T }) {
-  const P = placeOf(map), r = dice(seed * 7 + 3), k = sizeFor(n), raw = P.cut(r).map((p) => ({ poly: p.poly.map(([x, y]) => [x * k, y * k]), x: p.x * k, y: p.y * k, o: p.o, keep: p.keep }));
+// wide = how much bigger than usual, for a round with more going on.
+export function makePlace({ map, seed, n, T, wide = 1 }) {
+  const P = placeOf(map), r = dice(seed * 7 + 3), k = sizeFor(n) * wide, raw = P.cut(r).map((p) => ({ poly: p.poly.map(([x, y]) => [x * k, y * k]), x: p.x * k, y: p.y * k, o: p.o, keep: p.keep }));
   // They go one at a time, in the order of o, at an even pace. The last bit cracks at the very end.
   const L = raw.filter((p) => !p.keep).sort((a, b) => a.o - b.o), from = T.calmSeconds, to = T.coreSeconds; L.forEach((p, i) => { p.at = from + (to - from) * Math.pow(i / Math.max(1, L.length - 1), .86); }); raw.filter((p) => p.keep).forEach((p, i) => { p.at = T.lastSeconds; });
   const pieces = raw; pieces.forEach((p, i) => { p.i = i; });
@@ -81,5 +85,7 @@ export function makePlace({ map, seed, n, T }) {
   // How far out there's still a floor. The saucers fly just outside of it and the camera comes closer, so both follow it slowly.
   const slow = (of) => { const L0 = Array.from({ length: 81 }, (_, i) => { let m = 12; pieces.forEach((p) => { if (!gone(p, i)) p.poly.forEach((q) => { m = Math.max(m, of(q)); }); }); return m; }), L = L0.map((_, i) => { let s = 0; for (let j = -4; j <= 0; j++) s += L0[clamp(i + j, 0, 80)]; return s / 5; }); return (t) => { const u = clamp(t, 0, 79.9), i = Math.floor(u); return L[i] + (L[i + 1] - L[i]) * (u - i); }; };
   const wideAt = slow((q) => (P.spin ? Math.hypot(...q) : Math.abs(q[0]))), deepAt = slow((q) => (P.spin ? Math.hypot(...q) : Math.abs(q[1])));
-  return { ...X, P, map, k, R, wideAt, deepAt, pieces, postsAt, holes, pull: X.pull || null, slick: X.slick || hush, sticky: X.sticky || hush, grav: P.grav || 1, at, gone, soon, solid, ledge, landing, inn, spinAt, turnAt, handAt, fanAt, windAt, beats, pops, keyAt, beltAt, beltWay, beltGone, ballsAt, bouncy: P.bouncy || 1, ice: !!P.ice, drain: P.drain ? P.drain * k : 0 };
+  // A second level (shove-next.js): high(x, y, t) = how far up the floor is there. It goes before the rest does.
+  const tiers = X.tiers || [], high = tiers.length ? (x, y, t) => { [x, y] = inn(x, y, t); let h = 0; for (const o of tiers) if (t < o.at && o.h > h && inside(o.poly, x, y)) h = o.h; return h; } : hush;
+  return { ...X, P, map, k, R, tiers, high, wideAt, deepAt, pieces, postsAt, holes, pull: X.pull || null, slick: X.slick || hush, sticky: X.sticky || hush, grav: P.grav || 1, at, gone, soon, solid, ledge, landing, inn, spinAt, turnAt, handAt, fanAt, windAt, beats, pops, keyAt, beltAt, beltWay, beltGone, ballsAt, bouncy: P.bouncy || 1, ice: !!P.ice, drain: P.drain ? P.drain * k : 0 };
 }

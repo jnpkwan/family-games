@@ -2,6 +2,7 @@
 // Every place has: back = the table far below it, side = its thick edge from top to bottom, seam = the lines it breaks along, paint = the top, over = what moves on top of it.
 import { dice } from './shove-places.js';
 import { LOOKS2, BACKS2 } from './shove-paint2.js';
+import { LOOKS3 } from './shove-paint3.js';
 const TAU = Math.PI * 2;
 const dot = (c, x, y, r, f) => { c.beginPath(); c.arc(x, y, r, 0, TAU); if (f) c.fillStyle = f; c.fill(); };
 const line = (c, L, w, s) => { c.beginPath(); L.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.lineWidth = w; c.strokeStyle = s; c.stroke(); };
@@ -65,7 +66,7 @@ export const LOOKS = {
     const R = W.R, g = c.createConicGradient(1, 0, 0); ['#E4EAF0', '#BAC5D1', '#DCE3EA', '#AAB7C6', '#E4EAF0', '#BFC9D5', '#E4EAF0'].forEach((s, i) => g.addColorStop(i / 6, s)); dot(c, 0, 0, R + 1, '#8E9BAC'); dot(c, 0, 0, R * .96, g); c.lineWidth = .25; for (let q = 9; q < R * .95; q += 1.5) { c.beginPath(); c.arc(0, 0, q, 0, TAU); c.strokeStyle = 'rgba(70,90,118,.12)'; c.stroke(); } dot(c, 0, 0, 7.5 * W.k + 2.4, '#7C8A9C'); dot(c, 0, 0, 7.5 * W.k + 1.7, '#D7DEE6'); scatter(20, R * .9, r, (x, y) => { const q = .6 + r() * 1.5; dot(c, x, y, q, 'rgba(120,190,230,.35)'); dot(c, x - q * .3, y - q * .3, q * .3, 'rgba(255,255,255,.9)'); }, .35); },
     over(c, W, t) { const R = W.R; c.lineCap = 'round'; for (let i = 0; i < 9; i++) { const a = i * TAU / 9 - t * .7, u = ((t * .22 + i * .37) % 1), q = R * .92 * (1 - u) + W.drain * u + 2; c.beginPath(); c.arc(0, 0, q, a - u * 3, a - u * 3 + .9 - u * .3); c.lineWidth = .7 + u; c.strokeStyle = `rgba(70,160,220,${.45 * Math.sin(Math.PI * Math.min(1, u * 1.1))})`; c.stroke(); } } }
 };
-Object.assign(LOOKS, LOOKS2);
+Object.assign(LOOKS, LOOKS2, LOOKS3);
 // The top of a place, on its own canvas. q = dots per floor unit.
 export function paintTop(W, q) { const c = document.createElement('canvas'), n = Math.ceil((W.R + 1.5) * 2 * q); c.width = c.height = n; const x = c.getContext('2d'); x.translate(n / 2, n / 2); x.scale(q, q); LOOKS[W.map].paint(x, W, dice(W.pieces.length * 31 + 7)); return c; }
 
