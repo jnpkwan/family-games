@@ -279,7 +279,7 @@ function menu(keep) {
 
 /* ---------- before a game ---------- */
 const HOW = {
-  steal: () => [`Run over the line, grab a Coke from their table, and bring it to your side. One at a time, ${STEAL.goal} in all.`, 'If they touch you over there, you lose it. Throw a tsinelas at them, or sneak by while they watch the fireworks.', 'They come for yours too. Touch them on your side to stop them.', `Tap where to run, or press and drag. You have ${STEAL.seconds} seconds.`],
+  steal: () => [`Run over the line, grab a Coke from their table, and bring it to your side. One at a time, ${STEAL.goal} in all.`, 'If they touch you over there, you lose it. Throw a tsinelas at them, or sneak by while they watch the fireworks.', 'They come for yours too. Your two teammates stay home to guard it, and you can help: touch a thief on your side to stop them.', `Tap where to run, or press and drag. You have ${STEAL.seconds} seconds.`],
   pantry: () => ['The Coke is by the door. Walk over it to pick it up, 3 at a time.', 'Cans, bottles and cases each have their own shelf. Walk up to it and they go on by themselves.', 'A Coke that fizzes was shaken. Shelve it before the countdown ends, or it sprays and you drop everything. Bump into anybody and you drop one.', 'Tap where to walk, or press and drag.'],
   hunt: () => ['Walk around in the dark and find 10 Cokes. Walk up to one to take it. One is golden, and worth extra.', 'Now and then a firework lights everything up. Look around, quick!', `Careful: other cans are lying around too. Each one you pick up costs ${HUNT.wrong} seconds.`, `Tap where to walk, or press and drag. You have two and a half minutes.`]
 };
