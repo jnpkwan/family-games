@@ -149,7 +149,7 @@ function selfie(again = false) {
 
 /* ---------- who's here right now ---------- */
 // Everybody plays when they have time, but it should feel like one room. Every phone says that it's here and what it's doing, and the others show it.
-const HERE = 75e3, LONG = { hunt: 17e4, steal: 9e4, pantry: 14e4 }, DOING = { menu: 'is here', warm: 'is practicing', ...Object.fromEntries(IDS.map((g) => [g, `is playing ${NAMES[g]}`])) }, SHORT = { menu: 'here', warm: 'practicing', hunt: 'finding Coke', steal: 'stealing Coke', pantry: 'putting it away' };
+const HERE = 75e3, LONG = { hunt: 17e4, steal: 9e4, pantry: 17e4 }, DOING = { menu: 'is here', warm: 'is practicing', ...Object.fromEntries(IDS.map((g) => [g, `is playing ${NAMES[g]}`])) }, SHORT = { menu: 'here', warm: 'practicing', hunt: 'finding Coke', steal: 'stealing Coke', pantry: 'putting it away' };
 let beatAt = 0, beatOn = '', askedAt = 0, seen = null;
 function beat() {
   if (document.hidden || !mine() || net.preview || over()) return; const on = screen === 'play' && cur() ? (drill ? 'warm' : run.g) : 'menu', t = Date.now(); if (on === beatOn ? t - beatAt < 4e4 : t - beatAt < 2e3) return;

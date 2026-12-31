@@ -26,7 +26,7 @@ export const STEAL = {
 export const PANTRY = {
   tries: 3,          // each in another kitchen (KITCHENS in pantry-sim.js), with 15 Cokes in it
   all: 15,
-  longest: 120,      // seconds. Whoever isn't done by then gets points for how far they got
+  longest: 150,      // seconds. Whoever isn't done by then gets points for how far they got
   fast: [32, 44, 55] // seconds in each kitchen that earn the full 1,000
 };
 export const HUNT = {
