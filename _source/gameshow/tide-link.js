@@ -62,6 +62,7 @@ export function answerPhones(net, hear, ask = () => {}) {
     // Bytes or text, only over a straight line. A phone that can't keep up misses a few of the quick ones.
     give(pid, data, sure) { const c = (L[pid] || {})[sure ? 'sure' : 'ch']; if (!c || c.readyState !== 'open' || (!sure && c.bufferedAmount > 6e4)) return; try { c.send(data); } catch { /* closing */ } },
     // Gone: it had a straight line, and nothing has come from it for five seconds, not even its heartbeat. A closed or locked phone. One that plays through the database only writes when something changes, so there silence says nothing.
+    alive: (pid) => near[pid] > 0 && performance.now() - near[pid] < 5000, // its line is talking, whatever the list of who's here says
     gone: (pid) => near[pid] > 0 && performance.now() - near[pid] > 5000,
     up, close() { Object.values(L).forEach((l) => l.pc.close()); }
   };

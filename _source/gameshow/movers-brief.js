@@ -30,7 +30,7 @@ export function heavies(r, z, T, most = 6) {
 // The next step in words. now = a snapshot of the house, p = one mover in it, kinds = what everything is.
 export function nextStep(kinds, now, p) {
   if (!p || p.down) return ''; const it = now.I[p.held]; if (p.tip >= MAT_TIP) return p.big ? 'Somebody, stand on the yellow mat!' : 'Stand on the yellow mat';
-  if (it) { if (!p.big) return p.toss ? 'Aim, then let go' : p.tip === TRUCK_TIP ? 'Take it to the truck' : ''; const short = it.need - it.n; return short > 0 ? `Needs ${short} more. Call somebody!` : p.tip === TRUCK_TIP ? 'All pull it to the truck' : ''; }
+  if (it) { if (!p.big) return p.toss ? 'Aim, then let go' : p.tip === TRUCK_TIP ? 'Take it to the truck' : ''; const short = it.need - it.n; return short > 0 ? `Needs ${short} more. Call them, or let go` : p.tip === TRUCK_TIP ? 'All pull it to the truck' : ''; }
   const o = now.I[p.tip]; if (!o) return ''; const k = kinds[p.tip]; if (STUFF[k].run) return `Catch the ${the(k)}`; if (STUFF[k].w > 1 && !o.small) return o.st === HELD && o.n ? `Help with the ${the(k)}` : `Grab the ${the(k)}${o.need > 1 ? `. It takes ${o.need}` : ''}`; return `Get the ${the(k)}`;
 }
 // What the button says: what a tap does, and under it what holding it does.

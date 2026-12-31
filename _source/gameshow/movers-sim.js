@@ -155,9 +155,11 @@ export function makeHouse({ team, crew, h, seed, T, n = 0, x: more = [], rnd = M
   const pulls = (p) => (auto(p) ? Math.min(1, T.crew * kit.lift / .65) : 1);
   const auto = (p) => p.bot || p.away, pace = (p) => (auto(p) ? T.robot * T.crew * kit.lift : T.speed) * (kit.boost > 0 ? BOOST : 1);
   const deep = (x, y) => G.hits(x, y, .06) && ![[.34, 0], [-.34, 0], [0, .34], [0, -.34]].some(([a, b]) => !G.hits(x + a, y + b, .02) && !G.hits(x + a / 2, y + b / 2, .02)), wallAcross = (a, b) => { for (let i = 1; i < 8; i++) if (hitWall(a.x + (b.x - a.x) * i / 8, a.y + (b.y - a.y) * i / 8)) return true; return false; };
+  // Whoever pulls at something always gets it to budge, however few they are. Standing there while nothing at all moves looks like a phone that's broken.
+  const BUDGE = .4;
   // Something big: everybody who holds it pulls at their own end. Its ends are tied together, so it turns around a corner by itself when you lead it by the front.
   function haul(it, dt) {
-    const E = it.c, k = might(it), vx = [0, 0], vy = [0, 0], act = [0, 0], two = E.length > 1, wax = slick(it.x, it.y), idle = !it.by.length; let pull = 0;
+    const E = it.c, k = might(it) || (it.by.some((p) => !auto(p)) ? T.drag * BUDGE : 0), vx = [0, 0], vy = [0, 0], act = [0, 0], two = E.length > 1, wax = slick(it.x, it.y), idle = !it.by.length; let pull = 0;
     it.by.forEach((p) => { const m = p.in.m > .12 ? Math.min(1, p.in.m) : 0; p.strain = 0; if (!m) return; pull++; p.strain = k < 1 ? 1 : 0; const a = straight(p.in.a), v = pace(p) * HEFT[it.S.w] * k * m, u = two ? along(it, p)[2] : 0; [1 - u, u].forEach((w, j) => { if (j && !two) return; vx[j] += Math.cos(a) * v * w; vy[j] += Math.sin(a) * v * w; act[j] += w; }); });
     // Only computers on it: they know the way, so both ends follow it.
     if (it.way && it.way.t === t && k) { const [f, a] = [it.way.front, it.way.a], v = T.robot * T.crew * kit.lift * HEFT[it.S.w] * k * (kit.boost > 0 ? BOOST : 1), b = two ? Math.atan2(E[f].y - E[1 - f].y, E[f].x - E[1 - f].x) : 0; vx[f] = Math.cos(a) * v; vy[f] = Math.sin(a) * v; act[f] = 1; if (two) { vx[1 - f] = Math.cos(b) * v * .5; vy[1 - f] = Math.sin(b) * v * .5; act[1 - f] = .5; } }

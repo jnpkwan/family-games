@@ -54,7 +54,7 @@ export function makeMovers(H) {
       const crew = kits.flatMap((k) => k.P.map((p) => p.id)).filter(human), ok = crew.filter((p) => ready[p] || !H.awake(p)); if (crew.length && ok.length === crew.length) { const secs = (now - st.t0) / 1000 + 3.2; H.put({ ok, go: 1, lead: secs, limit: (secs + G.movers.seconds) * 1000 }); } else if (ok.join() !== Object.values(st.ok || {}).join()) H.put({ ok });
     }
     // A phone that went quiet: the computer carries until it's back.
-    kits.forEach((k) => k.P.forEach((p) => { if (!p.bot && p.id !== self) p.away = !H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000) || link.gone(p.id); }));
+    kits.forEach((k) => k.P.forEach((p) => { if (!p.bot && p.id !== self) p.away = (!H.awake(p.id) && !link.alive(p.id)) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000) || link.gone(p.id); }));
   }
   // over = the first truck is packed. Otherwise the time ran out, and whoever has less left takes it.
   function finish() {
