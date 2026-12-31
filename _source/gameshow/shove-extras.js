@@ -23,14 +23,16 @@ export const GUESTS = {
   tita: { name: 'Tita', say: 'Stand still when she takes the picture, or you freeze.' }
 };
 export const TRAMP = { name: 'Trampolines', say: 'Jump on somebody and they’re flat.' };
-export const partsOf = (x) => { const L = String(x || '').split(',').filter(Boolean); return { items: L.filter((k) => ITEMS[k]), guest: L.find((k) => GUESTS[k]) || '', tramp: L.includes('tramp') }; };
+export const partsOf = (x) => { const L = String(x || '').split(',').filter(Boolean); return { items: L.filter((k) => ITEMS[k]), guest: L.find((k) => GUESTS[k]) || '', tramp: L.includes('tramp'), gift: (L.map((k) => /^gift-(\w+)-([01])$/.exec(k)).filter((m) => m && ITEMS[m[1]]).map((m) => ({ k: m[1], team: +m[2] })))[0] || null }; };
+// What the team that lost can choose from, to start the next round with.
+export const offerOf = () => { const L = Object.keys(ITEMS).filter((k) => k !== 'box'), a = L.splice(Math.floor(Math.random() * L.length), 1)[0]; return [a, L[Math.floor(Math.random() * L.length)]]; };
 // What a round has, for the card before it: at most three.
 export const extrasOf = (x) => { const { items, guest, tramp } = partsOf(x); return [...items.map((k) => Object.assign({ k }, ITEMS[k])), ...(guest ? [Object.assign({ k: guest }, GUESTS[guest])] : []), ...(tramp ? [Object.assign({ k: 'tramp' }, TRAMP)] : [])].slice(0, 3); };
 export const active = (k) => !!k && !!ITEMS[k] && !ITEMS[k].wear;
 
 const PULL = 27, SWEEP = 13.5, SLIDE = .42, RP = 7, PAD = 4.6, UP = 57, SPOUT = 8.5;
 export function makeExtras(spec, { P, W, T, S, seed, n, shoes, now, say, knock, let_go, drop, brink, knocked }) {
-  const { items, guest, tramp } = partsOf(spec), r = dice(seed * 17 + 9), things = [], up = (p) => p.how === 'u', on = items.length > 0 || !!guest || tramp || (W.tramps || []).length > 0, same = (a, b) => Math.abs((a.lv || 0) - (b.lv || 0)) < 1; let next = 2.2, seq = 1, turn = Math.floor(r() * 4);
+  const { items, guest, tramp, gift } = partsOf(spec), r = dice(seed * 17 + 9), things = [], up = (p) => p.how === 'u', on = items.length > 0 || !!guest || !!gift || tramp || (W.tramps || []).length > 0, same = (a, b) => Math.abs((a.lv || 0) - (b.lv || 0)) < 1; let next = 2.2, seq = 1, turn = Math.floor(r() * 4);
   const LAST = T.coreSeconds > 1e3 ? 60 : T.coreSeconds;
 
   /* ---------- trampolines ---------- */
@@ -135,8 +137,9 @@ export function makeExtras(spec, { P, W, T, S, seed, n, shoes, now, say, knock, 
   }
 
   /* ---------- one step, on the device that leads ---------- */
+  let given = 0;
   function step(dt) {
-    const t = now(); if (!on || t <= 0) return; P.forEach((p) => { p.wait = Math.max(0, (p.wait || 0) - dt); p.posed = Math.max(0, (p.posed || 0) - dt); if (p.how === 'o' && p.item) p.item = ''; if (p.how === 'h') p.hang.age = (p.hang.age || 0) + dt; });
+    const t = now(); if (!on || t <= 0) return; if (gift && !given) { given = 1; P.forEach((p) => { if (p.team !== gift.team || !up(p)) return; give(p, gift.k); say('grab', { id: p.id, x: p.x, y: p.y, q: codeOf(gift.k) }); }); } P.forEach((p) => { p.wait = Math.max(0, (p.wait || 0) - dt); p.posed = Math.max(0, (p.posed || 0) - dt); if (p.how === 'o' && p.item) p.item = ''; if (p.how === 'h') p.hang.age = (p.hang.age || 0) + dt; });
     hops(); lying(dt); rolls(dt); if (blows.length) blast(t - dt, t); if (stops.length) bites(); if (shots.some((s) => s > t - dt && s <= t)) flash();
   }
 
@@ -158,8 +161,8 @@ export function makeExtras(spec, { P, W, T, S, seed, n, shoes, now, say, knock, 
   }
 
   // For a round that's paused while the page reloads.
-  const save = () => ({ things: things.map((o) => Object.assign({}, o)), next, seq, turn });
-  function load(v) { if (!v) return; things.length = 0; things.push(...v.things); next = v.next; seq = v.seq; turn = v.turn || 0; if (bear) bear = things.find((o) => o.k === 'panda') || bear; }
+  const save = () => ({ things: things.map((o) => Object.assign({}, o)), next, seq, turn, given });
+  function load(v) { if (!v) return; things.length = 0; things.push(...v.things); next = v.next; seq = v.seq; turn = v.turn || 0; given = v.given || 0; if (bear) bear = things.find((o) => o.k === 'panda') || bear; }
   // On a phone that only watches: what the leader said.
   function show(L) { const now0 = L.map((o) => Object.assign({ vz: 0 }, o, o.k === 'panda' ? { rb: RP } : {})); things.length = 0; things.push(...now0); if (guest === 'panda') bear = things.find((o) => o.k === 'panda') || Object.assign(bear || {}, { how: 'away' }); }
   return { on, items, guest, tramps, things, step, steer, steered, world, prey, use, active, clang, float, kick, boot, keepOut, bad, bot, blowAt, leanAt, sharkAt, titaAt, save, load, show, padAt, RP, SPOUT, tips: blows.length > 0, get bear() { return bear; } };

@@ -9,7 +9,7 @@ const G = 92, OFF = 48; // how fast things fall, and how fast you slide off an e
 
 // people = [{ id, team, bot }]. skill = the How hard? setting. trial = the practice battle: everybody comes back, nobody wins. goal = how this round is won (shove-goals.js). extra = what else is on the map (shove-extras.js).
 export function makeSim({ people, map, seed = 1, n = people.length, T: T0, skill = {}, trial, goal = 'stand', extra = '' }) {
-  const T = timesOf(T0, goal), rr = (p) => R * (p.big || 1);
+  const T = timesOf(T0, goal, extra), rr = (p) => R * (p.big || 1);
   const S = Object.assign({ hang: 3.4, brave: .7, speed: .86, slow: 1, power: 1 }, skill), W = makePlace({ map, seed, n, T, wide: !extra ? 1 : goal === 'stand' ? 1.1 : 1.24 }), P = [], shoes = []; let t = 0, events = [], over = null, gone = [null, null], lean = [0, 0];
   const say = (k, o) => events.push(Object.assign({ k }, o)), get = (id) => P.find((p) => p.id === id), up = (p) => p.how === 'u', alive = (p) => p.how === 'u' || p.how === 'h';
 

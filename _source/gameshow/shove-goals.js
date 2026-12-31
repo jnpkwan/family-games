@@ -21,7 +21,9 @@ export const goalOf = (g) => GOALS[g] || GOALS.stand;
 export const packFirst = (first, n) => first + clamp(Math.round((n - 8) / 3), 0, 4); // more people, more presents
 export const sayGoal = (T, g, n = 6) => { const o = goalOf(g), c = Object.assign({}, (T.goals || {})[g]); if (g === 'pack') c.first = packFirst(c.first, n); if (MISSIONS[g]) c.first = firstOf(T, g, n); return o.line ? o.line(c.first) : g === 'crown' ? `Wear it for ${c.first} seconds, as a team. Shove whoever has it.` : c.first ? `${o.say} First to ${c.first}.` : o.say; };
 // The floor falls apart as usual when that's what the round is about. With a ball it stays whole, and otherwise only about half of it goes.
-export const timesOf = (T, g) => (g === 'ball' || g === 'pack' || (MISSIONS[g] && !MISSIONS[g].floor) ? Object.assign({}, T, { calmSeconds: 1e4, coreSeconds: 2e4, lastSeconds: 3e4 }) : g === 'bomb' || g === 'crown' || MISSIONS[g] ? Object.assign({}, T, { calmSeconds: 13, coreSeconds: 135, lastSeconds: 1e4 }) : T);
+// In the final showdown the floor goes fast, whatever it's about. The middle stays.
+export const isFinal = (x) => String(x || '').split(',').includes('final');
+export const timesOf = (T, g, x) => (isFinal(x) ? Object.assign({}, T, T.final) : g === 'ball' || g === 'pack' || (MISSIONS[g] && !MISSIONS[g].floor) ? Object.assign({}, T, { calmSeconds: 1e4, coreSeconds: 2e4, lastSeconds: 3e4 }) : g === 'bomb' || g === 'crown' || MISSIONS[g] ? Object.assign({}, T, { calmSeconds: 13, coreSeconds: 135, lastSeconds: 1e4 }) : T);
 export const longest = (T, g) => { const c = (T.goals || {})[g]; return c && c.seconds ? c.seconds + c.extra : T.lastSeconds; };
 
 // sim = the few things of the fight this needs. It says what happened with sim.say, like the fight does.
