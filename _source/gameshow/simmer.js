@@ -48,7 +48,7 @@ export function makeSimmer(H) {
       const cooks = kits.flatMap((k) => k.P.map((p) => p.id)).filter(human), ok = cooks.filter((p) => ready[p] || !H.awake(p)); if (cooks.length && ok.length === cooks.length) { const secs = (now - st.t0) / 1000 + 3.2; H.put({ ok, go: 1, lead: secs, limit: (secs + G.simmer.seconds) * 1000 }); } else if (ok.join() !== Object.values(st.ok || {}).join()) H.put({ ok });
     }
     // A phone that went quiet: the computer cooks until it's back.
-    kits.forEach((k) => k.P.forEach((p) => { if (!p.bot && p.id !== self) p.away = !H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000) || link.gone(p.id); }));
+    kits.forEach((k) => k.P.forEach((p) => { if (!p.bot && p.id !== self) p.away = (!H.awake(p.id) && !link.alive(p.id)) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000) || link.gone(p.id); }));
   }
   function finish() {
     const st = H.st(), C = G.simmer; if (!kits) return void H.put({ phase: 'done', tips: [0, 0], win: -1, won: wins(), res: [], who: undefined, limit: 0, t0: H.now() });

@@ -13,6 +13,7 @@ import { makeView } from './snatch-view.js';
 import { makeWild, wildLine, wildSound } from './snatch-chaos.js';
 import { slots } from './snatch-art.js';
 import { makeLost, QUIET } from './gone.js';
+import { oneThumb } from './thumb.js';
 
 export function makeSnatchPad(P) {
   const { G, fmt, big } = P, T = G.snatch, $ = (id) => document.getElementById(id), pad = { a: 0, m: 0, n: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -67,18 +68,16 @@ export function makeSnatchPad(P) {
   /* ---------- the thumbs ---------- */
   const LEASH = 20; let slid = false;
   function bind() {
-    pad.m = 0; was = {}; me = {}; const Z = $('pzone'), S = $('pstick'), K = S.firstChild, B = $('cfgo'); let id = null, x0 = 0, y0 = 0;
+    pad.m = 0; was = {}; me = {}; const Z = $('pzone'), S = $('pstick'), K = S.firstChild, B = $('cfgo'); let x0 = 0, y0 = 0;
     // iPhones would zoom, scroll, or swipe back to the last page.
     $('pad').addEventListener('touchstart', (e) => { if (!e.target.closest('a,[data-ok],[data-team],[data-skip]')) e.preventDefault(); }, { passive: false }); $('pad').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false }); $('pad').oncontextmenu = (e) => e.preventDefault();
     // The left side is a trackpad. It doesn't matter where the thumb lands, only which way it slides: the player runs that way until the thumb slides another way, and stops when it lifts.
     // The point it slides away from follows close behind, so turning around takes a flick, not a trip back across a circle.
     const grab = (e, x) => { try { x.setPointerCapture(e.pointerId); } catch { /* fine */ } }, put = (e) => { const r = Z.getBoundingClientRect(); S.style.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px)`; };
-    Z.onpointerdown = (e) => { if (id !== null) return; id = e.pointerId; grab(e, Z); x0 = e.clientX; y0 = e.clientY; S.classList.add('on'); S.classList.remove('dash'); put(e); };
-    Z.onpointermove = (e) => {
-      if (e.pointerId !== id) return; put(e); (e.getCoalescedEvents ? [...e.getCoalescedEvents(), e] : [e]).forEach((q) => { const dx = q.clientX - x0, dy = q.clientY - y0, d = Math.hypot(dx, dy); if (d >= 5) { steer(Math.atan2(dy, dx)); pad.m = Math.min(1, .5 + d / 32); } if (d > LEASH) { x0 += dx * (1 - LEASH / d); y0 += dy * (1 - LEASH / d); } });
+    oneThumb(Z, { down: (e) => { x0 = e.clientX; y0 = e.clientY; S.classList.add('on'); S.classList.remove('dash'); put(e); }, move: (e) => {
+      put(e); (e.getCoalescedEvents ? [...e.getCoalescedEvents(), e] : [e]).forEach((q) => { const dx = q.clientX - x0, dy = q.clientY - y0, d = Math.hypot(dx, dy); if (d >= 5) { steer(Math.atan2(dy, dx)); pad.m = Math.min(1, .5 + d / 32); } if (d > LEASH) { x0 += dx * (1 - LEASH / d); y0 += dy * (1 - LEASH / d); } });
       if (pad.m) { K.style.transform = `rotate(${stick}rad)`; S.classList.add('dash'); if (!slid) { slid = true; $('pslide').hidden = true; } } if (performance.now() - sent > 15) send();
-    };
-    Z.onpointerup = Z.onpointercancel = (e) => { if (e.pointerId !== id) return; id = null; pad.m = 0; S.classList.remove('on', 'dash'); send(); };
+    }, up: () => { pad.m = 0; S.classList.remove('on', 'dash'); send(); } });
     B.onpointerdown = go; const R = $('pgrip'); if (R) R.onpointerdown = go; // sideways, everything on the right is the button: your eyes are on the big screen
     const box = $('pad'), tick = setInterval(() => { if (box.isConnected) live(); else clearInterval(tick); }, 200); if ($('tfield')) enter();
   }

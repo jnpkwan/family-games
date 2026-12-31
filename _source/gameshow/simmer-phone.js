@@ -13,6 +13,7 @@ import { recipes, news, nextStep } from './simmer-brief.js';
 import { TURN } from './tide-phone.js';
 import { shout as shoutIn } from './simmer-say.js';
 import { makeEars } from './simmer-sounds.js';
+import { oneThumb } from './thumb.js';
 
 export function makeStove(P) {
   const { G, fmt, big } = P, T = G.simmer, $ = (id) => document.getElementById(id), pad = { a: Math.PI / 2, m: 0, on: false, n: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -54,16 +55,14 @@ export function makeStove(P) {
 
   /* ---------- the thumbs ---------- */
   function bind() {
-    pad.m = 0; pad.on = false; was = {}; halt(); mine = { verb: 0, held: '' }; const Z = $('smzone'), D = $('smdot'), B = $('smbtn'), box = $('stove'); let id = null, x0 = 0, y0 = 0;
+    pad.m = 0; pad.on = false; was = {}; halt(); mine = { verb: 0, held: '' }; const Z = $('smzone'), D = $('smdot'), B = $('smbtn'), box = $('stove'); let x0 = 0, y0 = 0;
     // iPhones would zoom, scroll, or swipe back to the last page.
     const still = (e) => { if (!e.target.closest('.smbrief,[data-team]')) e.preventDefault(); }; box.addEventListener('touchstart', still, { passive: false }); box.addEventListener('touchmove', still, { passive: false }); box.oncontextmenu = (e) => e.preventDefault();
     const grab = (e, x) => { try { x.setPointerCapture(e.pointerId); } catch { /* fine */ } };
     if (Z) {
     // The whole screen is a trackpad. The cook walks while the finger moves, as far as the finger went, and stops when it stops. Lift and slide again to go on, from anywhere.
     const dot = (e) => { const r = Z.getBoundingClientRect(); D.style.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px)`; };
-    Z.onpointerdown = (e) => { if (id !== null) return; id = e.pointerId; grab(e, Z); x0 = e.clientX; y0 = e.clientY; halt(); dot(e); D.classList.add('on'); };
-    Z.onpointermove = (e) => { if (e.pointerId !== id) return; const dx = e.clientX - x0, dy = e.clientY - y0; x0 = e.clientX; y0 = e.clientY; dot(e); drag(dx, dy); };
-    Z.onpointerup = Z.onpointercancel = (e) => { if (e.pointerId !== id) return; id = null; D.classList.remove('on'); if (!down.size) { halt(); if (pad.m) { pad.m = 0; send(); } } };
+    oneThumb(Z, { down: (e) => { x0 = e.clientX; y0 = e.clientY; halt(); dot(e); D.classList.add('on'); }, move: (e) => { const dx = e.clientX - x0, dy = e.clientY - y0; x0 = e.clientX; y0 = e.clientY; dot(e); drag(dx, dy); }, up: () => { D.classList.remove('on'); if (!down.size) { halt(); if (pad.m) { pad.m = 0; send(); } } } });
     B.onpointerdown = (e) => { grab(e, B); tap(true); }; B.onpointerup = B.onpointercancel = () => tap(false);
     // On the gamepad (a phone held sideways, with a big screen) everything on the right is the button. Your eyes are on the big screen, so a thumb that's a little off still counts.
     const R = $('smgrip'); if (R) { R.onpointerdown = (e) => { grab(e, R); tap(true); }; R.onpointerup = R.onpointercancel = R.onlostpointercapture = () => tap(false); }

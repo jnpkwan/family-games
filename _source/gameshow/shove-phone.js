@@ -10,6 +10,7 @@ import { makeView, crowd } from './shove-view.js';
 import { noise } from './shove.js';
 import { makeLost, QUIET } from './gone.js';
 import { bobs } from './faces.js';
+import { oneThumb } from './thumb.js';
 const TURN = turnNote();
 
 export function makeGloves(P) {
@@ -63,18 +64,16 @@ export function makeGloves(P) {
   /* ---------- the thumbs ---------- */
   const LEASH = 20; let slid = false;
   function bind() {
-    pad.m = 0; pad.fire = false; was = {}; me = {}; const Z = $('pzone'), S = $('pstick'), K = S.firstChild; let id = null, x0 = 0, y0 = 0; Object.assign(mineToo, { hits: 0, kos: 0, saves: 0, lands: 0 });
+    pad.m = 0; pad.fire = false; was = {}; me = {}; const Z = $('pzone'), S = $('pstick'), K = S.firstChild; let x0 = 0, y0 = 0; Object.assign(mineToo, { hits: 0, kos: 0, saves: 0, lands: 0 });
     // iPhones would zoom, scroll, or swipe back to the last page.
     $('pad').addEventListener('touchstart', (e) => { if (!e.target.closest('a,[data-ok],[data-team],[data-skip]')) e.preventDefault(); }, { passive: false }); $('pad').addEventListener('touchmove', (e) => e.preventDefault(), { passive: false }); $('pad').oncontextmenu = (e) => e.preventDefault();
     // The left side is a trackpad. It doesn't matter where the thumb lands, only which way it slides: the toy runs that way until the thumb slides another way, and stops when it lifts.
     // The point it slides away from follows close behind, so turning around takes a flick, not a trip back across a circle.
     const grab = (e, x) => { try { x.setPointerCapture(e.pointerId); } catch { /* fine */ } }, put = (e) => { const r = Z.getBoundingClientRect(); S.style.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px)`; };
-    Z.onpointerdown = (e) => { if (id !== null) return; id = e.pointerId; grab(e, Z); x0 = e.clientX; y0 = e.clientY; S.classList.add('on'); S.classList.remove('dash'); put(e); };
-    Z.onpointermove = (e) => {
-      if (e.pointerId !== id) return; put(e); (e.getCoalescedEvents ? [...e.getCoalescedEvents(), e] : [e]).forEach((q) => { const dx = q.clientX - x0, dy = q.clientY - y0, d = Math.hypot(dx, dy); if (d >= 5) { steer(Math.atan2(dy, dx)); pad.m = Math.min(1, .5 + d / 32); } if (d > LEASH) { x0 += dx * (1 - LEASH / d); y0 += dy * (1 - LEASH / d); } });
+    oneThumb(Z, { down: (e) => { x0 = e.clientX; y0 = e.clientY; S.classList.add('on'); S.classList.remove('dash'); put(e); }, move: (e) => {
+      put(e); (e.getCoalescedEvents ? [...e.getCoalescedEvents(), e] : [e]).forEach((q) => { const dx = q.clientX - x0, dy = q.clientY - y0, d = Math.hypot(dx, dy); if (d >= 5) { steer(Math.atan2(dy, dx)); pad.m = Math.min(1, .5 + d / 32); } if (d > LEASH) { x0 += dx * (1 - LEASH / d); y0 += dy * (1 - LEASH / d); } });
       if (pad.m) { K.style.transform = `rotate(${stick}rad)`; S.classList.add('dash'); if (!slid) { slid = true; $('pslide').hidden = true; } } if (performance.now() - sent > 15) send();
-    };
-    Z.onpointerup = Z.onpointercancel = (e) => { if (e.pointerId !== id) return; id = null; pad.m = 0; S.classList.remove('on', 'dash'); send(); };
+    }, up: () => { pad.m = 0; S.classList.remove('on', 'dash'); send(); } });
     const F = $('pfire'); F.onpointerdown = (e) => { grab(e, F); shove(true); }; F.onpointerup = F.onpointercancel = () => shove(false);
     // Sideways, the whole right side is the button. Your eyes are on the big screen, so a thumb that's a little off still counts.
     const R = $('pgrip'); if (R) { R.onpointerdown = (e) => { grab(e, R); shove(true); }; R.onpointerup = R.onpointercancel = () => shove(false); }

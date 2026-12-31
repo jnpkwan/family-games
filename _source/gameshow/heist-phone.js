@@ -15,6 +15,7 @@ import { LOUD } from './heist-sounds.js';
 import { TURN } from './tide-phone.js';
 import { makeLost, QUIET } from './gone.js';
 import { bobs } from './faces.js';
+import { oneThumb } from './thumb.js';
 
 export function makeLoft(P) {
   const { G, fmt, big } = P, T = G.heist, $ = (id) => document.getElementById(id), pad = { a: 0, m: 0, on: false, n: 0, ok: false }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -59,17 +60,15 @@ export function makeLoft(P) {
   /* ---------- the thumbs ---------- */
   const LEASH = 20; let slid = false;
   function bind() {
-    pad.m = 0; pad.on = false; was = {}; mine = { batt: 1, flat: 0, feel: 0, caught: 0, out: 0 }; const Z = $('hszone'), D = $('hsdot'), B = $('hsbtn'), box = $('loft'); let id = null, x0 = 0, y0 = 0;
+    pad.m = 0; pad.on = false; was = {}; mine = { batt: 1, flat: 0, feel: 0, caught: 0, out: 0 }; const Z = $('hszone'), D = $('hsdot'), B = $('hsbtn'), box = $('loft'); let x0 = 0, y0 = 0;
     // iPhones would zoom, scroll, or swipe back to the last page.
     const still = (e) => { if (!e.target.closest('.hsbrief,[data-team]')) e.preventDefault(); }; box.addEventListener('touchstart', still, { passive: false }); box.addEventListener('touchmove', still, { passive: false }); box.oncontextmenu = (e) => e.preventDefault();
     // It doesn't matter where the thumb lands, only which way it slides: you run that way until it slides another way, and stop when it lifts. The point it slides away from follows close behind, so turning around takes a flick.
     const grab = (e, x) => { try { x.setPointerCapture(e.pointerId); } catch { /* fine */ } }, put = (e) => { const r = Z.getBoundingClientRect(); D.style.transform = `translate(${e.clientX - r.left}px,${e.clientY - r.top}px)`; };
-    Z.onpointerdown = (e) => { if (id !== null) return; id = e.pointerId; grab(e, Z); x0 = e.clientX; y0 = e.clientY; D.classList.add('on'); D.classList.remove('run'); put(e); };
-    Z.onpointermove = (e) => {
-      if (e.pointerId !== id) return; put(e); (e.getCoalescedEvents ? [...e.getCoalescedEvents(), e] : [e]).forEach((q) => { const dx = q.clientX - x0, dy = q.clientY - y0, d = Math.hypot(dx, dy); if (d >= 5) { stick = pad.a = Math.atan2(dy, dx); pad.m = Math.min(1, .55 + d / 36); } if (d > LEASH) { x0 += dx * (1 - LEASH / d); y0 += dy * (1 - LEASH / d); } });
+    oneThumb(Z, { down: (e) => { x0 = e.clientX; y0 = e.clientY; D.classList.add('on'); D.classList.remove('run'); put(e); }, move: (e) => {
+      put(e); (e.getCoalescedEvents ? [...e.getCoalescedEvents(), e] : [e]).forEach((q) => { const dx = q.clientX - x0, dy = q.clientY - y0, d = Math.hypot(dx, dy); if (d >= 5) { stick = pad.a = Math.atan2(dy, dx); pad.m = Math.min(1, .55 + d / 36); } if (d > LEASH) { x0 += dx * (1 - LEASH / d); y0 += dy * (1 - LEASH / d); } });
       if (pad.m) { D.firstChild.style.transform = `rotate(${stick}rad)`; D.classList.add('run'); if (!slid) { slid = true; $('hsswipe').hidden = true; } } if (performance.now() - sent > 15) send();
-    };
-    Z.onpointerup = Z.onpointercancel = (e) => { if (e.pointerId !== id) return; id = null; D.classList.remove('on', 'run'); if (!down.size) pad.m = 0; send(); };
+    }, up: () => { D.classList.remove('on', 'run'); if (!down.size) pad.m = 0; send(); } });
     B.onpointerdown = (e) => { grab(e, B); tap(true); }; B.onpointerup = B.onpointercancel = B.onlostpointercapture = () => tap(false);
     // On the gamepad everything on the right is the button. Your eyes are on the big screen, so a thumb that's a little off still counts.
     const R = $('hsgrip'); if (R) { R.onpointerdown = (e) => { grab(e, R); tap(true); }; R.onpointerup = R.onpointercancel = R.onlostpointercapture = () => tap(false); }

@@ -46,7 +46,7 @@ export function makeShove(H) {
     if (ids() !== was_) { const who = sim.P.map((p) => [p.id, p.team]), crew = (st.crew || 0) + 1; H.put({ who, crew }); if (cast) cast.crew(who, crew); }
     // A phone that went quiet: the computer steers until it's back.
     // And one that's still there but was put down: nobody has touched it for a while. It's theirs again at the first touch.
-    sim.P.forEach((p) => { if (p.bot) return; const quiet = p.id !== self && (!H.awake(p.id) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000) || link.gone(p.id)), down = !st.secs && gone() > T.idleSeconds && performance.now() - Math.max(touched[p.id] || 0, began) > T.idleSeconds * 1000; if (down && !p.idle) p.in = { a: p.dir, m: 0, fire: false, taps: p.taps }; p.idle = down; p.away = quiet || down; });
+    sim.P.forEach((p) => { if (p.bot) return; const quiet = p.id !== self && ((!H.awake(p.id) && !link.alive(p.id)) || (gone() > 6 && !heard[p.id]) || (link.up(p.id) && performance.now() - heard[p.id] > 5000) || link.gone(p.id)), down = !st.secs && gone() > T.idleSeconds && performance.now() - Math.max(touched[p.id] || 0, began) > T.idleSeconds * 1000; if (down && !p.idle) p.in = { a: p.dir, m: 0, fire: false, taps: p.taps }; p.idle = down; p.away = quiet || down; });
   }
   function finish() {
     const st = H.st(); if (st.secs) return T0.finish(); if (!sim) return void H.put({ phase: 'done', left: [0, 0], win: -1, won: wins(), res: [], who: undefined, limit: 0, t0: H.now() });
