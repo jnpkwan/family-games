@@ -465,18 +465,19 @@ window.SHOW = {
     idleSeconds: 6,     // nobody touches a phone for this long: the computer plays for them, until they touch it
     levels: {           // the names and lines on the How hard? screen. hang = seconds you can hold on to the edge, brave = how often the computer goes for somebody, guard = you don't slide off by yourself either, drive = how much harder the computer tries when the other side has more real people
       easy: { name: 'Nudge', note: 'A sleepy computer, and lots of time to climb back', hang: 5, brave: .18, speed: .62, slow: 1.8, guard: 1, power: .82, drive: .5 },
-      medium: { name: 'Shove', note: 'The computer keeps up with you', hang: 3.4, brave: .38, speed: .86, slow: 1, power: 1, drive: .5 },
-      hard: { name: 'Slam', note: 'A quick computer, and no time to hang around', hang: 2.7, brave: .5, speed: 1, slow: .6, power: 1.12, drive: .4 }
+      medium: { name: 'Shove', note: 'The computer keeps up with you', hang: 3.4, brave: .38, speed: .86, slow: 1, power: 1, drive: .7 },
+      hard: { name: 'Slam', note: 'A quick computer, and no time to hang around', hang: 2.7, brave: .5, speed: 1, slow: .6, power: 1.12, drive: .5 }
     },
     speed: 25, grip: 17, stop: 26,       // how fast you walk, how sharply you turn and how dead you stop
     charge: .7,                          // seconds of holding the button for the biggest shove
+    rest: .6,                            // after a shove nobody can hit you again for this long
     dash: 78, dashMore: 20,              // how fast you're at somebody who's in reach
     step: 24, stepTime: .1,              // with nobody in reach you only take a small step
-    beat: .06, daze: .4,                 // the moment everything stops when it lands, and how long they can't do anything back
-    hit: 52, hitMore: 26, wear: 3.1,     // how hard it lands, and how soon the slide wears off
+    beat: .09, daze: .4,                 // the moment everything stops when it lands, and how long they can't do anything back
+    hit: 56, hitMore: 26, wear: 3.1,     // how hard it lands, and how soon the slide wears off
     brace: .32,                          // every teammate right behind you takes this much off a shove
-    aimHelp: .85, reach: 11, reachMore: 6, // a thumb isn't precise, so a shove bends toward somebody who's nearly in line. reach = how far away they can be, reachMore = and what holding adds
-    miss: .2, missMore: .2,              // seconds you're off balance after shoving nobody
+    aimHelp: .95, reach: 14, reachMore: 3, // a thumb isn't precise, so a shove bends toward somebody who's nearly in line. reach = how far away they can be, reachMore = and what holding adds
+    miss: .06, missMore: .1,             // seconds you're off balance after shoving nobody
     throwEvery: 1.5, throwTime: .75, throwHit: 32, throwWide: 4.6, // slippers from the saucers
     // How each round is won, a different way every time (shove-goals.js). first = what takes the round, seconds = after that whoever is ahead has it, extra = and if it's a tie, this much more. back = seconds on the saucer before you're back in
     goals: {

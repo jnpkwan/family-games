@@ -3,7 +3,7 @@
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games.
 import { frozen, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 import { QUICK, isQuick } from './quick-rules.js';
-import { TEAMS, BUMP, gang, placeOf, goalOf, sayGoal, longest, short, readPad, packMe } from './shove-rules.js';
+import { preyOf, TEAMS, BUMP, gang, placeOf, goalOf, sayGoal, longest, short, readPad, packMe } from './shove-rules.js';
 import { makeSim } from './shove-sim.js';
 import { makeView, crowd, lookFor } from './shove-view.js';
 import { bobs } from './faces.js';
@@ -68,7 +68,7 @@ export function makeShove(H) {
     if (presses[pid] === undefined || gone() < 0 || p.taps === undefined || p.fresh !== at) { p.fresh = at; p.taps = c.taps; } presses[pid] = c.taps; p.in = c; // a press from before the start doesn't count
   }, link = answerPhones({ update: H.write, remove: H.erase }, pad);
   const flush = (ms) => cast.tick(ms, H.joined().filter((p) => !bot(p) && p !== self));
-  function tell() { sim.P.forEach((p) => { if (!p.bot) link.tell(p.id, packMe(Object.assign({}, p, { role: sim.goal.role(p) }))); }); }
+  function tell() { sim.P.forEach((p) => { if (!p.bot) link.tell(p.id, packMe(Object.assign({}, p, { role: sim.goal.role(p), prey: preyOf(sim.prey(p)) }))); }); }
 
   /* ---------- the fight ---------- */
   const look = (pid) => ({ name: pid.startsWith('cpu-') ? 'Computer' : H.name(pid) });
@@ -90,7 +90,7 @@ export function makeShove(H) {
     if (fight && dt > 1) { H.put({ t0: st.t0 + dt * 1000 }); return; } // this tab was hidden: the round waits for it
     view.size(innerWidth, innerHeight, [$('tdh').offsetHeight + $('tdh').offsetTop, 0, $('tdk').offsetHeight * .6, 0]);
     if (g > 0 && (fight || (sim.over() && sim.t < sim.over().at + 9))) { advance(dt); sim.take().forEach(react); }
-    if (fight && ms - told > 80) { told = ms; tell(); clock(g); } view.frame(Math.min(dt, .05), fight && g < 0);
+    if (fight && ms - told > 60) { told = ms; tell(); clock(g); } view.frame(Math.min(dt, .05), fight && g < 0);
   }
   // The fight without a picture: this page is behind the leader's own.
   let news = []; function behind(ms) {
@@ -117,7 +117,7 @@ export function makeShove(H) {
     if (H.seated) { el.innerHTML = '<div id="tdf"></div>'; return; } // the phones draw this one
     const side = (k) => `<div class="svt t${k}"><b>${TEAMS[k].name}</b><span id="tdp${k}">${pips(k, won)}</span></div>`;
     el.innerHTML = `<div class="td shv"><div class="tdf" id="tdf"><canvas id="sva"></canvas><canvas id="svb"></canvas></div><div class="tdh" id="tdh">${side(0)}<div class="svr t0" id="svr0"></div><div class="svc"><b class="t0" id="svn0"></b><b class="t1" id="svn1"></b><small id="svl"></small></div><div class="svr t1" id="svr1"></div>${side(1)}</div>
-      <div class="tdm" id="tdm">${s.try ? '<p>Practice round</p><h1>Try it first</h1><p>Slide to run. Tap to shove. Hold it on the way in for a bigger one.</p><p><b>Nothing counts yet, and you come right back.</b></p><button type="button" data-pass id="trygo">Skip practice</button>' : `<p>Round ${s.n}${H.badge()}</p><h1>${goalOf(s.r.g).name}</h1><p><b>${sayGoal(T, s.r.g)}</b></p><p>${placeOf(s.r.m).name}. ${placeOf(s.r.m).say}</p>`}</div><div class="tdk" id="tdk"></div><div class="tds" id="tds"></div><div class="tdl" id="tdl"${/[?&]lag/.test(location.search) ? '' : ' hidden'}></div><div class="tdo" id="tdo"></div></div>`;
+      <div class="tdm" id="tdm">${s.try ? '<p>Practice round</p><h1>Try it first</h1><p>Slide to run. A ring shows who you’ll hit. Tap to shove them.</p><p>Red arrows? They’ll go over the edge.</p><p><b>Nothing counts yet, and you come right back.</b></p><button type="button" data-pass id="trygo">Skip practice</button>' : `<p>Round ${s.n}${H.badge()}</p><h1>${goalOf(s.r.g).name}</h1><p><b>${sayGoal(T, s.r.g)}</b></p><p>${placeOf(s.r.m).name}. ${placeOf(s.r.m).say}</p>`}</div><div class="tdk" id="tdk"></div><div class="tds" id="tds"></div><div class="tdl" id="tdl"${/[?&]lag/.test(location.search) ? '' : ' hidden'}></div><div class="tdo" id="tdo"></div></div>`;
   }
   function live() {
     const st = H.st(); if (!$('tdf') || H.watching) return;
@@ -134,7 +134,7 @@ export function makeShove(H) {
       if (!old) { H.sfx(over ? 'fanfare' : st.win < 0 ? 'time' : 'toot'); H.boom('.tdw h1', over ? 160 : 90, 2.2); }
     });
   }
-  const intro = () => `<div class="intro tide shove"><div class="art">${BUMP}</div><div><h1>${esc(H.NAMES.shove)}</h1><p class="lede">${esc(T.line)}</p><ul class="tdq">${H.seated ? '' : '<li><b>Turn</b> your phone sideways. It’s your gamepad.</li>'}<li><b>Slide</b> to run. You can’t walk off by accident.</li><li><b>Tap</b> to shove, <b>hold</b> for a bigger one. Miss, and you stumble.</li><li><b>Hanging on?</b> Tap to climb. A teammate nearby pulls you up.</li><li><b>Knocked off?</b> Throw slippers from a saucer. Knock one off and you’re back in.</li></ul></div></div>`;
+  const intro = () => `<div class="intro tide shove"><div class="art">${BUMP}</div><div><h1>${esc(H.NAMES.shove)}</h1><p class="lede">${esc(T.line)}</p><ul class="tdq">${H.seated ? '' : '<li><b>Turn</b> your phone sideways. It’s your gamepad.</li>'}<li><b>Slide</b> to run. You can’t walk off by accident.</li><li><b>A ring</b> shows who you’ll hit. <b>Tap</b> to shove them. Red arrows? They’ll go over the edge.</li><li><b>Hanging on?</b> Tap to climb. If it’s one of them, shove them off!</li><li><b>Knocked off?</b> Throw slippers from a saucer. Knock one off and you’re back in.</li></ul></div></div>`;
   return { save: () => (sim && H.st().phase === 'fight' && gone() > 0 ? sim.save() : null), is: isQuick, all: QUICK, start, finish, decided: () => H.st().phase === 'fight' && !H.st().secs && !!sim && gone() > 0 && !!sim.decided(), again: T0.again, ref, build, live, intro, leap, bot: () => null, read: (a) => link.read(a), racing: (st) => st.phase === 'fight' && !!sim && !sim.over() && sim.hot() };
 }
 // What it sounds like. Many things happen at once with twenty people, so every sound has its own little rest.
