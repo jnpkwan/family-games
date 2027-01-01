@@ -24,6 +24,7 @@ export const LEVELS = {
 };
 // In every mansion after the first there's chaos on top (their names: twists in content.js). cut = the lights go out, turns = four short turns, rush = faster, lock = the cell springs open, legs = the treasure walks.
 export const CHAOS = ['cut', 'double', 'turns', 'rush', 'lock', 'legs'];
+export const SUGAR = { by: 1.5, len: 4.5, wait: 9 }, HUG = { len: 1.7, wait: 9, nap: 4 };     // a donut, and a panda: how much faster, how long, and how long until the next one
 export const CUT = { from: 14, every: 26, len: 5 }, LOCK = 20, FAST = 1.33;
 // What there is to steal, straight out of a Filipino home. size: 1 fits in a pocket, 2 under an arm, 3 takes both.
 export const LOOT = {

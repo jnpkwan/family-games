@@ -4,7 +4,7 @@
 import { setTimeout, clearTimeout, requestAnimationFrame, performance } from './pause.js';
 import { TEAMS, LOOT, robs, peso, spanOf, turnsOf } from './heist-rules.js';
 import { mapOf } from './heist-maps.js';
-import { route, cutAt, fireSoon, covered } from './heist-sim.js';
+import { route, cutAt, fireSoon, covered, flameAt, inLane, bedAt, onSale } from './heist-sim.js';
 import { callScreen } from './tide-link.js';
 import { makeMirror } from './heist-mirror.js';
 import { makeView } from './heist-view.js';
@@ -118,9 +118,12 @@ export function makeLoft(P) {
   // The next step, in a few words, and dots on the floor that lead there. The words go away once you've got the hang of it, and come back when you stand still or something's wrong.
   function guide(p, n, ms, g) {
     const k = K; if (!up() || g < 0) return coach(''); if (Math.hypot(p.x - k.x, p.y - k.y) > .6) { k.x = p.x; k.y = p.y; k.still = ms; } const new_ = k.banked < 2 || ms - k.still > 4000, pals = n.P.filter((q) => q.role === 't' && q.jail > 0).length, all = n.P.filter((q) => q.role === 't').length;
+    if (p.role === 'g' && (p.hug || p.sugar)) return coach(p.hug ? 'Panda hug! It lets go in a moment' : 'Sugar rush! Run!', '', true);
     if (p.role === 'g') { const lost = n.loot.some((o) => o.st === 2), seen = n.P.some((q) => q.role === 't' && !(q.jail > 0) && q.lit > 0); if (p.out && !seen) return coach(cutAt(k.B, n.t) ? 'Power cut! Listen for them' : 'A ghost blew your light out', '', true); return coach(seen ? 'There! Touch them' : p.feel > 1 ? 'Somebody’s right here' : p.feel ? 'Somebody’s close' : lost && new_ ? 'Touch dropped treasure to send it back' : new_ ? 'Look around. They hide in the dark' : '', '', seen || p.feel > 1); }
     if (p.jail > 0) { k.view && (k.view.path = null); return coach('Caught! Tap fast to pick the lock', '', true); }
-    if (ms - k.path > 200) { k.path = ms; const goals = p.kind ? k.B.ways.map((w) => [w.x, w.y]) : pals * 2 >= all && pals ? k.B.m.rows.flatMap((r, y) => [...r].map((c, x) => (c === 'C' ? [x + .5, y + .5] : 0)).filter(Boolean)) : n.loot.filter((o) => o.st === 0 || o.st === 2).map((o) => [o.x, o.y]); k.to = p.kind ? 'w' : 'l'; if (k.view) k.view.path = route(k.B, n.t, p.x, p.y, goals); }
+    if (ms - k.path > 200) { k.path = ms; const goals = p.kind ? k.B.ways.map((w) => [w.x, w.y]) : pals * 2 >= all && pals ? k.B.m.rows.flatMap((r, y) => [...r].map((c, x) => (c === 'C' ? [x + .5, y + .5] : 0)).filter(Boolean)) : (() => { const L = n.loot.filter((o) => o.st === 0 || o.st === 2), two = L.filter((o) => !o.st && onSale(k.B, o.x, o.y, n.t + 2)); return (two.length ? two : L).map((o) => [o.x, o.y]); })(); k.to = p.kind ? 'w' : 'l'; if (k.view) k.view.path = route(k.B, n.t, p.x, p.y, goals); }
+    if (p.hug) return coach('Panda hug! Nobody can catch you', '', true); const fl = flameAt(k.B, n.t); if (fl && inLane(fl.lane, p.x, p.y) && !p.safe) return coach('Fire! Get out of this hall', '', true); if (p.sugar) return coach('Sugar rush! Run!', '', true);
+    if (k.B.beds.length && !(p.lit > 0) && bedAt(k.B, p.x, p.y, n.t)) return coach('You’re under the sheet. Let go to ride along', '', true);
     if (p.mask && !(p.lit > 0)) return coach('You look like a guard. Walk, don’t dash', '', true); if (p.wax && !(p.lit > 0)) return coach('They think you’re a statue. Don’t move', '', true);
     if (k.B.fire && fireSoon(n.t) && !p.safe && !covered(k.B, p.x, p.y)) return coach('Rocket! Get under a roof', '', true); if (cutAt(k.B, n.t) && !(p.lit > 0)) return coach('Power cut! Now’s your chance', '', true);
     // Here for a teammate who has only just been caught: say that it's a matter of seconds, or it looks broken.
