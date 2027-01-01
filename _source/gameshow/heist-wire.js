@@ -2,10 +2,10 @@
 // There are two of them. A thief gets everything. A guard's phone gets no more than the torches show, so nobody can find a thief by looking under the hood.
 import { KINDS } from './heist-rules.js';
 export { stampOf, pieces, glue } from './simmer-wire.js';
-export const EVENTS = ['take', 'drop', 'bank', 'caught', 'free', 'out', 'round', 'dash', 'creak', 'glint', 'alarm', 'vent', 'pop', 'bark', 'spot', 'dazzle', 'near', 'hm', 'flat', 'flash', 'doors', 'vault', 'return', 'home', 'end', 'rocket', 'burst', 'open', 'shut', 'cut', 'back', 'spring', 'boo', 'dress', 'beep'];
+export const EVENTS = ['take', 'drop', 'bank', 'caught', 'free', 'out', 'round', 'dash', 'creak', 'glint', 'alarm', 'vent', 'pop', 'bark', 'spot', 'dazzle', 'near', 'hm', 'flat', 'flash', 'doors', 'vault', 'return', 'home', 'end', 'rocket', 'burst', 'open', 'shut', 'cut', 'back', 'spring', 'boo', 'dress', 'beep', 'growl', 'flame', 'hot', 'sale', 'yum', 'hug', 'laugh'];
 const SECRET = ['take', 'out', 'round', 'vent', 'pop', 'dress'];
 const n36 = (n) => Math.max(0, Math.round(n)).toString(36), i36 = (t) => (t ? parseInt(t, 36) || 0 : 0), xy = (v) => n36((v + 1) * 40), yx = (t) => i36(t) / 40 - 1, dir = (d) => n36((((d / (Math.PI * 2)) % 1) + 1) % 1 * 100), rid = (t) => i36(t) / 100 * Math.PI * 2;
-const FLAGS = ['ghost', 'beam', 'flat', 'dash', 'glare', 'alarm', 'away', 'safe', 'wax', 'mask', 'out', 'rest', 'locked'];
+const FLAGS = ['ghost', 'beam', 'flat', 'dash', 'glare', 'alarm', 'away', 'safe', 'wax', 'mask', 'out', 'rest', 'locked', 'sugar', 'hug'];
 // dark = for a guard.
 export function pack(n, E = [], dark = false) {
   return [['j', n36(n.t * 100), n36(n.cash), n36(n.flash * 20), n.over ? 1 : 0, n.open ? n36(n.open * 10) : ''].join(','),

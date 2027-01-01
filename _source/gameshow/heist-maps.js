@@ -2,8 +2,10 @@
 // # wall  . floor  T low furniture (light passes over it)  B tall furniture  G glass (light passes, people don't)  h somewhere to hide  ~ creaky boards  s snow
 // $ where treasure may stand  * where the star comes out  X a way out  C the cell  P where guards start
 // w W = where the sea comes to (w first)  o under a roof  S a statue  Z the lighthouse  O a counter that treasure rides on  D a vault door  K the button that opens it  1 2 3 4 = floor that lights up in turns  u n [ ] = gates that only let you go up, down, left, right  k a rack of costumes
+// c = a curtain (people pass, light doesn't)  Y = something huge in the middle  e = donuts to eat  U = a pumpkin
 // A a = walls or doors that take turns  l m = laser beams that take turns  p q r = holes in the wall, in pairs  < > ^ v = belts
 import { W, H } from './heist-rules.js';
+// More that goes by the clock, in tiles: fire = halls a dragon breathes into (x, y, w, h, which way), beds = a round that beds roll (corners, how many, how fast), spins = floors that turn (middle, half across, how fast, how much treasure rides along), sale = the shops that take turns paying double.
 // tell = its trick in a line, for the big screen, where everybody reads it. What a thief and a guard read on their own phone is in TELLS.
 const M = (id, name, twist, tell, look, rows, more = {}) => Object.assign({ id, name, twist, tell, look, rows: rows.trim().split('\n').map((r) => r.trim()) }, more);
 export const MAPS = [
@@ -366,7 +368,142 @@ export const MAPS = [
     #.....#..k.BB..BB.k..#.....#
     #$.TT....$.BB..BB.$....TT.$#
     #.....#$.....**.....$#.....#
-    ###XX##################XX###`)
+    ###XX##################XX###`),
+  M('dragon', 'Dragon’s Castle', 'Dragon fire', 'The dragon breathes fire down the halls.', 'dragon', `
+    #######XX##########XX#######
+    #$....#..$........$..#....$#
+    #..TT.#....TT..TT....#.TT..#
+    #..TT....##......##....TT..#
+    #$....#..#$......$#..#....$#
+    ####..##............##..####
+    X....PP....YYYYYY....PP....X
+    X....PP..$.YYYYYY.$..PP....X
+    ####..##...YYYYYY...##..####
+    #$....#..............#....$#
+    #..BB.#.....CCCC.....#.BB..#
+    #..BB....#..CCCC..#....BB..#
+    #$....#..#$..**..$#..#....$#
+    #######XX##########XX#######`, { fire: [[0, 6, 11, 2, -1, 0], [11, 1, 6, 5, 0, -1], [17, 6, 11, 2, 1, 0]] }),
+  M('ward', 'The Hospital', 'Rolling beds', 'Thieves ride along under the sheets.', 'ward', `
+    ####XX################XX####
+    #$....#$....$##$....$#....$#
+    #.TT.....TT..##..TT.....TT.#
+    #$....#......##......#....$#
+    ##..####..########..####..##
+    #..........................#
+    X....PP.BB$.CCCC.$BB.PP....X
+    X....PP.BB$.CCCC.$BB.PP....X
+    #..........................#
+    ##..####..########..####..##
+    #$....#......##......#....$#
+    #.TT.....TT..##..TT.....TT.#
+    #$....#$..*.$##$.*..$#....$#
+    ####XX################XX####`, { beds: [[2.5, 5.5, 25.5, 8.5, 5, 1.7]] }),
+  M('opera', 'The Opera House', 'Velvet curtains', 'People walk through a curtain. Light doesn’t.', 'opera', `
+    ####XX################XX####
+    #$.....c$...$..$...$c.....$#
+    #...TT.c............c.TT...#
+    #......c....YYYY....c......#
+    #$....$c....YYYY....c$....$#
+    ##cccc##ccccc##ccccc##cccc##
+    X...PP.....c....c.....PP...X
+    X...PP..$..c....c..$..PP...X
+    ##cccc##...cCCCCc...##cccc##
+    #$.....c...#CCCC#...c.....$#
+    #..TTT.c.TT......TT.c.TTT..#
+    #......c............c......#
+    #.$....c$...*..*...$c....$.#
+    ####XX################XX####`),
+  M('mega', 'The Mega Mall', 'Flash sale', 'Treasure in the shop with the gold sign pays double.', 'mega', `
+    ####XX################XX####
+    #$....$..#........#..$....$#
+    #..TTT......TTTT......TTT..#
+    #..TTT...#........#...TTT..#
+    #$....$..#..PPPP..#..$....$#
+    ####..####........####..####
+    X..........................X
+    X...BB..YY..CCCC..YY..BB...X
+    X.......YY..CCCC..YY.......X
+    ####..####........####..####
+    #$....$..#..PPPP..#..$....$#
+    #..TTT...#........#...TTT..#
+    #$....$.....*..*.....$....$#
+    ####XX################XX####`, { sale: [[1, 1, 8, 4], [19, 9, 8, 4], [19, 1, 8, 4], [1, 9, 8, 4]] }),
+  M('wok', 'The Golden Wok', 'Giant lazy Susans', 'The round floors turn and take everybody along.', 'wok', `
+    #####XX##############XX#####
+    #.......#..$.$$.$..#.......#
+    #.......#..........#.......#
+    #..........TT..TT..........#
+    #..........TT..TT..........#
+    #.......#..........#.......#
+    X.......#PP.CCCC.PP#.......X
+    X........PP.CCCC.PP........X
+    #.......#..........#.......#
+    #......##..$....$..##......#
+    #..........TT**TT..........#
+    #..........TT..TT..........#
+    #.......#..........#.......#
+    #####XX##############XX#####`, { spins: [[4.5, 3.5, 2.6, .62, 3], [23.5, 3.5, 2.6, -.62, 3], [4.5, 10.5, 2.6, -.62, 3], [23.5, 10.5, 2.6, .62, 3]] }),
+  M('donut', 'The Donut Shop', 'Sugar rush', 'Eat a donut and run super fast for a while.', 'donut', `
+    ####XX################XX####
+    #$.....###..$..$..###.....$#
+    #..TT....#........#....TT..#
+    #..TT.......TTTT.......TT..#
+    #$....$..####ee####..$....$#
+    #.....e.##........##.e.....#
+    X..PP..$#..CCC.YYY.#$..PP..X
+    X..PP......CCC.YYY.....PP..X
+    #.......##.....YYY##.......#
+    #$....e..###....###..e....$#
+    #..BB..................BB..#
+    #..BB....#..TTTT..#....BB..#
+    #$.....$##$.*..*.$##$.....$#
+    ####XX################XX####`),
+  M('xmas', 'The Christmas Store', 'Surprise gifts', 'Everything is wrapped. Nobody knows what’s inside.', 'xmas', `
+    ####XX################XX####
+    #$......#..$....$..#......$#
+    #..TT...#...TTTT...#...TT..#
+    #..TT......................#
+    #$....$.#....YY....#.$....$#
+    ###..####...YYYY...####..###
+    X...PP....B.YYYY.B....PP...X
+    X...PP....B......B....PP...X
+    ###..####..........####..###
+    #$.....$#...CCCC...#$.....$#
+    #..BB.......CCCC.......BB..#
+    #.......#..........#.......#
+    #$TT....#$..*..*..$#....TT$#
+    ####XX################XX####`, { wrapped: 1 }),
+  M('spooky', 'The Halloween Store', 'Laughing pumpkins', 'Pumpkins light up and laugh when a thief walks by.', 'spooky', `
+    ######XX############XX######
+    #$..U....$.#....#.$....U..$#
+    #......BB..#....#..BB......#
+    #..TT..BB..........BB..TT..#
+    #..TT.....U..$$..U.....TT..#
+    #$.....##....TT....##.....$#
+    X...PP.##..........##.PP...X
+    X...PP....U.CCCC.U....PP...X
+    #......##...CCCC...##......#
+    #$..U..##..........##..U..$#
+    #......BB.*U.YY.U*.BB......#
+    #..TT..BB..$.YY.$..BB..TT..#
+    #$.......$#......#$.......$#
+    ######XX############XX######`),
+  M('panda', 'The Panda Zoo', 'Panda hugs', 'Pandas hug whoever comes close.', 'panda', `
+    ####XX################XX####
+    #$....BB..$......$..BB....$#
+    #..TT..B....TTTT....B..TT..#
+    #..TT.......TTTT.......TT..#
+    #$....$...$......$...$....$#
+    #BB..BB..............BB..BB#
+    X........PP.CCCC.PP........X
+    X...$....PP.CCCC.PP....$...X
+    #BB..BB..............BB..BB#
+    #$....$...$......$...$....$#
+    #..TT....BB..**..BB....TT..#
+    #..TT..B.B...TT...B.B..TT..#
+    #$....BB..$..TT..$..BB....$#
+    ####XX################XX####`, { dogs: [[10.5, 2.5], [17.5, 11.5], [14, 9.3]], pandas: 1 })
 ];
 const TELLS = {
   lola: ['Boards creak under you. Walk around them.', 'Boards creak under thieves. Listen.'],
@@ -388,7 +525,16 @@ const TELLS = {
   pine: ['No flashlight can see into the fog. Move along with it.', 'Your flashlight can’t see into the fog. Get close to look.'],
   club: ['The dance floor lights up in turns. Step where it’s dark.', 'The dance floor lights up in turns. Watch who it shows.'],
   mall: ['Whatever you take beeps until you’re out. Be quick.', 'Stolen things beep. Follow the beeps.'],
-  costume: ['Walk into the costumes and you look like a guard for a while.', 'Thieves can dress up as guards. One of you may be a fake.']
+  costume: ['Walk into the costumes and you look like a guard for a while.', 'Thieves can dress up as guards. One of you may be a fake.'],
+  dragon: ['The dragon growls, then breathes fire. It makes you drop your treasure.', 'Dragon fire lights thieves up, and they drop what they carry.'],
+  ward: ['Stand on a rolling bed and ride along under the sheet.', 'Somebody may be under a sheet. Touch the bed to catch them.'],
+  opera: ['Walk through a curtain and the light can’t follow.', 'Your light stops at a curtain. You don’t.'],
+  mega: ['Treasure from the shop with the gold sign pays double.', 'The shop with the gold sign pays double. They’ll go there.'],
+  wok: ['The round floors turn. Stand on one and it takes you along.', 'The round floors turn, and your flashlight turns with them.'],
+  donut: ['Walk over a donut and you run super fast for a while.', 'Walk over a donut and you run super fast. So do they.'],
+  xmas: ['Pick up a gift to see what it is. It may be a heavy one.', 'Every gift hides a treasure. Nobody knows which one.'],
+  spooky: ['Pumpkins laugh when you pass. Go around them.', 'A laughing pumpkin has just seen a thief.'],
+  panda: ['A panda’s hug holds you, but nobody can catch you in it.', 'A panda’s hug holds you for a moment. Go around them.']
 };
 export const tellOf = (id, role) => { const m = mapOf(id), t = TELLS[m.id]; return !t || !role ? m.tell : t[role === 't' ? 0 : 1]; };
 export const START = 'lola'; // the first one a room ever plays: it explains itself

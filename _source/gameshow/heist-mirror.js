@@ -29,7 +29,7 @@ export function makeMirror({ map, chaos, at, me }) {
     s.dogs = n.dogs.map((d, j) => { const u = a.dogs[j] || d, v = b.dogs[j] || u; return [lerp(u[0], v[0], k), lerp(u[1], v[1], k), v[2], v[3], v[4]]; });
     const mine = s.P.find((p) => p.id === me), real = n.P.find((p) => p.id === me);
     if (mine && my && !(real.jail > 0)) {
-      if (on) { const v = speedOf({ role: real.role, size: real.kind ? SIZE(real.kind) : 0, pace: 1, dash: dash || (real.dash && lag < .12 ? 1 : 0), glare: real.glare, beam: real.role === 'g' && pad.on && !real.flat && !real.out }, n.t, false); for (let left = Math.min(dt, .1); left > 0; left -= 1 / 60) walk(my, { x: Math.cos(pad.a), y: Math.sin(pad.a), m: pad.m }, Math.min(left, 1 / 60), B, { speed: v, foe: real.role === 'g', t: s.t }); past.push({ t: now, x: my.x, y: my.y }); if (past.length > 90) past.shift(); }
+      if (on) { const v = speedOf({ role: real.role, size: real.kind ? SIZE(real.kind) : 0, pace: 1, dash: dash || (real.dash && lag < .12 ? 1 : 0), glare: real.glare, sugar: real.sugar, hug: real.hug, beam: real.role === 'g' && pad.on && !real.flat && !real.out }, n.t, false); for (let left = Math.min(dt, .1); left > 0; left -= 1 / 60) walk(my, { x: Math.cos(pad.a), y: Math.sin(pad.a), m: pad.m }, Math.min(left, 1 / 60), B, { speed: v, foe: real.role === 'g', t: s.t }); past.push({ t: now, x: my.x, y: my.y }); if (past.length > 90) past.shift(); }
       mine.x = my.x; mine.y = my.y; mine.dir = my.dir; mine.go = pad.m > .12 && on ? 1 : 0; if (dash) mine.dash = 1; if (real.role === 'g') mine.beam = pad.on && !real.flat && !real.out && real.batt > .02 ? 1 : 0;
     }
     return s;
