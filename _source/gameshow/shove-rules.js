@@ -10,6 +10,7 @@ export { PLACES };
 export { TEAMS, BUMP, gang, toy, HAND, TSINELAS } from './shove-art.js';
 export { placeOf } from './shove-places.js';
 export { goalOf, sayGoal, longest, isFinal } from './shove-goals.js';
+export { scoreCard } from './shove-plus.js';
 // What a place does, for the card. In a mission the floor stays whole, so then two of them have nothing to say.
 export const noteOf = (T, r) => (isFinal(r.x) ? 'The floor falls away, piece by piece.' : isStill(r.x) ? 'It stays still.' : ['pizza', 'choco'].includes(r.m) && timesOf(T, r.g, r.x).calmSeconds > 1e3 ? '' : PLACES[r.m].say);
 export { ITEMS, extrasOf, partsOf };
@@ -21,6 +22,7 @@ keep('shove', { all: Object.keys(PLACES), of: (st) => (st.r && !st.secs && PLACE
 // The game is missions. host.html?game=shove&old is the one from before, with only shoving. With &v4=wedding,pack every round has just those, and &v4=captain,final,drum is a last round.
 export const NEXT = () => { const q = typeof location === 'undefined' ? new URLSearchParams('') : new URLSearchParams(location.search); return q.has('old') ? null : (q.get('v4') || '').split(/[,. ]/).filter(Boolean); };
 // The missions are the game, and shoving is how you stop the others: knocking people off never wins a round. Every round is another job for the whole team, new missions and at least one of the older ones (crown, ball, bomb). The practice battle is where everybody learns to shove, and the first round is a mission in a quiet place with nobody visiting.
+// One round a night has no mission: the shove-off, where everybody you knock off is a point. It's round three or four.
 // Rounds one and two are on a still floor (STILL in shove-places.js: the same floor, and it does nothing), so there's only the mission to look at. Rounds three and four have a floor with a trick, and that's all: one mission, one trick. The last round is for when it's two to two: a still floor again, but it falls away piece by piece. So it can only be about something that needs no place of its own near the edge.
 // What a round has goes into x: still, final or none. Things to grab, guests and trampolines anywhere (shove-extras.js) are not in the game any more. They only come when a test asks for them by name.
 const FINALS = ['captain', 'jaws', 'crown'];
@@ -28,7 +30,7 @@ export function drawNext(G, saw, want = []) {
   const all = Object.keys(PLACES), has = (L) => want.filter((k) => L.includes(k)), maps = has(all), goals = has(Object.keys(GOALS)), more = [...has(Object.keys(ITEMS)), ...has(Object.keys(GUESTS)).slice(0, 1), ...has(['tramp'])], N = G.shove.rounds, seed = () => 1 + Math.floor(Math.random() * 9999);
   // Which floors a round can be on. A still one is fine for every mission, unless it says no to the shape of it.
   const free = (g, m) => !(GOALS[g].not || []).includes(m) && !(PLACES[m].not || []).includes(g), fair = (g, m, still) => free(g, m) && (still ? m !== 'donut' || !GOALS[g].only || GOALS[g].only.includes(m) : !GOALS[g].only || GOALS[g].only.includes(m) || (GOALS[g].also || []).includes(m)), BARE = ['pizza', 'choco', 'donut']; // these three have no trick at all
-  const fin = want.length ? '' : mix(FINALS)[0], jobs = mix(['pack', ...Object.keys(MISSIONS)]).filter((k) => k !== fin), old = mix(['crown', 'ball', 'bomb']).filter((k) => k !== fin)[0], kinds = goals.length ? Array.from({ length: N }, (_, i) => goals[i % goals.length]) : [jobs[0], jobs[1], ...mix([jobs[2], old]), fin || jobs[3]].slice(0, N);
+  const fin = want.length ? '' : mix(FINALS)[0], jobs = mix(['pack', ...Object.keys(MISSIONS)]).filter((k) => k !== fin && k !== 'brawl'), old = mix(['crown', 'ball', 'bomb']).filter((k) => k !== fin)[0], kinds = goals.length ? Array.from({ length: N }, (_, i) => goals[i % goals.length]) : [jobs[0], jobs[1], ...mix(['brawl', Math.random() < .6 ? old : jobs[2]]), fin || jobs[3]].slice(0, N);
   // Some floors are too odd for a mission that needs room. The older ones (crown, ball, bomb) go there first, or nobody would ever see them.
   const odd = (m) => (GOALS.pack.only.includes(m) || GOALS.pack.also.includes(m) ? 0 : 1), used = [], calm = (i) => i < 2 || i === N - 1, pick = (i, g) => { const one = maps.find((m) => !used.includes(m) && fair(g, m)) || maps.find((m) => fair(g, m)) || maps.find((m) => !used.includes(m) && fair(g, m, true)); if (one) return one; const L = leastSeen((calm(i) ? STILL : all.filter((m) => !BARE.includes(m))).filter((m) => !used.includes(m) && fair(g, m, calm(i))), saw), n = (m) => (saw ? saw(m).n : 0); if (!calm(i) && !GOALS[g].only && g !== 'ball') L.sort((a, b) => n(a) - n(b) || odd(b) - odd(a)); return L[0] || 'pizza'; };
   // The mission with the fewest places to go to picks first, or the others take them.
@@ -52,9 +54,9 @@ export function drawShove(G, saw, want = []) {
 export const packPad = (p) => [Math.round(((p.a / (Math.PI * 2)) % 1 + 1) % 1 * 255), Math.round(Math.min(1, p.m) * 100), p.fire ? 1 : 0, p.taps % 256].join();
 export const readPad = (t) => { const [a, m, f, n] = String(t).split(',').map(Number); return [a, m, f, n].every((x) => x >= 0 && x < 256) ? { a: a / 255 * Math.PI * 2, m: Math.min(1, m / 100), fire: !!f, taps: n } : null; };
 // How somebody is doing, for their own phone. How: u = on their feet, h = hanging on the edge, f = falling, o = out, on a saucer.
-// n = how far they've climbed or how far the next throw is loaded, 0 to 100. hits and kos only ever go up, so a lost message doesn't lose one. back = they may still come back. by = who got them. role = b, c, g or p: they have the bomb, the crown or a present, or they're the giant. item = what they hold (shove-extras.js), uses = how often it still works.
+// n = how far they've climbed or how far the next throw is loaded, 0 to 100. hits and kos only ever go up, so a lost message doesn't lose one. back = they may still come back. by = who got them. role = b, c, g or p: they have the bomb, the crown or a present, or they're the giant. item = what they hold (shove-extras.js), uses = how often it still works, goals = how often they scored.
 export const HOW = 'uhfo';
 // prey = would a press hit somebody? 0 = nobody there, 1 = yes, 2 = and they'd go over the edge, 3 = they're hanging on and it finishes them.
 export const preyOf = (a) => (!a ? 0 : a.hang ? 3 : a.off ? 2 : 1);
-export const packMe = (p) => [p.how, Math.round(p.n * 100), p.hits, p.kos, p.saves, p.back ? 1 : 0, p.by || '', p.role || '', (p.lands || 0) % 1000, p.prey || 0, p.item || '', p.uses || 0].join();
-export const readMe = (t) => { const [how, n, hits, kos, saves, back, by, role, lands, prey, item, uses] = String(t).split(','); return HOW.includes(how) && how ? { how, n: (+n || 0) / 100, hits: +hits || 0, kos: +kos || 0, saves: +saves || 0, back: +back || 0, by: by || '', role: role || '', lands: +lands || 0, prey: +prey || 0, item: ITEMS[item] ? item : '', uses: +uses || 0 } : null; };
+export const packMe = (p) => [p.how, Math.round(p.n * 100), p.hits, p.kos, p.saves, p.back ? 1 : 0, p.by || '', p.role || '', (p.lands || 0) % 1000, p.prey || 0, p.item || '', p.uses || 0, Math.floor((p.goals || 0) + 1e-6) % 1000].join();
+export const readMe = (t) => { const [how, n, hits, kos, saves, back, by, role, lands, prey, item, uses, goals] = String(t).split(','); return HOW.includes(how) && how ? { how, n: (+n || 0) / 100, hits: +hits || 0, kos: +kos || 0, saves: +saves || 0, back: +back || 0, by: by || '', role: role || '', lands: +lands || 0, prey: +prey || 0, item: ITEMS[item] ? item : '', uses: +uses || 0, goals: +goals || 0 } : null; };

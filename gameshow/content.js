@@ -456,7 +456,7 @@ window.SHOW = {
     }
   },
   shove: {
-    line: 'Two teams, a new mission every round. The first to finish it wins. Shove the others so they can’t.',
+    line: 'Two teams, five quick rounds. The card says what scores. Be the first to do it, and shove the others so they can’t.',
     rounds: 5, wins: 3, // first to three rounds takes it
     leadSeconds: 6,     // to read what this place does and find yourself. The first round has three more
     calmSeconds: 9, coreSeconds: 46, lastSeconds: 60, // when the first piece falls, when only the middle is left, and when that goes too. So a round is never longer than about a minute
@@ -489,19 +489,20 @@ window.SHOW = {
       crown: { first: 15, seconds: 75, extra: 15, back: 3 },
       giant: { back: 4 },
       pack: { first: 8, seconds: 75, extra: 15, back: 3, slow: .84, toss: 19 }, // slow = how fast you are with a present in your arms, toss = how far you throw one
-      // videoke: first = songs, song = how many seconds one is, slow = how fast the singer is on the stage, carry = and on the way there, charge = seconds until the next high note, again = until somebody who lost the mic can pick it up
-      videoke: { first: 3, song: 6, seconds: 85, extra: 15, back: 3, slow: .5, carry: .84, charge: 3.5, again: 1 },
+      // videoke: first = seconds on the mic, song = after how many of them it goes back to the middle, slow = how fast the singer is on the stage, carry = and on the way there, charge = seconds until the next high note, again = until somebody who lost the mic can pick it up
+      videoke: { first: 18, song: 6, seconds: 85, extra: 15, back: 3, slow: .5, carry: .84, charge: 3.5, again: 1 },
       lechon: { first: 2, seconds: 80, extra: 15, back: 3, slow: .78, toss: 17 }, // slow = how fast you are with it when you're alone
       halo: { first: 5, seconds: 90, extra: 15, back: 3, slow: .86, toss: 18 },
       feed: { first: 6, seconds: 80, extra: 15, back: 3, slow: .88, toss: 17 },
       potluck: { first: 4, seconds: 85, extra: 15, back: 3, slow: .8, toss: 16 },
-      candles: { first: 4, seconds: 65, extra: 15, back: 3, blow: .6, light: 1.2 }, // seconds it takes to blow one out, and to light it again
+      candles: { first: 8, seconds: 75, extra: 15, back: 3, blow: .8, dark: 7 }, // seconds it takes to blow one out, and until it lights itself again
       lola: { first: 2, seconds: 85, extra: 15, back: 3, walk: 5.4, fast: 7.6 }, // how fast she walks with one of you, and with two
-      chairs: { first: 3, seconds: 75, extra: 15, back: 2 },
+      chairs: { first: 12, seconds: 75, extra: 15, back: 2 },
       tower: { first: 7, seconds: 85, extra: 15, back: 3, slow: .8, toss: 15 },
-      photo: { first: 4, seconds: 75, extra: 15, back: 2.5, pose: 4.6 }, // pose = seconds until the flash
-      captain: { first: 6, seconds: 80, extra: 15, back: 3 },
-      jaws: { first: 4, seconds: 85, extra: 15, back: 3, kick: 25, kickMore: 20, swim: .6, bite: 10.5 } // swim = how fast the shark goes round, bite = how close the panda has to come down
+      photo: { first: 12, seconds: 75, extra: 15, back: 2.5, pose: 4.6 }, // pose = seconds until the flash
+      captain: { first: 14, seconds: 80, extra: 15, back: 3 },
+      jaws: { first: 6, seconds: 85, extra: 15, back: 3, kick: 25, kickMore: 20, swim: .9 }, // swim = how fast the shark goes round
+      brawl: { first: 8, seconds: 75, extra: 15, back: 3 }
     },
     giantWeight: .42,                    // how far a giant flies, compared with everybody else
     win: 300, ko: 60, block: 15, save: 40, stand: 100, // block = knocking somebody off when that isn't what the round is about

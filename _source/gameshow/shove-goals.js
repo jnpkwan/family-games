@@ -7,20 +7,21 @@ import { apart } from './shove-shapes.js';
 import { R } from './shove-rules.js';
 import { MISSIONS, LIVELY, firstOf, makeMission } from './shove-missions.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-// name and say are on the card before the round, label is what the two numbers at the top count, me = what it says on the phone of whoever has it. not = places where it makes no sense.
+// up = the one thing that scores and shove = what a shove is good for, both on the card before the round (just = the round is only shoving), label is what the two numbers at the top count and how many it takes, ticks = the score goes up by itself while you do it, me = what it says on the phone of whoever has it. not = places where it makes no sense.
 export const GOALS = {
   stand: { name: 'Last team standing', say: 'Shove them all off. Whoever still has somebody on it wins.', label: () => 'Still on it' },
-  ball: { name: 'Beach ball', say: 'Shove the ball off their side.', label: (n) => `First to ${n}`, not: ['donut', 'sink', 'cake', 'piano', 'clock'], most: 'Most goals', did: (n) => `scored ${n}` },
-  bomb: { name: 'Hot bomb', say: 'Got the bomb? Shove somebody to pass it on.', label: (n) => `First to ${n}`, me: ['You’ve got the bomb!', 'Shove one of them to pass it on.'], most: 'Best bomb pass', did: (n) => `got ${n} of them with the bomb` },
-  crown: { not: ['carousel'], name: 'Keep the crown', say: 'Wear it as long as you can. Shove whoever has it.', label: (n) => `First to ${n} seconds`, me: ['You’ve got the crown!', 'Run! Every second counts.'], most: 'Longest with the crown', did: (n) => `wore the crown for ${n} s` },
+  ball: { name: 'Beach ball', up: 'Shove the ball off their side.', shove: 'Shove whoever is in the way.', label: (n) => `Score ${n} goals`, not: ['donut', 'sink', 'cake', 'piano', 'clock'], most: 'Most goals', did: (n) => `scored ${n}` },
+  bomb: { name: 'Hot bomb', up: 'The bomb goes off on one of them.', shove: 'Got it? Shove one of them, and it’s theirs.', label: (n) => `Let it go off on them ${n} times`, me: ['You’ve got the bomb!', 'Shove one of them to pass it on.'], most: 'Best bomb pass', did: (n) => `got ${n} of them with the bomb` },
+  crown: { not: ['carousel'], name: 'Keep the crown', up: 'Wear the crown. Every second is a point.', shove: 'Shove whoever has it, and grab it.', ticks: 1, label: (n) => `Wear it for ${n} seconds`, me: ['You’ve got the crown!', 'Run! Every second counts.'], most: 'Longest with the crown', did: (n) => `wore the crown for ${n} s` },
   giant: { name: 'Giants', say: 'Each team has a giant. Knock theirs off first.', label: () => 'Still on it', me: ['You’re the giant!', 'Stay on. If you fall, they win.'], most: 'Giant slayer', did: () => 'knocked the giant off' },
-  pack: { name: 'Pack the box', say: 'Grab a present, run it to your team’s box. Shove whoever carries one.', label: (n) => `First to ${n}`, me: ['You’ve got a present!', 'Run to your box, or throw it in.'], most: 'Most presents packed', did: (n) => `packed ${n}`, next: 1, only: ['pizza', 'choco', 'flan', 'pancake', 'mooncake', 'sushi', 'halohalo', 'donut', 'ice'], also: LIVELY },
+  pack: { name: 'Pack the box', up: 'Put a present in your team’s box.', shove: 'Shove whoever carries one. They drop it.', label: (n) => `Pack ${n} presents`, me: ['You’ve got a present!', 'Run to your box, or throw it in.'], most: 'Most presents packed', did: (n) => `packed ${n}`, next: 1, only: ['pizza', 'choco', 'flan', 'pancake', 'mooncake', 'sushi', 'halohalo', 'donut', 'ice'], also: LIVELY },
   ...MISSIONS
 };
 export const goalOf = (g) => GOALS[g] || GOALS.stand;
 // The line on the card, with how many it takes.
 export const packFirst = (first, n) => first + clamp(Math.round((n - 8) / 3), 0, 4); // more people, more presents
-export const sayGoal = (T, g, n = 6) => { const o = goalOf(g), c = Object.assign({}, (T.goals || {})[g]); if (g === 'pack') c.first = packFirst(c.first, n); if (MISSIONS[g]) c.first = firstOf(T, g, n); return o.line ? o.line(c.first) : g === 'crown' ? `Wear it for ${c.first} seconds, as a team. Shove whoever has it.` : c.first ? `${o.say} First to ${c.first}.` : o.say; };
+export const needs = (T, g, n = 6) => (g === 'pack' ? packFirst(T.goals.pack.first, n) : MISSIONS[g] ? firstOf(T, g, n) : ((T.goals || {})[g] || {}).first || 0);
+export const sayGoal = (T, g) => goalOf(g).up || goalOf(g).say;
 // The floor falls apart as usual when that's what the round is about. With a ball it stays whole, and otherwise only about half of it goes.
 // In the final showdown the floor goes fast, whatever it's about. The middle stays.
 export const isFinal = (x) => String(x || '').split(',').includes('final');
@@ -35,7 +36,7 @@ export function makeGoal(kind, ctx) { const calm = !!ctx.calm;
   if (kind === 'ball' || kind === 'crown') things.push(thing({ z: kind === 'ball' ? RB : 0 })); if (kind === 'crown' && !W.solid(0, 0, 0)) [things[0].x, things[0].y] = W.landing(0, r); if (kind === 'bomb') for (let i = 0; i < (n > 9 ? 2 : 1); i++) things.push(thing({ wait: 1.2, k: i ? 1 : 0 })); if (kind === 'giant') things.push(thing(), thing());
   if (kind === 'pack') for (let i = 0; i < clamp(Math.round(n / 3), 2, 5); i++) things.push(thing({ wait: .4 + i * .7, z: -90, n: 0 }));
   const first = r() < .5 ? 1 : 0, holds = (p) => (kind === 'bomb' || kind === 'crown' || kind === 'pack' ? things.find((o) => o.p === p) : null), done = (k) => { if (over || k < 0) return; over = { win: k, at: now() }; say('wipe', { team: k }); };
-  function point(k, o) { score[k]++; say('point', { team: k, x: o.x, y: o.y }); if (score[k] >= C.first || now() > C.seconds) done(k); }
+  function point(k, o, p) { score[k]++; say('point', { id: p && p.team === k ? p.id : '', team: k, x: o.x, y: o.y, m: 1 }); if (score[k] >= C.first || now() > C.seconds) done(k); }
 
   /* ---------- the ball ---------- */
   // The two ends are the goals. Over the front or the back it's only out, and comes down in the middle again.
@@ -51,7 +52,7 @@ export function makeGoal(kind, ctx) { const calm = !!ctx.calm;
       const push = vp * (p.dash ? .8 : C.push); /* it's heavy: walking into it only gets it going slowly */ if (vp > 0 && push > vb) { b.vx += nx * (push - vb); b.vy += ny * (push - vb); if (vp > 6) b.by = p; } const o = r0 - d; b.x += nx * o * .75; b.y += ny * o * .75; const e = Math.min(1.5, o * .4), px = p.x - nx * e, py = p.y - ny * e; if (W.solid(px, py, t)) { p.x = px; p.y = py; }
     });
     if (W.P.balls) W.ballsAt(t).forEach((q) => { const d = far(q, b); if (!q.soon && d < q.r + RB) { b.vx += Math.cos(q.a) * 130 * dt; b.vy += Math.sin(q.a) * 130 * dt; } });
-    if (low && !W.solid(b.x, b.y, t)) { b.n = 1; b.vz = Math.max(b.vz, 5); if (Math.abs(b.x) < side()) { /* there's a rail along the edges that aren't a goal: it comes back */ const e = W.ledge(b.x, b.y, t, 8); if (calm && e) { const [ex, ey, ox, oy] = e, v = b.vx * ox + b.vy * oy; b.n = 0; b.vz = 0; b.x = ex - ox * .6; b.y = ey - oy * .6; if (v > 0) { b.vx -= 1.75 * v * ox; b.vy -= 1.75 * v * oy; } b.vx -= ox * 5; b.vy -= oy * 5; if (v > 9) say('boing', { id: '', x: b.x, y: b.y }); return; } b.wait = 1.5; say('wide', { x: b.x, y: b.y }); return; } const k = b.x > 0 ? 0 : 1; b.wait = 2; if (b.by && b.by.team === k) b.by.goals++; if (!over) point(k, b); }
+    if (low && !W.solid(b.x, b.y, t)) { b.n = 1; b.vz = Math.max(b.vz, 5); if (Math.abs(b.x) < side()) { /* there's a rail along the edges that aren't a goal: it comes back */ const e = W.ledge(b.x, b.y, t, 8); if (calm && e) { const [ex, ey, ox, oy] = e, v = b.vx * ox + b.vy * oy; b.n = 0; b.vz = 0; b.x = ex - ox * .6; b.y = ey - oy * .6; if (v > 0) { b.vx -= 1.75 * v * ox; b.vy -= 1.75 * v * oy; } b.vx -= ox * 5; b.vy -= oy * 5; if (v > 9) say('boing', { id: '', x: b.x, y: b.y }); return; } b.wait = 1.5; say('wide', { x: b.x, y: b.y }); return; } const k = b.x > 0 ? 0 : 1; b.wait = 2; if (b.by && b.by.team === k) b.by.goals++; if (!over) point(k, b, b.by); }
   }
   // Somebody shoves it. q = how hard, 0 to 1.
   function boot(p, a, q, power) { const b = things[0], x = b.x - p.x, y = b.y - p.y, d = Math.hypot(x, y) || .01, ux = Math.cos(a) * .55 + x / d * .45, uy = Math.sin(a) * .55 + y / d * .45, l = Math.hypot(ux, uy) || 1, v = (T.goals.ball.kick + T.goals.ball.kickMore * q) * power * (p.big ? 1.2 : 1) * (1 + clamp(((b.old || 0) - 8) / 14, 0, 1)) /* nobody scores? Then it flies further and further, until somebody does */, along = Math.max(0, (b.vx * ux + b.vy * uy) / l); b.vx = ux / l * (v + along * .3); b.vy = uy / l * (v + along * .3); if (q > .4) b.vz = 6 + 12 * q; b.by = p; say('boot', { id: p.id, x: b.x - x / d * RB, y: b.y - y / d * RB, q }); }
@@ -66,7 +67,7 @@ export function makeGoal(kind, ctx) { const calm = !!ctx.calm;
   // It goes off: whoever has it flies, and so does anybody close by. The other team gets the point. The next one starts with them, so nobody runs away with it.
   function boom(b) {
     const p = b.p, k = 1 - p.team, a = Math.atan2(p.y, p.x) || r() * TAU; b.p = null; b.wait = 1.8; b.k = k ^ first; b.n = 0; say('boom', { id: p.id, by: b.by ? b.by.id : '', x: p.x, y: p.y }); if (b.by && b.by.team === k) b.by.goals++;
-    P.forEach((q) => { if (q === p || !up(q)) return; const d = far(p, q); if (d < 11) knock(q, (q.x - p.x) / (d || 1), (q.y - p.y) / (d || 1), 31, '', .6, .3); }); if (on(p)) { p.hang = null; p.kx = Math.cos(a) * 26; p.ky = Math.sin(a) * 26; p.by = ''; fall(p); p.z = Math.max(1, p.z); p.vz = 62; } if (!over) point(k, p);
+    P.forEach((q) => { if (q === p || !up(q)) return; const d = far(p, q); if (d < 11) knock(q, (q.x - p.x) / (d || 1), (q.y - p.y) / (d || 1), 31, '', .6, .3); }); if (on(p)) { p.hang = null; p.kx = Math.cos(a) * 26; p.ky = Math.sin(a) * 26; p.by = ''; fall(p); p.z = Math.max(1, p.z); p.vz = 62; } if (!over) point(k, p, b.by);
   }
 
   /* ---------- the crown ---------- */
@@ -88,7 +89,7 @@ export function makeGoal(kind, ctx) { const calm = !!ctx.calm;
     if (!over && t > 0 && o.vz <= 0 && o.z < 9) { const b = boxes.find((q) => far(q, o) < BOX + .6); if (b) return inside(o, b.team, o.by); } if (low && !W.solid(o.x, o.y, t)) { o.wait = 1.3; o.vz = 4; return; } if (t <= 0 || o.cool > 0 || o.z > 8) return;
     let best = null, d = R * 1.8; P.forEach((q) => { if (!up(q) || q.daze > .1 || q.safe > .5 || q.z > 4 || holds(q) || (q === o.last && o.free > t)) return; const v = far(q, o); if (v < d) { d = v; best = q; } }); if (best) { o.p = best; o.by = best; say('take', { id: best.id, x: best.x, y: best.y }); }
   }
-  function inside(o, k, p) { if (p && p.team === k) p.goals++; o.p = null; o.x = boxes[k].x; o.y = boxes[k].y; o.z = -90; o.vx = o.vy = o.vz = 0; o.wait = 1.1; point(k, boxes[k]); }
+  function inside(o, k, p) { if (p && p.team === k) p.goals++; o.p = null; o.x = boxes[k].x; o.y = boxes[k].y; o.z = -90; o.vx = o.vy = o.vz = 0; o.wait = 1.1; point(k, boxes[k], p); }
   function spill(o) { const p = o.p; if (!p) return; o.p = null; o.last = p; o.free = now() + .8; o.cool = .25; const v = Math.hypot(p.kx, p.ky), a = v > 3 ? Math.atan2(p.ky, p.kx) + (r() - .5) * 1.4 : r() * TAU; let f = 11; if (!W.solid(p.x + Math.cos(a) * 11, p.y + Math.sin(a) * 11, now())) f = -f; o.x = p.x; o.y = p.y; o.z = Math.max(7, p.z + 7); o.vx = Math.cos(a) * f; o.vy = Math.sin(a) * f; o.vz = 18; say('lose', { id: p.id, x: p.x, y: p.y }); }
   // The button, with a present in your arms: throw it. Toward the box it lands in it, as long as that's not too far.
   function toss(p) {

@@ -16,7 +16,7 @@ export function makeMissionView(V, { sim, calm, put, ring, spot, shark, bite }) 
   const box = (x, y, w, h, r, f) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = f; c.fill(); };
   // On a phone, where you only see what's near you: a few arrows to where you're needed. L = the places that count, stop = how close is close enough.
   const mine = () => { const p = V.me && sim.get(V.me); return p ? p.team : 0; }, nearest = (p, L) => L.map((o) => [Math.hypot(o.x - p.x, o.y - p.y), o]).sort((a, b) => a[0] - b[0])[0], SEEK = {
-    feed: () => G.things.filter((o) => o.k === 1 && !o.p && o.wait <= 0), tower: () => G.things.filter((o) => !o.p && o.wait <= 0), potluck: () => G.things.filter((o) => o.k === M.called() && o.wait <= 0), chairs: () => (M.open() ? M.L.filter((o) => !o.p) : []), photo: () => (M.F.wait > 0 ? [] : [M.F]), lola: (p) => M.L.filter((o) => o.k === p.team && o.wait <= 0), candles: (p) => M.spots.flatMap((L, k) => L.filter((q, i) => M.isLit(k, i) === (k !== p.team)))
+    feed: () => G.things.filter((o) => o.k === 1 && !o.p && o.wait <= 0), tower: () => G.things.filter((o) => !o.p && o.wait <= 0), potluck: () => G.things.filter((o) => o.k === M.called() && o.wait <= 0), chairs: () => (M.open() ? M.L.filter((o) => !o.p) : []), photo: () => (M.F.wait > 0 ? [] : [M.F]), lola: (p) => M.L.filter((o) => o.k === p.team && o.wait <= 0), candles: (p) => M.spots[1 - p.team].filter((q, i) => M.isLit(1 - p.team, i)), captain: () => M.stars.filter((o) => o.wait <= 0), jaws: (p) => [M.B[1 - p.team]].filter((o) => o.wait <= 0)
   }, seek = () => { const p = V.me && sim.get(V.me), f = SEEK[G.kind]; if (!f || !p || p.how !== 'u' || sim.t <= 0 || sim.over() || G.holds(p)) return; const o = nearest(p, f(p)); if (o && o[0] > (G.kind === 'photo' ? M.RF + 2 : 15)) lead(p, o[1], GOLD, 3, 7, G.kind === 'photo' ? M.RF : 7); };
   const LOOK = {
     lechon() {
@@ -106,7 +106,7 @@ export function makeMissionView(V, { sim, calm, put, ring, spot, shark, bite }) 
       return {
         floor() {
           const dt = clamp(V.time - then, 0, .1); then = V.time; S.forEach((L, k) => L.forEach((q, i) => {
-            const T = TEAMS[k], on = lit(k, i), b = sim.t > 0 && !sim.over() ? M.busy(q, on) : '', E = TEAMS[b === 'blow' ? 1 - k : k], r = M.NEAR; go[k][i] = b ? Math.min(1, go[k][i] + dt / M.takes(k, on)) : Math.max(0, go[k][i] - dt * 1.5);
+            const T = TEAMS[k], on = lit(k, i), b = sim.t > 0 && !sim.over() ? M.busy(q, on) : '', E = TEAMS[1 - k], r = M.NEAR; go[k][i] = b ? Math.min(1, go[k][i] + dt / M.takes(k, on)) : Math.max(0, go[k][i] - dt * 1.5);
             // A cake under it, and round that the ring that fills up.
             spot(q.x, q.y, r, on ? `${T.c}3a` : 'rgba(20,8,30,.22)'); ring(q.x, q.y, r, .8, on ? T.c : 'rgba(255,255,255,.75)'); if (go[k][i] > .03) { c.beginPath(); c.ellipse(X(q.x), Y(q.y), r * V.s, r * V.s * K, 0, -Math.PI / 2, -Math.PI / 2 + TAU * go[k][i]); c.lineCap = 'round'; c.lineWidth = V.s * 2.2; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = V.s * 1.4; c.strokeStyle = E.c; c.stroke(); }
           }));
@@ -184,12 +184,12 @@ export function makeMissionView(V, { sim, calm, put, ring, spot, shark, bite }) 
         list: () => [],
         before() {
           if (flash > 0) flash = Math.max(0, flash - .045); if (sim.over() && !flash) return; const s = V.s, N = M.count(), z = clamp(s * 3.2, 18, 34);
-          if (F.wait <= 0 && sim.t > 0 && !sim.over()) { const w = z * 1.5, h = z * 1.4, left = Math.ceil((1 - F.n) * 4.6), x = clamp(X(F.x), w + 6, V.w - w - 6), y = Math.max((V.head || 0) + h, Y(F.y) - M.RF * s * K - s * 13); box(x - w - z * .16, y - h / 2 - z * .16, w * 2 + z * .32, h + z * .32, z * .5, CREAM); [0, 1].forEach((k) => { const i = mine() === 1 ? 1 - k : k; c.beginPath(); c.roundRect(x + (i ? 0 : -w), y - h / 2, w, h, i ? [0, z * .4, z * .4, 0] : [z * .4, 0, 0, z * .4]); c.fillStyle = TEAMS[k].c; c.fill(); text(String(N[k]), x + (i ? w / 2 : -w / 2), y + z * .06, z * .95, '#fff'); }); if (left <= 3 && left !== was && left > 0) V.cry({ x: F.x, y: F.y }, String(left), '#7A3FF2', 1.7); was = left; }
+          if (F.wait <= 0 && sim.t > 0 && !sim.over()) { const w = z * 1.5, h = z * 1.4, left = Math.ceil((1 - F.n) * 4.6), x = clamp(X(F.x), w + 6, V.w - w - 6), y = Math.max((V.head || 0) + h, Y(F.y) - M.RF * s * K - s * 13); box(x - w - z * .16, y - h / 2 - z * .16, w * 2 + z * .32, h + z * .32, z * .5, CREAM); [0, 1].forEach((k) => { const i = mine() === 1 ? 1 - k : k; c.beginPath(); c.roundRect(x + (i ? 0 : -w), y - h / 2, w, h, i ? [0, z * .4, z * .4, 0] : [z * .4, 0, 0, z * .4]); c.fillStyle = TEAMS[k].c; c.fill(); text(String(N[k]), x + (i ? w / 2 : -w / 2), y + z * .06, z * .95, '#fff'); }); if (left <= 3 && left !== was && left > 0) V.cry({ x: F.x, y: F.y }, String(left), '#7A3FF2', 1.7, true); was = left; }
           // Tita with her camera, next to the map.
           const q = clamp(Math.min(V.w, V.h) * .019, 4, 11), tx = V.me ? q * 5 : Math.max(q * 6, X(-sim.W.wideAt(0)) - q * 7), ty = V.me ? (V.head || 0) + q * 9 : Y(0); c.save(); c.translate(tx, ty); c.rotate(calm ? 0 : Math.sin(V.time * 2) * .03); c.scale(q, q); tita(c, clamp((F.n - .6) * 2.5, 0, 1)); c.restore();
           if (flash > 0) { c.fillStyle = `rgba(255,255,255,${(calm ? .25 : .75) * flash})`; c.fillRect(0, 0, V.w, V.h); }
         },
-        react(e) { if (e.k === 'snap') { flash = 1; if (e.q > .5) V.cry(e, 'A TIE! ISA PA!', '#7A3FF2', 1.1); return true; } if (e.k === 'point') { V.cry(e, 'GOT IT!', TEAMS[e.team].c, 1.1); burst(e.x, e.y, 10, 26, [TEAMS[e.team].c, TEAMS[e.team].hi, GOLD, '#fff'], 34); return true; } return e.k === 'fresh' || e.k === 'fuse'; }
+        react(e) { if (e.k === 'snap') { flash = 1; return true; } if (e.k === 'point') { V.cry(e, 'GOT IT!', TEAMS[e.team].c, 1.1); burst(e.x, e.y, 10, 26, [TEAMS[e.team].c, TEAMS[e.team].hi, GOLD, '#fff'], 34); return true; } return e.k === 'fresh' || e.k === 'fuse'; }
       };
     },
     jaws() {
@@ -200,15 +200,14 @@ export function makeMissionView(V, { sim, calm, put, ring, spot, shark, bite }) 
       const gone = (y) => M.B.forEach((o, k) => { if (o.wait > 0 && o.z > -58 && (o.y > 0) === y) one(o, k); });
       return {
         floor(dt) {
-          const f = fin(); M.B.forEach((o, k) => { const v = Math.hypot(o.vx, o.vy); roll[k] += (o.vx >= 0 ? 1 : -1) * v / M.RB * dt; if (o.wait > 0) return; shade(o, M.RB); ring(o.x, o.y, M.RB + 1.2, 1.5, '#fff'); ring(o.x, o.y, M.RB + 1.2, .9, TEAMS[k].c); lead(o, f, TEAMS[k].c, 3, M.RB + 4, 9, 1.5); });
-          // Where it bites: a red piece of the edge.
-          const w = G.C.bite * .8, d = Math.hypot(f.x, f.y) || 1, g = f.a; c.lineCap = 'round'; [[1.9, '#fff'], [1.15, '#FF3B4E']].forEach(([l, col]) => { c.beginPath(); for (let i = -6; i <= 6; i++) { const u = g + i / 6 * w / d; let q = d; for (let j = 0; j < 14 && !sim.W.solid(Math.cos(u) * q, Math.sin(u) * q, Math.max(0, sim.t)); j++) q -= .7; const x = X(Math.cos(u) * (q - 1)), y = Y(Math.sin(u) * (q - 1)); c[i > -6 ? 'lineTo' : 'moveTo'](x, y); } c.lineWidth = l * V.s * (f.hungry && !calm ? 1.25 + .2 * Math.sin(V.time * 16) : 1); c.strokeStyle = col; c.stroke(); });
+          M.B.forEach((o, k) => { const v = Math.hypot(o.vx, o.vy); roll[k] += (o.vx >= 0 ? 1 : -1) * v / M.RB * dt; if (o.wait > 0) return; shade(o, M.RB); ring(o.x, o.y, M.RB + 1.2, 1.5, '#fff'); ring(o.x, o.y, M.RB + 1.2, .9, TEAMS[k].c); const d = Math.hypot(o.x, o.y); if (d > 9) lead(o, { x: o.x / d * 90, y: o.y / d * 90 }, TEAMS[1 - k].c, 2, M.RB + 3.5, 1, 1.5); });
         },
         list: () => M.B.map((o, k) => (o.wait > 0 ? null : [o.y + 1, () => one(o, k), o])).filter(Boolean),
         behind() { const f = fin(); if (f.y <= 0) shark(f); gone(false); }, before() { const f = fin(); gone(true); if (f.y > 0) shark(f); },
         react(e) { if (e.k === 'point') { bite(e); V.cry(e, 'CHOMP!', TEAMS[e.team].c, 1.2); burst(e.x * .95, e.y * .95, 4, 34, [TEAMS[e.team].c, '#8FD8FF', '#fff', GOLD], 38); V.jolt(1.4); return true; } if (e.k === 'chomp' && !e.id) return true; return false; }
       };
     },
+    brawl: () => ({}),
     videoke() {
       const notes = []; let since = 0, wave = 0, at = null;
       return {
@@ -228,8 +227,8 @@ export function makeMissionView(V, { sim, calm, put, ring, spot, shark, bite }) 
             const o = G.things[0], p = o.p && M.sings(o.p) && o.p.team === k ? o.p : null, T = TEAMS[k], tv = M.tv[k]; L.push([tv.y + 2, () => {
               const x = X(tv.x), y = Y(tv.y), w = s * 10.5, h = s * 13, hop = calm || !p ? 0 : Math.abs(Math.sin(V.time * 7.5 + k * 2)) * s * .35, B = (a, b, q, z, rr, f) => { c.beginPath(); c.roundRect(a, b, q, z, rr); c.fillStyle = f; c.fill(); };
               c.beginPath(); c.ellipse(x, y + s, w * .62, s * 1.6, 0, 0, TAU); c.fillStyle = 'rgba(20,8,30,.3)'; c.fill(); B(x - w / 2 - s * .5, y - h - s * .5 - hop, w + s, h + s * 1.5 + hop, s * 1.3, CREAM); B(x - w / 2, y - h - hop, w, h + hop + s * .5, s, T.c); B(x - w / 2 + s * .6, y - h + s * .6 - hop, w - s * 1.2, h * .52, s * .6, '#1E1B5E');
-              // On the screen: how many songs they've sung, and how far this one is.
-              const my = y - h + s * .6 + h * .26 - hop, u = G.score[k] >= G.C.first ? 1 : (G.score[k] + 1e-6) % 1; text(String(Math.floor(G.score[k] + 1e-6)), x, my - s * .5, s * 4.4, p ? '#fff' : 'rgba(255,255,255,.55)'); B(x - w * .36, my + s * 2, w * .72, s * .8, s * .4, 'rgba(255,255,255,.3)'); if (u > .02) B(x - w * .36, my + s * 2, w * .72 * u, s * .8, s * .4, T.hi);
+              // On the screen: how many seconds they've sung, and how far this song is.
+              const my = y - h + s * .6 + h * .26 - hop, u = G.score[k] >= G.C.first ? 1 : (G.score[k] / G.C.song + 1e-6) % 1; text(String(Math.floor(G.score[k] + 1e-6)), x, my - s * .5, s * 4.4, p ? '#fff' : 'rgba(255,255,255,.55)'); B(x - w * .36, my + s * 2, w * .72, s * .8, s * .4, 'rgba(255,255,255,.3)'); if (u > .02) B(x - w * .36, my + s * 2, w * .72 * u, s * .8, s * .4, T.hi);
               [-1, 1].forEach((q) => { ball(x + q * w * .25, y - h * .2, s * 1.6, 'rgba(20,8,30,.35)'); ball(x + q * w * .25, y - h * .2, s * (p && !calm ? .85 + .25 * Math.sin(V.time * 15) : .85), T.hi); }); ball(x, y - h * .27, s * .5, GOLD);
             }, tv]);
             if (p && some) notes.push({ x: p.x, y: p.y, z: 15, w: (k ? 1 : -1) * (6 + Math.random() * 6), age: 0, col: T.c });
@@ -241,7 +240,7 @@ export function makeMissionView(V, { sim, calm, put, ring, spot, shark, bite }) 
         home(p) { if (!M.sings(p)) lead(p, M.Q[p.team], TEAMS[p.team].c, 3, 7, 9); },
         // On the stage it's up at the mouth and swings along. On the way there it's high over the head, for everybody to see.
         carry(p, o, x, y, rh, s, g) { if (!M.sings(p)) { put('mic', x, y - rh * 1.7 - s, s * 1.35, (g || 0) + .35 + (calm ? 0 : Math.sin(V.time * 10) * .15)); return; } const a = Math.cos(p.dir) >= 0 ? 1 : -1; put('mic', x + a * rh * .95, y + rh * .75, s * .95, -a * (.55 + (calm ? 0 : Math.sin(V.time * 7.5) * .12))); if (o.n >= 1 && !calm) { const b = .5 + .5 * Math.sin(V.time * 12); c.globalAlpha = .55 + b * .45; for (let i = 0; i < 3; i++) { const g = -Math.PI / 2 + (i - 1) * .6; c.beginPath(); c.moveTo(x + Math.cos(g) * rh * 1.35, y + Math.sin(g) * rh * 1.35); c.lineTo(x + Math.cos(g) * rh * (1.65 + b * .2), y + Math.sin(g) * rh * (1.65 + b * .2)); c.lineCap = 'round'; c.lineWidth = s * .9; c.strokeStyle = '#fff'; c.stroke(); c.lineWidth = s * .55; c.strokeStyle = GOLD; c.stroke(); } c.globalAlpha = 1; } },
-        react(e) { if (e.k === 'birit') { wave = .5; at = { x: e.x, y: e.y }; const p = sim.get(e.id); V.cry(e, 'BIRIT!', p ? TEAMS[p.team].c : '#7A3FF2', 1); burst(e.x, e.y, 12, 24, [GOLD, '#fff', '#A67BFF'], 40); V.jolt(1.1); return true; } if (e.k === 'take') { burst(e.x, e.y, 12, 14, ['#A67BFF', '#fff', GOLD], 22); const p = sim.get(e.id); if (p) V.cry(e, 'GOT THE MIC!', TEAMS[p.team].c, .9); return true; } if (e.k === 'point') { V.cry(e, 'BRAVO!', TEAMS[e.team].c, 1); burst(e.x, e.y, 10, 30, [TEAMS[e.team].c, TEAMS[e.team].hi, GOLD, '#fff'], 34); return true; } return e.k === 'second'; } // the number on the screen counts already
+        react(e) { if (e.k === 'birit') { wave = .5; at = { x: e.x, y: e.y }; const p = sim.get(e.id); V.cry(e, 'BIRIT!', p ? TEAMS[p.team].c : '#7A3FF2', 1); burst(e.x, e.y, 12, 24, [GOLD, '#fff', '#A67BFF'], 40); V.jolt(1.1); return true; } if (e.k === 'take') { burst(e.x, e.y, 12, 14, ['#A67BFF', '#fff', GOLD], 22); const p = sim.get(e.id); if (p) V.cry(e, 'GOT THE MIC!', TEAMS[p.team].c, .9); return true; } if (e.k === 'next') { burst(e.x, e.y, 10, 30, [TEAMS[e.team].c, TEAMS[e.team].hi, GOLD, '#fff'], 34); return true; } return e.k === 'second'; } // the number on the screen counts already
       };
     }
   };

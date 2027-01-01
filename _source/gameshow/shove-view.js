@@ -1,5 +1,6 @@
 // How a fight looks: a giant thing floating over a table, seen from above at a slant, with everybody on it as a bobblehead (bobble.js) on a heavy round base, so they lean, tumble and roll, and always come back up. It only reads the fight (shove-sim.js), it never changes it.
 // floor = the canvas with the table (painted once), top = the canvas with everything else. look(id) = { name }. me = my own toy, on a phone that shows the fight itself.
+import { makePlus } from './shove-plus.js';
 import { R, TEAMS, short } from './shove-rules.js';
 import { performance } from './pause.js';
 import { bobs } from './faces.js';
@@ -124,10 +125,10 @@ export function makeView({ floor, top, sim, look, calm, me }) {
   const puff = (x, y, n = 6, col = 'rgba(255,255,255,.75)') => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU; bit({ x, y, z: .5, vx: Math.cos(a) * 11, vy: Math.sin(a) * 11, vz: 4, g: 4, life: .4 + Math.random() * .2, r: 1.1, col, puff: 1 }); } };
   const crumb = (x, y, n, v = 14) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU; bit({ x, y, z: 0, vx: Math.cos(a) * v * Math.random(), vy: Math.sin(a) * v * Math.random(), vz: 8 + Math.random() * v, life: .8, r: .35 + Math.random() * .5, col: L.side[Math.random() < .5 ? 0 : L.side.length - 1], sq: 1 }); } };
   const burst = (x, y, z, n, C, v = 26) => { for (let i = 0; i < n; i++) { const a = Math.random() * TAU, g = v * (.4 + Math.random() * .6); bit({ x, y, z, vx: Math.cos(a) * g, vy: Math.sin(a) * g, vz: (Math.random() - .2) * v, g: 46, life: .5 + Math.random() * .4, r: .4 + Math.random() * .5, col: C[i % C.length], sq: i % 2 }); } };
-  // Only a point gets a word. In a mission the rest would all shout at once (talk = this is a point).
-  let talk = true; const cry = (e, text, col, life = .9) => (talk || !easy0) && pops.push({ x: e.x, y: e.y, z: 17, text, age: 0, life, a: 0, col });
+  // Only a point gets a word, and it's always the same one: +1 (shove-plus.js).
+  const plus = makePlus({ c, X, Y, gz, sim, me, calm }), cry = (e, text, col, life = .9, sure = false) => (sure || !easy0) && pops.push({ x: e.x, y: e.y, z: 17, text, age: 0, life, a: 0, col });
   let word = 0; function react(e) {
-    talk = e.k === 'point';
+    plus.react(e);
     if (X4.on && X4.react(e)) return;
     if (e.k === 'held') { cry(e, 'HOLD ON!', TEAMS[(sim.get(e.id) || { team: 0 }).team].c, .7); puff(e.x, e.y, 5); return; }
     if (e.k === 'duo') { if (e.q > .5) return; const by = sim.get(e.by), C = TEAMS[by ? by.team : 0], q = sim.get(e.id); if (q) { state(q).streak = C.c; state(q).sv = 14; } cry(e, 'DOUBLE!', C.c, 1.1); pops.push({ x: e.x, y: e.y, z: 5, r: 9.5, age: 0, life: .34, a: .3, col: '#FFD43B' }); pops.push({ x: e.x, y: e.y, z: 5, r: 6, age: 0, life: .26, a: 1, col: C.hi }); burst(e.x, e.y, 5, 34, ['#FFD43B', '#fff', C.c], 50); shake = Math.max(shake, s * 1.9); return; }
@@ -234,7 +235,7 @@ export function makeView({ floor, top, sim, look, calm, me }) {
     P.forEach((p) => { if (easy0 || p.how !== 'o' || p.n < 1 || p.bot || p.away || (me && p.id !== me)) return; const m = sim.mark(p); if (!m) return; const r = (4.6 + Math.sin(time * 7) * .4) * s; c.beginPath(); c.setLineDash([s * 1.7, s * 1.2]); c.ellipse(X(m.x), Y(m.y), r, r * K, 0, 0, TAU); c.lineWidth = s * .6; c.strokeStyle = TEAMS[p.team].c; c.stroke(); c.setLineDash([]); });
     W.postsAt(t).forEach((o) => { if (W.solid(o.x, o.y, t)) stand.push([o.y, () => { if (L.post) L.post(V0, o, Math.max(0, t)); else candle(o); }]); }); if (L.props) { line.length = 0; L.props(V0, W, t); stand.push(...line); } if (W.P.balls && t > 0 && !L.props) W.ballsAt(t).forEach((b) => stand.push([b.y, () => pool(b)])); if (W.P.beat && t > 0) stand.push([(W.beats.find((e) => t > e.t - 1.2 && t < e.t + .5) || { y: 0 }).y, () => stick(t)]);
     if (W.P.fan) stand.push([Math.sin(W.fanAt(t).a) * 60, () => fan(t)]); stand.sort((a, b) => a[0] - b[0]).forEach((o) => o[1]()); front.sort((a, b) => a.y - b.y).forEach((p) => toy(p, dt)); after.forEach((f0) => f0()); if (under.length) { c.globalCompositeOperation = 'destination-over'; under.forEach((f0) => f0()); c.globalCompositeOperation = 'source-over'; }
-    if (X4.on) X4.before(); signs.forEach(sign);
+    if (X4.on) X4.before(); signs.forEach(sign); plus.draw(s, dt);
     sim.shoes.forEach((o) => { const k = o.t, x = o.x0 + (o.x - o.x0) * k, y = o.y0 + (o.y - o.y0) * k, z = 9 * (1 - k) + 4 * k * (1 - k) * 15 + 1.5; slipper(X(x), Y(y, z), s * 1.9, k * 13, TEAMS[o.team]); }); sparks(dt); if (L.last && t > 0) { L.last(V0, W, t); c.globalAlpha = 1; } if (X4.on) X4.over(dt);
   }
   // The name under somebody, not under the computer's people. Whoever stands in front covers it, so the faces stay clear. On a phone only while it waits for the start.

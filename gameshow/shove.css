@@ -75,3 +75,12 @@ body[data-type=shove]{overflow:hidden;position:fixed;inset:0}body[data-type=shov
 @media (max-width:600px) and (max-aspect-ratio:1/1){.tarena.shove .tda{display:grid;justify-items:stretch}.tarena.shove .tda p{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;padding:9px 14px;text-align:left;min-width:0}.tarena.shove .tda small{line-height:1.1}.tarena.shove .tda b{font-size:20px;min-width:1em;text-align:right}}
 @media (max-height:620px) and (max-aspect-ratio:1/1){.tarena.shove .tda{display:none!important}.tarena.shove .tdw{margin-top:70px}}
 @media (max-height:760px) and (max-aspect-ratio:1/1){.tarena .tdw .svwin{zoom:.74}.tarena .tda{margin-top:12px;gap:6px}}
+/* The card before a round says the same four things every time: mission or only shoving, what it's called, what scores, and what a shove is good for (shove-plus.js). */
+.gk.gk{display:flex;gap:.6em;justify-content:center;align-items:center;flex-wrap:wrap}.gk.gk.gk>b.gk-b{color:#fff;background:#7A3FF2;border-radius:2em;padding:.14em .8em .18em;font-weight:700}.gk.gk.gk>b.just{background:#D9306D}
+.gp.gp{display:flex;gap:.55em;align-items:center;justify-content:center;text-align:left;color:#141A3C;font-weight:700;line-height:1.16}.gp.gp.gp>b.gp-b{flex:none;color:#141A3C;background:#FFD43B;border-radius:.5em;padding:.16em .42em .2em;font-weight:900}.gp.gp>span{text-wrap:balance}
+.tdm .gp{font-size:calc(var(--u)*3.3);max-width:calc(var(--u)*62);margin:calc(var(--u)*.6) auto}.tdm .gs{font-size:calc(var(--u)*2.3);color:#3A4270}.tdm .gf{margin-top:calc(var(--u)*1)}.gf.gf>b{display:block;color:#141A3C}
+.aside .gk{font-size:15px}.aside .gp{font-size:22px;margin:0 0 .35em}.aside .gs{font-size:17px;color:#3A4270}.aside .gf{font-size:14.5px;margin-top:.6em}
+.tarena.shove .aside:has(.gp){max-width:min(360px,calc(100vw - 32px))}
+@media (max-height:640px) and (max-aspect-ratio:1/1){.aside .gp{font-size:19px}.aside .gs{font-size:15px}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){.tarena.shove .aside:has(.gp){max-width:min(520px,calc(100vw - 280px))}.aside .gk{font-size:13px}.aside .gp{font-size:18px}.aside .gs{font-size:14px}.aside .gf{font-size:12.5px;margin-top:.3em}}
+@media (min-width:700px) and (min-height:600px){.tarena.shove .aside:has(.gp){max-width:560px}.aside .gk{font-size:18px}.aside .gp{font-size:30px}.aside .gs{font-size:21px}.aside .gf{font-size:17px}}
