@@ -43,9 +43,9 @@ export function makeMirror({ who, crew, map, goal, tw, wild, T, me, at }) {
     p.x = x; p.y = y; const s = b.dead || a.dead ? b : a; if (!s.dead) p.dead = 0; else if (!was) p.dead = T.backSeconds; else p.dead = Math.max(.05, p.dead - dt); p.safe = s.safe; p.stun = s.stun; p.away = s.away; p.held = s.held; p.flag = s.flag; p.dash = s.dash; p.dash_ = s.dashing ? .1 : 0; p.slow = s.slow; if (!p.big !== !s.big) base.big(p, s.big); p.hop = s.hop >= 0 ? { t: s.hop } : null;
   }
   function self(p, dt, pad, on) {
-    if (p.dead > 0) { p.dead = Math.max(.01, p.dead - dt * .5); return; } p.in = pad; if (!on || p.held) { presses = pad.n; return; } ['safe', 'stun', 'slow'].forEach((k) => { p[k] = Math.max(0, p[k] - dt); }); base.fill(p, dt);
+    if (p.dead > 0) { p.dead = Math.max(.01, p.dead - dt * .5); return; } p.in = pad; if (!on || p.held) { presses = pad.n; return; } ['safe', 'stun', 'slow', 'lift'].forEach((k) => { p[k] = Math.max(0, (p[k] || 0) - dt); }); base.fill(p, dt);
     let dashed = false; if (pad.n !== presses) { presses = pad.n; if (p.flag < 0 && p.dash >= 1 && !(p.stun > 0) && !p.hop) { base.leap(p); dashed = true; events.push({ k: 'dash', id: p.id, team: p.team, x: p.x, y: p.y }); } }
-    base.run(p, dt); p.landed = p.warped = false; past.push({ t: now, x: p.x, y: p.y, dash: dashed }); if (past.length > 90) past.shift();
+    base.run(p, dt); p.landed = p.warped = p.boing = false; past.push({ t: now, x: p.x, y: p.y, dash: dashed }); if (past.length > 90) past.shift();
   }
   // Where the flags are: with whoever has them, or where the leader last saw them.
   function carry(dt) {

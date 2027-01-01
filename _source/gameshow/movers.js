@@ -111,7 +111,7 @@ export function makeMovers(H) {
     const now = [], roof = move ? Math.max(0, Math.min(1, (-g - 2.3) / .9)) : 0; kits.forEach((k, i) => { const c = $(`smc${i}`), n = now[k.team] = k.snap(); views[i].size(c.clientWidth, c.clientHeight, S.pad || [0, 0, 0, 0]); views[i].frame(n, Math.min(dt, .05), roof);  });
     if (move && ms - told > 90) { told = ms; kits.forEach((k) => k.P.forEach((p) => { if (!p.bot) link.tell(p.id, mineOf(k, now[k.team], p.id)); })); clock(g); }
   }
-  const mineOf = (k, now, id) => { const p = now.P.find((q) => q.id === id); return packMine(p, p.held < 0 ? '' : k.kinds[p.held], nextStep(k.kinds, now, p), now.P.indexOf(p)); };
+  const mineOf = (k, now, id) => { const p = now.P.find((q) => q.id === id); return packMine(p, p.held < 0 ? '' : k.kinds[p.held], nextStep(k.kinds, now, p, k.h), now.P.indexOf(p)); };
   // What the leader's own page needs (simmer-phone.js): the houses themselves, and this page's sound, which the button in the dock turns off.
   const front = { get kits() { return kits; }, get at() { return at; }, events: (k) => events[k], pad: (pid, text) => { self = pid; pad(pid, text); }, sfx: H.sfx, band: H.band, get over() { return over; } };
   const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;

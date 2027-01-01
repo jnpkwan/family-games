@@ -3,6 +3,10 @@
 // Only ever add at the END: phones tell each other what they've played by the place in this list.
 // walls = [x, y, width, height]. pools = the same: nobody walks through, but a flag can be thrown across. posts = [x, y, size, 1] (trees and such).
 // zones = [kind, x, y, w, h]: grass hides you, mud is slow, ice is slippery. The rest (jeeps, gates, belts, doors, pads, traps, arms, discs, balls, karts, blows, wind) is explained in tide-maps.js.
+// The second fifteen are wild ones. What only they have is worked out in snatch-field.js:
+// zones lava, gap and falls send you home. A dash jumps over them, and over a pool where light = low gravity.
+// rain = [what falls, how wide, every so many seconds, how many]. feet = a T. rex: [y, every, when]. lifts = [cyclone or UFO, x, y, across, down, seconds around, when]: they pick you up and put you down somewhere else.
+// sweep = an avalanche every so many seconds; walls and posts shelter you. holes = [kind, x, y, how far it pulls, how hard, how wide its middle is]. worms = [x, y, across, down, seconds around]. ride = what runs where a jeepney would. posts without the 1 throw you back. deck = the wind is a ship that tips.
 // calm = nothing here can hurt you, so a game may open with it.
 export const MAPS = {
   school: { name: 'Schoolyard', look: 'grass', calm: 1, say: 'Hide in the tall grass. Only your eyes show.', walls: [], posts: [[41, 13, 3, 1], [44, 64, 3, 1], [63, 31, 3, 1]], zones: [['grass', 32, 47, 15, 11], ['grass', 54, 7, 16, 11], ['grass', 72, 49, 8, 14]] },
@@ -19,5 +23,20 @@ export const MAPS = {
   play: { name: 'Playground', look: 'play', calm: 1, say: 'The merry-go-round spins, and you with it.', walls: [], posts: [[56, 40, 2.6, 1], [37, 10, 3, 1]], discs: [[80, 40, 17, 1.1]], arms: [[52, 17, 21, 2.8, 8]], zones: [['grass', 36, 58, 16, 11]] },
   bumper: { name: 'Bumper Cars', look: 'carnival', say: 'The cars go round and round. They bump.', walls: [[50, 35, 7, 10], [75, 21, 10, 6]], karts: [80, 40, 44, 29, 11, 4] },
   stage: { name: 'Trapdoor Theater', look: 'stage', say: 'When a trapdoor shakes, get off it.', walls: [[34, 24, 4, 7], [34, 49, 4, 7]], traps: [[44, 8, 12, 11, 12, 0], [44, 61, 12, 11, 12, .5], [64, 35, 9, 10, 12, .25]] },
-  splash: { name: 'Water Park', look: 'splash', say: 'When it bubbles, jump aside. Or fly.', walls: [[37, 13, 6, 9], [37, 58, 6, 9]], pools: [[62, 33, 7, 14]], blows: [[80, 40, 13, 8, 0], [56, 18, 12, 8, .5], [56, 62, 12, 8, .25]] }
+  splash: { name: 'Water Park', look: 'splash', say: 'When it bubbles, jump aside. Or fly.', walls: [[37, 13, 6, 9], [37, 58, 6, 9]], pools: [[62, 33, 7, 14]], blows: [[80, 40, 13, 8, 0], [56, 18, 12, 8, .5], [56, 62, 12, 8, .25]] },
+  volcano: { name: 'The Volcano', look: 'volcano', say: 'Lava sends you home. Dash to jump over it.', walls: [[58, 17, 7, 7], [58, 56, 7, 7]], zones: [['lava', 44, 0, 7, 27], ['lava', 44, 53, 7, 27], ['lava', 74, 33, 12, 14]], rain: ['rock', 6, 3.4, 2] },
+  glacier: { name: 'The Glacier', look: 'glacier', like: 'turbo', say: 'The ice cracks open. Keep moving.', walls: [], zones: [['ice', 32, 0, 96, 80]], traps: [[42, 12, 9, 12, 12, 0], [42, 56, 9, 12, 12, .5]], movers: [[61, 36, 8, 8, 0, 22, 9]], pools: [[75, 0, 10, 12]] },
+  zorp: { name: 'Planet Zorp', look: 'zorp', calm: 1, light: 1, say: 'Low gravity! Dash to fly over the craters.', walls: [], posts: [[36, 14, 2.6, 1], [36, 66, 2.6, 1]], pools: [[45, 20, 10, 10], [45, 50, 10, 10], [74, 34, 12, 12]], lifts: [['ufo', 62, 40, 10, 27, 13, 0]] },
+  cyclone: { name: 'Cyclone Alley', look: 'cyclone', say: 'A cyclone picks you up and drops you anywhere.', walls: [[38, 35, 9, 10]], zones: [['grass', 54, 4, 14, 12], ['grass', 54, 64, 14, 12]], lifts: [['cyc', 62, 40, 14, 25, 15, 0], ['cyc', 50, 40, 12, 29, 19, .5]] },
+  peak: { name: 'Avalanche Peak', look: 'peak', say: 'Avalanche? Get behind a rock.', walls: [[40, 17, 9, 6], [40, 57, 9, 6], [58, 37, 9, 6], [75, 16, 10, 6]], posts: [[52, 9, 2.6, 1], [66, 60, 2.6, 1]], sweep: 16 },
+  falls: { name: 'The Waterfall', look: 'falls', say: 'The river sweeps you along. Don’t go over the edge.', walls: [], posts: [[40, 16, 3, 1], [40, 64, 3, 1], [72, 24, 3, 1]], belts: [[50, 0, 13, 33, 0, 19], [50, 45, 13, 28, 0, 19]], zones: [['falls', 50, 73, 13, 8], ['grass', 70, 50, 10, 13]] },
+  zoo: { name: 'The Zoo', look: 'zoo', ride: 'lion', say: 'Elephants shove. Stay off the lion’s path.', walls: [[38, 21, 12, 8], [38, 51, 12, 8]], jeeps: [[70, 1, 10, 0]], zones: [['grass', 54, 33, 9, 14]], balls: [['ele', 56, 16, 5, 4, 5.4]] },
+  hole: { name: 'The Black Hole', look: 'hole', say: 'It pulls you in. Dash to get away.', walls: [[40, 33, 6, 14]], holes: [['hole', 80, 40, 30, 36, 3.6]], balls: [['moonlet', 52, 14, 6, 4.5, 4.4]] },
+  pirate: { name: 'The Pirate Ship', look: 'pirate', deck: 1, say: 'The deck tips, and cannonballs come in.', walls: [[40, 14, 8, 8], [40, 58, 8, 8]], posts: [[60, 40, 3, 1]], wind: [9, 7], rain: ['ball', 5.5, 3.2, 2] },
+  dino: { name: 'Dino Valley', look: 'dino', say: 'T. rex walks by. Watch for its shadow.', walls: [[50, 36, 9, 8]], posts: [[38, 10, 3, 1], [38, 70, 3, 1]], zones: [['grass', 62, 5, 13, 12], ['grass', 62, 62, 13, 12]], feet: [[22, 17, 0]] },
+  worm: { name: 'Sandworm Desert', look: 'desert', say: 'See a bump in the sand? Run.', walls: [[40, 36, 7, 8]], posts: [[50, 12, 2.6, 1], [50, 68, 2.6, 1]], holes: [['sand', 66, 20, 12, 15, 0]], worms: [[60, 42, 17, 26, 14]] },
+  sea: { name: 'Bottom of the Sea', look: 'sea', say: 'Jellyfish sting. And the octopus swings its arms.', walls: [[38, 12, 8, 7], [38, 61, 8, 7]], zones: [['grass', 70, 30, 8, 12]], arms: [[56, 40, 27, 3.2, 10]], balls: [['jelly', 66, 12, 3, 5, 3.4], ['jelly', 48, 66, -4, 4, 3.4]] },
+  haunt: { name: 'The Haunted House', look: 'haunt', say: 'The lights go out. And the ghosts are real.', walls: [[40, 14, 5, 16], [40, 50, 5, 16], [60, 36, 10, 5]], dark: [15, 6], balls: [['boo', 60, 14, 7, 4, 3.4], ['boo', 50, 62, -5, 6, 3.4]] },
+  clouds: { name: 'Castle in the Clouds', look: 'clouds', say: 'Dash over the gaps, or ride the rainbow.', walls: [[62, 35, 7, 10]], zones: [['gap', 46, 16, 7, 18], ['gap', 46, 46, 7, 18], ['gap', 76, 0, 8, 16]], pads: [[58, 12, 98, 28]], traps: [[56, 60, 12, 12, 11, 0]] },
+  pinball: { name: 'The Pinball Machine', look: 'pinball', calm: 1, say: 'The bumpers shoot you away.', walls: [[50, 0, 4, 12], [50, 68, 4, 12]], posts: [[44, 24, 4], [44, 56, 4], [60, 40, 4.6], [80, 20, 4]], arms: [[68, 58, 18, 2.8, 5]] }
 };

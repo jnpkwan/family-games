@@ -22,7 +22,7 @@ const toText = (v) => btoa(String.fromCharCode(...v)); export const fromText = (
 
 /* ---------- what happened ---------- */
 // As text: the kind, who (by number), by whom, the team, and where.
-const KINDS = { tag: 't', bump: 'b', clash: 'c', grab: 'g', catch: 'h', throw: 'o', drop: 'd', win: 'w', save: 's', reset: 'r', free: 'f', back: 'k', jump: 'j', warp: 'p', big: 'i', gold: 'x' }, FROM = Object.fromEntries(Object.entries(KINDS).map(([a, b]) => [b, a]));
+const KINDS = { tag: 't', bump: 'b', clash: 'c', grab: 'g', catch: 'h', throw: 'o', drop: 'd', win: 'w', save: 's', reset: 'r', free: 'f', back: 'k', jump: 'j', warp: 'p', big: 'i', gold: 'x', boing: 'y' }, FROM = Object.fromEntries(Object.entries(KINDS).map(([a, b]) => [b, a]));
 export const packNews = (L, who) => { const at = (id) => { const i = who.findIndex((w) => w[0] === id); return i < 0 ? '' : i; }; return L.filter((e) => KINDS[e.k]).map((e) => [KINDS[e.k], at(e.id), at(e.by), e.team === undefined ? '' : e.team, Math.round(e.x || 0), Math.round(e.y || 0), e.how ? 1 : ''].join()); };
 export const readNews = (s, who) => String(s).split(';').filter(Boolean).map((t) => { const [k, id, by, team, x, y, how] = t.split(','), w = (i) => (i === '' || i === undefined || !who[i] ? '' : who[i][0]); return { k: FROM[k], id: w(id), by: w(by), team: team === '' ? undefined : +team, x: +x, y: +y, how: how || '' }; }).filter((e) => e.k);
 

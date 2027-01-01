@@ -1,9 +1,10 @@
 // What drives or walks across the fields of Snatch: jeepneys, carabaos and bumper cars. Standing at (0, 0), in steps, up being minus. a = which way it goes on the screen.
 import { round } from './snatch-looks.js';
+import { wildBody } from './snatch-wild.js';
 const TAU = Math.PI * 2, INK = '#1A1140';
 export function paintBody(c, b, a, t) {
   const cos = Math.cos(a), sin = Math.sin(a);
-  if (b.k === 'jeep') return jeepney(c, b, cos, sin, t); if (b.k === 'buff') return carabao(c, b, cos, sin, t); if (b.k === 'kart') return kart(c, b, a);
+  if (b.k === 'jeep') return jeepney(c, b, cos, sin, t); if (b.k === 'buff') return carabao(c, b, cos, sin, t); if (b.k === 'kart') return kart(c, b, a); wildBody(c, b, a, t);
 }
 const wheel = (c, x, y, r = 1.5) => { c.fillStyle = INK; c.beginPath(); c.ellipse(x, y, r, r, 0, 0, TAU); c.fill(); c.fillStyle = '#D8DCEB'; c.beginPath(); c.arc(x, y, r * .45, 0, TAU); c.fill(); };
 const PAINT = ['#FF4D5E', '#FFC533', '#2EA6E8', '#3FBF6A'];
