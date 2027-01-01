@@ -48,9 +48,10 @@ const checkCards = page => {
     const own = names.trim().split(/\s+/), name = own.filter(c => c !== 'wide').join(' ') || 'a card without a name', has = L => own.some(c => L.includes(c));
     if (!has(looked)) wrong.push(`${name}: no line in LOOKED, so nothing happens when somebody looks at it`);
     if (!has(cast)) wrong.push(`${name}: no line in CAST, so nobody on it jumps`);
+    if (!/<p><span>[^<]+<\/span> <span>[^<]+<\/span><\/p>/.test(card)) wrong.push(`${name}: the line under its name isn't on two rows: <p><span>first row</span> <span>second row</span></p>`);
     if (!has(MOVES) && ![...card.matchAll(/class="([^"]*)"/g)].some(m => m[1].split(/\s+/).some(c => busy.has(c)))) wrong.push(`${name}: nothing in its picture moves by itself`);
   }
-  if (wrong.length) throw new Error(`The home page isn't built, because a card would stand still:\n  ${wrong.join('\n  ')}`);
+  if (wrong.length) throw new Error(`The home page isn't built, because a card isn't finished:\n  ${wrong.join('\n  ')}`);
 };
 const built = seats(read('page.html')).replace('FAVICON', () => icon).replace('STYLE', () => read('home.css').replace('WORLDS\n', () => read('../gameshow/worlds.css'))).replace('PLANET', () => PLANET).replace('WHEEL', () => wheelSVG()).replace('SCRIPT', () => js)
   .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace('NAME-TWINS', NAMES.differ).replace('NAME-SPY', NAMES.seek).replace('NAME-PAINT', NAMES.tide).replace('NAME-COOK', NAMES.simmer).replace('NAME-FLAG', NAMES.snatch).replace('NAME-MOVE', NAMES.movers).replace('NAME-LOOT', NAMES.heist).replace('NAME-PUSH', NAMES.shove).replace(/(CARAT|CHORUS|EASEL|QUINT|RUSE|TEMPO|DIFFER|SEEK|TIDE|SIMMER|SNATCH|MOVERS|HEIST|SHOVE)\.([a-z]+[0-9]?)/g, (_, world, part) => WORLDS[world][part]);
