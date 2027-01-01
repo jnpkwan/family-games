@@ -353,7 +353,7 @@ window.SHOW = {
     big: .34, huge: .1,         // how much of it takes two, and how much takes three
     heaviest: 3,
     drag: .4,                   // one hand short: this much of the usual speed
-    coach: 3,                   // an arrow shows everybody what's next until their truck has this many in it, and after that whoever does nothing for four seconds
+    coach: 3,                   // the computer's movers leave you the thing you're heading for until your truck has this many in it, and after that when you do nothing for four seconds. Nobody is told what to get
     tired: .9,                  // how long an animal rests after running away
     ghost: 1.5, traffic: 6, dim: .84, // how fast the ghosts are, seconds between two jeepneys, how dark a brownout is
     surprises: 2,               // how many surprises (rain, a tita, videoke, merienda, a late delivery) hit both houses in a round, from the second round on

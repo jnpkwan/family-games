@@ -137,7 +137,7 @@ export const HOUSES = {
   zoo: H('Feeding Time', 'Everybody at the zoo is hungry. You’re late.', 'Give the elephant anything, big or small, and she throws it into the food cart. She keeps walking, so see where she is.', [
     [['kkkkbbbbbb', 'kkkkbbbbbb', 'ssssssssss', 'ssssssssss', ...LAWN, ...LAWN, ...TRUCK], '1,1v 2,1v 6,1v 7,1v 4,3v 5,3v', '2,3v 7,3v', { eleph: '1.7,5.3,5.6' }],
     [['kkkkkbbbbbbb', 'kkkkkbbbbbbb', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', ...FIELD, ...FIELD, ...WIDE], '1,1v 2,1v 7,1v 8,1v 5,4v 6,4v', '2,4v 9,4v', { eleph: '2,6.3,7' }]], { load: 1.1, own: 1, to: 'food cart' }),
-  island: H('Deserted Island', 'You found the treasure. You’ve no idea how to get home.', 'Now and then a big wave rolls up the beach. When it goes back, it takes everything that’s on the sand to your boat.', [
+  island: H('Deserted Island', 'You found the treasure. You’ve no idea how to get home.', 'The wave is a free ride. Leave things on the sand and let go. When the wave goes back, it takes them to your boat, even the big ones.', [
     [['bbbbkkkkkk', 'bbbbkkkkkk', 'ssssssssss', 'ssssssssss', ...LAWN, ...LAWN, ...TRUCK], '1,1v 2,1v 7,1v 8,1v 4,3v 5,3v', '1,3v 8,3v', { wave: 1 }],
     [['bbbbbkkkkkkk', 'bbbbbkkkkkkk', 'ssssssssssss', 'ssssssssssss', 'ssssssssssss', ...FIELD, ...FIELD, ...WIDE], '2,1v 3,1v 8,1v 9,1v 4,4v 5,4v 6,4v', '1,4v 10,4v', { wave: 1 }]], { load: 1.15, own: 1, to: 'boat' }),
   volcano: H('The Volcano', 'The dinosaurs moved out. Guess why.', 'The floor is lava! It glows first, then it burns. Whoever’s standing in it jumps and drops everything. Nothing melts, except your plan.', [
@@ -208,7 +208,7 @@ export const LEVELS = { // about half of every list are houses, and half are pla
 // Surprises: they hit both houses at the same moment, so nobody can say it wasn't fair. [the name, what to do about it]. Each one is announced WARN seconds ahead. How many a round has is in content.js.
 export const SURPRISES = {
   rain: ['Downpour!', 'Walking outside is slow. Throw things!'], tita: ['Tita’s back!', 'She’s taking something back. Walk into her!'], quake: ['Videoke next door!', 'The bass makes everything jump around.'],
-  snack: ['Merienda!', 'Touch the turon and your team gets fast.'], gift: ['One more delivery!', 'Boxes are about to land in the yard.']
+  snack: ['Merienda!', 'Touch the turon and your team gets fast.', 1], gift: ['One more delivery!', 'Boxes are about to land in the yard.']
 };
 export const WARN = 2.2, LASTS = { rain: 11, quake: 3.4, snack: 8 };
 export const surprises = (x) => Object.values(x || {}).map((e) => Object.values(e));

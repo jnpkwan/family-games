@@ -8,14 +8,15 @@ import { makeHouse } from './movers-sim.js';
 import { makeView } from './movers-view.js';
 import { VAN } from './movers-van.js';
 import { pack, stampOf, pieces, packMine } from './movers-wire.js';
-import { news, basics, odd, heavies, nextStep, how, alarm, LOUD, hush, FEW, few } from './movers-brief.js';
+import { showTwist } from './movers-demo.js';
+import { basics, tells, callout, how, alarm, LOUD, hush, FEW, few } from './movers-brief.js';
 import { answerPhones } from './tide-link.js';
 import { shout as shoutIn } from './simmer-say.js';
 
 export function makeMovers(H) {
   const { G, fmt, esc } = H, $ = (id) => document.getElementById(id), step = 1 / 60, bot = (p) => p.startsWith('bot-'), cpu = (p) => p.startsWith('cpu-'), human = (p) => !bot(p) && !cpu(p);
   const T = () => Object.assign({}, G.movers, (G.movers.levels || {})[(H.st() || {}).lv]); // this level's numbers on top of the usual ones
-  let kits = null, views = null, over = null, at = '', raf = 0, last = 0, owed = 0, heard = {}, presses = {}, told = 0, cast = 0, slow = 0, was = {}, events = [[], []], no = 0, fresh = 0, S = {}, ready = {}, quiet = hush();
+  let kits = null, views = null, demo = null, over = null, at = '', raf = 0, last = 0, owed = 0, heard = {}, presses = {}, told = 0, cast = 0, slow = 0, was = {}, events = [[], []], no = 0, fresh = 0, S = {}, ready = {}, quiet = hush();
   const lead = (st) => (st.lead || G.movers.leadSeconds) * 1000, gone = () => { const st = H.st(); return (H.now() - st.t0 - lead(st)) / 1000; };
 
   /* ---------- the teams ---------- */
@@ -87,6 +88,7 @@ export function makeMovers(H) {
     const st = H.st(), who = st.who || lineup(st.teams || {}), n = st.z || who.filter((w) => !w[1]).length, t = T(); at = `${st.at}`; ready = {}; owed = 0; last = 0; over = null; events = [[], []]; if (st.z !== n) H.put({ z: n });
     kits = [0, 1].map((team) => makeHouse({ team, h: st.r.h, seed: st.r.s, x: st.r.x, T: t, n, crew: who.filter((w) => w[1] === team).map(([id]) => ({ id, bot: cpu(id) || bot(id) })) })); kits.forEach((k) => { k.kinds = k.I.map((i) => i.k); });
     if (H.seated) { window.MOVERS = front; [0, 1].forEach((k) => H.erase(`ans/rtx-${k}`)); } else views = kits.map((k) => makeView({ canvas: $(`smc${k.team}`), M: k.M, kinds: k.kinds, team: k.team, look, calm: H.calm, dim: t.dim, more: st.r.x }));
+    if (demo) demo.stop(); demo = !H.seated && !H.kept() && $('smm') ? showTwist($('smm'), { r: st.r, T: G.movers, calm: H.calm }) : null;
     helpers(); quiet = hush(); const kept = H.kept(); if (kept) { kits.forEach((k, i) => k.load(kept[i])); was = { go: 1, end: G.movers.seconds - gone() <= 20 ? 1 : 0, few: kits.map(few) }; } // reloaded while it was paused
     if (/[?&]demo/.test(location.search) || location.hostname === '127.0.0.1') window.__movers = kits; // a rehearsal can be looked into by a test
   }
@@ -111,14 +113,14 @@ export function makeMovers(H) {
     const now = [], roof = move ? Math.max(0, Math.min(1, (-g - 2.3) / .9)) : 0; kits.forEach((k, i) => { const c = $(`smc${i}`), n = now[k.team] = k.snap(); views[i].size(c.clientWidth, c.clientHeight, S.pad || [0, 0, 0, 0]); views[i].frame(n, Math.min(dt, .05), roof);  });
     if (move && ms - told > 90) { told = ms; kits.forEach((k) => k.P.forEach((p) => { if (!p.bot) link.tell(p.id, mineOf(k, now[k.team], p.id)); })); clock(g); }
   }
-  const mineOf = (k, now, id) => { const p = now.P.find((q) => q.id === id); return packMine(p, p.held < 0 ? '' : k.kinds[p.held], nextStep(k.kinds, now, p, k.h), now.P.indexOf(p)); };
+  const mineOf = (k, now, id) => { const p = now.P.find((q) => q.id === id); return packMine(p, p.held < 0 ? '' : k.kinds[p.held], callout(now, p, k.h), now.P.indexOf(p)); };
   // What the leader's own page needs (simmer-phone.js): the houses themselves, and this page's sound, which the button in the dock turns off.
   const front = { get kits() { return kits; }, get at() { return at; }, events: (k) => events[k], pad: (pid, text) => { self = pid; pad(pid, text); }, sfx: H.sfx, band: H.band, get over() { return over; } };
   const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   function clock(g) {
     const all = G.movers.seconds, left = Math.max(0, Math.ceil(all - g)), n = g < 0 ? Math.ceil(-g) : 0, c = $('smx'); c.textContent = mmss(g < 0 ? all : left); c.classList.toggle('hurry', left <= 10 && g > 0);
     if (g < 0) { if (n <= 3 && was.n !== n) { shout(n, -1, 900); H.sfx('beep'); } was.n = n; } else if (!was.go) { was.go = 1; shout('Move it!', -1, 900); H.sfx('horn'); }
-    $('smm').classList.toggle('off', g > -3.2); if (g < 0) waiting();
+    $('smm').classList.toggle('off', g > -3.2); if (g > -2.8 && demo) { demo.stop(); demo = null; } if (g < 0) waiting();
     // One house is nearly empty: everybody hears it, and the music hurries until the end.
     if (!was.few) was.few = [false, false]; if (g > 0) kits.forEach((k, i) => { if (!was.few[i] && few(k)) { was.few[i] = true; shout(`Last ${FEW}!`, i, 1500); H.sfx('go'); } });
     H.band(g < 0 ? 0 : left <= 20 || was.few.includes(true) ? 2 : 1, 'movers'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; shout('Last 20 seconds!', -1, 1300); H.sfx('go'); } count(kits.map((k) => [k.packed, k.total]));
@@ -133,9 +135,9 @@ export function makeMovers(H) {
   function build(el, s) {
     cancelAnimationFrame(raf); raf = 0; kits = views = over = null; at = ''; was = {}; const st = H.st(), won = st.phase === 'done' ? st.won : wins();
     if (H.seated) { el.innerHTML = '<div id="smf"></div>'; return; } // the phones draw this one
-    const side = (k) => `<div class="smk t${k}"><canvas id="smc${k}"></canvas><div class="sms" id="sms${k}"></div></div>`, name = (k) => `<div class="smg t${k}"><b>${TEAMS[k].name}</b><span class="pips" id="smw${k}">${pips(k, won)}</span></div>`, load = (k) => `<div class="mvl t${k}"><i id="smy${k}"></i><strong id="smp${k}"></strong></div>`, big = heavies(s.r, st.z || 6, T());
+    const side = (k) => `<div class="smk t${k}"><canvas id="smc${k}"></canvas><div class="sms" id="sms${k}"></div></div>`, name = (k) => `<div class="smg t${k}"><b>${TEAMS[k].name}</b><span class="pips" id="smw${k}">${pips(k, won)}</span></div>`, load = (k) => `<div class="mvl t${k}"><i id="smy${k}"></i><strong id="smp${k}"></strong></div>`;
     el.innerHTML = `<div class="smr mv"><div class="smf" id="smf">${side(0)}${side(1)}</div><div class="smh">${name(0)}${load(0)}<strong class="smx" id="smx"></strong>${load(1)}${name(1)}</div>
-      <div class="smm" id="smm"><div class="smtwo${s.n === 1 ? ' one' : ''}"><div><p>Round ${s.n}</p><h1>${HOUSES[s.r.h].name}</h1></div>${s.n === 1 ? '' : `<div class="smnews">${news(s.n, s.r)}</div>`}</div>${s.n === 1 ? basics() + (odd(s.r) ? `<div class="smnews one">${odd(s.r)}</div>` : '') : ''}<h2>The big ones, and how many it takes</h2>${big.html}<p class="smwait" id="smwait"></p></div><div class="mvx" id="mvx"></div><div class="sms" id="sms"></div><div class="sml" id="sml"></div><div class="smz" id="smz"></div></div>`;
+      <div class="smm${tells(s.r) ? ' show' : ''}${s.n === 1 ? ' first' : ''}" id="smm"><div><p>Round ${s.n}</p><h1>${HOUSES[s.r.h].name}</h1>${tells(s.r)}</div>${tells(s.r) ? '<div class="mvdemo"><canvas id="mvdemo"></canvas></div>' : ''}${s.n === 1 ? basics() : ''}<p class="smwait" id="smwait"></p></div><div class="mvx" id="mvx"></div><div class="sms" id="sms"></div><div class="sml" id="sml"></div><div class="smz" id="smz"></div></div>`;
   }
   function live() {
     const st = H.st(); let again = false; if (!$('smf') || H.watching) return;
