@@ -13,6 +13,7 @@ import { TURN } from './tide-phone.js';
 import { shout as shoutIn } from './simmer-say.js';
 import { makeLost, QUIET } from './gone.js';
 import { oneThumb } from './thumb.js';
+import { urge, urgent, lastOne } from './urge.js';
 
 export function makeHands(P) {
   const { G, fmt, big } = P, T = G.movers, $ = (id) => document.getElementById(id), pad = { a: Math.PI / 2, m: 0, on: false, n: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -152,7 +153,7 @@ export function makeHands(P) {
     const e = $('smbrief'), st = P.st(), on = reading(), t = team(), carry = crew(); if (!e) return; if (!on || t === undefined) { if (e.firstChild) { e.innerHTML = ''; e.className = ''; } return; }
     if (!e.firstChild) {
       const n = +String(st.key).split('-')[1], keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches, who = P.alone() ? '' : `<div class="smyou">${mover(P.me, t, 'cheer')}<p><b>${TEAMS[t].name}</b>${carry ? `This is you, on the ${t ? 'right' : 'left'} of the big screen.` : 'Your team’s house. You’re watching this one.'}</p></div>`, lv = Object.assign({}, T, (T.levels || {})[st.lv]);
-      e.className = 'smbrief'; e.innerHTML = `<div class="smpage${n > 1 ? '' : ' first'}"><div><small>Round ${n}</small><h1>${HOUSES[st.r.h].name}</h1>${who}${n === 1 && odd(st.r) ? `<div class="smnews side">${odd(st.r)}</div>` : ''}${n > 1 ? `<div class="smnews">${news(n, st.r)}</div>` : ''}</div><div>${n > 1 ? '' : basics(keys)}${n === 1 && odd(st.r) ? `<div class="smnews">${odd(st.r)}</div>` : ''}${n === 1 && odd(st.r) && !P.alone() ? '' : `<h2>How many it takes</h2>${heavies(st.r, st.z || 3, lv, n > 1 ? 6 : 3).html}`}</div></div>${carry && !P.alone() ? TURN : ''}${carry ? '<button type="button" class="smgot">Got it</button>' : '<p class="smgot off">Ten movers to a house. You’re watching this one.</p>'}`; const b = e.querySelector('button'); if (b) b.onclick = ready;
+      e.className = 'smbrief'; e.innerHTML = `<div class="smpage${n > 1 ? '' : ' first'}"><div><small>Round ${n}</small><h1>${HOUSES[st.r.h].name}</h1>${who}${n === 1 && odd(st.r) ? `<div class="smnews side">${odd(st.r)}</div>` : ''}${n > 1 ? `<div class="smnews">${news(n, st.r)}</div>` : ''}</div><div>${n > 1 ? '' : basics(keys)}${n === 1 && odd(st.r) ? `<div class="smnews">${odd(st.r)}</div>` : ''}${n === 1 && odd(st.r) && !P.alone() ? '' : `<h2>How many it takes</h2>${heavies(st.r, st.z || 3, lv, n > 1 ? 6 : 3).html}`}</div></div>${carry && !P.alone() ? TURN : ''}${carry ? `<button type="button" class="smgot">${urgent()}</button>` : '<p class="smgot off">Ten movers to a house. You’re watching this one.</p>'}`; const b = e.querySelector('button'); if (b) { b.onclick = ready; urge(b, { only: () => lastOne(P.st(), P.me), sound: () => P.sfx && P.sfx.play('turn') }); }
     }
     const b = e.querySelector('button'); if (!b || got !== `${st.at}`) return; const ok = Object.values(st.ok || {}), L = Object.values(st.who || {}).map((w) => w[0]).filter((p) => p !== P.me && !/^(cpu|bot)-/.test(p) && !ok.includes(p)), text = L.length ? `Waiting for ${L.length > 2 ? `${L.length} more movers` : L.map(P.plain).join(' and ')}` : 'Here we go'; if (b.textContent !== text) b.textContent = text; b.classList.add('off');
   }

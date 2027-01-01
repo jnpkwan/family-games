@@ -3,6 +3,7 @@ import { setTimeout as gameTimeout, clearTimeout as clearGame, follow as keepTim
 import { fadeFrom, onward } from './soft.js';
 import { net, isCode, useRoom } from './net.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
+import { sureTaps } from './sure.js';
 import { STEPS, LAST, guide as howTo } from './ruse-how.js';
 import { G, xText, boardOf, tossWorth, NAMES, SIDES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, lookOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, DIRECT, isDirect, ART, PLAYED, gameAt, isRound, nightOf, liveGame, ladder, nth, medal, payOf, kind } from './common.js';
 import { goOutside } from './outside.js';
@@ -79,7 +80,9 @@ function follow() {
 const send = (v) => { mine = Object.assign({}, mine, v); if (st.try) { practice.took(v); adopt(); return render(); } net.update(`ans/${cur().key}/${me}`, v); render(); };
 // The practice round (practice.js): st is then a little round of this phone's own, and raw is what the room says.
 const practice = makePractice({ me, esc, NAMES, big: (...a) => big(...a), meUp: (pose) => (myself && myself.name ? av(myself, pose) : '🎉'), now: () => net.now(), team: () => teams[me], show: () => { adopt(); render(); },
-  waiting: () => waiting(), tell: (how) => { if (!raw || !practice.on(raw)) return; const at = `ans/${raw.key}/${me}`; if (how) net.set(at, { tk: raw.tk, t: net.now(), text: how }); else net.remove(at); } });
+  waiting: () => waiting(), only: () => lastLeft(), call: () => sfx.play('turn'), tell: (how) => { if (!raw || !practice.on(raw)) return; const at = `ans/${raw.key}/${me}`; if (how) net.set(at, { tk: raw.tk, t: net.now(), text: how }); else net.remove(at); } });
+// Everybody else is ready, and the game waits for this phone.
+const lastLeft = () => String((raw || {}).wf || '') === me && Object.keys(players).some((p) => p !== me && players[p] && players[p].name);
 // Who isn't ready yet, or how soon we start.
 function waiting() { const s = raw || {}, L = String(s.wf || '').split(',').filter((p) => p && p !== me && players[p]), n = (p) => players[p].name || 'Someone'; return s.goAt ? `We start in ${Math.max(1, Math.ceil((s.goAt - net.now()) / 1000))}` : !L.length ? 'We start in a moment' : `Waiting for ${L.length > 2 ? `${L.length} more` : L.map(n).join(' and ')}`; }
 setInterval(() => { const e = $('trywait'); if (e) { const w = waiting(); if (e.textContent !== w) e.textContent = w; } }, 250);
@@ -645,7 +648,7 @@ setInterval(hop, 700); addEventListener('pageshow', (e) => { if (e.persisted) go
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 makeCover(Object.assign({ hint: 'The game goes on in a moment.', through: () => DIRECT.includes(cur().type) }, seat ? { hint: '', go: () => { try { window.parent.HOLD(); } catch { /* closing */ } } } : {})); onPause((f) => { if (!f && navigator.vibrate) navigator.vibrate(30); });
-keepAwake(); noZoom(); if (!seat) { goOutside('Game Night'); watchConnection(net); stayFresh(() => !!st && PLAYED.includes(cur().type) && st.phase !== 'done'); }
+keepAwake(); noZoom(); sureTaps(); if (!seat) { goOutside('Game Night'); watchConnection(net); stayFresh(() => !!st && PLAYED.includes(cur().type) && st.phase !== 'done'); }
 let leftNow = false; // this page is about to reload as somebody new
 const beat = () => { if (myself && myself.name && !document.hidden && !leftNow) net.set(`here/${me}`, { d: kind(), t: net.real() }); };
 const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase();

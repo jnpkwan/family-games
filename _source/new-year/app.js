@@ -1,6 +1,7 @@
 // The screens: sign up, menu, before a game, playing, the score, the board, and the player's own page.
 import { TITLE, TAG, CLAN, SITE, GENS, HUNT, MIDNIGHT, NAMES, PANTRY, STEAL, YEAR } from './content.js';
 import { clocked, timed } from '../gameshow/shade-rules.js';
+import { sureTaps } from '../gameshow/sure.js';
 import * as net from './net.js';
 import { SLOTS, tally, standings, ranked, proper } from './score.js';
 import { hunt, spriteOf } from './find.js';
@@ -91,6 +92,7 @@ history.replaceState(1, ''); history.pushState(2, '');
 addEventListener('popstate', () => { if (screen === 'selfie' && redo) { history.pushState(2, ''); menu(); return; } if (['gate', 'menu', 'home', 'load', 'selfie', 'drum', 'won'].includes(screen)) { history.back(); return; } history.pushState(2, ''); if (screen === 'play') return; if (champs().length) victory(); else if (mine()) menu(); else home(); });
 let lock = null; const awake = async () => { try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch { /* fine */ } }, sleep = () => { if (lock) lock.release().catch(() => {}); lock = null; };
 
+sureTaps();
 const top = (l, t = '') => `<header class="top">${l ? `<button class="back" data-go="${l}">‹ ${l === 'menu' ? 'Games' : l === 'board' ? 'Scores' : l === 'won' ? 'Winner' : 'Home'}</button>` : `<span class="nm">${t}</span>`}</header>`;
 const swatch = (g) => `--c:${G(g).color};--d:${G(g).deep};--i:${G(g).ink}`;
 document.addEventListener('click', (e) => {

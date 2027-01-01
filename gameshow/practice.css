@@ -61,3 +61,10 @@
 @media (min-width:375px) and (max-width:401px){#head:has([data-skip]){gap:7px}#head:has([data-skip]) .tryon.no{font-size:16px;padding:0;letter-spacing:-.03em}}
 /* Carat's gems step back here, so they never shine through somebody's name. */
 body:has(.intro.trying) #deco .drift{opacity:.2}body:has(.intro.trying) #deco .glint{display:none}
+
+/* A button everybody has to press before we can start (urge.js). The same in every game: sunny yellow, a white ring that breathes, and what it's for in small letters. */
+button.urge.urge{--ring:#fff;position:relative;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-height:76px;padding:10px 20px 11px;border-radius:38px;background:#FFC93C;color:#16174A;text-align:center;touch-action:none;box-shadow:0 0 0 4px var(--ring),0 12px 28px rgba(0,0,0,.3);animation:urge 1.15s ease-in-out infinite alternate}
+.urge b{font-size:27px;font-weight:700;letter-spacing:-.035em;line-height:1.08}.urge small{font-size:18px;font-weight:600;letter-spacing:-.015em;line-height:1.15}
+@keyframes urge{to{box-shadow:0 0 0 9px color-mix(in srgb,var(--ring) 55%,transparent),0 12px 28px rgba(0,0,0,.3)}}
+button.urge.off.off{animation:none;min-height:60px;box-shadow:none;background:rgba(0,0,20,.42);color:#fff;font-size:19px}
+@media (max-height:500px) and (min-aspect-ratio:1/1){button.urge.urge,button.urge.off.off{flex-direction:row;gap:12px;min-height:50px;padding:6px 20px}.urge b{font-size:22px}}

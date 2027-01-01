@@ -42,7 +42,7 @@ body[data-theme=feud]::before{inset:0;animation:none;background:repeating-linear
 @keyframes drift{from{transform:translate3d(-5%,-3%,0)}to{transform:translate3d(7%,6%,0)}}
 h1,h2,h3{font-weight:700;letter-spacing:-.045em;line-height:1.04}
 button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit;border:0;-webkit-appearance:none;appearance:none}
-button{cursor:pointer;touch-action:manipulation;transition:transform .45s var(--pop),background-color .25s,opacity .25s}button:active:not(:disabled){transform:scale(.96);transition-duration:.1s}
+button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .45s var(--pop),background-color .25s,opacity .25s}button:active:not(:disabled){transform:scale(.96);transition-duration:.1s}
 :focus-visible{outline:3px solid #7DB2FF;outline-offset:3px}
 .av{font-style:normal}.ini{display:inline-block;width:1.88em;height:1.88em;margin:0 .1em;border-radius:50%;font:600 .64em/1.88 var(--sans);text-align:center;text-decoration:none;color:#fff;vertical-align:.17em}
 .av img{display:inline-block;margin:0 .07em;width:1.2em;height:1.2em;border-radius:50%;object-fit:cover;vertical-align:-.26em}

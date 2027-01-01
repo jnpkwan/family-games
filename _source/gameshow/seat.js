@@ -46,7 +46,8 @@ export function chooseSeat({ game, home, joinURL, own, together, levels, packs, 
   box.innerHTML = `${opening(lookOf(game))}<a class="up" href="${home}">‹ Games</a><section class="pick">${!known ? ways : askPack ? first() : hard()}</section>`;
   document.body.append(box); asking(true); play(box, lookOf(game));
   // The next question comes up in the same spot, so the second half of a double tap would answer it before anybody has read it.
-  let since = performance.now(); const early = (e) => e.detail > 0 && e.timeStamp - since < (e.detail > 1 ? 900 : 450); // when it was tapped, not when a busy phone got to it
+  // Only that one: whoever is quick but taps once is heard.
+  let since = performance.now(); const early = (e) => e.detail > 0 && e.timeStamp - since < (e.detail > 1 ? 500 : 250); // when it was tapped, not when a busy phone got to it
   box.onchange = (e) => { if (e.target.name !== 'pack') return; const L = [...box.querySelectorAll('[name=pack]')], on = e.target.value && L.some((x) => x.value && x.checked); L.forEach((x) => { if (!on) x.checked = !x.value; else if (!x.value) x.checked = false; }); };
   box.onclick = (e) => {
     if (goingHome(e, game)) return; if (early(e)) return e.preventDefault();
@@ -59,7 +60,9 @@ export function chooseSeat({ game, home, joinURL, own, together, levels, packs, 
     if (b.dataset.how) { settle(b.dataset.how); if (packs) return turn(first(), true); if (levels) return turn(hard(), true); }
     else if (b.dataset.about !== undefined) { pickPack([...pick.querySelectorAll('[name=pack]:checked')].map((x) => x.value).filter(Boolean).join('-')); if (levels) return turn(hard(), true); }
     else pickLevel(pick.querySelector('[name=level]:checked').value);
-    box.inert = true; if (one !== game) { const u = new URL(location.href); u.searchParams.set('game', one); return onward(getComputedStyle($('deco')).getPropertyValue('--card'), () => location.replace(u)); } const y = scrollY; asking(false); box.style.cssText = `position:fixed;top:${-y}px;left:0;width:100%`; begin(); drawn(() => away(box));
+    // The room can take a few seconds to open, so the button says right away that it was heard, and everything else steps back. The rest waits until that can be seen.
+    box.inert = true; box.classList.add('going'); b.classList.add('heard'); if (!b.dataset.how) b.textContent = 'Starting…'; setTimeout(() => {
+    if (one !== game) { const u = new URL(location.href); u.searchParams.set('game', one); return onward(getComputedStyle($('deco')).getPropertyValue('--card'), () => location.replace(u)); } const y = scrollY; asking(false); box.style.cssText = `position:fixed;top:${-y}px;left:0;width:100%`;  begin(); drawn(() => away(box)); }, 50);
   };
 }
 // "‹ Games" on that page.

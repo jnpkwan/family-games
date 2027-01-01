@@ -16,6 +16,7 @@ import { TURN } from './tide-phone.js';
 import { makeLost, QUIET } from './gone.js';
 import { bobs } from './faces.js';
 import { oneThumb } from './thumb.js';
+import { urge, urgent, lastOne } from './urge.js';
 
 export function makeLoft(P) {
   const { G, fmt, big } = P, T = G.heist, $ = (id) => document.getElementById(id), pad = { a: 0, m: 0, on: false, n: 0, ok: false }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -155,7 +156,7 @@ export function makeLoft(P) {
     const e = $('hsbrief'), st = P.st(), on = reading(), t = team(), r = role(); if (!e) return; if (!on || t === undefined) { if (e.firstChild) { e.innerHTML = ''; e.className = ''; } return; }
     if (!e.firstChild) {
       const keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches, a = Object.values(st.cash || [0, 0]), goal = st.h && a[r === 't' ? 1 - t : t] ? (r === 't' ? `Beat ${peso(a[1 - t])}` : `You stole ${peso(a[t])}. Don’t let them beat it`) : r === 't' ? 'Steal as much as you can' : 'Don’t let them steal';
-      e.className = 'hsbrief'; e.innerHTML = `<div class="hspage${st.tw ? ' last' : ''}"><div class="hsyou">${portrait(t, r)}<div><small>${mapOf(st.r.m).name}</small><h1>You’re a ${r === 't' ? 'thief' : 'guard'}</h1><p>${goal}.${r === 't' && !P.alone() ? ' Watch <b>this phone</b>: only you can see yourself.' : r === 'g' && !P.alone() ? ' Watch <b>the big screen</b>.' : ''}</p></div></div><div class="hshow">${rules(r, P.alone(), st.tw)}<p class="hskeys">${keys ? 'Arrow keys to run, <b>Space</b> for' : '<b>Left thumb</b> to run, <b>right thumb</b> for'} ${r === 't' ? 'a quick dash' : 'a brighter light. Hold it'}.</p></div><div class="hstricks">${twist(st.r.m, st.tw, r)}</div></div>${r === 'g' && !P.alone() ? TURN : ''}<button type="button" class="hsgot">Got it</button>`; e.querySelector('button').onclick = ready; fit();
+      e.className = 'hsbrief'; e.innerHTML = `<div class="hspage${st.tw ? ' last' : ''}"><div class="hsyou">${portrait(t, r)}<div><small>${mapOf(st.r.m).name}</small><h1>You’re a ${r === 't' ? 'thief' : 'guard'}</h1><p>${goal}.${r === 't' && !P.alone() ? ' Watch <b>this phone</b>: only you can see yourself.' : r === 'g' && !P.alone() ? ' Watch <b>the big screen</b>.' : ''}</p></div></div><div class="hshow">${rules(r, P.alone(), st.tw)}<p class="hskeys">${keys ? 'Arrow keys to run, <b>Space</b> for' : '<b>Left thumb</b> to run, <b>right thumb</b> for'} ${r === 't' ? 'a quick dash' : 'a brighter light. Hold it'}.</p></div><div class="hstricks">${twist(st.r.m, st.tw, r)}</div></div>${r === 'g' && !P.alone() ? TURN : ''}<button type="button" class="hsgot">${urgent()}</button>`; e.querySelector('button').onclick = ready; urge(e.querySelector('button'), { only: () => lastOne(P.st(), P.me), sound: () => P.sfx && P.sfx.play('turn') }); fit();
     }
     const b = e.querySelector('button'); if (!b || got !== `${st.at}`) return; const ok = Object.values(st.ok || {}), L = list().map((w) => w[0]).filter((p) => p !== P.me && !/^(cpu|bot)-/.test(p) && !ok.includes(p)), text = L.length ? `Waiting for ${L.length > 2 ? `${L.length} more` : L.map(P.plain).join(' and ')}` : 'Here we go'; if (b.textContent !== text) b.textContent = text; b.classList.add('off');
   }

@@ -49,7 +49,7 @@ export function makeMovers(H) {
     L.forEach((p) => { if (whose(p)) return; const k = kits[st.teams[p]], c = k.P.find((q) => cpu(q.id)) || (H.awake(p) && k.P.length >= G.movers.side && k.P.find((q) => q.id !== self && !bot(q.id) && !H.awake(q.id))); if (c) k.remove(c.id); else if (k.P.length >= G.movers.side) return; k.add({ id: p, bot: bot(p) }); });
     kits.forEach((k) => k.P.filter((p) => !cpu(p.id) && !L.includes(p.id)).forEach((p) => { k.remove(p.id); k.add({ id: `cpu-${k.team}x${++fresh}`, bot: true }); }));
     if (all().join(';') !== before) H.put({ who: all() }); helpers();
-    // Everybody reads what's new first. The round starts as soon as every mover has tapped Got it. Nobody waits for a phone that's gone.
+    // Everybody reads what's new first. The round starts as soon as every mover has tapped I’m ready. Nobody waits for a phone that's gone.
     if (!st.go && gone() < -3.2) {
       const crew = kits.flatMap((k) => k.P.map((p) => p.id)).filter(human), ok = crew.filter((p) => ready[p] || !H.awake(p)); if (crew.length && ok.length === crew.length) { const secs = (now - st.t0) / 1000 + 3.2; H.put({ ok, go: 1, lead: secs, limit: (secs + G.movers.seconds) * 1000 }); } else if (ok.join() !== Object.values(st.ok || {}).join()) H.put({ ok });
     }
@@ -124,8 +124,8 @@ export function makeMovers(H) {
     H.band(g < 0 ? 0 : left <= 20 || was.few.includes(true) ? 2 : 1, 'movers'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; shout('Last 20 seconds!', -1, 1300); H.sfx('go'); } count(kits.map((k) => [k.packed, k.total]));
     const L = kits.flatMap((k) => k.P).filter((p) => !p.bot), up = L.filter((p) => link.up(p.id)); $('sml').textContent = L.length && up.length < L.length ? `${up.length} of ${L.length} phones connected directly` : '';
   }
-  // Who still has to tap Got it.
-  function waiting() { const e = $('smwait'), ok = Object.values(H.st().ok || {}), L = kits.flatMap((k) => k.P.map((p) => p.id)).filter((p) => human(p) && !ok.includes(p)), h = L.length ? `<b>Read it, then tap Got it on your phone.</b> Waiting for ${L.length > 3 ? `${L.length} movers` : L.map((p) => esc(H.name(p))).join(', ')}` : ''; if (e && e._h !== h) { e._h = h; e.innerHTML = h; } }
+  // Who still has to tap I’m ready.
+  function waiting() { const e = $('smwait'), ok = Object.values(H.st().ok || {}), L = kits.flatMap((k) => k.P.map((p) => p.id)).filter((p) => human(p) && !ok.includes(p)), h = L.length ? `<b>Read it, then tap “I’m ready” on your phone.</b> Waiting for ${L.length > 3 ? `${L.length} movers` : L.map((p) => esc(H.name(p))).join(', ')}` : ''; if (e && e._h !== h) { e._h = h; e.innerHTML = h; } }
   const count = (a) => a.forEach(([v, all], k) => { const e = $(`smp${k}`), t = v === all ? 'Packed!' : `${all - v} left`; if (e.textContent === t) return; e.textContent = t; $(`smy${k}`).style.setProperty('--f', all ? v / all : 0); if (!H.calm && v) e.animate([{ transform: 'scale(1.25)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); });
 
   /* ---------- the screen ---------- */

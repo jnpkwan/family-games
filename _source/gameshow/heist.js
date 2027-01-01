@@ -108,8 +108,8 @@ export function makeHeist(H) {
     H.band(g < 0 ? 0 : left <= 20 ? 2 : 1, 'heist'); if (left <= 20 && g > 0 && !was.end) { was.end = 1; flag('20 seconds!', 1800); H.sfx('go'); } const st = H.st(), cash = [...Object.values(st.cash || [0, 0])]; cash[robs(st)] += sim.cash; money(cash);
   }
   const money = (a) => a.forEach((v, k) => { const e = $(`hsp${k}`), t = peso(v); if (e && e.textContent !== t) { e.textContent = t; if (!H.calm && v) e.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); } });
-  // Who still has to tap Got it.
-  function waiting() { const e = $('hswait'), ok = Object.values(H.st().ok || {}), L = sim.P.map((p) => p.id).filter((p) => human(p) && !ok.includes(p)), h = L.length ? `<b>Look at your phone, then tap Got it.</b> Waiting for ${L.length > 3 ? `${L.length} players` : L.map((p) => esc(H.name(p))).join(', ')}` : ''; if (e && e._h !== h) { e._h = h; e.innerHTML = h; } }
+  // Who still has to tap I’m ready.
+  function waiting() { const e = $('hswait'), ok = Object.values(H.st().ok || {}), L = sim.P.map((p) => p.id).filter((p) => human(p) && !ok.includes(p)), h = L.length ? `<b>Look at your phone, then tap “I’m ready”.</b> Waiting for ${L.length > 3 ? `${L.length} players` : L.map((p) => esc(H.name(p))).join(', ')}` : ''; if (e && e._h !== h) { e._h = h; e.innerHTML = h; } }
 
   /* ---------- the screen ---------- */
   const pips = (k, won) => Array.from({ length: C.wins }, (_, i) => `<i class="${i < won[k] ? 'on' : ''}"></i>`).join('');

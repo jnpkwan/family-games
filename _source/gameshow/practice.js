@@ -4,6 +4,7 @@
 // It never runs into the real game by itself. After a go, a player says "I'm ready" or practices again, and round one starts when everybody who's here is ready, or when the host presses Start.
 // The big screen says what to do and who is ready (host.js). What it says is in gameshow/content.js, under practice.
 import { setTimeout, clearTimeout } from './pause.js';
+import { urge, urgent } from './urge.js';
 import { G, ART, DIAMOND, WEDGES, hide, solves, match } from './common.js';
 import { PLACE, pairOf, seen } from './differ-rules.js';
 import { leastSeen } from './seen.js';
@@ -104,10 +105,10 @@ export function makePractice(P) {
   }
   // How it went, and then: ready, or once more? Whoever is ready sees who we're still waiting for. A practice battle asks the same thing when it's over (phone.js).
   function ask(o) {
-    const ready = '<button type="button" class="go" data-ready>I’m ready</button>', again = '<button type="button" class="ghost" data-again>Practice again</button>';
+    const ready = `<button type="button" class="go" data-ready>${urgent()}</button>`, again = '<button type="button" class="ghost" data-again>Practice again</button>';
     return { key: `${o.key}|${o.set ? 'set' : 'ask'}`, html: o.set ? `${P.big('👍', 'You’re ready!')}<p class="hint" id="trywait"></p>${again}` : `${P.big(o.end.e, o.end.h, o.end.p)}${ready}${again}`,
       live: () => { const e = document.getElementById('trywait'), w = P.waiting(); if (e && e.textContent !== w) e.textContent = w; },
-      bind: () => { const r = document.querySelector('[data-ready]'); if (r) r.onclick = o.ready; document.querySelector('[data-again]').onclick = o.again; } };
+      bind: () => { const r = document.querySelector('[data-ready]'); if (r) { r.onclick = o.ready; urge(r, { only: P.only, sound: P.call }); } document.querySelector('[data-again]').onclick = o.again; } };
   }
   return { on, follow, took, skip, view, ask, quiet: (f) => { const t = setTimeout(() => f(null)); return () => clearTimeout(t); } };
 }

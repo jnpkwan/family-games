@@ -43,7 +43,7 @@ export function makeSimmer(H) {
     L.forEach((p) => { if (whose(p)) return; const k = kits[st.teams[p]], c = k.P.find((q) => cpu(q.id)) || (H.awake(p) && k.P.length >= G.simmer.cooks && k.P.find((q) => q.id !== self && !bot(q.id) && !H.awake(q.id))); if (c) k.remove(c.id); else if (k.P.length >= G.simmer.cooks) return; k.add({ id: p, bot: bot(p) }); });
     kits.forEach((k) => k.P.filter((p) => !cpu(p.id) && !L.includes(p.id)).forEach((p) => { k.remove(p.id); k.add({ id: `cpu-${k.team}x${++fresh}`, bot: true }); }));
     if (all().join(';') !== before) H.put({ who: all() });
-    // Everybody reads the recipes first. The round starts as soon as every cook has tapped Got it. Nobody waits for a phone that's gone.
+    // Everybody reads the recipes first. The round starts as soon as every cook has tapped I’m ready. Nobody waits for a phone that's gone.
     if (!st.go && gone() < -3.2) {
       const cooks = kits.flatMap((k) => k.P.map((p) => p.id)).filter(human), ok = cooks.filter((p) => ready[p] || !H.awake(p)); if (cooks.length && ok.length === cooks.length) { const secs = (now - st.t0) / 1000 + 3.2; H.put({ ok, go: 1, lead: secs, limit: (secs + G.simmer.seconds) * 1000 }); } else if (ok.join() !== Object.values(st.ok || {}).join()) H.put({ ok });
     }
@@ -112,8 +112,8 @@ export function makeSimmer(H) {
     if (T().trouble) [0, 1].forEach((k) => { const s = kits[k].streak % G.simmer.streak, e = $(`smy${k}`), h = Array.from({ length: G.simmer.streak }, (_, i) => `<i class="${i < s ? 'on' : ''}"></i>`).join(''); if (e._h !== h) { e._h = h; e.innerHTML = h; } });
     const L = kits.flatMap((k) => k.P).filter((p) => !p.bot), up = L.filter((p) => link.up(p.id)); $('sml').textContent = L.length && up.length < L.length ? `${up.length} of ${L.length} phones connected directly` : '';
   }
-  // Who still has to tap Got it.
-  function waiting() { const e = $('smwait'), ok = Object.values(H.st().ok || {}), L = kits.flatMap((k) => k.P.map((p) => p.id)).filter((p) => human(p) && !ok.includes(p)), h = L.length ? `<b>Read it, then tap Got it on your phone.</b> Waiting for ${L.length > 3 ? `${L.length} cooks` : L.map((p) => esc(H.name(p))).join(', ')}` : ''; if (e && e._h !== h) { e._h = h; e.innerHTML = h; } }
+  // Who still has to tap I’m ready.
+  function waiting() { const e = $('smwait'), ok = Object.values(H.st().ok || {}), L = kits.flatMap((k) => k.P.map((p) => p.id)).filter((p) => human(p) && !ok.includes(p)), h = L.length ? `<b>Read it, then tap “I’m ready” on your phone.</b> Waiting for ${L.length > 3 ? `${L.length} cooks` : L.map((p) => esc(H.name(p))).join(', ')}` : ''; if (e && e._h !== h) { e._h = h; e.innerHTML = h; } }
   const money = (a) => a.forEach((v, k) => { const e = $(`smp${k}`), t = `₱${fmt(v)}`; if (e.textContent !== t) { e.textContent = t; if (!H.calm && v) e.animate([{ transform: 'scale(1.35)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' }); } });
 
   /* ---------- the screen ---------- */

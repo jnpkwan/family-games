@@ -337,7 +337,7 @@ window.SHOW = {
     line: 'Two houses, two trucks. Get everything out before they do.',
     rounds: 5, wins: 3, // first to three rounds takes it
     leadSeconds: 6,     // before it starts, when nobody has to read anything
-    briefSeconds: 45,   // to read what's odd about the house, at the most. It starts as soon as everybody has tapped Got it
+    briefSeconds: 45,   // to read what's odd about the house, at the most. It starts as soon as everybody has tapped I’m ready
     seconds: 180,       // at the most. The round is over as soon as one house is empty
     fewest: 3, side: 10, // movers in a house, at the least and at the most. The computer fills the empty places
     levels: {           // the names and lines on the How hard? screen, and what changes. Which houses a level has is in LEVELS (_source/gameshow/movers-rules.js)
@@ -366,7 +366,7 @@ window.SHOW = {
     line: 'Thieves carry treasure out of a dark house. Guards hunt them with flashlights. Then you swap.',
     rounds: 3, wins: 2, // first to two mansions takes it. In every mansion both teams steal once and guard once
     leadSeconds: 6,     // before it starts, when nobody has to read anything
-    briefSeconds: 35,   // to read what you are, at the most. It starts as soon as everybody has tapped Got it
+    briefSeconds: 35,   // to read what you are, at the most. It starts as soon as everybody has tapped I’m ready
     seconds: 100,       // how long each team gets to steal
     swapSeconds: 4,     // the score at half time. With a big screen the best getaway comes on top of that
     fewest: 3,          // players a side, at the least. The computer fills up both teams until they're even. Up to ten a side all play at once
@@ -393,7 +393,7 @@ window.SHOW = {
     line: 'Two kitchens, the same orders. Chop, cook and serve faster than they do.',
     rounds: 5, wins: 3, // first to three rounds takes it
     leadSeconds: 6,     // before it starts, when nobody has to read anything
-    briefSeconds: 45,   // to read the recipes before a round, at the most. It starts as soon as every cook has tapped Got it
+    briefSeconds: 45,   // to read the recipes before a round, at the most. It starts as soon as every cook has tapped I’m ready
     seconds: 180,
     fewest: 2, cooks: 5, // cooks in a kitchen, at the least and at the most. The computer fills the empty places. With more than ten in the room, the others watch and cook the next round
     levels: {           // the names and lines on the How hard? screen, how good the computer's cooks are, and how patient the customers. Which dishes and kitchens a level has is in LEVELS (_source/gameshow/simmer-rules.js)

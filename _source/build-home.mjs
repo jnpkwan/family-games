@@ -59,7 +59,7 @@ const hang = art => `<div class="hang">${art}</div><div class="hang m">${art}</d
 const world = { spark: `<div class="world">${WORLDS.TEMPO.sky}${WORLDS.TEMPO.town}</div>${hang(WORLDS.TEMPO.top)}`, shade: `<div class="world">${WORLDS.SHADE.town}${WORLDS.SHADE.beams}</div>${hang(WORLDS.SHADE.top)}` };
 const small = f => read('../small/' + f), PARTS = [
   [/(<!-- opening screen: [^>]*-->)<style>[\s\S]*?<\/style>/, `<style>\n${small('opening.css')}</style>`],
-  [/(<!-- opening choices: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${small('opening.js')}</script>`]];
+  [/(<!-- opening choices: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n{${read('../gameshow/sure.js').replace(/^export /gm, '')}sureTaps(); }\n${small('opening.js')}</script>`]];
 const SOUND = [/(<!-- the sound: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${BAND}</script>`];
 // Shade's boards and Tempo's twists are the same alone and in the shared room (gameshow/).
 const rules = (f) => read(`../gameshow/${f}`).replace(/^import .*\n/gm, '').replace(/^export /gm, '');

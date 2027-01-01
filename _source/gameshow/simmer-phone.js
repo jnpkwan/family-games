@@ -14,6 +14,7 @@ import { TURN } from './tide-phone.js';
 import { shout as shoutIn } from './simmer-say.js';
 import { makeEars } from './simmer-sounds.js';
 import { oneThumb } from './thumb.js';
+import { urge, urgent, lastOne } from './urge.js';
 
 export function makeStove(P) {
   const { G, fmt, big } = P, T = G.simmer, $ = (id) => document.getElementById(id), pad = { a: Math.PI / 2, m: 0, on: false, n: 0 }, calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -155,7 +156,7 @@ export function makeStove(P) {
     if (!e.firstChild) {
       const n = +String(st.key).split('-')[1], keys = document.documentElement.classList.contains('keys') || matchMedia('(hover:hover) and (pointer:fine)').matches, who = P.alone() ? '' : `<div class="smyou">${mug(t)}<p><b>${TEAMS[t].name}</b> ${cook ? `on the ${t ? 'right' : 'left'} of the big screen` : 'You’re watching this one'}</p></div>`;
       const walk = n > 1 || !cook ? '' : `<p>${keys ? 'Arrow keys to walk, <b>Space</b> for everything else.' : '<b>Slide your thumb</b> to walk. Your cook stops when you stop. The big button does everything else.'}</p>`;
-      e.className = 'smbrief'; e.innerHTML = `<div class="smpage"><div><small>Round ${n}: ${MENUS[st.r.m].name}</small><h1>${KITCHENS[st.r.k].name}</h1>${who}</div><ul class="smrec n${MENUS[st.r.m].dishes.length}" aria-label="Recipes">${recipes(st.r.m)}</ul><div class="smnews">${walk}${news(n, st.r)}</div></div>${cook && !P.alone() ? TURN : ''}${cook ? '<button type="button" class="smgot">Got it</button>' : '<p class="smgot off">Five cooks to a kitchen. You’re watching this one.</p>'}`; const b = e.querySelector('button'); if (b) b.onclick = ready;
+      e.className = 'smbrief'; e.innerHTML = `<div class="smpage"><div><small>Round ${n}: ${MENUS[st.r.m].name}</small><h1>${KITCHENS[st.r.k].name}</h1>${who}</div><ul class="smrec n${MENUS[st.r.m].dishes.length}" aria-label="Recipes">${recipes(st.r.m)}</ul><div class="smnews">${walk}${news(n, st.r)}</div></div>${cook && !P.alone() ? TURN : ''}${cook ? `<button type="button" class="smgot">${urgent()}</button>` : '<p class="smgot off">Five cooks to a kitchen. You’re watching this one.</p>'}`; const b = e.querySelector('button'); if (b) { b.onclick = ready; urge(b, { only: () => lastOne(P.st(), P.me), sound: () => P.sfx && P.sfx.play('turn') }); }
     }
     const b = e.querySelector('button'); if (!b || got !== `${st.at}`) return; const ok = Object.values(st.ok || {}), L = Object.values(st.who || {}).map((w) => w[0]).filter((p) => p !== P.me && !/^(cpu|bot)-/.test(p) && !ok.includes(p)), text = L.length ? `Waiting for ${L.length > 2 ? `${L.length} more cooks` : L.map(P.plain).join(' and ')}` : 'Here we go'; if (b.textContent !== text) b.textContent = text; b.classList.add('off');
   }

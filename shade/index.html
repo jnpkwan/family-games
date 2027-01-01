@@ -28,7 +28,7 @@ header{display:flex;justify-content:space-between;align-items:baseline;font-weig
 /* The opening screen of the two small games, laid out like Carat's and Chorus's (gameshow/host.html): the name in the sky of a little world,
    with the choices on a sheet over it. --k is the scene's own unit, --sheet the top of the sheet when it lies along the bottom. Each game sets --card, --tap and its own scene. */
 html.asking,html.asking body{height:auto;overflow:visible}html.asking body>:not(#how){display:none!important}html.asking body{background:none}
-#how{--s:100vh;--l:100vh;--k:min(.1vw,.15vh);--ground:var(--s);--words:30.5vw;--cap:.115vw;--spring:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.3,1.4,.5,1);position:relative;min-height:var(--l);z-index:31;background:var(--card);color:#fff;font-size:18px;line-height:1.35;letter-spacing:-.012em;text-align:left;display:grid;grid-template:minmax(0,1fr) calc(var(--l) - var(--s))/1.5fr 1fr;isolation:isolate;touch-action:manipulation}
+#how{--s:100vh;--l:100vh;--k:min(.1vw,.15vh);--ground:var(--s);--words:30.5vw;--cap:.115vw;--spring:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.3,1.4,.5,1);position:relative;min-height:var(--l);z-index:31;background:var(--card);color:#fff;font-size:18px;line-height:1.35;letter-spacing:-.012em;text-align:left;display:grid;grid-template:minmax(0,1fr) calc(var(--l) - var(--s))/1.5fr 1fr;isolation:isolate;touch-action:pan-y pinch-zoom}
 /* While it's up, the page itself scrolls, as Flight's does, so the world runs on behind Safari's address bar. A box that scrolls by itself would stop above it.
    This page lies in a frame on the big screen's page, which scrolls for it (opening.js). --s is the screen with the bar showing and --l without it. The strip between the two is ground, so nothing you need ends up under the bar. */
 #how[hidden],#how [hidden]{display:none}
@@ -36,7 +36,7 @@ html.asking,html.asking body{height:auto;overflow:visible}html.asking body>:not(
 .hello{grid-area:1/1;padding:clamp(76px,6.6vw,116px) clamp(24px,4vw,72px) 0;min-width:0}#how .hello h1{font-size:clamp(68px,10vw,176px);font-weight:700;letter-spacing:-.05em;line-height:.95;margin:0}.hello .lede{font-size:clamp(18px,1.5vw,25px);max-width:25em;color:rgba(255,255,255,.92);text-wrap:pretty}
 .play{margin:clamp(14px,1.6vw,26px) 0;font-size:clamp(25px,3vw,54px);font-weight:600;letter-spacing:-.03em;height:1.25em;white-space:nowrap;font-variant-numeric:tabular-nums}.play span{display:inline-block;animation:up .6s var(--spring)}@keyframes up{from{transform:translateY(.5em);opacity:0}}
 .pick{grid-area:1/2;position:relative;margin:clamp(12px,1.6vw,28px);padding:clamp(24px,2.6vw,48px);border-radius:clamp(28px,2.6vw,48px);background:#F5F5F7;color:#1D1D1F;box-shadow:0 30px 80px rgba(0,0,0,.32);display:flex;flex-direction:column;justify-content:center;gap:clamp(12px,1.5vw,24px);min-width:0}.pick h2{font-size:clamp(25px,2.7vw,48px);font-weight:700;letter-spacing:-.035em;line-height:1.08;margin:0 0 .1em;text-wrap:balance}
-#how .way{display:grid;gap:4px;width:100%;text-align:left;border:0;border-radius:24px;padding:clamp(15px,1.6vw,26px) clamp(18px,1.8vw,28px);background:#fff;color:#1D1D1F;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);font-family:inherit;font-size:clamp(17px,1.25vw,20px);font-weight:400;letter-spacing:inherit;line-height:1.3;cursor:pointer;touch-action:manipulation;transition:background .2s,transform .3s var(--spring)}#how .way b{font-size:1.25em;font-weight:700;letter-spacing:-.025em}#how .way span{color:#5F5F65;text-wrap:balance}#how .way:active{transform:scale(.98)}@media(hover:hover){#how .way:hover{background:var(--tap)}}
+#how .way{display:grid;gap:4px;width:100%;text-align:left;border:0;border-radius:24px;padding:clamp(15px,1.6vw,26px) clamp(18px,1.8vw,28px);background:#fff;color:#1D1D1F;box-shadow:0 1px 2px rgba(0,0,0,.05),0 8px 24px rgba(0,0,0,.06);font-family:inherit;font-size:clamp(17px,1.25vw,20px);font-weight:400;letter-spacing:inherit;line-height:1.3;cursor:pointer;touch-action:pan-y pinch-zoom;transition:background .2s,transform .3s var(--spring)}#how .way b{font-size:1.25em;font-weight:700;letter-spacing:-.025em}#how .way span{color:#5F5F65;text-wrap:balance}#how .way:active{transform:scale(.98)}@media(hover:hover){#how .way:hover{background:var(--tap)}}
 #how .code{align-self:center;min-height:0;padding:8px 12px;border:0;border-radius:12px;background:none;font-family:inherit;font-size:17px;font-weight:400;letter-spacing:inherit;line-height:1.35;color:inherit;text-decoration:underline;text-underline-offset:4px;cursor:pointer}#how :focus-visible{outline:3px solid #7DB2FF;outline-offset:3px}
 .view{position:relative;grid-area:1/1/-1/-1;z-index:-1;overflow:hidden;min-width:0;min-height:0}
 /* The world behind the game's own scene (worlds.js puts it in). It's 400 units wide and stands behind .moon, --drop scene units above --ground.
@@ -192,6 +192,28 @@ function makeBoards(grid, room, tag, still, freeze = FREEZE) {
 }
 </script>
 <!-- opening choices: put in by _source/build-home.mjs --><script>
+{// Every tap on a button that moves the game along counts.
+// A browser throws a tap away when the thumb slides a little on the glass (Start gets hit in a hurry), and when the page was drawn again between finger down and finger up, because then the button under it is a new one.
+// Both looked like a button that sometimes does nothing. So when a finger goes down and up on the same button and no click follows, this one clicks it after all.
+// A finger that scrolls, leaves the button or stays down for long means something else, and is left alone. Used by every page of every game, Flight and the New Year game too.
+const SURE = '.dock button,#how button,button.go,.smgot,.hsgot,[data-ready],[data-again],[data-pass],[data-skip],[data-do],.dk-start button,#paused button,#go,.cta,.go button,button[data-go],button[data-act]:not([data-act=ev])';
+const NEAR = 24, LONG = 1500, LATE = 90; // how far past its edge still counts, how long a tap can take, and how long a real click gets to come first
+function sureTaps() {
+  const at = (x) => (x && x.closest ? x.closest(SURE) : null), say = (b) => b.id || JSON.stringify(Object.assign({}, b.dataset)) + b.textContent.replace(/[\d\s]+/g, ''); // which button it is, also after the page was drawn again. The seconds on it may have changed
+  let down = null, wait = 0, deaf = 0;
+  // A sideways slide is never a scroll here. Without this the browser takes the finger away, and the tap with it. First in the page, so a button's own rule (none: no slide at all) wins.
+  const css = document.createElement('style'); css.textContent = `${SURE}{touch-action:pan-y pinch-zoom}`; document.head.prepend(css);
+  addEventListener('pointerdown', (e) => { const b = e.isPrimary !== false && !e.button ? at(e.target) : null; down = b && !b.disabled ? { b, id: e.pointerId, t: performance.now(), is: say(b) } : null; }, true);
+  addEventListener('pointercancel', () => { down = null; }, true);
+  addEventListener('pointerup', (e) => {
+    const d = down; down = null; if (!d || d.id !== e.pointerId || performance.now() - d.t > LONG) return;
+    const same = (b) => b && b.isConnected && !b.disabled && !b.closest('[inert]') && say(b) === d.is, over = (b) => { const r = b.getBoundingClientRect(); return e.clientX > r.left - NEAR && e.clientX < r.right + NEAR && e.clientY > r.top - NEAR && e.clientY < r.bottom + NEAR; };
+    clearTimeout(wait); wait = setTimeout(() => { wait = 0; const b = same(d.b) ? d.b : at(document.elementFromPoint(e.clientX, e.clientY)); if (!same(b) || !over(b)) return; deaf = performance.now() + 400; b.click(); }, LATE);
+  }, true);
+  // The real click came: nothing to do. If it comes after all, when this one has clicked already, it doesn't count twice.
+  addEventListener('click', (e) => { if (!e.isTrusted || !at(e.target)) return; if (performance.now() < deaf) { deaf = 0; e.stopImmediatePropagation(); e.preventDefault(); } else if (wait) { clearTimeout(wait); wait = 0; } }, true);
+}
+sureTaps(); }
 // The choices on the opening screen of Tempo and Shade, the same three as in the other games. Playing alone happens right here.
 // With others it's the shared room of Carat and Chorus (gameshow/): one code, one selfie, and points on the same leaderboard.
 // The game brings begin(), forget(), which clears the saved score, and bestWords(), which is '' when there is none. scene is its moving picture.

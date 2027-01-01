@@ -3,6 +3,7 @@ import { qr, qrOf, typeIt, share } from './invite.js';
 import { setTimeout as gameTimeout, clearTimeout as clearGame, requestAnimationFrame as gameFrame, follow, frozen, paused, leaderAway, stop, goOn, carryOn, onPause, makeCover } from './pause.js';
 import { sending, sendingTo } from './send.js';
 import { net, rehearsal, roomCode, useRoom, watching } from './net.js';
+import { sureTaps } from './sure.js';
 import { VERSION, stayFresh, noZoom } from './fresh.js';
 import { fadeFrom, nextScreen, homeward, onward } from './soft.js';
 import { makeBonus } from './bonus.js';
@@ -505,10 +506,14 @@ function endRound() {
   const k = st.key, to = upNext(); if (['feud', 'doodle', 'ruse'].includes((steps[at(to)] || {}).type) && tooFew()) return; // the next one couldn't start, so this one stays
   setPts(k, null); setMeta('done', Object.assign({}, meta.done, { [k]: 1 })); setMeta('win', winNow()); open(to);
 }
-// A double-click is one click: it may not answer its own question, or skip the screen it just opened.
-const taps = {}, twice = (id) => { const now = performance.now(), quick = now - (taps[id] || -1e4) < 600; taps[id] = now; return quick; };
+// A double-click is one click: it may not answer its own question, or skip the screen it just opened. Somebody who keeps hammering is heard again after a second, not only once they stop.
+const taps = {}, twice = (id) => { const now = performance.now(), t = taps[id] || (taps[id] = { ok: -1e4, last: -1e4 }), quick = now - t.ok < 350 || (now - t.last < 300 && now - t.ok < 1000); t.last = now; if (!quick) t.ok = now; return quick; };
+// Start on the leader's phone, before the leader is in: what's still to do, as the page above the dock has it right now.
+const firstThis = () => { let d = null; try { d = $('seat').contentDocument; } catch { /* still opening */ } const has = (q) => !!(d && d.querySelector(q)); return has('.go[data-in]') ? 'Tap “Join the game” first' : has('[data-cam]') ? 'Take your selfie first' : 'Type your name first'; };
+// A tap in the first moment of a new screen was meant for the one before it. Measured from when the screen is really there, because a busy phone can take a second to draw it.
+let newAt = -1e4, sawNow = ''; const unseen = () => undrawn || performance.now() - newAt < 500;
 let leapt = -1e4; // when the game last moved on by itself. Whoever pressed Next at that same moment meant the screen that just left
-function next() { if (!ready() || !st || twice('next') || performance.now() - leapt < 1500) return; onNext(); }
+function next() { if (!ready() || !st || twice('next') || unseen() || performance.now() - leapt < 700) return; onNext(); }
 function onNext() {
   if (paused()) return hold();
   // Easel, Ruse and Echo are drawn for the number of people. If that changed while it was waiting for Start, they're drawn again.
@@ -517,7 +522,7 @@ function onNext() {
   if (st.phase === 'done' && Q.page && Q.page()) return; // Ruse plays back what really happened, a page at a time
   const wall = s.type === 'ending' && Q.wall; if (wall && st.phase === 'hang') return wall.step();
   if (st.phase === 'done' || !(wall || ['wheel', 'feud', ...Q.all].includes(s.type))) {
-    if (s.type === 'lobby') return joined().length ? (over() ? offer() : startGame()) : seat.on ? toast('Type your name first') : nudge($('joinCount'));
+    if (s.type === 'lobby') return joined().length ? (over() ? offer() : startGame()) : seat.on ? toast(firstThis()) : nudge($('joinCount'));
     if (s.type === 'board' && toTable) return put({ cut: true }); // first how the game finished, then the leaderboard
     if (s.type === 'board') return progress(mine()) < mine().rounds.length ? startGame() : goHome();
     if (s.type === 'final') { if (!st.cut) put({ cut: true }); return; }
@@ -671,6 +676,7 @@ function render() {
   const s = cur(), key = `${st.run}|${st.key}|${st.at}`;
   if (key !== built) { built = key; waits.forEach(clearGame); waits = []; sfx.stop(!!music(s.type)); crownNow = toTable = null; phaseWas = ''; leave(); arena.clear(true); fx.rain(false); bowing = false; caller.clear(true); seenMsg = ''; lastMask = ''; lastOpen = null; lastRot = null; lastOops = (st.oops || {}).id || ''; document.body.dataset.theme = themeOf(s); document.body.dataset.type = s.type === 'try' ? 'intro' : s.type; document.body.dataset.stake = s.x || (s.bonus ? 3 : ''); build(s); }
   live(s);
+  const sight = `${key}|${st.phase}|${st.pg || 0}`; if (sight !== sawNow) { sawNow = sight; requestAnimationFrame(() => { newAt = performance.now(); }); }
   $('where').textContent = where(s); if (document.activeElement !== $('jump')) $('jump').value = cur().key;
   const pages = paged(s), early = beforeTry(), skipName = early ? 'Skip practice' : pages ? 'Skip this' : seat.on ? 'Skip' : 'Skip player'; if ($('skip').textContent !== skipName) $('skip').textContent = skipName;
   document.body.classList.toggle('pretry', early); document.body.classList.toggle('intry', !!s.try); $('skip').hidden = !(early || pages || (s.bonus && X.skips()) || (s.type === 'wheel' && ['spin', 'letter'].includes(st.phase)) || (s.type === 'feud' && ['face', 'choice', 'play', 'pick', 'quick'].includes(st.phase)) || (Q.is(s.type) && Q.skips && Q.skips(st)));
@@ -1062,7 +1068,9 @@ const menu = (on) => { document.body.classList.toggle('menu', on); $('menu').set
 $('menu').onclick = () => menu(!document.body.classList.contains('menu'));
 document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.dock')) menu(false); });
 $('how2').addEventListener('click', () => deskShow(false));
-const press = (id, f) => { $(id).onclick = () => { if (st && st.ref !== TAB) put({}); f(); $(id).blur(); }; };
+// Every press shows, also one that changes nothing, so nobody wonders if the button works.
+const shown2 = (b) => { b.classList.remove('heard'); void b.offsetWidth; b.classList.add('heard'); };
+const press = (id, f) => { $(id).onclick = () => { shown2($(id)); if (st && st.ref !== TAB) put({}); f(); $(id).blur(); }; };
 press('next', next); window.HOLD = () => hold(); window.PASS = () => { if (st && cur().try) next(); }; /* the leader's own page in Tide, where the dock is out of the way */ press('games', goHome); press('flip', () => { flip(); schedule(); }); press('skip', skip); press('hold', hold); press('more', () => put({ limit: st.limit + 30000 }));
 // The round waits while the host says what it means, then carries on with the time that was left.
 const Accept = makeAccept({ st: () => st, tryIt: (n, w) => { const r = tryIt(n, w); if (!r) resume(); return r; }, pick: (n, i) => { accept(n, i); resume(); }, go: () => resume(), who: (p) => (p ? `<b>${esc(nameIn(p) || 'the team')}</b>` : '<b>the team</b>'),
@@ -1176,7 +1184,7 @@ if (!watching) makeCover({ go: hold, through: () => isDirect(cur().type) }); onP
 $('mode').textContent = net.live ? '' : 'Rehearsal';
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
-noZoom(); if (!watching) { goOutside(NAMES[GAME]); keepAwake(); watchConnection(net); stayFresh(() => !!st && ['wheel', 'feud', ...Q.all].includes(cur().type) && st.phase !== 'done'); }
+noZoom(); if (!watching) sureTaps(); if (!watching) { goOutside(NAMES[GAME]); keepAwake(); watchConnection(net); stayFresh(() => !!st && ['wheel', 'feud', ...Q.all].includes(cur().type) && st.phase !== 'done'); }
 // Phones only learn the party's title, its teams and which rounds exist. Never the answers.
 // few = the packs that are nearly played out tonight, and what their tiles say about it: the picker on the host's phone can't see what was shown here.
 const few = () => { const F = Object.entries(PACKS).map(([id]) => [id, id && GAMES_WITH.includes(GAME) ? leftNote(GAME, newLeft(GAME, id)) : '']).filter(([, t]) => t); return F.length ? Object.fromEntries(F) : undefined; };
