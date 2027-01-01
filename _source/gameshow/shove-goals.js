@@ -12,7 +12,7 @@ export const GOALS = {
   stand: { name: 'Last team standing', say: 'Shove them all off. Whoever still has somebody on it wins.', label: () => 'Still on it' },
   ball: { name: 'Beach ball', say: 'Shove the ball off their side.', label: (n) => `First to ${n}`, not: ['donut', 'sink', 'cake', 'piano', 'clock'], most: 'Most goals', did: (n) => `scored ${n}` },
   bomb: { name: 'Hot bomb', say: 'Got the bomb? Shove somebody to pass it on.', label: (n) => `First to ${n}`, me: ['You’ve got the bomb!', 'Shove one of them to pass it on.'], most: 'Best bomb pass', did: (n) => `got ${n} of them with the bomb` },
-  crown: { name: 'Keep the crown', say: 'Wear it as long as you can. Shove whoever has it.', label: (n) => `First to ${n} seconds`, me: ['You’ve got the crown!', 'Run! Every second counts.'], most: 'Longest with the crown', did: (n) => `wore the crown for ${n} s` },
+  crown: { not: ['carousel'], name: 'Keep the crown', say: 'Wear it as long as you can. Shove whoever has it.', label: (n) => `First to ${n} seconds`, me: ['You’ve got the crown!', 'Run! Every second counts.'], most: 'Longest with the crown', did: (n) => `wore the crown for ${n} s` },
   giant: { name: 'Giants', say: 'Each team has a giant. Knock theirs off first.', label: () => 'Still on it', me: ['You’re the giant!', 'Stay on. If you fall, they win.'], most: 'Giant slayer', did: () => 'knocked the giant off' },
   pack: { name: 'Pack the box', say: 'Grab a present, run it to your team’s box. Shove whoever carries one.', label: (n) => `First to ${n}`, me: ['You’ve got a present!', 'Run to your box, or throw it in.'], most: 'Most presents packed', did: (n) => `packed ${n}`, next: 1, only: ['pizza', 'choco', 'flan', 'pancake', 'mooncake', 'sushi', 'halohalo', 'donut', 'ice'], also: LIVELY },
   ...MISSIONS
@@ -28,7 +28,7 @@ export const timesOf = (T, g, x) => (isFinal(x) ? Object.assign({}, T, T.final) 
 export const longest = (T, g) => { const c = (T.goals || {})[g]; return c && c.seconds ? c.seconds + c.extra : T.lastSeconds; };
 
 // sim = the few things of the fight this needs. It says what happened with sim.say, like the fight does.
-export function makeGoal(kind, ctx) {
+export function makeGoal(kind, ctx) { const calm = !!ctx.calm;
   if (MISSIONS[kind]) return makeMission(kind, ctx); const { P, W, T, S, seed, n, say, knock, fall, drift, now } = ctx;
   const C = Object.assign({}, (T.goals || {})[kind], kind === 'pack' ? { first: packFirst(T.goals.pack.first, n) } : {}), r = dice(seed * 13 + 5), things = [], score = [0, 0], lost = [null, null], up = (p) => p.how === 'u', on = (p) => p.how === 'u' || p.how === 'h'; let over = null, set = false;
   const thing = (o) => Object.assign({ p: null, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, n: 0, wait: 0, how: 'u' }, o), RB = 6.4, mates = (k) => P.filter((p) => p.team === k), pick = (L) => L[Math.floor(r() * L.length)];
@@ -41,9 +41,9 @@ export function makeGoal(kind, ctx) {
   // The two ends are the goals. Over the front or the back it's only out, and comes down in the middle again.
   const side = () => W.R * .44;
   function rolls(b, dt) {
-    const t = now(); if (b.wait > 0) { b.wait -= dt; if (b.z > -80) { b.vz -= 92 * dt; b.z += b.vz * dt; b.x += b.vx * dt; b.y += b.vy * dt; } if (b.wait <= 0) { Object.assign(b, { x: 0, y: (r() - .5) * 8, z: 46, vx: 0, vy: 0, vz: 0, wait: 0, by: null, n: 0 }); say('fresh', { x: b.x, y: b.y }); } return; }
-    if (b.z > RB || b.vz) { b.vz -= 80 * dt; b.z += b.vz * dt; if (b.z <= RB) { b.z = RB; b.vz = b.vz < -14 ? -b.vz * .45 : 0; } } const low = b.z < RB + 1.5;
-    if (low && W.P.spin) { const w = W.turnAt(t) * dt, c = Math.cos(w), s = Math.sin(w); [b.x, b.y] = [b.x * c - b.y * s, b.x * s + b.y * c]; } const [dx, dy] = low ? drift(b) : [0, 0], w = Math.exp(-(W.ice ? .3 : low ? C.drag : .3) * dt); b.vx = (b.vx + dx * dt * .8) * w; b.vy = (b.vy + dy * dt * .8) * w; const v = Math.hypot(b.vx, b.vy); if (v > 72) { b.vx *= 72 / v; b.vy *= 72 / v; } b.x += b.vx * dt; b.y += b.vy * dt;
+    const t = now(); if (b.wait > 0) { b.wait -= dt; if (b.z > -80) { b.vz -= 92 * dt; b.z += b.vz * dt; b.x += b.vx * dt; b.y += b.vy * dt; } if (b.wait <= 0) { Object.assign(b, { x: 0, y: (r() - .5) * 8, z: 46, vx: 0, vy: 0, vz: 0, wait: 0, by: null, n: 0, old: 0 }); say('fresh', { x: b.x, y: b.y }); } return; }
+    b.old = (b.old || 0) + dt; if (b.z > RB || b.vz) { b.vz -= 80 * dt; b.z += b.vz * dt; if (b.z <= RB) { b.z = RB; b.vz = b.vz < -14 ? -b.vz * .45 : 0; } } const low = b.z < RB + 1.5;
+    if (low && W.P.spin) { const w = W.turnAt(t) * dt, c = Math.cos(w), s = Math.sin(w); [b.x, b.y] = [b.x * c - b.y * s, b.x * s + b.y * c]; } const [dx, dy] = low ? drift(b) : [0, 0], w = Math.exp(-(W.ice ? .3 : low ? C.drag * (1 - .75 * clamp(((b.old || 0) - 8) / 14, 0, 1)) : .3) * dt); b.vx = (b.vx + dx * dt * .8) * w; b.vy = (b.vy + dy * dt * .8) * w; const v = Math.hypot(b.vx, b.vy); if (v > 72) { b.vx *= 72 / v; b.vy *= 72 / v; } b.x += b.vx * dt; b.y += b.vy * dt;
     P.forEach((p) => {
       if (!up(p) || p.z > b.z + 4 || b.z - RB > 9) return; const r0 = RB + R * (p.big || 1) * .85, x = b.x - p.x, y = b.y - p.y, d = Math.hypot(x, y) || .01; if (d >= r0) return; const nx = x / d, ny = y / d, vp = (p.vx + p.kx) * nx + (p.vy + p.ky) * ny, vb = b.vx * nx + b.vy * ny;
       // A fast one bowls people over. Whoever kicked it is safe from it.
@@ -51,10 +51,10 @@ export function makeGoal(kind, ctx) {
       const push = vp * (p.dash ? .8 : C.push); /* it's heavy: walking into it only gets it going slowly */ if (vp > 0 && push > vb) { b.vx += nx * (push - vb); b.vy += ny * (push - vb); if (vp > 6) b.by = p; } const o = r0 - d; b.x += nx * o * .75; b.y += ny * o * .75; const e = Math.min(1.5, o * .4), px = p.x - nx * e, py = p.y - ny * e; if (W.solid(px, py, t)) { p.x = px; p.y = py; }
     });
     if (W.P.balls) W.ballsAt(t).forEach((q) => { const d = far(q, b); if (!q.soon && d < q.r + RB) { b.vx += Math.cos(q.a) * 130 * dt; b.vy += Math.sin(q.a) * 130 * dt; } });
-    if (low && !W.solid(b.x, b.y, t)) { b.n = 1; b.vz = Math.max(b.vz, 5); if (Math.abs(b.x) < side()) { b.wait = 1.5; say('wide', { x: b.x, y: b.y }); return; } const k = b.x > 0 ? 0 : 1; b.wait = 2; if (b.by && b.by.team === k) b.by.goals++; if (!over) point(k, b); }
+    if (low && !W.solid(b.x, b.y, t)) { b.n = 1; b.vz = Math.max(b.vz, 5); if (Math.abs(b.x) < side()) { /* there's a rail along the edges that aren't a goal: it comes back */ const e = W.ledge(b.x, b.y, t, 8); if (calm && e) { const [ex, ey, ox, oy] = e, v = b.vx * ox + b.vy * oy; b.n = 0; b.vz = 0; b.x = ex - ox * .6; b.y = ey - oy * .6; if (v > 0) { b.vx -= 1.75 * v * ox; b.vy -= 1.75 * v * oy; } b.vx -= ox * 5; b.vy -= oy * 5; if (v > 9) say('boing', { id: '', x: b.x, y: b.y }); return; } b.wait = 1.5; say('wide', { x: b.x, y: b.y }); return; } const k = b.x > 0 ? 0 : 1; b.wait = 2; if (b.by && b.by.team === k) b.by.goals++; if (!over) point(k, b); }
   }
   // Somebody shoves it. q = how hard, 0 to 1.
-  function boot(p, a, q, power) { const b = things[0], x = b.x - p.x, y = b.y - p.y, d = Math.hypot(x, y) || .01, ux = Math.cos(a) * .55 + x / d * .45, uy = Math.sin(a) * .55 + y / d * .45, l = Math.hypot(ux, uy) || 1, v = (T.goals.ball.kick + T.goals.ball.kickMore * q) * power * (p.big ? 1.2 : 1), along = Math.max(0, (b.vx * ux + b.vy * uy) / l); b.vx = ux / l * (v + along * .3); b.vy = uy / l * (v + along * .3); if (q > .4) b.vz = 6 + 12 * q; b.by = p; say('boot', { id: p.id, x: b.x - x / d * RB, y: b.y - y / d * RB, q }); }
+  function boot(p, a, q, power) { const b = things[0], x = b.x - p.x, y = b.y - p.y, d = Math.hypot(x, y) || .01, ux = Math.cos(a) * .55 + x / d * .45, uy = Math.sin(a) * .55 + y / d * .45, l = Math.hypot(ux, uy) || 1, v = (T.goals.ball.kick + T.goals.ball.kickMore * q) * power * (p.big ? 1.2 : 1) * (1 + clamp(((b.old || 0) - 8) / 14, 0, 1)) /* nobody scores? Then it flies further and further, until somebody does */, along = Math.max(0, (b.vx * ux + b.vy * uy) / l); b.vx = ux / l * (v + along * .3); b.vy = uy / l * (v + along * .3); if (q > .4) b.vz = 6 + 12 * q; b.by = p; say('boot', { id: p.id, x: b.x - x / d * RB, y: b.y - y / d * RB, q }); }
   const kick = (p) => { const b = kind === 'ball' && things[0]; if (!b || b.wait > 0 || b.z - RB > 7) return null; return b; };
 
   /* ---------- the bomb ---------- */
@@ -122,7 +122,7 @@ export function makeGoal(kind, ctx) {
   function bot(p, { go, fire, foes, still, S }) {
     const near = (o, k) => mates(k).filter(up).sort((a, b) => far(a, o) - far(b, o)).indexOf(p), hurry = Math.random() < S.brave + .25;
     if (kind === 'ball') {
-      const b = things[0]; if (b.wait > 0) return false; const i = near(b, p.team), many = Math.max(2, Math.ceil(mates(p.team).length * .5)); if (i >= many) return false; const way = p.team ? -1 : 1, tx = way * W.R, ty = clamp(b.y * 1.25, -W.R * .7, W.R * .7), l = Math.hypot(tx - b.x, ty - b.y) || 1, ux = (tx - b.x) / l, uy = (ty - b.y) / l, x = b.x - p.x, y = b.y - p.y, d = Math.hypot(x, y) || 1, line = (x * ux + y * uy) / d;
+      const b = things[0]; if (b.wait > 0) return false; const i = near(b, p.team), many = Math.min(3, Math.max(2, Math.ceil(mates(p.team).length * .5))); /* five a side on one ball and it never goes anywhere */ if (i >= many) return false; const way = p.team ? -1 : 1, tx = way * W.R, ty = clamp(b.y * 1.25, -W.R * .7, W.R * .7), l = Math.hypot(tx - b.x, ty - b.y) || 1, ux = (tx - b.x) / l, uy = (ty - b.y) / l, x = b.x - p.x, y = b.y - p.y, d = Math.hypot(x, y) || 1, line = (x * ux + y * uy) / d;
       if (d < RB + 8 && line > .55 && p.daze <= 0) { if (Math.random() < S.brave * .8) { fire(b, Math.random() < .5 ? .08 : .2 + Math.random() * .4); return true; } go(b.x, b.y); return true; }
       if (!hurry) { still(); return true; } const side = (x * uy - y * ux) > 0 ? -1 : 1, off = line < .2 && d < RB + 9 ? 11 * side : (i % 2 ? 2.5 : -2.5) * Math.min(i, 2); go(b.x - ux * (RB + 5) + uy * off * -1, b.y - uy * (RB + 5) + ux * off); return true;
     }

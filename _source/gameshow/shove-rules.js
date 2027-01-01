@@ -1,39 +1,39 @@
 // Shove: two teams of roly-poly toys push each other off a giant thing that falls apart. This file has the teams, the draw of a game, how phones and the big screen talk, and the pictures.
 // The places are in shove-places.js, the fight itself in shove-sim.js, how it looks in shove-view.js, the referee in shove.js, the controls in shove-phone.js.
 import { keep, leastSeen } from './seen.js';
-import { PLACES } from './shove-places.js';
+import { PLACES, STILL, isStill } from './shove-places.js';
 import { GOALS, timesOf, isFinal } from './shove-goals.js';
 import { MISSIONS } from './shove-missions.js';
 export { ROLES } from './shove-missions.js';
-import { ITEMS, GUESTS, partsOf, extrasOf, offerOf } from './shove-extras.js';
+import { ITEMS, GUESTS, partsOf, extrasOf } from './shove-extras.js';
 export { PLACES };
 export { TEAMS, BUMP, gang, toy, HAND, TSINELAS } from './shove-art.js';
 export { placeOf } from './shove-places.js';
 export { goalOf, sayGoal, longest, isFinal } from './shove-goals.js';
 // What a place does, for the card. In a mission the floor stays whole, so then two of them have nothing to say.
-export const noteOf = (T, r) => (['pizza', 'choco'].includes(r.m) && timesOf(T, r.g, r.x).calmSeconds > 1e3 ? '' : PLACES[r.m].say);
-export { ITEMS, extrasOf, partsOf, offerOf };
+export const noteOf = (T, r) => (isFinal(r.x) ? 'The floor falls away, piece by piece.' : isStill(r.x) ? 'It stays still.' : ['pizza', 'choco'].includes(r.m) && timesOf(T, r.g, r.x).calmSeconds > 1e3 ? '' : PLACES[r.m].say);
+export { ITEMS, extrasOf, partsOf };
 export const R = 3.2; // how big a toy is, on a floor of about 80 across
 export const short = (n) => { const L = [...String(n)]; return L.length > 12 ? `${L.slice(0, 11).join('').trim()}…` : L.join(''); };
 const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // Every phone remembers the places it has been to (seen.js), so nobody gets one twice on the same night. New places go at the END of PLACES.
 keep('shove', { all: Object.keys(PLACES), of: (st) => (st.r && !st.secs && PLACES[st.r.m] && ['fight', 'done'].includes(st.phase) ? [st.r.m] : []) });
-// Version 4 is the game: things to grab, guests, missions. host.html?game=shove&old is the one from before, with only shoving. With &v4=whale,yoyo,wedding,pack every round has just those.
+// The game is missions. host.html?game=shove&old is the one from before, with only shoving. With &v4=wedding,pack every round has just those, and &v4=captain,final,drum is a last round.
 export const NEXT = () => { const q = typeof location === 'undefined' ? new URLSearchParams('') : new URLSearchParams(location.search); return q.has('old') ? null : (q.get('v4') || '').split(/[,. ]/).filter(Boolean); };
 // The missions are the game, and shoving is how you stop the others: knocking people off never wins a round. Every round is another job for the whole team, new missions and at least one of the older ones (crown, ball, bomb). The practice battle is where everybody learns to shove, and the first round is a mission in a quiet place with nobody visiting.
-// Never more than one guest and two kinds of things. One of each goes to one of the thirty places that are trouble enough by themselves: nobody visits there.
-// The last round is the final showdown, for when it's two to two: two things to grab, a guest and a floor that goes fast, all at once. So it can only be about something that needs no place of its own near the edge.
+// Rounds one and two are on a still floor (STILL in shove-places.js: the same floor, and it does nothing), so there's only the mission to look at. Rounds three and four have a floor with a trick, and that's all: one mission, one trick. The last round is for when it's two to two: a still floor again, but it falls away piece by piece. So it can only be about something that needs no place of its own near the edge.
+// What a round has goes into x: still, final or none. Things to grab, guests and trampolines anywhere (shove-extras.js) are not in the game any more. They only come when a test asks for them by name.
 const FINALS = ['captain', 'jaws', 'crown'];
 export function drawNext(G, saw, want = []) {
-  const all = Object.keys(PLACES), has = (L) => want.filter((k) => L.includes(k)), maps = has(all), goals = has(Object.keys(GOALS)), items = has(Object.keys(ITEMS)), guests = has(Object.keys(GUESTS)), tramp = want.includes('tramp'), forced = items.length > 0 || guests.length > 0 || tramp, fair = (g, m) => !(GOALS[g].not || []).includes(m) && !(PLACES[m].not || []).includes(g) && !(GOALS[g].only && !GOALS[g].only.includes(m) && !(GOALS[g].also || []).includes(m));
-  // A place that does nothing much by itself has room for a guest that does. Never two troubles at once.
-  const quiet = (m) => ['pizza', 'choco', 'flan', 'pancake', 'mooncake', 'halohalo', 'sushi', 'ice', 'trampoline', 'sungka', 'mayon', 'eggs', 'donut'].includes(m), calmly = (m) => quiet(m) || !!PLACES[m].next, likes = { panda: (m, g) => quiet(m) && !['ball', 'videoke', 'jaws'].includes(g), whale: (m, g) => (quiet(m) || (PLACES[m].next && !PLACES[m].tip)) && g !== 'ball', shark: (m, g) => calmly(m) && g !== 'ball' && !job(g), tita: (m, g) => calmly(m) && g !== 'photo' };
-  const used = [], seed = () => 1 + Math.floor(Math.random() * 9999), N = G.shove.rounds, job = (g) => g === 'pack' || !!MISSIONS[g], fin = want.length ? '' : mix(FINALS)[0], F = fin ? N - 1 : N, jobs = mix(['pack', ...Object.keys(MISSIONS)]).filter((k) => k !== fin), K = mix(['crown', 'ball', 'bomb']).filter((k) => k !== fin), many = Math.min(jobs.length, F - 1), old = K.slice(0, F - many), kinds = [jobs[0], ...mix([...jobs.slice(1, many), ...old]).slice(0, F - 1), ...(fin ? [fin] : [])].map((k, i) => (goals.length ? goals[i % goals.length] : k));
-  // Who comes when, so that everybody gets a place that suits them. A place that was asked for always wins.
-  const where = (i, g, q) => { const ok = (m) => !used.includes(m) && fair(g, m) && (!q || likes[q](m, g)), one = maps.find((m) => !used.includes(m) && fair(g, m)) || (maps.length && maps.find((m) => fair(g, m))), pool = (f) => leastSeen(all.filter((m) => ok(m) && f(m)), saw), L = one ? [] : i === 0 ? pool((m) => PLACES[m].calm && quiet(m)) : wild[i] ? pool((m) => (job(g) || g === 'ball' ? !calmly(m) : !GOALS.pack.only.includes(m) && !GOALS.pack.also.includes(m))) : pool(job(g) || (fin && i === N - 1) ? quiet : calmly); /* been to all of those tonight? Then somewhere new, even if the guest has to skip that one */ if (L[0] && saw && saw(L[0]).n > 0) { const o = pool((m) => (i || !PLACES[m].next) && (i || PLACES[m].calm || quiet(m)))[0]; if (o && saw(o).n < saw(L[0]).n) return o; } return one || L[0]; };
-  const wild = kinds.map((g) => (g === old[0] || g === jobs[1]) && !goals.length), calmJob = fin ? -1 : kinds.indexOf(jobs[2]); /* one mission has a thing to grab instead of a guest */ let who = [], M = []; for (let i = 0; i < 400; i++) { who = guests.length ? kinds.map((_, j) => guests[j % guests.length]) : ['', ...mix(Object.keys(GUESTS))].map((k, j) => (wild[j] || j === calmJob || (fin && j === N - 1) ? '' : k)); if (forced && !guests.length) who = []; used.length = 0; M = kinds.map((g, j) => { const m = where(j, g, who[j]); if (m) used.push(m); return m; }); if (M.every(Boolean)) break; } M = M.map((m, j) => m || where(j, kinds[j], '') || 'pizza');
-  const bag = mix(Object.keys(ITEMS).filter((k) => k !== 'box')), first = ['yoyo', 'walis'][Math.floor(Math.random() * 2)], order = [first, ...bag.filter((k) => k !== first)];
-  return { rounds: kinds.map((g, i) => { const m = M[i]; if (fin && i === N - 1) return { m, s: seed(), g, x: [order[3], order[4], mix(['panda', 'whale', 'tita']).find((k) => likes[k](m, g)), 'final'].filter(Boolean).join() }; const came = who[i] || (g === old[0] && !goals.length && !forced && (calmly(m) || PLACES[m].next) ? mix(['shark', ...Object.keys(GUESTS)]).find((k) => likes[k](m, g)) : ''), q = came && (forced || likes[came](m, g)) ? came : '', L = forced ? [...items, q, tramp ? 'tramp' : ''] : job(g) ? [i === calmJob && !goals.length ? order[i] : q] : [order[i], i === N - 1 ? 'box' : '', q, i > 0 && quiet(m) && g !== 'ball' && !job(g) ? 'tramp' : '']; return { m, s: seed(), g, x: [...L, want.includes('final') ? 'final' : ''].filter(Boolean).join() || 'none' }; }) };
+  const all = Object.keys(PLACES), has = (L) => want.filter((k) => L.includes(k)), maps = has(all), goals = has(Object.keys(GOALS)), more = [...has(Object.keys(ITEMS)), ...has(Object.keys(GUESTS)).slice(0, 1), ...has(['tramp'])], N = G.shove.rounds, seed = () => 1 + Math.floor(Math.random() * 9999);
+  // Which floors a round can be on. A still one is fine for every mission, unless it says no to the shape of it.
+  const free = (g, m) => !(GOALS[g].not || []).includes(m) && !(PLACES[m].not || []).includes(g), fair = (g, m, still) => free(g, m) && (still ? m !== 'donut' || !GOALS[g].only || GOALS[g].only.includes(m) : !GOALS[g].only || GOALS[g].only.includes(m) || (GOALS[g].also || []).includes(m)), BARE = ['pizza', 'choco', 'donut']; // these three have no trick at all
+  const fin = want.length ? '' : mix(FINALS)[0], jobs = mix(['pack', ...Object.keys(MISSIONS)]).filter((k) => k !== fin), old = mix(['crown', 'ball', 'bomb']).filter((k) => k !== fin)[0], kinds = goals.length ? Array.from({ length: N }, (_, i) => goals[i % goals.length]) : [jobs[0], jobs[1], ...mix([jobs[2], old]), fin || jobs[3]].slice(0, N);
+  // Some floors are too odd for a mission that needs room. The older ones (crown, ball, bomb) go there first, or nobody would ever see them.
+  const odd = (m) => (GOALS.pack.only.includes(m) || GOALS.pack.also.includes(m) ? 0 : 1), used = [], calm = (i) => i < 2 || i === N - 1, pick = (i, g) => { const one = maps.find((m) => !used.includes(m) && fair(g, m)) || maps.find((m) => fair(g, m)) || maps.find((m) => !used.includes(m) && fair(g, m, true)); if (one) return one; const L = leastSeen((calm(i) ? STILL : all.filter((m) => !BARE.includes(m))).filter((m) => !used.includes(m) && fair(g, m, calm(i))), saw), n = (m) => (saw ? saw(m).n : 0); if (!calm(i) && !GOALS[g].only && g !== 'ball') L.sort((a, b) => n(a) - n(b) || odd(b) - odd(a)); return L[0] || 'pizza'; };
+  // The mission with the fewest places to go to picks first, or the others take them.
+  const M = []; kinds.map((g, i) => [i, calm(i) ? 99 : all.filter((m) => fair(g, m)).length]).sort((a, b) => a[1] - b[1]).forEach(([i]) => { M[i] = pick(i, kinds[i]); used.push(M[i]); });
+  return { rounds: kinds.map((g, i) => ({ m: M[i], s: seed(), g, x: [...more, (fin && i === N - 1) || want.includes('final') ? 'final' : '', STILL.includes(M[i]) && (want.includes('still') || (!maps.includes(M[i]) && calm(i)) || !fair(g, M[i])) ? 'still' : ''].filter(Boolean).join() || 'none' })) };
 }
 // Five places. The first is one of the calm ones, so everybody can find their feet.
 export function drawShove(G, saw, want = []) {

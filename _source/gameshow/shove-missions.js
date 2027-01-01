@@ -49,7 +49,9 @@ export function makeMission(kind, { P, W, T, S, seed, n, say, knock, fall, drift
   // The button: throw it. Toward its place b it lands in it, as long as that's not too far.
   function lob(p, b, l0) { const o = holds(p); if (!o) return; const a0 = p.in.m > .15 ? p.in.a : p.dir, d = far(b, p), to = Math.atan2(b.y - p.y, b.x - p.x), off = Math.abs(((to - a0 + Math.PI * 3) % TAU + TAU) % TAU - Math.PI), aim = d < l0 + b.r && off < .8, a = aim ? to : a0, l = aim ? d : l0 * .8, T0 = .55; o.p = null; o.last = p; o.by = p; o.free = now() + .7; o.cool = .1; o.x = p.x; o.y = p.y; o.z = p.z + 7; o.vx = Math.cos(a) * l / T0; o.vy = Math.sin(a) * l / T0; o.vz = 80 * T0 / 2 - 7 / T0; p.dir = a; say('lob', { id: p.id, x: p.x, y: p.y }); }
   // What every computer player does with somebody of the other team: get close and shove.
-  const hunts = (p, f, { go, fire, still, S }, hurry) => { if (far(f, p) < 12 && p.daze <= 0 && Math.random() < S.brave * .8) { fire(f, Math.random() < .7 ? .06 : .2); return true; } if (!hurry) { still(); return true; } go(f.x + f.vx * .2, f.y + f.vy * .2); return true; };
+  // Three on one is plenty, whatever the size of the teams. The others stay away, or it's a heap where nobody can find themselves.
+  const crowded = (p, f) => P.filter((m) => m !== p && m.team === p.team && up(m) && far(m, f) < far(p, f)).length >= 3;
+  const hunts = (p, f, { go, fire, still, S }, hurry) => { if (crowded(p, f)) return false; if (far(f, p) < 12 && p.daze <= 0 && Math.random() < S.brave * .8) { fire(f, Math.random() < .7 ? .06 : .2); return true; } if (!hurry) { still(); return true; } go(f.x + f.vx * .2, f.y + f.vy * .2); return true; };
   const M = MAKE[kind]({ homes, flies, picks, spill, lob, hunts, mark: W.postsAt, T0: T, P, W, T, S, C, R, r, n, k: W.k, say, knock, fall, drift, now, up, things, thing, score, done, point, holds, mates, rank, solid, first, isOver: () => !!over });
   // Time's up: whoever is ahead. If it's a tie, the next one decides, and in the end whoever has it, or a coin.
   function clock() { if (over || !C.seconds || now() <= C.seconds) return; const d = score[0] - score[1]; if (Math.abs(d) > .5) return done(d > 0 ? 0 : 1); if (now() > C.seconds + C.extra) done(M.tie ? M.tie() : d ? (d > 0 ? 0 : 1) : first); }
@@ -102,8 +104,8 @@ const MAKE = {
         // It lies there: the nearest three run for it, the others stand between it and the other team's stage.
         if (!c) { if (i < 3) { if (!hurry) { still(); return true; } go(o.x + o.vx * .3, o.y + o.vy * .3); return true; } const x = (o.x + e.x) / 2, y = (o.y + e.y) / 2 + (i % 2 ? 7 : -7); if (Math.hypot(x - p.x, y - p.y) > 5) { go(x, y); return true; } return false; }
         // One of us has it: shove whoever comes near. One of them has it: get it, and the rest wait on the way.
-        if (c.team === p.team) { const f = foes.filter((a) => far(a, c) < 20).sort((a, b) => far(a, p) - far(b, p))[0]; if (f && i < Math.max(2, L.length * .35)) return hunt(f); const x = c.x - Math.sign(q.x) * 8, y = c.y + (i % 2 ? 7 : -5); if (Math.hypot(x - p.x, y - p.y) > 5) { go(x, y); return true; } still(); return true; }
-        if (i < Math.max(2, Math.ceil(L.length * .6))) return hunt(c); return false;
+        if (c.team === p.team) { const f = foes.filter((a) => far(a, c) < 20).sort((a, b) => far(a, p) - far(b, p))[0]; if (i > 2) return false; if (f) return hunt(f); const x = c.x - Math.sign(q.x) * 8, y = c.y + (i % 2 ? 7 : -5); if (Math.hypot(x - p.x, y - p.y) > 5) { go(x, y); return true; } still(); return true; }
+        return i < Math.min(3, Math.max(2, Math.ceil(L.length * .6))) ? hunt(c) : false;
       }
     };
   },
@@ -128,12 +130,12 @@ const MAKE = {
       bot(p, k) {
         const { go, foes, still, S } = k, o = theirs(p), mine = L[p.team], q = Q[p.team], e = Q[1 - p.team], hurry = Math.random() < S.brave + .3;
         if (o.p === p) { const d = far(p, q); if (d < C.toss && foes.some((f) => far(f, p) < 11) && Math.random() < S.brave) { p.in.a = Math.atan2(q.y - p.y, q.x - p.x); p.in.m = 1; p.in.taps = (p.in.taps + 1) % 256; return true; } go(q.x, q.y); return true; }
-        const all = mates(p.team).filter((m) => up(m) && m !== o.p), at = (z) => [...all].sort((a, b) => far(a, z) - far(b, z)).indexOf(p), some = (f) => Math.max(1, Math.round(all.length * f));
+        const all = mates(p.team).filter((m) => up(m) && m !== o.p), at = (z) => [...all].sort((a, b) => far(a, z) - far(b, z)).indexOf(p), some = (f) => Math.min(4, Math.max(1, Math.round(all.length * f)));
         // Ours is gone: get whoever has it, or touch it when it's lying there.
         if (mine.p && at(mine) < some(.6)) return hunts(p, mine.p, k, hurry); if (!mine.p && mine.n < .5 && mine.wait <= 0 && at(mine) < 2) { go(mine.x, mine.y); return true; }
         // One of us has theirs: walk beside, and shove whoever comes.
         if (o.p && at(o) < some(.5)) { const f = foes.filter((a) => far(a, o.p) < 15).sort((a, b) => far(a, p) - far(b, p))[0]; if (f && far(f, p) < 13) return hunts(p, f, k, hurry); const s = P.indexOf(p) % 2 ? 6 : -6; go(o.p.x + (q.x > 0 ? 2 : -2), o.p.y + s); return true; }
-        const guards = Math.floor(all.length * .34), i = at(q); if (i < guards) { const f = foes.filter((a) => far(a, q) < 24).sort((a, b) => far(a, q) - far(b, q))[0]; if (f) return hunts(p, f, k, hurry); if (far(p, q) > 12) go(q.x + (q.x > 0 ? -8 : 8), q.y); else still(); return true; }
+        const guards = Math.min(2, Math.floor(all.length * .34)), i = at(q); if (i < guards) { const f = foes.filter((a) => far(a, q) < 24).sort((a, b) => far(a, q) - far(b, q))[0]; if (f) return hunts(p, f, k, hurry); if (far(p, q) > 12) go(q.x + (q.x > 0 ? -8 : 8), q.y); else still(); return true; }
         if (!o.p && o.wait <= 0) { const f = foes.filter((a) => far(a, p) < 10)[0]; if (f && Math.random() < .5) return hunts(p, f, k, hurry); if (!hurry) { still(); return true; } if (at(o) < 3) { go(o.x, o.y); return true; } const g = foes.filter((a) => far(a, e) < 22)[0]; return g ? hunts(p, g, k, hurry) : false; } return false;
       }
     };
@@ -303,7 +305,8 @@ const MAKE = {
         const { go, foes, still, S } = k, o = L[p.team], e = L[1 - p.team], T = mates(p.team).filter(up), i = [...T].sort((a, b) => far(a, o) - far(b, o)).indexOf(p), w = Math.max(1, Math.round(T.length * .4)), hurry = Math.random() < S.brave + .3, block = foes.filter((f) => far(f, o) < BESIDE + 3).sort((a, b) => far(a, p) - far(b, p))[0];
         if (i < w && o.wait <= 0) { if (block && Math.random() < .85) return hunts(p, block, k, hurry); const x = o.x - way(p.team) * 3, y = o.y + (i % 2 ? -6 : 6); if (Math.hypot(x - p.x, y - p.y) > 2.5) go(x, y); else still(); return true; }
         // The others stand in front of theirs, and shove whoever walks her.
-        if (e.wait > 0) return false; const f = foes.filter((q) => far(q, e) < BESIDE + 2).sort((a, b) => far(a, p) - far(b, p))[0]; if (f && far(f, p) < 13) return hunts(p, f, k, hurry); const x = e.x + way(1 - p.team) * 7, y = e.y + ((i - w) % 2 ? 5 : 0); if (!hurry) { still(); return true; } if (Math.hypot(x - p.x, y - p.y) > 3) go(x, y); else still(); return true;
+        // Two or three are enough for that: with a crowd in her way she'd never get anywhere.
+        if (e.wait > 0 || [...T].filter((m) => m !== p && far(m, e) < far(p, e)).length >= Math.max(1, Math.round(T.length * .25))) return false; const f = foes.filter((q) => far(q, e) < BESIDE + 2).sort((a, b) => far(a, p) - far(b, p))[0]; if (f && far(f, p) < 13) return hunts(p, f, k, hurry); const x = e.x + way(1 - p.team) * 7, y = e.y + ((i - w) % 2 ? 5 : 0); if (!hurry) { still(); return true; } if (Math.hypot(x - p.x, y - p.y) > 3) go(x, y); else still(); return true;
       }
     };
   },

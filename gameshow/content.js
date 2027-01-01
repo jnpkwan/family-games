@@ -484,14 +484,14 @@ window.SHOW = {
     throwEvery: 1.5, throwTime: .75, throwHit: 32, throwWide: 4.6, // slippers from the saucers
     // How each round is won, a different way every time (shove-goals.js). first = what takes the round, seconds = after that whoever is ahead has it, extra = and if it's a tie, this much more. back = seconds on the saucer before you're back in
     goals: {
-      ball: { first: 3, seconds: 70, extra: 20, back: 3, kick: 16, kickMore: 24, push: .4, drag: 1.5 }, // push = how fast it goes when you walk into it, compared with you, kick = how fast the ball goes from a tap, kickMore = and what holding adds, drag = how soon it slows down
+      ball: { first: 4, seconds: 70, extra: 20, back: 3, kick: 24, kickMore: 26, push: .45, drag: 1.2 }, // push = how fast it goes when you walk into it, compared with you, kick = how fast the ball goes from a tap, kickMore = and what holding adds, drag = how soon it slows down
       bomb: { first: 3, seconds: 80, extra: 20, back: 3, fuse: [9, 14] }, // fuse = seconds until it goes off, somewhere in between
       crown: { first: 15, seconds: 75, extra: 15, back: 3 },
       giant: { back: 4 },
       pack: { first: 8, seconds: 75, extra: 15, back: 3, slow: .84, toss: 19 }, // slow = how fast you are with a present in your arms, toss = how far you throw one
       // videoke: first = songs, song = how many seconds one is, slow = how fast the singer is on the stage, carry = and on the way there, charge = seconds until the next high note, again = until somebody who lost the mic can pick it up
       videoke: { first: 3, song: 6, seconds: 85, extra: 15, back: 3, slow: .5, carry: .84, charge: 3.5, again: 1 },
-      lechon: { first: 2, seconds: 80, extra: 15, back: 3, slow: .66, toss: 15 }, // slow = how fast you are with it when you're alone
+      lechon: { first: 2, seconds: 80, extra: 15, back: 3, slow: .78, toss: 17 }, // slow = how fast you are with it when you're alone
       halo: { first: 5, seconds: 90, extra: 15, back: 3, slow: .86, toss: 18 },
       feed: { first: 6, seconds: 80, extra: 15, back: 3, slow: .88, toss: 17 },
       potluck: { first: 4, seconds: 85, extra: 15, back: 3, slow: .8, toss: 16 },
