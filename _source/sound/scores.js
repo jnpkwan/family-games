@@ -10,11 +10,40 @@
 //   v = how loud a part is and loud = the whole band, measured so that every game comes out equally loud.
 //   swing: how late every second step comes. sw 2 = the eighths swing, not the sixteenths. let = notes ring for up to this many steps. lazy = this part plays a hair late.
 const score = (id, S) => Object.assign({ id, beats: 4, grid: 4, key: 0, swing: 0, room: [1, .5] }, S);
+// The same bass line on two instruments: the weight for a big screen, the growl for a phone.
+const twice = (line, [a, va], [b, vb]) => [{ i: a, v: va, echo: 0, oct: -3, line }, { i: b, v: vb, echo: .03, oct: -3, line }];
+// The home page's songs are laid out like a show: I is the way in, A and B the band, C a breath and the build-up (a snare that gets faster, rushing air), and then everything lands together.
+const OFF = '................', ROLL = 'x...x...x...x...x...x...x...x...x.x.x.x.x.x.x.x.xxxxxxxxXXXXXXXX';
+const show = (id, S) => {
+  const len = {}; Object.entries(S.chords).forEach(([k, t]) => { len[k] = t.trim().split(/\s+/).length; });
+  const secs = 240 / S.bpm, into = Math.max(1, Math.round(3.6 / secs)), hit = (on) => (on ? `X${'.'.repeat(15)}` : OFF), all = (f) => [...S.form].map((k, i) => f(k, S.form.at(i - 1), len[k])).join('');
+  S.parts.push({ i: 'crash', hit: all((k, was, L) => hit('AB'.includes(k)) + OFF.repeat(L - 1)), v: .05, pan: .15, echo: .25 }, { i: 'drop', hit: all((k, was, L) => hit(k === 'C' || was === 'C') + OFF.repeat(L - 1)), v: .16, echo: .05 },
+    { i: 'crisp', hit: all((k, was, L) => (k === 'C' ? OFF.repeat(4) + ROLL.slice(0, 56) + '........' : OFF.repeat(L - 1) + (k === 'I' ? 'x.x.x.x.xxxxXXXX' : '............xxXX'))), v: .1, echo: .12 },
+    { i: 'riser', hit: all((k, was, L) => (k === 'C' || k === 'I' ? OFF.repeat(L - into) + hit(1) + OFF.repeat(into - 1) : OFF.repeat(L))), v: .1, echo: .2, rate: 3.6 / (into * secs) });
+  return score(id, S);
+};
 export const SCORES = {
-  // The home page: the living room before everybody comes. Soft keys and a guitar; every game's story starts from this tune.
-  home: score('home', { loud: { s: 0.52, 1: 0.72, 2: 0.77, 3: 0.77 }, bpm: 80, key: 2, swing: .16, sw: 2, room: [2.2, .72], form: 'ABAC', chords: { A: 'CM9 Am7 Dm9 G9 Em7 Am7 Dm7,G7 CM9', B: 'FM7 Em7 Dm9 CM7 FM7 Fm6 Em7,Am7 Dm7,G7', C: 'FM7 G9 Em7 Am9 Dm9 G9 C6 C6' }, gains: { celesta: 1.15 }, parts: [
-    { i: 'ep', comp: 'x-------..x-----', v: 0.11, pan: -.15, echo: .25, strum: .02, mid: 62, lv: 's123' }, { i: 'nylon', arp: '..0.2.1.3...2.1.', v: 0.13, pan: .35, echo: .22, let: 0, mid: 67, lv: 's123' }, { i: 'bass', bass: 'R-------..5-R---', v: 0.12, echo: .05, lv: 's123' }, { i: 'pad', comp: 'x---------------', v: 0.032, echo: .5, mid: 60, strum: 0, lv: 's123' },
-    { i: 'sweep', hit: 'o...x...o...x...', v: 0.047, pan: .1, echo: .2, lv: 's123' }, { i: ['vibes', 'celesta'], v: 0.23, pan: .1, echo: .4, lv: 's123', line: { A: ['0-7-4-9-c-------', 'b---9---7-------', '5-c-9-e-c-------', 'b-------7-------', '7-e-b-g-e-------', 'c---b---9-------', '9---c---b---7---', 'c---------------'], C: ['9---c---e-------', 'b---9---7-------', '7---b---e-------', 'c---------------', '5-c-9-e-c-------', 'b---7---5-------', '4---7---c-------', '................'] } }
+  // The home page has two songs that take turns (SETS). Showtime: the curtain goes up, and a big brass band plays over a house beat.
+  showtime: show('showtime', { loud: { 1: .72 }, bpm: 128, room: [1.3, .45], form: 'IABACAB', chords: { I: 'C Bb F G', A: 'C Bb F C C Bb F G', B: 'Am F C G Am F D7 G7', C: 'F F G G Am Am G G7' }, parts: [
+    ...twice({
+      I: ['0.7.4.9.c-......', 'a.a...5.a-......', 'F.F...0.5-......', 'G.G.G.G.G.G.A.B.'],
+      A: ['0.7.4.9.c...c.7.', 'a.a...5.a.5.2...', 'F.F...0.5.5.0.F.', '0.0...7.0...4.7.', '0.7.4.9.c...c.7.', 'a.a...5.a.5.2...', 'F.F...0.5.5.4.2.', 'G.G...2.7.G.A.B.'],
+      B: ['A.9.A.9.A.9.A.9.', 'F.5.F.5.F.5.F.5.', '0.c.0.c.0.c.0.c.', 'G.7.G.7.G.7.A.B.', 'A.9.A.9.A.9.A.9.', 'F.5.F.5.F.5.0.F.', '2.e.2.e.2.e.2.e.', 'G.7.G.7.G.G.A.B.'],
+      C: ['F---------------', '------..0.5.0.F.', 'G---------------', '------..2.7.2.G.', 'A.A.A.A.A.A.A.A.', 'A.A.A.A.A.A.A.A.', 'GGGGGGGGGGGGGGGG', 'GGGGGGGGG.......'] }, ['low', .25], ['growl', .15]),
+    { i: 'punch', hit: 'X...X...X...X...', v: .24, echo: 0, on: 'AB' }, { i: 'punch', hit: 'X.......X.......', v: .2, echo: 0, on: 'I' }, { i: 'clap', hit: '....X.......X...', v: .12, echo: .18, on: 'AB' }, { i: 'crisp', hit: '....x.......x..o', v: .08, echo: .1, on: 'AB' }, { i: 'hat', hit: 'o.x.o.x.o.x.o.x.', v: .05, pan: .2, on: 'AB' }, { i: 'tamb', hit: 'oxoxoxoxoxoxoxox', v: .03, pan: -.35, on: 'B' },
+    { i: 'brass', comp: 'X.....x.........', v: .09, pan: .3, echo: .25, mid: 62, gate: .7, on: 'I' }, { i: 'ep', comp: '..x...x...x...x.', v: .06, pan: -.3, echo: .12, mid: 62, gate: .6, on: 'AB' }, { i: 'strings', comp: 'x---------------', v: .05, pan: .3, echo: .3, mid: 62, strum: 0, on: 'BC' },
+    { i: 'brass', v: .18, pan: -.05, echo: .2, oct: -1, third: 3, line: { A: ['....c.c.g---....', 'e---e-c-a-......', 'c.c.c-9-5---....', '....7.9.c-..c.c.', '....c.c.g---....', 'e---e-c-a-......', '9.9.c-..9.9.c-..', 'b-..b-..e---....'], B: ['9---c---g---....', 'h---g---c---....', 'g---e---c-7-....', 'b---e---b---....', '9---c---g---....', 'h---g---c---....', 'i---e---c-9-....', 'b-..b-..b.b.b.b.'] } }
+  ] }),
+  // Overdrive: electro house. A snarling synth bass, and the biggest drop of the five.
+  overdrive: show('overdrive', { loud: { 1: .8 }, bpm: 126, key: 0, room: [1.5, .4], form: 'IABCAB', chords: { I: 'Am Am F G', A: 'Am Am F F C C G G', B: 'Am Am F F C C G G', C: 'F F C C Am Am G G' }, parts: [
+    ...twice({
+      I: ['A.A.4.0.5.9.....', 'A.A.4.0.5.9.....', 'F.F.0.F.5.5.....', 'GGGGGGGGGGGGGGGG'],
+      A: ['A.A.4.0.5.9...7.', 'A.A...A.7.4.0.G.', 'F.F.0.F.5.5...4.', 'F.F...F.5.4.0.F.', '0.0.7.0.c.c...7.', '0.0...0.7.4.0.B.', 'G.G.2.G.7.7...5.', 'G.G...G.2.G.A.B.'],
+      B: ['..AA..AA..AA..9.', '..AA..AA..9.7.4.', '..FF..FF..FF..5.', '..FF..FF..5.4.0.', '..00..00..00..c.', '..00..00..c.7.4.', '..GG..GG..GG..7.', '..GG..GG..G.A.B.'],
+      C: ['F---------------', '----------------', '0---------------', '----------------', 'A---A---A---A---', 'A---A---A---A---', 'G.G.G.G.G.G.G.G.', 'GGGGGGGG........'] }, ['low', .22], ['reese', .17]),
+    { i: 'punch', hit: 'X...X...X...X...', v: .25, echo: 0, off: 'C' }, { i: 'clap', hit: '....X.......X...', v: .163, echo: .2, on: 'AB' }, { i: 'hat', hit: '..x...x...x...x.', v: .088, pan: .15, on: 'AB' }, { i: 'hat', hit: 'oooooooooooooooo', v: .044, pan: -.3, on: 'B' }, { i: 'ohat', hit: '..x...x...x...x.', v: .037, pan: .25, on: 'B' },
+    { i: 'saws', comp: 'x..x..x...x..x..', v: .062, pan: -.2, echo: .25, mid: 62, gate: .6, strum: 0, on: 'AB' }, { i: 'pad', comp: 'x---------------', v: .062, pan: .2, echo: .45, mid: 60, strum: 0, on: 'IC' }, { i: 'neon', arp: '0.1.2.3.2.1.2.3.', v: .125, pan: .3, echo: .4, let: 0, mid: 64, on: 'C' },
+    { i: 'saws', v: .15, pan: .05, echo: .3, oct: -1, echoes: [[3, .3, -.5], [6, .15, .5]], line: { B: ['9.9.c.9.g...e.c.', '..c.e.g---......', '9.9.c.9.h...g.c.', '..c.g.h---......', '7.7.c.7.g...e.c.', '..c.e.g---......', '7.7.b.7.e...c.b.', '..b.e.b---......'] } }
   ] }),
   // Carat: the big contest. A funk band in a television studio: a slapped bass that jumps octaves, a kick on every beat, a choppy clavinet and horns that stay down in the middle. Nothing plays up high. Level 2 is the finish: the bass doubles up, the drums roll and the strings push from below. After a win the horns get the stage.
   wheel: score('wheel', { loud: { s: 1, 1: 0.89, 2: 0.86, 3: 0.98 }, bpm: 124, key: 3, fast: 1.07, room: [1, .55], form: 'AABA', chords: { A: 'C7 C7 Bb F C7 C7 F,G C7', B: 'Am Am F F Dm Dm Gs G7' }, gains: { ep: 0.75 }, parts: [
@@ -120,3 +149,5 @@ export const SCORES = {
     { i: 'brass', comp: '....x.......x.x.', v: 0.27, pan: -.2, echo: .15, mid: 67, gate: .5, on: 'BC' }, { i: ['lyre', 'brass'], v: 0.21, pan: .08, echo: .24, let: 3, line: { A: ['0.7.4.9.c-..7...', '9..9..c.9.......', 'b.b.7..b..e.b...', 'c..7..4.0.......', '9.9.c..9..e.c...', '9..5..9.5.......', '7..9..b..7.b.e..', 'c...c.c.........'], B: ['9-..9.c---9-....', '7-..7.c---7-....', '7-..7.b---e-....', 'c-..9-......c-e-', 'h-..h.e---c-....', 'g-..g.e---c-....', '9.c.e.c.b.7.b.e.', 'c...c.c.........'] } }
   ] }),
 };
+// Songs that take turns, each from start to finish. The next visit opens with the other one.
+export const SETS = { home: ['showtime', 'overdrive'] };

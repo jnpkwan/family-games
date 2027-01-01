@@ -53,6 +53,7 @@ Every game plays the same band, made in code from `_source/sound/`: no recording
 
 - `instruments.js` makes each instrument the first time it's needed. `desk.js` is the mixing desk: the room, how loud, and the music stepping back for an effect. Nothing can get louder than the desk allows.
 - `scores.js` is the music of each game: its chords, its tune and who plays what. `loud` holds the measured trims that make every game equally loud, so measure again after changing a score. Flight's music is its own (`last-seen-in/tune.js`): one plain walking tune, made up along the way in the style of the country, a little softer than the rest. The fuller version in `roam.js` isn't used.
+- **The home page has two songs that take turns**, Showtime and Overdrive (`SETS` in `scores.js`): each plays to its end, then the other, and the next visit opens with the other one. Turning the sound off and on goes on where it was. Both are laid out like a show by `show` in `scores.js`, which adds the build-ups and the hits, and both are a little softer than the games.
 - `kits.js` is the effects. Every game plays the same effects on its own instruments, in the key of its own music.
 - **What ties them together** is one call of five notes (steps 1, 5, 3, 6 and 8 of the scale). It opens every tune, plays note by note as people join, and comes back when somebody wins.
 - Tempo's music has no beat while the hidden clock runs, because a beat could be counted. Keep it that way (`air` in `player.js`).

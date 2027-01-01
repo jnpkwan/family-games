@@ -44,4 +44,6 @@ export function playStep(D, id, n, t, level, flavor) {
 function under(m, C, key, far) { for (let d = far; d < 12; d++) if (C.tones.some((q) => (C.r + q + key - (m - d)) % 12 === 0)) return m - d; return m - 12; }
 const stepOf = (S, level) => 60 / (S.bpm * (level === 2 ? S.fast || 1.16 : 1)) / S.grid;
 export const stepLength = (id, level) => stepOf(SCORES[id], level);
+/** How many steps a score takes, once through. */
+export const songSteps = (id) => { const S = lay(SCORES[id]); return S.bars.length * S.per; };
 export const keyOf = (id) => SCORES[id].key;

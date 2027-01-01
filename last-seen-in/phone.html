@@ -5181,7 +5181,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,asker,heardVersion}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), and gets the new one by itself, the way every page does (../basics/newest.js).
-const VERSION = 'ac607445ec';
+const VERSION = 'd9a0d6d86b';
 /** The same page of the same release, whatever this browser has kept. */
 const pinned = url => { const u = new URL(url); u.searchParams.set('v', VERSION); return u.href; };
 let look = () => {};
@@ -5827,6 +5827,11 @@ const TONES = {
   mute: (f) => held(f, { soft: near(f, [[1500, 600, 1], [2800, 700, .7]], .07), rise: .025, sway: .006, late: .15, air: .06, airy: 4, scoop: .025 }), brass: (f) => held(f, { soft: saw(3), full: saw(11), glow: (t) => Math.min(1, t / .045) * (.4 + .5 * Math.exp(-t / .22)), voices: [[-8, .5], [3, .5], [10, .4]], rise: .02, scoop: .012 }),
   tuba: (f) => held(f, { len: 1.2, soft: saw(2.4, 2), full: saw(6), glow: (t) => .8 * Math.exp(-t / .16) + .1, rise: .018, scoop: .03 }), horn: (f) => held(f, { len: 1.4, soft: near(f, [[1200, 700, 1], [2700, 1000, .8]], .3), voices: [[-14, .6], [12, .6]], rise: .012, scoop: .05 }),
   // synths
+  // the home page's. low: a round bass that can hold a note. growl: only the top half of deep, to lay over low, so a phone plays it too. reese: a wide, snarling synth bass. saws: a bright stack of synths for stabs and hooks
+  low: (f) => { const x = held(f, { len: 3.4, soft: saw(3.4, 2.2), full: saw(8), glow: (t) => .7 * Math.exp(-t / .25) + .3, rise: .005, fall: 2.6 }); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * 2.1); return sieve(x, 'low', 2000); },
+  growl: (f) => sieve(sieve(TONES.deep(f), 'high', 170), 'high', 170),
+  reese: (f) => { const x = held(f, { len: 2.4, soft: saw(5, 2), full: saw(14), glow: (t) => .8 * Math.exp(-t / .3) + .2, voices: [[-9, .5], [0, .5], [10, .5]], rise: .004, fall: 2 }); for (let i = 0; i < x.length; i++) x[i] = Math.tanh(x[i] * 1.8); return sieve(sieve(x, 'low', 2400), 'high', 120); },
+  saws: (f) => sieve(held(f, { len: 1.8, soft: saw(7), full: saw(24), glow: (t) => .85 * Math.exp(-t / .2) + .15, voices: [[-12, .4], [-4, .4], [5, .4], [13, .4]], rise: .004, fall: .8 }), 'high', 180),
   neon: (f) => held(f, { len: .7, soft: saw(1.8, 2.5), full: saw(12), glow: (t) => Math.exp(-t / .07), voices: [[-6, .5], [6, .5]], rise: .003, fall: .22 }), sub: (f) => held(f, { len: .8, soft: saw(1.6), full: saw(5), glow: (t) => Math.exp(-t / .08), rise: .005, fall: .7 }),
 };
 const boom = (len, from, to, slide, fade) => { const x = room(len); let p = 0; for (let i = 0; i < x.length; i++) { const t = i / RATE; p += TAU * (to + (from - to) * Math.exp(-t / slide)) / RATE; x[i] = Math.sin(p) * Math.exp(-t / fade) * Math.min(1, (len - t) / .01); } return x; };
@@ -5834,6 +5839,7 @@ const spray = (len, fade, kind, f, q = .8, rise = 0) => { const x = room(len); f
 const metal = (len, fade, f, L = [1, 1.34, 1.79, 2.21, 2.77, 3.4]) => { const x = room(len); L.forEach((r, k) => { const w = f * r / RATE; let p = k * .13; for (let i = 0; i < x.length; i++) { p += w; x[i] += (p % 1 < .5 ? .25 : -.25) * Math.exp(-i / (RATE * fade)); } }); return x; };
 const DRUMS = {
   kick: () => add(boom(.32, 150, 50, .025, .1), spray(.02, .004, 'low', 2600), .5), thud: () => boom(.22, 110, 62, .02, .07), boom: () => add(boom(.7, 90, 48, .04, .22), spray(.06, .015, 'low', 700), .5),
+  punch: () => add(boom(.36, 210, 50, .022, .13), spray(.02, .005, 'band', 2800), .5), drop: () => boom(1.6, 130, 43, .22, .55), crisp: () => add(add(room(.26), boom(.14, 240, 190, .01, .05), .8), spray(.24, .07, 'high', 1100, .6), .8), riser: () => { const x = room(3.6); for (let i = 0; i < x.length; i++) x[i] = noise(); let a = 0, b = 0; for (let i = 0; i < x.length; i++) { const t = i / x.length, k = .03 + .5 * t * t; a += k * (x[i] - a); b += .02 * (a - b); x[i] = (a - b) * t * t * Math.min(1, (1 - t) * 60); } return x; },
   snare: () => add(add(room(.3), boom(.12, 260, 185, .01, .045), .6), spray(.26, .06, 'high', 1500, .6), .7), field: () => add(add(room(.22), boom(.08, 330, 260, .01, .03), .5), spray(.2, .04, 'high', 2400, .8), .8), brush: () => spray(.22, .06, 'band', 3400, .5, .012), sweep: () => spray(.34, .16, 'band', 4200, .6, .12),
   rim: () => add(bar(1700, [[1, 1, .05], [1.55, .6, .03]], { len: .08, knock: .4 }), spray(.03, .006, 'band', 2600), .4), snap: () => add(spray(.09, .014, 'band', 2100, 1.6), spray(.05, .006, 'band', 3600, 2, .004), .5),
   clap: () => { const x = room(.24); [0, .011, .021].forEach((t) => add(x, spray(.03, .006, 'band', 1500, 1), .8, t)); return add(x, spray(.2, .05, 'band', 1300, .9), .8, .03); },
@@ -5904,7 +5910,7 @@ function makeDesk(ctx, to, loud) {
 }
 
 return {makeDesk}})();
-const {SCORES}=(()=>{// The music of every game, written out. band.js plays it. All of it is our own: no recordings and nobody's songs.
+const {SCORES,SETS}=(()=>{// The music of every game, written out. band.js plays it. All of it is our own: no recordings and nobody's songs.
 //
 // What makes it one family: every score opens on the same five notes, the family call (1 5 3 6 8, in minor for the dark games), they share one mix, one kind of drum kit and one loudness.
 // What makes each its own: the band, the groove, the key and the room it plays in.
@@ -5916,11 +5922,40 @@ const {SCORES}=(()=>{// The music of every game, written out. band.js plays it. 
 //   v = how loud a part is and loud = the whole band, measured so that every game comes out equally loud.
 //   swing: how late every second step comes. sw 2 = the eighths swing, not the sixteenths. let = notes ring for up to this many steps. lazy = this part plays a hair late.
 const score = (id, S) => Object.assign({ id, beats: 4, grid: 4, key: 0, swing: 0, room: [1, .5] }, S);
+// The same bass line on two instruments: the weight for a big screen, the growl for a phone.
+const twice = (line, [a, va], [b, vb]) => [{ i: a, v: va, echo: 0, oct: -3, line }, { i: b, v: vb, echo: .03, oct: -3, line }];
+// The home page's songs are laid out like a show: I is the way in, A and B the band, C a breath and the build-up (a snare that gets faster, rushing air), and then everything lands together.
+const OFF = '................', ROLL = 'x...x...x...x...x...x...x...x...x.x.x.x.x.x.x.x.xxxxxxxxXXXXXXXX';
+const show = (id, S) => {
+  const len = {}; Object.entries(S.chords).forEach(([k, t]) => { len[k] = t.trim().split(/\s+/).length; });
+  const secs = 240 / S.bpm, into = Math.max(1, Math.round(3.6 / secs)), hit = (on) => (on ? `X${'.'.repeat(15)}` : OFF), all = (f) => [...S.form].map((k, i) => f(k, S.form.at(i - 1), len[k])).join('');
+  S.parts.push({ i: 'crash', hit: all((k, was, L) => hit('AB'.includes(k)) + OFF.repeat(L - 1)), v: .05, pan: .15, echo: .25 }, { i: 'drop', hit: all((k, was, L) => hit(k === 'C' || was === 'C') + OFF.repeat(L - 1)), v: .16, echo: .05 },
+    { i: 'crisp', hit: all((k, was, L) => (k === 'C' ? OFF.repeat(4) + ROLL.slice(0, 56) + '........' : OFF.repeat(L - 1) + (k === 'I' ? 'x.x.x.x.xxxxXXXX' : '............xxXX'))), v: .1, echo: .12 },
+    { i: 'riser', hit: all((k, was, L) => (k === 'C' || k === 'I' ? OFF.repeat(L - into) + hit(1) + OFF.repeat(into - 1) : OFF.repeat(L))), v: .1, echo: .2, rate: 3.6 / (into * secs) });
+  return score(id, S);
+};
 const SCORES = {
-  // The home page: the living room before everybody comes. Soft keys and a guitar; every game's story starts from this tune.
-  home: score('home', { loud: { s: 0.52, 1: 0.72, 2: 0.77, 3: 0.77 }, bpm: 80, key: 2, swing: .16, sw: 2, room: [2.2, .72], form: 'ABAC', chords: { A: 'CM9 Am7 Dm9 G9 Em7 Am7 Dm7,G7 CM9', B: 'FM7 Em7 Dm9 CM7 FM7 Fm6 Em7,Am7 Dm7,G7', C: 'FM7 G9 Em7 Am9 Dm9 G9 C6 C6' }, gains: { celesta: 1.15 }, parts: [
-    { i: 'ep', comp: 'x-------..x-----', v: 0.11, pan: -.15, echo: .25, strum: .02, mid: 62, lv: 's123' }, { i: 'nylon', arp: '..0.2.1.3...2.1.', v: 0.13, pan: .35, echo: .22, let: 0, mid: 67, lv: 's123' }, { i: 'bass', bass: 'R-------..5-R---', v: 0.12, echo: .05, lv: 's123' }, { i: 'pad', comp: 'x---------------', v: 0.032, echo: .5, mid: 60, strum: 0, lv: 's123' },
-    { i: 'sweep', hit: 'o...x...o...x...', v: 0.047, pan: .1, echo: .2, lv: 's123' }, { i: ['vibes', 'celesta'], v: 0.23, pan: .1, echo: .4, lv: 's123', line: { A: ['0-7-4-9-c-------', 'b---9---7-------', '5-c-9-e-c-------', 'b-------7-------', '7-e-b-g-e-------', 'c---b---9-------', '9---c---b---7---', 'c---------------'], C: ['9---c---e-------', 'b---9---7-------', '7---b---e-------', 'c---------------', '5-c-9-e-c-------', 'b---7---5-------', '4---7---c-------', '................'] } }
+  // The home page has two songs that take turns (SETS). Showtime: the curtain goes up, and a big brass band plays over a house beat.
+  showtime: show('showtime', { loud: { 1: .72 }, bpm: 128, room: [1.3, .45], form: 'IABACAB', chords: { I: 'C Bb F G', A: 'C Bb F C C Bb F G', B: 'Am F C G Am F D7 G7', C: 'F F G G Am Am G G7' }, parts: [
+    ...twice({
+      I: ['0.7.4.9.c-......', 'a.a...5.a-......', 'F.F...0.5-......', 'G.G.G.G.G.G.A.B.'],
+      A: ['0.7.4.9.c...c.7.', 'a.a...5.a.5.2...', 'F.F...0.5.5.0.F.', '0.0...7.0...4.7.', '0.7.4.9.c...c.7.', 'a.a...5.a.5.2...', 'F.F...0.5.5.4.2.', 'G.G...2.7.G.A.B.'],
+      B: ['A.9.A.9.A.9.A.9.', 'F.5.F.5.F.5.F.5.', '0.c.0.c.0.c.0.c.', 'G.7.G.7.G.7.A.B.', 'A.9.A.9.A.9.A.9.', 'F.5.F.5.F.5.0.F.', '2.e.2.e.2.e.2.e.', 'G.7.G.7.G.G.A.B.'],
+      C: ['F---------------', '------..0.5.0.F.', 'G---------------', '------..2.7.2.G.', 'A.A.A.A.A.A.A.A.', 'A.A.A.A.A.A.A.A.', 'GGGGGGGGGGGGGGGG', 'GGGGGGGGG.......'] }, ['low', .25], ['growl', .15]),
+    { i: 'punch', hit: 'X...X...X...X...', v: .24, echo: 0, on: 'AB' }, { i: 'punch', hit: 'X.......X.......', v: .2, echo: 0, on: 'I' }, { i: 'clap', hit: '....X.......X...', v: .12, echo: .18, on: 'AB' }, { i: 'crisp', hit: '....x.......x..o', v: .08, echo: .1, on: 'AB' }, { i: 'hat', hit: 'o.x.o.x.o.x.o.x.', v: .05, pan: .2, on: 'AB' }, { i: 'tamb', hit: 'oxoxoxoxoxoxoxox', v: .03, pan: -.35, on: 'B' },
+    { i: 'brass', comp: 'X.....x.........', v: .09, pan: .3, echo: .25, mid: 62, gate: .7, on: 'I' }, { i: 'ep', comp: '..x...x...x...x.', v: .06, pan: -.3, echo: .12, mid: 62, gate: .6, on: 'AB' }, { i: 'strings', comp: 'x---------------', v: .05, pan: .3, echo: .3, mid: 62, strum: 0, on: 'BC' },
+    { i: 'brass', v: .18, pan: -.05, echo: .2, oct: -1, third: 3, line: { A: ['....c.c.g---....', 'e---e-c-a-......', 'c.c.c-9-5---....', '....7.9.c-..c.c.', '....c.c.g---....', 'e---e-c-a-......', '9.9.c-..9.9.c-..', 'b-..b-..e---....'], B: ['9---c---g---....', 'h---g---c---....', 'g---e---c-7-....', 'b---e---b---....', '9---c---g---....', 'h---g---c---....', 'i---e---c-9-....', 'b-..b-..b.b.b.b.'] } }
+  ] }),
+  // Overdrive: electro house. A snarling synth bass, and the biggest drop of the five.
+  overdrive: show('overdrive', { loud: { 1: .8 }, bpm: 126, key: 0, room: [1.5, .4], form: 'IABCAB', chords: { I: 'Am Am F G', A: 'Am Am F F C C G G', B: 'Am Am F F C C G G', C: 'F F C C Am Am G G' }, parts: [
+    ...twice({
+      I: ['A.A.4.0.5.9.....', 'A.A.4.0.5.9.....', 'F.F.0.F.5.5.....', 'GGGGGGGGGGGGGGGG'],
+      A: ['A.A.4.0.5.9...7.', 'A.A...A.7.4.0.G.', 'F.F.0.F.5.5...4.', 'F.F...F.5.4.0.F.', '0.0.7.0.c.c...7.', '0.0...0.7.4.0.B.', 'G.G.2.G.7.7...5.', 'G.G...G.2.G.A.B.'],
+      B: ['..AA..AA..AA..9.', '..AA..AA..9.7.4.', '..FF..FF..FF..5.', '..FF..FF..5.4.0.', '..00..00..00..c.', '..00..00..c.7.4.', '..GG..GG..GG..7.', '..GG..GG..G.A.B.'],
+      C: ['F---------------', '----------------', '0---------------', '----------------', 'A---A---A---A---', 'A---A---A---A---', 'G.G.G.G.G.G.G.G.', 'GGGGGGGG........'] }, ['low', .22], ['reese', .17]),
+    { i: 'punch', hit: 'X...X...X...X...', v: .25, echo: 0, off: 'C' }, { i: 'clap', hit: '....X.......X...', v: .163, echo: .2, on: 'AB' }, { i: 'hat', hit: '..x...x...x...x.', v: .088, pan: .15, on: 'AB' }, { i: 'hat', hit: 'oooooooooooooooo', v: .044, pan: -.3, on: 'B' }, { i: 'ohat', hit: '..x...x...x...x.', v: .037, pan: .25, on: 'B' },
+    { i: 'saws', comp: 'x..x..x...x..x..', v: .062, pan: -.2, echo: .25, mid: 62, gate: .6, strum: 0, on: 'AB' }, { i: 'pad', comp: 'x---------------', v: .062, pan: .2, echo: .45, mid: 60, strum: 0, on: 'IC' }, { i: 'neon', arp: '0.1.2.3.2.1.2.3.', v: .125, pan: .3, echo: .4, let: 0, mid: 64, on: 'C' },
+    { i: 'saws', v: .15, pan: .05, echo: .3, oct: -1, echoes: [[3, .3, -.5], [6, .15, .5]], line: { B: ['9.9.c.9.g...e.c.', '..c.e.g---......', '9.9.c.9.h...g.c.', '..c.g.h---......', '7.7.c.7.g...e.c.', '..c.e.g---......', '7.7.b.7.e...c.b.', '..b.e.b---......'] } }
   ] }),
   // Carat: the big contest. A funk band in a television studio: a slapped bass that jumps octaves, a kick on every beat, a choppy clavinet and horns that stay down in the middle. Nothing plays up high. Level 2 is the finish: the bass doubles up, the drums roll and the strings push from below. After a win the horns get the stage.
   wheel: score('wheel', { loud: { s: 1, 1: 0.89, 2: 0.86, 3: 0.98 }, bpm: 124, key: 3, fast: 1.07, room: [1, .55], form: 'AABA', chords: { A: 'C7 C7 Bb F C7 C7 F,G C7', B: 'Am Am F F Dm Dm Gs G7' }, gains: { ep: 0.75 }, parts: [
@@ -6026,9 +6061,11 @@ const SCORES = {
     { i: 'brass', comp: '....x.......x.x.', v: 0.27, pan: -.2, echo: .15, mid: 67, gate: .5, on: 'BC' }, { i: ['lyre', 'brass'], v: 0.21, pan: .08, echo: .24, let: 3, line: { A: ['0.7.4.9.c-..7...', '9..9..c.9.......', 'b.b.7..b..e.b...', 'c..7..4.0.......', '9.9.c..9..e.c...', '9..5..9.5.......', '7..9..b..7.b.e..', 'c...c.c.........'], B: ['9-..9.c---9-....', '7-..7.c---7-....', '7-..7.b---e-....', 'c-..9-......c-e-', 'h-..h.e---c-....', 'g-..g.e---c-....', '9.c.e.c.b.7.b.e.', 'c...c.c.........'] } }
   ] }),
 };
+// Songs that take turns, each from start to finish. The next visit opens with the other one.
+const SETS = { home: ['showtime', 'overdrive'] };
 
-return {SCORES}})();
-const {playStep,stepLength,keyOf}=(()=>{// Plays a score (scores.js) on the desk, one small step at a time.
+return {SCORES,SETS}})();
+const {playStep,stepLength,songSteps,keyOf}=(()=>{// Plays a score (scores.js) on the desk, one small step at a time.
 
 const LOW = { D: -10, E: -8, F: -7, G: -5, A: -3, B: -1 }, STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, KINDS = { '': [0, 4, 7], m: [0, 3, 7], 6: [0, 4, 7, 9], m6: [0, 3, 7, 9], 7: [0, 4, 7, 10], M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 9: [0, 4, 7, 10, 14], m9: [0, 3, 7, 10, 14], M9: [0, 4, 7, 11, 14], h: [0, 3, 6, 10], o: [0, 3, 6, 9], s: [0, 5, 7, 10] };
 const chordOf = (t) => { const m = /^([A-G])(#|b)?(.*)$/.exec(t), r = STEP[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); return { r: (r + 12) % 12, tones: KINDS[m[3]] }; };
@@ -6074,9 +6111,11 @@ function playStep(D, id, n, t, level, flavor) {
 function under(m, C, key, far) { for (let d = far; d < 12; d++) if (C.tones.some((q) => (C.r + q + key - (m - d)) % 12 === 0)) return m - d; return m - 12; }
 const stepOf = (S, level) => 60 / (S.bpm * (level === 2 ? S.fast || 1.16 : 1)) / S.grid;
 const stepLength = (id, level) => stepOf(SCORES[id], level);
+/** How many steps a score takes, once through. */
+const songSteps = (id) => { const S = lay(SCORES[id]); return S.bars.length * S.per; };
 const keyOf = (id) => SCORES[id].key;
 
-return {playStep,stepLength,keyOf}})();
+return {playStep,stepLength,songSteps,keyOf}})();
 const {roamStep,playRoam,MOOD_NAMES}=(()=>{// Flight's music: one sneaky walk on a double bass that follows the thief around the world, while every country lends it a scale, an instrument and a drum.
 // The melody is made up on the spot from the name of the place, so a city always sounds like itself and no real tune is ever played.
 // loud = measured, so every country comes out equally loud. scale, key (as on a piano), bpm in eighths, lead and comp = instruments, drums = [name, one sign for each eighth, how loud], three = in three, drone = a note that never lets go.
@@ -6128,7 +6167,7 @@ const {makeTools,makeKit,EFFECTS}=(()=>{// The effects. Every game makes the sam
 // But each game plays them on its own instruments and in the key of its own music, so an effect always fits the tune under it.
 // lead = taps, turns and most of the rest. bright = what shines. low = what goes wrong. horn = who announces. tick = the clock. minor = the dark games.
 const KITS = {
-  home: { key: 2, lead: 'vibes', bright: 'celesta', low: 'ep', horn: 'vibes', tick: 'rim' }, wheel: { key: 3, lead: 'vibes', bright: 'glass', low: 'ep', horn: 'mute', tick: 'rim' }, feud: { key: -5, lead: 'clav', bright: 'lyre', low: 'brass', horn: 'brass', tick: 'tock' },
+  home: { key: 0, lead: 'vibes', bright: 'celesta', low: 'ep', horn: 'vibes', tick: 'rim' }, wheel: { key: 3, lead: 'vibes', bright: 'glass', low: 'ep', horn: 'mute', tick: 'rim' }, feud: { key: -5, lead: 'clav', bright: 'lyre', low: 'brass', horn: 'brass', tick: 'tock' },
   tempo: { key: -5, lead: 'celesta', bright: 'musicbox', low: 'pizz', horn: 'celesta', tick: 'tick' }, shade: { key: 2, minor: 1, lead: 'neon', bright: 'glass', low: 'sub', horn: 'neon', tick: 'snap' }, doodle: { key: 0, lead: 'marimba', bright: 'celesta', low: 'pizz', horn: 'whistle', tick: 'block' },
   bingo: { key: 5, lead: 'harp', bright: 'musicbox', low: 'harp', horn: 'flute', tick: 'block' }, ruse: { key: -2, minor: 1, lead: 'harpsi', bright: 'celesta', low: 'pizz', horn: 'accordion', tick: 'blockl' }, differ: { key: -5, lead: 'kalimba', bright: 'celesta', low: 'marimba', horn: 'kalimba', tick: 'rim' },
   seek: { key: -2, lead: 'banjo', bright: 'lyre', low: 'tuba', horn: 'clarinet', tick: 'blockl' }, tide: { key: -5, minor: 1, lead: 'pan', bright: 'calliope', low: 'ebass', horn: 'twang', tick: 'tom' }, simmer: { key: 2, lead: 'uke', bright: 'lyre', low: 'pizz', horn: 'clarinet', tick: 'spoon' }, movers: { key: 5, lead: 'banjo', bright: 'lyre', low: 'tuba', horn: 'clarinet', tick: 'block' }, heist: { key: 1, minor: 1, lead: 'vibes', bright: 'celesta', low: 'pizz', horn: 'mute', tick: 'snap' }, shove: { key: -3, lead: 'marimba', bright: 'lyre', low: 'tuba', horn: 'brass', tick: 'block' },
@@ -6269,9 +6308,13 @@ const {makePlayer}=(()=>{// What a page needs to make sound: the desk, the band 
 
 
 
+
 /** ctx = the page's sound, to = where it goes, loud = the volume to start with, game = whose effects. */
 function makePlayer(ctx, to, loud, game) {
   const D = makeDesk(ctx, to, loud), T = makeTools(D), kit = makeKit(D, T); kit.use(game); let on = null, hush = 0;
+  // Where several songs take turns (SETS): which one is on, and where it was when the sound went off, so it goes on from that bar.
+  const spots = {}, KEEP = (id) => `songs-${id}`, turnTo = (id, k) => { try { localStorage.setItem(KEEP(id), k); } catch { /* private mode */ } };
+  const spot = (id) => { if (!spots[id]) { let k = 0; try { k = Number(localStorage.getItem(KEEP(id))) || 0; } catch { /* private mode */ } spots[id] = { k: k % SETS[id].length, n: 0 }; turnTo(id, (spots[id].k + 1) % SETS[id].length); } return spots[id]; };
   // Under Tempo's clock: a few soft notes that slowly come and go, all from one scale, so any of them fit together, and now and then a bell.
   // Nothing in it can be counted. A new one comes when another has died away, each lasts as long as chance has it, and no two are a bit out of tune, because that would throb.
   let voices = [];
@@ -6285,7 +6328,7 @@ function makePlayer(ctx, to, loud, game) {
     /** Plays music from now on, or changes it. level: 0 off, .25 nothing with a beat, .5 light, 1 the whole band, 2 the last stretch, 3 a party. id = whose. flavor = the place somebody is in. For Flight: id 'trail', flavor = { mood, seed, risk }. */
     band(level, id, flavor) {
       if (!level) { if (on) D.fade(false); on = null; return; } if (on && on.id === id) { on.level = level; on.flavor = flavor; return; }
-      D.fade(true); on = { id, level, flavor, n: 0, next: 0, step: .1 };
+      D.fade(true); on = { id, level, flavor, n: 0, next: 0, step: .1, song: id }; if (SETS[id]) { const at = spot(id); on.song = SETS[id][at.k]; on.n = at.n; }
     },
     /** The music waits this many seconds, for a drumroll or a tune of its own. */
     wait(secs) { hush = ctx.currentTime + secs; },
@@ -6293,8 +6336,9 @@ function makePlayer(ctx, to, loud, game) {
     tick() {
       if (!on) return; const now = ctx.currentTime; if (on.next < now) on.next = now + .06;
       while (on.next < now + .28) {
-        const roam = on.id === 'trail', f = on.flavor || {}; if (on.next > hush) { if (roam) playRoam(D, f.mood || 'home', f.seed || 'home', f.risk || 0, on.n, on.next); else if (on.level < .5) air(on.next - now); else playStep(D, on.id, on.n, on.next, on.level, on.flavor); }
-        on.n++; on.step = roam ? roamStep(f.mood || 'home', f.risk || 0) : stepLength(on.id, on.level); on.next += on.step;
+        const roam = on.id === 'trail', f = on.flavor || {}; if (on.next > hush) { if (roam) playRoam(D, f.mood || 'home', f.seed || 'home', f.risk || 0, on.n, on.next); else if (on.level < .5) air(on.next - now); else playStep(D, on.song, on.n, on.next, on.level, on.flavor); }
+        on.n++; on.step = roam ? roamStep(f.mood || 'home', f.risk || 0) : stepLength(on.song, on.level); on.next += on.step;
+        if (SETS[on.id]) { const at = spot(on.id), L = SETS[on.id]; if (on.n >= songSteps(on.song)) { at.k = (at.k + 1) % L.length; on.song = L[at.k]; on.n = 0; turnTo(on.id, (at.k + 1) % L.length); } at.n = on.n - on.n % 16; }
       }
     },
     get beat() { return on; },
