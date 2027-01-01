@@ -1,6 +1,4 @@
-import { goOutside } from '../outside.js';
-import { sureTaps } from '../gameshow/sure.js';
-import { noZoom } from '../gameshow/nozoom.js';
+import { basics } from '../basics/basics.js';
 import { fadeFrom, onward } from '../gameshow/soft.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
@@ -16,7 +14,7 @@ import { now, later, unlater, frozen, paused, stopHere, goOnIn, COUNT, holdButto
 import { sfx, music, setMuted, isMuted } from './sound.js';
 import { cleanCode, put, del, sweep, listen, followParty, stayAwake, MOST } from './net.js';
 import { remember } from './heard.js';
-import { VERSION, pinned, keepFresh, heardVersion } from './fresh.js';
+import { VERSION, pinned, asker, heardVersion } from './fresh.js';
 import { MYSELF, pal, voters, crew, photo, teamList, gallery, bring } from './faces.js';
 
 const $ = s => document.querySelector(s);
@@ -430,15 +428,14 @@ document.addEventListener('submit', async e => {
   me.name = name; me.code = code; me.in = true; save(); stayAwake(); last = '';
   await tell('hello', {}); connect(); draw();
 });
-goOutside(); sureTaps(); noZoom();
 sweep();
 // Quiet moments only: never with an emergency or Last call on, or while somebody types. In the middle of a case it waits, unless the game itself is on another version.
 const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)).id === me.id; } catch { return false; } };
-keepFresh(() => {
+asker(basics({ newest: { version: VERSION, ready: () => {
   if (taking || document.querySelector('.outside') || (me.in ? !stored() || !s : $('#name')?.value && document.activeElement?.tagName === 'INPUT')) return false;
   if (!me.in) return true;
   return !s.ev && !s.lounge && s.view !== 'flight' && (['title', 'brief', 'end'].includes(s.view) || s.v !== VERSION);
-}, () => note('This page is out of date. Close it and scan the code again.'));
+}, stuck: () => note('This page is out of date. Close it and scan the code again.') } }));
 if (linked && hopped) { me.name = hopped; me.in = true; tell('hello', {}, true); }
 if (me.in) { connect(); stayAwake(); }
 /* The shared code says where everybody goes next. A phone that joined with Flight's own code, or whose case was handed over, learns the code from the game itself. */

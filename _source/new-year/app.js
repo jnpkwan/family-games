@@ -1,8 +1,8 @@
 // The screens: sign up, menu, before a game, playing, the score, the board, and the player's own page.
 import { TITLE, TAG, CLAN, SITE, GENS, HUNT, MIDNIGHT, NAMES, PANTRY, STEAL, YEAR } from './content.js';
 import { clocked, timed } from '../gameshow/shade-rules.js';
-import { sureTaps } from '../gameshow/sure.js';
-import { noZoom } from '../gameshow/nozoom.js';
+import { sureTaps } from '../basics/taps.js';
+import { noZoom } from '../basics/zoom.js';
 import * as net from './net.js';
 import { SLOTS, tally, standings, ranked, proper } from './score.js';
 import { hunt, spriteOf } from './find.js';

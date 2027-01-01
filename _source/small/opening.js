@@ -13,6 +13,8 @@ function choices() {
   sheet.innerHTML = `<h2>How do you want to play?</h2>${way('play', 'Just this device', 'Play alone and beat your best score.')}${way('own', 'Each on our own phone', 'You lead from this one. The others scan your code.')}${way('phones', 'Big screen and phones', 'This is the projector. Everybody joins by phone.')}`
     + (b ? `<button type="button" class="code" data-do="forget">Clear ${b}</button>` : `<a class="code" target="_top" href="../gameshow/${demo ? '?demo' : ''}">I have a code to join</a>`);
 }
+// This page gets a newer version by itself too, while the choices are up and nobody has chosen. What else every page does is the business of the page around it.
+basics({ outside: false, newest: inside && { version: 'PAGE-VERSION', ready: () => !how.hidden && !sheet.classList.contains('chosen') } });
 // The page around this one scrolls, not this one, so the frame is as tall as what's in it. 100svh and 100lvh are the screen with and without the address bar.
 const screenIs = u => { const d = parent.document, e = d.createElement('i'); e.style.cssText = `position:absolute;visibility:hidden;height:100vh;height:100${u}`; d.documentElement.append(e); const h = e.offsetHeight; e.remove(); return `${h}px`; };
 const asking = on => { [document, parent.document].forEach(d => d.documentElement.classList.toggle('asking', on)); parent.scrollTo(0, 0); };

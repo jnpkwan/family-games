@@ -2,11 +2,9 @@
 import { setTimeout as gameTimeout, clearTimeout as clearGame, follow as keepTime, onPause, makeCover } from './pause.js';
 import { fadeFrom, onward } from './soft.js';
 import { net, isCode, useRoom } from './net.js';
-import { VERSION, stayFresh, noZoom } from './fresh.js';
-import { sureTaps } from './sure.js';
+import { VERSION, start as basics } from './fresh.js';
 import { STEPS, LAST, guide as howTo } from './ruse-how.js';
 import { G, xText, boardOf, tossWorth, NAMES, SIDES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, lookOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, DIRECT, isDirect, ART, PLAYED, gameAt, isRound, nightOf, liveGame, ladder, nth, medal, payOf, kind } from './common.js';
-import { goOutside } from './outside.js';
 import { keeps, note, tale } from './seen.js';
 import { makePlay } from './quick-phone.js';
 import { makeCard } from './bingo-phone.js';
@@ -641,14 +639,14 @@ let gone = false;
 function hop() {
   if (seat || gone || !away() || lobbyless || !myself || !myself.name || document.querySelector('.outside')) return;
   gone = true;
-  try { sessionStorage.setItem('party-name', myself.name); if (sessionStorage.getItem('gameshow-outside') === 'stay') sessionStorage.setItem('family-games-outside', 'stay'); } catch { /* they type their name again */ }
+  try { sessionStorage.setItem('party-name', myself.name); } catch { /* they type their name again */ }
   const u = new URL('../last-seen-in/phone.html', location.href); u.search = `?r=${st.room}&c=${code}`; onward(getComputedStyle(document.body).getPropertyValue('--bg'), () => location.replace(u.href));
 }
 setInterval(hop, 700); addEventListener('pageshow', (e) => { if (e.persisted) gone = false; });
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 makeCover(Object.assign({ hint: 'The game goes on in a moment.', through: () => DIRECT.includes(cur().type) }, seat ? { hint: '', go: () => { try { window.parent.HOLD(); } catch { /* closing */ } } } : {})); onPause((f) => { if (!f && navigator.vibrate) navigator.vibrate(30); });
-keepAwake(); noZoom(); sureTaps(); if (!seat) { goOutside('Game Night'); watchConnection(net); stayFresh(() => !!st && PLAYED.includes(cur().type) && st.phase !== 'done'); }
+keepAwake(); basics({ inside: !!seat, ready: () => !st || !PLAYED.includes(cur().type) || st.phase === 'done' }); if (!seat) watchConnection(net);
 let leftNow = false; // this page is about to reload as somebody new
 const beat = () => { if (myself && myself.name && !document.hidden && !leftNow) net.set(`here/${me}`, { d: kind(), t: net.real() }); };
 const code = (new URLSearchParams(location.search).get('c') || '').toUpperCase();

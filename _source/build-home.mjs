@@ -1,6 +1,10 @@
 // Builds index.html, the page where everybody picks a game. One file with everything inside. No npm install needed: node _source/build-home.mjs
 // The birds come from the travel mystery and the wheel and the teams from the game shows, so the cards always match the games.
 import fs from 'node:fs';
+import { BASICS, versioned } from './basics/put.mjs';
+import { checkAll } from './basics/check.mjs';
+// The drawings name their colors by chance. Here chance always starts at the same place, so the same sources make the same pages, and a page only gets a new version when something changed.
+{ let n = 7; Math.random = () => (n = (n * 48271) % 2147483647) / 2147483647; }
 globalThis.window ??= {};
 const load = async f => import('data:text/javascript;base64,' + fs.readFileSync(new URL(f, import.meta.url)).toString('base64'));
 const { BIRDS, bird } = await load('./last-seen-in/birds.js'), { PLANET } = await load('./last-seen-in/planet.js'), { WEDGES, wheelSVG, DOODLES, PENCIL_MAN, masked, PEOPLE } = await load('./gameshow/art.js'), { worlds } = await load('./gameshow/worlds.js'), { petals, GRADS } = await load('./gameshow/quint-flowers.js'), { seekCard } = await import('./gameshow/seek-world.js'), { tideWorld } = await import('./gameshow/tide-world.js'), { simmerWorld } = await import('./gameshow/simmer-world.js'), { snatchWorld } = await import('./gameshow/snatch-world.js'), { moversWorld } = await import('./gameshow/movers-world.js'), { heistWorld } = await import('./gameshow/heist-world.js'), { shoveWorld } = await import('./gameshow/shove-world.js');
@@ -12,7 +16,7 @@ const inline = (url) => fs.readFileSync(url, 'utf8').replace(/^import (\{[^}]*\}
 const BAND = `const sound = (() => {\n${inline(new URL('./small/band.js', import.meta.url))}\nreturn sound; })();`;
 
 const icon = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="15" fill="#fff"/><rect x="9" y="16" width="13" height="32" rx="5" fill="#1F7CCB"/><rect x="25.5" y="16" width="13" height="32" rx="5" fill="#7B2BB0"/><rect x="42" y="16" width="13" height="32" rx="5" fill="#E2552A"/></svg>');
-const js = `{const BIRDS=${JSON.stringify(BIRDS.map(b => bird(b)))},GEMS=${JSON.stringify(WEDGES.map(w => w.f))},DOODLES=${JSON.stringify(DOODLES)};\n${read('../outside.js').replace(/^export /gm, '')}\ngoOutside();\n${read('../gameshow/nozoom.js').replace(/^export /gm, '')}noZoom();\n${BAND}\n${read('../gameshow/sketch.js').replace(/^import .*\n/gm, '').replace(/^export /gm, '')}\n${read('home.js')}}`;
+const js = `{const BIRDS=${JSON.stringify(BIRDS.map(b => bird(b)))},GEMS=${JSON.stringify(WEDGES.map(w => w.f))},DOODLES=${JSON.stringify(DOODLES)};\n${BASICS}${BAND}\n${read('../gameshow/sketch.js').replace(/^import .*\n/gm, '').replace(/^export /gm, '')}\n${read('home.js')}}`;
 if (js.includes('</script')) throw new Error('The script contains a closing script tag.');
 if (/^import /m.test(js)) throw new Error('The home page script still has an import line, which stops the whole page. Take it out where the script is put together, above.');
 const WORLDS = worlds({ PEOPLE, WEDGES, masked, K: Object.fromEntries([...'QUINT'].map((l, i) => [l, () => petals(i)])), DEFS: `<svg width="0" height="0" style="position:absolute"><defs>${GRADS}</defs></svg>` });
@@ -36,7 +40,7 @@ const seats = page => { const n = [...page.matchAll(CARD)].length; let i = 0; re
 const JUMPS = ['trail', 'tide'], MOVES = ['shade'];
 const checkCards = page => {
   const code = read('home.js'), keys = name => { const m = code.match(new RegExp(`^const ${name} = \\{(.*)\\};$`, 'm')); if (!m) throw new Error(`home.js has lost its line const ${name} = {…}, which says how the cards move.`); return [...m[1].matchAll(/(\w+): \[/g)].map(k => k[1]); };
-  const looked = keys('LOOKED'), cast = [...keys('CAST'), ...JUMPS], css = html.match(/<style>\/\* The page where[\s\S]*?<\/style>/)[0].replace(/\/\*[\s\S]*?\*\//g, '');
+  const looked = keys('LOOKED'), cast = [...keys('CAST'), ...JUMPS], css = page.match(/<style>\/\* The page where[\s\S]*?<\/style>/)[0].replace(/\/\*[\s\S]*?\*\//g, '');
   const busy = new Set([...css.matchAll(/([^{}]+)\{[^{}]*animation:[^{};]*infinite/g)].flatMap(m => m[1].split(',').map(s => (s.trim().split(/[\s>+~]+/).pop().match(/\.([\w-]+)/) || [])[1])).filter(Boolean));
   const found = [...page.matchAll(CARD)], all = (page.match(/<a\b[^>]*\bclass="card\b/g) || []).length, wrong = [];
   if (!all || found.length !== all) wrong.push(`${all - found.length} of the ${all} cards isn't written like the others: <a class="card name" href="…">`);
@@ -48,10 +52,10 @@ const checkCards = page => {
   }
   if (wrong.length) throw new Error(`The home page isn't built, because a card would stand still:\n  ${wrong.join('\n  ')}`);
 };
-const html = seats(read('page.html')).replace('FAVICON', () => icon).replace('STYLE', () => read('home.css').replace('WORLDS\n', () => read('../gameshow/worlds.css'))).replace('PLANET', () => PLANET).replace('WHEEL', () => wheelSVG()).replace('SCRIPT', () => js)
+const built = seats(read('page.html')).replace('FAVICON', () => icon).replace('STYLE', () => read('home.css').replace('WORLDS\n', () => read('../gameshow/worlds.css'))).replace('PLANET', () => PLANET).replace('WHEEL', () => wheelSVG()).replace('SCRIPT', () => js)
   .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace('NAME-TWINS', NAMES.differ).replace('NAME-SPY', NAMES.seek).replace('NAME-PAINT', NAMES.tide).replace('NAME-COOK', NAMES.simmer).replace('NAME-FLAG', NAMES.snatch).replace('NAME-MOVE', NAMES.movers).replace('NAME-LOOT', NAMES.heist).replace('NAME-PUSH', NAMES.shove).replace(/(CARAT|CHORUS|EASEL|QUINT|RUSE|TEMPO|DIFFER|SEEK|TIDE|SIMMER|SNATCH|MOVERS|HEIST|SHOVE)\.([a-z]+[0-9]?)/g, (_, world, part) => WORLDS[world][part]);
-checkCards(html);
-fs.writeFileSync(new URL('../index.html', import.meta.url), html);
+checkCards(built); const { html, v } = versioned(built);
+fs.writeFileSync(new URL('../index.html', import.meta.url), html); fs.writeFileSync(new URL('../version.json', import.meta.url), JSON.stringify({ v }) + '\n');
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);
 
 const hang = art => `<div class="hang">${art}</div><div class="hang m">${art}</div>`;
@@ -59,7 +63,7 @@ const hang = art => `<div class="hang">${art}</div><div class="hang m">${art}</d
 const world = { spark: `<div class="world">${WORLDS.TEMPO.sky}${WORLDS.TEMPO.town}</div>${hang(WORLDS.TEMPO.top)}`, shade: `<div class="world">${WORLDS.SHADE.town}${WORLDS.SHADE.beams}</div>${hang(WORLDS.SHADE.top)}` };
 const small = f => read('../small/' + f), PARTS = [
   [/(<!-- opening screen: [^>]*-->)<style>[\s\S]*?<\/style>/, `<style>\n${small('opening.css')}</style>`],
-  [/(<!-- opening choices: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n{${read('../gameshow/sure.js').replace(/^export /gm, '')}sureTaps(); }\n{${read('../gameshow/nozoom.js').replace(/^export /gm, '')}noZoom(); }\n${small('opening.js')}</script>`]];
+  [/(<!-- opening choices: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${BASICS}${small('opening.js')}</script>`]];
 const SOUND = [/(<!-- the sound: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${BAND}</script>`];
 // Shade's boards and Tempo's twists are the same alone and in the shared room (gameshow/).
 const rules = (f) => read(`../gameshow/${f}`).replace(/^import .*\n/gm, '').replace(/^export /gm, '');
@@ -67,5 +71,6 @@ const HARD = [/(<!-- how hard it is: [^>]*-->)<script>[\s\S]*?<\/script>/, `<scr
 for (const g of ['spark', 'shade']) {
   const f = new URL(`../${g}/index.html`, import.meta.url); let t = fs.readFileSync(f, 'utf8');
   for (const [mark, part] of [...PARTS, SOUND, ...[g === 'shade' ? HARD : TWISTS], [/(<!-- opening world: [^>]*-->)[\s\S]*?(?=<div class="moon">)/, world[g]]]) { if (!mark.test(t)) throw new Error(`${g} has lost a line that _source/build-home.mjs fills in: ${mark}`); t = t.replace(mark, (_, m) => m + part); }
-  fs.writeFileSync(f, t);
+  const { html: page, v: own } = versioned(t); fs.writeFileSync(f, page); fs.writeFileSync(new URL(`../${g}/version.json`, import.meta.url), JSON.stringify({ v: own }) + '\n');
 }
+checkAll();

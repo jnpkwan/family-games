@@ -3,8 +3,7 @@ import { qr, qrOf, typeIt, share } from './invite.js';
 import { setTimeout as gameTimeout, clearTimeout as clearGame, requestAnimationFrame as gameFrame, follow, frozen, paused, leaderAway, stop, goOn, carryOn, onPause, makeCover } from './pause.js';
 import { sending, sendingTo } from './send.js';
 import { net, rehearsal, roomCode, useRoom, watching } from './net.js';
-import { sureTaps } from './sure.js';
-import { VERSION, stayFresh, noZoom } from './fresh.js';
+import { VERSION, start as basics } from './fresh.js';
 import { fadeFrom, nextScreen, homeward, onward } from './soft.js';
 import { makeBonus } from './bonus.js';
 import { makeShake, shakeSays } from './shake.js';
@@ -12,7 +11,6 @@ import * as Hunch from './hunch.js';
 import { sign, makeCaller } from './turn-sign.js';
 import { makeArena, makeFx, countUp, slam, coins, calm } from './motion.js';
 import { sfx } from './sound.js';
-import { goOutside } from './outside.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
 import { makeWinner } from './winner.js';
 import { G, xText, boardOf, tossWorth, NAMES, SIDES, gameAt, WEDGES, VOWELS, costOf, FINALE, crew, CROSS, buildSteps, readDeck, starters, boardFor, esc, fmt, hide, solves, match, norm, ranking, themeOf, lookOf, wedgeTag, gemPays, twistOf, wheelSVG, SETTLE, POP, keepAwake, watchConnection, isQuick, DIRECT, isDirect, drawQuick, ART, PLAYED, isRound, DOODLES, mask, nightOf, liveGame, teamPlaces, teamsPlayed, ladder, nth, medal, payOf } from './common.js';
@@ -1184,7 +1182,9 @@ if (!watching) makeCover({ go: hold, through: () => isDirect(cur().type) }); onP
 $('mode').textContent = net.live ? '' : 'Rehearsal';
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
-noZoom(); if (!watching) sureTaps(); if (!watching) { goOutside(NAMES[GAME]); keepAwake(); watchConnection(net); stayFresh(() => !!st && ['wheel', 'feud', ...Q.all].includes(cur().type) && st.phase !== 'done'); }
+// A newer version waits for the end of a round, and for Tempo and Shade played alone, which run in a page over this one (lent).
+const midway = () => (!!st && ['wheel', 'feud', ...Q.all].includes(cur().type) && st.phase !== 'done') || (!!$('lent') && !document.documentElement.classList.contains('asking'));
+basics({ title: NAMES[GAME], taps: !watching, inside: watching, ready: () => !midway() }); if (!watching) { keepAwake(); watchConnection(net); }
 // Phones only learn the party's title, its teams and which rounds exist. Never the answers.
 // few = the packs that are nearly played out tonight, and what their tiles say about it: the picker on the host's phone can't see what was shown here.
 const few = () => { const F = Object.entries(PACKS).map(([id]) => [id, id && GAMES_WITH.includes(GAME) ? leftNote(GAME, newLeft(GAME, id)) : '']).filter(([, t]) => t); return F.length ? Object.fromEntries(F) : undefined; };

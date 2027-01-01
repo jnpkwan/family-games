@@ -3,8 +3,7 @@
 // It never touches a game that was left open: it only tells the phones to wait when there's nothing on.
 import { net, roomCode, rehearsal } from './net.js';
 import { G, uid, esc, keepAwake, watchConnection } from './common.js';
-import { stayFresh, noZoom, VERSION } from './fresh.js';
-import { sureTaps } from './sure.js';
+import { start as basics, VERSION } from './fresh.js';
 import { openRoom, stayOpen, closeRoom } from './room.js';
 import { tag, watchFaces, initial, dropFace } from './faces.js';
 import { qr, qrOf, typeIt, share } from './invite.js';
@@ -67,7 +66,7 @@ function open() {
     stayOpen(() => location.reload());
   }).catch((e) => { console.warn(e); $('way').innerHTML = '<h1>Players</h1><p>The room couldn’t open. Check the internet.</p><button type="button" id="again">Try again</button>'; $('again').onclick = open; });
 }
-$('up').href = HOME; keepAwake(); noZoom(); sureTaps(); watchConnection(net); stayFresh(() => wiping);
+$('up').href = HOME; keepAwake(); basics({ ready: () => !wiping }); watchConnection(net);
 // Two devices with a room each would split the family. So the host's own phone goes to its dashboard, and a phone that only ever joined is asked first.
 const far = (() => { try { return JSON.parse(mem('gameshow-remote') || 'null'); } catch { return null; } })();
 if (net.live && !mem('gameshow-room') && far && far.c && far.k) location.replace(`desk.html?c=${far.c}#${far.k}`);

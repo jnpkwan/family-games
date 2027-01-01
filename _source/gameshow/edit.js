@@ -2,11 +2,9 @@
 // Both games' rounds are saved together. Older saved parties stay in the database, but nobody picks one any more: The usual plays the default one (active). Changes save by themselves, and nothing is rewritten unless it was edited.
 import { net, rehearsal } from './net.js';
 import { hostAuth } from './auth.js';
-import { goOutside } from './outside.js';
 import { G, NAMES, LONGEST, esc, uid, readDeck, readBoard, starters, puzzleIssue, questionIssue, watchConnection, wheelSVG, crew, face, WEDGES, SETTLE, POP } from './common.js';
 import { calm as still } from './motion.js';
-import { noZoom } from './nozoom.js';
-noZoom();
+import { start as basics } from './fresh.js';
 
 const $ = (id) => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)], S = window.SHOW, PTS = S.feud.points, MAX = PTS.length;
 const DRAWN = `Each game draws ${S.rounds}: new ones you wrote come first, and the big pool fills the rest.`;
@@ -147,7 +145,8 @@ $('pickFeud').insertAdjacentHTML('beforeend', `<div class="art">${[[0, 0], [1, 1
 $('pickWheel').querySelector('b').textContent = NAMES.wheel; $('pickFeud').querySelector('b').textContent = NAMES.feud;
 document.body.dataset.theme = game; if (rehearsal) $('saved').textContent = 'Rehearsal';
 
-goOutside(`${NAMES.wheel} and ${NAMES.feud}`); watchConnection(net);
+basics({ title: `${NAMES.wheel} and ${NAMES.feud}`, ready: (quiet) => quiet() && !timer && !/^(Saving|Not)/.test($('saved').textContent) }); // never before everything is saved
+ watchConnection(net);
 function start() {
   if (!user || decks === null || active === null) return; const first = $('page').hidden; $('page').hidden = false;
   if (!Object.keys(decks).length) { decks = starters(); active = 'start1'; net.set('decks', decks); net.set('active', active); }

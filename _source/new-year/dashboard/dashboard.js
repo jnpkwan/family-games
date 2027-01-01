@@ -7,7 +7,7 @@ import { CLAN, CLOSE, GENS, NAMES as CALLED, OPENS, SITE, TAG, TITLE } from '../
 import { SLOTS, standings, ranked, proper } from '../score.js';
 import { picture } from '../card.js';
 import { check, did } from './checks.js';
-import { noZoom } from '../../gameshow/nozoom.js';
+import { noZoom } from '../../basics/zoom.js';
 noZoom();
 
 const $ = (id) => document.getElementById(id), app = $('app'), IDS = Object.keys(SLOTS), NAMES = CALLED;

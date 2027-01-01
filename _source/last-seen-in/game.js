@@ -1,6 +1,4 @@
-import { goOutside } from '../outside.js';
-import { sureTaps } from '../gameshow/sure.js';
-import { noZoom } from '../gameshow/nozoom.js';
+import { basics } from '../basics/basics.js';
 import { fadeFrom, homeward } from '../gameshow/soft.js';
 import { PLACES } from './places.js';
 import { WORLD } from './world.js';
@@ -15,7 +13,7 @@ import { look, pattern } from './worlds.js';
 import { WAIT, tally, inWords } from './votes.js';
 import { canPair, newCode, put, del, wipe, sweep, listen, stayAwake, MOST } from './net.js';
 import { heard, remember, newest } from './heard.js';
-import { VERSION, pinned, keepFresh } from './fresh.js';
+import { VERSION, pinned } from './fresh.js';
 import { MYSELF, mySelfie, playerIn, pal, voters, crew, photo, wall, teamList, gallery, bring, takeSelfie } from './faces.js';
 import { gadgetCards, rolePicker } from './gadgets.js';
 import { qrcode } from './qr.js';
@@ -1018,10 +1016,9 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !loc
 
 setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $('.title .flapbox'); if (!box) return; $('#app').classList.remove('in'); box.outerHTML = flap(pick(ALL.filter(famous)).city, 'big'); $('.title .flap').classList.add('go'); }, 4200);
 document.addEventListener('soundstate', () => { const b = $('.bar [data-act=sound]'); if (b) b.textContent = soundLabel(); });
-goOutside(); sureTaps(); noZoom();
 sweep();
 // Between cases only: a case that is under way finishes on the page it started on.
-keepFresh(() => view === 'title' && !modal && !busy && !partyWait && !moving && !$('.outside') && !$('#camera') && !$('#myname')?.value, () => note('This page is out of date. Close it and open the game again.'));
+basics({ newest: { version: VERSION, ready: () => view === 'title' && !modal && !busy && !partyWait && !moving && !$('.outside') && !$('#camera') && !$('#myname')?.value, stuck: () => note('This page is out of date. Close it and open the game again.') } });
 if (G.back) {       // carrying on for somebody who left
   const v = G.back; G.back = ''; save(); carried('own');
   try { sessionStorage.setItem('party-back', G.me); } catch { /* they type it again in the next game */ }

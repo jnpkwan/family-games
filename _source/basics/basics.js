@@ -1,0 +1,19 @@
+// What every page of every game has in common. A fix here reaches all of them, so it's made once.
+// Each page calls basics() once, and a page with nothing special about it needs no more than basics({ newest: { version } }).
+// BASICS_STAMP is made from the files in this folder (put.mjs). A page that lacks it, or still has an older one, isn't published (check.mjs).
+/* global BASICS_STAMP */
+import { noZoom } from './zoom.js';
+import { sureTaps } from './taps.js';
+import { goOutside } from './outside.js';
+import { keepNewest } from './newest.js';
+
+// taps: false      = a page that's only looked at
+// outside: {…}     = what outside.js can be told. false = a page inside another page, which takes care of it
+// newest: {…}      = what newest.js needs to know: this page's version, and when it's a good moment. false = a page inside another page
+export function basics({ taps = true, outside = {}, newest }) {
+  document.documentElement.dataset.basics = BASICS_STAMP;
+  noZoom();
+  if (taps) sureTaps();
+  if (outside) goOutside(outside);
+  return newest ? keepNewest(newest) : undefined; // asks for a newer version right now
+}

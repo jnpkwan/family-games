@@ -90,7 +90,27 @@ var scene=(function(){
 })();
 </script>
 <!-- opening choices: put in by _source/build-home.mjs --><script>
-{// Every tap on a button that moves the game along counts.
+const basics = (() => {
+// What every page of every game has in common. A fix here reaches all of them, so it's made once.
+// Each page calls basics() once, and a page with nothing special about it needs no more than basics({ newest: { version } }).
+// BASICS_STAMP is made from the files in this folder (put.mjs). A page that lacks it, or still has an older one, isn't published (check.mjs).
+/* global BASICS_STAMP */
+const { noZoom } = (() => {
+// No accidental zooming: it pushes things off the edge of the screen.
+function noZoom() {
+  // An iPhone also zooms in by itself when it's turned sideways and back, and then stays like that. So the page says that it's never bigger than it is, and if it got bigger anyway, saying that again puts it back.
+  const m = document.querySelector('meta[name=viewport]'), V = window.visualViewport, whole = m && window.top === window;
+  if (whole) {
+    const was = m.content.replace(/,?\s*(minimum|maximum)-scale=[\d.]+/g, ''), say = (least) => { m.content = `${was}, ${least ? 'minimum-scale=1, ' : ''}maximum-scale=1`; }; say(false); let t = 0, n = 0;
+    const look = () => { t = 0; if (!V || V.scale < 1.01) { if (n) say(false); n = 0; return; } if (n >= 6) { n = 0; return; } say(n++ % 2 === 0); t = setTimeout(look, 300); }, soon = () => { if (!t) t = setTimeout(look, 250); };
+    if (V) V.addEventListener('resize', soon); ['orientationchange', 'resize', 'pageshow'].forEach((e) => addEventListener(e, soon)); soon();
+  }
+  ['gesturestart', 'gesturechange'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
+  document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+}
+return { noZoom }; })();
+const { sureTaps } = (() => {
+// Every tap on a button that moves the game along counts.
 // A browser throws a tap away when the thumb slides a little on the glass (Start gets hit in a hurry), and when the page was drawn again between finger down and finger up, because then the button under it is a new one.
 // Both looked like a button that sometimes does nothing. So when a finger goes down and up on the same button and no click follows, this one clicks it after all.
 // A finger that scrolls, leaves the button or stays down for long means something else, and is left alone. Used by every page of every game, Flight and the New Year game too.
@@ -111,20 +131,126 @@ function sureTaps() {
   // The real click came: nothing to do. If it comes after all, when this one has clicked already, it doesn't count twice.
   addEventListener('click', (e) => { if (!e.isTrusted || !at(e.target)) return; if (performance.now() < deaf) { deaf = 0; e.stopImmediatePropagation(); e.preventDefault(); } else if (wait) { clearTimeout(wait); wait = 0; } }, true);
 }
-sureTaps(); }
-{// No accidental zooming: it pushes things off the edge of the screen.
-function noZoom() {
-  // An iPhone also zooms in by itself when it's turned sideways and back, and then stays like that. So the page says that it's never bigger than it is, and if it got bigger anyway, saying that again puts it back.
-  const m = document.querySelector('meta[name=viewport]'), V = window.visualViewport, whole = m && window.top === window;
-  if (whole) {
-    const was = m.content.replace(/,?\s*(minimum|maximum)-scale=[\d.]+/g, ''), say = (least) => { m.content = `${was}, ${least ? 'minimum-scale=1, ' : ''}maximum-scale=1`; }; say(false); let t = 0, n = 0;
-    const look = () => { t = 0; if (!V || V.scale < 1.01) { if (n) say(false); n = 0; return; } if (n >= 6) { n = 0; return; } say(n++ % 2 === 0); t = setTimeout(look, 300); }, soon = () => { if (!t) t = setTimeout(look, 250); };
-    if (V) V.addEventListener('resize', soon); ['orientationchange', 'resize', 'pageshow'].forEach((e) => addEventListener(e, soon)); soon();
-  }
-  ['gesturestart', 'gesturechange'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
-  document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+return { sureTaps }; })();
+const { goOutside } = (() => {
+// A link opened from Viber, Messenger, Instagram and the like lands in a small browser inside that app, where sound, saved games and the
+// camera can fail. This hands the page to the phone's real browser: by itself once, then with a big button. No app has to allow it,
+// so there are always written steps, a link to copy, and a way to carry on right here. Every page of every game uses it (basics.js).
+const KEY = 'family-games-outside';
+function whereAmI(ua, touch = 0, standalone = false) {
+  const android = /Android/.test(ua), ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && touch > 1);
+  const meta = /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Barcelona/.test(ua), named = meta || /Viber|Line\/|MicroMessenger|Telegram|TikTok|musical_ly|BytedanceWebview|Snapchat/i.test(ua);
+  // Real browsers on an iPhone always name themselves; a page inside an app doesn't. Android marks those pages with "wv".
+  const bare = (android && /;\s*wv\)/.test(ua)) || (ios && !standalone && !/Version\/|CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|OPX\/|GSA\/|DuckDuckGo|Ddg\/|Brave|YaBrowser|SamsungBrowser/.test(ua));
+  return { android, ios, meta, inApp: (android || ios) && (named || bare) };
 }
-noZoom(); }
+/** The same address, room code included, written so that the phone opens it in its own browser. */
+function outsideURL(href, android) {
+  const u = new URL(href), bare = u.href.replace(/^https?:\/\//, ''), how = u.protocol.slice(0, -1);
+  return android ? `intent://${bare}#Intent;scheme=${how};action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end` : `x-safari-${how}://${bare}`;
+}
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* the old way below */ }
+  const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(t); t.select(); t.setSelectionRange(0, text.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch { /* no */ } t.remove(); return ok;
+}
+// What the link to hand over keeps: everything but the mark of a reload. keep = only these (a room's code, the game), hash = what comes after # as well (the key of the command center).
+function cleanURL(href, { keep, hash } = {}) {
+  const u = new URL(href); [...u.searchParams.keys()].forEach(k => { if (k === 'v' || (keep && !keep.includes(k))) u.searchParams.delete(k); });
+  if (!hash) u.hash = ''; return u.href.replace(/([?&][\w-]+)=(?=&|#|$)/g, '$1');
+}
+/** title = a line above it, card = the color behind it. */
+function goOutside({ title = '', card = 'linear-gradient(#0F62B4,#2D8FDD)', keep, hash } = {}) {
+  const w = whereAmI(navigator.userAgent, navigator.maxTouchPoints, !!navigator.standalone); if (!w.inApp) return;
+  const mem = v => { try { if (v) sessionStorage.setItem(KEY, v); return sessionStorage.getItem(KEY) || ''; } catch { return ''; } };
+  if (mem() === 'stay') return;
+  const link = cleanURL(location.href, { keep, hash }), to = outsideURL(link, w.android), name = w.android ? 'your browser' : 'Safari';
+  const box = document.createElement('div'); box.className = 'outside'; box.style.setProperty('display', 'flex', 'important'); // an opening screen hides everything but itself, and this has to be seen over it
+  box.innerHTML = `<div><p class="eye"></p><h1>Open this in ${name}</h1><p>The game works best there.</p><a>Open in ${name}</a><p>Nothing happened? Tap ••• or the share button on this screen, then “Open in browser”. Or copy the link and paste it in ${name}.</p><button type="button" data-o="copy">Copy link</button><button type="button" data-o="stay" class="stay">Stay here</button></div>`;
+  box.querySelector('a').href = to; const eye = box.querySelector('.eye'); if (title) eye.textContent = title; else eye.remove();
+  const css = document.createElement('style');
+  css.textContent = `.outside{position:fixed;inset:0;z-index:99;overflow-y:auto;display:flex;background:${card};background-color:#3B1D7A;color:#fff;font-size:18px;line-height:1.35;text-align:center;padding:24px 20px}
+.outside>div{margin:auto;width:100%;max-width:420px}.outside h1{font-size:38px;line-height:1.05;letter-spacing:-.045em;font-weight:700;margin:0 0 12px;color:#fff}.outside p{margin:0 0 22px;color:#fff;max-width:none}
+.outside .eye{margin:0 0 6px;opacity:.85;font-weight:600}
+.outside a,.outside button{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;padding:10px 20px;border:0;border-radius:29px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.outside a{background:#fff;color:#1D1D1F;font-size:21px;margin-bottom:26px}.outside button{background:rgba(255,255,255,.2);color:#fff;overflow-wrap:anywhere}.outside .stay{background:none;font-weight:500;text-decoration:underline;margin-top:6px}`;
+  document.head.append(css); document.body.append(box);
+  box.addEventListener('click', async e => {
+    e.stopPropagation();
+    const b = e.target.closest('[data-o]'); if (!b) return;
+    if (b.dataset.o === 'stay') { mem('stay'); box.remove(); return; }
+    b.textContent = (await copyText(link)) ? 'Copied!' : link;
+  });
+  // Facebook's apps on an iPhone refuse this, so there it waits for a tap instead of showing an error.
+  if (!mem() && !(w.ios && w.meta)) { mem('tried'); setTimeout(() => { location.href = to; }, 400); }
+}
+return { goOutside }; })();
+const { keepNewest } = (() => {
+// Keeps every open page on the newest version. A page knows its own version (put in by the build), asks version.json next to it which one is current, and gets the new one by itself at a quiet moment.
+// A browser may also keep an old copy of a page for a while after a release. That one is replaced too.
+const MARK = 'family-games-reload', web = /^http/.test(location.protocol);
+// The address without the mark a reload leaves in it.
+const plain = () => { const u = new URL(location.href); u.searchParams.delete('v'); return u; };
+if (web && new URL(location.href).searchParams.has('v')) try { history.replaceState(history.state, '', plain()); } catch { /* a longer address does no harm */ }
+
+// How often this tab has reloaded for a version, so a stubborn cache can't keep it reloading forever.
+const tries = (v, n) => { try { if (n) sessionStorage.setItem(MARK, JSON.stringify([v, n])); const [w, had] = JSON.parse(sessionStorage.getItem(MARK) || '[]'); return w === v ? had : 0; } catch { return 9; } };
+// ready() is asked again, because getting the page can take a moment.
+async function swap(v, ready = () => true) {
+  const u = plain(); u.hash = '';
+  await Promise.race([fetch(u.href, { cache: 'reload' }).then((r) => r.text()).catch(() => {}), new Promise((yes) => { setTimeout(yes, 4000); })]); // so the plain address opens the new page next time, too
+  if (!ready()) return false;
+  const to = plain(); to.searchParams.set('v', `${v}-${Date.now().toString(36)}`); location.replace(to.href); return true;
+}
+
+// Reloading stops the music until the next tap, and nobody likes a page that jumps while they look at it. So a page that isn't a game waits until nobody has touched it yet, or nobody is looking, or somebody has just come back to it.
+const AWAY = 20e3, BACK = 6e3; let touched = false, left = 0, back = -1e9;
+const now = () => performance.now(), gone = () => { left = now(); }, here = () => { if (left && now() - left > AWAY) back = now(); left = 0; };
+['pointerdown', 'keydown'].forEach((e) => addEventListener(e, () => { touched = true; back = -1e9; }, true));
+const quiet = () => {
+  const a = document.activeElement; if ((a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector('dialog[open],.outside')) return false;
+  return !touched || document.hidden || now() - back < BACK;
+};
+
+// Reloading didn't help. Said on top of the page, not instead of it.
+function note() {
+  const b = document.createElement('button'); b.type = 'button'; b.textContent = 'There’s a newer version. Tap to get it';
+  b.style.cssText = 'position:fixed;z-index:98;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 32px);min-height:52px;padding:12px 24px;border:0;border-radius:26px;background:#fff;color:#1D1D1F;font:600 18px/1.25 -apple-system,BlinkMacSystemFont,Roboto,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3);cursor:pointer';
+  b.style.setProperty('display', 'block', 'important'); b.onclick = () => swap('again'); document.body.append(b); return () => b.remove();
+}
+
+/** version = this page's own. ready(quiet) = is this a good moment? quiet() is the answer for a page that isn't a game. stuck() = what to show when reloading doesn't help; it may return a way to take that away again. every = how often to ask. Returns what asks right now. */
+function keepNewest({ version, ready = (calm) => calm(), stuck = note, every = 60e3 }) {
+  const fine = () => ready(quiet); let latest = version, going = false, told = false, untell = null;
+  const act = async () => {
+    if (latest === version) { if (told) { told = false; if (untell) untell(); untell = null; } return; }
+    if (going || !fine()) return;
+    const n = tries(latest); if (n > 2) { if (!told) { told = true; untell = stuck() || null; } return; }
+    going = true; tries(latest, n + 1); if (!await swap(latest, fine)) going = false;
+  };
+  const ask = async () => {
+    if (!web) return;
+    try { const r = await fetch(new URL(`version.json?x=${Date.now()}`, location.href).href, { cache: 'no-store' }); if (r.ok) latest = (await r.json()).v || latest; } catch { /* no connection: ask again later */ }
+    act();
+  };
+  ask(); setInterval(ask, every); setInterval(act, 1500);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) gone(); else { here(); ask(); } });
+  addEventListener('pageshow', (e) => { if (e.persisted) { here(); ask(); } });
+  return ask;
+}
+return { keepNewest }; })();
+
+// taps: false      = a page that's only looked at
+// outside: {…}     = what outside.js can be told. false = a page inside another page, which takes care of it
+// newest: {…}      = what newest.js needs to know: this page's version, and when it's a good moment. false = a page inside another page
+function basics({ taps = true, outside = {}, newest }) {
+  document.documentElement.dataset.basics = 'basics-141ebba3f4';
+  noZoom();
+  if (taps) sureTaps();
+  if (outside) goOutside(outside);
+  return newest ? keepNewest(newest) : undefined; // asks for a newer version right now
+}
+return basics; })();
 // The choices on the opening screen of Tempo and Shade, the same three as in the other games. Playing alone happens right here.
 // With others it's the shared room of Carat and Chorus (gameshow/): one code, one selfie, and points on the same leaderboard.
 // The game brings begin(), forget(), which clears the saved score, and bestWords(), which is '' when there is none. scene is its moving picture.
@@ -140,6 +266,8 @@ function choices() {
   sheet.innerHTML = `<h2>How do you want to play?</h2>${way('play', 'Just this device', 'Play alone and beat your best score.')}${way('own', 'Each on our own phone', 'You lead from this one. The others scan your code.')}${way('phones', 'Big screen and phones', 'This is the projector. Everybody joins by phone.')}`
     + (b ? `<button type="button" class="code" data-do="forget">Clear ${b}</button>` : `<a class="code" target="_top" href="../gameshow/${demo ? '?demo' : ''}">I have a code to join</a>`);
 }
+// This page gets a newer version by itself too, while the choices are up and nobody has chosen. What else every page does is the business of the page around it.
+basics({ outside: false, newest: inside && { version: 'e1398be8d0', ready: () => !how.hidden && !sheet.classList.contains('chosen') } });
 // The page around this one scrolls, not this one, so the frame is as tall as what's in it. 100svh and 100lvh are the screen with and without the address bar.
 const screenIs = u => { const d = parent.document, e = d.createElement('i'); e.style.cssText = `position:absolute;visibility:hidden;height:100vh;height:100${u}`; d.documentElement.append(e); const h = e.offsetHeight; e.remove(); return `${h}px`; };
 const asking = on => { [document, parent.document].forEach(d => d.documentElement.classList.toggle('asking', on)); parent.scrollTo(0, 0); };

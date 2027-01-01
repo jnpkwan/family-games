@@ -2,8 +2,7 @@
 // It shows what everybody in the room can see anyway. What it asks for is signed with the key (desk-wire.js), and the big screen does the work.
 import { net, isCode, useRoom } from './net.js';
 import { G, uid, kind, keepAwake, watchConnection } from './common.js';
-import { stayFresh, noZoom } from './fresh.js';
-import { sureTaps } from './sure.js';
+import { start as basics } from './fresh.js';
 import { tag, watchFaces } from './faces.js';
 import { makeDesk, phoneList } from './desk-view.js';
 import { qr, typeIt, share } from './invite.js';
@@ -32,7 +31,7 @@ async function order(op, a) {
   try { await net.set(MINE, { text, t, tk: await sign(key, room, from, t, text) }); } catch { clearTimeout(waiting); lost(); }
 }
 const stop = (h, p) => { there = false; clearTimeout(hiT); if (kept() === key) keep(FAR, ''); box._h = ''; box.innerHTML = `<section class="dk-stop"><h3>${h}</h3><p>${p}</p></section>`; };
-keepAwake(); noZoom(); sureTaps(); watchConnection(net); stayFresh(() => false);
+keepAwake(); basics({ title: 'Command center', hash: true, ready: () => true }); watchConnection(net);
 if ((net.live && !isCode(code)) || !isKey(key)) stop('Scan the code again', 'On the big screen, open Command center and tap “Use my phone for this”.');
 else {
   useRoom(room); addEventListener('hashchange', () => location.reload()); // another code, scanned into the same tab
