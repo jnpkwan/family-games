@@ -585,13 +585,30 @@ function keepNewest({ version, ready = (calm) => calm(), stuck = note, every = 6
   return ask;
 }
 return { keepNewest }; })();
+const { holdStill } = (() => {
+// The page on a phone: how tall it really is, and that it stays where it is.
+
+/** How tall the screen is, as the stylesheets see it (100dvh). innerHeight isn't the same: an iPhone makes it smaller while somebody pulls the page down, and nothing on the page gets smaller with it.
+    So whatever measures if a page fits asks here. With innerHeight, every pull looked like a page that's far too tall, and its words shrank. */
+let rod = null;
+function screenTall() {
+  if (!rod || !rod.isConnected) { rod = document.createElement('i'); rod.setAttribute('aria-hidden', 'true'); rod.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;height:100dvh;visibility:hidden;pointer-events:none'; document.documentElement.append(rod); }
+  return rod.getBoundingClientRect().height || innerHeight;
+}
+
+/** Pulling the page down doesn't move it and doesn't reload it: in a game that only happens by accident, and a reload loses what somebody is typing. Lists still scroll. The browser's own reload button works as ever.
+    It has to be on <html>: Safari doesn't look at it anywhere else. */
+function holdStill() { document.documentElement.style.setProperty('overscroll-behavior-y', 'none'); }
+return { holdStill }; })();
 
 // taps: false      = a page that's only looked at
+// still: false      = a page that may be pulled down to reload it, because it isn't a game
 // outside: {…}     = what outside.js can be told. false = a page inside another page, which takes care of it
 // newest: {…}      = what newest.js needs to know: this page's version, and when it's a good moment. false = a page inside another page
-function basics({ taps = true, outside = {}, newest }) {
-  document.documentElement.dataset.basics = 'basics-4fe8e0f300';
+function basics({ taps = true, still = true, outside = {}, newest }) {
+  document.documentElement.dataset.basics = 'basics-1134d1929d';
   noZoom();
+  if (still) holdStill();
   if (taps) sureTaps();
   if (outside) goOutside(outside);
   return newest ? keepNewest(newest) : undefined; // asks for a newer version right now
@@ -1457,7 +1474,7 @@ const strike = c => S.as(c === trail ? 'trail' : new URL(c.href).searchParams.ge
 
 /* ---------- picking one ---------- */
 let going = false, picked = null;
-basics({ newest: { version: 'b1d8748f94', ready: (quiet) => !going && quiet() } });
+basics({ still: false, newest: { version: 'cfd7ac47d1', ready: (quiet) => !going && quiet() } });
 cards.forEach(c => c.addEventListener('click', e => {
   if (calm || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
   e.preventDefault(); if (going) return; going = true; picked = c; strike(c);

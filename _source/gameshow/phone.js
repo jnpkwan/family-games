@@ -37,6 +37,7 @@ import { share, PLUS } from './invite.js';
 import { sending, stopSending } from './send.js';
 import { makePractice } from './practice.js';
 import { big, fit, guideFor, guideHTML } from './guide.js';
+import { screenTall } from '../basics/screen.js';
 
 const $ = (id) => document.getElementById(id);
 // seat = this page sits in front of the big screen, on the phone that hosts (seat.js). The big screen then looks after updates and warnings for both.
@@ -176,7 +177,8 @@ function guide(s, joined) {
   const v = st && mine && mine.tk === st.tk, up = !!st && mustAct(), g = !joined || (st && st.try) || alone() || seat ? '' : guideFor({ st: st || {}, type: s.type, ph: (st || {}).phase, solo: onlyMe(), mine: !!myGo() || (s.type === 'doodle' && draws(st || {}, me)), next: isNext(), up: up || (!!st && st.phase === 'steal' && st.key === 'w-bonus' && finale.up()), guess: canGuess() && !Hunch.picked(st, mine), arms: s.type === 'feud' && (['play', 'steal'].includes((st || {}).phase) ? arsenal(teams[me]) : (st || {}).phase === 'done' ? keep(teams[me]) : {}).key === 'arm', sent: s.type === 'ruse' ? party.sent() : isQuick(s.type) && s.type !== 'tempo' ? !up : !!v, did: !!v, team: teams[me], out: !!st && s.type === 'ruse' && party.idle(), plays: !!$('pad') || !!$('stove'), name: nameOf, me, now: net.now() });
   if (line.parentNode !== $('app')) $('app').append(line); const h = g ? guideHTML(g) : ''; line.hidden = !g; if (line._h === h) return; line._h = h; line.innerHTML = h; line.className = `gd g-${g ? g[0] : ''}`; void line.offsetWidth; line.classList.add('new');
 }
-addEventListener('resize', () => fit());
+// Only when the screen itself changed. An iPhone also says 'resize' while somebody pulls at the page.
+let screenWas = `${document.documentElement.clientWidth}x${Math.round(screenTall())}`; addEventListener('resize', () => { const now = `${document.documentElement.clientWidth}x${Math.round(screenTall())}`; if (now !== screenWas) { screenWas = now; fit(); } });
 // Your turn, in a game where people take turns: the phone flashes, and the top bar says so until it's over (turn-sign.js). On your own it's always your turn.
 const calm = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), flash = makeMine(calm);
 const isNext = () => !!st && String(st.nx || '').split(',').includes(me); // four at a time in Easel
@@ -237,17 +239,19 @@ window.PLAYER = {
 
 // The keyboard. An iPhone doesn't make the page smaller for it: it lies on top, and the page slides up until the box is in the middle of what's left, so the top is gone and there's nothing under the box.
 // So the page is made exactly as big as what shows (--vv), wherever the phone slid it to (--vt), and everything fits in there (.typing in index.html). .short = little is left, .tiny = next to nothing. In front of the big screen (seat) this page is inside another one, and only the outer page is told.
+// Only while there's a box to type in: an iPhone also says that less shows while somebody pulls the page down, and that isn't a keyboard.
 { const W = seat ? window.parent : window, V = W.visualViewport, h = document.documentElement; let tall = 0, wide = 0;
-  const fit = () => {
+  const box = (e) => (e && ((e.tagName === 'INPUT' && !/^(file|checkbox|radio|range|button|submit)$/.test(e.type)) || e.tagName === 'TEXTAREA') && !e.disabled ? e : null);
+  const keys = () => {
     if (V.scale > 1.1) return; if (Math.abs(V.width - wide) > 1) { wide = V.width; tall = 0; } tall = Math.max(tall, V.height, W.innerHeight);
-    const was = h.classList.contains('typing'), on = tall - V.height > 120; h.style.setProperty('--vv', `${Math.round(V.height)}px`); h.style.setProperty('--vt', `${Math.max(0, Math.round(V.offsetTop))}px`);
-    h.classList.toggle('typing', on); h.classList.toggle('short', on && V.height < 400); h.classList.toggle('tiny', on && V.height < 230); if (on && !was) { scrollTo(0, 0); if (seat) W.scrollTo(0, 0); }
+    const was = h.classList.contains('typing'), write = !!box(document.activeElement) || (!!seat && !!box(W.document.activeElement)), on = write && tall - V.height > 120; if (write) h.style.setProperty('--vv', `${Math.round(V.height)}px`); else h.style.removeProperty('--vv'); h.style.setProperty('--vt', `${Math.max(0, Math.round(V.offsetTop))}px`);
+    h.classList.toggle('typing', on); h.classList.toggle('short', on && V.height < 400); h.classList.toggle('tiny', on && V.height < 230); if (on !== was) fit(); if (on && !was) { scrollTo(0, 0); if (seat) W.scrollTo(0, 0); }
     const m = document.querySelector('main'), e = on && m && m.contains(document.activeElement) ? document.activeElement : null; if (!e) return; // on the smallest phones not everything fits, but the box always shows
     const r = e.getBoundingClientRect(), a = m.getBoundingClientRect(), low = a.bottom - (V.height < 230 ? 8 : 52); if (r.bottom > low) m.scrollTop += r.bottom - low; else if (r.top < a.top) m.scrollTop -= a.top - r.top;
   };
-  if (V) { V.addEventListener('resize', fit); V.addEventListener('scroll', fit); fit(); }
+  if (V) { V.addEventListener('resize', keys); V.addEventListener('scroll', keys); keys(); }
   // A tap on a box opens the keyboard without the slide.
-  let tap = null; const box = (e) => (e && e.tagName === 'INPUT' && !/^(file|checkbox|radio|range|button|submit)$/.test(e.type) && !e.disabled ? e : null);
+  let tap = null;
   document.addEventListener('touchstart', (e) => { const p = e.touches[0]; tap = e.touches.length === 1 ? { x: p.clientX, y: p.clientY, t: Date.now() } : null; }, { passive: true });
   document.addEventListener('touchend', (e) => {
     const b = box(e.target), p = e.changedTouches[0]; if (!b || !tap || document.activeElement === b || Math.hypot(p.clientX - tap.x, p.clientY - tap.y) > 10 || Date.now() - tap.t > 450) return;

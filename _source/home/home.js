@@ -251,7 +251,7 @@ const strike = c => S.as(c === trail ? 'trail' : new URL(c.href).searchParams.ge
 
 /* ---------- picking one ---------- */
 let going = false, picked = null;
-basics({ newest: { version: 'PAGE-VERSION', ready: (quiet) => !going && quiet() } });
+basics({ still: false, newest: { version: 'PAGE-VERSION', ready: (quiet) => !going && quiet() } });
 cards.forEach(c => c.addEventListener('click', e => {
   if (calm || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
   e.preventDefault(); if (going) return; going = true; picked = c; strike(c);

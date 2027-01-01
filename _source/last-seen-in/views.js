@@ -6,6 +6,7 @@ import { scene, skyOf } from './scenes.js';
 import { look, pattern, air, passer, shadow, tumbleweed } from './worlds.js';
 import { later, unlater, frame, ticks } from './still.js';
 import { fitLine } from './lounge.js';
+import { screenTall } from '../basics/screen.js';
 import { rowed } from './faces.js';
 import { byId, flag, where, plural, hoursTo, project, arc, pathOf } from './atlas.js';
 // The screens everybody sees: the city, the flight, the big moments and the ending. The game draws them, and so does every phone when there is no big screen,
@@ -145,7 +146,7 @@ export function fitIn(modal) {
   if (!WIDE.matches) return clearBars();
   if (desk) shrink([...desk.children], () => over(desk), SIDE.matches ? .88 : .68);
   const cols = document.querySelectorAll(SIDE.matches ? '.setup, .hero, .brief .sheet' : '.setup, .hero, .end .sheet, .brief .sheet');
-  if (cols.length) shrink(cols, () => document.documentElement.scrollHeight > innerHeight + 1);
+  if (cols.length) shrink(cols, () => document.documentElement.scrollHeight > screenTall() + 1);
 }
 
 /** Upright, one or two bars lie over the bottom of the street. The witnesses and their names stay above them: the birds get smaller, and then the country and the greeting make room. */

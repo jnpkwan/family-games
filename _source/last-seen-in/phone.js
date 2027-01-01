@@ -4,6 +4,7 @@ import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
 import { castOf, witness, speech, turn, SHARED, SHARE } from './cast.js';
 import { EVENTS, eventCard, HAMMER, CAUGHT, fuse, burn } from './chaos.js';
+import { screenTall } from '../basics/screen.js';
 import { loungeCard, dress, fitLine } from './lounge.js';
 import { look, pattern } from './worlds.js';
 import { inWords } from './votes.js';
@@ -354,7 +355,7 @@ function drawStage() {
   fitIn(top?.[0]); countHours(s.left);
 }
 /** Beside a big screen: every suspect above the bar that says what to do. */
-const fitSeats = () => fitLine($('#app'), () => { const m = $('#app main'); return m && m.getBoundingClientRect().bottom + scrollY > innerHeight + 1; });
+const fitSeats = () => fitLine($('#app'), () => { const m = $('#app main'); return m && m.getBoundingClientRect().bottom + scrollY > screenTall() + 1; });
 addEventListener('resize', () => { if (s?.lounge && !drawn) fitSeats(); if (drawn) fitIn($('#modal').open ? $('#modal').classList[0] : null); });
 $('#modal').addEventListener('cancel', e => { e.preventDefault(); if ($('#modal .x')) LOCAL.shut(); });
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && $('#modal .x')) LOCAL.shut(); });

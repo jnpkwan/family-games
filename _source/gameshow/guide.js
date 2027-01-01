@@ -4,6 +4,7 @@
 // To give a game its own lines, add it to LINES: (c) => [kind, words], '' where the screen itself already says it in big letters (your turn, a clock to stop, a picture to search),
 // or nothing at all for the usual line. Keep it short and plain, a grandmother reads it at arm's length. c = what's going on, see guideFor.
 //   kind: 'wait' = nothing to do yet, 'look' = it's all on the big screen, 'next' = you're up soon, 'do' = it's up to you
+import { screenTall } from '../basics/screen.js';
 const ICON = { wait: '✋', look: '👀', next: '⚡', do: '👉' };
 const LOOK = ['look', 'Look at the big screen'], NEXT = ['next', 'Get ready. You’re next!'], ROUND = ['wait', 'Wait for the next round'], OTHERS = ['wait', 'Wait for the others'];
 
@@ -68,8 +69,9 @@ export function big(em, h, p = '') {
   return `<div class="wait" style="--w:${w}"><div class="em">${em}</div><h1 class="h${step(t.length, [10, 22, 40])}">${h}</h1>${p ? `<p class="p${step(q.length, [45, 100])}">${p}</p>` : ''}</div>`;
 }
 // If it still doesn't fit (a small phone, a long name), everything gets a little smaller until it does. Nobody has to scroll to read what to do.
+// room = how much there is: the screen, or what the keyboard leaves of it (--vv in phone.js). Never innerHeight (../basics/screen.js).
 export function fit() {
-  const root = document.documentElement, app = document.getElementById('app'), small = () => { const e = app.querySelector('main:not(.passing) > .keys:has(~ #take) button, main:not(.passing) .fw'); return !!e && e.offsetHeight < (e.className === 'fw' ? Math.min(230, innerWidth * .56) : 38); }, over = () => app.offsetHeight > innerHeight + 1 || app.scrollHeight > innerHeight + 1 || small(); root.style.removeProperty('--k'); if (!document.querySelector('.wait,.now,.hkq,#take,.fw')) return;
+  const root = document.documentElement, room = (root.classList.contains('typing') && parseFloat(root.style.getPropertyValue('--vv'))) || screenTall(), app = document.getElementById('app'), small = () => { const e = app.querySelector('main:not(.passing) > .keys:has(~ #take) button, main:not(.passing) .fw'); return !!e && e.offsetHeight < (e.className === 'fw' ? Math.min(230, innerWidth * .56) : 38); }, over = () => app.offsetHeight > room + 1 || app.scrollHeight > room + 1 || small(); root.style.removeProperty('--k'); if (!document.querySelector('.wait,.now,.hkq,#take,.fw')) return;
   // Measure how it's going to be: without the screen that's on its way out, and with everything that slides in already in its place.
   const gone = [...app.querySelectorAll('.passing')], moving = (app.getAnimations ? app.getAnimations({ subtree: true }) : []).map((a) => [a, a.currentTime, a.effect && a.effect.getComputedTiming().endTime]).filter(([, t, end]) => t !== null && isFinite(end) && t < end);
   gone.forEach((e) => { e.style.display = 'none'; }); moving.forEach(([a, , end]) => { a.currentTime = end - .01; });
