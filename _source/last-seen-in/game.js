@@ -1,5 +1,6 @@
 import { goOutside } from '../outside.js';
 import { sureTaps } from '../gameshow/sure.js';
+import { noZoom } from '../gameshow/nozoom.js';
 import { fadeFrom, homeward } from '../gameshow/soft.js';
 import { PLACES } from './places.js';
 import { WORLD } from './world.js';
@@ -1017,7 +1018,7 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !loc
 
 setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $('.title .flapbox'); if (!box) return; $('#app').classList.remove('in'); box.outerHTML = flap(pick(ALL.filter(famous)).city, 'big'); $('.title .flap').classList.add('go'); }, 4200);
 document.addEventListener('soundstate', () => { const b = $('.bar [data-act=sound]'); if (b) b.textContent = soundLabel(); });
-goOutside(); sureTaps();
+goOutside(); sureTaps(); noZoom();
 sweep();
 // Between cases only: a case that is under way finishes on the page it started on.
 keepFresh(() => view === 'title' && !modal && !busy && !partyWait && !moving && !$('.outside') && !$('#camera') && !$('#myname')?.value, () => note('This page is out of date. Close it and open the game again.'));

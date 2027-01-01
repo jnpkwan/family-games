@@ -1,5 +1,5 @@
 // Home Sweet Coke!: the groceries are by the door, and all the Coke has to go on the pantry shelves: cans with cans, bottles with bottles, cases with cases.
-// No page in here (pantry.js has that). It's Haven, small and for one: three kitchens, each with something else in the way.
+// No page in here (pantry.js has that). It's Haul, small and for one: three kitchens, each with something else in the way.
 import { makeFloor, walk, body, stroll, R, DT } from './roam.js';
 export const W = 9, H = 10.6, HOLDS = 3, KINDS = ['can', 'bottle', 'pack'];
 const SPEED = 4.3, HEAVY = .055, PICK = .62, REACH = 1.05, CALF = .3;

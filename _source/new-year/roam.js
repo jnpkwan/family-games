@@ -2,7 +2,7 @@
 // Everything is in tiles: x to the right, y toward you. The clock goes in steps of 1/60 of a second, always the same, so the same moves give the same game on every phone.
 export const DT = 1 / 60, R = .27;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-// How much floor everything takes: width and depth. The drawings are Haven's (gameshow/movers-art.js).
+// How much floor everything takes: width and depth. The drawings are Haul's (gameshow/movers-art.js).
 export const FOOT = { table: [1.6, .74], sofa: [1.7, .72], chair: [.5, .46], fridge: [.8, .7], stove: [.78, .7], washer: [.78, .7], plant: [.44, .4], rice: [.52, .48], water: [.5, .46], karaoke: [.78, .54], sack: [.56, .5], tree: [.42, .36], bush: [.9, .5], crate: [.66, .54], post: [.24, .2], box: [.66, .54], tv: [.9, .4], bed: [1.86, .84], closet: [1.42, .66], tub: [1.66, .82], tank: [1.24, .6], piano: [1.62, .8], pool: [1.9, .92], toilet: [.5, .56], palm: [.42, .36], rock: [.7, .5], mail: [.36, .3], lechon: [1.6, .6], lamp: [.4, .36], fan: [.44, .4], case: [.62, .32], pail: [.46, .4], bear: [.52, .42], globe: [.42, .38], guitar: [.42, .34], safe: [.8, .7] };
 
 // things = [[kind, x, y] …], with x, y in the middle of each. A wall says its own width and depth: ['wall', x, y, width, depth]. y0 = how far up anybody can walk, y1 = how far down.

@@ -1,5 +1,6 @@
 import { goOutside } from '../outside.js';
 import { sureTaps } from '../gameshow/sure.js';
+import { noZoom } from '../gameshow/nozoom.js';
 import { fadeFrom, onward } from '../gameshow/soft.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
@@ -429,7 +430,7 @@ document.addEventListener('submit', async e => {
   me.name = name; me.code = code; me.in = true; save(); stayAwake(); last = '';
   await tell('hello', {}); connect(); draw();
 });
-goOutside(); sureTaps();
+goOutside(); sureTaps(); noZoom();
 sweep();
 // Quiet moments only: never with an emergency or Last call on, or while somebody types. In the middle of a case it waits, unless the game itself is on another version.
 const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)).id === me.id; } catch { return false; } };

@@ -1,4 +1,4 @@
-// What the three games look like: one canvas with a floor on it, seen from above and a bit from the front, like Haven. The furniture is Haven's
+// What the three games look like: one canvas with a floor on it, seen from above and a bit from the front, like Haul. The furniture is Haul's
 // (gameshow/movers-art.js), the people are everybody's own bobbleheads (people.js), and the Coke is the one from the hunt (draw/coke.js).
 import { LOOKS, YS, ZS, sprite, shade } from '../gameshow/movers-art.js';
 import { COKES, FAKES, RED, DEEP, wave } from './draw/coke.js';

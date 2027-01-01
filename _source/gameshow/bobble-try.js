@@ -2,6 +2,8 @@
 import { makeBobbles, CUP } from './bobble.js';
 import { getReady } from './cut.js';
 import { takeHead } from './faces.js';
+import { noZoom } from './nozoom.js';
+noZoom();
 
 const $ = (id) => document.getElementById(id), POSES = [['stand', 'Wait'], ['walk', 'Walk'], ['carry', 'Carry'], ['cheer', 'Cheer'], ['trophy', 'Win'], ['dance', 'Dance'], ['sulk', 'Sulk']], SHIRTS = ['#E2435C', '#2F74D0', '#19A37A', '#F29F1F', '#8A55D7'];
 let face = '', pose = 'stand', shirt = 0, busy = false; const bob = makeBobbles({ url: (p) => (p === 'me' ? face : ''), letter: () => 'Y' });

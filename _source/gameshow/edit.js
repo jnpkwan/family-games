@@ -5,6 +5,8 @@ import { hostAuth } from './auth.js';
 import { goOutside } from './outside.js';
 import { G, NAMES, LONGEST, esc, uid, readDeck, readBoard, starters, puzzleIssue, questionIssue, watchConnection, wheelSVG, crew, face, WEDGES, SETTLE, POP } from './common.js';
 import { calm as still } from './motion.js';
+import { noZoom } from './nozoom.js';
+noZoom();
 
 const $ = (id) => document.getElementById(id), all = (q, el = document) => [...el.querySelectorAll(q)], S = window.SHOW, PTS = S.feud.points, MAX = PTS.length;
 const DRAWN = `Each game draws ${S.rounds}: new ones you wrote come first, and the big pool fills the rest.`;

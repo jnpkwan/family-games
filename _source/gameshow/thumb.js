@@ -1,4 +1,4 @@
-// The trackpad under a thumb, for every game that's steered with one: Tide, Simmer, Stealth, Eclipse, Brink and Haven.
+// The trackpad under a thumb, for every game that's steered with one: Tide, Simmer, Stealth, Eclipse, Brink and Haul.
 // One finger steers. Another one takes over as soon as it slides further than the first, so it doesn't matter who lands before who lifts, or whether a palm rests on the glass.
 // A phone sometimes forgets to say that a finger went up (a call, a notification pulled down). Then the next finger just takes over too: nobody is ever left with a player who won't move.
 // down(e) = a finger starts to steer from here, move(e) = it slides, up(e) = nobody steers anymore.

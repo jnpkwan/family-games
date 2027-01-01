@@ -7,6 +7,8 @@ import { CLAN, CLOSE, GENS, NAMES as CALLED, OPENS, SITE, TAG, TITLE } from '../
 import { SLOTS, standings, ranked, proper } from '../score.js';
 import { picture } from '../card.js';
 import { check, did } from './checks.js';
+import { noZoom } from '../../gameshow/nozoom.js';
+noZoom();
 
 const $ = (id) => document.getElementById(id), app = $('app'), IDS = Object.keys(SLOTS), NAMES = CALLED;
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

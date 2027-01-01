@@ -90,7 +90,7 @@ body[data-type=simmer]{overflow:hidden;position:fixed;inset:0}body[data-type=sim
 .keys .smswipe{display:none}.keys .smzone.smzone+.smcoach.on{opacity:1}.keys .smbtn{transform:scale(.72);transform-origin:100% 100%}
 @media (prefers-reduced-motion:reduce){.smt,.smt.late,.smbtn.busy,.simmerpot *,.smswipe svg{animation:none}}
 
-/* ---------- Simmer's own colors. Haven wears the rules above with colors of its own, so these say whose they are ---------- */
+/* ---------- Simmer's own colors. Haul wears the rules above with colors of its own, so these say whose they are ---------- */
 /* The result card: burgundy when it's even, or the team that took it. */
 [data-type=simmer] .smq:not(.t0,.t1){background:linear-gradient(170deg,#8A2F50,#4A1028 75%)}
 [data-type=simmer] .smq.t0{background:linear-gradient(170deg,#FFCB45,#F5A81C 80%);color:var(--ink)}[data-type=simmer] .smq.t0>p{color:var(--ink)}

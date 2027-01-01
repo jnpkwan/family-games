@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <title>Flight</title>
 <meta name="claude:search" content="Flight is an original travel mystery game for a family on one big screen or one phone. Players question witnesses, use geography clues to follow a bird thief from country to country, and name the right suspect before the hours run out. Illustrated city posters, a world map and a departures map.">
 <meta name="description" content="A family travel mystery. Follow the clues around the world and catch the Flyaways.">
@@ -776,6 +776,20 @@ function sureTaps() {
 }
 
 return {sureTaps}})();
+const {noZoom}=(()=>{// No accidental zooming: it pushes things off the edge of the screen.
+function noZoom() {
+  // An iPhone also zooms in by itself when it's turned sideways and back, and then stays like that. So the page says that it's never bigger than it is, and if it got bigger anyway, saying that again puts it back.
+  const m = document.querySelector('meta[name=viewport]'), V = window.visualViewport, whole = m && window.top === window;
+  if (whole) {
+    const was = m.content.replace(/,?\s*(minimum|maximum)-scale=[\d.]+/g, ''), say = (least) => { m.content = `${was}, ${least ? 'minimum-scale=1, ' : ''}maximum-scale=1`; }; say(false); let t = 0, n = 0;
+    const look = () => { t = 0; if (!V || V.scale < 1.01) { if (n) say(false); n = 0; return; } if (n >= 6) { n = 0; return; } say(n++ % 2 === 0); t = setTimeout(look, 300); }, soon = () => { if (!t) t = setTimeout(look, 250); };
+    if (V) V.addEventListener('resize', soon); ['orientationchange', 'resize', 'pageshow'].forEach((e) => addEventListener(e, soon)); soon();
+  }
+  ['gesturestart', 'gesturechange'].forEach((n) => document.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
+  document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+}
+
+return {noZoom}})();
 const {now,later,unlater,frame,ticks,frozen,paused,follow,stop,goOn,onPause,stopHere,goOnIn,COUNT,holdButton,makeCover}=(()=>{// Pause: the same one as in every other game (../gameshow/pause.js). While it's on, Flight's own clock stands still, and with it the emergencies,
 // Last call, the votes, the witness who is talking, every animation and the music. Whatever belongs to the case takes its time from here:
 //   now() instead of Date.now(), later() and unlater() instead of setTimeout and clearTimeout, frame() and ticks() for things that move.
@@ -5009,7 +5023,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,heardVersion,isOld,keepFresh}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), asks the site which one is current, and gets the new one by itself. ready() says if now is a good moment.
-const VERSION = '2e2abb722b';
+const VERSION = 'd244d808c5';
 const KEY = 'last-seen-in-reload', here = () => { const u = new URL(location.href); u.searchParams.delete('v'); u.hash = ''; return u; };
 if (/^http/.test(location.protocol) && new URL(location.href).searchParams.has('v')) try { history.replaceState(null, '', here()); } catch { /* a longer address does no harm */ }
 /** The same page of the same release, whatever this browser has kept. */
@@ -8516,6 +8530,7 @@ return {setMood,sfx,music,isMuted,setMuted}})();
 
 
 
+
 /* ---------- settings ---------- */
 const STOPS = 5;           // cities in a chase, the first one included
 const ASK = 2;             // hours to question one witness
@@ -9511,7 +9526,7 @@ $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !loc
 
 setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $('.title .flapbox'); if (!box) return; $('#app').classList.remove('in'); box.outerHTML = flap(pick(ALL.filter(famous)).city, 'big'); $('.title .flap').classList.add('go'); }, 4200);
 document.addEventListener('soundstate', () => { const b = $('.bar [data-act=sound]'); if (b) b.textContent = soundLabel(); });
-goOutside(); sureTaps();
+goOutside(); sureTaps(); noZoom();
 sweep();
 // Between cases only: a case that is under way finishes on the page it started on.
 keepFresh(() => view === 'title' && !modal && !busy && !partyWait && !moving && !$('.outside') && !$('#camera') && !$('#myname')?.value, () => note('This page is out of date. Close it and open the game again.'));

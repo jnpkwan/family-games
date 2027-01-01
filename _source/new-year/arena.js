@@ -5,7 +5,7 @@ import { sfx } from './sound.js';
 import { edge, jump } from './fx.js';
 import { clocked } from '../gameshow/shade-rules.js';
 
-// hot = it's nearly over, so the music speeds up, the way it does in Haven and Eclipse.
+// hot = it's nearly over, so the music speeds up, the way it does in Haul and Eclipse.
 export const mood = { hot: false };
 // S = the game itself (find-sim.js, steal-sim.js, pantry-sim.js). see = { view, draw } of what it looks like. heard(e, A) = what to do when something happens. up = the clock counts up (or down). plus = seconds on top of the clock's own. tick(A) = something to look at in every frame.
 export function arena(box, { S, see, wall, seconds, up, run, goal, first = 0, tip, heard, finish, bot, plus = () => 0, tick }) {
