@@ -17,3 +17,5 @@ export const outsideIn = (r) => (i, j, d) => clamp((1 - d) * .55 + r() * .42, 0,
 export const bend = (L, f) => L.map((p) => piece(p.poly.map(([x, y]) => f(x, y)), p.o, p.keep));
 // Further out in some directions than in others: k(angle) = how much.
 export const swell = (L, k) => bend(L, (x, y) => { const q = k(Math.atan2(y, x)); return [x * q, y * q]; });
+// Somebody stands inside something: a step out of it, never a leap. (x, y) = from its middle to them, d = how far that is, q = how far it should be.
+export const apart = (p, x, y, d, q) => { const m = Math.min(1.5, q - d) / d; return [p.x + x * m, p.y + y * m]; };

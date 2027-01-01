@@ -3,6 +3,7 @@
 // stand = the last team on it. ball = shove a beach ball off their side. bomb = pass it on before it goes off. crown = wear it, as a team. giant = each team has one, and theirs has to go.
 // pack = carry presents to your team's box (only in version 4, drawShove in shove-rules.js).
 import { dice } from './shove-places.js';
+import { apart } from './shove-shapes.js';
 import { R } from './shove-rules.js';
 import { MISSIONS, LIVELY, firstOf, makeMission } from './shove-missions.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -47,7 +48,7 @@ export function makeGoal(kind, ctx) {
       if (!up(p) || p.z > b.z + 4 || b.z - RB > 9) return; const r0 = RB + R * (p.big || 1) * .85, x = b.x - p.x, y = b.y - p.y, d = Math.hypot(x, y) || .01; if (d >= r0) return; const nx = x / d, ny = y / d, vp = (p.vx + p.kx) * nx + (p.vy + p.ky) * ny, vb = b.vx * nx + b.vy * ny;
       // A fast one bowls people over. Whoever kicked it is safe from it.
       if (-vb > 27 && b.by !== p && !p.dash) { if (knock(p, -nx, -ny, Math.min(38, -vb * .78), b.by && b.by.team !== p.team ? b.by.id : '', .35)) { say('bonk', { id: p.id, x: p.x, y: p.y }); b.vx *= .6; b.vy *= .6; } return; }
-      const push = vp * (p.dash ? .8 : C.push); /* it's heavy: walking into it only gets it going slowly */ if (vp > 0 && push > vb) { b.vx += nx * (push - vb); b.vy += ny * (push - vb); if (vp > 6) b.by = p; } const o = r0 - d; b.x += nx * o * .75; b.y += ny * o * .75; const px = p.x - nx * o * .4, py = p.y - ny * o * .4; if (W.solid(px, py, t)) { p.x = px; p.y = py; }
+      const push = vp * (p.dash ? .8 : C.push); /* it's heavy: walking into it only gets it going slowly */ if (vp > 0 && push > vb) { b.vx += nx * (push - vb); b.vy += ny * (push - vb); if (vp > 6) b.by = p; } const o = r0 - d; b.x += nx * o * .75; b.y += ny * o * .75; const e = Math.min(1.5, o * .4), px = p.x - nx * e, py = p.y - ny * e; if (W.solid(px, py, t)) { p.x = px; p.y = py; }
     });
     if (W.P.balls) W.ballsAt(t).forEach((q) => { const d = far(q, b); if (!q.soon && d < q.r + RB) { b.vx += Math.cos(q.a) * 130 * dt; b.vy += Math.sin(q.a) * 130 * dt; } });
     if (low && !W.solid(b.x, b.y, t)) { b.n = 1; b.vz = Math.max(b.vz, 5); if (Math.abs(b.x) < side()) { b.wait = 1.5; say('wide', { x: b.x, y: b.y }); return; } const k = b.x > 0 ? 0 : 1; b.wait = 2; if (b.by && b.by.team === k) b.by.goals++; if (!over) point(k, b); }
@@ -112,7 +113,7 @@ export function makeGoal(kind, ctx) {
   function out(p, by) { if (kind === 'bomb') { const b = holds(p); if (b && !over) boom(b); } if (kind === 'giant' && p.big && lost[p.team] === null) { lost[p.team] = now(); if (by) by.goals++; } }
   const speed = (p) => (p.big ? .9 : kind === 'bomb' && holds(p) ? 1.14 : kind === 'crown' && holds(p) ? .95 : kind === 'pack' && holds(p) ? C.slow : 1);
   // Nobody walks through a box.
-  function around(p) { boxes.forEach((b) => { const x = p.x - b.x, y = p.y - b.y, d = Math.hypot(x, y) || .01, q = BOX + R * .8; if (d >= q || p.z > 9) return; const px = b.x + x / d * q, py = b.y + y / d * q; if (W.solid(px, py, now())) { p.x = px; p.y = py; } else { p.x = b.x + (b.x < 0 ? q : -q) * .7; p.y = b.y + (y < 0 ? -q : q) * .75; } }); }
+  function around(p) { boxes.forEach((b) => { const x = p.x - b.x, y = p.y - b.y, d = Math.hypot(x, y) || .01, q = BOX + R * .8; if (d >= q || p.z > 9) return; const [px, py] = apart(p, x, y, d, q); if (W.solid(px, py, now())) { p.x = px; p.y = py; } else { p.x = b.x + (b.x < 0 ? q : -q) * .7; p.y = b.y + (y < 0 ? -q : q) * .75; } }); }
   // On a phone, my own toy doesn't walk through the ball either.
   function keepOut(p) { if (boxes.length) around(p); const b = kick(p); if (!b) return; const r0 = RB + R * .8, x = p.x - b.x, y = p.y - b.y, d = Math.hypot(x, y) || .01; if (d >= r0) return; const px = p.x + x / d * (r0 - d) * .5, py = p.y + y / d * (r0 - d) * .5; if (W.solid(px, py, now())) { p.x = px; p.y = py; } }
 

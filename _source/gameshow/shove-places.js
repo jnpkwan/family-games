@@ -9,22 +9,22 @@ export { dice };
 /* ---------- the places ---------- */
 // calm = good for the first round. say = the twist, in one line. what it does: see makePlace below.
 export const PLACES = {
-  pizza: { name: 'Pizza', say: 'Somebody’s eating it, slice by slice.', calm: 1, cut: (r) => [...ring(0, 40, 8, 0, () => r() * .92)].flatMap((p, i) => { const a = i * TAU / 8, b = a + TAU / 8, o = p.o * .55; return [piece([...arc(40, a, b, 4), ...arc(25, a, b, 4).reverse()], o), piece([...arc(25, a, b, 3), ...arc(12, a, b, 3).reverse()], .5 + p.o * .5)]; }).concat(disc(12)) },
-  choco: { name: 'Chocolate bar', say: 'It snaps off square by square.', calm: 1, cut: (r) => blocks(7, 5, 11, 11.6, (i, j, d) => clamp((1 - d) * .55 + r() * .42, 0, .98), (i, j) => i === 3 && j === 2) },
-  donut: { name: 'Donut', say: 'Mind the hole in the middle.', calm: 1, cut: (r) => { const s = Math.floor(r() * 10); return [...ring(26, 40, 10, 0, () => r() * .5), ...ring(11, 26, 10, 0, (i) => .55 + r() * .4)].map((p, i) => (i >= 10 && [0, 1, 2].includes((i - 10 - s + 10) % 10) ? Object.assign(p, { o: 1, keep: true }) : p)); } },
-  lazy: { name: 'Lazy Susan', say: 'It spins, and then it spins the other way.', spin: .42, cut: cake(40) },
+  pizza: { name: 'Round table', say: 'It falls away slice by slice.', calm: 1, cut: (r) => [...ring(0, 40, 8, 0, () => r() * .92)].flatMap((p, i) => { const a = i * TAU / 8, b = a + TAU / 8, o = p.o * .55; return [piece([...arc(40, a, b, 4), ...arc(25, a, b, 4).reverse()], o), piece([...arc(25, a, b, 3), ...arc(12, a, b, 3).reverse()], .5 + p.o * .5)]; }).concat(disc(12)) },
+  choco: { name: 'Tiles', say: 'They drop one by one.', calm: 1, cut: (r) => blocks(7, 5, 11, 11.6, (i, j, d) => clamp((1 - d) * .55 + r() * .42, 0, .98), (i, j) => i === 3 && j === 2) },
+  donut: { name: 'The ring', say: 'Mind the hole in the middle.', calm: 1, cut: (r) => { const s = Math.floor(r() * 10); return [...ring(26, 40, 10, 0, () => r() * .5), ...ring(11, 26, 10, 0, (i) => .55 + r() * .4)].map((p, i) => (i >= 10 && [0, 1, 2].includes((i - 10 - s + 10) % 10) ? Object.assign(p, { o: 1, keep: true }) : p)); } },
+  lazy: { name: 'Turntable', say: 'It spins, and then it spins the other way.', spin: .42, cut: cake(40) },
   clock: { name: 'Wall clock', say: 'The big hand moves on every few seconds. Don’t be near it.', hand: 1, cut: cake(40, 12, 6) },
-  tray: { name: 'Waiter’s tray', say: 'It tips to the side with the most people.', tip: 1, cut: cake(40, 9, 6, 15) },
+  tray: { name: 'Tray', say: 'It tips to the side with the most people.', tip: 1, cut: cake(40, 9, 6, 15) },
   banig: { name: 'Banig', say: 'The electric fan turns. Hold on when it’s your turn.', fan: 1, cut: (r) => blocks(6, 5, 12.6, 11.8, (i, j, d) => clamp((1 - d) * .55 + r() * .42, 0, .98), (i, j) => (i === 2 || i === 3) && j === 2) },
-  cake: { name: 'Birthday cake', say: 'You bounce off the candles.', posts: 1, cut: cake(40, 10, 6, 15) },
+  cake: { name: 'Pegs', say: 'You bounce off them.', posts: 1, cut: cake(40, 10, 6, 15) },
   drum: { name: 'Fiesta drum', say: 'Every beat throws everybody off their feet.', beat: 1, cut: cake(39, 9, 7) },
-  popcorn: { name: 'Popcorn pan', say: 'Get off the spots that glow. They pop.', pops: 1, cut: cake(40, 10, 7) },
-  flan: { name: 'Leche flan', say: 'It’s jelly. Everybody flies twice as far.', bouncy: 1.42, calm: 1, cut: cake(41, 8, 6, 16, 29) },
+  popcorn: { name: 'Hot spots', say: 'Get off the spots that turn red. They throw you up.', pops: 1, look: 'hot', cut: cake(40, 10, 7) },
+  flan: { name: 'Air mattress', say: 'It’s full of air. Everybody flies twice as far.', bouncy: 1.42, calm: 1, cut: cake(41, 8, 6, 16, 29) },
   piano: { name: 'Piano', say: 'It plays by itself, and keys that light up drop.', keys: 1, cut: (r) => blocks(12, 1, 6.9, 48, (i) => [0, .1, .28, .5, .74, 1][Math.min(i, 11 - i)] * .9 + r() * .1, (i) => i === 5 || i === 6) },
-  checkout: { name: 'Checkout counter', say: 'The belt takes you to the edge. Then it turns around.', belt: 1, cut: (r) => blocks(7, 3, 11.6, 16, (i, j, d) => clamp((1 - d) * .6 + r() * .36, 0, .98), (i, j) => i === 3 && j === 1) },
+  checkout: { name: 'Moving walkway', say: 'The belt takes you to the edge. Then it turns around.', belt: 1, cut: (r) => blocks(7, 3, 11.6, 16, (i, j, d) => clamp((1 - d) * .6 + r() * .36, 0, .98), (i, j) => i === 3 && j === 1) },
   billiard: { name: 'Pool table', say: 'Look out for the balls. They don’t stop for you.', balls: 1, cut: (r) => blocks(6, 4, 13.4, 13, (i, j, d) => clamp((1 - d) * .55 + r() * .42, 0, .98), (i, j) => (i === 2 || i === 3) && (j === 1 || j === 2)) },
-  ice: { name: 'Ice block', say: 'It’s melting, and nobody can stop.', ice: 1, cut: cake(40, 11, 8, 14, 28) },
-  sink: { name: 'Kitchen sink', say: 'The plug is out. The drain pulls you in.', drain: 7.5, cut: (r) => { const s = Math.floor(r() * 9); return [...ring(27, 42, 10, .3, () => r() * .5), ...ring(7.5, 27, 9, 0, () => .55 + r() * .4)].map((p, i) => (i >= 10 && [0, 1, 2].includes((i - 10 - s + 9) % 9) ? Object.assign(p, { o: 1, keep: true }) : p)); } },
+  ice: { name: 'Ice rink', say: 'It’s melting, and nobody can stop.', ice: 1, cut: cake(40, 11, 8, 14, 28) },
+  sink: { name: 'Whirlpool', say: 'The hole in the middle pulls you in.', drain: 7.5, cut: (r) => { const s = Math.floor(r() * 9); return [...ring(27, 42, 10, .3, () => r() * .5), ...ring(7.5, 27, 9, 0, () => .55 + r() * .4)].map((p, i) => (i >= 10 && [0, 1, 2].includes((i - 10 - s + 9) % 9) ? Object.assign(p, { o: 1, keep: true }) : p)); } },
   ...MORE,
   ...NEXT
 };

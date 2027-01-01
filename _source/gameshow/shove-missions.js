@@ -1,6 +1,7 @@
 // Brink: the missions. In a mission the round isn't won by shoving but by doing something together, and shoving is how you stop the others. One mission in a round, for the whole team.
 // Every mission is one entry in MISSIONS (what it says, where it goes) and one in MAKE (the rules). shove-goals.js calls them the same way as the other ways to win, so the fight, the phones and the computer players know nothing about them. How they look is in shove-missions-view.js.
 import { dice } from './shove-places.js';
+import { apart } from './shove-shapes.js';
 import { R } from './shove-rules.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const CALM = ['pizza', 'choco', 'flan', 'pancake', 'mooncake', 'halohalo', 'ice'], ROOMY = [...CALM, 'donut', 'sushi']; // ROOMY = the same, for a mission that doesn't need the middle
@@ -37,7 +38,7 @@ export function makeMission(kind, { P, W, T, S, seed, n, say, knock, fall, drift
   // What the computer players ask: am I one of the nearest of my team to that?
  const rank = (p, o) => mates(p.team).filter(up).sort((a, b) => far(a, o) - far(b, o)).indexOf(p);
   // Round things that nobody walks through. at = {x, y, r}
-  const solid = [], round = (p) => solid.forEach((b) => { const x = p.x - b.x, y = p.y - b.y, d = Math.hypot(x, y) || .01, q = b.r + R * .8; if (d >= q || p.z > 9) return; const px = b.x + x / d * q, py = b.y + y / d * q; if (W.solid(px, py, now())) { p.x = px; p.y = py; } });
+  const solid = [], round = (p) => solid.forEach((b) => { const x = p.x - b.x, y = p.y - b.y, d = Math.hypot(x, y) || .01, q = b.r + R * .8; if (d >= q || p.z > 9) return; const [px, py] = apart(p, x, y, d, q); if (W.solid(px, py, now())) { p.x = px; p.y = py; } });
   // Where a team has its things: on its own side, and never over the edge. r = how big it is.
   const homes = (r1, y = 0) => { let x = 27 * W.k; for (let i = 0; i < 9 && !W.solid(x + r1, y, 0); i++) x--; return [-1, 1].map((q, team) => ({ x: q * x, y, r: r1, team })); };
   // Something that lies around, flies or falls. Says true when it's gone over the edge.
@@ -205,12 +206,12 @@ const MAKE = {
     const eat = (o, p) => { const k = p.team; p.goals++; Object.assign(o, { p: null, z: -90, vx: 0, vy: 0, vz: 0, wait: 1.1 }); B.n = k ? .8 : .2; B.by = p; till = now() + 1.5; const q = P.filter((m) => up(m) && m.team !== k).sort((a, b) => far(a, B) - far(b, B))[0]; if (q) { const d = far(q, B) || 1; B.vx = (q.x - B.x) / d * 36; B.vy = (q.y - B.y) / d * 36; } point(k, { x: B.x, y: B.y }); };
     return {
       B, RB, rolling: () => Math.hypot(B.vx, B.vy) > 9,
-      aside(p) { if (p.z > 9) return; const x = p.x - B.x, y = p.y - B.y, d = Math.hypot(x, y) || .01, q = RB + R * .85; if (d >= q) return; const px = B.x + x / d * q, py = B.y + y / d * q; if (W.solid(px, py, now())) { p.x = px; p.y = py; } },
+      aside(p) { if (p.z > 9) return; const x = p.x - B.x, y = p.y - B.y, d = Math.hypot(x, y) || .01, q = RB + R * .85; if (d >= q) return; const [px, py] = apart(p, x, y, d, q); if (W.solid(px, py, now())) { p.x = px; p.y = py; } },
       step(dt) {
         const t = now(), v0 = Math.hypot(B.vx, B.vy), k = B.n > .6 ? 1 : B.n < .4 ? 0 : -1;
         if (v0 > .5) { const w = Math.exp(-(t < till ? .5 : 3) * dt); B.vx *= w; B.vy *= w; const x = B.x + B.vx * dt, y = B.y + B.vy * dt; if (safe(x, y)) { B.x = x; B.y = y; } else { const l = Math.hypot(B.x, B.y) || 1; B.vx = -B.x / l * v0 * .55; B.vy = -B.y / l * v0 * .55; till = Math.min(till, t + .3); if (!safe(B.x, B.y)) { B.x -= B.x / l * 12 * dt; B.y -= B.y / l * 12 * dt; } } } else B.vx = B.vy = 0;
         W.postsAt(t).forEach((o) => { const x = B.x - o.x, y = B.y - o.y, d = Math.hypot(x, y) || .01, q = o.r + RB; if (d < q) { B.x = o.x + x / d * q; B.y = o.y + y / d * q; } });
-        P.forEach((p) => { if (!up(p) || p.z > 9) return; const x = p.x - B.x, y = p.y - B.y, d = Math.hypot(x, y) || .01, q = RB + R * .85; if (d >= q) return; const nx = x / d, ny = y / d; if (v0 > 11 && p.team !== k && !(p.pan > t)) { p.pan = t + .9; if (knock(p, nx * .6 + B.vx / v0 * .4, ny * .6 + B.vy / v0 * .4, clamp(v0 * 1.5, 34, 58) / W.bouncy, B.by ? B.by.id : '', .5, .5)) say('bonk', { id: p.id, x: p.x, y: p.y }); return; } const px = B.x + nx * q, py = B.y + ny * q; if (W.solid(px, py, t)) { p.x = px; p.y = py; } });
+        P.forEach((p) => { if (!up(p) || p.z > 9) return; const x = p.x - B.x, y = p.y - B.y, d = Math.hypot(x, y) || .01, q = RB + R * .85; if (d >= q) return; const nx = x / d, ny = y / d; if (v0 > 11 && p.team !== k && !(p.pan > t)) { p.pan = t + .9; if (knock(p, nx * .6 + B.vx / v0 * .4, ny * .6 + B.vy / v0 * .4, clamp(v0 * 1.5, 34, 58) / W.bouncy, B.by ? B.by.id : '', .5, .5)) say('bonk', { id: p.id, x: p.x, y: p.y }); return; } const [px, py] = apart(p, x, y, d, q); if (W.solid(px, py, t)) { p.x = px; p.y = py; } });
         L.forEach((o) => {
           o.cool = Math.max(0, (o.cool || 0) - dt); const p = o.p; if (p) { if (!up(p)) return spill(o); o.x = p.x; o.y = p.y; o.z = p.z; if (!isOver() && t > 0 && far(p, B) < RB + R + 2.6 && p.z < 6) eat(o, p); return; }
           if (o.wait > 0) { o.wait -= dt; if (o.z > -80) { o.vz -= 92 * dt; o.z += o.vz * dt; } if (o.wait <= 0) fresh(o); return; }
@@ -289,7 +290,7 @@ const MAKE = {
     const near = (o, k) => P.filter((p) => up(p) && p.z < 6 && p.daze <= .1 && p.team === k && far(p, o) < BESIDE), stops = (o) => near(o, 1 - o.k).some((p) => (p.x - o.x) * way(o.k) > -R * .6), state = (o) => (o.wait > 0 ? 'home' : stops(o) ? 'chat' : near(o, o.k).length ? 'walk' : 'wait');
     return {
       L, end, state, goal, way,
-      aside(p) { if (p.z > 8) return; L.forEach((o) => { if (o.wait > 0) return; const x = p.x - o.x, y = p.y - o.y, d = Math.hypot(x, y) || .01, q = RL + R * .8; if (d >= q) return; const px = o.x + x / d * q, py = o.y + y / d * q; if (W.solid(px, py, now())) { p.x = px; p.y = py; } }); },
+      aside(p) { if (p.z > 8) return; L.forEach((o) => { if (o.wait > 0) return; const x = p.x - o.x, y = p.y - o.y, d = Math.hypot(x, y) || .01, q = RL + R * .8; if (d >= q) return; const [px, py] = apart(p, x, y, d, q); if (W.solid(px, py, now())) { p.x = px; p.y = py; } }); },
       step(dt) {
         if (now() <= 0 || isOver()) return; L.forEach((o) => {
           const k = o.k; if (o.wait > 0) { o.wait -= dt; if (o.wait <= 0) { o.x = -goal(k); o.y = lane[k]; o.vx = 0; o.wait = 0; say('fresh', { x: o.x, y: o.y }); } return; }
@@ -316,12 +317,12 @@ const MAKE = {
     const music = () => { S.ph = 0; S.at = now(); S.len = 2.4 + r() * 3.4; S.full = 0; S.song++; set(); };
     return {
       L, ROPE, playing: () => L[0].n < .3, open: () => L[0].n > .3 && L[0].n < .7,
-      stay(p) { if (now() <= 0 || L[0].n > .3 || p.z > 9 || isOver()) return; const d = Math.hypot(p.x, p.y) || .01; if (d >= ROPE) return; const x = p.x / d * ROPE, y = p.y / d * ROPE; if (W.solid(x, y, now())) { const k = Math.min(1, .25 + d / ROPE * .4); p.x += (x - p.x) * k; p.y += (y - p.y) * k; } },
+      stay(p) { if (now() <= 0 || L[0].n > .3 || p.z > 9 || isOver()) return; const d = Math.hypot(p.x, p.y) || .01; if (d >= ROPE) return; const x = p.x / d * ROPE, y = p.y / d * ROPE; if (W.solid(x, y, now())) { const k = Math.min(1, .25 + d / ROPE * .4, .9 / (ROPE - d)); p.x += (x - p.x) * k; p.y += (y - p.y) * k; } },
       step(dt) {
         const t = now(); if (t <= 0 || isOver()) return; const u = t - S.at;
         if (S.ph === 0) { S.beat -= dt; if (S.beat <= 0) { S.beat = .96; say('second', { team: S.song % 2, x: 0, y: 0 }); } if (u >= S.len) { S.ph = 1; S.at = t; L.forEach((o) => { o.n = .5; }); say('stop', { x: 0, y: 0 }); } return; }
         if (S.ph === 2) { if (u > 1.4) music(); return; }
-        L.forEach((o) => { o.cool = Math.max(0, o.cool - dt); const p = o.p; if (p) { if (!up(p) || p.daze > .1) { o.p = null; o.last = p; o.free = t + .9; o.cool = .3; return; } p.x = o.x; p.y = o.y; p.vx = p.vy = 0; p.dash = null; return; } if (o.cool > 0) return; const q = P.filter((m) => up(m) && m.daze <= .1 && m.z < 4 && !(m.safe > .5) && !holds(m) && !(m === o.last && o.free > t) && far(m, o) < R * 1.75).sort((a, b) => far(a, o) - far(b, o))[0]; if (q) { o.p = q; say('take', { id: q.id, x: o.x, y: o.y, q: 1 }); } });
+        L.forEach((o) => { o.cool = Math.max(0, o.cool - dt); const p = o.p; if (p) { if (!up(p) || p.daze > .1) { o.p = null; o.last = p; o.free = t + .9; o.cool = .3; return; } const d = far(p, o), k = Math.min(1, 42 * dt / (d || 1)); /* slides onto it */ p.x += (o.x - p.x) * k; p.y += (o.y - p.y) * k; p.vx = p.vy = 0; p.dash = null; return; } if (o.cool > 0) return; const q = P.filter((m) => up(m) && m.daze <= .1 && m.z < 4 && !(m.safe > .5) && !holds(m) && !(m === o.last && o.free > t) && far(m, o) < R * 1.75).sort((a, b) => far(a, o) - far(b, o))[0]; if (q) { o.p = q; say('take', { id: q.id, x: o.x, y: o.y, q: 1 }); } });
         S.full = L.every((o) => o.p) ? S.full + dt : 0; if (S.full < (n > 8 ? 1.3 : 1.9) && u < (n > 8 ? 7 : 9)) return;
         const c = [0, 1].map((k) => L.filter((o) => o.p && o.p.team === k).length); L.forEach((o) => { o.n = 1; if (o.p) o.p.goals++; }); S.ph = 2; S.at = t; if (c[0] !== c[1]) point(c[0] > c[1] ? 0 : 1, { x: 0, y: 0 }); else say('nope', { id: '', x: 0, y: 0, q: 0 });
       },
@@ -395,7 +396,7 @@ const MAKE = {
     return {
       RB, kick, B, fish,
       boot(p, g, q, power) { const b = kick(p); if (!b) return; const x = b.x - p.x, y = b.y - p.y, d = Math.hypot(x, y) || .01, ux = Math.cos(g) * .6 + x / d * .4, uy = Math.sin(g) * .6 + y / d * .4, l = Math.hypot(ux, uy) || 1, v = (C.kick + C.kickMore * q) * power; b.vx = ux / l * v; b.vy = uy / l * v; if (q > .4) b.vz = 7; b.by = p; b.hot = now() + 1.2; say('boot', { id: p.id, x: b.x - x / d * RB, y: b.y - y / d * RB, q }); },
-      aside(p) { B.forEach((b) => { if (!live(b) || p.z > 8) return; const x = p.x - b.x, y = p.y - b.y, d = Math.hypot(x, y) || .01, q = RB + R * .85; if (d >= q) return; const px = b.x + x / d * q, py = b.y + y / d * q; if (W.solid(px, py, now())) { p.x = px; p.y = py; } }); },
+      aside(p) { B.forEach((b) => { if (!live(b) || p.z > 8) return; const x = p.x - b.x, y = p.y - b.y, d = Math.hypot(x, y) || .01, q = RB + R * .85; if (d >= q) return; const [px, py] = apart(p, x, y, d, q); if (W.solid(px, py, now())) { p.x = px; p.y = py; } }); },
       step(dt) {
         const t = now(), T = B.filter(live).sort((x, y) => Math.hypot(y.x + y.vx * .4, y.y + y.vy * .4) - Math.hypot(x.x + x.vx * .4, x.y + x.vy * .4))[0]; if (T && t > 0) { const d = turn(Math.atan2(T.y + T.vy * .3, T.x + T.vx * .3) - a), m = Math.min(Math.abs(d), C.swim * dt); if (Math.abs(d) > .05) way = Math.sign(d); a += Math.sign(d) * m; } const D = rim(a) + 5; fish.x = Math.cos(a) * D; fish.y = Math.sin(a) * D; fish.z = 0; fish.vx = -Math.sin(a) * way * 8; fish.vy = Math.cos(a) * way * 8; fish.n = T && Math.hypot(T.x, T.y) > rim(a) - 16 && far(T, fish) < 26 ? 1 : 0;
         // It also bites whoever hangs there.
@@ -407,7 +408,7 @@ const MAKE = {
           P.forEach((p) => {
             if (!up(p) || p.z > b.z + 5 || b.z > 9) return; const x = b.x - p.x, y = b.y - p.y, d = Math.hypot(x, y) || .01, q = RB + R * .85; if (d >= q) return; const nx = x / d, ny = y / d, vp = (p.vx + p.kx) * nx + (p.vy + p.ky) * ny, vb = b.vx * nx + b.vy * ny;
             if (-vb > 24 && b.by !== p && !p.dash) { if (knock(p, -nx, -ny, Math.min(36, -vb * .75), b.by && b.by.team !== p.team ? b.by.id : '', .35)) say('bonk', { id: p.id, x: p.x, y: p.y }); b.vx *= .7; b.vy *= .7; return; }
-            const push = vp * (p.dash ? .8 : .35); if (vp > 0 && push > vb) { b.vx += nx * (push - vb); b.vy += ny * (push - vb); if (vp > 6) b.by = p; } const o = q - d, px = p.x - nx * o * .6, py = p.y - ny * o * .6; b.x += nx * o * .5; b.y += ny * o * .5; if (W.solid(px, py, t)) { p.x = px; p.y = py; }
+            const push = vp * (p.dash ? .8 : .35); if (vp > 0 && push > vb) { b.vx += nx * (push - vb); b.vy += ny * (push - vb); if (vp > 6) b.by = p; } const o = q - d, e = Math.min(1.5, o * .6), px = p.x - nx * e, py = p.y - ny * e; b.x += nx * o * .5; b.y += ny * o * .5; if (W.solid(px, py, t)) { p.x = px; p.y = py; }
           });
           if (low && !W.solid(b.x, b.y, t)) { const fed = far(b, fish) < C.bite; b.vz = Math.max(b.vz, 5); b.wait = 1.8; if (!fed) { say('wide', { x: b.x, y: b.y }); return; } if (isOver() || t <= 0) return; b.z = -60; if (b.by && b.by.team === k) b.by.goals++; say('chomp', { id: '', x: fish.x, y: fish.y }); point(k, { x: b.x, y: b.y }); }
         }); const [b, c] = B; if (live(b) && live(c)) { const x = c.x - b.x, y = c.y - b.y, d = Math.hypot(x, y) || .01; if (d < RB * 2) { const nx = x / d, ny = y / d, u = (b.vx - c.vx) * nx + (b.vy - c.vy) * ny, o = (RB * 2 - d) / 2; b.x -= nx * o; b.y -= ny * o; c.x += nx * o; c.y += ny * o; if (u > 0) { b.vx -= u * nx * .9; b.vy -= u * ny * .9; c.vx += u * nx * .9; c.vy += u * ny * .9; } } }
