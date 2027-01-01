@@ -3,7 +3,9 @@
 const MARK = 'family-games-reload', web = /^http/.test(location.protocol);
 // The address without the mark a reload leaves in it.
 const plain = () => { const u = new URL(location.href); u.searchParams.delete('v'); return u; };
-if (web && new URL(location.href).searchParams.has('v')) try { history.replaceState(history.state, '', plain()); } catch { /* a longer address does no harm */ }
+/** This page has just replaced an older one by itself, so it counts as a reload. */
+export const swapped = new URL(location.href).searchParams.has('v');
+if (web && swapped) try { history.replaceState(history.state, '', plain()); } catch { /* a longer address does no harm */ }
 
 // How often this tab has reloaded for a version, so a stubborn cache can't keep it reloading forever.
 export const tries = (v, n) => { try { if (n) sessionStorage.setItem(MARK, JSON.stringify([v, n])); const [w, had] = JSON.parse(sessionStorage.getItem(MARK) || '[]'); return w === v ? had : 0; } catch { return 9; } };

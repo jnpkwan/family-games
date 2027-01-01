@@ -4,6 +4,7 @@ import { setTimeout as gameTimeout, clearTimeout as clearGame, requestAnimationF
 import { sending, sendingTo } from './send.js';
 import { net, rehearsal, roomCode, useRoom, watching } from './net.js';
 import { VERSION, start as basics } from './fresh.js';
+import { swapped } from '../basics/newest.js';
 import { fadeFrom, nextScreen, homeward, onward } from './soft.js';
 import { makeBonus } from './bonus.js';
 import { makeShake, shakeSays } from './shake.js';
@@ -643,7 +644,7 @@ function back() {
 }
 // A game that was left in the middle starts from its first round when somebody opens it again, with new rounds. What was played counts as a game of its own (ledger.js).
 // Left = the room is somewhere else by now (all the games, or another one), or this one has been standing still for a while. A page that reloads, an update or a crash is not leaving.
-const PAUSE = 15 * 60e3, reloaded = () => { const n = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null; return (n && n.type === 'reload') || new URLSearchParams(location.search).has('r'); };
+const PAUSE = 15 * 60e3, reloaded = () => { const n = performance.getEntriesByType ? performance.getEntriesByType('navigation')[0] : null; return (n && n.type === 'reload') || swapped; };
 const wasLeft = () => !(st && st.game === GAME && at(st.key) >= 0) || (!reloaded() && net.now() - Math.max(st.t0 || 0, st.at || 0) > PAUSE);
 function anew() {
   if (st && st.game === GAME) { drop(); put(Object.assign(blank(), st.run ? { run: st.run } : {}), true); }

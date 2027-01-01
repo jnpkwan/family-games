@@ -535,7 +535,9 @@ const { keepNewest } = (() => {
 const MARK = 'family-games-reload', web = /^http/.test(location.protocol);
 // The address without the mark a reload leaves in it.
 const plain = () => { const u = new URL(location.href); u.searchParams.delete('v'); return u; };
-if (web && new URL(location.href).searchParams.has('v')) try { history.replaceState(history.state, '', plain()); } catch { /* a longer address does no harm */ }
+/** This page has just replaced an older one by itself, so it counts as a reload. */
+const swapped = new URL(location.href).searchParams.has('v');
+if (web && swapped) try { history.replaceState(history.state, '', plain()); } catch { /* a longer address does no harm */ }
 
 // How often this tab has reloaded for a version, so a stubborn cache can't keep it reloading forever.
 const tries = (v, n) => { try { if (n) sessionStorage.setItem(MARK, JSON.stringify([v, n])); const [w, had] = JSON.parse(sessionStorage.getItem(MARK) || '[]'); return w === v ? had : 0; } catch { return 9; } };
@@ -588,7 +590,7 @@ return { keepNewest }; })();
 // outside: {…}     = what outside.js can be told. false = a page inside another page, which takes care of it
 // newest: {…}      = what newest.js needs to know: this page's version, and when it's a good moment. false = a page inside another page
 function basics({ taps = true, outside = {}, newest }) {
-  document.documentElement.dataset.basics = 'basics-141ebba3f4';
+  document.documentElement.dataset.basics = 'basics-4fe8e0f300';
   noZoom();
   if (taps) sureTaps();
   if (outside) goOutside(outside);
@@ -1455,7 +1457,7 @@ const strike = c => S.as(c === trail ? 'trail' : new URL(c.href).searchParams.ge
 
 /* ---------- picking one ---------- */
 let going = false, picked = null;
-basics({ newest: { version: '16c4269e12', ready: (quiet) => !going && quiet() } });
+basics({ newest: { version: 'b1d8748f94', ready: (quiet) => !going && quiet() } });
 cards.forEach(c => c.addEventListener('click', e => {
   if (calm || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
   e.preventDefault(); if (going) return; going = true; picked = c; strike(c);
