@@ -3,6 +3,7 @@
 // One step on the field is one unit here. c = a canvas, already scaled.
 import { W, H, HOME, GUARD, GOAL, TEAMS } from './snatch-rules.js';
 import { ECLIPSE as gold } from './tone.js';
+import { WILD_LOOKS, WILD_UP, WILD_TALL, around, onGround, crater, wildWall, wildPost } from './snatch-wild.js';
 const TAU = Math.PI * 2;
 export const mixc = (a, b, k) => { const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return `#${x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
 export const EDGE = 18; // how much ground there is around the field
@@ -27,6 +28,7 @@ export const LOOKS = {
 // The ground is the card's gold, and the moon turns it into the card's indigo. Only water, ice and what stands around keep colors of their own.
 // The field itself is a pale, calm gold, and its pattern stays close to it, so whoever runs on it stands out. By night that turns into a deep indigo. Around the field lies the full gold.
 Object.values(LOOKS).forEach((L) => { const [a, b] = L.g.map((c) => mixc(gold(c, .04), '#FFEDBB', .62)); L.g = [a, mixc(a, b === a ? '#F6D98E' : b, .8)]; L.wet = '#4C7DE6'; L.out = mixc(gold(L.out, .04), '#D9A11C', .5); if (L.mud) L.mud = '#B9831F'; });
+Object.assign(LOOKS, WILD_LOOKS); // the wild places (snatch-wild.js) already have theirs
 LOOKS.ice.g = ['#FFF6DC', '#FFEFC4']; LOOKS.dock.out = '#CF9414'; // ice in the sun, and the sea with the sun low over it
 export const dice = (n) => () => { n = (n * 16807) % 2147483647; return (n - 1) / 2147483646; };
 const dark = (c, k = .25) => mixc(c, '#1A1140', k), light = (c, k = .3) => mixc(c, '#FFFFFF', k);
@@ -44,16 +46,16 @@ export const past = (look, k) => { const o = (LOOKS[look] || LOOKS.grass).out; i
 
 /* ---------- the ground ---------- */
 // px = pixels for one step. what = { goal, circles, jails, many } so the right marks are on it. The line in the middle isn't, because it can move.
-export function paintGround({ look, nature, goal, circles, jails, tw, px }) {
+export function paintGround({ look, nature, goal, circles, jails, tw, px, up = 0 }) {
   const L = LOOKS[look] || LOOKS.grass, e = document.createElement('canvas'), rnd = dice(77 + look.length * 31); e.width = Math.ceil((W + EDGE * 2) * px); e.height = Math.ceil((H + EDGE * 2) * px); const c = e.getContext('2d'); c.scale(px, px); c.translate(EDGE, EDGE);
   const [a, b] = L.g, out = L.out; c.fillStyle = out; c.fillRect(-EDGE, -EDGE, W + EDGE * 2, H + EDGE * 2);
   // Around the field: tufts, planks or waves, so it isn't a flat color.
   for (let i = 0; i < 260; i++) { const x = -EDGE + rnd() * (W + EDGE * 2), y = -EDGE + rnd() * (H + EDGE * 2); if (x > -3 && x < W + 3 && y > -3 && y < H + 3) continue; c.fillStyle = i % 2 ? dark(out, .1) : light(out, .14); if (['dock'].includes(look)) { c.beginPath(); c.ellipse(x, y, 1.6 + rnd() * 2, .28, 0, 0, TAU); c.fill(); } else { blob(c, x, y, .5 + rnd() * 1.5, 7, rnd); c.fill(); } }
-  c.fillStyle = 'rgba(26,17,64,.22)'; round(c, -1.6, -.6, W + 3.2, H + 3, 5); c.fill();
-  c.save(); round(c, -1.2, -1.2, W + 2.4, H + 2.4, 4); c.fillStyle = a; c.fill(); c.clip(); pattern(c, L, rnd);
+  around(c, look, rnd, up); c.fillStyle = 'rgba(26,17,64,.22)'; round(c, -1.6, -.6, W + 3.2, H + 3, 5); c.fill();
+  c.save(); round(c, -1.2, -1.2, W + 2.4, H + 2.4, 4); c.fillStyle = a; c.fill(); c.clip(); pattern(c, L, rnd); onGround(c, look, nature, rnd);
   // Mud, ice, and where the tall grass grows.
   nature.zones.forEach(([k, x, y, w, h]) => { if (k === 'mud') puddle(c, x, y, w, h, L.mud || '#9A6A3E', rnd); if (k === 'grass') { c.fillStyle = dark(L.high, .22); round(c, x - .3, y - .3, w + .6, h + .6, 3); c.fill(); } if (k === 'ice') { c.fillStyle = 'rgba(255,255,255,.5)'; round(c, x, y - 4, w, h + 8, 10); c.fill(); c.strokeStyle = 'rgba(214,160,40,.4)'; c.lineWidth = .35; for (let i = 0; i < 46; i++) { const u = x + rnd() * w, v = rnd() * H, l = 2 + rnd() * 7, q = rnd() * TAU; c.beginPath(); c.arc(u, v, l, q, q + .7 + rnd()); c.stroke(); } } });
-  nature.pools.forEach(([x, y, w, h]) => { c.fillStyle = dark(b, .3); round(c, x - .9, y - .9, w + 1.8, h + 1.8, 3); c.fill(); c.fillStyle = light(a, .35); round(c, x - .9, y - .9, w + 1.8, h + 1.1, 3); c.fill(); c.fillStyle = dark(L.wet, .28); round(c, x, y, w, h, 2.4); c.fill(); c.save(); c.clip(); c.fillStyle = L.wet; round(c, x, y + 1.3, w, h, 2.4); c.fill(); c.strokeStyle = light(L.wet, .45); c.lineWidth = .4; c.lineCap = 'round'; for (let i = 0; i < w * h / 26; i++) { const u = x + 1 + rnd() * (w - 3), v = y + 3 + rnd() * (h - 4); c.beginPath(); c.moveTo(u, v); c.quadraticCurveTo(u + 1, v - .7, u + 2, v); c.stroke(); } c.restore(); });
+  nature.pools.forEach(([x, y, w, h]) => { if (L.pool === 'crater') return crater(c, x, y, w, h); c.fillStyle = dark(b, .3); round(c, x - .9, y - .9, w + 1.8, h + 1.8, 3); c.fill(); c.fillStyle = light(a, .35); round(c, x - .9, y - .9, w + 1.8, h + 1.1, 3); c.fill(); c.fillStyle = dark(L.wet, .28); round(c, x, y, w, h, 2.4); c.fill(); c.save(); c.clip(); c.fillStyle = L.wet; round(c, x, y + 1.3, w, h, 2.4); c.fill(); c.strokeStyle = light(L.wet, .45); c.lineWidth = .4; c.lineCap = 'round'; for (let i = 0; i < w * h / 26; i++) { const u = x + 1 + rnd() * (w - 3), v = y + 3 + rnd() * (h - 4); c.beginPath(); c.moveTo(u, v); c.quadraticCurveTo(u + 1, v - .7, u + 2, v); c.stroke(); } c.restore(); });
   // The marks: whose flag stands here, or whose circle this is.
   const mark = (k, x, y, r) => { const T = TEAMS[k]; c.fillStyle = mixc(T.c, a, .35); c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); c.lineWidth = .9; c.strokeStyle = '#fff'; c.stroke(); c.fillStyle = '#fff'; c.globalAlpha = .55; emblem(c, k, x, y, r * .62); c.fill('evenodd'); c.globalAlpha = 1; };
   if (goal === 'one') { circles.forEach(([x, y], k) => mark(k, x, y, GOAL)); } else HOME.forEach(([x, y], k) => mark(k, x, y, GUARD - 1.5));
@@ -80,10 +82,10 @@ function pattern(c, L, rnd) {
 
 /* ---------- what stands on it ---------- */
 // A wall as you see it from the front: the box on the ground is w by d, and it's up steps high. (0, 0) is its top left corner on the ground, so it reaches up to -up.
-export const UP = { hedge: 5, stone: 5, crate: 4.6, shop: 8, stall: 7, snow: 3.6, rubber: 3, drape: 6, tile: 4, gate: 4.6 };
+export const UP = { hedge: 5, stone: 5, crate: 4.6, shop: 8, stall: 7, snow: 3.6, rubber: 3, drape: 6, tile: 4, gate: 4.6, ...WILD_UP };
 export function paintWall(c, kind, w, d, seed = 1) {
   const rnd = dice(seed * 97 + 13), up = UP[kind] || 4.6, face = (col) => { c.fillStyle = col; round(c, 0, d - up - 1.4, w, up + 1.4, 1); c.fill(); }, top = (col, r = 1) => { c.fillStyle = col; round(c, 0, -up, w, d, r); c.fill(); };
-  c.fillStyle = 'rgba(26,17,64,.24)'; round(c, -.4, .8, w + 2, d + .5, 1.4); c.fill();
+  c.fillStyle = 'rgba(26,17,64,.24)'; round(c, -.4, .8, w + 2, d + .5, 1.4); c.fill(); if (WILD_UP[kind]) return wildWall(c, kind, w, d, up, rnd);
   if (kind === 'hedge') { c.fillStyle = '#26793A'; round(c, 0, -up + 1, w, d + up - 1, 1.6); c.fill(); const n = w * (up + d) / 2.2; for (let i = 0; i < n; i++) { const y = -up + rnd() * (d + up - .8); c.fillStyle = y < d - up ? (i % 2 ? '#4DB653' : '#3FA34A') : i % 2 ? '#2C8740' : '#216F36'; blob(c, .8 + rnd() * (w - 1.6), y + .6, .8 + rnd() * .5, 6, rnd); c.fill(); } for (let i = 0; i < w * d / 12; i++) { c.fillStyle = ['#FF8FB8', '#fff', '#FFD93D'][i % 3]; c.beginPath(); c.arc(1 + rnd() * (w - 2), -up + 1 + rnd() * (d - 1.5), .42, 0, TAU); c.fill(); } }
   else if (kind === 'stone') { face('#8B8272'); c.fillStyle = '#6F6759'; for (let y = d - up; y < d - .3; y += 1.7) for (let x = ((y * 10) | 0) % 2 ? 0 : 1.6; x < w; x += 3.4) { round(c, x + .15, y + .15, Math.min(3, w - x - .3), 1.35, .4); c.fillStyle = rnd() < .5 ? '#A0967F' : '#968B76'; c.fill(); } top('#C9BD9F'); c.fillStyle = '#D9CEB1'; round(c, .7, -up + .7, w - 1.4, d - 1.4, .8); c.fill(); c.fillStyle = '#7FB04C'; for (let i = 0; i < 3 + w / 4; i++) { blob(c, rnd() * w, rnd() < .5 ? d - up : -up + rnd() * d, .5 + rnd() * .5, 6, rnd); c.fill(); } }
   else if (kind === 'crate') { const nx = Math.max(1, Math.round(w / 5)), ny = Math.max(1, Math.round(d / 5)), q = w / nx, v = d / ny; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = i * q, y = j * v - up, col = ['#E0A057', '#D8944A', '#E8AC66'][(i * 2 + j) % 3]; c.fillStyle = dark(col, .28); round(c, x + .1, y + v - .4, q - .2, up + .4, .5); c.fill(); c.strokeStyle = dark(col, .5); c.lineWidth = .28; c.beginPath(); c.moveTo(x + .8, y + v + .5); c.lineTo(x + q - .8, y + v + up - .7); c.moveTo(x + q - .8, y + v + .5); c.lineTo(x + .8, y + v + up - .7); c.stroke(); c.fillStyle = col; round(c, x + .1, y + .1, q - .2, v - .2, .5); c.fill(); c.strokeStyle = dark(col, .35); round(c, x + .8, y + .8, q - 1.6, v - 1.6, .3); c.stroke(); c.fillStyle = light(col, .35); c.fillRect(x + .5, y + .3, q - 1, .35); } }
@@ -96,9 +98,9 @@ export function paintWall(c, kind, w, d, seed = 1) {
   else { face('#2C8FC4'); c.fillStyle = '#8FD6F2'; for (let y = d - up; y < d - .4; y += 1.6) for (let x = .2; x < w - .4; x += 1.6) if (rnd() < .5) c.fillRect(x, y, 1.4, 1.4); top('#F4FBFD'); c.strokeStyle = '#BFE4EE'; c.lineWidth = .25; for (let x = 1.6; x < w; x += 1.6) { c.beginPath(); c.moveTo(x, -up + .3); c.lineTo(x, d - up - .3); c.stroke(); } }
 }
 // A tree and such, r wide at the foot. (0, 0) is where it stands. high() = how far up it reaches.
-export const TALL = { tree: 11, pine: 12, palm: 13, lamp: 13, pillar: 8, pole: 10 };
+export const TALL = { tree: 11, pine: 12, palm: 13, lamp: 13, pillar: 8, pole: 10, ...WILD_TALL };
 export function paintPost(c, kind, r, seed = 1) {
-  const rnd = dice(seed * 53 + 7); c.fillStyle = 'rgba(26,17,64,.24)'; c.beginPath(); c.ellipse(.7, .5, r * 1.25, r * .7, 0, 0, TAU); c.fill();
+  const rnd = dice(seed * 53 + 7); c.fillStyle = 'rgba(26,17,64,.24)'; c.beginPath(); c.ellipse(.7, .5, r * 1.25, r * .7, 0, 0, TAU); c.fill(); if (WILD_TALL[kind]) return wildPost(c, kind, r);
   if (kind === 'tree') { c.fillStyle = '#8A5A34'; round(c, -r * .32, -5, r * .64, 5.4, .5); c.fill(); [['#2F8B3C', 0, .5], ['#46AB48', -.3, 0], ['#6CC85A', -.7, -.7]].forEach(([col, dx, dy], i) => { c.fillStyle = col; [[0, -7.4, 3.6], [-2.4, -6, 2.6], [2.4, -6, 2.6], [-1.4, -9, 2.4], [1.6, -9, 2.3]].forEach(([x, y, q]) => { c.beginPath(); c.arc((x + dx) * r / 3, y + dy, q * r / 3 * (1 - i * .17), 0, TAU); c.fill(); }); }); c.fillStyle = '#FF6B6B'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc((rnd() - .5) * r * 1.6, -8 + rnd() * 3.4, .42, 0, TAU); c.fill(); } }
   else if (kind === 'pine') { c.fillStyle = '#7A5236'; c.fillRect(-.6, -3, 1.2, 3.4); [[-2, 1.15, '#2C7A5E'], [-4.6, .9, '#368C6C'], [-7.2, .65, '#43A07C']].forEach(([y, k, col]) => { c.fillStyle = col; c.beginPath(); c.moveTo(-r * k, y); c.quadraticCurveTo(0, y + 1.2, r * k, y); c.lineTo(0, y - 4.6); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-r * k * .42, y - 2.6); c.quadraticCurveTo(0, y - 1.5, r * k * .42, y - 2.6); c.lineTo(0, y - 4.6); c.fill(); }); }
   else if (kind === 'palm') { c.strokeStyle = '#A87848'; c.lineWidth = 1.3; c.lineCap = 'round'; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(1.4, -5, .4, -9.4); c.stroke(); for (let i = 0; i < 7; i++) { const a = -2.9 + i * .47 + (i > 3 ? .3 : -.1), x = .4 + Math.cos(a) * 5.4, y = -9.6 + Math.sin(a) * 3.2 + 1.2; c.fillStyle = i % 2 ? '#3FA34A' : '#56BC55'; c.beginPath(); c.moveTo(.4, -9.8); c.quadraticCurveTo((x + .4) / 2, y - 3.2, x, y); c.quadraticCurveTo((x + .4) / 2, y - .9, .4, -9.2); c.fill(); } c.fillStyle = '#7A4B2E'; [-.6, .6, 1.3].forEach((x) => { c.beginPath(); c.arc(x, -9, .7, 0, TAU); c.fill(); }); }

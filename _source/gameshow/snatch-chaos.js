@@ -2,7 +2,7 @@
 // Which ones and when is drawn with the round (snatch-rules.js) and goes along in it as w: [[kind, second], …]. Everything here follows from that and the time in the round,
 // so the big screen and every phone work it out for themselves. What it does to people is in snatch-sim.js, how it looks in snatch-view.js.
 import { MAPS } from './snatch-maps.js';
-import { makeNature } from './tide-nature.js';
+import { makeField } from './snatch-field.js';
 const W = 160, H = 80, TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 // say = the name, tip = what to do about it, s = how many seconds it lasts, sfx = its own sound (../sound/kits.js).
 export const WILD = {
@@ -17,7 +17,7 @@ const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { 
 
 // Where the carabaos can run from one side of the field to the other: columns with nothing in them, the same for both teams.
 const LANES = {}; export function lanes(map) {
-  if (LANES[map]) return LANES[map]; const n = makeNature(MAPS[map] || MAPS.school), r = 4.4, free = (x) => ![...n.walls, ...n.pools, ...n.gates, ...n.slides].some((b) => x > b[0] - r && x < b[0] + b[2] + r) && !n.posts.some((p) => Math.abs(p[0] - x) < p[2] + r) && !n.arms.some((a) => Math.abs(a[0] - x) < a[2] / 2 + r), L = [];
+  if (LANES[map]) return LANES[map]; const n = makeField(MAPS[map] || MAPS.school), r = 4.4, free = (x) => ![...n.walls, ...n.pools, ...n.gates, ...n.slides, ...n.deadly.map((z) => z.slice(1))].some((b) => x > b[0] - r && x < b[0] + b[2] + r) && !n.posts.some((p) => Math.abs(p[0] - x) < p[2] + r) && !n.arms.some((a) => Math.abs(a[0] - x) < a[2] / 2 + r) && !n.holes.some((h) => Math.abs(h[1] - x) < h[5] + r + 3), L = [];
   for (let x = 30; x < W / 2 - 5; x += 3) if (free(x) && (!L.length || x - L[L.length - 1] >= 12)) L.push(x); return (LANES[map] = L.length > 3 ? [L[0], L[L.length >> 1], L[L.length - 1]] : L);
 }
 export function drawWild(map) { const L = mix(Object.keys(WILD).filter((k) => k !== 'herd' || lanes(map).length > 1)); return AT.map((t, i) => [L[i], t + Math.floor(Math.random() * 7)]); }

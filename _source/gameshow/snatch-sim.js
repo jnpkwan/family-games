@@ -9,7 +9,7 @@
 //   A tagged carrier drops the flag. Their own team picks it up by touching it, the team it belongs to has to stay with it for a moment, and then it's home again.
 //   A dash is a short burst, and it bends toward somebody who's nearly in front of you. On their half it knocks a defender over for a moment. Two who dash into each other both bounce off.
 import { W, H, HOME, GUARD, GOAL, mapOf } from './snatch-rules.js';
-import { makeNature } from './tide-nature.js';
+import { makeField } from './snatch-field.js';
 import { makeWild } from './snatch-chaos.js';
 const TAU = Math.PI * 2, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), turnTo = (a, b) => ((b - a + Math.PI * 3) % TAU + TAU) % TAU - Math.PI;
 const CIRCLES = {}, CAGES = {};
@@ -18,15 +18,15 @@ export const DOOR = 3.2, PAD = 3.4, CAGE = 6.5;
 // wild = what happens in the middle of the round (snatch-chaos.js).
 // people = [{ id, team, bot }]. goal = 'two' flags or 'one'. tw = this round's surprise. T = the settings in content.js, with this level's on top. skill = how good the computer's players are.
 export function makeSim({ people, map, goal = 'two', tw = '', wild = [], T, rnd = Math.random, skill = {} }) {
-  const S = Object.assign({ speed: .92, brave: .7, slow: 1 }, skill), nature = makeNature(mapOf(map)), { M, walls, pools, posts, arms } = nature, grass = nature.zones.filter((z) => z[0] === 'grass').map((z) => z.slice(1));
+  const S = Object.assign({ speed: .92, brave: .7, slow: 1 }, skill), nature = makeField(mapOf(map)), { M, walls, pools, posts, arms } = nature, grass = nature.zones.filter((z) => z[0] === 'grass').map((z) => z.slice(1));
   const chaos = makeWild(wild, map), bodies = (n) => [...nature.bodies(n), ...chaos.herd(n)], BIG = 1.75;
   const P = [], score = [0, 0], far = [0, 0]; let events = [], t = 0, cueNo = null, giants = false;
   const R = people.length <= 8 ? 3.3 : people.length <= 14 ? 2.9 : 2.5;
-  let clock = () => t, at = -1, here = null; const now = () => { const n = clock(); if (n !== at) { at = n; const mv = nature.movers(n); here = { movers: mv, hard: mv.filter((m) => m[4] > -2.2), bodies: bodies(n), traps: nature.trapsAt(n), belts: nature.beltsAt(n), wind: nature.wind(n), blows: nature.blowsAt(n), arms: arms.map((a) => [a[0], a[1], a[2] / 2, a[3] / 2, nature.turn(a, n)]) }; } return here; };
+  let clock = () => t, at = -1, here = null; const now = () => { const n = clock(); if (n !== at) { at = n; const mv = nature.movers(n); here = { movers: mv, hard: mv.filter((m) => m[4] > -2.2), bodies: bodies(n), traps: nature.trapsAt(n), belts: nature.beltsAt(n), wind: nature.wind(n), blows: nature.blowsAt(n), drops: nature.drops(n), lifts: nature.lifts(n), sweep: nature.sweep(n), arms: arms.map((a) => [a[0], a[1], a[2] / 2, a[3] / 2, nature.turn(a, n)]) }; } return here; };
   const fromBox = (x, y, cx, cy, l, w, a) => { const c = Math.cos(a), q = Math.sin(a), dx = x - cx, dy = y - cy, u = dx * c + dy * q, v = dy * c - dx * q, eu = u - clamp(u, -l, l), ev = v - clamp(v, -w, w), d = Math.hypot(eu, ev); if (d) return [(eu * c - ev * q) / d, (eu * q + ev * c) / d, d]; const side = w - Math.abs(v) < l - Math.abs(u), k = side ? Math.sign(v) || 1 : Math.sign(u) || 1; return side ? [-q * k, c * k, -(w - Math.abs(v))] : [c * k, q * k, -(l - Math.abs(u))]; };
   const fromBody = (x, y, b) => { if (!b.r) return fromBox(x, y, b.x, b.y, b.l, b.w, b.a); const dx = x - b.x, dy = y - b.y, d = Math.hypot(dx, dy) || .01; return [dx / d, dy / d, d - b.r]; };
   const touches = (L, x, y, r) => L.some(([a, b, w, h]) => { const dx = x - clamp(x, a, a + w), dy = y - clamp(y, b, b + h); return dx * dx + dy * dy < r * r; }), within = ([a, b, w, h], x, y) => x > a && x < a + w && y > b && y < b + h;
-  const solid = (x, y, r) => touches(walls, x, y, r) || touches(pools, x, y, r) || posts.some((q) => Math.hypot(x - q[0], y - q[1]) < q[2] + r), zone = (k, x, y) => nature.zones.some((q) => q[0] === k && within(q.slice(1), x, y)), hidden = (p) => p.flag < 0 && !(p.dash_ > 0) && grass.some((g) => within(g, p.x, p.y));
+  const solid = (x, y, r) => touches(walls, x, y, r) || touches(pools, x, y, r) || posts.some((q) => Math.hypot(x - q[0], y - q[1]) < q[2] + r), pits = nature.deadly.map((z) => z.slice(1)), shut = (x, y, r) => solid(x, y, r) || touches(pits, x, y, r) || nature.holes.some((h) => h[5] && Math.hypot(x - h[1], y - h[2]) < h[5] + 2 + r) /* nothing and nobody should end up there */, zone = (k, x, y) => nature.zones.some((q) => q[0] === k && within(q.slice(1), x, y)), hidden = (p) => p.flag < 0 && !(p.dash_ > 0) && grass.some((g) => within(g, p.x, p.y));
 
   /* ---------- day and night ---------- */
   // Where the line is. It only moves in a round with that surprise: the day gets longer, then the night.
@@ -35,7 +35,7 @@ export function makeSim({ people, map, goal = 'two', tw = '', wild = [], T, rnd 
   /* ---------- the flags ---------- */
   // team = whose it is (-1 = nobody's). at: home, held, air, loose. back = how far its own team has got with picking it up (0-1).
   const spots = goal === 'one' ? [[-1, W / 2, H / 2]] : [0, 1].flatMap((k) => (tw === 'many' ? [-13, 0, 13] : [0]).map((d) => [k, HOME[k][0], HOME[k][1] + d]));
-  const flags = spots.map(([team, x, y], i) => ({ i, team, hx: x, hy: y, x, y, at: 'home', by: '', t: 0, back: 0, lock: 0 })), clear = (x, y, r) => !solid(x, y, r) && !nature.traps.some((g) => touches([g], x, y, r)) && !nature.gates.some((g) => touches([g], x, y, r - 1)) && !arms.some((a) => Math.hypot(x - a[0], y - a[1]) < a[2] / 2 + r);
+  const flags = spots.map(([team, x, y], i) => ({ i, team, hx: x, hy: y, x, y, at: 'home', by: '', t: 0, back: 0, lock: 0 })), clear = (x, y, r) => !shut(x, y, r) && !nature.traps.some((g) => touches([g], x, y, r)) && !nature.gates.some((g) => touches([g], x, y, r - 1)) && !arms.some((a) => Math.hypot(x - a[0], y - a[1]) < a[2] / 2 + r);
   // The circles for a round about one flag: [k] = team k's own circle, where the other team has to bring it. As close to the middle as there's room, and the same for both.
   const circles = CIRCLES[map] || (CIRCLES[map] = (() => { for (let d = T.circleAt; d < 70; d += 3) for (const v of [0, 8, -8, 16, -16, 24, -24]) for (const w of [v, -v]) if (clear(W / 2 - d, H / 2 + v, 6) && clear(W / 2 + d, H / 2 + w, 6)) return [[W / 2 - d, H / 2 + v], [W / 2 + d, H / 2 + w]]; return HOME; })());
   // Where team k locks people up, on its own half: a free corner.
@@ -46,9 +46,9 @@ export function makeSim({ people, map, goal = 'two', tw = '', wild = [], T, rnd 
   function home(f, how) { f.at = 'home'; f.x = f.hx; f.y = f.hy; f.by = ''; f.back = 0; f.lock = .5; if (how) events.push({ k: how, team: f.team, x: f.x, y: f.y }); }
   // From one place to another through the air. It never lands in a wall or in the water.
   function toss(f, x0, y0, x1, y1, v) {
-    let k = 1; while (k > .05 && (solid(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 2.4))) k -= .06; x1 = clamp(x0 + (x1 - x0) * k, 4, W - 4); y1 = clamp(y0 + (y1 - y0) * k, 4, H - 4);
+    let k = 1; while (k > .05 && (shut(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 2.4))) k -= .06; x1 = clamp(x0 + (x1 - x0) * k, 4, W - 4); y1 = clamp(y0 + (y1 - y0) * k, 4, H - 4);
     // Nor on a trapdoor: it rolls off, or everybody would stand around it and nobody would dare.
-    const g = nature.traps.find((q) => within([q[0] - 2.5, q[1] - 2.5, q[2] + 5, q[3] + 5], x1, y1)); if (g) { const e = [[g[0] - 3.5, y1], [g[0] + g[2] + 3.5, y1], [x1, g[1] - 3.5], [x1, g[1] + g[3] + 3.5]].filter(([a, b]) => a > 4 && a < W - 4 && b > 4 && b < H - 4 && !solid(a, b, 2.4)).sort((a, b) => Math.hypot(a[0] - x1, a[1] - y1) - Math.hypot(b[0] - x1, b[1] - y1))[0]; if (e) [x1, y1] = e; }
+    const g = nature.traps.find((q) => within([q[0] - 2.5, q[1] - 2.5, q[2] + 5, q[3] + 5], x1, y1)); if (g) { const e = [[g[0] - 3.5, y1], [g[0] + g[2] + 3.5, y1], [x1, g[1] - 3.5], [x1, g[1] + g[3] + 3.5]].filter(([a, b]) => a > 4 && a < W - 4 && b > 4 && b < H - 4 && !shut(a, b, 2.4)).sort((a, b) => Math.hypot(a[0] - x1, a[1] - y1) - Math.hypot(b[0] - x1, b[1] - y1))[0]; if (e) [x1, y1] = e; }
     Object.assign(f, { at: 'air', fx: x0, fy: y0, tx: x1, ty: y1, k: 0, s: Math.max(.35, Math.hypot(x1 - x0, y1 - y0) / v), x: x0, y: y0, back: 0 });
   }
   function drop(p, dx = 0, dy = 0) {  const f = flags[p.flag]; if (!f) return; p.flag = -1; f.by = ''; f.who = ''; toss(f, p.x, p.y, p.x + dx, p.y + dy, 24); f.lock = .45; events.push({ k: 'drop', id: p.id, team: p.team, x: p.x, y: p.y }); }
@@ -117,20 +117,25 @@ export function makeSim({ people, map, goal = 'two', tw = '', wild = [], T, rnd 
   const pace = (p) => T.speed * (p.flag >= 0 ? T.carry : deep(p) > 1 ? T.raid : 1) * (p.slow > 0 ? .45 : 1) * (p.big ? .82 : 1) * (chaos.on('rush', clock()) ? 1.45 : 1) * (p.bot || p.away ? S.speed : 1);
   function run(p, dt) {
     if (p.hop) { const h = p.hop, k = h.t = Math.min(1, h.t + dt / h.s); p.x = h.x + (h.tx - h.x) * k; p.y = h.y + (h.ty - h.y) * k; p.vx = (h.tx - h.x) / h.s; p.vy = (h.ty - h.y) / h.s; p.dir = Math.atan2(p.vy, p.vx); if (k >= 1) { p.hop = null; p.landed = true; } return; }
-    const n = now(), ice = zone('ice', p.x, p.y), c = p.in, go = p.stun > 0 ? 0 : c.m, v = pace(p) * go * (zone('mud', p.x, p.y) ? .55 : 1), grip = 1 - Math.exp(-dt * (ice ? T.iceGrip : go > .05 ? T.grip : T.stop));
+    const n = now(), air = p.dash_ > 0 /* a dash jumps */, ice = zone('ice', p.x, p.y), c = p.in, go = p.stun > 0 ? 0 : c.m, v = pace(p) * go * (zone('mud', p.x, p.y) ? .55 : 1), grip = 1 - Math.exp(-dt * (ice ? T.iceGrip : nature.light ? 6.5 : go > .05 ? T.grip : T.stop));
     p.vx += (Math.cos(c.a) * v - p.vx) * grip; p.vy += (Math.sin(c.a) * v - p.vy) * grip; if (go > .12 && !(p.dash_ > 0)) p.dir += turnTo(p.dir, c.a) * (1 - Math.exp(-dt * 30));
     if (p.dash_ > 0) { p.dash_ = Math.max(0, p.dash_ - dt); p.vx = Math.cos(p.da) * T.dashSpeed; p.vy = Math.sin(p.da) * T.dashSpeed; if (!p.dash_) { p.slow = Math.max(p.slow || 0, T.missSeconds); const k = go ? pace(p) / T.dashSpeed : .15; p.vx *= k; p.vy *= k; } }
     p.x += p.vx * dt; p.y += p.vy * dt; n.belts.forEach((b) => { if (within(b, p.x, p.y)) { p.x += b[4] * dt; p.y += b[5] * dt; } }); p.x += n.wind[0] * dt; p.y += n.wind[1] * dt;
     nature.discs.forEach(([x, y, r, w]) => { const dx = p.x - x, dy = p.y - y; if (dx * dx + dy * dy < r * r) { const a = w * dt, k = Math.cos(a), q = Math.sin(a); p.x = x + dx * k - dy * q; p.y = y + dx * q + dy * k; p.dir += a; } });
     const knock = (x, y, f) => { p.kx = x * f; p.ky = y * f; };
     n.blows.forEach((b) => { if (!b.on) return; const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || 1; if (d < b.r) knock(dx / d, dy / d, 78); });
+    // What pulls: a black hole, quicksand, a cyclone. In the middle of a cyclone, or under a UFO, you go up and come down somewhere else.
+    const pull = (x, y, far, hard, turn) => { const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy) || .01, k = hard * (1 - d / far) * dt; if (d < far) { p.x += (dx / d - dy / d * turn) * k; p.y += (dy / d + dx / d * turn) * k; } return d; };
+    nature.holes.forEach(([k, x, y, far, hard]) => { if (!air) pull(x, y, far, hard, k === 'hole' ? .7 : 0); });
+    if (!p.big) for (const l of n.lifts) { if (pull(l.x, l.y, l.pull || .1, 15, 1.3) > l.core || p.lift > 0) continue; const a = nature.aim(l.i, clock()); for (let i = 0; i < 24; i++) { const q = a + i * 2.4, far = 32 - (i % 3) * 5, x = p.x + Math.cos(q) * far, y = p.y + Math.sin(q) * far; if (x < 6 || x > W - 6 || y < 6 || y > H - 6 || !clear(x, y, R)) continue; p.hop = { x: p.x, y: p.y, tx: x, ty: y, t: 0, s: 1.15, k: l.k }; p.lift = 2.2; p.kx = p.ky = 0; p.dash_ = 0; return; } }
+    if (n.sweep && nature.swept(n.sweep, p.x, p.y) && !sheltered(p, n.sweep)) p.y += n.sweep.d * 25 * dt;
     p.x += p.kx * dt; p.y += p.ky * dt; const worn = Math.exp(-dt * 5.5); p.kx *= worn; p.ky *= worn;
     const pr = Math.min(p.r, R); // a giant fits wherever everybody else does
     const push = (x, y, d) => { p.x += x * d; p.y += y * d; const into = Math.min(0, p.vx * x + p.vy * y); p.vx -= x * into; p.vy -= y * into; };
-    posts.forEach(([x, y, r]) => { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || .01, o = r + pr - d; if (o > 0) push(dx / d, dy / d, o); });
-    n.bodies.forEach((b) => { if (b.does !== 'push') return; const [x, y, d] = fromBody(p.x, p.y, b); if (d >= p.r) return; push(x, y, p.r - d); knock(x, y, b.k === 'buff' ? 26 : 58); });
+    posts.forEach(([x, y, r, still]) => { const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy) || .01, o = r + pr - d; if (o <= 0) return; push(dx / d, dy / d, o); if (!still) { knock(dx / d, dy / d, 74); p.dash_ = 0; p.boing = true; } });
+    n.bodies.forEach((b) => { if (b.does !== 'push') return; const [x, y, d] = fromBody(p.x, p.y, b); if (d >= p.r) return; push(x, y, p.r - d); knock(x, y, ['buff', 'ele', 'moonlet'].includes(b.k) ? 26 : 58); });
     n.arms.forEach((a) => { const [x, y, d] = fromBox(p.x, p.y, ...a); if (d < p.r) push(x, y, p.r - d); });
-    [walls, pools, n.hard].forEach((L) => L.forEach(([a, b, w, h]) => {
+    [walls, nature.light && air ? [] : pools, n.hard].forEach((L) => L.forEach(([a, b, w, h]) => {
       const qx = clamp(p.x, a, a + w), qy = clamp(p.y, b, b + h), dx = p.x - qx, dy = p.y - qy, d = Math.hypot(dx, dy); if (d >= pr) return; if (d) return push(dx / d, dy / d, pr - d);
       const e = [[p.x - a, -1, 0], [a + w - p.x, 1, 0], [p.y - b, 0, -1], [b + h - p.y, 0, 1]].sort((m, q) => m[0] - q[0])[0]; push(e[1], e[2], e[0] + pr);
     }));
@@ -140,17 +145,21 @@ export function makeSim({ people, map, goal = 'two', tw = '', wild = [], T, rnd 
     p.warp = Math.max(0, p.warp - dt); if (!p.warp) nature.doors.forEach(([a, b, c2, d]) => [[a, b, c2, d], [c2, d, a, b]].forEach(([x, y, tx, ty]) => { if (p.warp || Math.hypot(p.x - x, p.y - y) > DOOR) return; p.warp = 1.4; p.x = tx + (p.x - x) * .3; p.y = ty + (p.y - y) * .3; p.kx = Math.cos(p.dir) * 26; p.ky = Math.sin(p.dir) * 26; p.warped = true; }));
     nature.pads.forEach(([x, y, tx, ty]) => { if (!p.hop && Math.hypot(p.x - x, p.y - y) < PAD) { p.hop = { x: p.x, y: p.y, tx, ty, t: 0, s: Math.hypot(tx - x, ty - y) / 44 }; p.kx = p.ky = 0; p.dash_ = 0; } });
   }
+  // Behind a wall or a tree the snow goes around you.
+  const sheltered = (p, q) => { for (let k = 2; k < 15; k += 2) if (solid(p.x, p.y - q.d * k, 0)) return true; return false; };
   // Who a dash would go for: somebody close, and nearly in front. A thumb isn't precise, and most people never look at it.
   const reach = () => T.dashSpeed * T.dashSeconds + R * 2;
   function prey(p) { const a = p.in.m > .1 ? p.in.a : p.dir; let best = null, top = 1e9; P.forEach((q) => { if (q.team === p.team || !free(q) || q.stun > 0 || q.safe > .2 || (hidden(q) && Math.hypot(q.x - p.x, q.y - p.y) > 9)) return; const d = Math.hypot(q.x - p.x, q.y - p.y), o = Math.abs(turnTo(a, Math.atan2(q.y - p.y, q.x - p.x))); if (d > reach() + 1 || o > T.aimHelp + (d < 8 ? .5 : 0)) return; const s = d + o * 9 - (can(p, q) ? 6 : 0) - (q.flag >= 0 ? 8 : 0); if (s < top) { top = s; best = q; } }); return best; }
   const leap = (p) => { const q = prey(p), d = q ? Math.hypot(q.x - p.x, q.y - p.y) / T.dashSpeed : 0; p.dash = 0; p.dash_ = T.dashSeconds; p.da = q ? Math.atan2(q.y + q.vy * d * .8 - p.y, q.x + q.vx * d * .8 - p.x) : p.in.m > .1 ? p.in.a : p.dir; p.dir = p.da; };
   const fill = (p, dt) => { p.dash = Math.min(1, p.dash + dt / (T.dashEvery * (tw === 'turbo' || chaos.on('rush', clock()) ? .35 : 1))); };
   function move(p, dt) {
-    ['safe', 'stun', 'empty', 'slow'].forEach((k) => { p[k] = Math.max(0, p[k] - dt); }); fill(p, dt); if (p.want > 0) p.want -= dt;
+    ['safe', 'stun', 'empty', 'slow', 'lift'].forEach((k) => { p[k] = Math.max(0, (p[k] || 0) - dt); }); fill(p, dt); if (p.want > 0) p.want -= dt;
     if (p.press) { p.press = 0; p.want = .3; } // a press that's a little early still counts
     if (p.want > 0 && !(p.stun > 0) && !p.hop) { if (p.flag >= 0) { if (t - p.since > .35) { p.want = 0; pass(p); } } else if (p.dash >= 1) { p.want = 0; leap(p); events.push({ k: 'dash', id: p.id, team: p.team, x: p.x, y: p.y, a: p.da }); } }
-    const was = !!p.hop; run(p, dt); if (!was && p.hop) events.push({ k: 'jump', id: p.id, team: p.team, x: p.x, y: p.y }); if (p.landed) p.landed = false; if (p.warped) { p.warped = false; events.push({ k: 'warp', id: p.id, team: p.team, x: p.x, y: p.y }); } if (p.hop) return;
+    const was = !!p.hop; run(p, dt); if (!was && p.hop) events.push({ k: 'jump', id: p.id, team: p.team, x: p.x, y: p.y }); if (p.boing) { p.boing = false; events.push({ k: 'boing', id: p.id, team: p.team, x: p.x, y: p.y }); } if (p.landed) p.landed = false; if (p.warped) { p.warped = false; events.push({ k: 'warp', id: p.id, team: p.team, x: p.x, y: p.y }); } if (p.hop) return;
     if (p.safe <= 0 && !(p.stun > 0) && !p.big) for (const b of now().bodies) if (b.does === 'ram') { const [x, y, d] = fromBody(p.x, p.y, b); if (d < p.r) { down(p, x * .8, y * .8 + Math.sin(b.a) * .7); p.safe = T.stunSeconds + .5; return; } }
+    const fell = !(p.dash_ > 0) && nature.fatal(p.x, p.y); if (fell) return tag(p, null, fell); if (nature.holes.some((h) => h[5] && Math.hypot(p.x - h[1], p.y - h[2]) < h[5])) return tag(p, null, 'hole');
+    if (p.safe <= 0 && !(p.stun > 0) && !p.big) { const hit = (x, y) => { down(p, x, y); p.safe = T.stunSeconds + .6; }, q = now().sweep; for (const b of now().drops) { const dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || 1; if (b.on > 0 && b.on < .6 && d < b.r + p.r * .4) return hit(dx / d, dy / d); } if (q && nature.swept(q, p.x, p.y) && !sheltered(p, q)) return hit(0, q.d * .3); }
     if (p.safe <= 0) for (const b of now().bodies) if (b.does === 'splat' && fromBody(p.x, p.y, b)[2] < p.r * .7) return tag(p, null, b.k);
     for (const g of now().traps) if (g[4] > .55 && within(g, p.x, p.y)) return tag(p, null, 'trap');
     if (p.flag >= 0) { const [x, y] = target(p.team), d = goal === 'one' ? Math.hypot(p.x - x, p.y - y) : 0; if (goal === 'one') far[p.team] = Math.max(far[p.team], 1 - clamp((d - GOAL) / (Math.hypot(x - flags[0].hx, y - flags[0].hy) - GOAL), 0, 1)); if (goal === 'one' ? d < GOAL : deep(p) < 0) win(p, flags[p.flag]); }
@@ -158,23 +167,23 @@ export function makeSim({ people, map, goal = 'two', tw = '', wild = [], T, rnd 
 
   /* ---------- the computer's players ---------- */
   // The field in squares of four steps. From wherever somebody wants to go, the way there is worked out over all of it, around walls, and around whoever could tag them.
-  const G = 4, NX = W / G, NY = H / G, cell = (x, y) => clamp(Math.floor(y / G), 0, NY - 1) * NX + clamp(Math.floor(x / G), 0, NX - 1), base = new Uint8Array(NX * NY), cost = new Uint16Array(NX * NY), dist = new Float32Array(NX * NY);
-  for (let i = 0; i < NX * NY; i++) { const x = (i % NX + .5) * G, y = ((i / NX | 0) + .5) * G; base[i] = solid(x, y, 1.5) ? 255 : solid(x, y, R) ? 5 : zone('mud', x, y) ? 2 : 1; }
+  const G = 4, NX = W / G, NY = H / G, cell = (x, y) => clamp(Math.floor(y / G), 0, NY - 1) * NX + clamp(Math.floor(x / G), 0, NX - 1), base = new Uint8Array(NX * NY), cost = new Uint16Array(NX * NY), dist = new Float64Array(NX * NY) /* not 32: a rounded distance makes the same square come back again and again */;
+  for (let i = 0; i < NX * NY; i++) { const x = (i % NX + .5) * G, y = ((i / NX | 0) + .5) * G; base[i] = shut(x, y, 1.5) ? 255 : shut(x, y, R) ? 5 : nature.holes.some((h) => Math.hypot(x - h[1], y - h[2]) < h[3] * .62) ? 9 : zone('mud', x, y) ? 2 : 1; }
   function way(p, x, y, shy) {
     const n = now(); for (let i = 0; i < cost.length; i++) cost[i] = base[i] === 255 ? 9999 : base[i];
     const heavy = (a, b, r, k) => { for (let j = Math.max(0, Math.floor((b - r) / G)); j <= Math.min(NY - 1, (b + r) / G); j++) for (let i = Math.max(0, Math.floor((a - r) / G)); i <= Math.min(NX - 1, (a + r) / G); i++) { const d = Math.hypot((i + .5) * G - a, (j + .5) * G - b); if (d < r && cost[j * NX + i] < 9999) cost[j * NX + i] += k * (1 - d / r); } };
     if (shy) P.forEach((q) => { if (q.team !== p.team && free(q) && !(q.stun > 0) && q.flag < 0 && !hidden(q)) heavy(q.x + q.vx * .25, q.y + q.vy * .25, 19, 14 * shy); });
     n.traps.forEach((g) => { if (g[4] > 0 || g[5] > .1) heavy(g[0] + g[2] / 2, g[1] + g[3] / 2, g[2] * .75, 60); }); n.hard.forEach((g) => { for (let j = Math.floor(g[1] / G); j < (g[1] + g[3]) / G; j++) for (let i = Math.floor(g[0] / G); i < (g[0] + g[2]) / G; i++) if (cost[j * NX + i] < 9999) cost[j * NX + i] += 12; });
-    [0, .4, .8].forEach((s) => bodies(clock() + s).forEach((b) => { if (b.does === 'splat' || b.does === 'ram') heavy(b.x, b.y, 13, 70); else if (b.does && !s) heavy(b.x, b.y, 9, 6); })); n.blows.forEach((b) => { if (b.soon > .2 || b.on) heavy(b.x, b.y, b.r, 10); });
+    [0, .4, .8].forEach((s) => bodies(clock() + s).forEach((b) => { if (b.does === 'splat' || b.does === 'ram') heavy(b.x, b.y, 13, 70); else if (b.does && !s) heavy(b.x, b.y, 9, 6); })); n.blows.forEach((b) => { if (b.soon > .2 || b.on) heavy(b.x, b.y, b.r, 10); }); n.drops.forEach((b) => { if (b.on < .6) heavy(b.x, b.y, b.r + 4, 22); }); n.lifts.forEach((l) => heavy(l.x, l.y, l.core + 8, 14));
     dist.fill(1e9); let s = cell(x, y); if (cost[s] >= 9999) { let best = 1e9, k = s; for (let i = 0; i < cost.length; i++) if (cost[i] < 9999) { const d = Math.hypot((i % NX + .5) * G - x, ((i / NX | 0) + .5) * G - y); if (d < best) { best = d; k = i; } } s = k; }
     const heap = [[0, s]]; dist[s] = 0; const up = (e) => { let i = heap.push(e) - 1; while (i) { const h = (i - 1) >> 1; if (heap[h][0] <= heap[i][0]) break; [heap[h], heap[i]] = [heap[i], heap[h]]; i = h; } }, pop = () => { const r = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let k = i * 2 + 1; if (k >= heap.length) break; if (k + 1 < heap.length && heap[k + 1][0] < heap[k][0]) k++; if (heap[k][0] >= heap[i][0]) break; [heap[k], heap[i]] = [heap[i], heap[k]]; i = k; } } return r; };
     const end = cell(p.x, p.y); while (heap.length) { const [d, i] = pop(); if (d > dist[i]) continue; if (i === end) break; const a = i % NX, b = (i / NX) | 0; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { if (!u && !v) continue; const a2 = a + u, b2 = b + v; if (a2 < 0 || b2 < 0 || a2 >= NX || b2 >= NY) continue; const j = b2 * NX + a2; if (cost[j] >= 9999 || (u && v && (cost[b * NX + a2] >= 9999 || cost[b2 * NX + a] >= 9999))) continue; const e = d + cost[j] * (u && v ? 1.414 : 1); if (e < dist[j]) { dist[j] = e; up([e, j]); } } }
     let i = end, path = []; for (let k = 0; k < 7 && i !== s; k++) { const a = i % NX, b = (i / NX) | 0; let best = i; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const a2 = a + u, b2 = b + v; if (a2 < 0 || b2 < 0 || a2 >= NX || b2 >= NY) continue; if (u && v && (cost[b * NX + a2] >= 9999 || cost[b2 * NX + a] >= 9999)) continue; const j = b2 * NX + a2; if (dist[j] < dist[best]) best = j; } if (best === i) break; i = best; path.push([(i % NX + .5) * G, ((i / NX | 0) + .5) * G]); }
-    if (i === s && path.length < 7 && !solid(x, y, R * .9)) path.push([x, y]);
+    if (i === s && path.length < 7 && !shut(x, y, R * .9)) path.push([x, y]);
     // How far along it can go in a straight line without crossing something that hurts, and whether to wait for it to pass.
     const hot = (a, b) => cost[cell(a, b)] > 26, on = hot(p.x, p.y); path.lim = path.findIndex(([a, b]) => { const n2 = Math.ceil(Math.hypot(a - p.x, b - p.y) / 2); for (let k = 1; k <= n2; k++) if (hot(p.x + (a - p.x) * k / n2, p.y + (b - p.y) * k / n2)) return true; return false; }); if (path.lim < 0) path.lim = 99; path.wait = !on && path.lim === 0; return path;
   }
-  const open = (x0, y0, x1, y1, r) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2); for (let i = 1; i <= n; i++) if (solid(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, r)) return false; return true; };
+  const open = (x0, y0, x1, y1, r) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2); for (let i = 1; i <= n; i++) if (shut(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, r)) return false; return true; };
   function think(p, dt) {
     const m = p.ai, c = p.in; m.t -= dt; const foes = P.filter((q) => q.team !== p.team && free(q)), dd = (q) => Math.hypot(q.x - p.x, q.y - p.y), near = (L) => L.reduce((a, q) => (!a || dd(q) < dd(a) ? q : a), null), home_ = (goal === 'one' ? circles : HOME)[p.team], out = p.team ? -1 : 1;
     if (m.t <= 0) {
