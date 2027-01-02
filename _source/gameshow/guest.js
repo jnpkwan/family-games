@@ -6,8 +6,8 @@
 import { QUICK, isQuick } from './quick-rules.js';
 import { sfx } from './sound.js';
 const NONE = { go: '', now: '', why: '' };
-export function makeGuest({ game, NAMES, esc, put, st, key, mine, setPts, finished, setWin, demo, code, now, wake, redraw, toast, side = () => undefined, fill = () => {} }) {
-  let frame = null, step = NONE, heard = '';
+export function makeGuest({ game, NAMES, esc, put, st, key, mine, setPts, finished, setWin, demo, code, now, wake, redraw, toast, side = () => undefined, fill = () => {}, kept = () => null }) {
+  let frame = null, step = NONE, heard = '', back = null; // back = the round as it was before this page was reloaded, until the game has taken it
   const there = () => { try { return (frame && frame.contentWindow.NIGHT) || null; } catch { return null; } };
   const close = () => { const f = frame; if (!f) return; frame = null; step = NONE; f.classList.add('gone'); setTimeout(() => f.remove(), 500); };
   function open() {
@@ -21,6 +21,9 @@ export function makeGuest({ game, NAMES, esc, put, st, key, mine, setPts, finish
     level: () => ((window.SHOW[game] || {}).levels || {})[(st() || {}).lv || 'medium'] || {},
     /** go = what Next does now, in words, or nothing while it can't. why = what it's waiting for. now = what's going on, for the command center. */
     step(x) { const n = Object.assign({}, NONE, x), k = JSON.stringify(n); if (k === heard) return; heard = k; step = n; redraw(); },
+    /** The round as the game wrote it down, once, after a reload. again() = it couldn't read it, so the phones line up and it starts over. */
+    kept(no) { const k = back; back = null; if (k && k.no === no) return k; if (k) this.again(); return null; },
+    again() { if (mine() && st().phase === 'play') put({ phase: 'line', ps: undefined }); },
     begin() { if (mine() && st().phase === 'line') put({ phase: 'play', t0: now() }); },
     /** teams = [{ name, score, people: [pid] }], the computer's too. Everybody on a team gets its score, and the leaderboard pays for the place the team came in (night.js). */
     over(teams) {
@@ -33,12 +36,15 @@ export function makeGuest({ game, NAMES, esc, put, st, key, mine, setPts, finish
     build(el) {
       el.innerHTML = `<div class="intro"><div><h1>${NAMES[game]}</h1><p class="lede">${mine() ? '' : 'It’s on the big screen.'}</p></div></div>`; close(); if (!mine()) return;
       if (st().phase === 'done') { el.querySelector('.lede').textContent = 'On to the leaderboard!'; if (!st().shut) setTimeout(() => { if (mine() && st().phase === 'done') put({ shut: 1 }); }); return; }
-      open(); if (st().phase !== 'line') setTimeout(() => { if (mine() && st().phase === 'play') put({ phase: 'line' }); }); // this page was reloaded in the middle of it: the round starts again
+      // This page was reloaded in the middle of it: it goes on from what was written down (host.js, comeBack), or the game starts again when there's nothing.
+      back = st().phase === 'line' ? null : kept(); open(); if (st().phase !== 'line' && !back) setTimeout(() => { if (mine() && st().phase === 'play') put({ phase: 'line' }); });
     },
     live() { if (!mine()) return close(); const n = there(); if (n) n.time(st().ps); },
     ref() { if (!frame && st().phase !== 'done') open(); },
     nextIs: (s) => (s.phase === 'line' ? `${step.go || 'Start'} ›` : s.phase === 'play' && step.go ? `${step.go} ›` : ''),
     step() { const n = there(); if (n && step.go) n.next(); else toast(esc(step.why || 'One moment')); },
-    says: () => step.now
+    says: () => step.now,
+    /** What's going on in the game, for a reload. */
+    save() { if (back) return back; const n = mine() && st().phase === 'play' && there(); return n && n.save ? n.save() : null; }
   };
 }

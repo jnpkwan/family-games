@@ -23,7 +23,8 @@ import * as art from './art.js';
 import * as folk from './folk.js';
 import { makeSound } from './sound.js';
 
-const $ = (id) => document.getElementById(id), now = () => window.performance.now(), sec = () => performance.now() / 1000;
+let ahead = 0; // after a reload the clock of the game goes on where it was
+const $ = (id) => document.getElementById(id), now = () => window.performance.now(), sec = () => performance.now() / 1000 + ahead;
 // The page around this one (../family/big.js) has the room, the dock with Next, the command center, pause and the leaderboard. sec() stands still with the game. now() goes on: it's for who's here and where the phones point.
 const family = familyGame({ game: 'gust', next, players: (all) => seen(all) }), snd = makeSound(1.5, family.sound);
 const TEAM = art.TEAMS, color = (pid) => (TEAM[(P[pid] || {}).team] || {}).color || '#fff';
@@ -274,5 +275,13 @@ function seen(all) { Object.keys(names).forEach((p) => { if (!all[p]) { delete n
 function named(pid) { const r = names[pid], p = P[pid]; if (!r || !p) return; const had = p.name; p.name = String(r.name).slice(0, 24); p.av = r.av || initial(r.name); sides(); if (!had && now() > 2500) snd.joins(inNow().length); }
 function out(pid) { delete P[pid]; game.drop(pid); }
 family.ready.then(() => { link = answerPhones(net, hear); net.on('ans', (v) => link.read(v || {})); watchFaces(net, () => {});
-  setInterval(() => { if (!['warm', 'over'].includes(mode)) return; Object.keys(P).forEach((p) => { if (!P[p].bot && now() - P[p].heard > 120e3) out(p); }); }, 10e3); }, () => {});
+  setInterval(() => { if (!['warm', 'over'].includes(mode)) return; Object.keys(P).forEach((p) => { if (!P[p].bot && now() - P[p].heard > 120e3) out(p); }); }, 10e3);
+  family.keeps({ no: 1, save: () => (['warm', 'over'].includes(mode) ? null : { t: sec(), mode, round, score, won, did, kind, mood, hard, bots: Object.values(P).filter((p) => p.bot).map(({ pid, team, name, sub }) => ({ pid, team, name, sub, skill: (bots.B[pid] || {}).skill })), game: game.save() }), load: goOn }); }, () => {});
+// The big screen was reloaded in the middle of the game: the same round, the same second, and everybody where they were (../family/big.js, keeps). Their phones come back while it counts.
+function goOn(v) {
+  ahead += v.t - sec(); before = v.t; round = v.round; v.score.forEach((n, k) => { score[k] = n; }); v.won.forEach((n, k) => { won[k] = n; }); Object.assign(did, v.did); hard = v.hard; kind = v.kind; mood = v.mood; unbot(); game.load(v.game); game.wide = W / H;
+  v.bots.forEach((b) => { P[b.pid] = { ...fresh(b.pid), team: b.team, bot: true, name: b.name, sub: b.sub, how: 'p' }; bots.add(b.pid, b.team, game.people[b.pid].job, b.skill); if (b.sub === undefined) folk.ready(b.name, b.team, 1); }); Object.values(game.people).forEach((q) => { if (P[q.pid]) return; if (!names[q.pid]) { game.drop(q.pid); return; } P[q.pid] = { ...fresh(q.pid), heard: now(), how: 'p', team: q.team }; named(q.pid); });
+  Object.values(P).filter((p) => p.sub && P[p.sub]).forEach((p) => { P[p.sub].job = game.people[p.pid].job; });
+  ready = true; if (v.mode === 'play') { mode = 'play'; scene(); show(); snd.band(2, 'party'); } else if (v.mode === 'end') { mode = 'end'; scene(); sumUp(); } else { if (v.mode === 'sum') round++; deal(); }
+}
 if (rehearsal) window.GUST = { game, bots, P, sec, score, won, family, night, KINDS, get round() { return round; }, mates, get kind() { return kind; }, get land() { return land; }, set pick(k) { pick = k; }, set FILL(n) { FILL = n; }, get mode() { return mode; }, RULE };

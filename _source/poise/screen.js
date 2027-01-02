@@ -25,7 +25,8 @@ import { thing, ready as thingsReady } from './things.js';
 import { lesson, scene, STEPS, WAIT, KINDS, isPlain } from './brief.js';
 import { makeSound } from './sound.js';
 
-const $ = (id) => document.getElementById(id), now = () => window.performance.now(), sec = () => performance.now() / 1000, { TEAM } = art, store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* until this page closes */ } } };
+let ahead = 0; // after a reload the clock of the game goes on where it was
+const $ = (id) => document.getElementById(id), now = () => window.performance.now(), sec = () => performance.now() / 1000 + ahead, { TEAM } = art, store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* until this page closes */ } } };
 // The page around this one (../family/big.js) has the room, the dock with Next, the command center, pause and the leaderboard. sec() stands still with the game. now() goes on: it's for who's here and where they point.
 const family = familyGame({ game: 'poise', next, players: (all) => seen(all) }), snd = makeSound(1.4, family.sound);
 let no = 0, began = 0, mode = 'warm', from = 0, count = 0;
@@ -273,5 +274,11 @@ const names = {}; function seen(all) { Object.keys(names).forEach((p) => { if (!
 function named(pid) { const r = names[pid], p = P[pid]; if (!r || !p) return; const had = p.name; p.name = String(r.name).slice(0, 24); p.av = r.av || initial(r.name); if (had) return; if (now() > 2500) snd.joins(inNow().length); }
 function out(pid) { delete P[pid]; game.drop(pid); chipsWere = ''; }
 family.ready.then(() => { if (mode === 'warm') build(); link = answerPhones(net, hear); net.on('ans', (v) => link.read(v || {})); watchFaces(net, () => { chipsWere = ''; });
-  setInterval(() => { if (!['warm', 'over'].includes(mode)) return; Object.keys(P).forEach((p) => { if (now() - P[p].heard > 120e3) out(p); }); }, 10e3); }, () => {});
+  setInterval(() => { if (!['warm', 'over'].includes(mode)) return; Object.keys(P).forEach((p) => { if (now() - P[p].heard > 120e3) out(p); }); }, 10e3);
+  family.keeps({ no: 1, save: () => (['warm', 'over'].includes(mode) ? null : { mode, no, t: sec(), ids: set.map((r) => r.id), names: bots.names, wide: W / H, game: game.save() }), load: goOn }); }, () => {});
+// The big screen was reloaded in the middle of the game: the same round, the same second, and everybody where they were. Their phones come back while it counts.
+function goOn(d) {
+  ahead += d.t - sec(); was = d.t; no = d.no; set = d.ids.map((id) => ROUNDS.find((r) => r.id === id)); set.forEach((r) => pat.ready(r.who)); game.load(d.game); Object.assign(bots.names, d.names); game.list().forEach((p) => { const q = game.people[p], m = /^bot(\d)(\d+)$/.exec(p); if (m) folk.ready(+m[1], +m[2]); else if (names[p]) { P[p] = { ...fresh(p), heard: now(), how: 'p', side: q.side }; named(p); } else game.away(p); });
+  if (d.mode === 'play') { mode = 'play'; show(); if (Math.abs(W / H - d.wide) > .02) game.fit(W / H); paintBack(); snd.band(game.final ? 2 : 1, 'bingo'); } else if (d.mode === 'count') ready(); else { mode = 'rest'; paintBack(); if (no + 1 === set.length) finish(); else { no++; ready(); } }
+}
 if (rehearsal) window.POISE = { game, bots, P, get set() { return set; }, get mode() { return mode; }, get round() { return no; }, next, now: sec };

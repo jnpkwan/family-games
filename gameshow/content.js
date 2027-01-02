@@ -514,7 +514,14 @@ window.SHOW = {
   // The rounds themselves are in _source/poise/rules.js.
   poise: { line: 'Your patient ate the silverware. Yell what has to come out.' },
   // The dives themselves are in _source/fathom/rules.js.
-  fathom: { line: 'Three divers, one breath. Free the animals, and get back up in time.' },
+  fathom: {
+    line: 'Three divers, one breath. Free the animals, and get back up in time.',
+    levels: {           // the names and lines on the How hard? screen, and what changes (LEVEL in _source/fathom/rules.js). bots = how good the seals are, even = how much better they get when their team is behind, air = seconds in one breath, gap = how long between two creatures, cost = how much air one takes, sure = how many seconds early the air diver hears it's time to swim up, pairs = 1: a big net needs a hit from both harpoons, in a crew that has two
+      easy: { name: 'Shallows', note: 'More air, fewer creatures, slow seals', bots: .35, even: .25, air: 31, gap: 1.5, cost: .7, sure: 3.5, pairs: 0 },
+      medium: { name: 'Open water', note: 'The seals keep up with you', bots: .5, even: .35 },
+      hard: { name: 'Deep sea', note: 'Less air, more creatures, quick seals', bots: .75, even: .2, air: 23, gap: .75, cost: 1.25, sure: 1.8 }
+    }
+  },
   // The flight itself is in _source/gust/rules.js, and its skies are in skies.js.
   gust: {
     line: 'Two crews, two giant paper planes. Get yours home before the storm does.',
