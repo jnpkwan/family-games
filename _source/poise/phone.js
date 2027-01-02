@@ -10,7 +10,7 @@ import { makeSetup } from '../pointer/setup.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
 import { pack, tellRead, MOST } from '../pointer/wire.js';
 import { TEAM, bolt, risk, tool, tray } from './art.js';
-import { JOBS, ORDER, about, pic } from './jobs.js';
+import { JOBS, ORDER, NUMBER, WORD, about, pic } from './jobs.js';
 import * as pat from './patients.js';
 import { thing, ready as thingsReady } from './things.js';
 import { ROUNDS } from './rounds.js';
@@ -57,7 +57,7 @@ function noSensor(why) {
 }
 $('finger').onclick = () => { quiet = false; finger = true; go('play'); document.body.classList.add('touch'); $('again').hidden = true; snd.play('step'); };
 function connect() {
-  if (line) return; line = callScreen(net, me, (t) => { if (t === 'who') { heardAt = performance.now(); return; } const w = tellRead(t); if (!w) return; const x = String(t).split('|'); w.st = x[7] || ''; w.lean = +x[8] || 0; w.kind = x[9] === '' ? -1 : +x[9]; w.crew = x[10] || ''; w.final = x[11] === '1'; w.no = +x[12] || 0; w.wait = x[13] || ''; w.last = x[14] === '1'; w.id = x[15] || ''; w.job = x[16] || ''; heardAt = performance.now(); news(w); });
+  if (line) return; line = callScreen(net, me, (t) => { if (t === 'who') { heardAt = performance.now(); return; } const w = tellRead(t); if (!w) return; const x = String(t).split('|'); w.st = x[7] || ''; w.lean = +x[8] || 0; w.kind = x[9] === '' ? -1 : +x[9]; w.crew = x[10] || ''; w.final = x[11] === '1'; w.no = +x[12] || 0; w.wait = x[13] || ''; w.last = x[14] === '1'; w.id = x[15] || ''; w.job = x[16] || ''; w.yell = x[17] || ''; heardAt = performance.now(); news(w); });
   // Something has to be said now and then, also by somebody who isn't lined up yet.
   setInterval(() => { if (!document.hidden && performance.now() - sentAt > 250) send(); }, 250);
   // The big screen was reloaded: the line is gone without a word. Ask for a new one right away; until it's there the database does it.
@@ -90,9 +90,9 @@ const buzz = (v) => { if (navigator.vibrate) navigator.vibrate(v); };
 // k = a smuggler's tray, n = it's empty, v = they carry something over, s = they're in a channel, e = the others' light is on them.
 // f = the patient looks, so nobody may move, g = the tweezers get too hot, o = they're cooling down.
 // h = pulling, w = something long that needs a second person, x = a hiccup is coming, z = they've had a buzz, t = they could grab something, a = a tart, c = their own patient, l = who's laughing.
-const DO = { i: ['do', 'Good! Keep your light right there'], j: ['do', 'Shine your light on your surgeon'], q: ['do', 'Tap your patient’s head to calm them'], y: ['do', 'A smuggler! Put your light on them'], b: ['do', 'Tap, tap, tap to catch the smuggler'], f: ['do', 'Freeze! Hold still, or let go'], g: ['do', 'Hot! Let go, and a friend goes on'], o: ['wait', 'Too hot. They’re cooling down'], w: ['next', 'Hold on. You need a partner at the other end'], x: ['do', 'Hiccup! Let go!'], z: ['do', 'Bzzt! Tap, tap, tap!'], t: ['do', 'Hold, and pull it out'], a: ['do', 'Tap the tart away!'], k: ['do', 'Hold, and take it with you'], n: ['wait', 'Wait for something on your tray'], v: ['do', 'Keep holding. Go in at a ring on their patient'], s: ['do', 'Sneak it in, and don’t touch the sides'], e: ['do', 'They see you! Get out of the light'], c: ['do', 'Tap, tap, tap to calm yours down'], l: ['wait', 'Wait until the laughing stops'] };
+const DO = { i: ['do', 'Good light! Now yell what’s on your phone'], j: ['do', 'Yell! And shine your light on your surgeon'], q: ['do', 'Tap your patient’s head to calm them'], y: ['do', 'A smuggler! Put your light on them'], b: ['do', 'Tap, tap, tap to catch the smuggler'], f: ['do', 'Freeze! Hold still, or let go'], g: ['do', 'Hot! Let go, and a friend goes on'], o: ['wait', 'Too hot. They’re cooling down'], w: ['next', 'Hold on. You need a partner at the other end'], x: ['do', 'Hiccup! Let go!'], z: ['do', 'Bzzt! Tap, tap, tap!'], t: ['do', 'Is that what they yell? Hold, and pull'], a: ['do', 'Tap the tart away!'], k: ['do', 'Hold, and take it with you'], n: ['wait', 'Wait for something on your tray'], v: ['do', 'Listen! Go in at the number they yell'], s: ['do', 'Sneak it in, and don’t touch the sides'], e: ['do', 'They see you! Get out of the light'], c: ['do', 'Tap, tap, tap to calm yours down'], l: ['wait', 'Wait until the laughing stops'] };
 const LINE = (w, risky) => w.phase === 'count' ? (w.wait && w.wait !== 'go' ? ['wait', 'Wait for the others'] : finger ? ['next', 'Get ready!'] : ['look', 'Point at the number']) : !['play', 'warm'].includes(w.phase) ? ['look', 'Look at the big screen']
-  : w.st === 'h' ? (risky ? ['do', 'Careful! You’re at the side'] : ['do', 'Pull it out, and don’t touch the sides']) : (w.st === 's' && risky ? ['do', 'Careful! You’re at the side'] : w.job === 'joke' && !w.st ? ['do', 'Point at your tray, then hold'] : DO[w.st]) || ['do', finger ? 'Slide your finger to something, then hold' : 'Point at something inside, then hold'];
+  : w.st === 'h' ? (risky ? ['do', 'Careful! You’re at the side'] : ['do', 'Pull it out, and don’t touch the sides']) : (w.st === 's' && risky ? ['do', 'Careful! You’re at the side'] : w.job === 'joke' && !w.st ? ['do', 'Point at your tray, then hold'] : w.job === 'cut' && !w.st ? ['do', 'Listen! They yell what to pull out'] : DO[w.st]) || ['do', finger ? 'Slide your finger to something, then hold' : 'Point at something inside, then hold'];
 // It's the family page's own bar, with its practice line on top (family.tell). Only a phone that shows this page without the family's around it draws one itself.
 let said = '';
 function tellAll() {
@@ -112,7 +112,7 @@ function brief(w) {
 $('ready').onclick = () => { if (yes) return; yes = true; $('ready').classList.add('off'); snd.play('step'); buzz(15); send(); };
 const VERB = { i: 'Shine', j: 'Shine', q: 'Calm!', y: 'Shine', b: 'Tap!', f: 'Freeze!', g: 'Let go!', o: 'Wait', h: 'Hold', w: 'Hold', x: 'Let go!', t: 'Hold', a: 'Tap!', k: 'Hold', v: 'Hold', s: 'Hold', e: 'Hold', c: 'Tap', z: 'Tap!', l: 'Wait', n: 'Wait' };
 function news(w) {
-  const o = word; word = w; paint(); brief(w); const B = document.body.classList, on = ['play', 'warm'].includes(w.phase), near = (z) => ['h', 's'].includes(z.st) && z.lean >= 7, risky = w.st === 'g' || near(w);
+  const o = word; word = w; paint(); brief(w); shout(w); const B = document.body.classList, on = ['play', 'warm'].includes(w.phase), near = (z) => ['h', 's'].includes(z.st) && z.lean >= 7, risky = w.st === 'g' || near(w);
   if (w.cuts > o.cuts) { snd.served(); flash('#fff'); buzz([20, 40, 20]); } if (w.bad > o.bad) { snd.zap(); flash('#FF3B30'); buzz([60, 30, 60, 30, 120]); } if (w.st === 'e' && o.st !== 'e') { snd.scrape(); flash('#FFE14D'); buzz([30, 30, 30]); } if (w.st === 'y' && o.st !== 'y') { snd.tick(); buzz([30, 30, 30]); } if (w.st === 'q' && o.st !== 'q') { snd.tick(); buzz([30, 30, 30]); } if (['x', 'f', 'g'].includes(w.st) && o.st !== w.st) { snd.tick(); buzz([30, 30, 30]); } if (['h', 'w', 'v'].includes(w.st) && !['h', 'w', 'x', 'f', 'g', 's', 'e', 'v'].includes(o.st)) { snd.take(); buzz(15); } if (risky && !near(o)) { snd.scrape(); buzz(30); }
   // Whoever points at the number while it counts down is lined up again by that (../pointer/setup.js).
   if (o.phase === 'count' && w.phase === 'play' && !finger && page === 'play') setup.number();
@@ -120,6 +120,14 @@ function news(w) {
   B.toggle('risky', risky && on); B.toggle('messy', w.st === 'z' && on); B.toggle('act', ['a', 'c', 'b', 'q'].includes(w.st) && on); $('btn').textContent = on ? VERB[w.st] || 'Hold' : ''; $('btn').hidden = !on; B.toggle('can', !!w.st && !['l', 'n', 'o', 'j'].includes(w.st) && on); $('pts').textContent = ['play', 'rest', 'over'].includes(w.phase) ? w.pts.toLocaleString('en-US') : '';
   $('what').textContent = w.phase === 'rest' ? 'Time!' : w.phase === 'over' ? (w.place === 1 ? 'You won!' : w.place === 3 ? 'A tie!' : `${SIDES[w.crew === SIDES[0] ? 1 : 0]} won`) : ['play', 'warm'].includes(w.phase) ? (JOBS[w.job] ? JOBS[w.job].name : w.crew || '') : '';
   tellAll();
+}
+// What to yell, for somebody whose own phone doesn't show it. Every new one rings.
+let yelled = '';
+function shout(w) {
+  const v = w.phase === 'play' ? w.yell : ''; if (v === yelled) return; const was = yelled.split(';'), L = v ? v.split(';').map((s) => s.split(':')) : []; yelled = v; const e = $('yell'); e.hidden = !L.length; document.body.classList.toggle('loud', !!L.length); if (!L.length) return; let fresh1 = false;
+  e.innerHTML = L.map(([k, n, to]) => `<div>${k === 'd' ? '<canvas width="150" height="150"></canvas>' : `<i>${+n}</i>`}<p><small></small><b>${k === 'd' ? WORD[KINDS[+n]] || '' : NUMBER[+n] || ''}!</b></p></div>`).join('');
+  [...e.children].forEach((d, i) => { const [k, n, to] = L[i]; d.querySelector('small').textContent = `Yell to ${to}`; if (!was.includes(L[i].join(':'))) { d.className = 'new'; fresh1 = true; } const c = d.querySelector('canvas'); if (c && k === 'd') { const x = c.getContext('2d'), kind = KINDS[+n], big = ['sword', 'flute', 'umbrella'].includes(kind); thing(x, kind, 75, 75, big ? 62 : 96, big ? -.6 : 0, 360); } });
+  if (fresh1) { snd.call(); buzz([40, 40, 40]); }
 }
 setInterval(() => { $('away').hidden = !line || ['hi', 'brief'].includes(page) || performance.now() - heardAt < 5000 || performance.now() - sentAt > 5000; }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && line) line.send(`-${downs.toString(36)}${pack('z', no, 0, [])}`); });

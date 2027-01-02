@@ -9,7 +9,7 @@
 //   dark = you only see what's near somebody's hand.                                   giggly = he laughs this many times as long.
 export const ROUNDS = [
   // ---------- 1: a corner or two, and one new thing at a time
-  { id: 'king', level: 1, who: 'king', name: 'The king’s supper', news: '<b>The king swallowed the silverware.</b> Pull it all out, and don’t touch the sides.' },
+  { id: 'king', level: 1, who: 'king', name: 'The king’s supper', news: '<b>The king swallowed the silverware.</b> Yell what has to come out, and don’t touch the sides.' },
   { id: 'tart', level: 1, who: 'chef', tart: 1, name: 'One more tart', news: '<b>A tart flies to his mouth.</b> Tap it over to the other table, or he eats it.' },
   { id: 'giggle', level: 1, who: 'lady', giggly: 1.4, name: 'The ticklish duchess', news: '<b>She’s very ticklish.</b> Sneak something in, and she laughs for ages. Tap your own patient’s head to calm them.' },
   { id: 'canary', level: 1, who: 'diva', live: 'canary', name: 'The diva’s canary', news: '<b>The canaries won’t sit still.</b> Wait for one, then grab it. They’re worth double.' },

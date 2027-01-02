@@ -512,7 +512,7 @@ window.SHOW = {
   // The rules and the rounds are in _source/charm/rules.js.
   charm: { line: 'Two creatures are asleep in the stars. Trace their lines together and wake yours first.' },
   // The rounds themselves are in _source/poise/rules.js.
-  poise: { line: 'Your patient swallowed the silverware. Pull it all out without touching the sides, before the other crew empties theirs.' },
+  poise: { line: 'Your patient swallowed the silverware. Yell what has to come out, and don’t touch the sides.' },
   // The dives themselves are in _source/fathom/rules.js.
   fathom: { line: 'One rope, four jobs: dive, light, harpoon and air. Free the animals down there, and get back up before the air runs out. Jobs change every dive.' },
   // The flight itself is in _source/gust/rules.js, and its skies are in skies.js.
