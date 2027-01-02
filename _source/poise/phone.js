@@ -22,7 +22,7 @@ basics({ outside: { title: 'Poise', keep: ['c', 'demo'], card: 'linear-gradient(
 const PAGES = ['name', 'line', 'play', 'help'];
 function go(p) { page = p; PAGES.forEach((x) => { $(x).hidden = x !== p; }); document.body.dataset.page = p; }
 // What's in your hands, or what a tap would do: drawn with the same cakes and guests as on the big screen.
-const KIND = ['cupcakes', 'layers', 'tower', 'wedding'], art = $('art'), ax = art.getContext('2d'); let tapped = -9, lean = 0;
+const KIND = ['cupcakes', 'layers', 'tower', 'wedding', 'royal'], art = $('art'), ax = art.getContext('2d'); let tapped = -9, lean = 0;
 function draw(ms) {
   requestAnimationFrame(draw); if (page !== 'play') return; const w = art.clientWidth, h = art.clientHeight, K = Math.min(2, devicePixelRatio || 1), t = ms / 1000; if (!w || !h) return; if (art.width !== Math.round(w * K) || art.height !== Math.round(h * K)) { art.width = Math.round(w * K); art.height = Math.round(h * K); } lean += (word.lean / 9 - lean) * .2;
   const s = word.st, u = Math.min(w / .24, h / .23), pop = Math.exp(-(t - tapped) * 9), wait = .5 + .5 * Math.sin(t * 5); ax.setTransform(K, 0, 0, K, 0, 0); ax.clearRect(0, 0, w, h); ax.translate(w / 2, h * .86); ax.scale(u, u); const z = 1 + pop * .12; ax.scale(z, z);
