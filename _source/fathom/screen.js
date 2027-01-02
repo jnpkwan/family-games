@@ -154,10 +154,10 @@ let was = sec(); function paint(t) {
     for (const { q, k, p } of L.slice().reverse()) {
       const swims = Math.hypot(p.vx, p.vy) > .08, dx = swims ? Math.cos(p.dir) : 0, dy = swims ? Math.sin(p.dir) : 0, X = sX(p.x), Y = sy(p.y + (up ? .012 : 0)), m = game.aim(c, q), to = q.seen && !up ? Math.atan2(m.y - p.y, m.x - p.x) : 1.57, v = person(`${i}-${q.pid}`);
       if (q.job === 'air' && !up) A.gear(x, 'air', X - Math.cos(v.a) * px(h * .22), Y - Math.sin(v.a) * px(h * .22), px(h), v.a, team.color);
-      body(`${i}-${q.pid}`, q.pid, c.side, X, Y, px(h), dx, dy, t, dt, { up, off: c.state === 'out' || (t < p.hurt + .5 && t > c.ride), c: i, lx: p.x, ly: p.y }); if (q.job === 'gun' && !up) A.gear(x, q.job, X, Y, px(h), to, team.color);
+      body(`${i}-${q.pid}`, q.pid, c.side, X, Y, px(h), dx, dy, t, dt, { up, off: c.state === 'out' || (t < p.hurt + .5 && t > c.ride), c: i, lx: p.x, ly: p.y }); if (q.job === 'gun' && !up) { const [hx, hy] = A.grip(v, to, !P[q.pid]); A.gear(x, q.job, X + hx * px(h), Y + hy * px(h), px(h), to, team.color); }
       spots.push({ x: X0 + p.x, y: p.y, r: game.twist === 'blind' && t < p.tap + R.lamp ? R.see * 1.25 : .12, a: .95 });
     }
-    for (const s of c.shots) { A.shot(x, sX(s.x), sy(s.y), px(.016), Math.atan2(s.vy, s.vx)); spots.push({ x: X0 + s.x, y: s.y, r: .07, a: .6 }); }
+    for (const s of c.shots) { if (t - s.t0 > .04) A.shot(x, sX(s.x), sy(s.y), px(.016), Math.atan2(s.vy, s.vx)); spots.push({ x: X0 + s.x, y: s.y, r: .07, a: .6 }); }
     x.restore(); dusk.push({ X0, W: LW, cam, dark: game.drilling ? .6 : game.site.dark + (inked ? .02 : 0), all: 0, spots: spots.map((s) => ({ ...s, y: s.y - cam + R.top })) }); c.sy = sy; c.sX = sX; });
   for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], k = t - b.t, c = game.crews[b.c]; if (k > b.l || !c || !c.sX) { bits.splice(i, 1); continue; } const Y = b.y + b.vy * k; if (Y < 0) continue; x.globalAlpha = Math.min(1, (b.l - k) * 3) * .8; x.strokeStyle = '#D8F6F4'; x.lineWidth = Math.max(1, px(.0014)); x.beginPath(); x.arc(c.sX(b.x + b.vx * k), c.sy(Y), px(b.r), 0, 7); x.stroke(); } x.globalAlpha = 1;
   A.darkness(x, W, H, dusk);
