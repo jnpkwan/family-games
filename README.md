@@ -34,6 +34,16 @@ The home page (`index.html`) is the only place to choose a game: one card each. 
 - **Nothing goes online without them.** Every build ends with `basics/check.mjs`: each page of the site has to carry the newest basics and the version its `version.json` says, and every card on the home page has to open one of those pages. A page that's added later is checked by itself. The same check runs when git publishes to `main` (`_source/hooks/pre-push`, which the builds switch on), and it stops the publishing.
 - **The New Year game is left out on purpose** (`APART` in `check.mjs`), because it will be deleted. It uses files of the other games, and no other game uses any of its files. To delete it: `new-year/`, `_source/new-year/`, `_source/build-new-year.mjs`, its paragraph above, and the `ny` part of `database.rules.json`.
 
+## The host's phone as a remote
+
+Somebody who links their phone to the command center can also point with it at the big screen: what lights up is what a tap presses. Every page has it by itself, also a new game.
+
+- `_source/remote/screen.js` is the big screen's end (built into `/remote/screen.js` by `build-remote.mjs`). A page loads it only once a phone may run the night (`_source/basics/remote.js`). `find.js` says what's under the pointer, `wire.js` what goes over the line. Everything from the phone is signed with the key from the command center's QR code.
+- `_source/gameshow/desk-remote.js` is the phone's end, on the command center's page. The host's own player page opens there in a frame, so the phone asks for motion once and lines up once, and it switches by itself: remote between rounds, player page during a round.
+- **During a round the pointer does nothing.** The host holds Host on the phone: the round waits, and the phone is the remote until they go on.
+- **What a game has to do:** set `window.SCREEN = { game, room(), playing(), held(), hold(on) }`. `playing()` is true from the moment a round counts until it's over. The pointer games get it from `_source/pointer/still.js`, which also stops their clock: they take the time from `still.sec()` and never from `performance.now()`.
+- Ending the night, clearing the scores and full screen stay with the mouse. `data-remote="off"` keeps the remote away from anything else.
+
 ## The shared database
 
 One Firebase project links phones to games. Without it, Flight still plays on one device.
