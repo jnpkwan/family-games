@@ -3,7 +3,7 @@ import { person, headOf, WHO, STAR } from '../gameshow/cast.js';
 import { TEAMS } from './art.js';
 const LOOK = { Pip: [0, 2], Lulu: [0, 0], Tito: [0, 3], Nena: [1, 0], Bobo: [1, 1], Mimi: [1, 3] };
 export const NAMES = Object.keys(LOOK);
-const POSES = { stand: {}, lift: { hand: [[-42, -192], [42, -192]], mood: 3 }, cheer: { hand: [[-74, -176], [74, -176]], mood: 2 }, sulk: { hand: [[-15, -42], [15, -42]], mood: 3, tilt: 7 } };
+const POSES = { stand: {}, breathe: { hand: [[-30, -150], [30, -150]], mood: 3 }, cheer: { hand: [[-74, -176], [74, -176]], mood: 2 }, sulk: { hand: [[-15, -42], [15, -42]], mood: 3, tilt: 7 } };
 const look = (name, team) => { const [a, b] = LOOK[name] || LOOK.Pip, T = TEAMS[team]; return { ...WHO[a][b], tone: [T.color, T.band, T.band], mark: STAR }; };
 const svg = (box, [w, h], body) => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" width="${w}" height="${h}">${body}</svg>`)}`;
 // A picture of each of them in each pose, drawn once at the size it's needed.

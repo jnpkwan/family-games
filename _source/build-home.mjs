@@ -22,7 +22,7 @@ if (/^import /m.test(js)) throw new Error('The home page script still has an imp
 const WORLDS = worlds({ PEOPLE, who, person, headOf, palm, WEDGES, masked, K: Object.fromEntries([...'QUINT'].map((l, i) => [l, () => petals(i)])), DEFS: `<svg width="0" height="0" style="position:absolute"><defs>${GRADS}</defs></svg>` });
 WORLDS.TIDE = tideWorld(); WORLDS.SIMMER = simmerWorld(); WORLDS.SNATCH = snatchWorld(); WORLDS.MOVERS = moversWorld(); WORLDS.SHOVE = shoveWorld(); WORLDS.SEEK = seekCard(); WORLDS.HEIST = heistWorld();
 // The four pointer games: their pictures are kept as files, drawn by home/cards/draw.mjs out of the games' own drawings.
-for (const g of ['dusk', 'fathom', 'charm', 'poise']) WORLDS[g.toUpperCase()] = { far: `<div class="lay">${read(`cards/${g}.svg`).trim()}</div>`, top: g === 'charm' ? read('cards/charm-top.svg').trim() : '' };
+for (const g of ['gust', 'fathom', 'charm', 'poise']) WORLDS[g.toUpperCase()] = { far: `<div class="lay">${read(`cards/${g}.svg`).trim()}</div>`, top: g === 'charm' ? read('cards/charm-top.svg').trim() : '' };
 
 // How many can play, on every card. The most, and what Ruse needs, are the game's own settings (gameshow/content.js), so after a change there run this again.
 // Easel needs two (least in gameshow/host.js). All the others can be played alone, with or without a big screen.
@@ -56,7 +56,7 @@ const checkCards = page => {
   if (wrong.length) throw new Error(`The home page isn't built, because a card isn't finished:\n  ${wrong.join('\n  ')}`);
 };
 const built = seats(read('page.html')).replace('FAVICON', () => icon).replace('STYLE', () => read('home.css').replace('WORLDS\n', () => read('../gameshow/worlds.css'))).replace('PLANET', () => PLANET).replace('WHEEL', () => wheelSVG()).replace('SCRIPT', () => js)
-  .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace('NAME-TWINS', NAMES.differ).replace('NAME-SPY', NAMES.seek).replace('NAME-PAINT', NAMES.tide).replace('NAME-COOK', NAMES.simmer).replace('NAME-FLAG', NAMES.snatch).replace('NAME-MOVE', NAMES.movers).replace('NAME-LOOT', NAMES.heist).replace('NAME-PUSH', NAMES.shove).replace(/(CARAT|CHORUS|EASEL|QUINT|RUSE|TEMPO|DIFFER|SEEK|TIDE|SIMMER|SNATCH|MOVERS|HEIST|SHOVE|DUSK|FATHOM|CHARM|POISE)\.([a-z]+[0-9]?)/g, (_, world, part) => WORLDS[world][part]);
+  .replace('NAME-TRAIL', NAMES.trail).replace('NAME-GEMS', NAMES.wheel).replace('NAME-FEUD', NAMES.feud).replace('NAME-DRAW', NAMES.doodle).replace('NAME-FIVE', NAMES.bingo).replace('PENCIL', () => PENCIL_MAN).replace('NAME-MASKS', NAMES.ruse).replace('NAME-TWINS', NAMES.differ).replace('NAME-SPY', NAMES.seek).replace('NAME-PAINT', NAMES.tide).replace('NAME-COOK', NAMES.simmer).replace('NAME-FLAG', NAMES.snatch).replace('NAME-MOVE', NAMES.movers).replace('NAME-LOOT', NAMES.heist).replace('NAME-PUSH', NAMES.shove).replace(/(CARAT|CHORUS|EASEL|QUINT|RUSE|TEMPO|DIFFER|SEEK|TIDE|SIMMER|SNATCH|MOVERS|HEIST|SHOVE|GUST|FATHOM|CHARM|POISE)\.([a-z]+[0-9]?)/g, (_, world, part) => WORLDS[world][part]);
 checkCards(built); const { html, v } = versioned(built);
 fs.writeFileSync(new URL('../index.html', import.meta.url), html); fs.writeFileSync(new URL('../version.json', import.meta.url), JSON.stringify({ v }) + '\n');
 console.log(`index.html ${(html.length / 1024).toFixed(0)} KB`);

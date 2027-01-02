@@ -52,8 +52,8 @@ import { seat, way, chooseSeat, askAgain, pickPack, pickLevel, toBig, standUp, s
 
 const $ = (id) => document.getElementById(id), W = G.wheel, F = G.feud;
 if (!watching) { window.SOUND = sfx; window.TO_BIG = toBig; } // the host's own player page plays through this one (sound.js)
-// Each game has its own card on the home page, and its own address: ?game=wheel or ?game=feud. Without one there's nothing to open, so go and pick.
-const HOME = `../${rehearsal ? '?demo' : ''}`, asked = new URLSearchParams(location.search).get('game'), GAME = asked === 'feud' || isQuick(asked) ? asked : 'wheel', QK = isQuick(GAME), lost = !['wheel', 'feud'].includes(asked) && !QK;
+// Each game has its own card on the home page, and its own address: ?game=wheel or ?game=feud. Without one there's nothing to open, so go and pick. Gust was called Dusk once, and old links still work.
+const HOME = `../${rehearsal ? '?demo' : ''}`, asked = ((g) => (g === 'dusk' ? 'gust' : g))(new URLSearchParams(location.search).get('game')), GAME = asked === 'feud' || isQuick(asked) ? asked : 'wheel', QK = isQuick(GAME), lost = !['wheel', 'feud'].includes(asked) && !QK;
 if (lost) location.replace(HOME);
 document.title = `${NAMES[GAME]} · Big Screen`; document.body.dataset.theme = $('deco').dataset.theme = lookOf(GAME); $('gate').querySelector('h1').textContent = NAMES[GAME];
 // The usual rounds: the starter ones in decks.js (deck) and the big pool in bank.js. Packs come from packs.js. What was saved on the edit page isn't played for now (README).

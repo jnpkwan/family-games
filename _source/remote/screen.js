@@ -20,7 +20,7 @@ const own = () => window.SCREEN || {}, get = (f, or) => { try { return typeof f 
 const bare = () => { const m = document.body.dataset.mode; return !!m && !['warm', 'over'].includes(m); };
 let lent = false; // a game that can't wait yet still gives the host the remote
 function mode() { const S = own(), on = get(S.playing, bare()); if (!on) lent = false; return !on ? 'r' : lent ? 'h' : get(S.held, false) ? 'h' : get(S.steer, false) ? 's' : 'p'; }
-const where = () => { const p = location.pathname.split('/').filter(Boolean), d = p[p.length - 1] && /\./.test(p[p.length - 1]) ? p[p.length - 2] : p[p.length - 1]; return ['charm', 'poise', 'fathom', 'dusk'].includes(d) ? d : ''; };
+const where = () => { const p = location.pathname.split('/').filter(Boolean), d = p[p.length - 1] && /\./.test(p[p.length - 1]) ? p[p.length - 2] : p[p.length - 1]; return ['charm', 'poise', 'fathom', 'gust'].includes(d) ? d : ''; };
 const game = () => own().game || where(), code = () => get(own().room, '') || ((where() && (document.getElementById('letters') || {}).textContent) || '');
 // A browser that hasn't been clicked yet has no sound, unless it was told to allow it.
 let ears = null; const quiet = () => { try { if (navigator.userActivation && navigator.userActivation.hasBeenActive) return false; if (!ears) ears = new (window.AudioContext || window.webkitAudioContext)(); if (ears.state === 'running') { return false; } return true; } catch { return false; } };
