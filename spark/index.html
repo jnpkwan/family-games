@@ -265,7 +265,10 @@ function letRemoteIn(root = '../') {
   let here = true; try { here = window.top === window; } catch { here = false; } if (!here || PHONE.test(location.pathname) || /[?&]watch=/.test(location.search)) return;
   const demo = /[?&]demo\b/.test(location.search), SLOT = `gameshow-desk${demo ? '-demo' : ''}`; let got = false;
   const look = () => { if (got) return; try { const o = JSON.parse(localStorage.getItem(SLOT) || '{}'); if (!Array.isArray(o.on) || !o.on.length || (!demo && o.c !== localStorage.getItem('gameshow-room'))) return; } catch { return; }
-    got = true; const s = document.createElement('script'); s.src = new URL(`${root}remote/screen.js?t=${Math.floor(Date.now() / 6e5)}`, location.href).href; s.onerror = () => { s.remove(); setTimeout(() => { got = false; look(); }, 5000); }; document.head.append(s); };
+    got = true; calm(demo ? 0 : 300); };
+  // The game's own line to the room goes first. Two that start at the same moment make Firebase think the quick way is shut, and then the room opens slowly. While it's connecting it leaves this note.
+  const calm = (ms, n = 0) => { if (!ms) return load(); setTimeout(() => { let busy = false; try { busy = localStorage.getItem('firebase:previous_websocket_failure') === 'true'; } catch { /* private mode */ } if (busy && n < 25) calm(150, n + 1); else load(); }, ms); };
+  const load = () => { const s = document.createElement('script'); s.src = new URL(`${root}remote/screen.js?t=${Math.floor(Date.now() / 6e5)}`, location.href).href; s.onerror = () => { s.remove(); setTimeout(() => { got = false; look(); }, 5000); }; document.head.append(s); };
   look(); addEventListener('seats', look); addEventListener('storage', (e) => { if (e.key === SLOT) look(); });
 }
 return { letRemoteIn }; })();
@@ -276,7 +279,7 @@ return { letRemoteIn }; })();
 // newest: {…}      = what newest.js needs to know: this page's version, and when it's a good moment. false = a page inside another page
 // root = where the site begins, seen from this page
 function basics({ taps = true, still = true, outside = {}, newest, root }) {
-  document.documentElement.dataset.basics = 'basics-f6fcaa95f0';
+  document.documentElement.dataset.basics = 'basics-e32c9f80d3';
   noZoom();
   if (still) holdStill();
   if (taps) sureTaps();
@@ -301,7 +304,7 @@ function choices() {
     + (b ? `<button type="button" class="code" data-do="forget">Clear ${b}</button>` : `<a class="code" target="_top" href="../gameshow/${demo ? '?demo' : ''}">I have a code to join</a>`);
 }
 // This page gets a newer version by itself too, while the choices are up and nobody has chosen. What else every page does is the business of the page around it.
-basics({ outside: false, newest: inside && { version: 'a05f289aff', ready: () => !how.hidden && !sheet.classList.contains('chosen') } });
+basics({ outside: false, newest: inside && { version: 'fe03564cfe', ready: () => !how.hidden && !sheet.classList.contains('chosen') } });
 // The page around this one scrolls, not this one, so the frame is as tall as what's in it. 100svh and 100lvh are the screen with and without the address bar.
 const screenIs = u => { const d = parent.document, e = d.createElement('i'); e.style.cssText = `position:absolute;visibility:hidden;height:100vh;height:100${u}`; d.documentElement.append(e); const h = e.offsetHeight; e.remove(); return `${h}px`; };
 const asking = on => { [document, parent.document].forEach(d => d.documentElement.classList.toggle('asking', on)); parent.scrollTo(0, 0); };

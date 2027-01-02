@@ -54,9 +54,9 @@ export function makeRemote({ room, from, key, linked, draw }) {
     if (line) return; let sentT = 0;
     // What goes through the room is signed, every time. Over the straight line once is enough.
     const N = through(net, { update: async (p, v) => { const q = p.replace('ans/rtc-', 'ans/rmt-'); if (!/\/j$/.test(p)) return net.update(q, v); const t = Math.max(sentT + 1, Math.round(net.now())); sentT = t; return net.update(q, { text: v.text, t, tk: await sign(key(), room, from, t, v.text) }); } });
-    line = callScreen(N, from, (t) => { const w = told(t); if (w) word(w); });
+    line = callScreen(N, from, (t) => { const w = told(t); if (w) setTimeout(() => { if (line) word(w); }, 0); }); // later: what's already in the room is told before callScreen is done
     let up = false, down = 0; setInterval(async () => {
-      const t = clock(); if (document.hidden) return; if (line.up()) { down = t; if (t - greetAt > 900) { greetAt = t; line.send(await hello(key(), room, from, Math.round(net.now()))); } up = true; } else if (up && t - down > 1500) { down = t + 3000; line.call(); } // the big screen went to another page
+      const t = clock(); if (!line || document.hidden) return; if (line.up()) { down = t; if (t - greetAt > 900) { greetAt = t; line.send(await hello(key(), room, from, Math.round(net.now()))); } up = true; } else if (up && t - down > 1500) { down = t + 3000; line.call(); } // the big screen went to another page
       if (t - sentAt > 200) { if (view === 'point' && sent.length) { no++; sent.push(Object.assign({}, sent[sent.length - 1], { t })); if (sent.length > MOST) sent.shift(); } send(); } paint();
     }, 200);
   }

@@ -10,7 +10,7 @@ export const KEEP = 3, ROUND = 36 ** 3, OPS = 'thgud'; const LONG = 78;
 /** The place in the room for it. Not ans/rtc-…, because a game answers those itself. */
 export const spot = (from) => `ans/rmt-${from}`;
 /** tide-link.js with its messages at a place of their own. */
-export const through = (net, more = {}) => { const fix = (p) => p.replace('ans/rtc-', 'ans/rmt-'); return Object.assign({ on: (p, f) => net.on(fix(p), f), update: (p, v) => net.update(fix(p), v), remove: (p) => net.remove(fix(p)) }, more); };
+export const through = (net, more = {}) => { const fix = (p) => p.replace('ans/rtc-', 'ans/rmt-'); return Object.assign({ on: (p, f) => net.on(fix(p), f), update: (p, v) => net.update(fix(p), v), remove: (p) => Promise.resolve(net.remove(fix(p))).catch(() => { /* only the big screen's own page may clear it, and nothing old counts anyway (proven) */ }) }, more); };
 export const say = (how, no, rtt, L, n, did) => `${pack(how, no, rtt, L)}~${(n % ROUND).toString(36)}.${did.slice(-KEEP).join('')}`;
 export function read(text) { const m = /^([^~]*)~([0-9a-z]{1,3})\.([thgud]{0,3})$/.exec(String(text)), u = m && unpack(m[1]); return u ? Object.assign(u, { n: parseInt(m[2], 36), did: [...m[3]] }) : null; }
 /** What's new since number was. Nothing when this page has only just heard of the phone, so a tap meant for the page before never lands on this one. */
