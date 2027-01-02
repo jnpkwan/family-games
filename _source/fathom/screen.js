@@ -9,7 +9,7 @@ import { answerPhones } from '../gameshow/tide-link.js';
 import { openRoom, roomCode } from '../pointer/room.js';
 import { makeGame, makeSwimmer, sides, boat, DIVES, R } from './rules.js';
 import { unpack, makeClock } from '../pointer/wire.js';
-import { tellPack, bitRead } from './say.js';
+import { tellPack, bitRead, ROUND } from './say.js';
 import * as A from './art.js';
 import { makeSound } from './sound.js';
 
@@ -28,10 +28,14 @@ const foam = (X, Y, n, s = 1, up = 1) => { for (let i = 0; i < n; i++) bits.push
 const told = {}; const once = (k, s) => { if (told[k] || mode !== 'play') return; told[k] = 1; note(s); };
 function emit(e) {
   const c = e.pid ? TEAMS[teamOf(e.pid)].color : e.team >= 0 ? TEAMS[e.team].color : '#fff';
-  if (e.type === 'grab') { snd.grab(); foam(e.f.x, e.f.y, 5); if (e.f.need > 1 && e.f.by.length < e.f.need) once('heavy', `That one takes ${e.f.need}. Swim over and help!`); if (e.f.need > 1 && e.f.by.length === e.f.need) say(e.f.x, e.f.y - e.f.r - .05, 'Up together!', c, .8); }
+  if (e.type === 'grab') { if (e.f.kind === 'crown' && !e.f.seen) { e.f.seen = true; note(`${nameOf(e.pid)} has the crown. Get it!`); } snd.grab(); foam(e.f.x, e.f.y, 5); if (e.f.need > 1 && e.f.by.length < e.f.need) once('heavy', `That one takes ${e.f.need}. Swim over and help!`); if (e.f.need > 1 && e.f.by.length === e.f.need) say(e.f.x, e.f.y - e.f.r - .05, 'Everybody tap!', c, .8); }
+  if (e.type === 'lunge' || e.type === 'throw') { snd.swoosh(); foam(e.x || e.f.x, e.y || e.f.y, 6); } if (e.type === 'kick') { snd.kick(); foam(e.x, e.y, 3); }
+  if (e.type === 'catch') say(e.f.x, e.f.y - .08, e.good ? 'Nice pass!' : 'Intercepted!', c, .85); if (e.type === 'bonk') { snd.steal(); foam(e.x, e.y, 14, 1.4); say(e.x, e.y - .06, 'Bonk!', c, 1.1); }
+  if (e.type === 'steal') { snd.steal(); foam(e.x, e.y, 12, 1.4); say(e.x, e.y - .08, e.heavy ? `${nameOf(e.pid)} knocks ${nameOf(e.from)} off!` : `${nameOf(e.pid)} robs ${nameOf(e.from)}!`, c, .85); if (e.f.kind === 'crown') note(`${nameOf(e.pid)} stole the crown!`); if (P[e.from]) tellOne(e.from); }
+  if (e.type === 'crown') { snd.crown(); note(`A crown! ${e.f.pts} points, and anybody can steal it`); }
   if (e.type === 'home') { snd.splash(); snd.home(e.pts); foam(e.f.x, R.top, 14, 1.6, 1.4); if (e.pts) say(e.f.x, R.top + .07, `+${e.pts}`, TEAMS[e.team].color, e.pts > 180 ? 2 : e.pts > 70 ? 1.5 : 1.1); hops.push({ kind: e.f.kind, x: e.f.x, r: e.f.r, team: e.team, t: sec() }); }
   if (e.type === 'knock') { if (e.f) snd.lose(); else snd.bubbles(4); foam(e.x, e.y, 16, 1.5); say(e.x, e.y - .07, e.f ? 'Dropped it!' : { jelly: 'Ouch!', eel: 'Ouch!', angler: 'Gotcha!' }[e.why], c, .85); if (e.f) once('drop', 'Dropped treasure sinks. First one there gets it!'); }
-  if (e.type === 'hunt') { snd.chase(); once('eel', 'An eel! Teammates, shine your lights at it!'); }
+  if (e.type === 'hunt') { snd.chase(); once('eel', 'An eel! Teammates, lunge at it!'); }
   if (e.type === 'tow') { snd.play('sparkle'); say(e.f.x, e.f.y - .1, 'Turtle ride!', c); }
   if (e.type === 'ink') { snd.ink(); note(`Ink! ${TEAMS[e.team].name}’s side goes dark`); }
   if (e.type === 'whale') { snd.whale(); once('whale', 'A whale shark! Catch its bubbles for more air'); }
@@ -55,11 +59,11 @@ function paintBack() { const k = `${W}x${H}|${game.dive}`; if (k === seaFor) ret
 const ours = (p, X, Y) => { const k = p.how === 'f' ? SEATS.middle : SEATS[seats], w = W / H / 2; return [w + X / k * w, .5 + Y / k * w]; };
 function hear(pid, raw, straight) {
   const b = bitRead(raw), u = unpack(b.text); if (!u) return; const t = now(), p = P[pid] || (P[pid] = fresh()); p.heard = t; p.straight = straight; p.how = u.how; p.rtt = u.rtt;
-  if (p.wish === null) p.wish = b.wish; else if (b.wish !== p.wish) { p.wish = b.wish; if (mode === 'warm' || mode === 'over') join(pid, 1 - p.team); } if (!u.list.length) return;
+  if (p.wish === null) p.wish = b.wish; else if (b.wish !== p.wish) { p.wish = b.wish; if (mode === 'warm' || mode === 'over') join(pid, 1 - p.team); } if (p.taps === null) p.taps = b.taps; else { const n = (b.taps - p.taps + ROUND) % ROUND; p.taps = b.taps; if (n < 30 && active(p)) for (let i = 0; i < Math.min(3, n); i++) { game.tap(pid); p.tapAt = t; } } if (!u.list.length) return;
   if (u.no + 100 < p.no) { p.no = 0; p.clock = makeClock(); } const last = u.list[u.list.length - 1]; p.clock.hear(last.t, t); if (u.no > p.no) p.late += (t - p.clock.at(last.t) - p.late) * .05;
   for (const s of u.list) { if (s.no <= p.no) continue; if (p.no && s.no > p.no + 1) p.lost += s.no - p.no - 1; p.no = s.no; p.all++; [p.x, p.y] = ours(p, s.x, s.y); } if (active(p)) { if (!game.people[pid] && p.name) enter(pid); game.point(pid, Math.max(-.2, Math.min(game.w + .2, p.x)), Math.max(-.2, Math.min(1.2, p.y))); }
 }
-const fresh = () => ({ name: '', team: -1, no: 0, x: 0, y: 0, how: 'z', heard: 0, clock: makeClock(), late: 0, lost: 0, all: 0, rtt: 0, straight: false, told: '', toldAt: 0, wish: null });
+const fresh = () => ({ name: '', team: -1, no: 0, x: 0, y: 0, how: 'z', heard: 0, clock: makeClock(), late: 0, lost: 0, all: 0, rtt: 0, straight: false, told: '', toldAt: 0, wish: null, taps: null, tapAt: -9e9 });
 const many = (g) => inNow().filter((p) => P[p].team === g && here(P[p])).length;
 function join(pid, g) { const p = P[pid]; p.team = g; mates[pid] = g; store.set('fathom-teams', JSON.stringify(mates)); if (game.people[pid]) game.person(pid, g); crewWas = ''; tellOne(pid); }
 const enter = (pid) => { const q = game.person(pid, P[pid].team), g = P[pid].team; if (mode !== 'warm') { q.x = boat(g, game.w) + (g ? .1 : -.1); } };
@@ -88,7 +92,7 @@ let was = sec(); function paint(t) {
   [0, 1].forEach((g) => A.boatArt(x, px(boat(g, game.w)), px(R.top - .012), px(.085), g, t));
   for (let i = hops.length - 1; i >= 0; i--) { const o = hops[i], k = (t - o.t) / .7; if (k > 1) { hops.splice(i, 1); continue; } A.treasure(x, o.kind, px(o.x + (boat(o.team, game.w) - o.x) * k), px(R.top - .02 - Math.sin(k * Math.PI) * .1), px(o.r * (1 - k * .5)), k * 5); }
   const B = game.beasts; B.filter((b) => b.kind === 'whale').forEach((b) => { A.whale(x, px(b.x), px(b.y), px(.3), t, b.go); glow.push({ x: b.x, y: b.y, r: .34, a: .75 }); });
-  for (const f of game.things) { if (t < f.t0) continue; const k = Math.min(1, (t - f.t0) * 3); A.treasure(x, f.kind, px(f.x), px(f.y), px(f.r * k), f.by.length ? Math.sin(t * 3 + f.id) * .08 : f.a * (f.need > 1 ? .3 : 1)); }
+  for (const f of game.things) { if (t < f.t0) continue; if (f.kind === 'crown') { glow.push({ x: f.x, y: f.y, r: .15, a: 1 }); if (f.by.length) continue; } const k = Math.min(1, (t - f.t0) * 3); A.treasure(x, f.kind, px(f.x), px(f.y), px(f.r * k), f.by.length ? Math.sin(t * 3 + f.id) * .08 : f.a * (f.need > 1 ? .3 : 1)); }
   for (const b of B) {
     if (b.kind === 'jelly') { A.jelly(x, px(b.x), px(b.y), px(.036), t + b.w, t < (b.off || 0)); glow.push({ x: b.x, y: b.y + .01, r: .1, a: t < (b.off || 0) ? .35 : .85 }); }
     if (b.kind === 'turtle') { A.turtle(x, px(b.x), px(b.y), px(.05), t, b.load ? 1 : b.go, !!b.load, t < b.off); glow.push({ x: b.x, y: b.y, r: .12, a: t < b.off ? .4 : .8 }); }
@@ -97,6 +101,8 @@ let was = sec(); function paint(t) {
   }
   const people = all.map((p) => ({ p, v: lean(p.pid, p, t, dt) })).sort((a, b) => a.p.y - b.p.y);
   for (const { p, v } of people) A.diver(x, p.pid, px(p.x), px(p.y + (v.up && Math.abs(v.a) < .3 ? .012 : 0)), px(h), { t, n: v.n, team: p.team, lean: v.a, fast: v.fast, seal: !!seals[p.pid], pose: v.up && !v.fast ? 'stand' : 'lift' });
+  // Whoever has the crown wears it.
+  for (const f of game.things) if (f.kind === 'crown' && f.by.length) { const p = f.by[0], v = view[p.pid]; A.treasure(x, 'crown', px(p.x + Math.sin(v.a) * h * .5), px(p.y - Math.cos(v.a) * h * .5), px(h * .27), v.a); }
   for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], k = t - b.t, Y = b.y + b.vy * k; if (k > b.l || Y < R.top) { bits.splice(i, 1); continue; } x.globalAlpha = Math.min(1, (b.l - k) * 3) * .8; x.strokeStyle = '#D8F6F4'; x.lineWidth = Math.max(1, px(.0014)); x.beginPath(); x.arc(px(b.x + b.vx * k), px(Y), px(b.r), 0, 7); x.stroke(); } x.globalAlpha = 1;
   if (mode !== 'over') { const L = all.filter((p) => p.y > R.top + .02).map((p) => ({ x: p.x, y: p.y, dir: p.dir })); A.darkness(x, W, H, dark, L, glow); x.globalCompositeOperation = 'lighter'; all.forEach((p) => { if (p.y > R.top + .02 && p.seen) { x.globalAlpha = .55 * Math.min(1, dark + .15); A.beam(x, px(p.x), px(p.y), px(R.beam), p.dir, TEAMS[p.team].color); } }); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }
   // What shines by itself: bubbles, the twinkle of treasure, and the light of the anglerfish, which looks the same.
@@ -104,9 +110,9 @@ let was = sec(); function paint(t) {
   A.surface(x, W, H, t, game.dive);
   for (const k of game.inks) { const p = (t - k.t0) / R.ink; A.inkCloud(sx, W, H, k.team, p, t); const o = Math.min(1, p * 9) * Math.min(1, (1 - p) * 6); A.octopus(sx, k.team ? W - px(.07) : px(.07), px(.66), px(.1), t, k.team ? -1 : 1, o); }
   for (const f of game.things) if (f.need > 1 && t > f.t0 + .4 && (f.by.length || game.lit(f.x, f.y))) heads(f, t);
-  const crowd = inNow().length; for (const { p, v } of people) { const q = P[p.pid]; if (!q) continue; if (mode !== 'over' && mode !== 'rest') text(px(p.x), px(p.y + (v.up ? -h * .62 : h * .62)), q.name, H * (crowd > 12 ? .018 : .022), '#FFFFFF', .96, pale(TEAMS[p.team].color) ? TEAMS[p.team].deep : TEAMS[p.team].deep);
+  const crowd = inNow().length; for (const { p, v } of people) { const q = P[p.pid]; if (t < p.dash + .15 && !p.item) for (let i = -1; i < 2; i++) { const a = p.dir + Math.PI, X = px(p.x + Math.cos(a) * .05 - Math.sin(a) * i * .03), Y = px(p.y + Math.sin(a) * .05 + Math.cos(a) * i * .03), l = px(i ? .05 : .08); sx.strokeStyle = TEAMS[p.team].pale; sx.lineCap = 'round'; sx.lineWidth = px(.005); sx.beginPath(); sx.moveTo(X, Y); sx.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); sx.stroke(); } if (!q) continue; if (mode !== 'over' && mode !== 'rest') text(px(p.x), px(p.y + (v.up ? -h * .62 : h * .62)), q.name, H * (crowd > 12 ? .018 : .022), '#FFFFFF', .96, pale(TEAMS[p.team].color) ? TEAMS[p.team].deep : TEAMS[p.team].deep);
     // Where they point. Outside the screen it waits at the edge.
-    if (active(q) && ['warm', 'play', 'count'].includes(mode)) { const m = .015, X = px(Math.max(m, Math.min(W / H - m, q.x))), Y = px(Math.max(m, Math.min(1 - m, q.y))), r = H * .0095; sx.strokeStyle = '#fff'; sx.lineWidth = r * .95; sx.beginPath(); sx.arc(X, Y, r, 0, 7); sx.stroke(); sx.strokeStyle = TEAMS[p.team].color; sx.lineWidth = r * .5; sx.beginPath(); sx.arc(X, Y, r, 0, 7); sx.stroke(); } }
+    if (active(q) && ['warm', 'play', 'count'].includes(mode)) { const m = .015, X = px(Math.max(m, Math.min(W / H - m, q.x))), Y = px(Math.max(m, Math.min(1 - m, q.y))), r = H * .0095 * (1 + Math.max(0, 1 - (now() - q.tapAt) / 250)); sx.strokeStyle = '#fff'; sx.lineWidth = r * .95; sx.beginPath(); sx.arc(X, Y, r, 0, 7); sx.stroke(); sx.strokeStyle = TEAMS[p.team].color; sx.lineWidth = r * .5; sx.beginPath(); sx.arc(X, Y, r, 0, 7); sx.stroke(); } }
   if (mode === 'warm' || mode === 'count') ring(t);
   for (let i = words.length - 1; i >= 0; i--) { const w = words[i], k = t - w.t; if (k > 1.5) { words.splice(i, 1); continue; } text(px(w.x), px(w.y - .05 * (1 - (1 - k / 1.5) ** 2)), w.text, H * .034 * w.big * Math.min(1, .5 + k * 6), w.color, Math.min(1, (1.5 - k) * 3)); }
 }
@@ -118,7 +124,7 @@ let evenAt = 0, heartAt = 0; function loop() {
   const t = sec(), dt = Math.min(.05, t - was); if (mode === 'rest' && t > cardTill) { mode = 'count'; count = 9; from = t + 3; $('aim').classList.add('on'); show(); }
   if (mode === 'count') { const k = Math.ceil(from - t); if (k !== count) { count = k; if (k > 0) { $('count').textContent = k; $('count').classList.remove('on'); void $('count').offsetWidth; $('count').classList.add('on'); snd.play('beep'); } else plunge(t); } }
   if (t > evenAt && mode !== 'over' && mode !== 'warm') { evenAt = t + .5; even(); } if (t > evenAt && mode === 'warm') { evenAt = t + .5; inNow().forEach((p) => { if (active(P[p]) && !game.people[p]) enter(p); else if (!here(P[p]) && game.people[p]) game.drop(p); }); }
-  if (mode === 'play') { Object.keys(seals).forEach((k) => { const q = game.people[k]; if (q) seals[k].mind.think(game, q, t, dt, .8); }); const low = [0, 1].some((g) => game.teams[g].air < R.low && !game.teams[g].out && game.under(g)); if (low && t > heartAt) { heartAt = t + .95; snd.heart(); } }
+  if (mode === 'play') { Object.keys(seals).forEach((k) => { const q = game.people[k]; if (q) seals[k].mind.think(game, q, t, dt, .9); }); const low = [0, 1].some((g) => game.teams[g].air < R.low && !game.teams[g].out && game.under(g)); if (low && t > heartAt) { heartAt = t + .95; snd.heart(); } }
   if (mode === 'warm' || mode === 'play') game.step(t); paintBack(); paint(t); if (now() - crewAt > 120) crew(); Object.keys(P).forEach((p) => { if (here(P[p])) tellOne(p, now() - P[p].toldAt > 400); }); requestAnimationFrame(loop);
 }
 let noteT = 0; function note(s) { const n = $('note'); n.textContent = s; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => n.classList.remove('on'), 3000); }
@@ -130,7 +136,7 @@ function crew() {
   document.querySelectorAll('.team').forEach((e, g) => { const T = game.teams[g], s = String(game.score[g].toLocaleString('en')); if (e.children[1].textContent !== s) { e.children[1].textContent = s; e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); } e.querySelector('.air span').style.transform = `scaleX(${T.air.toFixed(3)})`; e.classList.toggle('low', mode === 'play' && T.air < R.low && !T.out); e.classList.toggle('out', T.out); e.querySelector('em').textContent = T.out ? 'Out of air' : 'Air'; });
   const n = L.filter((p) => active(P[p])).length; $('start').disabled = !n; $('start').textContent = n ? 'Start the dive' : L.length ? 'Waiting for somebody to line up' : 'Scan to join first'; $('mix').hidden = L.length < 2;
 }
-const LINES = ['Swim to where you point. Touch treasure, then bring it up before your air runs out.', 'Everything’s worth half more. An eel lives here, and it hates your lights.', 'Everything’s worth double. Don’t trust every little light down there.'];
+const LINES = ['Bring treasure to your own boat. Tap to lunge at a rival and take theirs, or to throw yours to a teammate.', 'Everything’s worth half more. Heavy treasure needs all of you tapping together.', 'Everything’s worth double. Don’t trust every little light down there.'];
 function show() { document.body.dataset.mode = mode; $('title').hidden = $('join').hidden = mode !== 'warm'; $('top').hidden = mode === 'warm' || mode === 'over'; $('end').hidden = mode !== 'over'; $('card').hidden = mode !== 'rest'; room(); }
 function rest(k) { const t = sec(); mode = 'rest'; cardTill = t + 5.5; if (!k) { const n = [0, 1].map((g) => inNow().filter((p) => active(P[p]) && P[p].team === g).length); game.size = sides(n[0], n[1]).size; noSeals(); } show(); even(); game.go('ready', t, k); $('where').textContent = `Dive ${k + 1} of ${DIVES.length}`; const c = $('card').children, D = DIVES[k]; c[0].textContent = `Dive ${k + 1} · ${D.deep} meters`; c[1].textContent = D.name; c[2].textContent = LINES[k]; [words, bits, hops].forEach((L) => { L.length = 0; }); snd.band(.5, 'party'); snd.splash(); inNow().forEach((p) => tellOne(p)); }
 function start() { if (!['warm', 'over'].includes(mode) || $('start').disabled) return; snd.start(); Object.keys(told).forEach((k) => delete told[k]); inNow().forEach((p) => Object.assign(P[p], { all: 0, lost: 0 })); rest(0); }
@@ -141,10 +147,10 @@ function finish() {
   mode = 'over'; overAt = sec(); game.go('over', overAt); const s = game.score, g = s[0] === s[1] ? -1 : s[0] > s[1] ? 0 : 1, T = game.table().filter((r) => P[r.pid] || seals[r.pid]), real = T.filter((r) => P[r.pid]); snd.play('fanfare'); snd.band(.5, 'party'); document.body.style.setProperty('--w', g < 0 ? '#fff' : TEAMS[g].color);
   $('winner').textContent = g < 0 ? 'It’s a tie!' : `${TEAMS[g].name} wins!`; $('result').innerHTML = [0, 1].map((k) => `<div style="--c:${TEAMS[k].color}" class="${k === g ? 'first' : ''}"><b>${TEAMS[k].name}</b><i>${s[k].toLocaleString('en')}</i></div>`).join('');
   const c = document.createElement('canvas'), L = T.filter((r) => g < 0 || r.team === g); $('stand').replaceChildren(c); cheer(c, L);
-  const top = (f, n) => { const q = real.slice().sort((a, b) => f(b) - f(a))[0]; return q && f(q) >= n ? q : null; }, a = top((r) => Math.round(r.pts), 1), b = top((r) => r.deep, 5), d = top((r) => r.lost, 2), row = (r, h, v) => (r ? `<li>${av({ pid: r.pid, av: P[r.pid].av }, '', TEAMS[r.team].color)}<div><small>${h}</small><b>${esc(P[r.pid].name)}</b> ${v(r)}</div></li>` : '');
-  $('best').innerHTML = row(a, 'Most treasure', (r) => `${Math.round(r.pts).toLocaleString('en')}`) + row(b, 'Deepest diver', (r) => `${r.deep} meters`) + row(d, 'Butterfingers', (r) => `dropped ${r.lost}`);
+  const top = (f, n) => { const q = real.slice().sort((a, b) => f(b) - f(a))[0]; return q && f(q) >= n ? q : null; }, a = top((r) => Math.round(r.pts), 1), b = top((r) => r.stole, 1), e = b ? null : top((r) => r.deep, 5), f = top((r) => r.saves, 1), d = top((r) => r.lost, 2), row = (r, h, v) => (r ? `<li>${av({ pid: r.pid, av: P[r.pid].av }, '', TEAMS[r.team].color)}<div><small>${h}</small><b>${esc(P[r.pid].name)}</b> ${v(r)}</div></li>` : '');
+  $('best').innerHTML = row(a, 'Most treasure', (r) => `${Math.round(r.pts).toLocaleString('en')}`) + row(b, 'Biggest thief', (r) => `stole ${r.stole}`) + row(e, 'Deepest diver', (r) => `${r.deep} meters`) + row(f, 'Best teammate', (r) => `helped ${r.saves === 1 ? 'once' : `${r.saves} times`}`) + row(d, 'Butterfingers', (r) => `lost ${r.lost}`);
   // For Justin: how the aim did, in numbers, to send back after trying it.
-  $('numbers').innerHTML = `<table><tr><th>Player<th>Link<th>Delay<th>Lost<th>Brought up<th>Dropped</tr>${real.map((r) => { const p = P[r.pid]; return `<tr><td>${esc(p.name)}<td>${p.how === 'f' ? 'finger' : p.straight ? 'direct' : 'internet'}<td>${Math.round(p.rtt / 2 + p.late)} ms<td>${Math.round(p.lost / Math.max(1, p.lost + p.all) * 100)}%<td>${r.got}<td>${r.lost}</tr>`; }).join('')}</table><p>Seats: ${seats}. Screen ${innerWidth} × ${innerHeight}. The projector’s own delay isn’t in here.</p>`; $('numbers').hidden = true;
+  $('numbers').innerHTML = `<table><tr><th>Player<th>Link<th>Delay<th>Lost<th>Brought up<th>Stole<th>Lost it</tr>${real.map((r) => { const p = P[r.pid]; return `<tr><td>${esc(p.name)}<td>${p.how === 'f' ? 'finger' : p.straight ? 'direct' : 'internet'}<td>${Math.round(p.rtt / 2 + p.late)} ms<td>${Math.round(p.lost / Math.max(1, p.lost + p.all) * 100)}%<td>${r.got}<td>${r.stole}<td>${r.lost}</tr>`; }).join('')}</table><p>Seats: ${seats}. Screen ${innerWidth} × ${innerHeight}. The projector’s own delay isn’t in here.</p>`; $('numbers').hidden = true;
   inNow().forEach((p) => tellOne(p)); show();
 }
 // The winners, side by side, cheering.
