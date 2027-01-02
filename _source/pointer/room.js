@@ -7,7 +7,7 @@ const memory = (KEY) => ({ get: () => { try { return localStorage.getItem(KEY) |
 const pick = () => Array.from(crypto.getRandomValues(new Uint32Array(4)), (n) => LETTERS[n % LETTERS.length]).join('');
 const touch = (c) => { const t = net.real(); return net.raw({ [`g/rooms/${c}/at`]: t, [`g/when/${c}`]: t }); };
 export async function openRoom(key) {
-  if (!/^[a-z]+-room$/.test(key || '') || key === 'gameshow-room') throw new Error('openRoom needs a key of its own, like spark-room'); const mem = memory(key);
+  if (!/^[a-z]+-room$/.test(key || '') || key === 'gameshow-room') throw new Error('openRoom needs a key of its own, like dusk-room'); const mem = memory(key);
   if (!net.live) { useRoom('DEMO'); return 'DEMO'; }
   const a = initializeAuth(net.app, { persistence: [browserLocalPersistence, indexedDBLocalPersistence] }); await a.authStateReady(); if (!a.currentUser) await signInAnonymously(a);
   const me = a.currentUser.uid, old = mem.get(), stay = (c) => { setInterval(() => touch(c).catch(() => {}), 600e3); return c; };

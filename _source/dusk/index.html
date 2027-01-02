@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,maximum-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#43083F">
+<title>/*NAME*/ · Family Games</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>/*CSS*/</style>
+</head>
+<body class="screen" data-mode="warm">
+<canvas id="back" aria-hidden="true"></canvas>
+<div id="score" hidden><b id="g">0%</b><div class="bar"><i id="gBar"></i><i id="bBar"></i></div><b id="b">0%</b></div>
+<div id="time" role="timer"></div>
+<section id="title"><h1>/*NAME*/</h1><p id="play" aria-hidden="true">Steal the valley!</p><p class="lede">Two teams, one valley. Your fireworks light it up in your color, and theirs take it back. Whoever has more at the end wins.</p><p id="small" hidden>This page belongs on the big screen. Open it on the computer with the projector.</p></section>
+<aside id="join"><h2>Scan to play</h2><div id="code"></div><p>or open <b>jnpkwan.github.io/family-games/dusk/phone</b> and type <b id="letters"></b></p><div class="sit"><span id="sit">How far away is everybody?</span><div class="seg" role="group" aria-labelledby="sit"><button type="button" data-seat="near">Close</button><button type="button" data-seat="middle">Middle</button><button type="button" data-seat="far">Far</button></div></div><button id="start" type="button" disabled>Scan to join first</button></aside>
+<section id="how" hidden><h2>Win the valley</h2><div class="cards">
+<div style="--at:.1s"><svg viewBox="0 0 200 120" aria-hidden="true"><path d="M14 118C40 62 70 58 100 76C130 60 160 58 186 118Z" fill="#430A42"/><g fill="none" stroke="#FFC93C" stroke-width="7" stroke-linecap="round"><path d="M50 82Q62 76 74 80"/><path d="M126 78Q138 75 149 82"/><path d="M40 97Q60 90 84 95"/><path d="M98 96Q124 90 158 97"/><path d="M34 111Q64 105 96 110"/><path d="M112 110Q140 105 168 111"/></g><g fill="#FFC93C"><path d="M30 92L42 64L54 92Z"/><circle cx="164" cy="76" r="12"/></g><path d="M40 92h4v9h-4zM162 86h4v12h-4z" fill="#26052A"/><g class="tap"><circle cx="95" cy="26" r="21" fill="#fff"/><circle cx="95" cy="26" r="17" fill="#FFC93C"/><path d="M95 15v22M84 26h22M87 18l16 16M103 18L87 34" stroke="#8A4B00" stroke-width="3.5" stroke-linecap="round"/></g></svg><b>Tap fast</b><p>More taps, bigger burst. Tap theirs to steal it.</p></div>
+<div style="--at:.28s"><svg viewBox="0 0 200 120" aria-hidden="true"><circle cx="100" cy="60" r="50" fill="none" stroke="#FFC93C" stroke-width="10" stroke-dasharray="210 400" transform="rotate(66 100 60)"/><circle cx="100" cy="60" r="50" fill="none" stroke="#45D6FF" stroke-width="10" stroke-dasharray="98 400" transform="rotate(-50 100 60)"/><circle class="tap" cx="100" cy="60" r="36" fill="#FFC93C"/><g fill="#fff" stroke="#43083F" stroke-width="5"><circle cx="82" cy="66" r="9"/><circle cx="118" cy="54" r="9"/></g></svg><b>Gang up</b><p>A big one only moves when two of a team tap it together.</p></div>
+<div style="--at:.46s"><svg viewBox="0 0 200 120" aria-hidden="true"><g class="tap"><path d="M100 8C112 20 138 34 136 62C134 92 120 104 100 104S66 92 64 62C62 34 88 20 100 8Z" fill="#45BFF5"/><ellipse cx="84" cy="52" rx="6" ry="12" transform="rotate(20 84 52)" fill="#fff" opacity=".8"/></g><g fill="#45BFF5"><circle cx="34" cy="92" r="7"/><circle cx="48" cy="110" r="5"/><circle cx="168" cy="90" r="7"/><circle cx="152" cy="110" r="5"/></g></svg><b>Hold, let go</b><p>Throw water at a rival. Soaked? Tap yourself dry.</p></div>
+</div><button id="go" type="button" class="main">Let’s go</button></section>
+<section id="end" hidden><h2 id="won"></h2><p id="by"></p><div id="podium"></div><ul id="rest"></ul><div id="numbers" hidden></div><nav><button id="again" type="button" class="main">Play again</button><button id="more" type="button">Add players</button><button id="figures" type="button">Test numbers</button></nav></section>
+<div id="count" aria-live="assertive"></div><div id="note" role="status"></div>
+<nav id="top"><a href="../">‹ Games</a><button id="sound" type="button">Sound on</button><button id="full" type="button">Full screen</button></nav>
+<p id="aim">Point your phone at the number</p>
+<canvas id="stage" aria-hidden="true"></canvas><canvas id="marks" aria-hidden="true"></canvas>
+<script>/*CONFIG*/</script>
+<script>/*JS*/</script>
+</body>
+</html>

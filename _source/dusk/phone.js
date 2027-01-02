@@ -1,5 +1,6 @@
-// The phone in Spark. It asks for the motion sensors once, lines up with the big screen, and then says where it points and when it's tapped. The whole glass is the button, so nobody has to look down.
-// Somebody whose phone won't share its sensors slides a finger over the glass and lets go to burst, so nobody is left out.
+// The phone in Dusk. It asks for the motion sensors once, lines up with the big screen, and then says where it points and when it's tapped. The whole glass is the button, so nobody has to look down.
+// A tap makes a firework stronger or takes it from the others. A thumb that stays down fills a water balloon, and letting go throws it. Somebody who's soaked taps the water off.
+// Somebody whose phone won't share its sensors taps and holds right where they want it on the glass, so nobody is left out.
 /* global PAGE_VERSION, GAME_NAME */
 import { basics } from '../basics/basics.js';
 import { net, useRoom, isCode, rehearsal } from '../gameshow/net.js';
@@ -15,8 +16,8 @@ import { makeSound } from './sound.js';
 const $ = (id) => document.getElementById(id), snd = makeSound(1.1), q = new URLSearchParams(location.search), code = rehearsal ? 'DEMO' : String(q.get('c') || '').toUpperCase();
 const mem = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 // Two phones in one browser only happen in the tests (?me=).
-let me = rehearsal && q.get('me') ? `p${q.get('me')}` : mem.get('fireworks-me'); if (!/^p[a-z0-9]{1,12}$/.test(me)) { me = `p${Array.from(crypto.getRandomValues(new Uint8Array(9)), (n) => (n % 36).toString(36)).join('')}`; mem.set('fireworks-me', me); }
-let page = '', aim = makeAim(), line = null, how = 'z', no = 0, sent = [], taps = [], tapNo = 0, word = { phase: 'warm', pts: 0, cuts: 0, bad: 0, place: 0, of: 0, color: '' }, heardAt = 0, name = '';
+let me = rehearsal && q.get('me') ? `p${q.get('me')}` : mem.get('dusk-me'); if (!/^p[a-z0-9]{1,12}$/.test(me)) { me = `p${Array.from(crypto.getRandomValues(new Uint8Array(9)), (n) => (n % 36).toString(36)).join('')}`; mem.set('dusk-me', me); }
+let page = '', aim = makeAim(), line = null, how = 'z', no = 0, sent = [], taps = [], tapNo = 0, word = { mode: 'warm', team: 0, wet: 0, ready: 0, won: 0, pts: 0, cuts: 0, bad: 0, place: 0, of: 0, color: '' }, heardAt = 0, name = '';
 basics({ outside: { title: GAME_NAME, keep: ['c', 'demo'], card: 'linear-gradient(#43083F,#A01C8A 55%,#F58AD0)' }, newest: { version: PAGE_VERSION, ready: () => page === 'name' } }); keepAwake();
 
 const PAGES = ['name', 'line', 'play', 'help'];
@@ -26,9 +27,9 @@ const WAND = (c) => { const ray = (n, a, b, w, o, tw) => Array.from({ length: n 
 let painted = ''; function paint() { const c = word.color || '#FFD23F'; if (painted !== c) { painted = c; document.body.style.setProperty('--c', c); $('wand').innerHTML = WAND(c); } }
 
 /* ---------- joining ---------- */
-$('nameIn').value = mem.get('gameshow-name') || mem.get('fireworks-name');
+$('nameIn').value = mem.get('gameshow-name') || mem.get('dusk-name');
 async function joined() {
-  const d = mem.get('gameshow-face'), t = net.real(); mem.set('fireworks-name', name); await net.update(`players/${me}`, { name, av: initial(name), at: t, v: 'fireworks' });
+  const d = mem.get('gameshow-face'), t = net.real(); mem.set('dusk-name', name); await net.update(`players/${me}`, { name, av: initial(name), at: t, v: 'dusk' });
   if (/^data:image\/jpeg;base64,/.test(d) && d.length <= 20000) net.set(`pics/${me}`, { d }).catch(() => {});
 }
 $('nameForm').onsubmit = async (e) => {
@@ -43,7 +44,7 @@ function noSensor(why) {
 }
 $('finger').onclick = () => { finger = true; how = 'f'; go('play'); document.body.classList.add('touch'); $('again').hidden = true; tip(); snd.play('step'); };
 function connect() {
-  if (line) return; line = callScreen(net, me, (t) => { const w = tellRead(t); if (!w) return; heardAt = performance.now(); news(w); });
+  if (line) return; line = callScreen(net, me, (t) => { const w = tellRead(t); if (!w) return; const [mode, team, wet, ready, won] = w.phase.split('.'); Object.assign(w, { mode, team: +team || 0, wet: +wet || 0, ready: +ready || 0, won: +won || 0 }); heardAt = performance.now(); news(w); });
   // Something has to be said now and then, also by somebody who isn't lined up yet.
   setInterval(() => { if (!document.hidden && performance.now() - sentAt > 250) send(); }, 250);
   // The big screen was reloaded: the line is gone without a word. Ask for a new one right away; until it's there the database does it.
@@ -60,7 +61,7 @@ function listen() {
 }
 function say(x, y, t) { no++; sent.push({ x, y, t }); if (sent.length > 8) sent.shift(); send(t); }
 function send(t = performance.now()) { if (!line) return; sentAt = t; line.send(pack(page === 'play' ? how : page === 'line' ? 'a' : 'z', no, line.rtt, sent, taps, t)); }
-const tip = () => { $('tip').textContent = finger ? 'Slide to aim. Let go to burst.' : 'Tap anywhere'; };
+const tip = () => { const e = $('tip'); e.textContent = word.wet || !['warm', 'play'].includes(word.mode) ? '' : word.ready ? 'Tap fast. Hold for water.' : 'Tap fast'; };
 // The tap that says "this is the middle" tips the phone as well. So the middle is where it pointed just before: a new aim starts from that reading and goes through the ones since.
 function lock(e) {
   const t = clock(e), i = rawest.reduce((m, r, k) => (r[3] <= t - BEFORE ? k : m), 0), L = rawest.slice(i); if (!L.length || !aim.heard) { noSensor('silent'); return; }
@@ -71,39 +72,51 @@ function relock() { how = 'a'; sent = []; path = []; $('lineTitle').textContent 
 // The line-up counts from the touch, not from letting go.
 let lockAt = null; $('lock').addEventListener('pointerdown', (e) => { lockAt = { timeStamp: e.timeStamp }; }); $('lock').onclick = (e) => { const from = lockAt && performance.now() - lockAt.timeStamp < 900 ? lockAt : e; lockAt = null; lock(from); }; $('again').onclick = relock;
 
-/* ---------- tapping ---------- */
-const pad = $('play'); let down = null;
-function tapped(x, y, t) { taps.push({ no: ++tapNo, x, y, t }); if (taps.length > 3) taps.shift(); send(); }
+/* ---------- tapping and holding ---------- */
+const pad = $('play'), HELD = 260, FULL = 620; let down = null, loading = 0, timer = 0, spotAt = null; // HELD = from here on it's not a tap any more, FULL = this much later the balloon can be thrown
+function tapped(x, y, t, kind = 0) { taps.push({ no: ++tapNo, x, y, t, kind }); if (taps.length > 3) taps.shift(); send(); }
 const glass = (e) => [(e.clientX / innerWidth - .5) * 42, (e.clientY / innerHeight - .5) * 24], button = (e) => e.target.closest && e.target.closest('button');
+const aimed = (t) => (finger ? spotAt && { x: spotAt[0], y: spotAt[1] } : aimedAt(path, t));
+function fill(on) { document.body.classList.toggle('filling', on); $('tip').textContent = on ? 'Aim at a rival' : ''; if (!on) tip(); }
 pad.addEventListener('pointerdown', (e) => {
-  if (button(e)) return; if (finger) { down = e.pointerId; say(...glass(e), clock(e)); return; } const t = clock(e), a = aimedAt(path, t); if (!a) return;
-  held = { ...a, until: performance.now() + HOLD }; say(a.x, a.y, performance.now()); tapped(a.x, a.y, t); snd.strike(); spray(e.clientX, e.clientY, 10, 1); if (navigator.vibrate) navigator.vibrate(12);
+  if (button(e) || down !== null) return; down = e.pointerId; const t = clock(e); if (finger) { spotAt = glass(e); say(...spotAt, t); } const a = aimed(t); if (!a) return;
+  if (!finger) { held = { ...a, until: performance.now() + HOLD }; say(a.x, a.y, performance.now()); } tapped(a.x, a.y, t); clearTimeout(timer);
+  if (word.wet) { snd.splash(); spray(e.clientX, e.clientY, 12, 1.3, '#BFF3FF'); word.wet = Math.max(1, word.wet - 1); soak(); if (navigator.vibrate) navigator.vibrate(18); return; }
+  snd.strike(); spray(e.clientX, e.clientY, 10, 1); if (navigator.vibrate) navigator.vibrate(12);
+  timer = setTimeout(() => { if (down === null || word.wet || !word.ready) return; loading = performance.now(); const b = aimed(loading); if (b) tapped(b.x, b.y, loading, 1); snd.fill(); fill(true); timer = setTimeout(() => { if (loading) { $('tip').textContent = 'Let go!'; if (navigator.vibrate) navigator.vibrate(30); } }, FULL); }, HELD);
 });
-pad.addEventListener('pointermove', (e) => { if (finger && down === e.pointerId) say(...glass(e), clock(e)); });
-pad.addEventListener('pointerup', (e) => { if (!finger || down !== e.pointerId) return; down = null; const t = clock(e); say(...glass(e), t); tapped(...glass(e), t); snd.strike(); spray(e.clientX, e.clientY, 10, 1); }); pad.addEventListener('pointercancel', () => { down = null; });
-pad.addEventListener('contextmenu', (e) => e.preventDefault());
+pad.addEventListener('pointermove', (e) => { if (finger && down === e.pointerId) { spotAt = glass(e); say(...spotAt, clock(e)); } });
+function up(e) {
+  if (down !== e.pointerId) return; down = null; clearTimeout(timer); if (!loading) return; const t = clock(e), full = performance.now() - loading >= FULL; loading = 0; fill(false); if (!full || e.type !== 'pointerup' || word.wet) { shout('Hold a little longer'); return; }
+  const a = aimed(t); if (a) { tapped(a.x, a.y, t, 2); word.ready = 0; snd.toss(); shout('Splash!'); if (navigator.vibrate) navigator.vibrate(40); }
+}
+pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('contextmenu', (e) => e.preventDefault());
 
 /* ---------- sparks on the glass ---------- */
 const cv = $('sparks'), cx = cv.getContext('2d'), bits = []; let running = false, K = 1;
 function fit() { K = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * K; cv.height = innerHeight * K; } addEventListener('resize', () => page === 'play' && fit());
-function spray(x, y, n, size) { const t = performance.now(); for (let i = 0; i < n; i++) { const a = (i + Math.random() * .6) / n * 6.283, v = (90 + Math.random() * 130) * size; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t, l: 380 + size * 240, c: i % 3 ? painted : '#FFFFFF', w: 2.5 + size * 1.6 }); } if (bits.length > 220) bits.splice(0, bits.length - 220); if (!running) { running = true; requestAnimationFrame(draw); } }
+function spray(x, y, n, size, c) { const t = performance.now(); for (let i = 0; i < n; i++) { const a = (i + Math.random() * .6) / n * 6.283, v = (90 + Math.random() * 130) * size; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t, l: 380 + size * 240, c: i % 3 ? c || painted : '#FFFFFF', w: 2.5 + size * 1.6 }); } if (bits.length > 220) bits.splice(0, bits.length - 220); if (!running) { running = true; requestAnimationFrame(draw); } }
 function draw() {
   const t = performance.now(); cx.setTransform(K, 0, 0, K, 0, 0); cx.clearRect(0, 0, innerWidth, innerHeight); cx.lineCap = 'round'; for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], k = (t - b.t) / b.l; if (k >= 1) { bits.splice(i, 1); continue; } const at = (s) => { const g = (1 - Math.exp(-4 * s)) / 1.6; return [b.x + b.vx * g, b.y + b.vy * g + 60 * s * s]; }, A = at(Math.max(0, k - .16)), B = at(k); cx.globalAlpha = Math.min(1, (1 - k) * 2); cx.strokeStyle = b.c; cx.lineWidth = b.w; cx.beginPath(); cx.moveTo(...A); cx.lineTo(...B); cx.stroke(); }
   if (bits.length) requestAnimationFrame(draw); else { running = false; cx.clearRect(0, 0, innerWidth, innerHeight); }
 }
 
 /* ---------- what the big screen says ---------- */
-const nth = (n) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10] || 'th'}`;
+const NAMES = ['Gold', 'Blue'];
 function flash(c) { const f = $('flash'); f.style.background = c; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
-let cheer = 0; function shout(s, warn) { const e = $('tip'); e.textContent = s; e.classList.toggle('warn', !!warn); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); clearTimeout(cheer); cheer = setTimeout(() => { e.classList.remove('warn', 'pop'); tip(); }, 1300); }
+let cheer = 0; function shout(s) { const e = $('tip'); e.textContent = s; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); clearTimeout(cheer); cheer = setTimeout(() => { e.classList.remove('pop'); if (!loading) tip(); }, 1100); }
+function soak() { document.body.classList.toggle('wet', word.wet > 0); $('left').textContent = word.wet || ''; }
 function news(w) {
-  const o = word; word = w; paint(); const more = w.pts - o.pts;
-  if (w.cuts > o.cuts && page === 'play') { const big = more >= 30; flash(painted); snd.burst(big ? 1.1 : .6); spray(innerWidth / 2, innerHeight * .52, big ? 34 : 18, big ? 2.4 : 1.6); if (navigator.vibrate) navigator.vibrate(big ? 40 : 20); if (more >= 50) shout('Gold!'); else if (more >= 40) shout('Together!'); else if (more >= 30) shout('Perfect!'); }
-  if (w.bad > o.bad) { snd.lantern(); flash('#FFD98A'); shout('That was a lantern', true); if (navigator.vibrate) navigator.vibrate([60, 40, 120]); }
+  const o = word; word = w; paint(); const on = w.mode === 'play' || w.mode === 'warm', playing = page === 'play'; $('team').textContent = NAMES[w.team]; $('team').hidden = !w.color;
+  if (w.wet && !o.wet && playing) { snd.splash(); clearTimeout(timer); if (loading) { loading = 0; fill(false); } if (navigator.vibrate) navigator.vibrate([80, 40, 160]); } if (!w.wet && o.wet && playing) { snd.play('good'); shout('Dry again!'); } soak();
+  if (playing && on && !w.wet) {
+    if (w.pts > o.pts) { const n = w.pts - o.pts, big = n >= 25; flash(painted); snd.burst(big ? 1.1 : .6); spray(innerWidth / 2, innerHeight * .5, big ? 34 : 18, big ? 2.4 : 1.6); if (navigator.vibrate) navigator.vibrate(big ? 40 : 20); if (!loading) shout(w.cuts > o.cuts ? `Stole ${w.cuts - o.cuts}!` : `+${n} lights`); }
+    if (w.bad > o.bad) { shout('You got them!'); flash('#BFF3FF'); } if (!loading && w.ready !== o.ready && !$('tip').classList.contains('pop')) tip();
+  }
   // Everybody points at the number while it counts down, so each round starts lined up. Only for a phone that's held still and about there: one on a lap stays as it was.
-  if (o.phase === 'count' && w.phase === 'play' && how === 'p' && page === 'play' && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) { aim.center(); path = []; }
-  if (w.phase !== o.phase) { if (w.phase === 'play') snd.play('go'); if (w.phase === 'over') snd.play(w.place === 1 ? 'fanfare' : 'good'); }
-  const on = ['play', 'big'].includes(w.phase); $('pts').textContent = on || w.phase === 'over' ? w.pts : ''; $('what').textContent = w.phase === 'warm' ? 'Try it. Burst a few!' : w.phase === 'count' ? (finger ? 'Get ready' : 'Point at the number') : w.phase === 'big' ? 'Tap, tap, tap!' : w.phase === 'over' ? (w.of > 1 ? w.place === 1 ? 'You won!' : `You came ${nth(w.place)}` : 'What a sky!') : 'Burst them at the top';
+  if (o.mode === 'count' && w.mode === 'play' && how === 'p' && playing && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) { aim.center(); path = []; }
+  if (w.mode !== o.mode) { if (!loading) tip(); if (w.mode === 'play') snd.play('go'); if (w.mode === 'over') snd.play(w.won === 1 ? 'fanfare' : 'good'); }
+  $('pts').textContent = ['play', 'end'].includes(w.mode) ? `${w.place}%` : w.mode === 'over' ? w.pts : ''; $('what').textContent = { warm: 'Try it out', how: 'Look up', count: finger ? 'Get ready' : 'Point at the number', play: w.place >= w.of ? 'You’re ahead' : 'Steal it back!', end: 'That’s it!', over: w.won === 1 ? 'You won! Your lights:' : w.won === 2 ? 'So close! Your lights:' : 'A draw! Your lights:' }[w.mode] || '';
 }
 setInterval(() => { $('away').hidden = !line || page === 'name' || performance.now() - heardAt < 5000 || performance.now() - sentAt > 5000; }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && line) line.send(pack('z', no, 0, [])); });
