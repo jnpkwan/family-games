@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,maximum-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#33205A">
+<title>Charm · Family Games</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>/*CSS*/</style>
+</head>
+<body class="screen" data-mode="warm">
+<canvas id="back" aria-hidden="true"></canvas><canvas id="circle" aria-hidden="true"></canvas>
+<canvas id="stage" aria-hidden="true"></canvas>
+<header id="hud" hidden><div class="bar b0"><b>Ember</b><i><u></u></i><span class="won"></span></div><div id="time" role="timer"></div><div class="bar b1"><b>Frost</b><i><u></u></i><span class="won"></span></div></header>
+<a id="games" href="../">‹ Games</a>
+<section id="title"><h1>Charm</h1><h2>Draw it. Cast it. Block it!</h2><p>Your phone is the wand. Hold your thumb on it, draw a shape in the air and let go. Everybody casts at once.</p><p id="small" hidden>This page belongs on the big screen. Open it on the computer with the projector.</p></section>
+<aside id="join"><h2>Scan to play</h2><div id="code"></div><p>or open <b>jnpkwan.github.io/family-games/charm/phone</b> and type <b id="letters"></b></p><div class="row"><span>How far do you sit?</span><div class="seg"><button type="button" data-seat="near">Near</button><button type="button" data-seat="middle">Middle</button><button type="button" data-seat="far">Far</button></div></div><nav><button id="mix" type="button">Mix the sides</button><button id="start" type="button" class="go" disabled>Start</button></nav></aside>
+<section id="between" hidden><h2 id="bHead"></h2><p id="bSub"></p><div id="bRunes"></div></section>
+<section id="end" hidden><h1 id="eHead"></h1><div id="crowd"></div><div id="medals"></div><nav><button id="again" type="button" class="main">Duel again</button><button id="more" type="button">Add players</button><button id="figures" type="button">Test numbers</button></nav><div id="numbers" hidden></div></section>
+<div id="count" aria-live="assertive"></div><div id="note" role="status"></div><p id="aim">Point your phone at the number</p>
+<div id="book" hidden></div>
+<footer><button id="sound" type="button">Sound on</button><button id="full" type="button">Full screen</button></footer>
+<script>/*CONFIG*/</script>
+<script>/*JS*/</script>
+</body>
+</html>
