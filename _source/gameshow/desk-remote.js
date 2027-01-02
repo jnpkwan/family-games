@@ -17,7 +17,6 @@ import { sfx } from './sound.js';
 
 const HOLD = 650, CALM = 800, SWIPE = 56, STILL = 26; // ms to hold Host, ms after a change in which a tap means nothing, how far a swipe goes, and how far a tap may slip, in pixels
 const PLAYS = `gameshow-host-plays${rehearsal ? '-demo' : ''}`, mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch { /* private mode */ } return v || ''; };
-const OWN = { dusk: 'Dusk' }; // the games with a phone page and a room of their own. Charm, Fathom and Poise are in the family's room (guests.js): the player page goes there by itself
 const clock = () => performance.now(), me = new URLSearchParams(location.search).get('me');
 
 /** room, from, key() as in desk.js. linked() = the big screen has let this phone in. draw() = draw the command center again. */
@@ -89,16 +88,14 @@ export function makeRemote({ room, from, key, linked, draw }) {
   // The same page everybody else has. It stays open behind the remote, so nobody waits for it when a round starts.
   function load() {
     if (!on || plays !== '1') { if (frame) { frame.remove(); frame = null; src = ''; } return; }
-    const g = W && OWN[W.game], code = g ? W.room : room; if (g && !/^[A-Z]{4}$/.test(code || '')) return; const q = rehearsal ? `?demo${me ? `&${g ? 'me' : 'as'}=${me}` : ''}` : `?c=${code}`, to = g ? `../${W.game}/phone.html${q}` : `./${q}`; if (to === src) return;
+    const to = `./${rehearsal ? `?demo${me ? `&as=${me}` : ''}` : `?c=${room}`}`; if (to === src) return;
     if (frame) frame.remove(); src = to; frame = document.createElement('iframe'); frame.title = 'Your player page'; frame.allow = 'camera; clipboard-write; accelerometer; gyroscope; magnetometer'; frame.src = to; frame.inert = view !== 'mine'; $('#rmmine').append(frame);
-    // The pointer games only want a name. The phone knows it, so they don't have to ask.
-    if (g) frame.addEventListener('load', () => { try { const d = frame.contentDocument, f = d.getElementById('nameForm'), i = d.getElementById('nameIn'); if (i && !i.value) i.value = mem('gameshow-name'); if (f && i && i.value.trim() && good) f.requestSubmit(); else if (f && i && i.value.trim()) { const t = setInterval(() => { if (!frame || frame.contentDocument !== d) return clearInterval(t); if (good) { clearInterval(t); f.requestSubmit(); } }, 300); } } catch { /* they type it */ } });
   }
   const isIn = () => { try { const w = frame.contentWindow; return w.PLAYER ? w.PLAYER.joined() : w.document.body.dataset.page !== 'name'; } catch { return true; } };
 
   /* ---------- what the remote says ---------- */
   function paint() {
-    if (view === 'dash') return; const held = !!W && W.mode === 'h', sleep = asleep(), gone = !here(), name = (W && (OWN[W.game] || NAMES[W.game])) || '';
+    if (view === 'dash') return; const held = !!W && W.mode === 'h', sleep = asleep(), gone = !here(), name = (W && NAMES[W.game]) || '';
     const T = gone ? ['Looking for the big screen…', 'Is a game or the page with all the games open there?'] : sleep ? [`${name || 'The round'} is on`, 'The remote sleeps, so a stray tap can’t end the round. Hold Host to wake it up.'] : W.lit ? [W.lit, held ? 'Tap to press it. The round is waiting.' : 'Tap to press it'] : [held ? 'The round is waiting' : 'Point at the big screen', 'What lights up is what you press. Swipe up or down to see more.'];
     if (!gone && W.quiet && !sleep) T[1] = 'There’s no sound on the big screen yet. Click once on its page with the mouse.';
     const key2 = T.join('|') + held + sleep + plays + (plays === '1' && isIn()); if (key2 !== was) { was = key2; $('#rmpoint h1').textContent = T[0]; $('#rmpoint p').textContent = T[1]; P.classList.toggle('lit', !gone && !sleep && !!W.lit); P.classList.toggle('sleep', sleep || gone); $('[data-rm=go]').hidden = !held; const m = $('[data-rm=mine]'); m.hidden = plays !== '1' || held; m.textContent = plays === '1' && !isIn() ? 'Join with this phone' : 'My player page'; }

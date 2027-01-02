@@ -3,7 +3,7 @@
 //   <readings>~<number of the last tap>.<taps, oldest first>   One tap: across (3), down (3), how long before the last reading, or now (2, in steps of 8 ms, plus KIND for every step of its kind: a game can have taps of more than one kind, and says itself what they mean)
 import { pack as readings, unpack as readingsOf } from './wire.js';
 export const TAPS = 3, KEEP = 1500, FEW = 5, KIND = 400; const MID = 36 ** 3 / 2, N36 = (n, w) => Math.max(0, Math.min(36 ** w - 1, Math.round(n))).toString(36).padStart(w, '0');
-/** taps = [{ no, x, y, t, kind }], oldest first. kind is 0 when it's left out, 2 at most. */
+/** taps = [{ no, x, y, t, kind }], oldest first. kind is 0 when it's left out, 2 at most. 3 works as well, but then t means nothing. */
 export function pack(how, no, rtt, L, taps = [], now = 0) {
   const T = taps.filter((a) => now - a.t < KEEP).slice(-TAPS), head = readings(T.length > 2 ? how[0] : how, no, rtt, L.slice(-FEW)); if (!T.length) return head; const at = L.length ? L[L.length - 1].t : T[T.length - 1].t;
   return `${head}~${(T[T.length - 1].no % 36 ** 3).toString(36)}.${T.map((a) => N36(a.x * 100 + MID, 3) + N36(a.y * 100 + MID, 3) + N36(Math.max(0, Math.min(KIND - 1, (at - a.t) / 8 + 64)) + (a.kind || 0) * KIND, 2)).join('')}`;

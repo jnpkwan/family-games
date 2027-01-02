@@ -1,8 +1,9 @@
 // The sound of Dusk: the same band and effects as every game (../sound/), plus what only fireworks can do. Browsers keep it off until somebody taps.
+// boss = the page around this one, on the big screen (../family/big.js): one volume, one mute button, and it stops with the game.
 import { makePlayer } from '../sound/player.js';
-export function makeSound(loud = .9) {
+export function makeSound(loud = .9, boss = null) {
   let ctx = null, P = null, off = false, want = null;
-  const start = () => { try { if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ctx = new AC(); P = makePlayer(ctx, ctx.destination, off ? 0 : loud, 'party'); P.desk.room(1, .4); setInterval(() => { try { if (ctx.state === 'running' && !document.hidden) P.tick(); } catch (e) { console.warn(e); } }, 80); if (want) P.band(...want); } if (ctx.state !== 'running') ctx.resume().catch(() => {}); } catch (e) { console.warn('No sound', e); } };
+  const start = () => { try { if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (boss ? !boss.ctx : !AC) return; ctx = boss ? boss.ctx : new AC(); if (boss) loud = boss.loud; P = makePlayer(ctx, ctx.destination, off ? 0 : loud, 'party'); P.desk.room(1, .4); setInterval(() => { try { if (boss && boss.loud !== loud) { loud = boss.loud; P.volume(loud); } if (ctx.state === 'running' && !document.hidden) P.tick(); } catch (e) { console.warn(e); } }, 80); if (want) P.band(...want); } if (!boss && ctx.state !== 'running') ctx.resume().catch(() => {}); } catch (e) { console.warn('No sound', e); } };
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((n) => document.addEventListener(n, start, true));
   const go = (f) => { try { if (P && ctx.state === 'running' && !off) f(P.tools); } catch (e) { console.warn(e); } };
   const free = {}, now = (k, every) => { const t = ctx.currentTime; if (t < (free[k] || 0)) return false; free[k] = t + every; return true; }; // many at once sound like a few, or it's only noise

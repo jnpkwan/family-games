@@ -9,10 +9,8 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>/*CSS*/</style>
 </head>
-<body class="phone" data-page="name">
-<section id="name"><h1>/*NAME*/</h1><p class="lead">Your phone lights up the sky.</p>
-<form id="nameForm"><label for="nameIn">Your name</label><input id="nameIn" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="go"><button id="go" class="main">I’m in</button><p id="say" role="status">Your phone asks to use motion. Tap <b>Allow</b>.</p></form>
-<form id="codeForm"><div id="lost" hidden><p>Scan the code on the big screen, or type its four letters.</p><input id="codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" aria-label="Code"><button class="main">Join</button></div></form></section>
+<body class="phone" data-page="">
+<section id="hi" hidden><h1 id="hello"></h1><p class="lead">You point with your phone in this one, so it asks to use motion. Tap <b>Allow</b>.</p><button id="go" type="button" class="main">Turn on motion</button></section>
 <section id="line" hidden></section>
 <section id="play" hidden><div id="flash"></div><canvas id="sparks" aria-hidden="true"></canvas><button id="again" type="button">Line up again</button><div class="top"><b id="team"></b><b id="what">Try it out</b><span id="pts"></span></div><div id="wand" aria-hidden="true"></div><p id="tip"></p><div id="water" aria-hidden="true"></div><div id="soaked"><b>Soaked!</b><i id="left"></i><span>Tap, tap, tap to dry off</span></div></section>
 <section id="help" hidden><div id="why"></div><button id="retry" type="button" class="main">Try again</button><button id="finger" type="button">Play with my finger</button></section>
