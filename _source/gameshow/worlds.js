@@ -18,17 +18,21 @@ const PINK = ['#E86BD0', '#A92C9C', '#FFB3EA'], VIOLET = ['#9B5CF0', '#5A25B4', 
 const patch = (x, y, s, A, B) => at(x, y, s, crystal(-26, 0, 11, 62, -24, B) + crystal(26, 2, 10, 50, 26, B) + crystal(0, 0, 15, 98, -3, A));
 const far = Array.from({ length: 15 }, (_, i) => { const x = L + 60 + i * 200; if (x < -200) return ''; return crystal(x, 400, 46, 130 + i * 53 % 70, -9, DEEP) + crystal(x + 74, 400, 34, 86 + i * 31 % 50, 13, DEEP); }).join('');
 const heap = [[-66, 0, 1.5, 9, -12], [-30, -7, 1.7, 0, 14], [6, -10, 1.6, 4, -8], [42, -6, 1.75, 1, 20], [72, 1, 1.4, 7, 0], [-50, -24, 1.35, 5, 10], [60, -23, 1.35, 10, -20]].map(([x, y, s, g, r]) => at(x, y, s, WEDGES[g].g, r)).join('');
+const LOLA = {
+  legs: false, hands: false, cap: false, mark: '', mood: 5, tilt: 3, skin: '#EBBE98', tone: ['#A3173F', '#7A0F2F', '#7A0F2F'], hand: [[-106, -112], [76, -2]],
+  back: [['M-19-66a19 19 0 1 0 38 0a19 19 0 1 0-38 0z', '#CDD2DC']],
+  wear: `${p('M-55 6C-62-70 62-70 55 6C50-12 34-25 6-29C-20-25-48-14-55 6Z', '#E9ECF2')}${line('M6-29C20-32 32-38 39-45M6-29C-12-32-26-38-35-45', '#C6CCD8', 3)}<g fill="#fff" fill-opacity=".16" stroke="#7A2430" stroke-width="4.5"><circle cx="-22" cy="15" r="14.500"/><circle cx="22" cy="15" r="14.500"/><path d="M-7.500 12Q0 8 7.500 12" fill="none"/></g>`,
+  chest: [[-22, -61], [-15, -53], [-5.5, -48.5], [5.5, -48.5], [15, -53], [22, -61]].map(([x, y]) => c(x, y, 5, '#fff')).join('')
+};
 const CARAT = {
   top: top('', crystal(-34, -8, 26, 104, 186, DEEP) + crystal(-92, -8, 20, 70, 174, DEEP) + crystal(-176, -8, 24, 52, 184, DEEP) + crystal(-250, -8, 15, 32, 176, DEEP) + crystal(-8, -8, 18, 66, 172, VIOLET)),
   far: layer('', far + p(`M${L} 392Q-500 330 200 352T${R} 356H3000V640H${L}Z`, '#5A1E9A')),
   near: layer('', p(`M${L} 402Q-400 362 180 374T${R} 384H3000V700H${L}Z`, '#35105F') + p(`M${L} 402Q-400 362 180 374T${R} 384V392Q700 376 180 382T${L} 410Z`, '#7B33C4')
     + line(`M${L} 408Q-400 372 180 382T${R} 392`, '#F0B450', 5) + patch(-262, 398, 1.05, PINK, VIOLET) + patch(-720, 404, .6, TEAL, VIOLET) + patch(516, 404, 1.25, TEAL, VIOLET) + patch(742, 404, 1.5, PINK, VIOLET)),
-  // Lola: her body reaches down into the cart, one bent arm lifts the diamond, the other holds on to the rim.
-  cart: layer('cart', p('M-14 270H102V330H-14Z', '#8E1238') + at(44, 202, 1.62, PEOPLE[0][1])
-    + line('M11 253Q-10 253-41 239L-46 192', '#8E1238', 23) + line('M-46.500 186L-46 193', '#FFD98A', 25, 'style="stroke-linecap:butt"')
-    + at(-47, 131, 2.7, WEDGES[11].g, -8) + p('M-58.500 186V172Q-65 160-61 152Q-56 149-52 157H-41Q-37 149-32 151.500Q-28 160-34.500 172V186Z', '#E2B08A')
-    + line('M90 254Q116 262 122 280', '#8E1238', 23)
-    + `<g transform="translate(40 286)">${heap}</g>` + p('M-74 290H154L134 372H-54Z', '#D9772B') + p('M96 290H154L134 372H84Z', '#B2571A') + p('M-84 282H164V300H-84Z', '#FFC95C') + p('M96 282H164V300H96Z', '#E9A23A') + p('M111 284Q111 277 118 277H129Q136 277 136 284V291Q136 296 132.500 296T129 292Q128 297 124.500 297T120.500 292Q119 296 115.500 296T111 291Z', '#E2B08A')
+  // Lola, one of the family (cast.js): bare-headed, with silver hair and pearls. She stands behind the gems, one hand lifts the diamond, and the other is drawn last, on the rim.
+  cart: layer('cart', at(54, 284, .84, who(0, 1, LOLA))
+    + at(-40, 152, 2.6, WEDGES[11].g, -8) + at(54, 284, .84, palm(...LOLA.hand[0], LOLA.skin))
+    + `<g transform="translate(40 286)">${heap}</g>` + p('M-74 290H154L134 372H-54Z', '#D9772B') + p('M96 290H154L134 372H84Z', '#B2571A') + p('M-84 282H164V300H-84Z', '#FFC95C') + p('M96 282H164V300H96Z', '#E9A23A') + at(54, 284, .84, palm(...LOLA.hand[1], LOLA.skin))
     + [-24, 40, 104].map((x) => c(x, 332, 5, '#FFC95C')).join('') + [-22, 102].map((x) => `${c(x, 372, 23, '#1D0838')}${c(x, 372, 13, '#FFC95C')}${c(x, 372, 5, '#1D0838')}`).join('')),
   stars: [[-104, 92, 1], [60, 40, .7], [-96, 170, .7], [420, 46, 1]].map(([x, y, s], i) => `<i class="spark" style="--x:${x};--y:${y};--s:${s};--d:${-i * .9}s"></i>`).join('')
 };
