@@ -16,11 +16,11 @@ function animal(x, kind, up) {
 }
 const PX = 190, PAD = 1.4, pics = {}, pic = (kind, up) => pics[kind + up] || (pics[kind + up] = (() => { const c = document.createElement('canvas'); c.width = c.height = PX * PAD * 2; const x = c.getContext('2d'); x.translate(PX * PAD, PX * PAD); x.scale(PX, PX); animal(x, kind, up); return c; })());
 export function forest(S) {
-  const { fx, sx, snd, say, note, puff, glad, game: G } = S, dust = []; let help = 0; const stamp = (k, up, r) => fx.drawImage(pic(k, up), -r * PAD, -r * PAD, r * PAD * 2, r * PAD * 2), NAME = { bear: 'The bear', elephant: 'The elephant', carabao: 'The carabao', tarsier: 'The tarsier' };
+  const { fx, sx, snd, say, note, puff, glad, game: G } = S, dust = [], told = []; let help = 0; const stamp = (k, up, r) => fx.drawImage(pic(k, up), -r * PAD, -r * PAD, r * PAD * 2, r * PAD * 2), NAME = { bear: 'The bear', elephant: 'The elephant', carabao: 'The carabao', tarsier: 'The tarsier' };
   return {
     event(e, t) {
       const f = e.f, T = art.TEAMS[e.team], p = S.P[e.pid], c = S.color(e.pid), bot = p && p.bot;
-      if (e.type === 'beat') { snd.drum(e.best ? 1 : .6, p ? p.team : 0); puff(e.x, e.y, c, e.best ? 8 : 4, .05); if (!bot && e.best) say(e.x, e.y - .09, e.mates ? 'Together!' : 'Perfect!', c, .8); glad(e.pid); } if (e.type === 'off' && !bot && t > help) { help = t + .6; say(e.x, e.y - .09, e.late ? 'Too late' : 'Too soon', '#FFFFFF', .75); snd.miss(); }
+      if (e.type === 'beat') { snd.drum(e.best ? 1 : .6, p ? p.team : 0); puff(e.x, e.y, c, e.best ? 8 : 4, .05); if (!bot && e.best && t > (told[p.team] || 0)) { told[p.team] = t + (G.live().length > 8 ? .9 : .2); say(e.x, e.y - .09, e.mates ? 'Together!' : 'Perfect!', c, .8); } glad(e.pid); } if (e.type === 'off' && !bot && t > help) { help = t + .6; say(e.x, e.y - .09, e.late ? 'Too late' : 'Too soon', '#FFFFFF', .75); snd.miss(); }
       if (e.type === 'woke') { note(`${NAME[f.kind]} walks for ${T.name}!`); S.flash(T.color, 1.8); snd.play('fanfare'); e.by.forEach(glad); } if (e.type === 'stomp') { snd.stomp(); S.turn({ ...e, quick: true }); dust.push({ x: f.x, t, c: T.color }); } if (e.type === 'hush') { say(e.x, e.y - .2, 'Brr! Half the drum is gone', '#BFF3FF', .85); } if (e.type === 'asleep') puff(e.x, .66, '#FFE3F4', 12, .09);
     },
     draw() { /* they sit in front of the hill */ },

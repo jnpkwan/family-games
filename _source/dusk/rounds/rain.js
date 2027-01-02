@@ -10,14 +10,14 @@ export function rain(G) {
   S.step = (t, dt) => {
     for (const f of S.things) {
       // Everybody who holds it pulls it toward where they point. The more of them, the quicker.
-      let pull = 0; const L = holders(f); for (const p of L) pull += Math.max(-.5, Math.min(.5, p.x - f.x)) * CR.pull * (p.team === f.team ? 1 : .75) * (1 + .6 * G.behind(p.team)); f.vx += pull * dt * 2.2; f.vx -= f.vx * Math.min(1, CR.drag * dt); f.vx = Math.max(-CR.most, Math.min(CR.most, f.vx)); f.x += f.vx * dt; const a = G.left + CR.r * .8, b = G.left + G.W - CR.r * .8; if (f.x < a) { f.x = a; f.vx = Math.abs(f.vx) * .3; } if (f.x > b) { f.x = b; f.vx = -Math.abs(f.vx) * .3; }
+      let pull = 0; const L = holders(f); for (const p of L) pull += Math.max(-.5, Math.min(.5, p.x - f.x)) * CR.pull * (p.team === f.team ? 1 : .75) * G.force(p) * (1 + .6 * G.behind(p.team)); f.vx += pull * dt * 2.2; f.vx -= f.vx * Math.min(1, CR.drag * dt); f.vx = Math.max(-CR.most, Math.min(CR.most, f.vx)); f.x += f.vx * dt; const a = G.left + CR.r * .8, b = G.left + G.W - CR.r * .8; if (f.x < a) { f.x = a; f.vx = Math.abs(f.vx) * .3; } if (f.x > b) { f.x = b; f.vx = -Math.abs(f.vx) * .3; }
       if (t - f.rainT > .35) f.water = Math.min(1, f.water + CR.fill * dt * (1 + .8 * G.behind(f.team)));
     }
   };
   S.hold = (p) => { const q = nearest(p.x, p.y, CR.reach + .05); p.grab = q ? q.f.id : null; if (q) emit({ type: 'grab', pid: p.pid, f: q.f, x: p.x, y: p.y }); }; S.let = (p) => { p.grab = null; };
   S.tap = (p, x, y, t) => {
     const q = nearest(x, y, CR.reach, p.team) || nearest(x, y, CR.reach); if (!q) return ''; const f = q.f; f.by[p.pid] = t; p.at = f.id; p.atT = t;
-    if (f.team !== p.team) { f.vx += (Math.sign(f.x - x) || 1) * CR.blow * (1 + .7 * G.behind(p.team)); emit({ type: 'blow', pid: p.pid, f, x, y }); return 'blow'; }
+    if (f.team !== p.team) { f.vx += (Math.sign(f.x - x) || 1) * CR.blow * G.force(p) * (1 + .7 * G.behind(p.team)); emit({ type: 'blow', pid: p.pid, f, x, y }); return 'blow'; }
     if (f.water < CR.drop) { f.water = 0; emit({ type: 'dried', pid: p.pid, f, x: f.x, y: f.y }); return 'dried'; }
     const both = G.mates(f, p.team, t).length > 1; f.water -= CR.drop * (both ? .8 : 1); f.rainT = t; f.both = both ? t : f.both; const L = G.turn(p.team, f.x, { wide: CR.wide, most: both ? CR.lights + 1 : CR.lights }, [p.pid]); emit({ type: 'rain', pid: p.pid, f, team: p.team, x: f.x, y: f.y, both, ...L }); return L.turned.length ? 'rain' : 'drizzle';
   };

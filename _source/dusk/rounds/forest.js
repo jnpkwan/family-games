@@ -4,7 +4,8 @@ export const FR = { r: .125, y: .5, reach: .17, beat: [.92, 1.12], good: .17, be
 export const KINDS = ['bear', 'elephant', 'carabao', 'tarsier'];
 export function forest(G) {
   const { span, emit } = G, S = { id: 'forest', things: [], splashes: .085, water: 11 }; let order = 0, back = [], spots = [];
-  const need = () => 2.4 + 2 * Math.max(1, G.team(0).length, G.team(1).length) / Math.max(1, spots.length);
+  // About three good beats of the part of a team that's at one of them, however many play.
+  const need = () => { const m = Math.max(1, G.team(0).length, G.team(1).length) / Math.max(1, spots.length); return .8 + 2.7 * m * (1 + .3 * Math.max(0, Math.min(3, m - 1))); };
   const add = (i, t) => { const per = span(...FR.beat); S.things.push({ id: G.id(), i, kind: KINDS[order++ % KINDS.length], x: spots[i], x0: spots[i], y: FR.y, r: FR.r, per, t0: t + .6, drum: [0, 0], need: need(), by: {}, walks: -1, state: 'sleep', hitT: -9 }); };
   S.start = (t) => { const n = G.live().length > 9 ? 3 : 2; order = Math.floor(span(0, 4)); spots = Array.from({ length: n }, (_, i) => G.left + G.W * (n === 2 ? .31 + i * .38 : .2 + i * .3)); back = spots.map((_, i) => t + .2 + i * .25); S.things = []; }; S.rest = () => {};
   /** How far from the beat a moment is, in seconds, and which beat it was. */
@@ -18,7 +19,7 @@ export function forest(G) {
     }
   };
   S.tap = (p, x, y, t, seen) => {
-    const f = S.things.filter((o) => o.state === 'sleep').map((o) => ({ o, d: Math.hypot(o.x - x, o.y - y) - o.r })).filter((q) => q.d < FR.reach - .08).sort((a, b) => a.d - b.d).map((q) => q.o)[0]; if (!f) return ''; const b = S.beat(f, seen), good = Math.abs(b.off) < FR.good; p.at = f.id; p.atT = t;
+    const f = S.things.filter((o) => o.state === 'sleep').map((o) => ({ o, d: Math.hypot(o.x - x, o.y - y) - o.r })).filter((q) => q.d < FR.reach - .08).sort((a, b) => a.d - b.d).map((q) => q.o)[0]; if (!f) return S.things.some((o) => o.state === 'awake' && t - o.wokeT < 1 && Math.hypot(o.x0 - x, o.y - y) < o.r + .09) ? 'late' : ''; const b = S.beat(f, seen), good = Math.abs(b.off) < FR.good; p.at = f.id; p.atT = t;
     if (good && p.beat === `${f.id}.${b.n}`) return 'again'; if (good) p.beat = `${f.id}.${b.n}`; const k = p.team; if (!good) { f.drum[k] = Math.max(0, f.drum[k] - FR.off); emit({ type: 'off', pid: p.pid, f, x, y, late: b.off > 0 }); return 'off'; }
     const mates = Object.keys(f.by).filter((o) => o !== p.pid && G.people[o] && G.people[o].team === k && f.by[o] === b.n).length, best = Math.abs(b.off) < FR.best; f.by[p.pid] = b.n; f.drum[k] += (best ? 1.25 : .9) * (1 + .3 * Math.min(3, mates)) * (1 + .7 * G.behind(k)); f.hitT = t; f.hitK = k; emit({ type: 'beat', pid: p.pid, f, x, y, best, mates });
     if (f.drum[k] >= f.need) { f.state = 'awake'; f.walks = k; f.wokeT = t; f.boost = G.behind(k); f.who = Object.keys(f.by).filter((o) => G.people[o] && G.people[o].team === k && b.n - f.by[o] < 6); const far = FR.far * Math.min(1, G.W / 1.5), from = (d) => (d < 0 ? Math.max(f.x, G.left + far) : Math.min(f.x, G.left + G.W - far)), win = (d) => G.lights.filter((v) => v.team !== k && (v.x - from(d)) * d > 0 && (v.x - from(d)) * d < far).length; f.dir = win(1) === win(-1) ? (k ? -1 : 1) : win(1) > win(-1) ? 1 : -1; f.from = f.lastX = f.x = from(f.dir); emit({ type: 'woke', f, team: k, x: f.x, y: f.y, by: f.who }); }

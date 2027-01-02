@@ -1,7 +1,8 @@
 // Panda airlift. Sleepy pandas float down on paper lanterns. A tap is a puff of air: it blows every panda near it away from where it was, so they can be kept up and blown over to your own hill, and the others blow them back.
 // Gold's hill is on the left, Blue's on the right, and in the middle is mud. Water puts a lantern out, and then that panda drops into the mud, which it likes very much, but it lights nothing.
-// The big one is too heavy for one: two of a team have to blow together.
-export const PR = { r: .062, big: .092, top: .33, reach: .17, puff: .12, lift: .62, drag: 1.25, sink: .05, tired: .0065, out: .5, mud: .17, ground: .735, part: .11, bigPart: .26, bigs: [17, 38, 56] };
+// The big one is heavy: one alone hardly moves it, two of a team who blow together do.
+// Beside the lantern is as good as beside the panda: what counts is how far the tap is from the whole of it.
+export const PR = { r: .062, big: .092, top: .33, reach: .17, puff: .15, lift: .62, drag: 1.25, sink: .05, tired: .0065, out: .5, mud: .17, ground: .735, part: .11, bigPart: .26, bigs: [17, 38, 56] };
 // puff = how hard one tap blows, lift = how much of it upward counts, sink = how fast they come down, and each second in the air they get a little heavier (tired). part = how much of the valley one of them lights.
 export function pandas(G) {
   const { T, span, emit } = G, mid = () => G.left + G.W / 2; let next = 0, bigs = [], lastX = 0;
@@ -22,8 +23,8 @@ export function pandas(G) {
   };
   S.tap = (p, x, y, t) => {
     let any = '', first = null; for (const f of S.things) {
-      if (!f.lit || !f.inside) continue; const dx = f.x - x, dy = f.y - y, d = Math.hypot(dx, dy), far = PR.reach + f.r; if (d > far) continue; f.by[p.pid] = t; first = first || f; const q = d < .012 ? [0, -1] : [dx / d, dy / d], big = f.big && G.mates(f, p.team, t).length < 2; if (big) { f.wig = t; any = any || 'alone'; continue; }
-      const k = PR.puff * (1 - .45 * d / far) * (f.big ? .62 : 1) * (1 + .9 * G.behind(p.team)); f.vx += q[0] * k; f.vy += q[1] * k * (q[1] < 0 ? PR.lift : .5); f.pushed = p.team; f.pushT = t; any = 'puff';
+      if (!f.lit || !f.inside) continue; const dx = f.x - x, dy = Math.max(f.y - f.r * 2.6, Math.min(f.y, y)) - y, d = Math.hypot(dx, dy), far = PR.reach + f.r; if (d > far) continue; f.by[p.pid] = t; first = first || f; const q = d < .012 ? [0, -1] : [dx / d, dy / d], big = f.big && G.mates(f, p.team, t).length < 2; if (!p.bot) f.wig = t;
+      const k = PR.puff * (1 - .45 * d / far) * (f.big ? (big ? .35 : .95) : 1) * (1 + .9 * G.behind(p.team)) * G.force(p); f.vx += q[0] * k; f.vy += q[1] * k * (q[1] < 0 ? PR.lift : .5); f.pushed = p.team; f.pushT = t; any = big ? any || 'alone' : 'puff';
     }
     if (any) { p.at = first.id; p.atT = t; emit({ type: any === 'alone' ? 'alone' : 'puff', pid: p.pid, f: first, x, y }); } return any;
   };

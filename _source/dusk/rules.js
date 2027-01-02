@@ -34,6 +34,8 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
     },
     /** How far a team is behind, 0 to 1. Rounds give it a little more wind, so one quick team can't end it early. */
     behind: (k) => Math.max(0, S.share(1 - k) - S.share(k)),
+    /** How much a push of somebody counts. The computer's push less than people do, so nobody taps and sees nothing happen. */
+    force: (p) => (p.bot && live().some((o) => !o.bot) ? .55 : 1),
     dark() { lights.forEach((v) => { v.team = -1; }); lit[0] = lit[1] = 0; },
     /** Who of a team was at this thing just now. */
     mates: (f, k, t) => Object.keys(f.by).filter((o) => people[o] && people[o].team === k && t - f.by[o] < T.on),
@@ -90,6 +92,8 @@ export function makeBots(G, rnd = Math.random) {
         if (t > b.think) {
           b.think = t + span(.35, .8) / b.skill; b.ox = span(-.03, .03); b.oy = span(-.03, .03); const wet = mates.find((o) => o.wet && !o.bot); b.help = null;
           if (wet && rnd() < .45) b.help = wet.pid; else r.think(b, p, t, { mates, rivals, rnd, span, B });
+          // Somebody who's trying to move a big thing alone gets company.
+          const call = mates.find((o) => !o.bot && o.at && t - o.atT < 2), heavy = call && !b.help && G.things.find((f) => f.id === call.at && (f.big || f.n > 1)); if (heavy && (b === B[mates.concat(p).filter((o) => o.bot).map((o) => o.pid).sort()[0]] || rnd() < .4)) { b.goal = heavy.id; b.hold = false; b.think = t + 1; }
           // Now and then a balloon, at people a little less often than at the computer, and never at the same moment as another one.
           if (!r.grip && !b.load && into > b.toss && t > p.water && t > calm && !p.wet) { const at = r.target && rnd() < .25 ? r.target(p, t) : null, free = rivals.filter((o) => o.there && !o.wet && t > o.safe), people = free.filter((o) => !o.bot), from = people.length && rnd() < .6 ? people : free, v = at || from[Math.floor(rnd() * from.length)]; if (v) { b.load = t + span(.8, 1.2); b.at = v; calm = t + 3.2; G.load(pid, t); } }
         }

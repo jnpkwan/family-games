@@ -25,14 +25,14 @@ export function pandas(S) {
   return {
     event(e, t) {
       const f = e.f, c = S.color(e.pid), T = art.TEAMS[e.team], bot = (S.P[e.pid] || {}).bot;
-      if (e.type === 'puff') { air.push({ x: e.x, y: e.y, t, c }); if (air.length > 50) air.shift(); snd.blow(bot ? .4 : 1); } if (e.type === 'alone' && t > help && !bot) { help = t + 1; say(e.x, e.y - .1, 'Too heavy! Get a teammate!', c, 1.05); snd.miss(); }
+      if (e.type === 'puff') { air.push({ x: e.x, y: e.y, t, c }); if (air.length > 50) air.shift(); snd.blow(bot ? .4 : 1); } if (e.type === 'alone' && t > help && !bot) { help = t + 1; say(e.x, e.y - .1, 'Heavy! Blow together!', c, 1.05); snd.miss(); }
       if (e.type === 'landed') { S.turn({ ...e, y: PR.ground - .06 }); S.flash(T.color, f.big ? 2 : 1); e.by.forEach(glad); snd.land(f.big); puff(e.x, e.y, T.color, 16, .1); if (f.big) { note(`${T.name} lands the big one!`); snd.play('sparkle'); } else say(e.x, e.y - .2, `+${e.turned.length}`, T.color, 1.1); }
       if (e.type === 'mud') { dirty.push({ x: e.x, r: f.r, t }); if (dirty.length > 5) dirty.shift(); snd.splash(); puff(e.x, e.y, '#B14A9F', 14, .09); say(e.x, e.y - .15, 'Mud bath!', '#FFB0DF', .9); } if (e.type === 'out') { puff(e.x, e.y - f.r * 2, '#BFF3FF', 10, .07); glad(e.pid); say(e.x, e.y - .18, 'Lantern out!', '#BFF3FF', .9); } if (e.type === 'bigUp') { note('A big one! Blow together!'); snd.play('climb'); }
     },
     draw(t) {
       const H = S.H; for (let i = air.length - 1; i >= 0; i--) { const a = air[i], k = (t - a.t) / .45; if (k >= 1) { air.splice(i, 1); continue; } fx.save(); fx.translate(a.x * H, a.y * H); fx.globalAlpha = .7 * (1 - k); fx.strokeStyle = '#fff'; fx.lineCap = 'round'; fx.lineWidth = H * .005 * (1 - k * .5); for (let j = 0; j < 6; j++) { const b = j / 6 * TAU + a.t * 3, r = H * (.03 + .13 * (1 - (1 - k) ** 2)); fx.beginPath(); fx.arc(0, 0, r, b, b + .5); fx.stroke(); } fx.restore(); }
       for (const f of S.game.things) {
-        const X = f.x * H, Y = f.y * H, r = f.r * H, own = f.x - mid(), side = !f.lit ? -1 : own < -PR.mud ? 0 : own > PR.mud ? 1 : -1, T = art.TEAMS[side], sway = Math.sin(t * 1.5 + f.a) * .08 - Math.max(-.45, Math.min(.45, f.vx * .9)), wig = f.wig && t - f.wig < .25 ? Math.sin(t * 60) * .05 : 0;
+        const X = f.x * H, Y = f.y * H, r = f.r * H, own = f.x - mid(), side = !f.lit ? -1 : own < -PR.mud ? 0 : own > PR.mud ? 1 : -1, T = art.TEAMS[side], sway = Math.sin(t * 1.5 + f.a) * .08 - Math.max(-.45, Math.min(.45, f.vx * .9)), wig = f.wig && t - f.wig < .25 ? Math.sin(t * 45) * .09 : 0;
         fx.save(); fx.translate(X, Y); fx.rotate(sway + wig); if (f.lit) { art.shine(fx, T ? T.color : '#FFB8E2', 0, -r * 2.3, r * 3.4, .7); } fx.strokeStyle = '#fff'; fx.lineWidth = r * .05; for (const s of [-1, 1]) { fx.beginPath(); fx.moveTo(s * r * .62, -r * .85); fx.lineTo(s * r * .42, -r * 1.5); fx.stroke(); }
         fx.save(); fx.translate(0, -r * 2.25); if (!f.lit) { fx.globalAlpha = .55; fx.scale(.9, .7); } stamp(fx, lantern(side), r * 1.02); fx.restore(); fx.rotate(-sway * .5); stamp(fx, hang, r); fx.restore();
       }

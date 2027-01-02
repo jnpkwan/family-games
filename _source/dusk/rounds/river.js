@@ -21,7 +21,7 @@ export function river(G) {
     }
   };
   S.tap = (p, x, y, t) => {
-    let first = null; for (const f of S.things) { if (f.y < RR.safe) continue; const dx = f.x - x, dy = f.y - y, d = Math.hypot(dx, dy), far = RR.reach * (.75 + .35 * course(G, f.y).s) + size(f); if (d > far) continue; f.by[p.pid] = t; first = first || f; const q = d < .008 ? [0, 1] : [dx / d, dy / d], two = f.n > 1 && G.mates(f, p.team, t).length < 2, k = RR.puff * course(G, f.y).s * (1 - .45 * d / far) * (two ? .4 : 1) * (1 + .7 * G.behind(p.team)); f.vx += q[0] * k; f.vy += q[1] * k * (q[1] < 0 ? .45 : .8); f.wig = t; }
+    let first = null; for (const f of S.things) { if (f.y < RR.safe) continue; const dx = f.x - x, dy = Math.max(f.y - size(f) * 1.3, Math.min(f.y, y)) - y, d = Math.hypot(dx, dy), far = RR.reach * (.75 + .35 * course(G, f.y).s) + size(f); if (d > far) continue; f.by[p.pid] = t; first = first || f; const q = d < .008 ? [0, 1] : [dx / d, dy / d], two = f.n > 1 && G.mates(f, p.team, t).length < 2, k = RR.puff * course(G, f.y).s * (1 - .45 * d / far) * (two ? .4 : 1) * (1 + .7 * G.behind(p.team)) * G.force(p); f.vx += q[0] * k; f.vy += q[1] * k * (q[1] < 0 ? .45 : .8); f.wig = t; }
     if (!first) return ''; p.at = first.id; p.atT = t; emit({ type: 'puff', pid: p.pid, f: first, x, y }); return 'puff';
   };
   S.splash = (b, t) => { const f = S.things.filter((o) => o.team !== b.team && Math.hypot(o.x - b.x, o.y - b.y) < T.splash).sort((a, c) => c.n - a.n)[0]; if (!f) return; if (f.n > 1) { f.n--; emit({ type: 'raft', f, x: f.x, y: f.y, team: f.team, less: true }); } else { gone(f); emit({ type: 'sunk', f, x: f.x, y: f.y, team: f.team, by: [b.pid], wet: true }); } };
