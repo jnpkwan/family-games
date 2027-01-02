@@ -183,7 +183,7 @@ const field = $('.card.snatch'); let raiding = false;
 async function raid() { if (raiding) return; raiding = true; field.classList.add('raid'); await wait(1000); field.classList.remove('raid'); raiding = false; }
 
 /* ---------- The four pointer games: fireworks, a fish that snaps, a spell that hits, a cake that nearly falls ---------- */
-const zapping = {}, zap = name => async () => { if (zapping[name]) return; zapping[name] = true; const c = $(`.card.${name}`); c.classList.add('zap'); await wait(1250); c.classList.remove('zap'); zapping[name] = false; };
+const zapping = {}, zap = (name, ms = 1250) => async () => { if (zapping[name]) return; zapping[name] = true; const c = $(`.card.${name}`); c.classList.add('zap'); await wait(ms); c.classList.remove('zap'); zapping[name] = false; };
 
 /* ---------- The two waves: they pull back, crash into each other, and the paint flies ---------- */
 const sea = $('.tidal svg'), swells = all('.tide .swell'); let crashing = false;
@@ -202,13 +202,13 @@ async function crash() {
 
 /* ---------- Somebody is looking: whoever is on the card jumps, at once, whatever the card was in the middle of ---------- */
 // How high: a share of itself for a picture of its own, px (units of its drawing) for a part of one.
-const CAST = { carat: ['.ride', '-9%'], chorus: ['.p', '-30px'], easel: ['.crayon', '-9%'], quint: ['.bloom', '-11%'], ruse: ['.guest', '-7%'], simmer: ['.bob6', '-30px'], snatch: ['.dashr', '-30px'], movers: ['.who6', '-14px'], heist: ['.tip', '-26px'], shove: ['.svsing,.svrun', '-26px'], deadon: ['.boss,.egg,.glass', '-16%'], shade: ['.tiles b', '-34%'], differ: ['.purr', '-30px'], seek: ['.who', '-26px'], gust: ['.gufly', '-30px'], fathom: ['.faswim', '-22px'], charm: ['.chcast,.chfrog', '-26px'], poise: ['.powalk,.poking', '-20px'] };
+const CAST = { carat: ['.ride', '-9%'], chorus: ['.p', '-30px'], easel: ['.crayon', '-9%'], quint: ['.bloom', '-11%'], ruse: ['.guest', '-7%'], simmer: ['.bob6', '-30px'], snatch: ['.dashr', '-30px'], movers: ['.who6', '-14px'], heist: ['.tip', '-26px'], shove: ['.svsing,.svrun', '-26px'], deadon: ['.boss,.egg,.glass', '-16%'], shade: ['.tiles b', '-34%'], differ: ['.purr', '-30px'], seek: ['.who', '-26px'], gust: ['.gufly', '-30px'], fathom: ['.faswim,.fatug', '-22px'], charm: ['.chcast,.chfrog', '-26px'], poise: ['.powalk,.poking', '-20px'] };
 const casts = cards.map(c => { const k = Object.keys(CAST).find(n => c.classList.contains(n)); return k ? all(CAST[k][0], c).map(e => [e, CAST[k][1]]) : []; });
 const hop = i => casts[i].forEach(([e, up], n) => e.animate([{ translate: '0 0', easing: 'cubic-bezier(.2,.7,.4,1)' }, { translate: `0 ${up}`, offset: .38, easing: 'cubic-bezier(.6,0,.8,.5)' }, { translate: '0 0', offset: .74, easing: 'ease-out' }, { translate: `0 calc(${up}*.18)`, offset: .86, easing: 'ease-in' }, { translate: '0 0' }], { duration: 640, delay: Math.min(n * 60, 60 * (n % 7)) }));
 
 /* ---------- which card has the room's attention ---------- */
 // By name, so the cards can stand in any order: what each one does when somebody looks, and the color it gives the room.
-const LOOKED = { deadon: [stopClock, '#012121'], shade: [find, '#131C2C'], differ: [change, '#281423'], seek: [spy, '#0A201B'], trail: [startle, '#071C35'], carat: [flick, '#1D1632'], chorus: [answer, '#271424'], easel: [doodle, '#25142A'], quint: [pop, '#00202D'], ruse: [slip, '#1A1734'], tide: [crash, '#121936'], simmer: [boil, '#261427'], snatch: [raid, '#171835'], movers: [heave, '#25142A'], heist: [shine, '#00202D'], shove: [bash, '#151836'], gust: [zap('gust'), '#271029'], fathom: [zap('fathom'), '#071F38'], charm: [zap('charm'), '#1D1637'], poise: [zap('poise'), '#111F33'] };
+const LOOKED = { deadon: [stopClock, '#012121'], shade: [find, '#131C2C'], differ: [change, '#281423'], seek: [spy, '#0A201B'], trail: [startle, '#071C35'], carat: [flick, '#1D1632'], chorus: [answer, '#271424'], easel: [doodle, '#25142A'], quint: [pop, '#00202D'], ruse: [slip, '#1A1734'], tide: [crash, '#121936'], simmer: [boil, '#261427'], snatch: [raid, '#171835'], movers: [heave, '#25142A'], heist: [shine, '#00202D'], shove: [bash, '#151836'], gust: [zap('gust'), '#271029'], fathom: [zap('fathom', 1750), '#071F38'], charm: [zap('charm'), '#1D1637'], poise: [zap('poise'), '#111F33'] };
 const [TRICK, ROOM] = [0, 1].map(n => cards.map(c => LOOKED[Object.keys(LOOKED).find(k => c.classList.contains(k))][n]));
 let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0), lastHop = cards.map(() => 0);
 function focus(i) {

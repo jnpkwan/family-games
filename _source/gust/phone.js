@@ -86,6 +86,7 @@ makeBack({ pad, setup, on: () => page === 'play' && !finger, up: true }); makeTi
 pad.addEventListener('pointerdown', (e) => {
   if (button(e)) return; down = e.pointerId; const t = clock(e); if (finger) { spotAt = glass(e); say(...spotAt, t); } const a = aimed(t); if (!a) return;
   if (!finger) { held = { ...a, until: performance.now() + HOLD }; say(a.x, a.y, performance.now()); } tapped(a.x, a.y, t); if (navigator.vibrate) navigator.vibrate(word.gone ? 18 : 12);
+  if (word.gone < 0) { snd.play('pop'); jump(); spray(e.clientX, e.clientY, 10, 1.2, '#A01C8A'); return; }
   if (word.gone) { snd.play('pop'); spray(e.clientX, e.clientY, 10, 1.2, '#FFE3F4'); word.gone = Math.max(1, word.gone - 1); lost(); return; }
   if (job() === 'trouble') snd.play('pop'); else if (job() === 'pilot') snd.whoosh(.5); else snd.puff(); jump(); spray(e.clientX, e.clientY, 9, 1);
 });
@@ -106,12 +107,12 @@ function draw() {
 const NAMES = ['Huff', 'Puff'];
 function flash(c) { const f = $('flash'); f.style.background = c; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 let cheer = 0; function shout(s) { const e = $('tip'); e.textContent = s; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); clearTimeout(cheer); cheer = setTimeout(() => { e.classList.remove('pop'); tip(); }, 1300); }
-function lost() { document.body.classList.toggle('blown', word.gone > 0); $('left').textContent = word.gone || ''; }
+function lost() { document.body.classList.toggle('blown', word.gone > 0); $('left').textContent = word.gone || ''; document.body.classList.toggle('swallowed', word.gone < 0); $('stuck').querySelector('b').textContent = word.gone === -2 ? 'Not together! Again' : 'Swallowed by a cloud!'; }
 /** Before a wall with two holes: only the troublemaker's phone says it, as big as it gets. */
 function secret() { const on = page === 'play' && ['warm', 'play'].includes(word.mode) && !word.gone && (word.hint === HIGH || word.hint === LOW), e = $('secret'); if (on === !e.hidden) return; e.hidden = !on; if (!on) return; e.dataset.way = word.hint === HIGH ? 'high' : 'low'; $('way').textContent = word.hint === HIGH ? 'high!' : 'low!'; snd.spring(); if (navigator.vibrate) navigator.vibrate([70, 50, 70]); }
 function news(w) {
   const o = word; word = w; paint(); brief(); tellBar(); secret(); const playing = page === 'play', j = job(), live = ['warm', 'play'].includes(w.mode); $('team').textContent = NAMES[w.team]; $('team').hidden = !w.color;
-  if (w.gone && !o.gone && playing) { snd.play('crash'); if (navigator.vibrate) navigator.vibrate([80, 40, 160]); } if (!w.gone && o.gone && playing) { snd.spring(); shout('Up again!'); } lost();
+  if (w.gone < 0 && o.gone !== w.gone && playing) { snd.low(); if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } if (w.gone > 0 && o.gone <= 0 && playing) { snd.play('crash'); if (navigator.vibrate) navigator.vibrate([80, 40, 160]); } if (!w.gone && o.gone && playing) { snd.spring(); shout(o.gone < 0 ? 'Free!' : 'Up again!'); } lost();
   if (playing && live && !w.gone) {
     if (w.job !== o.job && w.job && w.mode === 'warm' && o.mode === 'warm') { flash(w.color); shout(`Now you’re the ${JOB[j].name.toLowerCase()}!`); snd.play('turn'); }
     else if (w.cuts > o.cuts) { flash(w.color); shout('Saved!'); snd.both(); } else if (w.bad > o.bad) { flash('#BFE9FF'); shout('You soaked them!'); snd.steal(); if (navigator.vibrate) navigator.vibrate(40); }

@@ -78,6 +78,10 @@ function emit(e) {
   if (e.type === 'send') { spark(e.x, e.y, c, 9, .09); glad(e.pid); if (me) snd.steal(); else snd.whoosh(.4); if (e.back) say(e.x, e.y - .1, 'Right back!', c, .9); }
   if (e.type === 'dry') { spark(e.x, e.y, '#BFE9FF', 8, .08); if (me) snd.play('pop'); if (e.done) { say(e.x, e.y - .06, 'Dry again!', c, .9); glad(e.pid); if (ours2) snd.both(); } }
   if (e.type === 'rain') { snd.growl(.7); say(e.x, e.y - .2, 'Soaked!', TEAM[e.team].color, 1); mates(1 - e.team).forEach((p) => glad(p.pid)); breeze(e.fx - .12, e.fy, .11, 0, TEAM[1 - e.team].color, 1.3); say(e.fx, e.fy + .15, 'Whoosh!', TEAM[1 - e.team].color, .9); if (theirs(1 - e.team)) snd.gust(); tellOne(e.by); }
+  if (e.type === 'stuck') { spark(e.x, e.y, '#FFF0FA', 12, .16); if (ours2) snd.low(); else say(e.x, e.y - .2, 'Swallowed!', c, 1); }
+  if (e.type === 'heave' && me) snd.play('pop'); if (e.type === 'hush' && me) { snd.miss(); if (!(t < called[e.pid])) { called[e.pid] = t + 2; say(e.x, e.y + .2, 'Wait for the count!', c, .9); } }
+  if (e.type === 'apart' && ours2) { snd.low(); snd.miss(); }
+  if (e.type === 'loose') { spark(e.x, e.y, '#FFF0FA', 18, .2); mates(e.team).forEach((p) => glad(p.pid)); if (e.well) { breeze(e.x - .12, e.y, .12, 0, c, 1.4); say(e.x, e.y - .15, 'All together! Whoosh!', c, 1.1); if (ours2) { snd.gust(); snd.both(); } else snd.whoosh(.5); } }
   if (e.type === 'mend') { spark(e.x + (Math.random() - .5) * .16, e.y + (Math.random() - .5) * .1, c, 6, .05); if (me) snd.play('pop'); }
   if (e.type === 'crash') { shake = t; snd.play('crash'); spark(e.x, e.y, '#FFD9C2', 16, .16); flash(c, .8); say(e.x, e.y - .14, 'Crash!', c, 1.3); }
   if (e.type === 'caught') { shake = bolt = t; soft = false; snd.thunder(); say(e.x + .15, e.y - .14, 'The storm got you!', c, 1.2); }
@@ -86,7 +90,7 @@ function emit(e) {
   if (e.type === 'gate' && ours2) snd.whoosh(.35); if (e.type === 'bump') { snd.bump(1.3); if (!(t < called.bump)) { called.bump = t + 5; say(e.x, e.y, 'Bump!', '#FFE3F4', .8); } } if (e.type === 'skim' && ours2) snd.out(); if (e.type === 'cloud') snd.creak(1);
   if (e.type === 'home' && mode === 'play') { snd.home(1, true); glide(e.team); }
   if (e.type === 'over') { mode = 'end'; words.length = 0; snd.play('sparkle'); note(e.why === 'home' ? `${TEAM[e.team].name} is home!` : e.why === 'time' ? 'The storm is here!' : 'Landing!'); show(); inNow().forEach((p) => tellOne(p)); later(sumUp, 3600); later(() => { bolt = sec(); soft = false; snd.thunder(); }, 2300); }
-  if (e.type === 'again') practice(t); if (e.pid) tellOne(e.pid); if (['crash', 'caught', 'fixed', 'rain', 'hole'].includes(e.type)) toTeam(e.team);
+  if (e.type === 'again') practice(t); if (e.pid) tellOne(e.pid); if (['crash', 'caught', 'fixed', 'rain', 'hole', 'stuck', 'apart', 'loose'].includes(e.type)) toTeam(e.team);
 }
 const glide = (k) => { mates(k).forEach((p) => glad(p.pid)); flash(TEAM[k].color, 2); };
 const game = makeGame({ emit }), bots = makeBots(game);
@@ -106,7 +110,7 @@ function hear(pid, text, straight) {
     if (frozen()) continue;
     if (a.kind === 3) { p.ok = mode === 'warm' ? 'warm' : mode === 'how' ? round : p.ok; tellOne(pid); continue; } // they tapped "I'm ready" on the card, or Skip in the practice
     if (a.kind) continue; p.tapAt = t2;
-    if (mode === 'over') { sky.push({ x: Math.max(.05, Math.min(W / H - .05, x)), y: Math.max(.2, Math.min(.8, y)), t: t2, team: p.team, s: .05, v: .07, w: x }); keepFew(sky, 70); snd.blow(.8); continue; } if (game.phase !== 'over') game.tap(pid, x, y, t2);
+    if (mode === 'over') { sky.push({ x: Math.max(.05, Math.min(W / H - .05, x)), y: Math.max(.2, Math.min(.8, y)), t: t2, team: p.team, s: .05, v: .07, w: x }); keepFew(sky, 70); snd.blow(.8); continue; } if (game.phase !== 'over') game.tap(pid, x, y, t2, t2 - Math.max(0, Math.min(.45, (t - (p.clock.at(a.t) ?? t)) / 1000)) || t2);
   }
 }
 function fresh(pid) { return { pid, team: -1, name: '', no: 0, tap: 0, tapAt: -9, x: 0, y: 0, glide: makeGlide(), how: 'z', heard: 0, clock: makeClock(), rtt: 0, straight: false, told: '', toldAt: 0, glad: -9, hint: { n: 0, t: -9 } }; }
@@ -122,7 +126,7 @@ const worth = (g) => (g.job === 'pilot' ? g.clean : g.job === 'wind' ? g.perfect
 function tellOne(pid, again) {
   const p = P[pid]; if (!p || p.bot || !link || !p.name || p.team < 0) return; const g = game.people[pid] || {}, t = sec(), F = game.planes[p.team], on = ['warm', 'play'].includes(mode);
   const hint = on ? g.job ? guide(game, g, t, p.hint) : 16 : mode === 'how' ? (round + 1) * 2 + (lastOne(pid) ? 1 : 0) : 0;
-  const text = tellPack({ phase: [mode, p.team, g.job && F.down && on ? Math.max(1, F.need - F.mend) : 0, JOBS.indexOf(g.job) + 1, winner < 0 ? 0 : winner === p.team ? 1 : 2, KINDS.indexOf(kind), hint].join('.'), pts: worth(g), cuts: g.saved || 0, bad: g.rained || 0, place: togo(p.team), of: togo(1 - p.team), color: TEAM[p.team].color });
+  const text = tellPack({ phase: [mode, p.team, g.job && F.down && on ? Math.max(1, F.need - F.mend) : g.job && F.stuck && on ? (t - F.apart < 1.3 ? -2 : -1) : 0, JOBS.indexOf(g.job) + 1, winner < 0 ? 0 : winner === p.team ? 1 : 2, KINDS.indexOf(kind), hint].join('.'), pts: worth(g), cuts: g.saved || 0, bad: g.rained || 0, place: togo(p.team), of: togo(1 - p.team), color: TEAM[p.team].color });
   if (text === p.told && !again) return; if (!again && mode === 'play' && now() - p.toldAt < 90 && text.split('|')[0] === p.told.split('|')[0]) return; p.told = text; p.toldAt = now(); link.tell(pid, text);
 }
 
@@ -140,21 +144,26 @@ const order = (L) => L.sort((a, b) => JOBS.indexOf(a.job) - JOBS.indexOf(b.job) 
 function flying(k, t) {
   const F = game.planes[k], L = order(mates(k)).filter((g) => !(P[g.pid] || {}).sub), X = (F.x - game.cam) * H, Y = F.y * H, u = SIZE(L.length) * H, down = F.down ? Math.min(1, (t - F.down) * 5) * (F.mend >= F.need ? .4 : 1) : 0, wet = t < F.wet && !F.home;
   art.plane(fx, X, Y, u, k, F.a, L.map((g) => (x, tall) => { const p = P[g.pid] || {}, happy = F.home || t - (p.glad || -9) < .8, blew = g.job === 'wind' && t - Math.max(p.tapAt || -9, p.bot ? F.blew : -9) < .22; body(x, g.pid, k, 0, happy && !F.down ? -Math.abs(Math.sin(t * 9 + g.pid.length)) * tall * .1 : 0, tall, { t, dir: 1, pose: F.down ? 'sulk' : happy ? 'cheer' : blew ? 'breathe' : 'stand', alpha: p.bot || here(p) ? 1 : .4 }); }), { t, down, wet, ghost: t < F.ghost && !F.home });
+  if (F.stuck) {
+    art.swallow(fx, X, Y, u, k, t, Math.min(1, (t - F.stuck) * 4)); const O = game.planes[1 - k], under = Math.abs(O.x - F.x) < .5 && O.y < F.y && F.y - O.y < .36 && F.y < .74, up = under ? Y + H * .2 : Math.max(H * .2, Y - H * .14), c = TEAM[k].color, left = F.count - t;
+    if (!theirs(k)) { if (left > 0 && left < 1.35) text(sx, `${Math.ceil(left / .45)}!`, X, up, H * .05, c, 1, 800, .2); }
+    else if (t - F.apart < 1.3) text(sx, 'Not together! Again', X, up, H * .045, c, 1, 800, .2); else text(sx, 'Yell 3, 2, 1, tap!', X, up, H * .05 * (1 + .05 * Math.sin(t * 8)), c, 1, 800, .2);
+  }
   if (F.down && ['play', 'warm'].includes(mode)) { const n = Math.max(0, F.need - F.mend); text(sx, n ? `Tap! ${n}` : 'Up!', X, Y - H * .125, H * .05, TEAM[k].color, 1, 800, .2); }
 }
 /** What belongs to one job: where the pilot is going, and where the wind should come from. Only for teams with real players, so it stays tidy. */
 function helpers(k, t) {
-  const F = game.planes[k]; if (F.down || F.home || !theirs(k) && mode !== 'warm') return; const c = TEAM[k].color, X = (F.x - game.cam) * H, Y = F.y * H, pilots = mates(k, 'pilot');
+  const F = game.planes[k]; if (F.down || F.stuck || F.home || !theirs(k) && mode !== 'warm') return; const c = TEAM[k].color, X = (F.x - game.cam) * H, Y = F.y * H, pilots = mates(k, 'pilot');
   pilots.forEach((g) => art.course(sx, X + Math.cos(F.a) * H * .12, Y + Math.sin(F.a) * H * .12, g.x * H, g.y * H, H, c, t)); mates(k, 'trouble').forEach((g) => { const q = isHuman(g.pid) && game.clouds.find((o) => o.held === g.pid && !o.gone); if (q) art.course(sx, (q.x - game.cam) * H, q.y * H, g.x * H, g.y * H, H, '#FFE3F4', t); });
   if (!mates(k, 'wind').some((g) => isHuman(g.pid))) return;
   const [x, y] = game.sweet(k); art.gale(sx, (x - game.cam) * H, y * H, H * .058, F.a, c, t, mates(k, 'wind').some((g) => Math.hypot(g.x + game.cam - x, g.y - y) < RULE.ring));
 }
 /** A wall with two holes: what somebody the computer plays would shout. Somebody real has it on their phone. */
-function shouts(k, t) { const F = game.planes[k], w = game.wall(k), L = mates(k, 'trouble'); if (!w || F.down || !theirs(k) || !L.length || L.some((g) => isHuman(g.pid))) return; const X = (F.x - game.cam) * H, O = game.planes[1 - k], under = O.y < F.y && F.y - O.y < .3 && Math.abs(O.x - F.x) < .5 && F.y < .74; art.bubble(sx, X, under ? (F.y + .21) * H : Math.max(H * .215, (F.y - .11) * H), `${nameOf(L[0].pid)}: ${w.good ? 'Go low!' : 'Go high!'}`, H * .034 * (1 + .04 * Math.sin(t * 9)), FONT, W, under); }
+function shouts(k, t) { const F = game.planes[k], w = game.wall(k), L = mates(k, 'trouble'); if (!w || F.down || F.stuck || !theirs(k) || !L.length || L.some((g) => isHuman(g.pid))) return; const X = (F.x - game.cam) * H, O = game.planes[1 - k], under = O.y < F.y && F.y - O.y < .3 && Math.abs(O.x - F.x) < .5 && F.y < .74; art.bubble(sx, X, under ? (F.y + .21) * H : Math.max(H * .215, (F.y - .11) * H), `${nameOf(L[0].pid)}: ${w.good ? 'Go low!' : 'Go high!'}`, H * .034 * (1 + .04 * Math.sin(t * 9)), FONT, W, under); }
 function weather(c, t) { const k = c.gone ? Math.max(0, 1 - (t - c.gone) * 3) : Math.min(1, (t - c.born) * 2.2), X = (c.x - game.cam) * H, Y = c.y * H, r = H * (c.on >= 0 ? .062 : .05) * (.5 + .5 * k); art.puffy(fx, X, Y, r, c.team, { t, rain: c.on >= 0 && !c.gone, squash: c.hit ? Math.max(0, 1 - (t - c.hit) * 4) * Math.cos((t - c.hit) * 24) : 0, a: k }); if (c.on >= 0 && !c.gone && mates(c.on, 'trouble').some((g) => isHuman(g.pid))) for (let i = 0; i < 3; i++) { sx.beginPath(); sx.arc(X + (i - 1) * H * .022, Y - H * .06, H * .007, 0, 7); sx.fillStyle = i < c.left ? TEAM[c.on].color : 'rgba(46,6,49,.6)'; sx.fill(); sx.lineWidth = H * .0025; sx.strokeStyle = '#fff'; sx.stroke(); } }
 /** What the troublemaker can do now: a ring around every cloud that's near enough to grab, or a dotted line from the one in hand to where they point. */
 function reachable(k, t) {
-  const F = game.planes[k], L = mates(k, 'trouble'), c = TEAM[k].color; if (F.down || F.home || !theirs(k)) return;
+  const F = game.planes[k], L = mates(k, 'trouble'), c = TEAM[k].color; if (F.down || F.stuck || F.home || !theirs(k)) return;
   if (L.some((g) => isHuman(g.pid) && !game.clouds.some((q) => q.held === g.pid && !q.gone))) for (const q of game.clouds) { if (q.team >= 0 || q.gone || Math.hypot(q.x - F.x, q.y - F.y) > RULE.grab) continue; fx.save(); fx.beginPath(); fx.arc((q.x - game.cam) * H, q.y * H, H * (.071 + .005 * Math.sin(t * 8)), 0, 7); fx.globalAlpha = .28; fx.fillStyle = c; fx.fill(); fx.globalAlpha = 1; fx.lineWidth = H * .0065; fx.strokeStyle = c; fx.stroke(); fx.restore(); }
 }
 const over = (L, secs, t, draw) => { for (let i = L.length - 1; i >= 0; i--) { const k = (t - L[i].t) / secs; if (k >= 1) L.splice(i, 1); else draw(L[i], Math.max(0, k)); } };
@@ -162,7 +171,7 @@ let quiet = false; // while the first ones line up, nothing is in front of the s
 function paint(t) {
   fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, W, H); sx.clearRect(0, 0, W, H); const cam = game.cam, at = (x) => (x - cam) * H, sh = t - shake < .35 ? (1 - (t - shake) / .35) * H * .008 : 0; if (sh) fx.setTransform(1, 0, 0, 1, Math.sin(t * 90) * sh, Math.cos(t * 77) * sh);
   land.far(fx, cam); if (quiet) { land.front(fx, cam); return; }
-  game.map.flow.forEach((f) => { if (f.to > cam && f.x < cam + W / H) art.stream(fx, at(f.x), at(f.to), f.y * H, f.h * H, H, t, game.planes.some((p) => p.stream === f)); }); land.home(fx, cam, t, mode !== 'play'); land.front(fx, cam); land.rocks(fx, cam, t);
+  game.map.flow.forEach((f) => { if (f.to > cam && f.x < cam + W / H) art.stream(fx, at(f.x), at(f.to), f.y * H, f.h * H, H, t, game.planes.some((p) => p.stream === f)); }); land.home(fx, cam, t, mode !== 'play'); land.front(fx, cam); land.rocks(fx, cam, t); (game.map.banks || []).forEach((b) => { const X = at(b.x + .12); if (X > -H * .3 && X < W + H * .3) art.bank(fx, X, H * .17, H * .88, H, t); });
   over(winds, .5, t, (w, k) => { fx.save(); fx.translate(at(w.x), w.y * H); fx.rotate(w.a); art.swoosh(fx, 0, 0, w.r * H, 1, 0, k, w.c, w.strong); fx.restore(); });
   [0, 1].forEach((k) => reachable(k, t)); const first = game.planes[0].y > game.planes[1].y ? [1, 0] : [0, 1]; first.forEach((k) => flying(k, t)); game.clouds.forEach((c) => weather(c, t));
   if (mode !== 'warm' && !(mode === 'how' || mode === 'count')) art.storm(fx, at(game.storm), W, H, t, Math.max(0, 1 - (t - bolt) * 2.2));
@@ -187,7 +196,7 @@ function ring(t) { const x = sx, r = H * .24; x.save(); x.translate(W / 2, H / 2
 
 let party = 0, cardAt = 0, allAt = 0, gone = [], turnAt = 0, turnNo = 0; // gone = who still has to line up, turnNo = how often the jobs have moved on in the practice
 // The practice: an easy sky without a storm, where everybody gets every job for a while.
-const TURN = 13; function practice(t) { kind = KINDS[0]; mood = 'sunset'; visit('warm', t, { far: 46, gap: .58, walls: 5, step: 2.3, streams: .7 }); }
+const TURN = 13; function practice(t) { kind = KINDS[0]; mood = 'sunset'; visit('warm', t, { far: 46, gap: .58, walls: 5, step: 2.3, streams: .7, banks: 7 }); }
 let before = sec();
 function loop(frame) {
   if (frame) health.frame(frame);
@@ -223,8 +232,8 @@ function keep() {
   family.step(mode === 'warm' ? { go: n ? 'Next' : '', why: 'Somebody has to line up their phone first' } : mode === 'how' ? { go: 'Next', now: on } : mode === 'sum' ? { go: 'Next', now: `${on} is over` } : mode === 'play' ? { go: sure ? `End round, ${Math.max(...won) + 1 >= WINS || round + 1 >= ROUNDS ? 'see who won' : 'go to next round'}?` : 'Next', now: on } : { now: on });
 }
 function show() { document.body.dataset.mode = mode; $('title').hidden = mode !== 'warm'; $('result').hidden = !['sum', 'over'].includes(mode); $('score').hidden = mode === 'warm'; [0, 1].forEach((k) => { $(`pips${k}`).innerHTML = Array.from({ length: WINS }, (_, i) => `<i class="${i < won[k] ? 'on' : ''}"></i>`).join(''); }); keep(); }
-// How hard it is, as picked on the landing page: how good the computer's players are, how wide the gaps, how many walls with two holes, how far from rock to rock, and how many clouds.
-let hard = { bots: .6, gap: .44, walls: 2, step: 1.55, clouds: 1 };
+// How hard it is, as picked on the landing page: how good the computer's players are, how wide the gaps, how many walls with two holes, how far from rock to rock, how many clouds, and how many big ones that swallow a plane.
+let hard = { bots: .6, gap: .44, walls: 3, step: 1.55, clouds: 1, banks: 2 };
 /** Everybody gets their job, and the computer takes whatever's left. Both planes always have as many people. n = the jobs move on by one every round. */
 function seats(n) {
   hard = { ...hard, ...family.level() }; sides(); const L = inNow().filter((p) => here(P[p]) && lined(P[p])); Object.keys(game.people).forEach((p) => { if (!L.includes(p)) game.drop(p); }); unbot();

@@ -128,7 +128,7 @@ export function play(box, game) {
   const heave = () => { const t = ['Sofa. It takes two.', 'Piano. It takes three.', 'Chicken. Good luck.', 'Lamp. Out the window.', 'Fridge. Mind the door.'][n++ % 5]; line.innerHTML = `<span>${t}</span>`; if (calm) return; const e = $('.scene'); e.classList.add('heave'); later(950, () => e.classList.remove('heave')); later(2800, heave); };
   // Somebody makes off with a flag, somebody goes after them, and it can go either way.
   const raid = () => { const t = ['Moon has your flag!', 'Get them!', 'Tagged! Sun gets it back', 'Now you go!', 'Sun has their flag!', 'Run home!', 'Sun 1, Moon 0'][n++ % 7]; line.innerHTML = `<span>${t}</span>`; if (calm) return; const e = $('.scene'); if (/!$/.test(t)) { e.classList.add('raid'); later(1000, () => e.classList.remove('raid')); } later(1900, raid); };
-  // A game with pages of its own says its lines one after the other (guests.js).
-  const guest = () => { const L = GUESTS[game].says; line.innerHTML = `<span>${esc(L[n++ % L.length])}</span>`; if (!calm) later(2400, guest); };
+  // A game with pages of its own says its lines one after the other (guests.js). acts = with which of them its picture does what it does on the home page (.zap in worlds.css).
+  const guest = () => { const { says: L, acts = [] } = GUESTS[game], i = n++ % L.length; line.innerHTML = `<span>${esc(L[i])}</span>`; if (calm) return; if (acts.includes(i)) { const e = $('.scene'); e.classList.add('zap'); later(1750, () => e.classList.remove('zap')); } later(2400, guest); };
   ({ snatch: raid, heist: sneak, tide: push, simmer: cookUp, movers: heave, shove: bash, differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek }[game] || guest)();
 }
