@@ -218,6 +218,9 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
       flying = flying.filter((f) => { if (now < f.t0 + R.fly) return true; land(f); return false; }); if (!drill && !doneAt && t - t0 > R.long && crews.every((c) => c.state === 'safe' && lead(c).y < .05)) { doneAt = t + 1.6; } if (!drill && !hurried && t - t0 > R.long - R.hurry) { hurried = true; emit({ type: 'hurry' }); } if (T() === 'swap' && !swapped && t - t0 > R.long / 2) { swapped = true; emit({ type: 'swap' }); } if (doneAt && t > doneAt) { phase = 'ready'; emit({ type: 'up', last: dive === ROUNDS - 1 }); }
     },
     point(pid, x, y) { if (phase === 'warm') { const p = people[pid]; if (p) { p.px = x; p.py = y; p.seen = true; } return; } for (const c of crews) for (const h of c.hands) if (h.pid === pid) { if (!h.seen || hyp(x - h.ax, y - h.ay) > .012) { h.ax = x; h.ay = y; h.moved = now; } h.x = x; h.y = y; h.seen = true; } },
+    /** Everything that's going on, and back again after a reload (../family/keep.js). */
+    save: () => ({ phase, dive, now, t0, id, crews, flying, seq, seed, doneAt, people, bubbles, hurried, sites, swapped, vents, prize, wide, nextB: S.nextB }),
+    load(v) { const was = wide; drill = null; ({ phase, dive, now, t0, id, crews, flying, seq, seed, doneAt, people, bubbles, hurried, sites, swapped, vents, prize, wide } = v); S.nextB = v.nextB; S.wide(was); },
     /** For tests: only so many seconds left. */
     hurryUp(s) { t0 = now - R.long + s; },
     person(pid) { return people[pid] || (people[pid] = { pid, x: span(.15, S.room - .15), y: R.top, vx: 0, vy: 0, px: S.room / 2, py: .5, dir: 1.57, kick: -9, seen: false }); }, drop(pid) { delete people[pid]; },

@@ -21,7 +21,8 @@ import { LOOK, CREWS, pic, scene } from './jobs.js';
 import * as A from './art.js';
 import { makeSound } from './sound.js';
 
-const $ = (id) => document.getElementById(id), now = () => window.performance.now(), sec = () => performance.now() / 1000, store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* until this page closes */ } } };
+let ahead = 0; // after a reload the clock of the game goes on where it was
+const $ = (id) => document.getElementById(id), now = () => window.performance.now(), sec = () => performance.now() / 1000 + ahead, store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* until this page closes */ } } };
 // The page around this one (../family/big.js) has the room, the dock with Next, the command center, pause and the leaderboard. sec() stands still with the game. now() goes on: it's for who's here and where they point.
 const family = familyGame({ game: 'fathom', next, players: (all) => seen(all) }), snd = makeSound(1.5, family.sound);
 let mode = 'warm', from = 0, count = 0, cardTill = 0, overAt = 0; const card = bigCard({ ink: '#101F3C', tint: '#EAF4F8' });
@@ -284,5 +285,11 @@ function named(pid) { const r = names[pid], p = P[pid]; if (!r || !p) return; co
 function out(pid) { delete P[pid]; game.drop(pid); }
 function settle() { spread(mode === 'warm' || mode === 'over'); }
 family.ready.then(() => { link = answerPhones(net, hear); net.on('ans', (v) => link.read(v || {})); watchFaces(net, () => {});
-  setInterval(() => { if (!['warm', 'over'].includes(mode)) return; Object.keys(P).forEach((p) => { if (now() - P[p].heard > 120e3) out(p); }); }, 10e3); }, () => {});
+  setInterval(() => { if (!['warm', 'over'].includes(mode)) return; Object.keys(P).forEach((p) => { if (now() - P[p].heard > 120e3) out(p); }); }, 10e3);
+  family.keeps({ no: 1, save: () => (['warm', 'over'].includes(mode) ? null : { t: sec(), mode, drill: !!game.drilling, slots, crewCount, tally, told, teams: Object.fromEntries(inNow().map((p) => [p, [P[p].team, P[p].side]])), game: game.save() }), load: goOn }); }, () => {});
+// The big screen was reloaded in the middle of the game: the same round, the same second, and everybody where they were (../family/big.js, keeps). Their phones come back while it counts.
+function goOn(v) {
+  ahead += v.t - sec(); was = v.t; crewCount = v.crewCount; Object.entries(v.teams).forEach(([p, [team, side]]) => { if (!names[p]) return; P[p] = { ...fresh(), heard: now(), how: 'p', team, side }; named(p); }); slots = v.slots; Object.assign(tally, v.tally); Object.assign(told, v.told); if (v.drill) { practice(); return; }
+  game.load(v.game); panes = ''; if (v.mode === 'play') { mode = 'play'; show(); crew(); snd.band(game.dive > 1 ? 2 : 1, 'party'); } else if (v.mode === 'up') { if (game.dive === ROUNDS - 1) finish(); else rest(game.dive + 1); } else { dealt = true; rest(game.dive); }
+}
 if (rehearsal) window.FATHOM = { game, P, get mode() { return mode; }, start, skip: () => { cardTill = 0; }, makeMate };

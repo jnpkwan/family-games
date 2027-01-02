@@ -80,6 +80,9 @@ export function makeGame({ rnd = Math.random, emit = () => {}, wide = 1.78 } = {
       phase = p; t0 = t; hits = []; dare = null; fresh_ = [[], []]; if (p === 'over') { Object.values(people).forEach((q) => { q.pen = false; q.ask = null; q.job = null; }); return; } done = null; d = 0; luck = rnd() < .2 ? .2 : 0; dares = p === 'play' ? R.dare[clamp(S.round, 1, 3) - 1].map((v) => t + v + span(-3, 3)) : [];
       for (const s of [0, 1]) list(s).forEach((q, i) => { Object.assign(people[q], { ask: null, job: null, pen: false, rest: t + .5, next: t + .2 + i * Math.min(1.3, 6 / team(s)) }); }); if (p === 'ready' && S.round === 1) Object.values(people).forEach((q) => Object.assign(q, { casts: 0, helped: 0, missed: 0, wrong: 0 })); emit({ type: 'phase', phase });
     },
+    /** Everything that's going on, and back again after a reload (../family/keep.js). */
+    save: () => ({ round: S.round, phase, t0, d, done, dare, dares, hits, fresh_, bag, luck, seat, people }),
+    load(v) { S.round = v.round; ({ phase, t0, d, done, dare, dares, hits, fresh_, bag, luck, seat } = v); Object.keys(people).forEach((p) => { delete people[p]; }); Object.assign(people, v.people); },
     /** The card is still up: the countdown waits. */
     hold(t) { if (phase === 'ready') t0 = t; },
     point(pid, x, y, pen) { const p = people[pid]; if (p && !p.bot) { p.x = x; p.y = y; p.pen = pen && live(); } },

@@ -23,7 +23,8 @@ import { sky, hat, rider, glint, wand, trail, pot, grump, TEAM, GOLD } from './a
 import { cardOf } from './pics.js';
 import { makeSound } from './sound.js';
 
-const $ = (id) => document.getElementById(id), TAU = Math.PI * 2, now = () => window.performance.now(), sec = () => performance.now() / 1000;
+let ahead = 0; // after a reload the clock of the game goes on where it was
+const $ = (id) => document.getElementById(id), TAU = Math.PI * 2, now = () => window.performance.now(), sec = () => performance.now() / 1000 + ahead;
 // The page around this one (../family/big.js) has the room, the teams, the dock with Next, the command center, pause and the leaderboard. sec() stands still with the game. now() goes on: it's for who's here and where they point.
 const family = familyGame({ game: 'charm', next, players: (all) => seen(all) }), snd = makeSound(1.5, family.sound), card = bigCard({ ink: '#241548', tint: '#F3ECFC' });
 let mode = 'warm', count = 0; const P = {}, stage = $('stage'), x = stage.getContext('2d'), inNow = () => Object.keys(P).filter((p) => P[p].name);
@@ -222,5 +223,11 @@ const names = {}; function seen(all) { Object.keys(names).forEach((p) => { if (!
 function named(pid) { const r = names[pid], p = P[pid]; if (!r || !p) return; const had = p.name; p.name = String(r.name).slice(0, 24); if (!had && now() > 2500) snd.joins(inNow().length); }
 function out(pid) { delete P[pid]; game.drop(pid); }
 family.ready.then(() => { link = answerPhones(net, hear); net.on('ans', (v) => link.read(v || {})); watchFaces(net, () => {});
-  setInterval(() => { if (mode === 'play') return; Object.keys(P).forEach((p) => { if (now() - P[p].heard > 120e3) out(p); }); }, 10e3); }, () => {});
+  setInterval(() => { if (mode === 'play') return; Object.keys(P).forEach((p) => { if (now() - P[p].heard > 120e3) out(p); }); }, 10e3);
+  family.keeps({ no: 1, save: () => (mode !== 'play' ? null : { t: sec(), between, wins, whole, had, game: game.save() }), load: goOn }); }, () => {});
+// The big screen was reloaded in the middle of the game: the same round, the same second, and everybody where they were (../family/big.js, keeps). Their phones come back while it counts.
+function goOn(v) {
+  ahead += v.t - sec(); game.load(v.game); mode = 'play'; wins = v.wins; whole = v.whole; game.list().forEach((p) => { const q = game.people[p]; if (q.bot) return; if (names[p]) { P[p] = { ...fresh(p), heard: now(), how: 'p', side: q.side }; named(p); } else game.away(p); });
+  if (v.between) rest(game.round + 1); else if (game.phase !== 'play') rest(game.round); else { had = v.had; hudWas = ''; if (game.dare) dareIs(game.dare.k); snd.band(1, 'party'); show(); steps(); }
+}
 if (rehearsal) window.CHARM = { game, P, R, SPELLS, get mode() { return mode; }, get card() { return card.up; }, start, next, sec, rest };

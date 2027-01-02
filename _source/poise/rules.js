@@ -185,6 +185,9 @@ export function makeWard({ rnd = Math.random, emit = () => {}, secs = R.secs, lo
       if (rule.tart && phase === 'play' && !doneAt) { if (!tart && t > S.nextTart) { tart = fling(rnd() < .5 ? 0 : 1, t); emit({ type: 'serve', to: tart.to }); } if (tart) { const k = (t - tart.t) / tart.dur, P = pats[tart.to], e = clamp(k, 0, 1); tart.x = tart.x0 + (P.x - tart.x0) * e; tart.y = tart.y0 + (P.hy + A.hr * .4 - tart.y0) * e - Math.sin(e * Math.PI) * .03; if (k >= 1) { P.todo.push({ kind: 'tart' }); P.total++; P.ate = t; emit({ type: 'ate', side: P.side, x: tart.x, y: tart.y }); tart = null; S.nextTart = t + span(5, 8); } } }
       if (phase === 'play' && (t - t0 >= secs || (doneAt && t - doneAt > 2.6))) { S.stop(t); emit({ type: 'over' }); }
     },
+    /** Everything that's going on, and back again after a reload (../family/keep.js). The computer's helpers let go of what they had. */
+    save: () => ({ rule, phase, t0, last, id, A, final, doneAt, bank, pats, tart, far, people, nextTart: S.nextTart }),
+    load(v) { ({ rule, phase, t0, last, id, A, final, doneAt, bank, pats, tart, far } = v); S.nextTart = v.nextTart; Object.keys(people).forEach((p) => { delete people[p]; }); Object.assign(people, v.people); Object.keys(people).forEach((p) => { if (people[p].bot) { letGo(p, last); lose(p, last); } }); },
     /** Somebody points at x, y at the moment t. grip = a thumb is down, n = how often it went down so far (so no tap gets lost). */
     hand(pid, x, y, t, grip, n) {
       const p = people[pid]; if (!p || !p.on || !Number.isFinite(x + y)) return; p.t = Math.max(p.t, t); p.px = x; p.py = y; if (p.trail.length && t - p.trail[p.trail.length - 1].t > .2) p.trail = []; p.trail.push({ x, y, t }); while (p.trail.length > 2 && t - p.trail[0].t > .3) p.trail.shift();
