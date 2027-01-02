@@ -6,7 +6,9 @@ import { esc, keepAwake, watchConnection } from '../pointer/common.js';
 import { tag, watchFaces, bobs } from '../gameshow/faces.js';
 import { qrOf } from '../gameshow/invite.js';
 import { answerPhones } from '../gameshow/tide-link.js';
+import { HALF } from '../pointer/fit.js';
 import { openRoom, roomCode } from '../pointer/room.js';
+import { makeSpots } from '../pointer/spots.js';
 import { makeClock } from '../pointer/wire.js';
 import { makeDuel, R, ROUNDS, SIDES } from './rules.js';
 import { RUNES, MAY } from './runes.js';
@@ -15,9 +17,7 @@ import { sky, rock, hat, wand, owl, panda, bubble, spellBall, wake, rune, runeSv
 import { makeSound } from './sound.js';
 
 const $ = (id) => document.getElementById(id), snd = makeSound(1.5), now = () => performance.now(), sec = () => now() / 1000, TAU = Math.PI * 2;
-// How far people sit: the nearer, the wider the same screen looks. Degrees from the middle to the side.
-const SEATS = { near: 27, middle: 20, far: 14 };
-let seats = 'middle', mode = 'warm', count = 0, played = 0; try { seats = SEATS[localStorage.getItem('charm-seats')] ? localStorage.getItem('charm-seats') : 'middle'; } catch { /* private mode */ }
+let mode = 'warm', count = 0, played = 0;
 const P = {}, stage = $('stage'), x = stage.getContext('2d'), inNow = () => Object.keys(P).filter((p) => P[p].name);
 basics({ outside: false, newest: { version: CHARM_VERSION, ready: (calm) => mode === 'warm' && !inNow().length && calm() } }); keepAwake();
 
@@ -66,7 +66,7 @@ function glide(dt) { layout(); for (const pid in spots) { const q = spots[pid], 
 
 /* ---------- the phones ---------- */
 // Spells mess with a wand, too: upside down it goes the other way, and a panda can't hold it still.
-const ours = (p, X, Y) => { const k = p.how === 'f' ? SEATS.middle : SEATS[seats], w = W / H / 2; let a = w + X / k * w, b = .5 + Y / k * w; const q = duel.people[p.pid], t = sec(); if (q && q.charms.length) { if (duel.has(p.pid, 1)) { a = w * 2 - a; b = 1 - b; } if (duel.has(p.pid, 2)) { a += Math.sin(t * 2.1 + w) * .07; b += Math.cos(t * 1.7) * .05; } } return [a, b]; };
+const ours = (p, X, Y) => { const w = W / H / 2; let a = w + X / HALF * w, b = .5 + Y / HALF * w; if (p.how === 'a') return [a, b]; const q = duel.people[p.pid], t = sec(); if (q && q.charms.length) { if (duel.has(p.pid, 1)) { a = w * 2 - a; b = 1 - b; } if (duel.has(p.pid, 2)) { a += Math.sin(t * 2.1 + w) * .07; b += Math.cos(t * 1.7) * .05; } } return [a, b]; };
 function fresh(pid) { return { pid, name: '', no: 0, x: W / H / 2, y: .5, trail: [], how: 'z', heard: 0, clock: makeClock(), late: 0, lost: 0, all: 0, rtt: 0, straight: false, pen: false, cast: -1, tap: -1, told: '', toldAt: 0, what: '', rune: 0, fade: 0, drew: 0, missed: 0, empty: 0, aim: null }; }
 let link = null; const here = (p) => now() - p.heard < 5000;
 // What somebody points at, and so what a tap would do. Spells first, then what's nearest: with a spell in the wand a rival, without one a friend who needs help. It doesn't have to be exact.
@@ -77,9 +77,9 @@ function look(pid, X, Y) {
   if (sick && sick[0] < (q.load >= 0 ? .15 : .34)) return { aim: 'h', who: sick[1] }; if (q.load < 0) return null; const foe = near(duel.list(1 - q.side)); return foe ? { aim: 't', who: foe[1] } : null;
 }
 function hear(pid, text, straight) {
-  const u = unpackWand(text); if (!u) return; const t = now(), p = P[pid] || (P[pid] = fresh(pid)); p.heard = t; p.straight = straight; p.how = u.how; p.rtt = u.rtt; const q = duel.people[pid];
+  const u = unpackWand(text); if (!u) return; const t = now(), p = P[pid] || (P[pid] = fresh(pid)); p.heard = t; p.straight = straight; p.how = u.how; p.step = u.step; if (u.wide) { p.wide = u.wide; p.off = u.miss; } p.rtt = u.rtt; const q = duel.people[pid];
   if (u.list.length) {
-    if (u.no + 100 < p.no) { p.no = 0; p.clock = makeClock(); } const last = u.list[u.list.length - 1]; p.clock.hear(last.t, t); if (u.no > p.no) p.late += (t - p.clock.at(last.t) - p.late) * .05;
+    if (u.no + 100 < p.no) { p.no = 0; p.clock = makeClock(); } const last = u.list[u.list.length - 1]; p.at = last; p.clock.hear(last.t, t); if (u.no > p.no) p.late += (t - p.clock.at(last.t) - p.late) * .05;
     if (u.pen && !p.pen) { p.trail = []; p.fade = 0; }
     for (const s of u.list) { if (s.no <= p.no) continue; if (p.no && s.no > p.no + 1) p.lost += s.no - p.no - 1; p.no = s.no; p.all++; const [X, Y] = ours(p, s.x, s.y); p.x = X; p.y = Y; if (u.pen) { p.trail.push([X, Y]); if (p.trail.length > 420) p.trail.shift(); } }
   }
@@ -149,7 +149,10 @@ function giant(t) {
   const top = mode === 'warm' ? .33 : .25; if (tug) { const z = 1 + .09 * Math.abs(Math.sin(t * 13)); text(c * H, top * H, 'TAP! TAP! TAP!', H * (mode === 'warm' ? .05 : .085) * z, GOLD); } else if (!G.last) { text(c * H, top * H, `${GIANT[G.k]}!`, H * (mode === 'warm' ? .042 : .07), GOLD); text(c * H, (top + (mode === 'warm' ? .045 : .07)) * H, `${SIDES[G.side]}, draw it too!`, H * (mode === 'warm' ? .026 : .034), '#FFFFFF'); }
 }
 // Where to point while lining up: the middle of the whole screen.
-function ring(t) { const c = counting(t), L = inNow().map((p) => P[p]).filter((p) => here(p) && p.how === 'a'); if (!L.length && !c) return; const r = H * (c ? .24 : .07); x.save(); x.translate(W / 2, H / 2); for (let i = 0; i < 2; i++) { const k = (t * .6 + i / 2) % 1; x.globalAlpha = (1 - k) * .8; x.strokeStyle = '#fff'; x.lineWidth = H * .006; x.beginPath(); x.arc(0, 0, r * (.6 + k), 0, TAU); x.stroke(); } x.globalAlpha = 1; if (!c) [[.5, '#fff'], [.3, '#7A59B5'], [.12, '#fff']].forEach(([k, col]) => { x.fillStyle = col; x.beginPath(); x.arc(0, 0, r * k, 0, TAU); x.fill(); }); x.restore(); if (!c) text(W / 2, H / 2 - r * 1.75, 'Point here', H * .038, '#FFFFFF'); }
+// Where to point while phones find out how somebody aims (../pointer/setup.js), and the ring around the number of the countdown.
+const targets = makeSpots({ ink: '#33205A' });
+const aimHere = (t) => targets.show(inNow().filter((p) => here(P[p]) && P[p].how === 'a').map((id) => ({ id, step: P[id].step, x: P[id].at ? P[id].at.x : 0, y: P[id].at ? P[id].at.y : 0, name: P[id].name, color: TEAM[P[id].side || 0].c })), { middle: !counting(t) });
+function ring(t) { if (!counting(t)) return; const r = H * .24; x.save(); x.translate(W / 2, H / 2); for (let i = 0; i < 2; i++) { const k = (t * .6 + i / 2) % 1; x.globalAlpha = (1 - k) * .8; x.strokeStyle = '#fff'; x.lineWidth = H * .006; x.beginPath(); x.arc(0, 0, r * (.6 + k), 0, TAU); x.stroke(); } x.restore(); }
 // The same paper as on every winner's screen.
 const PAPER = ['#FFC93C', '#FFFFFF', '#FF8A7D', '#7FE3D9', '#CDB2F0']; let partyAt = 0;
 function confetti(t) { const k = t - partyAt; if (k > 14) return; for (let i = 0; i < 130; i++) { const s = (i * .6180339) % 1, late = (i * .7548776) % 1 * 4, a = k - late; if (a < 0) continue; const y = -.05 + a * (.17 + s * .13), X = ((i * .3819660) % 1) * W / H + Math.sin(a * 2 + i) * .03; if (y > 1.05) continue; x.save(); x.translate(X * H, y * H); x.rotate(a * (2 + s * 3) + i); x.scale(1, Math.cos(a * 5 + i)); x.fillStyle = PAPER[i % 5]; x.fillRect(-H * .007, -H * .0045, H * .014, H * .009); x.restore(); } }
@@ -176,7 +179,7 @@ let before = 0, evenAt = 0, hudWas = '';
 function loop() {
   const t = sec(), dt = Math.min(.1, t - before); before = t; if (t - evenAt > .3) { evenAt = t; even(); startable(); }
   if (mode !== 'over') for (let left = dt; left > 0; left -= .034) duel.step(t, Math.min(.034, left)); const c = counting(t); if (mode === 'play') { if (c) $('card').hidden = true; beat(c ? duel.remain(t) : 9); }
-  glide(dt); hud(t); paint(t, dt); inNow().forEach((p) => { if (duel.people[p]) P[p].aim = look(p, P[p].x, P[p].y); tellOne(p); if (now() - P[p].toldAt > 350) tellOne(p, true); }); requestAnimationFrame(loop);
+  glide(dt); hud(t); paint(t, dt); aimHere(t); inNow().forEach((p) => { if (duel.people[p]) P[p].aim = look(p, P[p].x, P[p].y); tellOne(p); if (now() - P[p].toldAt > 350) tellOne(p, true); }); requestAnimationFrame(loop);
 }
 function beat(left) { const k = left > 3 ? 9 : Math.ceil(left); $('aim').classList.toggle('on', left <= 3 && left > 0); if (k === count) return; count = k; if (k > 0 && k < 9) { const e = $('count'); e.textContent = k; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); snd.play('beep'); } }
 function hud(t) {
@@ -208,12 +211,10 @@ function finish() {
   const best = (k) => duel.list().filter((p) => P[p]).map((p) => [duel.people[p][k], p]).sort((a, b) => b[0] - a[0])[0], M = [['Biggest menace', 'hits', 'spells landed'], ['Best friend', 'frees', 'times to the rescue'], ['Best swatter', 'swats', 'spells sent back'], ['Fastest thumb', 'taps', 'taps']];
   $('medals').innerHTML = M.map(([n, k, l]) => [n, best(k), l]).filter((m) => m[1] && m[1][0] > 0).map(([n, [v, pid], l]) => `<div style="--c:${TEAM[duel.people[pid].side].c}"><small>${n}</small><b>${esc(nameOf(pid))}</b><i>${v} ${l}</i></div>`).join('');
   // For Justin: how the wands did, in numbers, to send back after trying it.
-  $('numbers').innerHTML = `<table><tr><th>Player<th>Link<th>Delay<th>Lost<th>Shapes<th>Not read<th>Taps<th>Taps at nothing<th>Landed<th>Swats<th>Helped</tr>${inNow().filter((p) => duel.people[p]).map((pid) => { const p = P[pid], r = duel.people[pid]; return `<tr><td>${esc(p.name)}<td>${p.how === 'f' ? 'finger' : p.straight ? 'direct' : 'internet'}<td>${Math.round(p.rtt / 2 + p.late)} ms<td>${Math.round(p.lost / Math.max(1, p.lost + p.all) * 100)}%<td>${p.drew}<td>${p.missed}<td>${r.taps}<td>${p.empty}<td>${r.hits}<td>${r.swats}<td>${r.frees}</tr>`; }).join('')}</table><p>Seats: ${seats}. Screen ${innerWidth} × ${innerHeight}.</p>`; $('numbers').hidden = true; inNow().forEach((p) => tellOne(p, true)); show();
+  $('numbers').innerHTML = `<table><tr><th>Player<th>Link<th>Delay<th>Lost<th>Screen<th>Middle off<th>Shapes<th>Not read<th>Taps<th>Taps at nothing<th>Landed<th>Swats<th>Helped</tr>${inNow().filter((p) => duel.people[p]).map((pid) => { const p = P[pid], r = duel.people[pid]; return `<tr><td>${esc(p.name)}<td>${p.how === 'f' ? 'finger' : p.straight ? 'direct' : 'internet'}<td>${Math.round(p.rtt / 2 + p.late)} ms<td>${Math.round(p.lost / Math.max(1, p.lost + p.all) * 100)}%<td>${p.wide ? `${Math.round(p.wide * 2)}° wide` : ''}<td>${p.wide && p.off ? `${p.off.toFixed(1)}°` : ''}<td>${p.drew}<td>${p.missed}<td>${r.taps}<td>${p.empty}<td>${r.hits}<td>${r.swats}<td>${r.frees}</tr>`; }).join('')}</table><p>Screen ${innerWidth} × ${innerHeight}.</p>`; $('numbers').hidden = true; inNow().forEach((p) => tellOne(p, true)); show();
 }
 function dance(c, pid, side, won) { const y = c.getContext('2d'), q = duel.people[pid], how = Object.fromEntries(['bubble', 'flip', 'panda', 'tiny'].map((n, i) => [n, duel.has(pid, i) ? ({ tiny: .8, bubble: .7 }[n] || 1) : 0])), go = () => { if (!c.isConnected || mode !== 'over' || !q) return; const t = sec() + pid.length; y.clearRect(0, 0, 320, 400); wizard(y, pid, 160, 380 - (won && !P[pid] ? Math.abs(Math.sin(t * 5)) * 22 : 0), 260, side, t, how, { pose: won ? 'cheer' : 'sulk' }); requestAnimationFrame(go); }; go(); }
 
-const seat = (s) => { seats = s; try { localStorage.setItem('charm-seats', s); } catch { /* until this page closes */ } document.querySelectorAll('[data-seat]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.seat === s)); };
-document.querySelectorAll('[data-seat]').forEach((b) => { b.onclick = () => seat(b.dataset.seat); }); seat(seats);
 $('start').onclick = start; $('again').onclick = () => { $('start').disabled = false; start(); }; $('more').onclick = lobby; $('figures').onclick = () => { $('numbers').hidden = !$('numbers').hidden; };
 const full = () => { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else if (e.requestFullscreen || e.webkitRequestFullscreen) (e.requestFullscreen || e.webkitRequestFullscreen).call(e); }, quiet = () => { snd.mute(!snd.off); $('sound').textContent = snd.off ? 'Sound off' : 'Sound on'; };
 $('full').onclick = full; $('sound').onclick = quiet; $('full').hidden = !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);

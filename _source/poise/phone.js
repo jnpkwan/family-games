@@ -5,7 +5,7 @@ import { basics } from '../basics/basics.js';
 import { net, useRoom, isCode, rehearsal } from '../gameshow/net.js';
 import { initial, keepAwake, watchConnection } from '../pointer/common.js';
 import { callScreen } from '../gameshow/tide-link.js';
-import { makeAim } from '../pointer/aim.js';
+import { makeSetup } from '../pointer/setup.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
 import { pack, tellRead, MOST } from '../pointer/wire.js';
 import { cake, cream, couple } from './art.js';
@@ -16,7 +16,7 @@ const mem = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch 
 // Two phones in one browser only happen in the tests (?me=).
 let me = rehearsal && q.get('me') ? `p${q.get('me')}` : mem.get('poise-me'); if (!/^p[a-z0-9]{1,12}$/.test(me)) { me = `p${Array.from(crypto.getRandomValues(new Uint8Array(9)), (n) => (n % 36).toString(36)).join('')}`; mem.set('poise-me', me); }
 // Less smoothing than the other pointer games: a real wobble has to show. And the middle doesn't follow by itself, or a cake held still at the side would creep. Every round lines up again instead.
-let page = '', aim = makeAim({ hz: 6, lean: Infinity }), line = null, how = 'z', no = 0, sent = [], word = { phase: 'warm', pts: 0, cuts: 0, bad: 0, place: 0, of: 0, color: '', st: '', lean: 0, kind: -1, crew: '', final: false }, heardAt = 0, name = '', grip = false;
+let page = '', finger = false, line = null, no = 0, sent = [], word = { phase: 'warm', pts: 0, cuts: 0, bad: 0, place: 0, of: 0, color: '', st: '', lean: 0, kind: -1, crew: '', final: false }, heardAt = 0, name = '', grip = false;
 basics({ outside: { title: 'Poise', keep: ['c', 'demo'], card: 'linear-gradient(#1B3247,#4E7896 55%,#B7D5E6)' }, newest: { version: POISE_VERSION, ready: () => page === 'name' } }); keepAwake();
 
 const PAGES = ['name', 'line', 'play', 'help'];
@@ -31,6 +31,10 @@ function draw(ms) {
 requestAnimationFrame(draw);
 let painted = ''; function paint() { const c = word.color || '#4E7896'; if (painted !== c) { painted = c; document.body.style.setProperty('--c', c); document.body.classList.toggle('lemon', c === '#FFCF3F'); } }
 
+// How they aim: ../pointer/setup.js.
+const setup = makeSetup({ root: $('line'), ink: '#1B3247', aim: { hz: 6, lean: Infinity }, sound: (k) => snd.play(k), fresh: () => { sent = []; }, done: () => { go('play'); calm(); }, silent: () => noSensor('silent') }), aim = setup.aim;
+const how = () => (finger ? 'f' : ['line', 'play'].includes(page) ? setup.how : 'z');
+
 /* ---------- joining ---------- */
 $('nameIn').value = mem.get('gameshow-name') || mem.get('poise-name');
 async function joined() {
@@ -42,12 +46,12 @@ $('nameForm').onsubmit = async (e) => {
   try { await Promise.race([joined(), new Promise((_, n) => { setTimeout(() => n(new Error('slow')), 9000); })]); } catch (x) { console.warn(x); $('say').textContent = 'Can’t reach the big screen. Check the Wi-Fi and tap again.'; $('go').disabled = false; return; }
   $('go').disabled = false; connect(); armed(r);
 };
-function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); go('line'); how = 'a'; setTimeout(() => { if (!aim.heard && !finger) noSensor('silent'); }, 2500); }
+function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger) noSensor('silent'); }, 2500); }
 $('retry').onclick = async () => { armed(await allow()); };
 function noSensor(why) {
-  $('why').innerHTML = why === 'denied' ? '<h1>Motion is off</h1><p>Your phone said no, so it can’t carry cakes yet. Try again and tap <b>Allow</b>. If it doesn’t ask, close Safari completely and scan the code again.</p>' : why === 'tap' ? '<h1>One more tap</h1><p>Your phone asks to use motion. Tap <b>Allow</b>, and it’s your tray.</p>' : '<h1>No motion sensor</h1><p>This device doesn’t say how it moves. You can still play with your finger.</p>'; $('retry').textContent = why === 'tap' ? 'Turn on motion' : 'Try again'; $('retry').hidden = !['tap', 'denied'].includes(why); how = 'z'; go('help');
+  $('why').innerHTML = why === 'denied' ? '<h1>Motion is off</h1><p>Your phone said no, so it can’t carry cakes yet. Try again and tap <b>Allow</b>. If it doesn’t ask, close Safari completely and scan the code again.</p>' : why === 'tap' ? '<h1>One more tap</h1><p>Your phone asks to use motion. Tap <b>Allow</b>, and it’s your tray.</p>' : '<h1>No motion sensor</h1><p>This device doesn’t say how it moves. You can still play with your finger.</p>'; $('retry').textContent = why === 'tap' ? 'Turn on motion' : 'Try again'; $('retry').hidden = !['tap', 'denied'].includes(why); go('help');
 }
-$('finger').onclick = () => { finger = true; how = 'f'; go('play'); document.body.classList.add('touch'); $('again').hidden = true; calm(); snd.play('step'); };
+$('finger').onclick = () => { finger = true; go('play'); document.body.classList.add('touch'); $('again').hidden = true; calm(); snd.play('step'); };
 function connect() {
   if (line) return; line = callScreen(net, me, (t) => { const w = tellRead(t); if (!w) return; const x = String(t).split('|'); w.st = x[7] || ''; w.lean = +x[8] || 0; w.kind = x[9] === '' ? -1 : +x[9]; w.crew = x[10] || ''; w.final = x[11] === '1'; heardAt = performance.now(); news(w); });
   // Something has to be said now and then, also by somebody who isn't lined up yet.
@@ -57,16 +61,15 @@ function connect() {
 }
 
 /* ---------- the tray ---------- */
-let listening = false, finger = false, sentAt = 0, downs = 0;
-function listen() { if (listening) return; listening = true; sense((alpha, beta, gamma, t) => { if (finger) return; const w = aim.feed(alpha, beta, gamma, t); if (w === 'lost' && page === 'play') relock(); if (page !== 'play' || !aim.ready) return; say(aim.across, aim.down, t); }); }
-// Where the tray is now, in degrees from the middle.
+let listening = false, sentAt = 0, downs = 0;
+function listen() { if (listening) return; listening = true; sense((alpha, beta, gamma, t) => { if (finger) return; const w = setup.feed(alpha, beta, gamma, t); if (w === 'lost' && page === 'play') relock(); if (!['line', 'play'].includes(page) || !setup.live) return; say(aim.x, aim.y, t); }); }
+// Where the tray is now, as a place on the big screen (../pointer/fit.js).
 function say(x, y, t) { no++; sent.push({ x, y, t }); if (sent.length > MOST) sent.shift(); send(t); }
 const calm = () => { $('tip').textContent = finger ? 'Slide your finger over the glass to move. Hold a cake, tap everything else' : 'Hold to carry a cake. Tap everything else'; };
 // With a straight line the last few are enough. Through the database everything since the last message has to fit.
-function send(t = performance.now()) { if (!line) return; sentAt = t; line.send((grip && page === 'play' ? '+' : '-') + downs.toString(36) + pack(page === 'play' ? how : page === 'line' ? 'a' : 'z', no, line.rtt, line.up() ? sent.slice(-5) : sent)); }
-function lock() { if (!aim.center()) return noSensor('silent'); sent = []; how = 'p'; go('play'); calm(); snd.play('good'); if (navigator.vibrate) navigator.vibrate(30); }
-function relock() { squeeze(false); how = 'a'; sent = []; $('lineTitle').textContent = 'Line up again'; go('line'); }
-$('lock').onclick = lock; $('again').onclick = relock;
+function send(t = performance.now()) { if (!line) return; sentAt = t; line.send((grip && page === 'play' ? '+' : '-') + downs.toString(36) + pack(how(), no, line.rtt, line.up() ? sent.slice(-5) : sent)); }
+function relock() { squeeze(false); setup.lost(); go('line'); }
+$('again').onclick = () => { squeeze(false); setup.again(); go('line'); };
 // A thumb anywhere on the glass holds or taps. How often it came down is counted, so a tap still counts when a message is lost. The finger of somebody without sensors does both: the whole glass is the whole big screen.
 const pad = $('play'); let down = null; const squeeze = (v) => { if (grip === v) return; grip = v; document.body.classList.toggle('shut', v); if (line) send(); };
 const spot = (e) => ({ x: (e.clientX / innerWidth - .5) * 40, y: (e.clientY / innerHeight - .5) * 22.5, t: performance.now() }), touch = (e) => { const q = spot(e); say(q.x, q.y, q.t); };
@@ -83,7 +86,7 @@ function news(w) {
   const o = word; word = w; paint(); const B = document.body.classList, on = ['play', 'warm'].includes(w.phase), risky = w.st === 'h' && w.lean >= 5;
   if (w.cuts > o.cuts) { snd.served(); flash('#fff'); buzz([20, 40, 20]); } if (w.bad > o.bad) { snd.splat(); buzz(200); } if (w.st === 'h' && o.st !== 'h') { snd.take(); buzz(15); } if (risky && !(o.st === 'h' && o.lean >= 5)) { snd.wobble(); buzz(40); }
   // Everybody points at the number while it counts down, so each round starts lined up. Only for a phone that's held still and about there: one on a lap stays as it was.
-  if (o.phase === 'count' && w.phase === 'play' && how === 'p' && page === 'play' && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) aim.center();
+  if (o.phase === 'count' && w.phase === 'play' && !finger && page === 'play' && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) aim.center();
   if (w.phase !== o.phase) { if (w.phase === 'play' && o.phase === 'count') snd.play('go'); if (w.phase === 'over') snd.play(w.place === 1 ? 'fanfare' : 'good'); }
   B.toggle('risky', risky && on); B.toggle('messy', w.st === 'm' && on); B.toggle('act', ['b', 's', 'c', 'g'].includes(w.st) && on); $('crew').textContent = w.crew ? `${w.crew} crew` : ''; $('pts').textContent = ['play', 'rest', 'over'].includes(w.phase) ? w.pts.toLocaleString('en-US') : '';
   $('tip').style.visibility = ['over', 'rest', 'count'].includes(w.phase) ? 'hidden' : ''; art.style.visibility = on ? '' : 'hidden';

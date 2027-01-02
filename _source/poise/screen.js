@@ -6,7 +6,9 @@ import { esc, keepAwake, watchConnection } from '../pointer/common.js';
 import { av, tag, watchFaces, bobs } from '../gameshow/faces.js';
 import { qrOf } from '../gameshow/invite.js';
 import { answerPhones } from '../gameshow/tide-link.js';
+import { HALF } from '../pointer/fit.js';
 import { openRoom, roomCode } from '../pointer/room.js';
+import { makeSpots } from '../pointer/spots.js';
 import { unpack, makeClock, tellPack } from '../pointer/wire.js';
 import { makeBall, R, SIDES, CAKES, ROUNDS } from './rules.js';
 import { makeBots, NAMES } from './bots.js';
@@ -14,16 +16,16 @@ import * as art from './art.js';
 import { makeSound } from './sound.js';
 
 const $ = (id) => document.getElementById(id), snd = makeSound(1.4), now = () => performance.now(), sec = () => now() / 1000, { TEAM } = art;
-// How far people sit: the nearer, the wider the same screen looks. Degrees from the middle to the side.
-const SEATS = { near: 27, middle: 20, far: 14 }, keep = (k, L, or) => { try { const v = localStorage.getItem(`poise-${k}`); return L[v] ? v : or; } catch { return or; } }, store = (k, v) => { try { localStorage.setItem(`poise-${k}`, v); } catch { /* until this page closes */ } };
-let no = 0, began = 0, seats = keep('seats', SEATS, 'middle'), mode = 'warm', from = 0, count = 0, seen = false;
+let no = 0, began = 0, mode = 'warm', from = 0, count = 0, seen = false;
 const P = {}, front = $('stage'), back = $('back'), fx = front.getContext('2d'), bx = back.getContext('2d'), inNow = () => Object.keys(P).filter((p) => P[p].name);
 basics({ outside: false, newest: { version: POISE_VERSION, ready: (calm) => mode === 'warm' && !inNow().length && calm() } }); keepAwake();
 
 /* ---------- the room ---------- */
 let W = 0, H = 0;
-const where = () => { const w = W / H; if (mode !== 'warm') return { x0: .05, x1: w - .05, y0: .34, y1: .93 }; const c = $('join').getBoundingClientRect(), right = c.left > innerWidth * .4 ? c.left / innerHeight - .03 : w - .05; return { x0: .06, x1: right, y0: .73, y1: .875, warm: true }; }, wider = () => (W / H / 2 / SEATS[seats]) / (16 / 9 / 2 / 20);
-function build() { game.build(where(), sec(), wider(), mode === 'warm' ? {} : ROUNDS[no], no > 0); bits.length = words.length = 0; paintBack(); if (mode === 'warm') game.go(sec(), 'warm'); }
+const where = () => { const w = W / H; if (mode !== 'warm') return { x0: .05, x1: w - .05, y0: .34, y1: .93 }; const c = $('join').getBoundingClientRect(), right = c.left > innerWidth * .4 ? c.left / innerHeight - .03 : w - .05; return { x0: .06, x1: right, y0: .73, y1: .875, warm: true }; };
+// The further back somebody sits, the further the same small turn of a hand goes on the big screen, so a cake is that much easier to reach for them. 1 = a hand in the middle of a room, at a wide screen.
+const wider = (p) => (W / H / 2 / (p.wide || HALF)) / (16 / 9 / 2 / HALF);
+function build() { game.build(where(), sec(), 1, mode === 'warm' ? {} : ROUNDS[no], no > 0); bits.length = words.length = 0; paintBack(); if (mode === 'warm') game.go(sec(), 'warm'); }
 function paintBack() { Object.keys(still).forEach((k) => delete still[k]); bx.setTransform(1, 0, 0, 1, 0, 0); bx.drawImage(art.ballroom(W, H, game.area), 0, 0); }
 // Another size in the middle of a round: the floor stays as it is, only the picture is made again.
 function size() { const w = innerWidth, h = innerHeight, K = Math.min(devicePixelRatio || 1, 2, 2560 / w); W = Math.round(w * K); H = Math.round(h * K); [front, back].forEach((c) => { c.width = W; c.height = H; }); if (mode === 'warm' || mode === 'count') build(); else if (game.area) paintBack(); }
@@ -67,14 +69,14 @@ $('mix').onclick = () => { const L = inNow().map((p) => [Math.random(), p]).sort
 $('chips').onclick = (e) => { const b = e.target.closest('[data-p]'); if (b) move(b.dataset.p); };
 
 /* ---------- the hands ---------- */
-const ours = (p, x, y) => { const k = p.how === 'f' ? SEATS.middle : SEATS[seats], w = W / H / 2; return [w + x / k * w, .5 + y / k * w]; };
+const ours = (p, x, y) => { const w = W / H / 2; return [w + x / HALF * w, .5 + y / HALF * w]; };
 // A message is what every pointer game sends (wire.js), with two signs in front: + a thumb is down or - it isn't, and how often it went down so far.
 function hear(pid, text, straight) {
-  const s0 = String(text), grip = s0[0] === '+', taps = parseInt(s0[1], 36), u = unpack(s0.slice(2)); if (!u || !/^[+-][0-9a-z]/.test(s0)) return; const t = now(), p = P[pid] || (P[pid] = fresh(pid)); p.heard = t; p.straight = straight; p.how = u.how; p.rtt = u.rtt; if (!u.list.length) return;
-  if (u.no + 100 < p.no) { p.no = 0; p.clock = makeClock(); } const last = u.list[u.list.length - 1]; p.clock.hear(last.t, t); if (u.no > p.no) p.late += (t - p.clock.at(last.t) - p.late) * .05; if (!p.name) return; let any = false;
+  const s0 = String(text), grip = s0[0] === '+', taps = parseInt(s0[1], 36), u = unpack(s0.slice(2)); if (!u || !/^[+-][0-9a-z]/.test(s0)) return; const t = now(), p = P[pid] || (P[pid] = fresh(pid)); p.heard = t; p.straight = straight; p.how = u.how; p.step = u.step; p.rtt = u.rtt; if (u.wide) { p.wide = u.wide; p.off = u.miss; } if (game.people[pid]) game.people[pid].far = wider(p); if (!u.list.length) return;
+  if (u.no + 100 < p.no) { p.no = 0; p.clock = makeClock(); } const last = u.list[u.list.length - 1]; p.at = last; p.clock.hear(last.t, t); if (u.no > p.no) p.late += (t - p.clock.at(last.t) - p.late) * .05; if (!p.name) return; let any = false;
   for (const s of u.list) {
     if (s.no <= p.no) continue; if (p.no && s.no > p.no + 1) p.lost += s.no - p.no - 1; p.no = s.no; p.all++; const at = Math.min(t, p.clock.at(s.t)) / 1000; [p.x, p.y] = ours(p, s.x, s.y); if (u.how !== 'p' && u.how !== 'f') continue; any = true;
-    if (u.how === 'p' && mode === 'count' && count > 0 && count < 3) { p.wob.push(s.x, s.y); if (p.wob.length > 120) wobble(p); } else if (p.wob.length) wobble(p);
+    if (u.how === 'p' && mode === 'count' && count > 0 && count < 3) { const k = (p.wide || HALF) / HALF; p.wob.push(s.x * k, s.y * k); if (p.wob.length > 120) wobble(p); } else if (p.wob.length) wobble(p);
     game.hand(pid, p.x, p.y, at, grip, taps);
   }
   // Nothing new to say where: a finger that lies still, or a thumb that just came down or went up. A phone whose sensor fell silent repeats itself, and that mustn't keep a cake in the air.
@@ -86,7 +88,8 @@ let link = null; const here = (p) => now() - p.heard < 4000, works = (p) => here
 const KIND = Object.keys(CAKES), DO = { take: 't', wobble: 'b', steady: 's', wipe: 'c', fling: 'g' };
 // To a phone: the usual line (wire.js: here their crew's points, what they served, how often they wore cake, 1 = won and 2 = lost, and the others' points), and then what's in their hands or in front of them, how far it leans (0 to 9), and which cake.
 function tellOne(pid, again) {
-  const p = P[pid], q = game.people[pid]; if (!p || !link || !p.name || !q) return; const t = sec(), c = q.hold, s = q.side, w = game.winner(), g = !c && q.mess <= t && works(p) && q.t > t - 1 ? game.target(pid, q.px, q.py, t) : null, st = c ? (game.full(c) ? 'h' : 'w') : q.mess > t ? 'm' : q.want ? 't' : g ? DO[g.kind] : '', lean = c ? Math.min(9, Math.round((c.lean || 0) * 9)) : q.mess > t ? Math.min(9, Math.ceil((q.mess - t) * 3)) : 0;
+  const p = P[pid], q = game.people[pid]; if (p && link && p.name && !q && here(p) && now() - p.toldAt > 1500) { p.toldAt = now(); link.tell(pid, tellPack({ phase: mode, pts: 0, cuts: 0, bad: 0, place: 0, of: 0, color: TEAM[p.side || 0].c })); } // somebody who's still setting their aim hears that the big screen is there
+  if (!p || !link || !p.name || !q) return; const t = sec(), c = q.hold, s = q.side, w = game.winner(), g = !c && q.mess <= t && works(p) && q.t > t - 1 ? game.target(pid, q.px, q.py, t) : null, st = c ? (game.full(c) ? 'h' : 'w') : q.mess > t ? 'm' : q.want ? 't' : g ? DO[g.kind] : '', lean = c ? Math.min(9, Math.round((c.lean || 0) * 9)) : q.mess > t ? Math.min(9, Math.ceil((q.mess - t) * 3)) : 0;
   const text = `${tellPack({ phase: mode, pts: Math.round(game.score[s]), cuts: q.out, bad: q.wore, place: mode === 'over' ? (w < 0 ? 3 : w === s ? 1 : 2) : 0, of: Math.round(game.score[1 - s]), color: TEAM[s].c })}|${st}|${lean}|${c ? KIND.indexOf(c.kind) : g && g.kind === 'take' ? KIND.indexOf(g.o.kind) : ''}|${SIDES[s]}|${game.final ? 1 : 0}`; if ((text === p.told && !again) || (!again && !p.straight && now() - p.toldAt < 280)) return; p.told = text; p.toldAt = now(); link.tell(pid, text);
 }
 
@@ -120,7 +123,7 @@ function paint(t) {
   for (const pid of game.list()) L.push([game.people[pid].y, () => waiter(pid, t)]); for (const c of game.cakes) if (c.by.length) L.push([c.y + .001, () => carried(c, t)]); else if (c.floor && !c.keep) L.push([c.y, () => inUnits(() => calm(c, c.x, c.y))]); L.sort((a, b) => a[0] - b[0]).forEach((q) => q[1]());
   if (game.dark && mode !== 'count') night(t);
   for (const r of [...rings]) { const k = (t - r.t) / .4; if (k > 1) { rings.splice(rings.indexOf(r), 1); continue; } fx.save(); fx.globalAlpha = 1 - k; fx.strokeStyle = r.c; fx.lineWidth = H * .007 * (1 - k); fx.beginPath(); fx.arc(r.x * H, r.y * H, H * (.02 + .05 * k), 0, 7); fx.stroke(); fx.restore(); }
-  for (const pid of inNow()) cursor(pid, t); if (warm) aimHere(t);
+  for (const pid of inNow()) cursor(pid, t);
   for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], k = t - b.t; if (k > b.l) { bits.splice(i, 1); continue; } const r = b.r * H * (1 - k / b.l); fx.fillStyle = b.c; fx.beginPath(); fx.arc((b.x + b.vx * k) * H, (b.y + b.vy * k + .8 * k * k) * H, r, 0, 7); fx.fill(); }
   for (let i = words.length - 1; i >= 0; i--) { const w = words[i], k = t - w.t; if (k > 1.3) { words.splice(i, 1); continue; } text(w.x * H, (w.y - .05 * (1 - (1 - k / 1.3) ** 2)) * H, w.text, H * .034 * w.big * Math.min(1, .5 + k * 6), w.color, Math.min(1, (1.3 - k) * 3)); }
 }
@@ -138,7 +141,8 @@ function cursor(pid, t) {
   const p = P[pid], q = game.people[pid]; if (!p || !q || !q.on || !works(p)) return; const T = TEAM[q.side], m = .02, X = Math.max(m, Math.min(W / H - m, q.px)) * H, Y = Math.max(m, Math.min(1 - m, q.py)) * H, g = q.hold || q.mess > t ? null : game.target(pid, q.px, q.py, t), r = H * (g ? .024 : .015) * (q.grip ? .8 : 1); fx.save(); fx.globalAlpha = q.hold ? .55 : 1; fx.lineWidth = H * .0095; fx.strokeStyle = '#fff'; fx.beginPath(); fx.arc(X, Y, r, 0, 7); fx.stroke(); fx.lineWidth = H * .0055; fx.strokeStyle = T.c; fx.stroke(); fx.fillStyle = '#fff'; fx.beginPath(); fx.arc(X, Y, H * .0035, 0, 7); fx.fill(); fx.restore(); if (g && game.phase !== 'rest') text(X, Y - H * .043, VERB[g.kind], H * .025, '#FFFFFF');
 }
 // Where to point while lining up: the middle of the whole screen.
-function aimHere(t) { if (!inNow().some((p) => here(P[p]) && P[p].how === 'a')) return; const X = W / 2, Y = H / 2, r = H * .075; fx.save(); fx.translate(X, Y); for (let i = 0; i < 2; i++) { const k = (t * .6 + i / 2) % 1; fx.globalAlpha = 1 - k; fx.strokeStyle = '#FFCF3F'; fx.lineWidth = H * .007; fx.beginPath(); fx.arc(0, 0, r * (.6 + k), 0, 7); fx.stroke(); } fx.globalAlpha = 1; for (const [q, c] of [[.55, '#fff'], [.38, '#102231'], [.16, '#FFCF3F']]) { fx.fillStyle = c; fx.beginPath(); fx.arc(0, 0, r * q, 0, 7); fx.fill(); } fx.restore(); text(X, Y + r * 1.5, 'Point here', H * .04, '#FFFFFF'); }
+// Where to point while phones find out how somebody aims (../pointer/setup.js).
+const targets = makeSpots({ ink: '#102231' }), aimHere = () => targets.show(inNow().filter((p) => here(P[p]) && P[p].how === 'a').map((id) => ({ id, step: P[id].step, x: P[id].at ? P[id].at.x : 0, y: P[id].at ? P[id].at.y : 0, name: P[id].name, color: TEAM[P[id].side || 0].c })), { middle: mode !== 'count' });
 // The four things to know, drawn with the things themselves.
 function lesson(c, i) {
   const x = c.getContext('2d'); c.width = 440; c.height = 330; const go = () => { if (!$('card').classList.contains('on') && mode !== 'count') return; const t = sec(), q = t % 1.6, down = i === 0 ? 1 : q < .18 ? 1 : 0, k = Math.exp(-q * 2.2) * Math.sin(q * 9); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, 440, 330); x.scale(1500, 1500); x.save(); x.translate(.147, .14);
@@ -160,7 +164,7 @@ function loop() {
   const t = sec(), dt = Math.min(.05, t - was); was = t; bots.step(t, dt); game.step(t);
   if (mode === 'count') { const k = Math.ceil(from - t); if (k !== count) { count = k; $('card').classList.toggle('on', k > 3); $('aim').classList.toggle('on', k <= 3 && k > 0); if (k > 0 && k <= 3) { $('count').textContent = k; $('count').classList.remove('on'); void $('count').offsetWidth; $('count').classList.add('on'); snd.play('beep'); } else if (k <= 0) begin(t); } }
   const left = game.remain(t), s = mode === 'play' ? Math.ceil(left) : ''; if ($('time').textContent !== String(s)) { $('time').textContent = s; $('time').classList.toggle('hot', mode === 'play' && left <= 10); if (mode === 'play' && left <= 5 && left > 0) snd.play('tick'); } for (const i of [0, 1]) { const v = Math.round(game.score[i]).toLocaleString('en-US'), b = $(`s${i}`).querySelector('b'); if (b.textContent !== v) b.textContent = v; }
-  paint(t); if (now() - chipsAt > 150) chips(); inNow().forEach((p) => tellOne(p, now() - P[p].toldAt > 400)); requestAnimationFrame(loop);
+  paint(t); aimHere(); if (now() - chipsAt > 150) chips(); inNow().forEach((p) => tellOne(p, now() - P[p].toldAt > 400)); requestAnimationFrame(loop);
 }
 let chipsAt = 0, chipsWere = '';
 function chips() {
@@ -183,13 +187,12 @@ function finish() {
   const best = (f) => { const a = L.map((p) => [f(game.people[p]), p]).sort((x, y) => y[0] - x[0] || (P[y[1]] ? 1 : 0) - (P[x[1]] ? 1 : 0))[0]; return a && a[0] > 0 ? a : null; }, M = [['Best waiter', best((p) => p.pts), (v) => `${num(v)} points`], ['Biggest troublemaker', best((p) => p.spills), (v) => `${v} ${v === 1 ? 'cake' : 'cakes'} tipped`], ['Best friend', best((p) => p.saves), (v) => `${v} ${v === 1 ? 'save' : 'saves'}`], ['Most cake in the face', best((p) => p.wore), (v) => `${v} ${v === 1 ? 'time' : 'times'}`]];
   $('medals').innerHTML = M.filter((m) => m[1]).map(([a, [v, pid], f]) => `<div style="--c:${colorOf(pid)}"><small>${a}</small><b>${esc(nameOf(pid))}</b><i>${f(v)}</i></div>`).join('');
   // For Justin: how the aim did, in numbers, to send back after trying it.
-  $('numbers').innerHTML = `<table><tr><th>Player<th>Link<th>Delay<th>Lost<th>Wobble<th>Served<th>Dropped<th>Taps<th>Tipped<th>Saves<th>Wore</tr>${inNow().filter((p) => game.people[p]).map((pid) => { const p = P[pid], s = p.sway, r = game.people[pid]; return `<tr><td>${esc(p.name)}<td>${p.how === 'f' ? 'finger' : p.straight ? 'direct' : 'internet'}<td>${Math.round(p.rtt / 2 + p.late)} ms<td>${Math.round(p.lost / Math.max(1, p.lost + p.all) * 100)}%<td>${s.length ? `${(s.reduce((a, b) => a + b, 0) / s.length).toFixed(2)}°` : ''}<td>${r.out}<td>${r.dropped}<td>${r.taps}<td>${r.spills}<td>${r.saves}<td>${r.wore}</tr>`; }).join('')}</table><p>Seats: ${seats}. Screen ${innerWidth} × ${innerHeight}. The projector’s own delay isn’t in here.</p>`; $('numbers').hidden = true;
+  $('numbers').innerHTML = `<table><tr><th>Player<th>Link<th>Delay<th>Lost<th>Screen<th>Middle off<th>Wobble<th>Served<th>Dropped<th>Taps<th>Tipped<th>Saves<th>Wore</tr>${inNow().filter((p) => game.people[p]).map((pid) => { const p = P[pid], s = p.sway, r = game.people[pid]; return `<tr><td>${esc(p.name)}<td>${p.how === 'f' ? 'finger' : p.straight ? 'direct' : 'internet'}<td>${Math.round(p.rtt / 2 + p.late)} ms<td>${Math.round(p.lost / Math.max(1, p.lost + p.all) * 100)}%<td>${p.wide ? `${Math.round(p.wide * 2)}° wide` : ''}<td>${p.wide && p.off ? `${p.off.toFixed(1)}°` : ''}<td>${s.length ? `${(s.reduce((a, b) => a + b, 0) / s.length).toFixed(2)}°` : ''}<td>${r.out}<td>${r.dropped}<td>${r.taps}<td>${r.spills}<td>${r.saves}<td>${r.wore}</tr>`; }).join('')}</table><p>Screen ${innerWidth} × ${innerHeight}. The projector’s own delay isn’t in here.</p>`; $('numbers').hidden = true;
   inNow().forEach((p) => tellOne(p)); show();
 }
 function cheer(c, pid, w) { const x = c.getContext('2d'), s = (game.people[pid] || {}).side || 0, won = w < 0 || s === w, go = () => { if (!c.isConnected || mode !== 'over') return; const t = sec(), h = won ? 300 : 260; x.clearRect(0, 0, 320, 400); bobs.draw(x, pid, 160, 380, h, { t, pose: won ? 'cheer' : 'sulk', speed: 0, shirt: TEAM[s].c }); if (!won) art.cream(x, 160, 380 - .59 * h, h * .25, 1, t); requestAnimationFrame(go); }; go(); }
 
 const mark = (k, v) => document.querySelectorAll(`[data-${k}]`).forEach((b) => b.setAttribute('aria-pressed', b.dataset[k] === v));
-document.querySelectorAll('[data-seat]').forEach((b) => { b.onclick = () => { seats = b.dataset.seat; store('seats', seats); mark('seat', seats); if (mode === 'warm') build(); }; }); mark('seat', seats);
 $('start').onclick = start; $('again').onclick = () => { $('start').disabled = !inNow().some((p) => works(P[p])); if ($('start').disabled) lobby(); else start(); }; $('more').onclick = lobby; $('figures').onclick = () => { $('numbers').hidden = !$('numbers').hidden; };
 const full = () => { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else if (e.requestFullscreen || e.webkitRequestFullscreen) (e.requestFullscreen || e.webkitRequestFullscreen).call(e); }, quiet = () => { snd.mute(!snd.off); $('sound').textContent = snd.off ? 'Sound off' : 'Sound on'; };
 $('full').onclick = full; $('sound').onclick = quiet; $('full').hidden = !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
@@ -205,4 +208,4 @@ if (/iPhone|Android.*Mobile/.test(navigator.userAgent)) $('small').hidden = fals
   // Somebody who left (no word for two minutes, between games) makes room.
   const opened = now(); setInterval(() => { if (!['warm', 'over'].includes(mode)) return; inNow().forEach((pid) => { if (now() - Math.max(opened, P[pid].heard) > 120e3) { net.remove(`players/${pid}`); net.remove(`pics/${pid}`); } }); }, 10e3);
 })();
-if (rehearsal) window.POISE = { game, bots, P, SEATS, get mode() { return mode; }, get round() { return no; }, get seats() { return seats; }, start };
+if (rehearsal) window.POISE = { game, bots, P, get mode() { return mode; }, get round() { return no; }, start };

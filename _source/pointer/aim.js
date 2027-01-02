@@ -4,6 +4,8 @@
 //   across = how far right of the middle of the big screen it points, in degrees. down = how far below it.
 // "The middle" is wherever the phone pointed when its player said so. Up and down come from gravity and stay true. Left and right have nothing to hold on to, so they drift
 // a little. LEAN corrects that by itself: people look at the middle on average, so the middle slowly follows where they point.
+//   x, y = the same as a place on the big screen: HALF is its left or right edge, whoever points and wherever they sit. setup.js finds out how wide the screen is for somebody (wide, in degrees).
+import { HALF, WIDE } from './fit.js';
 const RAD = Math.PI / 180, turn = (a) => ((a + 540) % 360 + 360) % 360 - 180;
 export const LEAN = 50, NEAR = 24; // seconds, and how close to the middle it has to be to count
 const JUMP = 24, CALM = 220, WILD = 1300, GAP = 1500; // a jump of this many degrees between two readings, out of a calm hand and quicker than any arm (degrees a second), is the sensor finding its bearings and not a swing
@@ -13,18 +15,27 @@ export function direction(alpha, beta) {
   return { yaw: Math.atan2(-x, y) / RAD, pitch: Math.asin(Math.max(-1, Math.min(1, z))) / RAD };
 }
 // Takes the shake out of a hand that holds still, and leaves a swing alone (the "one euro" filter).
-function steady(hz) {
+function steady(soft) {
   let v = null, s = 0;
   const mix = (dt, f) => { const r = 2 * Math.PI * f * dt; return r / (r + 1); };
-  return { go(x, dt) { if (v === null || !(dt > 0)) { v = x; s = 0; return v; } s += ((x - v) / dt - s) * mix(dt, 4); v += (x - v) * mix(dt, hz + .09 * Math.abs(s)); return v; }, clear() { v = null; s = 0; } };
+  return { go(x, dt) { if (v === null || !(dt > 0)) { v = x; s = 0; return v; } s += ((x - v) / dt - s) * mix(dt, 4); v += (x - v) * mix(dt, soft() + .09 * Math.abs(s)); return v; }, clear() { v = null; s = 0; } };
 }
 
 /** hz = how much of a small shake comes through: higher shows more of it, and sooner. lean = how slowly the middle follows, in seconds; Infinity = never, for a game in which people hold still beside the middle. */
 export function makeAim({ hz = 2.6, lean = LEAN } = {}) {
-  let mid = null, raw = null, at = 0, speed = 0, ups = 0; const fx = steady(hz), fy = steady(hz), drift = [];
+  let mid = null, raw = null, at = 0, speed = 0, ups = 0, wide = WIDE.usual, slip = 0; // slip = how far the sensor has jumped by itself
+  // From the back of a room a shaky hand moves the pointer further, so it's held a little calmer there.
+  const soft = () => hz * Math.max(.5, Math.min(1, wide / WIDE.usual)), fx = steady(soft), fy = steady(soft), drift = [], here = () => ({ yaw: turn(raw.yaw - slip), pitch: raw.pitch });
   const A = {
     across: 0, down: 0,
-    get speed() { return speed; }, get ready() { return !!mid; }, get heard() { return !!raw; },
+    get speed() { return speed; },
+    get x() { return A.across / wide * HALF; }, get y() { return A.down / wide * HALF; },
+    /** From degrees ({ x, y }: across and down) to a place on the big screen. */
+    place: (p) => p && { ...p, x: p.x / wide * HALF, y: p.y / wide * HALF },
+    /** How wide the screen is for whoever holds this phone: degrees from its middle to its side. */
+    get wide() { return wide; }, set wide(w) { if (Number.isFinite(w)) wide = Math.max(WIDE.least, Math.min(WIDE.most, w)); },
+    /** Which way it points right now, as it comes from the sensor, without the sensor's own jumps. */
+    get now() { return raw && here(); }, get ready() { return !!mid; }, get heard() { return !!raw; },
     /** How far off the middle had gone each time somebody lined up again, in degrees. */
     drift,
     /** One reading. t in milliseconds. 'lost' = the sensor was away for a while (a locked phone), so the middle may be wrong now. */
@@ -33,17 +44,17 @@ export function makeAim({ hz = 2.6, lean = LEAN } = {}) {
       if (raw) {
         if (gap <= 0) return ''; const jump = turn(d.yaw - raw.yaw), move = Math.hypot(jump * Math.cos(d.pitch * RAD), d.pitch - raw.pitch), flat = Math.abs(d.pitch) < 60;
         if (gap > GAP) { word = 'lost'; speed = 0; fx.clear(); fy.clear(); }
-        else if (mid && flat && gap < 60 && speed < CALM && Math.abs(jump) > JUMP && Math.abs(jump) / dt > WILD && Math.abs(d.pitch - raw.pitch) < 6) { mid.yaw = turn(mid.yaw + jump); fx.clear(); }
+        else if (flat && gap < 60 && speed < CALM && Math.abs(jump) > JUMP && Math.abs(jump) / dt > WILD && Math.abs(d.pitch - raw.pitch) < 6) { slip = turn(slip + jump); fx.clear(); }
         else speed += (move / dt - speed) * .6;
       }
       raw = d; at = t; if (!mid) return word;
       // Steeply up or down, left and right mean nothing, so it counts for less there.
-      const off = turn(d.yaw - mid.yaw), lvl = Math.cos(Math.max(-80, Math.min(80, d.pitch)) * RAD);
+      const h = here(), off = turn(h.yaw - mid.yaw), lvl = Math.cos(Math.max(-80, Math.min(80, d.pitch)) * RAD);
       if (Math.abs(off) < NEAR && Math.abs(d.pitch - mid.pitch) < NEAR && dt > 0 && dt < .2) mid.yaw = turn(mid.yaw + off * dt / lean);
-      A.across = fx.go(-turn(d.yaw - mid.yaw) * lvl, dt); A.down = fy.go(mid.pitch - d.pitch, dt); return word;
+      A.across = fx.go(-turn(h.yaw - mid.yaw) * lvl, dt); A.down = fy.go(mid.pitch - d.pitch, dt); return word;
     },
-    /** The player says: this is the middle. */
-    center() { if (!raw) return false; if (mid) drift.push(+turn(raw.yaw - mid.yaw).toFixed(1)); mid = { yaw: raw.yaw, pitch: raw.pitch }; fx.clear(); fy.clear(); A.across = A.down = 0; ups++; return true; },
+    /** The player says: this is the middle. to = where it is instead, when it's known better than from where the phone points right now. */
+    center(to) { if (!raw) return false; const h = to || here(); if (mid) drift.push(+turn(h.yaw - mid.yaw).toFixed(1)); mid = { yaw: h.yaw, pitch: h.pitch }; fx.clear(); fy.clear(); A.across = A.down = 0; ups++; return true; },
     get ups() { return ups; }
   };
   return A;

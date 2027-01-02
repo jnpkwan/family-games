@@ -43,7 +43,7 @@ export function makeBall({ rnd = Math.random, emit = () => {}, secs = R.secs } =
   }
   // What somebody points at: the nearest thing that can be held or tapped.
   function target(pid, x, y, t) {
-    const p = people[pid], r = R.reach * Math.max(1, far); let best = null, d = Infinity; const see = (kind, o, m, more = 0) => { if (m < r + more && m < d) { d = m; best = { kind, o }; } }, near = (o, up) => Math.min(Math.hypot(x - o.x, y - o.y + .05), Math.hypot(x - o.x, y - o.y + up));
+    const p = people[pid], r = R.reach * Math.max(1, p.far || far); let best = null, d = Infinity; const see = (kind, o, m, more = 0) => { if (m < r + more && m < d) { d = m; best = { kind, o }; } }, near = (o, up) => Math.min(Math.hypot(x - o.x, y - o.y + .05), Math.hypot(x - o.x, y - o.y + up));
     for (const c of cakes) { if (!held(c) ? (c.floor || c.side < 0 || c.side === p.side) : (c.def.two && !full(c) && people[c.by[0]].side === p.side && c.by[0] !== pid)) see('take', c, near(c, held(c) ? .2 : .03) - .012, c.def.two ? .03 : 0); else if (held(c) && !c.by.includes(pid)) see(people[c.by[0]].side === p.side ? 'steady' : 'wobble', c, near(c, .2) - .01, .01); }
     for (const q of list()) if (q !== pid && people[q].mess > t && people[q].side === p.side) see('wipe', q, near(people[q], .12)); for (const g of guests) see('fling', g, near(g, .09) + .012); return best;
   }
@@ -83,7 +83,7 @@ export function makeBall({ rnd = Math.random, emit = () => {}, secs = R.secs } =
     remain: (t) => (phase === 'play' ? Math.max(0, secs - (t - t0)) : 0),
     join(pid, side, bot) { const p = people[pid]; if (p && p.side === side) p.on = true; else { if (p) S.drop(pid); people[pid] = fresh(side, bot); } },
     away(pid) { if (people[pid]) { letGo(pid, last, 'slip'); people[pid].on = false; } }, drop(pid) { if (people[pid]) { letGo(pid, last, 'slip'); delete people[pid]; } },
-    /** A room. at = { x0, x1, y0, y1, warm } = the floor, k = how much further a small turn goes from where people sit, which = one of ROUNDS, on = the points so far stay. */
+    /** A room. at = { x0, x1, y0, y1, warm } = the floor, k = how much further a small turn goes from where people sit, unless a person has a number of their own (far), which = one of ROUNDS, on = the points so far stay. */
     build(at, t, k = 1, which = {}, on = false) {
       far = k; rule = which; const W = at.warm, slots = [0, 1].map((s) => (W ? 3 : clamp(list(s).length, 3, 5))), w = at.x1 - at.x0, mid = { x: (at.x0 + at.x1) / 2, y: (at.y0 + at.y1) / 2 }; A = { ...at, mid, slots, royal: { x: mid.x, y: mid.y - .02 }, cart: W ? [{ x: at.x0 + .13, y: at.y0 + .05 }, { x: at.x0 + .13, y: at.y0 + .05 }] : [{ x: at.x0 + .01 + slots[0] * .05, y: at.y0 + .03 }, { x: at.x1 - .01 - slots[1] * .05, y: at.y0 + .03 }], table: W ? [{ x: at.x1 - .1, y: mid.y }, { x: at.x1 - .1, y: mid.y }] : [{ x: at.x1 - .12, y: at.y1 - .1 }, { x: at.x0 + .12, y: at.y1 - .1 }], stand: [{ x: at.x0 + .09, y: at.y0 + .19 }, { x: at.x1 - .09, y: at.y0 + .19 }], start: W ? [{ x: at.x0 + .3, y: mid.y }, { x: at.x0 + .3, y: mid.y }] : [{ x: at.x0 + .3, y: at.y0 + .16 }, { x: at.x1 - .3, y: at.y0 + .16 }] };
       cakes = []; puddles = []; served = [[], []]; if (!on) score = [0, 0]; final = false; phase = 'rest'; last = t;
@@ -93,7 +93,7 @@ export function makeBall({ rnd = Math.random, emit = () => {}, secs = R.secs } =
     },
     go(t, how = 'play') { phase = how; t0 = last = t; final = false; big = [0, 0]; },
     stop(t) { Object.keys(people).forEach((pid) => letGo(pid, t, 'slip')); phase = 'rest'; },
-    clear() { Object.keys(people).forEach((pid) => { const { side, bot, on } = people[pid]; people[pid] = { ...fresh(side, bot), on }; }); },
+    clear() { Object.keys(people).forEach((pid) => { const { side, bot, on } = people[pid]; people[pid] = { ...fresh(side, bot), on, far: people[pid].far }; }); },
     step(t) {
       let dt = clamp(t - last, 0, .1); last = t; if (!live() || dt <= 0) return; if (phase === 'play' && !final && S.remain(t) <= Math.min(R.last, secs / 3)) { final = true; emit({ type: 'final' }); }
       for (; dt > 1e-6; dt -= 1 / 60) { const h = Math.min(dt, 1 / 60);

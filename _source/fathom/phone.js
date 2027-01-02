@@ -6,7 +6,7 @@ import { basics } from '../basics/basics.js';
 import { net, useRoom, isCode, rehearsal } from '../gameshow/net.js';
 import { esc, initial, keepAwake, watchConnection } from '../pointer/common.js';
 import { callScreen } from '../gameshow/tide-link.js';
-import { makeAim } from '../pointer/aim.js';
+import { makeSetup } from '../pointer/setup.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
 import { pack, MOST } from '../pointer/wire.js';
 import { tellRead, bitPack } from './say.js';
@@ -17,10 +17,14 @@ const $ = (id) => document.getElementById(id), snd = makeSound(1.1), q = new URL
 const mem = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 // Two phones in one browser only happen in the tests (?me=).
 let me = rehearsal && q.get('me') ? `p${q.get('me')}` : mem.get('fathom-me'); if (!/^p[a-z0-9]{1,12}$/.test(me)) { me = `p${Array.from(crypto.getRandomValues(new Uint8Array(9)), (n) => (n % 36).toString(36)).join('')}`; mem.set('fathom-me', me); }
-let page = '', line = null, how = 'z', no = 0, sent = [], word = null, heardAt = 0, name = '', wish = 0, taps = 0; const aim = makeAim();
+let page = '', finger = false, line = null, no = 0, sent = [], word = null, heardAt = 0, name = '', wish = 0, taps = 0;
 basics({ outside: { title: 'Fathom', keep: ['c', 'demo'], card: 'linear-gradient(#2FA3BE,#1A6C9C 45%,#123F73)' }, newest: { version: FATHOM_VERSION, ready: () => page === 'name' } }); keepAwake();
 const PAGES = ['name', 'line', 'play', 'help'];
 function go(p) { page = p; PAGES.forEach((k) => { $(k).hidden = k !== p; }); document.body.dataset.page = p; }
+
+// How they aim: ../pointer/setup.js.
+const setup = makeSetup({ root: $('line'), ink: '#123F73', sound: (k) => snd.play(k), fresh: () => { sent = []; }, done: () => { go('play'); news(word); }, silent: () => noSensor('silent') }), aim = setup.aim;
+const how = () => (finger ? 'f' : ['line', 'play'].includes(page) ? setup.how : 'z');
 
 /* ---------- joining ---------- */
 $('nameIn').value = mem.get('gameshow-name') || mem.get('fathom-name');
@@ -33,12 +37,12 @@ $('nameForm').onsubmit = async (e) => {
   try { await Promise.race([joined(), new Promise((_, n) => { setTimeout(() => n(new Error('slow')), 9000); })]); } catch (err) { console.warn(err); $('say').textContent = 'Can’t reach the big screen. Check the Wi-Fi and tap again.'; $('go').disabled = false; return; }
   $('go').disabled = false; connect(); armed(r);
 };
-function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); go('line'); how = 'a'; setTimeout(() => { if (!aim.heard && !finger) noSensor('silent'); }, 2500); }
+function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger) noSensor('silent'); }, 2500); }
 $('retry').onclick = async () => { armed(await allow()); };
 function noSensor(why) {
-  $('why').innerHTML = why === 'denied' ? '<h1>Motion is off</h1><p>Your phone said no, so it can’t point yet. Try again and tap <b>Allow</b>. If it doesn’t ask, close Safari completely and scan the code again.</p>' : why === 'tap' ? '<h1>One more tap</h1><p>Your phone asks to use motion. Tap <b>Allow</b>, and you can point with it.</p>' : '<h1>No motion sensor</h1><p>This device doesn’t say how it moves. You can still play with your finger.</p>'; $('retry').textContent = why === 'tap' ? 'Turn on motion' : 'Try again'; $('retry').hidden = !['tap', 'denied'].includes(why); how = 'z'; go('help');
+  $('why').innerHTML = why === 'denied' ? '<h1>Motion is off</h1><p>Your phone said no, so it can’t point yet. Try again and tap <b>Allow</b>. If it doesn’t ask, close Safari completely and scan the code again.</p>' : why === 'tap' ? '<h1>One more tap</h1><p>Your phone asks to use motion. Tap <b>Allow</b>, and you can point with it.</p>' : '<h1>No motion sensor</h1><p>This device doesn’t say how it moves. You can still play with your finger.</p>'; $('retry').textContent = why === 'tap' ? 'Turn on motion' : 'Try again'; $('retry').hidden = !['tap', 'denied'].includes(why); go('help');
 }
-$('finger').onclick = () => { finger = true; how = 'f'; go('play'); document.body.classList.add('touch'); $('again').hidden = true; snd.play('step'); news(word); };
+$('finger').onclick = () => { finger = true; go('play'); document.body.classList.add('touch'); $('again').hidden = true; snd.play('step'); news(word); };
 function connect() {
   if (line) return; line = callScreen(net, me, (t) => { if (t === 'who') { heardAt = performance.now(); joined().catch(() => {}); return; } // it was away for so long that the big screen forgot it
     const w = tellRead(t); if (!w) return; heardAt = performance.now(); news(w); });
@@ -49,14 +53,13 @@ function connect() {
 }
 
 /* ---------- the light ---------- */
-let listening = false, finger = false, sentAt = 0, saidAt = 0;
-function listen() { if (listening) return; listening = true; sense((alpha, beta, gamma, t) => { if (finger) return; const w = aim.feed(alpha, beta, gamma, t); if (w === 'lost' && page === 'play') relock(); if (page !== 'play' || !aim.ready) return; say(aim.across, aim.down, t); }); }
-// Where it points now, in degrees from the middle.
+let listening = false, sentAt = 0, saidAt = 0;
+function listen() { if (listening) return; listening = true; sense((alpha, beta, gamma, t) => { if (finger) return; const w = setup.feed(alpha, beta, gamma, t); if (w === 'lost' && page === 'play') relock(); if (!['line', 'play'].includes(page) || !setup.live) return; say(aim.x, aim.y, t); }); }
+// Where it points now, as a place on the big screen (../pointer/fit.js).
 function say(x, y, t) { no++; saidAt = performance.now(); sent.push({ x, y, t }); if (sent.length > MOST) sent.shift(); send(t); }
-function send(t = performance.now()) { if (!line) return; sentAt = t; line.send(bitPack(pack(page === 'play' ? how : page === 'line' ? 'a' : 'z', no, line.rtt, line.up() ? sent.slice(-4) : sent.slice(-7)), wish, taps)); }
-function lock() { if (!aim.center()) return noSensor('silent'); sent = []; how = 'p'; go('play'); snd.play('good'); if (navigator.vibrate) navigator.vibrate(30); news(word); }
-function relock() { how = 'a'; sent = []; $('lineTitle').textContent = 'Line up again'; go('line'); }
-$('lock').onclick = lock; $('again').onclick = relock; $('swap').onclick = () => { wish = (wish + 1) % 10; snd.play('step'); send(); };
+function send(t = performance.now()) { if (!line) return; sentAt = t; line.send(bitPack(pack(how(), no, line.rtt, line.up() ? sent.slice(-4) : sent.slice(-7)), wish, taps)); }
+function relock() { setup.lost(); go('line'); }
+$('again').onclick = () => { setup.again(); go('line'); }; $('swap').onclick = () => { wish = (wish + 1) % 10; snd.play('step'); send(); };
 // The finger: the whole glass is the whole big screen.
 // A tap anywhere on the glass. With a finger instead of the sensors it's a quick touch that stays where it is.
 function tapped() { taps++; send(); snd[{ gun: 'shoot', air: 'bubbles', light: word && word.mood === 'ready' ? 'flash' : 'kick' }[word && word.phase === 'play' && word.job] || 'swoosh'](); buzz(12); const o = $('torch'); o.classList.remove('hit'); void o.offsetWidth; o.classList.add('hit'); }
@@ -83,7 +86,7 @@ function news(w) {
   if (w.mood !== o.mood && play) { if (['hurt', 'ink'].includes(w.mood)) { snd.lose(); flash('#F48BE0'); buzz([60, 40, 120]); } if (w.mood === 'ride') snd.play('sparkle'); if (['turn', 'late'].includes(w.mood)) { snd.heart(); flash('#FFC93C'); buzz([80, 80, 80]); } if (w.mood === 'out') snd.gasp(); if (w.mood === 'safe') { snd.home(200); flash('#fff'); } }
   if (w.team !== o.team) flash(C.color);
   // Everybody points at the number while it counts down, so each dive starts lined up. Only for a phone that's held still and about there: one on a lap stays as it was.
-  if (o.phase === 'count' && play && how === 'p' && page === 'play' && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) aim.center();
+  if (o.phase === 'count' && play && !finger && page === 'play' && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) aim.center();
   if (w.phase !== o.phase) { if (play) snd.splash(); if (w.phase === 'over') snd.play(w.place === 1 ? 'fanfare' : 'good'); }
 }
 setInterval(() => { $('away').hidden = !line || page === 'name' || performance.now() - heardAt < 5000 || performance.now() - sentAt > 5000; }, 1000);

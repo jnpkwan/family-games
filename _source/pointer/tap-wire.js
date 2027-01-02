@@ -5,7 +5,7 @@ import { pack as readings, unpack as readingsOf } from './wire.js';
 export const TAPS = 3, KEEP = 1500, FEW = 5, KIND = 400; const MID = 36 ** 3 / 2, N36 = (n, w) => Math.max(0, Math.min(36 ** w - 1, Math.round(n))).toString(36).padStart(w, '0');
 /** taps = [{ no, x, y, t, kind }], oldest first. kind is 0 when it's left out, 2 at most. */
 export function pack(how, no, rtt, L, taps = [], now = 0) {
-  const head = readings(how, no, rtt, L.slice(-FEW)), T = taps.filter((a) => now - a.t < KEEP).slice(-TAPS); if (!T.length) return head; const at = L.length ? L[L.length - 1].t : T[T.length - 1].t;
+  const T = taps.filter((a) => now - a.t < KEEP).slice(-TAPS), head = readings(T.length > 2 ? how[0] : how, no, rtt, L.slice(-FEW)); if (!T.length) return head; const at = L.length ? L[L.length - 1].t : T[T.length - 1].t;
   return `${head}~${(T[T.length - 1].no % 36 ** 3).toString(36)}.${T.map((a) => N36(a.x * 100 + MID, 3) + N36(a.y * 100 + MID, 3) + N36(Math.max(0, Math.min(KIND - 1, (at - a.t) / 8 + 64)) + (a.kind || 0) * KIND, 2)).join('')}`;
 }
 export function unpack(text) {
