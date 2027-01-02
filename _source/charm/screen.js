@@ -100,7 +100,7 @@ const CAST = [['Luz', 'Lola', 'Boyet', 'Tito'], ['Tintin', 'Kuya', 'Ate', 'Mimi'
 // Where everybody stands: around their side's cauldron, in two rows when there are many.
 const seats = {}, potAt = (s) => (game.list(s).length > 2 ? { x: W / H * (s ? 1 - .165 : .165), y: .99, h: .105 } : { x: W / H * (s ? 1 - .165 : .165), y: .965, h: .15 });
 function sit() {
-  for (const s of [0, 1]) { const L = game.list(s), n = L.length, h = game.h, c = potAt(s), rows = n > 5 ? [L.slice(0, Math.floor(n / 2)), L.slice(Math.floor(n / 2))] : [L]; rows.forEach((A, r) => A.forEach((pid, i) => { const m = A.length, k = m < 2 ? 0 : i / (m - 1) * 2 - 1, back = rows.length > 1 && !r, wide = m < 3 && n < 3 ? .15 : Math.min(W / H * .145, (m - 1) / 2 * h * .84); seats[pid] = { x: c.x + k * wide, y: n < 3 ? .935 : back ? .805 : .9 + .025 * k * k, h: h * (back ? .94 : 1), back }; })); }
+  for (const s of [0, 1]) { const L = game.list(s), n = L.length, h = game.h, c = potAt(s), rows = n > 5 ? [L.slice(0, Math.floor(n / 2)), L.slice(Math.floor(n / 2))] : [L]; rows.forEach((A, r) => A.forEach((pid, i) => { const m = A.length, k = m < 2 ? 0 : i / (m - 1) * 2 - 1, back = rows.length > 1 && !r, wide = m < 3 && n < 3 ? .15 : Math.min(W / H * .145, (m - 1) / 2 * h * .84); seats[pid] = { x: c.x + k * wide + (back && m > 1 ? (s ? -1 : 1) * wide / (m - 1) * .9 : 0), y: n < 3 ? .935 : back ? .805 : .9 + .025 * k * k, h: h * (back ? .94 : 1), back }; })); }
   Object.keys(seats).forEach((p) => { if (!game.people[p]) delete seats[p]; });
 }
 function person(pid, t, end) {
