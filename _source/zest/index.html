@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover,maximum-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#34500A">
+<title>Zest · Family Games</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>/*CSS*/</style>
+</head>
+<body class="screen" data-mode="warm">
+<canvas id="back" aria-hidden="true"></canvas>
+<header><ul id="chips"></ul><div id="time" role="timer"></div></header>
+<section id="title"><h1>Zest</h1><p>Your phone is the sword.<br>Slice the fruit, skip the durian.</p><p id="small" hidden>This page belongs on the big screen. Open it on the computer with the projector.</p><button id="start" type="button" class="main" disabled>Scan to join first</button></section>
+<aside id="join"><h2>Scan to play</h2><div id="code"></div><p>or open <b>jnpkwan.github.io/family-games/zest/phone</b> and type <b id="letters"></b></p></aside>
+<section id="end" hidden><div id="podium"></div><ol id="rest"></ol><p id="best"></p><nav><button id="again" type="button" class="main">Play again</button><button id="more" type="button">Add players</button><button id="figures" type="button">Test numbers</button></nav><div id="numbers" hidden></div></section>
+<div id="count" aria-live="assertive"></div><div id="note" role="status"></div>
+<footer><span>Where’s everybody sitting?</span><div class="seg"><button type="button" data-seat="near">Near</button><button type="button" data-seat="middle">Middle</button><button type="button" data-seat="far">Far</button></div><button id="sound" type="button">Sound on</button><button id="full" type="button">Full screen</button></footer>
+<p id="aim">Point your phone at the number</p>
+<canvas id="stage" aria-hidden="true"></canvas><canvas id="swords" aria-hidden="true"></canvas>
+<script>/*CONFIG*/</script>
+<script>/*JS*/</script>
+</body>
+</html>
