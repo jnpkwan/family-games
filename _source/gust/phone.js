@@ -16,9 +16,9 @@ import { makeBack } from '../pointer/back.js';
 import { pack } from '../pointer/tap-wire.js';
 import { tellRead } from '../pointer/wire.js';
 import { makeSound } from './sound.js';
-import { TIP, TITLE, mine, tells, LINES, HIGH, LOW } from './words.js';
+import { TIP, TITLE, mine, tells, LINES, HIGH, LOW, AWAY } from './words.js';
 import { JOB, pic } from './jobs.js';
-import { JOBS } from './rules.js';
+import { JOBS, T } from './rules.js';
 
 const $ = (id) => document.getElementById(id), snd = makeSound(1.1);
 let page = '', known = false, line = null, no = 0, sent = [], taps = [], tapNo = 0, word = { mode: 'warm', team: 0, gone: 0, job: 0, won: 0, pts: 0, cuts: 0, bad: 0, place: 0, of: 0, color: '' }, heardAt = 0;
@@ -30,8 +30,8 @@ const PAGES = ['hi', 'line', 'play', 'help'];
 function go(p) { page = p; PAGES.forEach((x) => { $(x).hidden = x !== p; }); document.body.dataset.page = p; if (p === 'play') fit(); if (known) { brief(); tellBar(); } }
 // What somebody's job looks like, in the color of their team: every tap makes it jump.
 let painted = ''; const job = () => JOBS[word.job - 1] || '';
-function paint() { const c = word.color || '#FFC93C', k = c + job(); if (painted === k) return; painted = k; document.body.style.setProperty('--c', c); $('wheel').innerHTML = pic(job() || 'wind', c); $('wheel').dataset.job = job(); }
-function jump() { const e = $('wheel'); e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); }
+function paint() { if (painted && !word.job && word.hint === AWAY) return; const c = word.color || '#FFC93C', k = c + job(); if (painted === k) return; painted = k; document.body.style.setProperty('--c', c); $('wheel').innerHTML = pic(job() || 'wind', c); $('wheel').dataset.job = job(); }
+function jump() { const e = $('wheel'); e.classList.remove('hop', 'fill'); void e.offsetWidth; e.classList.add('hop'); }
 
 /* ---------- coming in ---------- */
 // They registered on the family's page already (../family/phone.js). All that's left is the motion sensor. A phone that said yes before doesn't ask again, so then this page isn't even seen.
@@ -78,6 +78,8 @@ function relock() { setup.lost(); go('line'); }
 $('again').onclick = () => { setup.again(); go('line'); };
 
 /* ---------- tapping ---------- */
+// The wind's breath: after a tap the picture is small, and it grows until the next breath is full.
+let puffed = -9e3; function breathe() { const e = $('wheel'); e.classList.remove('hop', 'fill'); void e.offsetWidth; e.style.setProperty('--full', `${T.full}s`); e.classList.add('fill'); }
 const pad = $('play'); let down = null, spotAt = null;
 function tapped(x, y, t, kind = 0) { taps.push({ no: ++tapNo, x, y, t, kind }); if (taps.length > 3) taps.shift(); send(); }
 const glass = (e) => [(e.clientX / innerWidth - .5) * 42, (e.clientY / innerHeight - .5) * 24], button = (e) => e.target.closest && e.target.closest('button');
@@ -88,7 +90,7 @@ pad.addEventListener('pointerdown', (e) => {
   if (!finger) { held = { ...a, until: performance.now() + HOLD }; say(a.x, a.y, performance.now()); } tapped(a.x, a.y, t); if (navigator.vibrate) navigator.vibrate(word.gone ? 18 : 12);
   if (word.gone < 0) { snd.play('pop'); jump(); spray(e.clientX, e.clientY, 10, 1.2, '#A01C8A'); return; }
   if (word.gone) { snd.play('pop'); spray(e.clientX, e.clientY, 10, 1.2, '#FFE3F4'); word.gone = Math.max(1, word.gone - 1); lost(); return; }
-  if (job() === 'trouble') snd.play('pop'); else if (job() === 'pilot') snd.whoosh(.5); else snd.puff(); jump(); spray(e.clientX, e.clientY, 9, 1);
+  if (job() === 'trouble') snd.play('pop'); else if (job() === 'pilot') snd.dodge(); let k = 1; if (job() === 'wind') { k = Math.min(1, (t - puffed) / 1000 / T.full); puffed = t; snd.puff(k); breathe(); } else jump(); spray(e.clientX, e.clientY, k < .6 ? 3 : 9, .4 + .6 * k);
 });
 pad.addEventListener('pointermove', (e) => { if (finger && down === e.pointerId) { spotAt = glass(e); say(...spotAt, clock(e)); } });
 const up = (e) => { if (down === e.pointerId) down = null; };
@@ -112,7 +114,7 @@ function lost() { document.body.classList.toggle('blown', word.gone > 0); $('lef
 function secret() { const on = page === 'play' && ['warm', 'play'].includes(word.mode) && !word.gone && (word.hint === HIGH || word.hint === LOW), e = $('secret'); if (on === !e.hidden) return; e.hidden = !on; if (!on) return; e.dataset.way = word.hint === HIGH ? 'high' : 'low'; $('way').textContent = word.hint === HIGH ? 'high!' : 'low!'; snd.spring(); if (navigator.vibrate) navigator.vibrate([70, 50, 70]); }
 function news(w) {
   const o = word; word = w; paint(); brief(); tellBar(); secret(); const playing = page === 'play', j = job(), live = ['warm', 'play'].includes(w.mode); $('team').textContent = NAMES[w.team]; $('team').hidden = !w.color;
-  if (w.gone < 0 && o.gone !== w.gone && playing) { snd.low(); if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } if (w.gone > 0 && o.gone <= 0 && playing) { snd.play('crash'); if (navigator.vibrate) navigator.vibrate([80, 40, 160]); } if (!w.gone && o.gone && playing) { snd.spring(); shout(o.gone < 0 ? 'Free!' : 'Up again!'); } lost();
+  if (w.gone < 0 && o.gone !== w.gone && playing) { snd.gulp(.8); if (navigator.vibrate) navigator.vibrate([60, 60, 60]); } if (w.gone > 0 && o.gone <= 0 && playing) { snd.play('crash'); if (navigator.vibrate) navigator.vibrate([80, 40, 160]); } if (!w.gone && o.gone && playing) { snd.spring(); shout(o.gone < 0 ? 'Free!' : 'Up again!'); } lost();
   if (playing && live && !w.gone) {
     if (w.job !== o.job && w.job && w.mode === 'warm' && o.mode === 'warm') { flash(w.color); shout(`Now you’re the ${JOB[j].name.toLowerCase()}!`); snd.play('turn'); }
     else if (w.cuts > o.cuts) { flash(w.color); shout('Saved!'); snd.both(); } else if (w.bad > o.bad) { flash('#BFE9FF'); shout('You soaked them!'); snd.steal(); if (navigator.vibrate) navigator.vibrate(40); }
@@ -120,9 +122,10 @@ function news(w) {
   // Everybody points at the number while it counts down, so each round starts lined up. Only for a phone that's held still and really points there: one on a lap stays as it was.
   if (o.mode === 'count' && w.mode === 'play' && !finger && playing && setup.number()) path = [];
   if (w.mode !== o.mode) { tip(); if (w.mode === 'play') snd.play('go'); if (w.mode === 'over') snd.play(w.won === 1 ? 'fanfare' : 'good'); }
-  const unit = { pilot: 'Gaps you flew through:', wind: 'Good puffs from you:', trouble: 'Clouds you threw:' }[j] || '', late = !w.job && live;
+  const unit = { pilot: 'Gaps you flew through:', wind: 'Good puffs from you:', trouble: 'Clouds you threw:' }[j] || '', late = !w.job && live, away = late && w.hint === AWAY;
+  if (o.hint === AWAY && o.mode === 'play' && w.job && playing && live && !w.gone) { flash(w.color); shout('You’re back!'); snd.both(); }
   $('pts').textContent = late ? '' : w.mode === 'play' ? `${w.place} m` : ['sum', 'over'].includes(w.mode) ? w.pts : '';
-  $('what').textContent = { warm: late ? 'One moment' : j && `You’re the ${JOB[j].name.toLowerCase()}`, how: 'Next flight', count: finger ? 'Get ready' : 'Point at the number', play: !j ? 'You fly in the next round' : w.place <= w.of ? `${JOB[j].name}. You’re ahead!` : `${JOB[j].name}. Catch them!`, end: w.won === 1 ? 'You’re home first!' : w.won === 2 ? 'They were first!' : 'That’s it!', sum: unit, over: w.won === 1 ? 'You won it all!' : w.won === 2 ? 'They won it all' : 'A draw!' }[w.mode] || '';
+  $('what').textContent = { warm: late ? 'One moment' : j && `You’re the ${JOB[j].name.toLowerCase()}`, how: 'Next flight', count: finger ? 'Get ready' : 'Point at the number', play: away ? 'The computer’s helping' : !j ? 'You fly in the next round' : w.place <= w.of ? `${JOB[j].name}. You’re ahead!` : `${JOB[j].name}. Catch them!`, end: w.won === 1 ? 'You’re home first!' : w.won === 2 ? 'They were first!' : 'That’s it!', sum: unit, over: w.won === 1 ? 'You won it all!' : w.won === 2 ? 'They won it all' : 'A draw!' }[w.mode] || '';
 }
 setInterval(() => { $('away').hidden = !line || page === 'hi' || performance.now() - heardAt < 5000 || performance.now() - sentAt > 5000; }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && line) line.send(pack('z', no, 0, [])); });

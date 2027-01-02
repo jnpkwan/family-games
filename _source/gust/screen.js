@@ -17,7 +17,7 @@ import { makeGlide } from '../pointer/glide.js';
 import { makeHealth } from '../pointer/health.js';
 import { makeGame, makeBots, route, jobOf, JOBS, METRES, T as RULE } from './rules.js';
 import { SKIES, KINDS, nextSky } from './skies.js';
-import { boxes, tells, guide, TITLE } from './words.js';
+import { boxes, tells, guide, TITLE, AWAY } from './words.js';
 import { JOB, paint as jobPaint } from './jobs.js';
 import * as art from './art.js';
 import * as folk from './folk.js';
@@ -71,18 +71,21 @@ const mates = (k, job) => game.team(k).filter((p) => !job || p.job === job), the
 function emit(e) {
   const t = sec(), c = e.pid ? color(e.pid) : (TEAM[e.team] || {}).color || '#fff', me = e.pid && isHuman(e.pid), ours2 = e.team >= 0 && theirs(e.team);
   if (e.type === 'miss') { curls.push({ x: e.x, y: e.y, c, t }); keepFew(curls, 24); if (me) { snd.miss(); if (e.far && !(t < called[e.pid])) { called[e.pid] = t + 1.6; say(e.x, e.y - .06, 'Get behind the plane', c, .8); } } }
-  if (e.type === 'blow') { const a = Math.atan2(e.uy, e.ux); breeze(e.x + e.ux * .06, e.y + e.uy * .06, e.how === 'perfect' ? .062 : .048, a, c, e.how === 'side' ? .6 : 1); snd.blow(me ? 1 : .35); if (me && e.how === 'side' && !(t < called[e.pid])) { called[e.pid] = t + 1.4; say(e.x, e.y - .07, e.uy < 0 ? 'That pushes it up!' : 'That pushes it down!', c, .8); } }
-  if (e.type === 'sharp') { spark(e.x, e.y, c, 8, .12); if (me || ours2) snd.whoosh(.6); if (me) say(e.x, e.y - .12, 'Sharp turn!', c, .8); }
+  if (e.type === 'blow') { const a = Math.atan2(e.uy, e.ux); breeze(e.x + e.ux * .06, e.y + e.uy * .06, (e.how === 'perfect' ? .074 : .056) * (.45 + .55 * e.k), a, c, (e.how === 'side' ? .6 : 1.1) * e.k); if (e.k > .5) snd.blow(me ? 1 : .35); if (me && e.how === 'side' && !(t < called[e.pid])) { called[e.pid] = t + 1.4; say(e.x, e.y - .07, e.uy < 0 ? 'That pushes it up!' : 'That pushes it down!', c, .8); } }
+  if (e.type === 'sharp') { spark(e.x, e.y, c, 8, .12); P[e.pid].dodged = t; if (me || ours2) snd.dodge(); }
+  if (e.type === 'dodged') { say(e.x, e.y - .13, 'Dodged!', c, 1); mates(e.team, 'pilot').forEach((p) => glad(p.pid)); if (ours2) snd.both(); }
+  if (e.type === 'phew') { spark(e.x, e.y, c, 12, .12); say(e.x, e.y - .13, 'Phew! Close one', c, 1); if (ours2) snd.both(); }
+  if (e.type === 'shove') { breeze(e.x - .14, e.y, .12, 0, '#FFFFFF', 1.3); if (ours2) { snd.growl(.6); say(e.x + .08, e.y - .14, 'The storm blows you on!', c, .9); } }
   if (e.type === 'grab') { spark(e.x, e.y, c, 8, .08); glad(e.pid); if (me) { snd.steal(); say(e.x, e.y - .09, 'Got it!', c, .8); } else snd.play('pop'); }
   if (e.type === 'far') { curls.push({ x: e.x, y: e.y, c, t }); keepFew(curls, 24); if (me) { snd.miss(); if (!(t < called[e.pid])) { called[e.pid] = t + 1.6; say(e.x, e.y - .08, 'Too far! Fly closer', c, .9); } } }
   if (e.type === 'wide') { curls.push({ x: e.x, y: e.y, c: (TEAM[e.team] || {}).color, t }); keepFew(curls, 24); if (isHuman(e.pid) && P[e.pid]) { snd.miss(); say(e.x, e.y - .08, 'Missed!', (TEAM[e.team] || {}).color, .8); } }
   if (e.type === 'send') { spark(e.x, e.y, c, 9, .09); glad(e.pid); if (me) snd.steal(); else snd.whoosh(.4); if (e.back) say(e.x, e.y - .1, 'Right back!', c, .9); }
   if (e.type === 'dry') { spark(e.x, e.y, '#BFE9FF', 8, .08); if (me) snd.play('pop'); if (e.done) { say(e.x, e.y - .06, 'Dry again!', c, .9); glad(e.pid); if (ours2) snd.both(); } }
   if (e.type === 'rain') { snd.growl(.7); say(e.x, e.y - .2, 'Soaked!', TEAM[e.team].color, 1); mates(1 - e.team).forEach((p) => glad(p.pid)); breeze(e.fx - .12, e.fy, .11, 0, TEAM[1 - e.team].color, 1.3); say(e.fx, e.fy + .15, 'Whoosh!', TEAM[1 - e.team].color, .9); if (theirs(1 - e.team)) snd.gust(); tellOne(e.by); }
-  if (e.type === 'stuck') { spark(e.x, e.y, '#FFF0FA', 12, .16); if (ours2) snd.low(); else say(e.x, e.y - .2, 'Swallowed!', c, 1); }
+  if (e.type === 'stuck') { spark(e.x, e.y, '#FFF0FA', 12, .16); if (ours2) { shake = t; flash('#FFF0FA', 1.6); snd.gulp(1); } else { snd.gulp(.35); say(e.x, e.y - .2, 'Swallowed!', c, 1); } }
   if (e.type === 'heave' && me) snd.play('pop'); if (e.type === 'hush' && me) { snd.miss(); if (!(t < called[e.pid])) { called[e.pid] = t + 2; say(e.x, e.y + .2, 'Wait for the count!', c, .9); } }
   if (e.type === 'apart' && ours2) { snd.low(); snd.miss(); }
-  if (e.type === 'loose') { spark(e.x, e.y, '#FFF0FA', 18, .2); mates(e.team).forEach((p) => glad(p.pid)); if (e.well) { breeze(e.x - .12, e.y, .12, 0, c, 1.4); say(e.x, e.y - .15, 'All together! Whoosh!', c, 1.1); if (ours2) { snd.gust(); snd.both(); } else snd.whoosh(.5); } }
+  if (e.type === 'loose') { spark(e.x, e.y, '#FFF0FA', 18, .2); mates(e.team).forEach((p) => glad(p.pid)); if (e.well) { breeze(e.x - .12, e.y, .12, 0, c, 1.4); say(e.x, e.y - .15, 'All together! Whoosh!', c, 1.1); if (ours2) { shake = t; snd.gust(); snd.both(); snd.spring(); } else snd.whoosh(.5); } }
   if (e.type === 'mend') { spark(e.x + (Math.random() - .5) * .16, e.y + (Math.random() - .5) * .1, c, 6, .05); if (me) snd.play('pop'); }
   if (e.type === 'crash') { shake = t; snd.play('crash'); spark(e.x, e.y, '#FFD9C2', 16, .16); flash(c, .8); say(e.x, e.y - .14, 'Crash!', c, 1.3); }
   if (e.type === 'caught') { shake = bolt = t; soft = false; snd.thunder(); say(e.x + .15, e.y - .14, 'The storm got you!', c, 1.2); }
@@ -104,7 +107,7 @@ function hear(pid, text, straight) {
     if (u.no + 100 < p.no) { p.no = 0; p.tap = 0; p.clock = makeClock(); } const last = u.list[u.list.length - 1]; p.clock.hear(last.t, t);
     health.heard(pid, { straight, rtt: u.rtt, no: last.no }, t); p.glide.hear(u.list.map((s) => { const [x, y] = ours(p, s.x, s.y); return { x, y, t: s.t }; }), t, straight);
     for (const s of u.list) { if (s.no <= p.no) continue; p.no = s.no; [p.x, p.y] = ours(p, s.x, s.y); p.at = s; }
-    if (u.how === 'p' || u.how === 'f') game.aim(pid, p.x, p.y);
+    if (u.how === 'p' || u.how === 'f') { game.aim(pid, p.x, p.y); if (game.people[pid]) game.people[pid].finger = u.how === 'f'; }
   }
   for (const a of u.taps) {
     if (a.no <= p.tap && a.no + 100 > p.tap) continue; p.tap = a.no; if (!game.people[pid]) keep(); if (u.how !== 'p' && u.how !== 'f') continue; const [x, y] = ours(p, a.x, a.y), t2 = sec(); if (a.kind !== 3) game.aim(pid, x, y);
@@ -122,11 +125,11 @@ const here = (p) => p.bot || now() - p.heard < 4000, lined = (p) => ['p', 'f'].i
 const notReady = (k = round) => inNow().filter((p) => here(P[p]) && lined(P[p]) && P[p].ok !== k), lastOne = (pid) => { const L = notReady(); return L.length === 1 && L[0] === pid && inNow().length > 1; };
 let link = null;
 // What a phone hears: what's on, its team, how many taps until the plane is whole again, its job (1 to 3, 0 = none yet), who won, which sky, and the line for the bar at the bottom (guide in words.js; on the card it's which round it is, times two, plus one for the last one who hasn't tapped yet).
-// Then what it did in its job, how many clouds it kept away, how often it soaked the others, and how many metres its team and the other one have to go.
+// Then what it did in its job, how many clouds it kept away, how often it soaked the others, and how many meters its team and the other one have to go.
 const worth = (g) => (g.job === 'pilot' ? g.clean : g.job === 'wind' ? g.perfect : g.sent + g.saved) || 0;
 function tellOne(pid, again) {
   const p = P[pid]; if (!p || p.bot || !link || !p.name || p.team < 0) return; const g = game.people[pid] || {}, t = sec(), F = game.planes[p.team], on = ['warm', 'play'].includes(mode);
-  const hint = on ? g.job ? guide(game, g, t, p.hint) : 16 : mode === 'how' ? (round + 1) * 2 + (lastOne(pid) ? 1 : 0) : 0;
+  const hint = on ? g.job ? guide(game, g, t, p.hint) : P[`sub-${pid}`] ? AWAY : 16 : mode === 'how' ? (round + 1) * 2 + (lastOne(pid) ? 1 : 0) : 0;
   const text = tellPack({ phase: [mode, p.team, g.job && F.down && on ? Math.max(1, F.need - F.mend) : g.job && F.stuck && on ? (t - F.apart < 1.3 ? -2 : -1) : 0, JOBS.indexOf(g.job) + 1, winner < 0 ? 0 : winner === p.team ? 1 : 2, KINDS.indexOf(kind), hint].join('.'), pts: worth(g), cuts: g.saved || 0, bad: g.rained || 0, place: togo(p.team), of: togo(1 - p.team), color: TEAM[p.team].color });
   if (text === p.told && !again) return; if (!again && mode === 'play' && now() - p.toldAt < 90 && text.split('|')[0] === p.told.split('|')[0]) return; p.told = text; p.toldAt = now(); link.tell(pid, text);
 }
@@ -142,15 +145,16 @@ const SIZE = (n) => .117 + Math.min(10, Math.max(3, n)) * .0035;
 // The pictures of the jobs beside the pointers, drawn once.
 const signs = {}; const sign = (job, k) => { const key = `${job}|${k}`; if (signs[key]) return signs[key]; const c = signs[key] = document.createElement('canvas'), im = new Image(); c.width = c.height = 120; im.onload = () => c.getContext('2d').drawImage(im, 0, 0, 120, 120); im.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-66 -66 132 132" width="120" height="120"><circle r="60" fill="${art.INK}" stroke="#fff" stroke-width="7"/><g transform="translate(-36 -36) scale(.72)">${jobPaint(job, TEAM[k].color)}</g></svg>`)}`; return c; };
 const order = (L) => L.sort((a, b) => JOBS.indexOf(a.job) - JOBS.indexOf(b.job) || (a.pid < b.pid ? -1 : 1));
+let loud = []; // what a whole crew has to do right now: nothing is ever in front of it
 function flying(k, t) {
   const F = game.planes[k], L = order(mates(k)).filter((g) => !(P[g.pid] || {}).sub), X = (F.x - game.cam) * H, Y = F.y * H, u = SIZE(L.length) * H, down = F.down ? Math.min(1, (t - F.down) * 5) * (F.mend >= F.need ? .4 : 1) : 0, wet = t < F.wet && !F.home;
   art.plane(fx, X, Y, u, k, F.a, L.map((g) => (x, tall) => { const p = P[g.pid] || {}, happy = F.home || t - (p.glad || -9) < .8, blew = g.job === 'wind' && t - Math.max(p.tapAt || -9, p.bot ? F.blew : -9) < .22; body(x, g.pid, k, 0, happy && !F.down ? -Math.abs(Math.sin(t * 9 + g.pid.length)) * tall * .1 : 0, tall, { t, dir: 1, pose: F.down ? 'sulk' : happy ? 'cheer' : blew ? 'breathe' : 'stand', alpha: p.bot || here(p) ? 1 : .4 }); }), { t, down, wet, ghost: t < F.ghost && !F.home });
   if (F.stuck) {
-    art.swallow(fx, X, Y, u, k, t, Math.min(1, (t - F.stuck) * 4)); const O = game.planes[1 - k], under = Math.abs(O.x - F.x) < .5 && O.y < F.y && F.y - O.y < .36 && F.y < .74, up = under ? Y + H * .2 : Math.max(H * .2, Y - H * .14), c = TEAM[k].color, left = F.count - t;
-    if (!theirs(k)) { if (left > 0 && left < 1.35) text(sx, `${Math.ceil(left / .45)}!`, X, up, H * .05, c, 1, 800, .2); }
-    else if (t - F.apart < 1.3) text(sx, 'Not together! Again', X, up, H * .045, c, 1, 800, .2); else text(sx, 'Yell 3, 2, 1, tap!', X, up, H * .05 * (1 + .05 * Math.sin(t * 8)), c, 1, 800, .2);
+    art.swallow(fx, X, Y, u, k, t, Math.min(1, (t - F.stuck) * 4)); const O = game.planes[1 - k], under = Math.abs(O.x - F.x) < .5 && O.y < F.y && F.y - O.y < .36 && F.y < .74, up = under ? Math.min(H * .85, Y + H * .2) : Math.max(H * .2, Y - H * .14), c = TEAM[k].color, left = F.count - t;
+    if (!theirs(k)) { if (left > 0 && left < 1.35) loud.push([`${Math.ceil(left / .45)}!`, X, up, H * .05, c]); }
+    else if (t - F.apart < 1.3) loud.push(['Not together! Again', X, up, H * .052, c]); else loud.push(['Yell 3, 2, 1, tap!', X, up, H * .06 * (1 + .05 * Math.sin(t * 8)), c]);
   }
-  if (F.down && ['play', 'warm'].includes(mode)) { const n = Math.max(0, F.need - F.mend); text(sx, n ? `Tap! ${n}` : 'Up!', X, Y - H * .125, H * .05, TEAM[k].color, 1, 800, .2); }
+  if (F.down && ['play', 'warm'].includes(mode)) { const n = Math.max(0, F.need - F.mend); loud.push([n ? `Tap! ${n}` : 'Up!', X, Y - H * .125, H * .056, TEAM[k].color]); }
 }
 /** What belongs to one job: where the pilot is going, and where the wind should come from. Only for teams with real players, so it stays tidy. */
 function helpers(k, t) {
@@ -180,15 +184,22 @@ function paint(t) {
   // The winners' sky, afterwards: everybody can send up more by tapping.
   if (mode === 'over') { sky.forEach((l) => art.lantern(fx, (l.x + Math.sin((t - l.t) * .5 + l.w * 9) * .03) * H, (l.y - (t - l.t) * l.v) * H, l.s * H * Math.min(1, .2 + (t - l.t) * 2), l.team, { t, lean: Math.sin(t + l.w * 7) * .07 })); for (let i = sky.length - 1; i >= 0; i--) if (sky[i].y - (t - sky[i].t) * sky[i].v < -.1) sky.splice(i, 1); }
   if (mode === 'count') ring(t); over(curls, .4, t, (c, k) => art.curl(sx, at(c.x), c.y * H, H * .024, k, c.c)); if (['play', 'warm'].includes(mode)) [0, 1].forEach((k) => helpers(k, t));
-  pointers(t); if (['play', 'warm'].includes(mode)) { [0, 1].forEach((k) => shouts(k, t)); over(words, 1.2, t, (w, k) => text(sx, w.text, at(w.x), Math.max(.19, w.y - .06 * (1 - (1 - k) ** 2)) * H, H * .034 * w.big * Math.min(1, .5 + k * 7), w.color, Math.min(1, (1 - k) * 3.6))); }
+  if (['play', 'warm'].includes(mode)) coming(t); pointers(t); if (['play', 'warm'].includes(mode)) { [0, 1].forEach((k) => shouts(k, t)); over(words, 1.2, t, (w, k) => text(sx, w.text, at(w.x), Math.max(.19, w.y - .06 * (1 - (1 - k) ** 2)) * H, H * .034 * w.big * Math.min(1, .5 + k * 7), w.color, Math.min(1, (1 - k) * 3.6))); loud.forEach(([s, X, Y, px, c]) => text(sx, s, X, Y, px, c, 1, 800, .2)); } loud = [];
+}
+/** What's just about to come: a bright bar on the right where the next gap is, or two for a wall. Only the gaps, so nobody knows the good one from here. */
+function coming(t) {
+  const end = game.cam + W / H, g = game.map.gates.find((q) => q.x > end - .03); if (!g || g.x > end + .7 || game.why) return; const k = 1 - (g.x - end) / .7;
+  g.holes.forEach(([a, b]) => { const y = Math.max(a, .17) + .03, h = Math.min(b, .9) - .03 - y; sx.save(); sx.globalAlpha = Math.min(1, .25 + k * .75) * (.8 + .2 * Math.sin(t * 9)); sx.fillStyle = '#FFE3F4'; sx.shadowColor = '#FF8AD8'; sx.shadowBlur = H * .03; sx.beginPath(); sx.roundRect(W - H * .018, y * H, H * .011, h * H, H * .006); sx.fill(); sx.restore(); });
 }
 function pointers(t) {
   if (['over', 'how', 'sum'].includes(mode)) return; const L = Object.keys(P).filter((p) => P[p].name), many = L.length > 10, r = H * (many ? .0095 : .012), at = now(), spots = [];
   for (const pid of L) {
-    const p = P[pid], g = game.people[pid] || {}; if (p.bot) { if (mode === 'count') continue; p.x = g.x; p.y = g.y; } else if (!here(p) || !lined(p)) continue;
+    const p = P[pid], g = game.people[pid] || {}, F = game.planes[p.team]; if (F && (F.stuck || F.down) && ['play', 'warm'].includes(mode)) continue; /* now they all do the same, wherever they point */ if (p.bot) { if (mode === 'count') continue; p.x = g.x; p.y = g.y; } else if (!here(p) || !lined(p)) continue;
     const [gx, gy] = p.bot ? [p.x, p.y] : p.glide.at(at), { x: X, y: Y, off: out, a } = edge(gx, gy, { w: W / H, side: .07, top: mode === 'warm' ? .035 : .165, bottom: .11 }); if (out && !p.bot) arrow(sx, X * H, Y * H, a, r, color(pid)); // outside the screen it waits at the edge, so nobody loses theirs
     if (g.job && mode !== 'count' && !(many && p.bot)) { const q = r * (p.bot ? 2.1 : 2.9), c = sign(g.job, p.team); sx.globalAlpha = p.bot ? .8 : 1; sx.drawImage(c, X * H + r * (p.bot ? .9 : 1.5), Y * H - r * (p.bot ? .9 : 1.5) - q * 2, q * 2, q * 2); sx.globalAlpha = 1; art.pointer(sx, X * H, Y * H, r * (p.bot ? .7 : 1), color(pid), { off: out, tap: Math.min(1, (t - (p.bot ? g.tapT || 0 : p.tapAt)) * 6) }); } else art.pointer(sx, X * H, Y * H, r, color(pid), { off: out, tap: Math.min(1, (t - p.tapAt) * 6) });
-    if (!p.bot && !spots.some((q) => Math.hypot(q[0] - X, (q[1] - Y) * 1.6) < .07) && spots.push([X, Y])) text(sx, p.name, X * H, (Y + (many ? .032 : .04)) * H, H * (many ? .0185 : .024), '#FFFFFF', 1, 700, .2); // where a few people point at the same thing only one name shows
+    // The wind's breath: a ring that fills up again.
+    if (g.job === 'wind' && !p.bot && mode !== 'count') { const k = Math.min(1, (t - (g.puffAt || -9)) / RULE.full); sx.beginPath(); sx.arc(X * H, Y * H, r * 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); sx.lineCap = 'round'; sx.lineWidth = r * (k < 1 ? .5 : .75); sx.strokeStyle = k < 1 ? 'rgba(255,255,255,.75)' : '#fff'; sx.stroke(); }
+    if (!p.bot && !spots.some((q) => Math.abs(q[0] - X) < .13 && Math.abs(q[1] - Y) < .035) && spots.push([X, Y])) text(sx, short(sx, p.name, H * .028, H * .2, 700), X * H, (Y + (many ? .038 : .044)) * H, H * (many ? .028 : .031), '#FFFFFF', 1, 700, .22); // where a few people point at the same thing only one name shows
   }
 }
 // Where to point while lining up (spots.js), and the rings around the number of the countdown.
@@ -221,8 +232,8 @@ let noteT = 0; const note = (s) => { const n = $('note'); n.textContent = s; n.c
 let keptAt = 0, sat = '-';
 // Somebody whose phone goes quiet in the middle of a flight: the computer does their job until they're back, so the others aren't left without wind.
 function relieve(pid) {
-  const p = P[pid], g = game.people[pid], id = `sub-${pid}`, sub = P[id]; if (!here(p) && g && g.job) { P[id] = { ...fresh(id), team: p.team, bot: true, sub: pid, name: BOTS[0], how: 'p' }; bots.add(id, p.team, g.job, hard.bots); p.job = g.job; g.job = ''; }
-  else if (here(p) && sub) { if (g) g.job = p.job; delete bots.B[id]; game.drop(id); delete P[id]; }
+  const p = P[pid], g = game.people[pid], id = `sub-${pid}`, sub = P[id]; if ((!here(p) || (g && game.idle(g))) && g && g.job) { P[id] = { ...fresh(id), team: p.team, bot: true, sub: pid, name: BOTS[0], how: 'p' }; bots.add(id, p.team, g.job, hard.bots); p.job = g.job; g.mustTap = g.job === 'wind'; g.job = ''; tellOne(pid); }
+  else if (here(p) && sub && !(g && game.idle(g))) { if (g) { g.job = p.job; g.mustTap = false; } delete bots.B[id]; game.drop(id); delete P[id]; tellOne(pid); }
 }
 function keep() {
   keptAt = now(); const L = inNow(); sides(L.filter((p) => mode === 'warm' || !game.people[p])); if (mode === 'warm') { const was = L.filter((p) => here(P[p]) && lined(P[p])).map((p) => p + P[p].team).join(); if (was !== sat) { sat = was; seats(turnNo); } }
@@ -259,10 +270,10 @@ function lobby() { mode = 'warm'; winner = -1; sat = '-'; practice(sec()); seats
 // How a round went, and after the last one who won. What everybody did counts for the whole game.
 function sumUp() {
   if (mode !== 'end') return; const part = game.final, g = game.winner; if (g >= 0) { won[g]++; score[g] += WORTH; } [0, 1].forEach((k) => { score[k] += Math.round(part[k] * WAY); });
-  const L = Object.values(game.people).filter((r) => P[r.pid] && r.job && !P[r.pid].sub).map((r) => ({ pid: r.pid, team: r.team, name: P[r.pid].name, av: P[r.pid].av, bot: !!P[r.pid].bot, gaps: r.clean, puffs: r.perfect, rained: r.rained, saved: r.saved })); L.forEach((r) => { did[r.pid] = { team: r.team }; });
+  const L = Object.values(game.people).filter((r) => P[r.pid] && r.job && !P[r.pid].sub).map((r) => ({ pid: r.pid, team: r.team, name: P[r.pid].name, av: P[r.pid].av, bot: !!P[r.pid].bot, gaps: r.clean, puffs: r.perfect, rained: r.rained, saved: r.saved })); L.forEach((r) => { did[r.pid] = { team: r.team }; }); inNow().forEach((p) => { const r = game.people[p]; if (r && P[`sub-${p}`]) did[p] = { team: r.team }; }); // also whoever the computer covers for right now
   const all = Math.max(...won) >= WINS || round + 1 >= ROUNDS; winner = all ? (score[0] === score[1] ? -1 : score[0] > score[1] ? 0 : 1) : g; mode = all ? 'over' : 'sum'; from = sec() + 14; const T = winner < 0 ? null : TEAM[winner], short2 = g < 0 ? 0 : Math.max(1, Math.round((1 - part[1 - g]) * (game.map.far - .42) * METRES));
-  const best = (head, k, unit) => { const top = Math.max(0, ...L.map((r) => r[k])), B = top ? L.filter((r) => r[k] === top).slice(0, 2) : []; return B.length ? `<p><small>${head}</small><span>${B.map((r) => `${r.bot ? folk.head(r.name, r.team) : av({ pid: r.pid, av: r.av }, '', TEAM[r.team].color)} ${esc(r.name)}`).join(' ')}</span><b>${top} ${unit}</b></p>` : ''; };
-  $('result').innerHTML = `<div class="${T ? `t${winner}` : ''}"><h1>${!T ? 'Dead even!' : all ? `${T.name} wins it all!` : `${T.name} is home first!`}</h1><p>${g < 0 ? 'The storm got both of you.' : `${TEAM[1 - g].name} had ${short2} metres to go.`} ${all ? `${Math.max(...won)} rounds to ${Math.min(...won)}.` : 'New jobs next round.'}</p><div>${best('Sharpest pilot', 'gaps', 'gaps')}${best('Strongest wind', 'puffs', 'puffs')}${best('Biggest trouble', 'rained', 'soaked')}${best('Best save', 'saved', 'saved')}</div></div>`;
+  const best = (head, k, unit) => { const top = Math.max(0, ...L.map((r) => r[k])), B = top ? L.filter((r) => r[k] === top).slice(0, 2) : []; return B.length ? `<p><small>${head}</small><span>${B.map((r) => `${r.bot ? folk.head(r.name, r.team) : av({ pid: r.pid, av: r.av }, '', TEAM[r.team].color)} ${esc(r.name)}`).join(' ')}</span><b>${top} ${top === 1 ? unit.replace(/s$/, '') : unit}</b></p>` : ''; };
+  $('result').innerHTML = `<div class="${T ? `t${winner}` : ''}"><h1>${!T ? 'Dead even!' : all ? `${T.name} wins it all!` : `${T.name} is home first!`}</h1><p>${g < 0 ? 'The storm got both of you.' : `${TEAM[1 - g].name} had ${short2} meters to go.`} ${all ? `${Math.max(...won)} rounds to ${Math.min(...won)}.` : 'New jobs next round.'}</p><div>${best('Sharpest pilot', 'gaps', 'gaps')}${best('Strongest wind', 'puffs', 'puffs')}${best('Biggest trouble', 'rained', 'soaked')}${best('Best save', 'saved', 'saved')}</div></div>`;
   snd.play(all ? 'fanfare' : 'toot'); snd.band(.5, 'party'); inNow().forEach((p) => tellOne(p)); show();
   // The points go to the family's leaderboard as soon as there's a winner.
   if (all) family.over([0, 1].map((k) => ({ name: TEAM[k].name, score: score[k], people: inNow().filter((p) => did[p] && P[p].team === k) })));
