@@ -7,6 +7,7 @@ import { av, tag, watchFaces, bobs } from '../gameshow/faces.js';
 import { qrOf } from '../gameshow/invite.js';
 import { answerPhones } from '../gameshow/tide-link.js';
 import { openRoom, roomCode } from '../pointer/room.js';
+import { makeStill } from '../pointer/still.js';
 import { makeClock, tellPack } from '../pointer/wire.js';
 import { HALF } from '../pointer/fit.js';
 import { makeSpots } from '../pointer/spots.js';
@@ -25,7 +26,9 @@ import * as art from './art.js';
 import * as folk from './folk.js';
 import { makeSound } from './sound.js';
 
-const $ = (id) => document.getElementById(id), snd = makeSound(1.5), now = () => performance.now(), sec = () => now() / 1000;
+const $ = (id) => document.getElementById(id), snd = makeSound(1.5), now = () => performance.now();
+// The game's own clock. It stands still while the host has the round wait. Who's here and where the phones point goes by the browser's.
+const still = makeStill({ game: 'dusk', room: () => roomCode(), playing: () => ['count', 'play', 'end'].includes(mode) }), sec = still.sec;
 const TEAM = art.TEAMS, color = (pid) => (TEAM[(P[pid] || {}).team] || {}).color || '#fff';
 // Everybody is in a team of at least this many: the computer plays for whoever's missing.
 const FILL = 3, BOTS = folk.NAMES;
@@ -64,7 +67,7 @@ function emit(e) {
   if (e.type === 'miss') { puff(e.x, e.y, c, 5, .03); if (!(p && p.bot)) snd.miss(); } if (e.type === 'toss') { snd.toss(); glad(e.pid); }
   if (e.type === 'splash') { wets.push({ x: e.x, y: e.y, t }); snd.splash(); e.hit.forEach((k) => tellOne(k)); if (e.hit.length) say(e.x, e.y - .1, e.hit.length > 1 ? `${e.hit.length} soaked!` : `${(P[e.hit[0]] || {}).name || ''} is soaked!`, '#BFF3FF', 1.1); }
   if (e.type === 'help') { puff(e.x, e.y, '#BFF3FF', 7, .05); tellOne(e.to); } if (e.type === 'dry') { tellOne(e.pid); glad(e.pid); }
-  if (e.type === 'over') { mode = 'end'; snd.play('sparkle'); setTimeout(finish, 2200); }
+  if (e.type === 'over') { mode = 'end'; snd.play('sparkle'); still.after(finish, 2200); }
   if (e.pid) tellOne(e.pid);
 }
 const puffs = [], game = makeGame({ emit }), bots = makeBots(game);
@@ -83,9 +86,10 @@ function hear(pid, text, straight) {
   }
   for (const a of u.taps) {
     if (a.no <= p.tap && a.no + 100 > p.tap) continue; p.tap = a.no; if (!game.people[pid]) keep(); if (u.how !== 'p' && u.how !== 'f') continue; const [x, y] = ours(p, a.x, a.y), t = sec(); game.aim(pid, x, y);
+    if (still.on && a.kind !== 2) continue; // letting go still counts while everything waits
     if (a.kind === 1) { if (game.phase !== 'over') game.load(pid, t); continue; } if (a.kind === 2) { if (game.phase !== 'over') game.toss(pid, x, y, t); continue; } p.tapAt = t;
     if (mode === 'over') { bloom(Math.max(0, Math.min(W / H, x)), Math.max(.05, Math.min(.75, y)), [color(pid)], .1, 'small'); snd.burst(.4); continue; } if (game.phase === 'over') continue;
-    const at = a.t === null || p.clock.at(a.t) === null ? t : Math.min(t, p.clock.at(a.t) / 1000); game.tap(pid, x, y, t, at - (straight ? u.rtt / 2000 : .12) - LOOKED);
+    const at = a.t === null || p.clock.at(a.t) === null ? t : Math.min(t, t - (now() - p.clock.at(a.t)) / 1000); game.tap(pid, x, y, t, at - (straight ? u.rtt / 2000 : .12) - LOOKED);
   }
 }
 // A new one goes where there are fewer.
@@ -146,7 +150,7 @@ function idle(t) {
 }
 let before = sec();
 function loop() {
-  const t = sec(), dt = Math.min(.05, t - before); before = t; game.step(t); if (mode === 'play') bots.step(t, dt); if (mode === 'warm') idle(t); if (mode === 'how' && t > from) countdown();
+  const t = sec(), dt = Math.min(.05, t - before); before = t; game.step(t); if (mode === 'play' && !still.on) bots.step(t, dt); if (mode === 'warm') idle(t); if (mode === 'how' && t > from) countdown();
   if (mode === 'count') { const k = Math.ceil(from - t); if (k !== count) { count = k; if (k > 0) { $('count').textContent = k; $('count').classList.remove('on'); void $('count').offsetWidth; $('count').classList.add('on'); snd.play('beep'); } else begin(t); } }
   // The sky belongs to the winners afterwards.
   if (mode === 'over' && t > party) { party = t + .5 + Math.random() * .6; bloom(Math.random() * W / H, .1 + Math.random() * .4, [winner < 0 ? TEAM[Math.floor(Math.random() * 2)].color : Math.random() < .8 ? TEAM[winner].color : '#FFFFFF'], .13 + Math.random() * .12, SHAPES[Math.floor(Math.random() * SHAPES.length)]); }
@@ -210,4 +214,4 @@ if (/iPhone|Android.*Mobile/.test(navigator.userAgent)) $('small').hidden = fals
   // Somebody who left (no word for two minutes, between rounds) makes room.
   const opened = now(); setInterval(() => { if (mode === 'play' || mode === 'big') return; inNow().forEach((pid) => { if (now() - Math.max(opened, P[pid].heard) > 120e3) { net.remove(`players/${pid}`); net.remove(`pics/${pid}`); } }); }, 10e3);
 })();
-if (rehearsal) window.DUSK = { game, bots, P, get look() { return look; }, set pick(k) { pick = k; picker(); }, get mode() { return mode; }, start };
+if (rehearsal) window.DUSK = { game, bots, P, get look() { return look; }, set pick(k) { pick = k; picker(); }, get mode() { return mode; }, start, still };
