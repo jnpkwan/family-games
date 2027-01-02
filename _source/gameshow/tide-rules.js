@@ -39,8 +39,6 @@ export const readPick = (t) => { const k = +String(t).split(',')[5]; return k >=
 export const packMe = (x) => [Math.round(x.ink), Math.round(x.wave), x.dead > 0 ? Math.ceil(x.dead) : 0, x.by || '', x.hits, x.kills, x.big ? 1 : 0, x.kit].join();
 export const readMe = (t) => { const [ink, wave, dead, by, hits, kills, big, kit] = String(t).split(','); return { ink: +ink || 0, wave: +wave || 0, dead: +dead || 0, by, hits: +hits || 0, kills: +kills || 0, big: +big || 0, kit: +kit || 0 }; };
 
-/* ---------- the picture ---------- */
-const drop = (x, y, s, c, turn, face) => `<g transform="translate(${x} ${y}) scale(${s})"><g transform="rotate(${turn})"><path d="M62 0C40-22 30-44 0-44A44 44 0 1 0 0 44C30 44 40 22 62 0z" fill="${c}"/></g><circle r="31" fill="#fff"/><g fill="#141A3C"><circle cx="${face * 5 - 10}" cy="-3" r="5"/><circle cx="${face * 5 + 10}" cy="-3" r="5"/><path d="M${face * 5 - 17}-15l12 5M${face * 5 + 17}-15l-12 5" stroke="#141A3C" stroke-width="4.5" stroke-linecap="round"/><path d="M${face * 5 - 9} 13q9 7 18 0" fill="none" stroke="#141A3C" stroke-width="4.5" stroke-linecap="round"/></g></g>`;
 // The weapons, in the order of T.kits.
 const icon = (h) => `<svg viewBox="0 0 48 48" aria-hidden="true">${h}</svg>`;
 export const KITS = [
@@ -49,6 +47,3 @@ export const KITS = [
   icon('<path d="M7 17h34l-3.5 25a3.5 3.5 0 0 1-3.5 3H14a3.5 3.5 0 0 1-3.5-3zM24 2C13 2 7 7 6 14h4.5C12 9 16.5 6 24 6s12 3 13.5 8H42C41 7 35 2 24 2z"/>'),
   icon('<path d="M4 18h22v-4a2 2 0 0 1 2-2h5v24h-5a2 2 0 0 1-2-2v-4H15l-3 11a2 2 0 0 1-2 1.5H5.5A2 2 0 0 1 3.5 40L6 30H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM36 20h10v3H36zM36 25.5h10v3H36zM10 7h12a2 2 0 0 1 2 2v6H8V9a2 2 0 0 1 2-2z"/>')
 ];
-// Three from one team, for the page where everybody picks a side.
-export const squad = (t) => `<svg class="crew" viewBox="-140 -74 280 142" aria-hidden="true">${drop(-78, 10, .84, TEAMS[t].dark, t ? 188 : -8, t ? -1 : 1)}${drop(80, 10, .84, TEAMS[t].dark, t ? 172 : 8, t ? -1 : 1)}${drop(0, -8, 1.12, TEAMS[t].dark, t ? 180 : 0, t ? -1 : 1)}</svg>`;
-export const CLASH = `<svg class="clash" viewBox="-150 -110 300 220" aria-hidden="true"><path d="M-140-20C-150-90-80-108-40-92-10-120 40-100 34-60 60-40 40-14 12-10 34 22 10 60-22 58-40 100-110 96-116 56-150 50-152 8-140-20z" fill="${TEAMS[0].c}"/><path d="M140 14C152 84 84 108 44 90 8 114-34 92-22 56-46 30-24 2 0 4-16-30 14-62 44-54 62-92 124-84 122-44 148-36 150-10 140 14z" fill="${TEAMS[1].c}"/><circle cx="-6" cy="-84" r="9" fill="${TEAMS[1].c}"/><circle cx="8" cy="84" r="8" fill="${TEAMS[0].c}"/>${drop(-66, -16, .92, TEAMS[0].dark, 8, 1)}${drop(70, 18, .92, TEAMS[1].dark, 188, -1)}</svg>`;

@@ -2,6 +2,7 @@
 // The paint on the floor is drawn from the same cells the game counts, so what you see is what scores. Names and shouts go on a second canvas on top.
 import { performance } from './pause.js';
 import { W, H, TEAMS, BASE, BASE_R, RING, short, mapOf } from './tide-rules.js';
+import { cpuFace } from './tide-art.js';
 import { lookOf } from './tide-looks.js';
 import { CW, CH } from './tide-sim.js';
 import { makeGL } from './tide-gl.js';
@@ -79,10 +80,12 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
 
   /* ---------- the faces ---------- */
   const eyes = (c, z, bg, mad) => { c.fillStyle = bg; c.fillRect(0, 0, z, z); c.fillStyle = '#141A3C'; [-1, 1].forEach((k) => { c.beginPath(); c.ellipse(z * (.5 + k * .17), z * .5, z * .068, z * .095, 0, 0, TAU); c.fill(); c.strokeStyle = '#141A3C'; c.lineWidth = z * .05; c.lineCap = 'round'; if (mad) { c.beginPath(); c.moveTo(z * (.5 + k * .29), z * .31); c.lineTo(z * (.5 + k * .11), z * .38); c.stroke(); } }); c.beginPath(); c.arc(z / 2, z * .60, z * .12, .25, Math.PI - .25); c.stroke(); c.fillStyle = '#fff'; [-1, 1].forEach((k) => { c.beginPath(); c.arc(z * (.5 + k * .17) + z * .02, z * .465, z * .024, 0, TAU); c.fill(); }); };
+  // The computer's people all have a face of their own: the first one nobody else on their team has.
+  const spare = (p) => { const L = sim.P.filter((q) => q !== p && q.team === p.team && slots[q.id] && q.id.startsWith('cpu-')).map((q) => slots[q.id].n); return [0, 1, 2, 3].find((n) => !L.includes(n)) ?? 0; };
   function portrait(p) {
-    const cpu = p.bot && p.id.startsWith('cpu-'), f = cpu ? null : look(p.id, p.team).head, k = `${p.team}`; let s = slots[p.id]; if (s && s.k === k && s.f === f) return s.i;
-    if (!s) { const used = Object.keys(slots); if (used.length >= gl.room) { const gone = used.find((q) => !sim.get(q)); s = { i: gone ? slots[gone].i : 0 }; if (gone) delete slots[gone]; } else s = { i: used.length }; slots[p.id] = s; } s.k = k; s.f = f;
-    const [c, z] = gl.slot(s.i); if (f) { const n = z * .84 / 122; c.drawImage(f.c, z / 2 - f.mid * n, z / 2 - (f.top + f.y) / 2 * n, f.size * n, f.size * n); } else eyes(c, z, p.team ? '#CFE0FF' : '#FFE0D6', true);
+    const cpu = p.bot && p.id.startsWith('cpu-'), k = `${p.team}`; let s = slots[p.id]; const n = cpu ? (s && s.k === k ? s.n : spare(p)) : 0, f = cpu ? cpuFace(p.team, n) : look(p.id, p.team).head; if (s && s.k === k && s.f === f) return s.i;
+    if (!s) { const used = Object.keys(slots); if (used.length >= gl.room) { const gone = used.find((q) => !sim.get(q)); s = { i: gone ? slots[gone].i : 0 }; if (gone) delete slots[gone]; } else s = { i: used.length }; slots[p.id] = s; } s.k = k; s.f = f; s.n = n; s.cut = !cpu && !!f;
+    const [c, z] = gl.slot(s.i); if (s.cut) { const q = z * .84 / 122; c.drawImage(f.c, z / 2 - f.mid * q, z / 2 - (f.top + f.y) / 2 * q, f.size * q, f.size * q); } else if (f) c.drawImage(f, 0, 0, z, z); else eyes(c, z, p.team ? '#CFE0FF' : '#FFE0D6', true);
     gl.seen(s.i); return s.i;
   }
 
@@ -109,7 +112,7 @@ export function makeView({ floor, top, sim, look, calm, me = '' }) {
     if (p.wave >= 100) gl.marks.put(p.x, p.y, r * (2.0 + .1 * Math.sin(t * 8)), .16, ...GOLD, .95, 2); else if (p.safe > 0 && !ready) gl.marks.put(p.x, p.y, r * 1.9, .13, 1, 1, 1, .85, 2);
     gl.big.put(p.x, p.y, r * .52 + hop, r * 1.12 * run * (1 + wob), r * 1.12 / Math.sqrt(run) * (1 + wob), r * .66 * (1 - wob), p.dir, .92, ...c, 1);
     weapon(p, r, r * .62 + hop, kick > 0);
-    const cell = gl.cell(portrait(p)), cut = !!slots[p.id].f; gl.faces.put(p.x, p.y, r * (cut ? 1.6 : 1.32) + (up || hop * 1.5), r * (cut ? 1.34 : .93) * (1 + wob * .6), ...cell, ...C[1 - p.team], (cut ? 2 : 0) + (p.hp < 100 ? 1 - p.hp / 100 : 0)); // 2 and up: a cut-out head and not a disc
+    const cell = gl.cell(portrait(p)), cut = slots[p.id].cut; gl.faces.put(p.x, p.y, r * (cut ? 1.6 : 1.32) + (up || hop * 1.5), r * (cut ? 1.34 : .93) * (1 + wob * .6), ...cell, ...C[1 - p.team], (cut ? 2 : 0) + (p.hp < 100 ? 1 - p.hp / 100 : 0)); // 2 and up: a cut-out head and not a disc
   }
   // What stands around the deck.
   const mixed = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k), LOOK = lookOf(mapOf(sim.map).look), GREEN = (LOOK.green || ['#fff', '#fff']).map(rgb), GLOW = rgb(LOOK.glow || '#FFD873'), POST = rgb(LOOK.wall[1]);

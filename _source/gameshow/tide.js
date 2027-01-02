@@ -3,7 +3,8 @@
 // host.js owns the room and the run of show. It passes in what this needs as H, the same way as for the other games.
 import { setTimeout, frozen, requestAnimationFrame, cancelAnimationFrame, performance } from './pause.js';
 import { QUICK, isQuick } from './quick-rules.js';
-import { TEAMS, GOALS, amount, ended, filled, short, mapOf, readPad, readPick, packMe, CLASH } from './tide-rules.js';
+import { TEAMS, GOALS, amount, ended, filled, short, mapOf, readPad, readPick, packMe } from './tide-rules.js';
+import { CLASH } from './tide-art.js';
 import { makeSim } from './tide-sim.js';
 import { makeView } from './tide-view.js';
 import { makeEars, cueOf, OUT } from './tide-ears.js';
