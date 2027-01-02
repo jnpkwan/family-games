@@ -5,6 +5,7 @@
 // To add one: a line here, its name in names.json, its colors in gameshow/theme.css, --earth in gameshow/host.html, its line in gameshow/content.js, its pictures in guest-art.js and guest-pics.js, and its two pages use ../family/.
 // pre = what its round key starts with (one letter that no other game has, quick-rules.js). tune = the music in the lobby and on the leaderboard, one of ../sound/scores.js ('party' if it's left out); during the round the game plays its own. one, bonus, rest = the words for a player's own score (scores.js). says = what the opening page says, one after the other.
 export const GUESTS = {
+  charm: { pre: 'q', tune: 'party', one: 'Duel', bonus: 'Your side won', rest: 'Rounds won, and friends still normal', says: ['Ember: “Lola is a panda!”', 'Frost: “Who flipped me over?”', 'Ember: “Tap! Tap! Tap!”', 'Frost: “Somebody free me!”', 'Ember: “Right back at them!”'] },
   fathom: { pre: 'u', tune: 'party', one: 'Dives', bonus: 'Your crew won', rest: 'How deep your crew went', says: ['12 m and all is well', '31 m. What was that?', '48 m. Ten seconds of air', 'Up! Up! Up!', '64 m, and back in time'] }
 };
 export const isGuest = (g) => Object.prototype.hasOwnProperty.call(GUESTS, g || '');

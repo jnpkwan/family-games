@@ -1,4 +1,4 @@
-// Builds Charm (charm/): two sides of wizards, with the phone as a wand. It's a test, so it has pages and a room of its own, and no card on the home page.
+// Builds Charm (charm/): two sides of wizards, with the phone as a wand. It has pages of its own in the family's room (gameshow/guests.js).
 // It uses the database line, the faces, the straight line to a phone and the sound of the other games, and changes nothing in them.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';

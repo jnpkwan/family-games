@@ -3,8 +3,9 @@
 // Somebody whose phone won't share its sensors draws with a finger on the glass instead, so nobody is left out.
 /* global CHARM_VERSION */
 import { basics } from '../basics/basics.js';
-import { net, useRoom, isCode, rehearsal } from '../gameshow/net.js';
-import { initial, keepAwake, watchConnection } from '../pointer/common.js';
+import { net } from '../gameshow/net.js';
+import { familyPhone } from '../family/phone.js';
+import { keepAwake, watchConnection } from '../pointer/common.js';
 import { callScreen } from '../gameshow/tide-link.js';
 import { makeSetup } from '../pointer/setup.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
@@ -16,31 +17,21 @@ import { SIDES } from './rules.js';
 import { TEAM, GOLD, runeSvg, trail } from './art.js';
 import { makeSound } from './sound.js';
 
-const $ = (id) => document.getElementById(id), snd = makeSound(1.1), q = new URLSearchParams(location.search), code = rehearsal ? 'DEMO' : String(q.get('c') || '').toUpperCase(), ms = () => performance.now();
-const mem = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
-// Two phones in one browser only happen in the tests (?me=).
-let me = rehearsal && q.get('me') ? `p${q.get('me')}` : mem.get('charm-me'); if (!/^p[a-z0-9]{1,12}$/.test(me)) { me = `p${Array.from(crypto.getRandomValues(new Uint8Array(9)), (n) => (n % 36).toString(36)).join('')}`; mem.set('charm-me', me); }
-let page = '', line = null, finger = false, no = 0, sent = [], word = null, heardAt = 0, name = '';
-basics({ outside: { title: 'Charm', keep: ['c', 'demo'], card: 'linear-gradient(#33205A,#7A59B5 55%,#CDB2F0)' }, newest: { version: CHARM_VERSION, ready: () => page === 'name' } }); keepAwake();
+const $ = (id) => document.getElementById(id), snd = makeSound(1.1), ms = () => performance.now();
+let page = '', line = null, finger = false, no = 0, sent = [], word = null, heardAt = 0;
+basics({ outside: { title: 'Charm', keep: ['c', 'demo', 'as'], card: 'linear-gradient(#33205A,#7A59B5 55%,#CDB2F0)' }, newest: { version: CHARM_VERSION, ready: () => page === 'hi' } }); keepAwake();
 
-const PAGES = ['name', 'line', 'play', 'help'];
+const PAGES = ['hi', 'line', 'play', 'help'];
 function go(p) { page = p; PAGES.forEach((x) => { $(x).hidden = x !== p; }); document.body.dataset.page = p; if (p !== 'play') letGo(true); else size(); }
 
 // How they aim (setup.js). The middle doesn't follow the hand here: people draw beside it all the time. Every countdown sets it again instead.
 const setup = makeSetup({ root: $('line'), ink: '#33205A', aim: { lean: Infinity }, sound: (k) => snd.play(k), fresh: () => { sent = []; hist.length = 0; }, done: () => { go('play'); show(); }, silent: () => noSensor('silent') }), aim = setup.aim;
 const how = () => (finger ? 'f' : ['line', 'play'].includes(page) ? setup.how : 'z');
 
-/* ---------- joining ---------- */
-$('nameIn').value = mem.get('gameshow-name') || mem.get('charm-name');
-async function joined() {
-  const d = mem.get('gameshow-face'), t = net.real(); mem.set('charm-name', name); await net.update(`players/${me}`, { name, av: initial(name), at: t, v: 'charm' });
-  if (/^data:image\/jpeg;base64,/.test(d) && d.length <= 20000) net.set(`pics/${me}`, { d }).catch(() => {});
-}
-$('nameForm').onsubmit = async (e) => {
-  e.preventDefault(); name = $('nameIn').value.trim().slice(0, 24); if (!name) { $('nameIn').focus(); return; } const a = allow(); $('nameIn').blur(); $('go').disabled = true; const r = await a;
-  try { await Promise.race([joined(), new Promise((_, n) => { setTimeout(() => n(new Error('slow')), 9000); })]); } catch (x) { console.warn(x); $('say').textContent = 'Can’t reach the big screen. Check the Wi-Fi and tap again.'; $('go').disabled = false; return; }
-  $('go').disabled = false; connect(); armed(r);
-};
+/* ---------- coming in ---------- */
+// They registered on the family's page already (../family/phone.js). All that's left is the motion sensor. A phone that said yes before doesn't ask again, so then this page isn't even seen.
+const family = familyPhone({ game: 'charm', paint: 'linear-gradient(#33205A,#5D4292 60%,#7A59B5)', joined: () => ['line', 'play'].includes(page), known: (p) => { const first = !line; $('hello').textContent = `Hi ${p.name}!`; if (first) { connect(); allow().then((r) => { if (r === 'granted') armed(r); else go('hi'); }); } } }), me = family.me;
+$('go').onclick = async () => { const a = allow(); $('go').disabled = true; const r = await a; $('go').disabled = false; armed(r); };
 function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger) noSensor('silent'); }, 2500); }
 $('retry').onclick = async () => { armed(await allow()); };
 function noSensor(why) {
@@ -99,7 +90,7 @@ function paint() {
 }
 
 /* ---------- what the big screen says ---------- */
-const GOT = ['You’re in a bubble!', 'You’re upside down!', 'You’re a panda!', 'You’re tiny!'], THEM = (w) => SIDES[1 - w.side], STICKS = ['stuckin', 's-flip', 's-panda', 's-tiny'];
+const GOT = ['You’re in a bubble!', 'You’re upside down!', 'You’re a panda!', 'You’re tiny!'], STICKS = ['stuckin', 's-flip', 's-panda', 's-tiny'];
 function flash(c) { const f = $('flash'); f.style.background = c; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 let tipT = 0; function say2(t, gold) { const e = $('tip'); e.textContent = t; e.className = gold ? 'gold' : ''; clearTimeout(tipT); if (t) tipT = setTimeout(() => say2(''), 1900); }
 let deckWas = '';
@@ -129,9 +120,7 @@ function show() {
   ['tugs', 'stuckin', 'helps', 'aims', 'hot'].forEach((c) => B.classList.toggle(c, c === cls)); STICKS.slice(1).forEach((c, i) => B.classList.toggle(c, on(i + 1)));
   const shut = !game; pad.hidden = w.phase === 'over'; pad.classList.toggle('off', shut); if (shut || pad.hidden) { letGo(true); finId = null; } else size();
 }
-setInterval(() => { $('away').hidden = !line || page === 'name' || ms() - heardAt < 5000 || ms() - sentAt > 5000; }, 1000);
+setInterval(() => { $('away').hidden = !line || page === 'hi' || ms() - heardAt < 5000 || ms() - sentAt > 5000; }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && line) { letGo(true); line.send(packWand(false, cast, rune, tap, 'z', no, 0, [])); } }); addEventListener('resize', size);
 
-go('name'); watchConnection(net);
-if (!rehearsal && !isCode(code)) { $('nameForm').hidden = true; $('lost').hidden = false; } else { useRoom(code); net.get('host').then((h) => { if (!rehearsal && !h) { $('nameForm').hidden = true; $('lost').hidden = false; } }).catch(() => {}); }
-$('codeForm').onsubmit = (e) => { e.preventDefault(); const c = $('codeIn').value.trim().toUpperCase(); if (isCode(c)) { const u = new URL(location.href); u.search = `?c=${c}`; location.href = u.href; } };
+watchConnection(net);
