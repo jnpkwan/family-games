@@ -1,4 +1,5 @@
 // Everything Charm draws: the forest, the toadstools the wizards stand on, the spells, hats, wands, the owl that stands in, and what a spell turns somebody into. All of it in code.
+import { WHO, person } from '../gameshow/cast.js';
 import { RUNES } from './runes.js';
 const TAU = Math.PI * 2;
 export const RAMP = { deep: '#1E1140', dark: '#33205A', true: '#7A59B5', light: '#CDB2F0' };
@@ -83,11 +84,14 @@ export function wand(x, X, Y, u, a, color, lit, t) {
   const l = 62 * u, X2 = X + Math.cos(a) * l, Y2 = Y + Math.sin(a) * l; x.save(); x.lineCap = 'round'; x.strokeStyle = '#fff'; x.lineWidth = 17 * u; x.beginPath(); x.moveTo(X, Y); x.lineTo(X2, Y2); x.stroke(); x.strokeStyle = '#3A2257'; x.lineWidth = 8 * u; x.stroke(); x.strokeStyle = GOLD; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(a) * l * .3, Y + Math.sin(a) * l * .3); x.stroke();
   x.fillStyle = '#fff'; x.beginPath(); x.arc(X2, Y2, 9 * u, 0, TAU); x.fill(); x.fillStyle = color; x.beginPath(); x.arc(X2, Y2, 6 * u, 0, TAU); x.fill(); if (lit) { x.globalAlpha = .4; for (let i = 0; i < 6; i++) { const b = t * 5 + i * TAU / 6, r = (16 + 5 * Math.sin(t * 13 + i)) * u; x.fillStyle = '#fff'; x.beginPath(); x.arc(X2 + Math.cos(b) * r, Y2 + Math.sin(b) * r, 3.4 * u, 0, TAU); x.fill(); } } x.restore(); return [X2, Y2];
 }
-/** The owl that stands in where a side is one short. Feet at X, Y, H = as tall as a person. */
-export function owl(x, X, Y, H, team, t, look = 0) {
-  const u = H / 200, b = Math.sin(t * 2.2 + X) * 1.5, blink = (t * .35 + X * .01) % 1 > .96; x.save(); x.translate(X, Y); x.scale(u, u); x.lineJoin = x.lineCap = 'round'; const body = () => { x.beginPath(); x.moveTo(-54, -128); x.quadraticCurveTo(-36, -116, 0, -118); x.quadraticCurveTo(36, -116, 54, -128); x.quadraticCurveTo(66, -88, 58, -46); x.quadraticCurveTo(50, -6, 0, -6); x.quadraticCurveTo(-50, -6, -58, -46); x.quadraticCurveTo(-66, -88, -54, -128); x.closePath(); };
-  x.translate(0, b); x.strokeStyle = '#fff'; x.lineWidth = 15; body(); x.stroke(); x.fillStyle = '#F5A623'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * 20, -4 - b, 14, 7, 0, 0, TAU); x.fill(); } x.fillStyle = '#6B4FA0'; body(); x.fill(); x.save(); body(); x.clip(); x.fillStyle = '#563C88'; x.beginPath(); x.ellipse(-62, -48, 26, 48, .15, 0, TAU); x.ellipse(62, -48, 26, 48, -.15, 0, TAU); x.fill(); x.fillStyle = '#EBDDFF'; x.beginPath(); x.ellipse(0, -26, 34, 32, 0, 0, TAU); x.fill(); x.strokeStyle = '#B79DDE'; x.lineWidth = 4; for (const [X2, Y2] of [[-12, -38], [12, -38], [0, -26], [-12, -14], [12, -14]]) { x.beginPath(); x.arc(X2, Y2 - 4, 6, .3, Math.PI - .3); x.stroke(); } x.restore();
-  for (const s of [-1, 1]) { x.fillStyle = '#EBDDFF'; x.beginPath(); x.arc(s * 25, -84, 27, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(s * 25, -84, 20, 0, TAU); x.fill(); if (blink) { x.strokeStyle = '#2A1A4A'; x.lineWidth = 5; x.beginPath(); x.arc(s * 25, -88, 13, .4, Math.PI - .4); x.stroke(); } else { x.fillStyle = '#2A1A4A'; x.beginPath(); x.arc(s * 25 + look * 6, -84, 11.5, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(s * 25 + look * 6 + 4, -89, 4, 0, TAU); x.fill(); } } x.fillStyle = '#FFC93C'; poly(x, [[-9, -74], [9, -74], [0, -57]]); x.closePath(); x.fill(); x.restore(); hat(x, X, Y - (122 - b) * u, u * .86, team, -.05 + Math.sin(t * 1.4) * .03);
+/** Somebody from the family's cast (../gameshow/cast.js), who stands in where a side is one short. Feet at X, Y, H = as tall as a player. n = which of the eight. pose = stand, cheer or sulk. */
+const CAST = {}, HANDS = { stand: [[-36, -44], [36, -44]], cheer: [[-58, -138], [58, -138]], sulk: [[-30, -34], [30, -34]] };
+function cast(n, team, pose) {
+  const k = `${n}${team}${pose}`; if (CAST[k]) return CAST[k]; const T = TEAM[team], i = CAST[k] = new Image(), who = [...WHO[team], ...WHO[1 - team]][n % 8];
+  i.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -230 220 250" width="440" height="500">${person({ ...who, tone: [T.c, T.d, T.d], cap: undefined, mark: '', chest: '<path transform="translate(0 -44) scale(.5)" d="M0-24L6-8 24-7 10 4 15 21 0 11-15 21-10 4-24-7-6-8z" fill="#fff"/>', hand: HANDS[pose], ...(pose === 'sulk' ? { mood: 3, shut: false, tilt: 7 } : pose === 'cheer' ? { mood: 2 } : {}) })}</svg>`)}`; return i;
+}
+export function stand(x, X, Y, H, team, t, n, pose = 'stand') {
+  const u = H / 200, j = pose === 'cheer' ? -Math.abs(Math.sin(t * 5.2 + n)) * 24 * u : 0, i = cast(n, team, pose); if (!i.complete || !i.naturalWidth) return; x.drawImage(i, X - 110 * u, Y - 230 * u + j, 220 * u, 250 * u); hat(x, X + (pose === 'sulk' ? 6 * u : 0), Y - 158 * u + j, u * .86, team, (pose === 'sulk' ? .12 : 0) + Math.sin(t * 1.7 + n) * .045);
 }
 const INK = '#2B2540', CREAM = '#FFFDF8', oval = (x, X, Y, a, b, c, r = 0) => { x.fillStyle = c; x.beginPath(); x.ellipse(X, Y, a, b, r, 0, TAU); x.fill(); };
 /** A panda's body, 200 tall with its feet at 0,0. head() draws whose head it has, in front of the ears. Without one it's a whole panda. munch = it eats its bamboo. */

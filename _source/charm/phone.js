@@ -30,7 +30,7 @@ const how = () => (finger ? 'f' : ['line', 'play'].includes(page) ? setup.how : 
 
 /* ---------- coming in ---------- */
 // They registered on the family's page already (../family/phone.js). All that's left is the motion sensor. A phone that said yes before doesn't ask again, so then this page isn't even seen.
-const family = familyPhone({ game: 'charm', paint: 'linear-gradient(#33205A,#5D4292 60%,#7A59B5)', joined: () => ['line', 'play'].includes(page), known: (p) => { const first = !line; $('hello').textContent = `Hi ${p.name}!`; if (first) { connect(); allow().then((r) => { if (r === 'granted') armed(r); else go('hi'); }); } } }), me = family.me;
+const family = familyPhone({ game: 'charm', paint: 'linear-gradient(#33205A,#5D4292 60%,#7A59B5)', joined: () => ['line', 'play'].includes(page), known: () => { if (!line) { connect(); allow().then((r) => { if (r === 'granted') armed(r); else go('hi'); }); } } }), me = family.me;
 $('go').onclick = async () => { const a = allow(); $('go').disabled = true; const r = await a; $('go').disabled = false; armed(r); };
 function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger) noSensor('silent'); }, 2500); }
 $('retry').onclick = async () => { armed(await allow()); };
@@ -105,7 +105,7 @@ function news(w) {
 function show() {
   const w = word; if (!w || page !== 'play') return; const T = TEAM[w.side], B = document.body, game = ['play', 'warm', 'grow', 'tug'].includes(w.phase), on = (k) => game && !!(w.on & 1 << k); B.style.setProperty('--c', T.c); B.style.setProperty('--d', T.d); B.style.setProperty('--a', TEAM[1 - w.side].d); $('side').textContent = SIDES[w.side]; $('again').hidden = finger || !['warm', 'ready', 'over'].includes(w.phase);
   let head = '', sub = '', deck = '', key = '', hold = 'Hold and draw', cls = ''; const book = (gold = -1) => { key = `b${gold}`; deck = `<div class="book">${RUNES.slice(0, MAY).map((r, i) => `<span class="${i === gold ? 'gold' : ''}">${runeSvg(i)}<b>${r.name}</b></span>`).join('')}</div>`; }, orb = (k, big) => { key = `o${k}${big}`; deck = `<div class="orb ${big ? 'big' : ''}">${runeSvg(k)}</div>`; };
-  if (w.phase === 'over') { head = w.left ? `${SIDES[w.won]} takes it` : w.won === w.side ? `${SIDES[w.side]} wins!` : `${THEM(w)} wins`; sub = w.left ? 'Next round in a moment' : ''; key = `over${w.hits}|${w.swats}|${w.frees}`; deck = `<div class="sum"><span><b>${w.hits}</b>landed</span><span><b>${w.swats}</b>swatted</span><span><b>${w.frees}</b>freed</span></div>`; }
+  if (w.phase === 'over') { head = w.left ? `${SIDES[w.won]} takes it!` : `${SIDES[w.won]} wins it all!`; sub = w.left ? 'Next round in a moment' : ''; key = `over${w.hits}|${w.swats}|${w.frees}`; deck = `<div class="sum"><span><b>${w.hits}</b>landed</span><span><b>${w.swats}</b>swatted</span><span><b>${w.frees}</b>freed</span></div>`; }
   else if (w.phase === 'count') { head = finger ? 'Get ready' : 'Point at the number'; book(); }
   else if (w.phase === 'ready') { head = `You’re with ${SIDES[w.side]}`; sub = 'Look at the big screen'; book(); }
   else if (w.phase === 'tug') { head = 'Push the giant!'; sub = `Before it lands on ${SIDES[w.side]}`; hold = 'TAP!'; cls = 'tugs'; key = 'tug'; deck = '<div class="rope"><i id="ropeAt">★</i></div>'; }

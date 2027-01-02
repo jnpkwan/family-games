@@ -5,7 +5,6 @@ import { basics } from '../basics/basics.js';
 import { net, rehearsal } from '../gameshow/net.js';
 import { esc, keepAwake, watchConnection } from '../pointer/common.js';
 import { tag, watchFaces, bobs } from '../gameshow/faces.js';
-import { qrOf } from '../gameshow/invite.js';
 import { answerPhones } from '../gameshow/tide-link.js';
 import { HALF } from '../pointer/fit.js';
 import { makeSpots } from '../pointer/spots.js';
@@ -14,7 +13,7 @@ import { makeClock } from '../pointer/wire.js';
 import { makeDuel, R, ROUNDS, SIDES } from './rules.js';
 import { RUNES, MAY } from './runes.js';
 import { unpackWand, tellPack, since } from './wire.js';
-import { sky, rock, hat, wand, owl, panda, bubble, spellBall, wake, rune, runeSvg, runeShow, trail, TEAM, GOLD } from './art.js';
+import { sky, rock, hat, wand, stand, panda, bubble, spellBall, wake, rune, runeSvg, runeShow, trail, TEAM, GOLD } from './art.js';
 import { makeSound } from './sound.js';
 
 const $ = (id) => document.getElementById(id), TAU = Math.PI * 2, now = () => window.performance.now(), sec = () => performance.now() / 1000;
@@ -55,12 +54,12 @@ const duel = makeDuel({ emit });
 
 /* ---------- where everybody stands ---------- */
 // Waiting in a row at the foot of the screen, in the duel on rocks at both sides. Everything in screen heights. A move from one to the other takes a moment.
-const was = {}; let spots = {}; const mid = () => (mode === 'warm' ? Math.min(1.07, W / H * .6) / 2 : W / H / 2), reach = () => (mode === 'warm' ? .3 : W / H / 2 - .34);
+const was = {}; let spots = {}; const mid = () => W / H / 2, reach = () => (mode === 'warm' ? Math.min(.55, W / H / 2 - .2) : W / H / 2 - .34);
 function layout() {
   const w = W / H; spots = {};
   for (const side of [0, 1]) {
     const L = duel.list(side), n = L.length; if (!n) continue;
-    L.forEach((pid, i) => { let q; if (mode === 'warm') { const land = Math.min(1.07, w * .6), z = land / 2 - .05, rw = n > 3 ? 2 : 1, pr = Math.ceil(n / rw), g = Math.min(.24, z / (pr + (rw > 1 ? .4 : 0))), h = Math.min(rw > 1 ? .14 : .19, g / .74), c = i % pr, r = Math.floor(i / pr); q = { x: .045 + (z - g * (pr + (rw > 1 ? .4 : 0))) / 2 + g * (c + .5 + (r ? .4 : 0)), y: .86 - (rw - 1 - r) * h * 1.06, h }; spots[pid] = side ? { ...q, x: land - q.x } : q; return; }
+    L.forEach((pid, i) => { let q; if (mode === 'warm') { const land = w, z = w / 2 - .09, rw = n > 3 ? 2 : 1, pr = Math.ceil(n / rw), g = Math.min(.25, z / (pr + (rw > 1 ? .4 : 0))), h = Math.min(rw > 1 ? .14 : .19, g / .74), c = i % pr, r = Math.floor(i / pr); q = { x: .045 + (z - g * (pr + (rw > 1 ? .4 : 0))) / 2 + g * (c + .5 + (r ? .4 : 0)), y: .86 - (rw - 1 - r) * h * 1.06, h }; spots[pid] = side ? { ...q, x: land - q.x } : q; return; }
       const cols = n > 6 ? 3 : n > 3 ? 2 : 1, per = Math.ceil(n / cols), c = Math.floor(i / per), r = i % per, in2 = Math.min(per, n - c * per), step = Math.min(.36, .75 / per), h = Math.min(.2, step / 1.68); q = { x: (cols > 2 ? .13 : .2) + c * (cols > 2 ? .2 : .27), y: .55 + (r - (in2 - 1) / 2) * step + h * .55, h }; if (side) q.x = w - q.x; spots[pid] = q; });
   }
 }
@@ -110,34 +109,34 @@ function even() {
 }
 function remember(pid) { sides[pid] = P[pid].side; try { localStorage.setItem('charm-sides', JSON.stringify(sides)); } catch { /* until this page closes */ } }
 function move(pid) { const p = P[pid]; if (!p || mode !== 'warm') return; p.side = 1 - p.side; remember(pid); duel.drop(pid); even(); snd.play('touch'); }
-$('mix').onclick = () => { const L = inNow().map((p) => [Math.random(), p]).sort((a, b) => a[0] - b[0]); L.forEach(([, pid], i) => { if (P[pid].side !== i % 2) move(pid); }); };
 stage.onclick = (e) => { if (mode !== 'warm') return; const k = W / innerWidth / H, X = e.clientX * k, Y = e.clientY * k; for (const pid of inNow()) { const q = was[pid]; if (q && Math.abs(X - q.x) < q.h * .4 && Y < q.y + .05 && Y > q.y - q.h * 1.3) { move(pid); return; } } };
 
 /* ---------- drawing ---------- */
 const FONT = '-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,sans-serif';
 function text(X, Y, s, px, color, a = 1) { x.save(); x.globalAlpha = a; x.font = `800 ${px}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = px * .26; const w = x.measureText(s).width / 2 + px * .3; X = Math.max(w, Math.min(W - w, X)); x.strokeStyle = color === '#FFFFFF' || color === GOLD || color === '#E2D0FF' ? '#1E1140' : '#fff'; x.strokeText(s, X, Y); x.fillStyle = color; x.fillText(s, X, Y); x.restore(); }
-const OWLS = ['Kuwago', 'Hooty', 'Bubo', 'Strix', 'Ollie', 'Luna', 'Ukko', 'Pip', 'Noct', 'Twit'], nameOf = (pid) => (P[pid] ? P[pid].name : OWLS[((+pid.slice(4) - 1) * 2 + +pid[3]) % 10]);
+// The computer's players are people from the family's cast, never bobbleheads: those are for whoever is really here.
+const CAST = [['Luz', 'Lola', 'Boyet', 'Tito'], ['Tintin', 'Kuya', 'Ate', 'Mimi']], castOf = (pid) => +pid.slice(4) - 1, nameOf = (pid) => (P[pid] ? P[pid].name : [...CAST[+pid[3]], ...CAST[1 - pid[3]]][castOf(pid) % 8]);
 /** Somebody with everything that has been done to them. Feet at X, Y, h = 200 units. how = { flip, tiny, panda, bubble }, each 0 to 1. wandTo = the angle of their wand. */
 function wizard(g, pid, X, Y, h, side, t, how, o = {}) {
   const T = TEAM[side], dir = side ? -1 : 1, z = 1 - .56 * how.tiny; g.save(); g.translate(X, Y - h * .42 * how.bubble * .35); if (how.flip) { g.translate(0, -h * .5 * z); g.rotate(Math.PI * how.flip * dir); g.translate(0, h * .5 * z); } g.scale(z, z); const u = h / 200, real = !!P[pid]; if (o.rock) rock(g, 0, 0, h * .42 / (.5 + z * .5), side);
   const face = (k) => { const is = bobs.head(pid, T.c), s = is.size * u; g.drawImage(is.c || is.src, (-is.x + 0) * u, (-64 - is.y) * u, s, s); return is; };
   if (how.panda > .5) { panda(g, 0, 0, h, t + X, real ? face : null, dir); const is = real ? bobs.head(pid, T.c) : null; hat(g, is ? (is.mid - is.x) * u : 0, is ? (-64 - is.y + is.top + 15) * u : -176 * u, u * .72, side, Math.sin(t * 1.7) * .05); }
-  else if (!real) owl(g, 0, 0, h, side, t, dir);
+  else if (!real) stand(g, 0, 0, h, side, t, castOf(pid), o.pose);
   else { const pose = o.pose || 'stand', j = pose === 'cheer' ? -Math.abs(Math.sin(t * 5.2)) * 24 : 0, is = bobs.head(pid, T.c), tilt = pose === 'cheer' ? Math.sin(t * 5.2) * .09 : Math.sin(t * 1.7) * .045; bobs.draw(g, pid, 0, 0, h, { t, pose, speed: 0, shirt: T.c }); hat(g, (is.mid - is.x) * u + tilt * 70 * u, (-76 + j - is.y + is.top + 17) * u, u * .86, side, tilt); }
-  if (o.wand !== undefined && !(how.panda > .5)) { const a = how.flip > .5 ? o.wand + Math.PI : o.wand, hx = dir * 40 * u, hy = -44 * u; wand(g, hx, hy, u * 1.05, a, T.c, o.lit, t); g.fillStyle = real ? '#F0C39C' : '#6B4FA0'; g.strokeStyle = '#fff'; g.lineWidth = 4 * u; g.beginPath(); g.arc(hx, hy, 9.5 * u, 0, TAU); g.stroke(); g.fill(); }
+  if (o.wand !== undefined && !(how.panda > .5)) { const a = how.flip > .5 ? o.wand + Math.PI : o.wand, hx = dir * 40 * u, hy = -44 * u; wand(g, hx, hy, u * 1.05, a, T.c, o.lit, t); g.fillStyle = '#F0C39C'; g.strokeStyle = '#fff'; g.lineWidth = 4 * u; g.beginPath(); g.arc(hx, hy, 9.5 * u, 0, TAU); g.stroke(); g.fill(); }
   if (how.bubble > .02) bubble(g, 0, -h * .52, h * .68 * Math.min(1, how.bubble * 1.2), t, o.left); g.restore();
 }
 // How far everybody is into each of it, so nobody changes from one picture to the next.
 const ease = {}; function howIs(pid, dt) { const e = ease[pid] || (ease[pid] = { flip: 0, tiny: 0, panda: 0, bubble: 0 }), k = 1 - Math.exp(-dt * 9); ['bubble', 'flip', 'panda', 'tiny'].forEach((n, i) => { e[n] += ((duel.has(pid, i) ? 1 : 0) - e[n]) * k; if (e[n] < .004) e[n] = 0; if (e[n] > .996) e[n] = 1; }); return e; }
 function person(pid, t, dt) {
-  const q = duel.people[pid], s = was[pid]; if (!q || !s) return; const p = P[pid], X = s.x * H, Y = s.y * H + Math.sin(t * 1.3 + s.x * 9) * H * .004, h = s.h * H, side = q.side, dir = side ? -1 : 1, how = howIs(pid, dt), T = TEAM[side], tap = tapAt[pid] && t - tapAt[pid].t < .16 ? 1 - (t - tapAt[pid].t) / .16 : 0;
+  const q = duel.people[pid], s = was[pid], done = mode === 'over' || between; if (!q || !s) return; const p = P[pid], X = s.x * H, Y = s.y * H + Math.sin(t * 1.3 + s.x * 9) * H * .004, h = s.h * H, side = q.side, dir = side ? -1 : 1, how = howIs(pid, dt), T = TEAM[side], tap = tapAt[pid] && t - tapAt[pid].t < .16 ? 1 - (t - tapAt[pid].t) / .16 : 0;
   const pen = p ? p.pen : q.pen, to = !p && q.job && q.job.do === 'free' && was[q.job.who]; let a = p ? Math.atan2(p.y - (s.y - s.h * .5), p.x - s.x) : to ? Math.atan2(to.y - s.y, to.x - s.x) : (side ? Math.PI : 0) + Math.sin(t * (pen ? 9 : 1.5) + X) * (pen ? .7 : .2); if (Math.cos(a) * dir < -.2 && !to) a = side ? Math.PI + .5 : -.5;
-  const b = q.charms.find((c) => !c.k); wizard(x, pid, X + (b && tap ? Math.sin(t * 70) * h * .03 : 0), Y, h * (1 + tap * .05), side, t, how, { rock: true, wand: a, lit: pen || q.load >= 0, left: b ? b.own / R.own : 1 });
+  const b = q.charms.find((c) => !c.k); wizard(x, pid, X + (b && tap ? Math.sin(t * 70) * h * .03 : 0), Y, h * (1 + tap * .05), side, t, how, { rock: true, pose: done ? (duel.done.side === side ? 'cheer' : 'sulk') : 'stand', wand: done ? undefined : a, lit: pen || q.load >= 0, left: b ? b.own / R.own : 1 });
   // Just freed: nothing sticks for a moment.
   if (q.safe > 0) { const k = q.safe / R.safe; x.save(); x.globalAlpha = Math.min(1, k * 3) * (.75 + .25 * Math.sin(t * 9)); x.strokeStyle = GOLD; x.lineWidth = h * .035; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + t * 1.6; x.beginPath(); x.arc(X, Y - h * .5, h * .73, a, a + .72); x.stroke(); } x.restore(); }
   // What a friend is knocking off: a ring that gets shorter with every tap.
   const c = b || q.charms[q.charms.length - 1]; if (c && c.left < (c.k ? R.free : R.bubble)) { x.save(); x.strokeStyle = 'rgba(30,17,64,.5)'; x.lineWidth = h * .07; x.lineCap = 'round'; x.beginPath(); x.arc(X, Y - h * .5, h * .73, 0, TAU); x.stroke(); x.strokeStyle = GOLD; x.beginPath(); x.arc(X, Y - h * .5, h * .73, -TAU / 4, -TAU / 4 + TAU * Math.max(0, 1 - c.left / (c.k ? R.free : R.bubble))); x.stroke(); x.restore(); }
-  if (q.load >= 0) { const G = duel.giant, big = G && G.stage === 'gather' && G.side === side && G.k === q.load, r = Math.max(.026, s.h * .2) * H * (1 + (big ? .14 * Math.sin(t * 16) : .04 * Math.sin(t * 5))), X2 = X + dir * h * .56, Y2 = Y - h * .98; spellBall(x, q.load, X2, Y2, r * .9, big ? GOLD : T.c, t, big ? '#33205A' : '#fff'); }
+  if (q.load >= 0 && !done) { const G = duel.giant, big = G && G.stage === 'gather' && G.side === side && G.k === q.load, r = Math.max(.026, s.h * .2) * H * (1 + (big ? .14 * Math.sin(t * 16) : .04 * Math.sin(t * 5))), X2 = X + dir * h * .56, Y2 = Y - h * .98; spellBall(x, q.load, X2, Y2, r * .9, big ? GOLD : T.c, t, big ? '#33205A' : '#fff'); }
 }
 const prog = (s, t) => Math.min(1, Math.max(0, (t - s.t0) / (s.t1 - s.t0)));
 function spellAt(s, k) { const a = place(s.from), b = place(s.to), x0 = a.x, y0 = a.y - a.h * .6, x1 = b.x, y1 = b.y - b.h * .5, d = Math.hypot(x1 - x0, y1 - y0), m = Math.sin(k * Math.PI) * s.bow * Math.min(.2, d * .24); return [(x0 + (x1 - x0) * k) * H, (y0 + (y1 - y0) * k - m) * H]; }
@@ -162,7 +161,7 @@ function confetti(t) { const k = t - partyAt; if (k > 14) return; for (let i = 0
 // Fireflies over the meadow. They go on and off one by one.
 function flies(t) { const w = W / H; x.fillStyle = '#FFE38F'; for (let i = 0; i < 22; i++) { const on = Math.max(0, Math.sin(t * (.5 + i % 5 * .13) + i * 2.3)); if (on < .05) continue; const X = w * ((i * .618) % 1) + Math.sin(t * .31 + i * 1.7) * .06, Y = .5 + .4 * ((i * .381) % 1) + Math.sin(t * .43 + i * 2.9) * .03; x.beginPath(); x.arc(X * H, Y * H, H * .0048 * on, 0, TAU); x.fill(); } }
 function paint(t, dt) {
-  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); flies(t); if (mode === 'over') { confetti(t); return; } const sh = t - shake; if (sh < .5 && sh >= 0) x.translate(Math.sin(sh * 70) * H * .012 * (1 - sh / .5), Math.cos(sh * 58) * H * .01 * (1 - sh / .5));
+  x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); flies(t); if (mode === 'over' || between) confetti(t); const sh = t - shake; if (sh < .5 && sh >= 0) x.translate(Math.sin(sh * 70) * H * .012 * (1 - sh / .5), Math.cos(sh * 58) * H * .01 * (1 - sh / .5));
   duel.list().sort((a, b) => place(a).y - place(b).y).forEach((p) => person(p, t, dt)); duel.list().forEach((p) => { const s = was[p]; if (s) text(s.x * H, (s.y + s.h * .2) * H, nameOf(p), H * Math.max(.02, Math.min(.027, s.h * .16)), '#FFFFFF'); }); duel.spells.forEach((s) => spell(s, t)); giant(t);
   for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], k = t - b.t; if (k > b.l) { bits.splice(i, 1); continue; } x.fillStyle = b.c; x.beginPath(); x.arc((b.x + b.vx * k) * H, (b.y + b.vy * k + .25 * k * k) * H, Math.max(.5, b.r * H * (1 - k / b.l)), 0, TAU); x.fill(); }
   ring(t); const many = duel.list().length > 12, tug = duel.giant && duel.giant.stage === 'tug';
@@ -186,44 +185,41 @@ function loop() {
 }
 function beat(left) { const k = left > 3 ? 9 : Math.ceil(left); $('aim').classList.toggle('on', left <= 3 && left > 0); if (k === count) return; count = k; if (k > 0 && k < 9) { const e = $('count'); e.textContent = k; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); snd.play('beep'); } }
 function hud(t) {
-  const on = mode === 'play'; if ($('hud').hidden === on) $('hud').hidden = !on; if (!on) return; const go = duel.phase === 'play', s = go ? (duel.last ? '!' : Math.ceil(duel.remain(t))) : '', L = [0, 1].map((i) => [duel.self(i), duel.list(i).length]), key = `${s}|${L}|${wins}`; if (key === hudWas) return;
-  const old = hudWas.split('|')[0]; hudWas = key; if (go && String(s) !== old && s <= 5 && s > 0) snd.play('tick'); if (go && String(s) !== old && s === 20) { snd.band(2, 'party'); note('20 seconds! Free your friends'); } $('time').textContent = s; $('time').classList.toggle('hot', go && (s === '!' || s <= 20));
-  [0, 1].forEach((i) => { const b = document.querySelector(`.b${i}`), [n, of] = L[i]; b.querySelector('u').style.transform = `scaleX(${of ? n / of : 0})`; b.classList.toggle('low', go && !n); b.querySelector('b').innerHTML = SIDES[i] + '<em>★</em>'.repeat(wins[i]); b.querySelector('.still').textContent = !n ? 'Nobody’s normal!' : `${n} of ${of} still normal`; });
+  const on = mode !== 'warm'; if ($('hud').hidden === on) $('hud').hidden = !on; if (!on) return; const go = duel.phase === 'play', s = go ? (duel.last ? '!' : Math.ceil(duel.remain(t))) : '', L = [0, 1].map((i) => [duel.self(i), duel.list(i).length]), key = `${s}|${L}|${wins}`; if (key === hudWas) return;
+  const old = hudWas.split('|')[0]; hudWas = key; if (go && String(s) !== old && s <= 5 && s > 0) snd.play('tick'); if (go && String(s) !== old && s === 20) { snd.band(2, 'party'); if (!duel.giant) note('20 seconds! Free your friends'); } $('time').textContent = s === '' ? '' : s === '!' ? 'Tap!' : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; $('time').classList.toggle('hot', go && (s === '!' || s <= 20));
+  [0, 1].forEach((i) => { const b = document.querySelector(`.l${i}`), [n, of] = L[i]; b.querySelector('i').style.transform = `scaleX(${of ? n / of : 0})`; b.classList.toggle('low', go && !n); b.querySelector('strong').textContent = `${n} still normal`; document.querySelectorAll(`.n${i} .pips i`).forEach((e, k) => e.classList.toggle('on', k < wins[i])); });
 }
 let noteT = 0; const note = (s) => { const n = $('note'); n.textContent = s; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => n.classList.remove('on'), 2800); };
-$('book').innerHTML = RUNES.slice(0, MAY).map((r, i) => `<span>${runeSvg(i)}${r.name}</span>`).join(''); ['t1', 'r1', 'r4'].forEach((id) => { $(id).innerHTML = runeShow(2); });
+$('book').innerHTML = RUNES.slice(0, MAY).map((r, i) => `<span>${runeSvg(i)}${r.name}</span>`).join(''); ['r1', 'r4'].forEach((id) => { $(id).innerHTML = runeShow(2); });
 
 /* ---------- the page around it ---------- */
 const able = () => inNow().filter((p) => here(P[p]) && ['p', 'f'].includes(P[p].how)).length;
 // What Next does now, in the dock, in the command center and on the host's phone.
 function steps() {
-  const n = able(), all = Object.keys(names).length, on = `Round ${duel.round} of 3`; if (mode === 'warm') { const w = n ? `${n >= all ? (n > 1 ? 'All wands' : 'Your wand') : `${n} of ${all} wands`} ready` : all ? 'Waiting for somebody to line up' : 'Waiting for the phones'; if ($('wait').textContent !== w) $('wait').textContent = w; $('mix').hidden = inNow().length < 2; }
-  family.step(mode === 'warm' ? { go: n ? 'Start the duel' : '', why: 'Somebody has to line up their phone first' } : mode === 'over' ? { now: 'The winners' } : !$('turn').hidden ? { go: 'Next round', now: on } : duel.phase === 'ready' && duel.remain(sec()) > R.go + .3 ? { go: 'Duel now', now: on } : { now: on });
+  const n = able(), all = Object.keys(names).length, on = `Round ${duel.round} of 3`; if (mode === 'warm') { const w = n ? `${n >= all ? (n > 1 ? 'All wands' : 'Your wand') : `${n} of ${all} wands`} ready` : all ? 'Waiting for somebody to line up' : 'Waiting for the phones'; if ($('wait').textContent !== w) $('wait').textContent = w; }
+  family.step(mode === 'warm' ? { go: n ? 'Start the duel' : '', why: 'Somebody has to line up their phone first' } : mode === 'over' ? { now: 'The winners' } : between ? { go: 'Next round', now: on } : duel.phase === 'ready' && duel.remain(sec()) > R.go + .3 ? { go: 'Duel now', now: on } : { now: on });
 }
-function next() { if (mode === 'warm') start(); else if (mode === 'play') { if ($('turn').hidden) duel.skip(sec()); else nextRound(); } steps(); }
-function show() { document.body.dataset.mode = mode; document.body.dataset.phase = duel.phase; $('title').hidden = $('join').hidden = mode !== 'warm'; $('end').hidden = mode !== 'over'; $('card').hidden = !(mode === 'play' && duel.phase === 'ready' && duel.round === 1); $('book').hidden = !(mode === 'play' && duel.phase === 'play'); }
+function next() { if (mode === 'warm') start(); else if (mode === 'play') { if (between) nextRound(); else duel.skip(sec()); } steps(); }
+function show() { document.body.dataset.mode = mode; document.body.dataset.phase = duel.phase; $('title').hidden = mode !== 'warm'; $('result').hidden = !(mode === 'over' || between); $('card').hidden = !(mode === 'play' && duel.phase === 'ready' && duel.round === 1); $('book').hidden = !(mode === 'play' && duel.phase === 'play'); }
 function start() {
   if (mode !== 'warm' || !able()) return; snd.start(); family.begin(); mode = 'play'; count = 9; [bits, words, rings].forEach((L) => { L.length = 0; }); even();
   wins = [0, 0]; whole = [0, 0]; duel.round = 1; duel.go('ready', sec()); snd.band(.5, 'party'); show();
 }
-// Best of three. Between two rounds a card says how it stands and what's next, while everybody can still see what became of them.
-let wins = [0, 0], whole = [0, 0], nextT = 0; // whole = how much of a side was still normal, over all rounds
+// Best of three. After each round a card says who took it, in the words every game uses, while everybody can still see what became of them.
+let wins = [0, 0], whole = [0, 0], nextT = 0, between = false; // whole = how much of a side was still normal, over all rounds
+function result(all) {
+  const w = duel.done.side, n = duel.done.self, best = (title, k, f = (v) => v) => { const top = Math.max(0, ...inNow().map((p) => (duel.people[p] || {})[k] || 0)), L = top ? inNow().filter((p) => (duel.people[p] || {})[k] === top).slice(0, 2) : []; return L.length ? `<p><small>${title}</small><span>${L.map((p) => esc(nameOf(p))).join(', ')}</span><b>${f(top)}</b></p>` : ''; };
+  const e = $('result'); e.className = `t${w}`; e.querySelector('h1').textContent = all ? `${SIDES[w]} wins it all!` : `${SIDES[w]} takes it!`; e.querySelector('p').textContent = `${n[w]} still normal, against ${n[1 - w]}. ${all ? `${wins[w]} rounds to ${wins[1 - w]}.` : 'First to 2 rounds.'}`;
+  $('best').innerHTML = best('Most spells landed', 'hits') + best('Most friends freed', 'frees') + best('Most spells sent back', 'swats');
+}
 function roundDone() {
-  if (mode !== 'play' || duel.phase !== 'over') return; const w = duel.done.side; wins[w]++; [0, 1].forEach((i) => { whole[i] += duel.done.self[i] / Math.max(1, duel.done.of[i]); }); hudWas = ''; if (wins[w] > 1) { finish(); return; }
-  $('note').classList.remove('on'); snd.play('fanfare'); snd.band(.5, 'party'); $('tHead').textContent = `${SIDES[w]} takes round ${duel.round}`; $('tScore').innerHTML = `<b>${wins[0]}</b><i>to</i><b>${wins[1]}</b>`; $('tNext').textContent = duel.round === 2 ? `Last round: ${ROUNDS[2].say.toLowerCase()}` : `Round 2: ${ROUNDS[1].say.toLowerCase()}`; $('turn').hidden = false; show(); inNow().forEach((p) => tellOne(p, true)); drop(nextT); nextT = later(nextRound, 6500); steps();
-}
-function nextRound() { drop(nextT); if ($('turn').hidden) return; $('turn').hidden = true; if (mode !== 'play') return; [bits, words, rings].forEach((L) => { L.length = 0; }); duel.round++; count = 9; duel.go('ready', sec() - R.ready + R.go + 1.2); note(duel.round === 3 ? 'Last round' : 'Round 2'); show(); }
-function lobby() { mode = 'warm'; duel.round = 1; $('turn').hidden = true; duel.go('warm', sec()); snd.band(.5, 'party'); show(); }
-function finish() {
-  if (mode !== 'play') return; mode = 'over'; partyAt = sec(); const w = duel.done.side; document.body.dataset.won = w; snd.play('fanfare'); snd.band(.5, 'party'); $('eHead').textContent = `${SIDES[w]} wins!`; $('eSub').textContent = wins[1 - w] ? 'Two rounds to one' : 'Two rounds to none';
-  const row = (id, side) => { const L = duel.list(side); $(id).innerHTML = L.map((pid) => `<figure data-p="${esc(pid)}"><figcaption>${esc(nameOf(pid))}</figcaption></figure>`).join(''); $(id).className = L.length > 5 ? 'many' : ''; $(id).querySelectorAll('figure').forEach((e) => { const c = document.createElement('canvas'); c.width = 320; c.height = 400; e.prepend(c); dance(c, e.dataset.p, side, side === w); }); }; row('crowd', w); row('losers', 1 - w);
-  const best = (k) => duel.list().filter((p) => P[p]).map((p) => [duel.people[p][k], p]).sort((a, b) => b[0] - a[0])[0], M = [['Biggest menace', 'hits', 'spells landed'], ['Best friend', 'frees', 'times to the rescue'], ['Best swatter', 'swats', 'spells sent back'], ['Fastest thumb', 'taps', 'taps']];
-  $('medals').innerHTML = M.map(([n, k, l]) => [n, best(k), l]).filter((m) => m[1] && m[1][0] > 0).map(([n, [v, pid], l]) => `<div style="--c:${TEAM[duel.people[pid].side].c}"><small>${n}</small><b>${esc(nameOf(pid))}</b><i>${v} ${l}</i></div>`).join('');
-  inNow().forEach((p) => tellOne(p, true)); show();
+  if (mode !== 'play' || duel.phase !== 'over') return; const w = duel.done.side, all = ++wins[w] > 1; [0, 1].forEach((i) => { whole[i] += duel.done.self[i] / Math.max(1, duel.done.of[i]); }); hudWas = ''; partyAt = sec(); $('note').classList.remove('on'); [words, rings].forEach((L) => { L.length = 0; }); result(all); snd.play('fanfare'); snd.band(.5, 'party');
+  if (all) mode = 'over'; else { between = true; drop(nextT); nextT = later(nextRound, 7000); } show(); steps(); inNow().forEach((p) => tellOne(p, true));
   // The points go to the family's leaderboard as soon as there's a winner. Who won two rounds always has more than who won one.
-  family.over([0, 1].map((i) => ({ name: SIDES[i], score: wins[i] * 200 + whole[i] * 50, people: inNow().filter((p) => P[p].side === i && duel.people[p]) })));
+  if (all) family.over([0, 1].map((i) => ({ name: SIDES[i], score: wins[i] * 200 + whole[i] * 50, people: inNow().filter((p) => P[p].side === i && duel.people[p]) })));
 }
-function dance(c, pid, side, won) { const y = c.getContext('2d'), q = duel.people[pid], how = Object.fromEntries(['bubble', 'flip', 'panda', 'tiny'].map((n, i) => [n, duel.has(pid, i) ? ({ tiny: .8, bubble: .7 }[n] || 1) : 0])), go = () => { if (!c.isConnected || mode !== 'over' || !q) return; const t = sec() + pid.length; y.clearRect(0, 0, 320, 400); wizard(y, pid, 160, 380 - (won && !P[pid] ? Math.abs(Math.sin(t * 5)) * 22 : 0), 260, side, t, how, { pose: won ? 'cheer' : 'sulk' }); requestAnimationFrame(go); }; go(); }
+function nextRound() { drop(nextT); if (!between) return; between = false; if (mode !== 'play') return; [bits, words, rings].forEach((L) => { L.length = 0; }); duel.round++; count = 9; duel.go('ready', sec() - R.ready + R.go + 1.2); note(`Round ${duel.round}: ${ROUNDS[duel.round - 1].say.toLowerCase()}`); show(); }
+function lobby() { mode = 'warm'; duel.round = 1; between = false; duel.go('warm', sec()); snd.band(.5, 'party'); show(); }
 
 addEventListener('resize', size); size(); lobby(); requestAnimationFrame(loop); watchConnection(net);
 
@@ -231,6 +227,6 @@ addEventListener('resize', size); size(); lobby(); requestAnimationFrame(loop); 
 const names = {}; function seen(all) { Object.keys(names).forEach((p) => { if (!all[p]) { delete names[p]; if (P[p]) out(p); } }); Object.entries(tag(all)).forEach(([p, r]) => { names[p] = r; if (P[p]) named(p); }); }
 function named(pid) { const r = names[pid], p = P[pid]; if (!r || !p) return; const had = p.name; p.name = String(r.name).slice(0, 24); if (had) return; if (p.side === undefined && [0, 1].includes(sides[pid])) p.side = sides[pid]; if (now() > 2500) snd.joins(inNow().length); }
 function out(pid) { delete P[pid]; duel.drop(pid); }
-family.ready.then(() => { $('code').innerHTML = qrOf(family.link()); link = answerPhones(net, hear); net.on('ans', (v) => link.read(v || {})); watchFaces(net, () => {});
+family.ready.then(() => { link = answerPhones(net, hear); net.on('ans', (v) => link.read(v || {})); watchFaces(net, () => {});
   setInterval(() => { if (mode === 'play') return; Object.keys(P).forEach((p) => { if (now() - P[p].heard > 120e3) out(p); }); }, 10e3); }, () => {});
 if (rehearsal) window.CHARM = { duel, P, R, get mode() { return mode; }, start, next, was, sec };
