@@ -509,12 +509,21 @@ window.SHOW = {
                                              // points: for everybody on the winning team, for knocking somebody off, for pulling somebody up, for still standing at the end
     did: { ball: 100, bomb: 80, crown: 10, giant: 150, pack: 60, videoke: 10, lechon: 100, halo: 60, jaws: 100, captain: 60, feed: 60, potluck: 80, candles: 30, lola: 10, chairs: 40, tower: 60, photo: 40 } // and for a goal, for somebody the bomb got after you passed it on, for every second with the crown, for knocking the giant off, for packing a present, for every second on the mic
   },
-  // The spells and the rounds are in _source/charm/rules.js.
-  charm: { line: 'Draw a spell in the air, then tap at a rival. Free your friends. Most people still normal wins.' },
+  // The rules and the rounds are in _source/charm/rules.js.
+  charm: { line: 'Fly where your phone points and zap your rivals into pandas. The side with more points wins.' },
   // The rounds themselves are in _source/poise/rules.js.
   poise: { line: 'Two crews of waiters, one packed dance floor. Carry your cakes to your table, and tap the other crew’s before they get to theirs.' },
   // The dives themselves are in _source/fathom/rules.js.
-  fathom: { line: 'One breath, four jobs: dive, light, harpoon and air. Go as deep as you dare, and get back up. Jobs change every dive.' },
+  fathom: { line: 'One rope, four jobs: dive, light, harpoon and air. Free the animals down there, and get back up before the air runs out. Jobs change every dive.' },
+  // The kinds of rounds are in _source/dusk/rounds/.
+  dusk: {
+    line: 'Two teams, one valley. Light it up in your color with fireworks, pandas, rain and sleeping giants, and steal it back from them.',
+    levels: {           // the names and lines on the How hard? screen, how quick the computer's players are, and how many taps it takes to dry off
+      easy: { name: 'Golden hour', note: 'A slow computer, and you dry off fast', bots: .58, dry: 6 },
+      medium: { name: 'Nightfall', note: 'The computer keeps up with you', bots: .85, dry: 9 },
+      hard: { name: 'Midnight', note: 'A quick computer that steals all night', bots: 1.15, dry: 11 }
+    }
+  },
   // Capture the flag for two teams, one in the sun and one in the moonlight.
   snatch: {
     line: 'Two teams, two flags. Take theirs, and get it home before they catch you.',

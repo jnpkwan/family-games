@@ -3,8 +3,10 @@
 // Somebody whose phone won't share its sensors taps and holds right where they want it on the glass, so nobody is left out.
 /* global PAGE_VERSION, GAME_NAME */
 import { basics } from '../basics/basics.js';
-import { net, useRoom, isCode, rehearsal } from '../gameshow/net.js';
-import { initial, keepAwake, watchConnection } from '../pointer/common.js';
+import { net, rehearsal } from '../gameshow/net.js';
+import { familyPhone } from '../family/phone.js';
+import { phoneCard } from '../family/card.js';
+import { keepAwake, watchConnection } from '../pointer/common.js';
 import { callScreen } from '../gameshow/tide-link.js';
 import { makeSetup } from '../pointer/setup.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
@@ -12,42 +14,32 @@ import { aimedAt, HOLD } from '../pointer/tap.js';
 import { pack } from '../pointer/tap-wire.js';
 import { tellRead } from '../pointer/wire.js';
 import { makeSound } from './sound.js';
-import { WORDS } from './rounds/words.js';
+import { WORDS, boxes } from './rounds/words.js';
 
-const $ = (id) => document.getElementById(id), snd = makeSound(1.1), q = new URLSearchParams(location.search), code = rehearsal ? 'DEMO' : String(q.get('c') || '').toUpperCase();
-const mem = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
-// Two phones in one browser only happen in the tests (?me=).
-let me = rehearsal && q.get('me') ? `p${q.get('me')}` : mem.get('dusk-me'); if (!/^p[a-z0-9]{1,12}$/.test(me)) { me = `p${Array.from(crypto.getRandomValues(new Uint8Array(9)), (n) => (n % 36).toString(36)).join('')}`; mem.set('dusk-me', me); }
-let page = '', line = null, no = 0, sent = [], taps = [], tapNo = 0, word = { mode: 'warm', team: 0, wet: 0, ready: 0, won: 0, pts: 0, cuts: 0, bad: 0, place: 0, of: 0, color: '' }, heardAt = 0, name = '';
-basics({ outside: { title: GAME_NAME, keep: ['c', 'demo'], card: 'linear-gradient(#43083F,#A01C8A 55%,#F58AD0)' }, newest: { version: PAGE_VERSION, ready: () => page === 'name' } }); keepAwake();
+const $ = (id) => document.getElementById(id), snd = makeSound(1.1);
+let page = '', known = false, line = null, no = 0, sent = [], taps = [], tapNo = 0, word = { mode: 'warm', team: 0, wet: 0, ready: 0, won: 0, pts: 0, cuts: 0, bad: 0, place: 0, of: 0, color: '' }, heardAt = 0;
+basics({ outside: { title: GAME_NAME, keep: ['c', 'demo', 'as'], card: 'linear-gradient(#43083F,#A01C8A 55%,#F58AD0)' }, newest: { version: PAGE_VERSION, ready: () => page === 'hi' } }); keepAwake();
 // How they aim (setup.js): two corners and the middle the first time, and after that only the middle.
-const setup = makeSetup({ root: $('line'), ink: '#43083F', sound: (k) => snd.play(k), fresh: () => { sent = []; path = []; held = null; }, done: () => { go('play'); tip(); }, silent: () => noSensor('silent') }), aim = setup.aim, how = () => (finger ? 'f' : ['line', 'play'].includes(page) ? setup.how : 'z');
+const setup = makeSetup({ root: $('line'), ink: '#43083F', sound: (k) => snd.play(k), fresh: () => { sent = []; path = []; held = null; }, done: () => { go('play'); tip(); }, silent: () => { if (!family.full()) noSensor('silent'); } }), aim = setup.aim, how = () => (finger ? 'f' : ['line', 'play'].includes(page) ? setup.how : 'z');
 
-const PAGES = ['name', 'line', 'play', 'help'];
-function go(p) { page = p; PAGES.forEach((x) => { $(x).hidden = x !== p; }); document.body.dataset.page = p; if (p === 'play') fit(); }
+const PAGES = ['hi', 'line', 'play', 'help'];
+function go(p) { page = p; PAGES.forEach((x) => { $(x).hidden = x !== p; }); document.body.dataset.page = p; if (p === 'play') fit(); if (known) { brief(); tellBar(); } }
 // A sparkler in the player's color.
 const WAND = (c) => { const ray = (n, a, b, w, o, tw) => Array.from({ length: n }, (_, i) => { const r = (i / n + tw) * Math.PI * 2, k = b * (i % 2 ? .78 : 1); return `<path d="M${(110 + Math.cos(r) * a).toFixed(1)} ${(110 + Math.sin(r) * a).toFixed(1)}L${(110 + Math.cos(r) * k).toFixed(1)} ${(110 + Math.sin(r) * k).toFixed(1)}" stroke="${o}" stroke-width="${w}"/>`; }).join(''); return `<svg viewBox="0 0 220 380"><path d="M110 110V372" stroke="#fff" stroke-width="9" stroke-linecap="round"/><g class="rays" stroke-linecap="round">${ray(14, 34, 102, 9, c, 0)}${ray(14, 30, 64, 6, '#fff', .036)}</g><circle cx="110" cy="110" r="23" fill="#fff"/></svg>`; };
 let painted = ''; function paint() { const c = word.color || '#FFD23F'; if (painted !== c) { painted = c; document.body.style.setProperty('--c', c); $('wand').innerHTML = WAND(c); } }
 
-/* ---------- joining ---------- */
-$('nameIn').value = mem.get('gameshow-name') || mem.get('dusk-name');
-async function joined() {
-  const d = mem.get('gameshow-face'), t = net.real(); mem.set('dusk-name', name); await net.update(`players/${me}`, { name, av: initial(name), at: t, v: 'dusk' });
-  if (/^data:image\/jpeg;base64,/.test(d) && d.length <= 20000) net.set(`pics/${me}`, { d }).catch(() => {});
-}
-$('nameForm').onsubmit = async (e) => {
-  e.preventDefault(); name = $('nameIn').value.trim().slice(0, 24); if (!name) { $('nameIn').focus(); return; } const a = allow(); $('nameIn').blur(); $('go').disabled = true; const r = await a;
-  try { await Promise.race([joined(), new Promise((_, n) => { setTimeout(() => n(new Error('slow')), 9000); })]); } catch (x) { console.warn(x); $('say').textContent = 'Can’t reach the big screen. Check the Wi-Fi and tap again.'; $('go').disabled = false; return; }
-  $('go').disabled = false; connect(); armed(r);
-};
-function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger) noSensor('silent'); }, 2500); }
+/* ---------- coming in ---------- */
+// They registered on the family's page already (../family/phone.js). All that's left is the motion sensor. A phone that said yes before doesn't ask again, so then this page isn't even seen.
+const family = familyPhone({ game: 'dusk', paint: 'linear-gradient(#43083F,#A01C8A 55%,#F58AD0)', joined: () => ['line', 'play'].includes(page), skip: () => { enough = true; ready(); tellBar(); }, known: (p) => { const first = !line; known = true; $('hello').textContent = `Hi ${p.name}!`; if (first) { connect(); allow().then((r) => { if (r === 'granted') armed(r); else go('hi'); }); } } }), me = family.me;
+$('go').onclick = async () => { const a = allow(); $('go').disabled = true; const r = await a; $('go').disabled = false; armed(r); };
+function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger && !family.full()) noSensor('silent'); }, 2500); }
 $('retry').onclick = async () => { armed(await allow()); };
 function noSensor(why) {
   $('why').innerHTML = why === 'denied' ? '<h1>Motion is off</h1><p>Your phone said no, so it can’t point yet. Try again and tap <b>Allow</b>. If it doesn’t ask, close Safari completely and scan the code again.</p>' : why === 'tap' ? '<h1>One more tap</h1><p>Your phone asks to use motion. Tap <b>Allow</b>, and you can point with it.</p>' : '<h1>No motion sensor</h1><p>This device doesn’t say how it moves. You can still play with your finger.</p>'; $('retry').textContent = why === 'tap' ? 'Turn on motion' : 'Try again'; $('retry').hidden = !['tap', 'denied'].includes(why); go('help');
 }
 $('finger').onclick = () => { finger = true; go('play'); document.body.classList.add('touch'); $('again').hidden = true; tip(); snd.play('step'); };
 function connect() {
-  if (line) return; line = callScreen(net, me, (t) => { const w = tellRead(t); if (!w) return; const [mode, team, wet, ready, won, kind, holds] = w.phase.split('.'); Object.assign(w, { mode, team: +team || 0, wet: +wet || 0, ready: +ready || 0, won: +won || 0, kind: +kind || 0, holds: +holds || 0 }); heardAt = performance.now(); news(w); });
+  if (line) return; line = callScreen(net, me, (t) => { const w = tellRead(t); if (!w) return; const [mode, team, wet, ready, won, kind, holds, hint] = w.phase.split('.'); Object.assign(w, { mode, team: +team || 0, wet: +wet || 0, ready: +ready || 0, won: +won || 0, kind: +kind || 0, holds: +holds || 0, hint: +hint || 0 }); heardAt = performance.now(); news(w); });
   // Something has to be said now and then, also by somebody who isn't lined up yet.
   setInterval(() => { if (!document.hidden && performance.now() - sentAt > 250) send(); }, 250);
   // The big screen was reloaded: the line is gone without a word. Ask for a new one right away; until it's there the database does it.
@@ -65,7 +57,17 @@ function listen() {
 function say(x, y, t) { no++; sent.push({ x, y, t }); if (sent.length > 8) sent.shift(); send(t); }
 function send(t = performance.now()) { if (!line) return; sentAt = t; line.send(pack(how(), no, line.rtt, sent, taps, t)); }
 const grip = () => says().hold === 'grip';
-const tip = () => { const e = $('tip'); e.textContent = word.wet || !['warm', 'play'].includes(word.mode) ? '' : says().tip; }, says = () => WORDS[Object.keys(WORDS)[word.kind || 0]] || WORDS.valley;
+// The card before a round: everybody reads it and taps "I'm ready". The big screen hears that as a tap of a kind of its own. enough = they've had enough of the practice.
+let enough = false, read = -1; const nth = () => Math.floor(word.hint / 2), ready = () => tapped(0, 0, performance.now(), 3);
+const card = phoneCard({ ink: '#2E0631', tint: '#FBEFF8', paint: 'linear-gradient(#43083F,#A01C8A)', sound: () => snd.play('turn'), ready: () => { read = nth(); snd.play('send'); ready(); tellBar(); } });
+function brief() {
+  if (word.mode !== 'how' || page !== 'play') { if (word.mode !== 'how') read = -1; card.hide(); return; } if (read === nth()) return;
+  card.show({ key: `${nth()}|${word.kind}|${word.team}`, small: `Round ${nth()}`, name: says().name, you: { pic: `<svg viewBox="-60 -60 120 120"><circle r="52" fill="${word.color}"/><path d="M0-36L9-12 35-11 14 5 22 30 0 15-22 30-14 5-35-11-9-12z" fill="#fff"/></svg>`, text: `<b>${NAMES[word.team]}</b>Your team stands on the ${word.team ? 'right' : 'left'} of the big screen.` }, boxes: boxes(Object.keys(WORDS)[word.kind]) }); card.last(word.hint % 2 === 1);
+}
+// The bar at the bottom always says what to do now, like in every game (../gameshow/guide.js). '' = the page itself says it in big letters.
+const LOOK = ['look', 'Look at the big screen'], bar = () => (page === 'line' ? ['do', 'Hold it like a remote. Point and tap'] : page !== 'play' || word.wet ? null : loading && grip() ? ['do', says().guide[word.hint] || says().guide[0]] : loading ? ['do', performance.now() - loading < FULL ? 'Keep holding' : 'Aim at a rival and let go!'] : { warm: ['do', 'Tap something to try it out'], how: read === nth() ? ['wait', 'Wait for the others'] : null, count: ['next', finger ? 'Get ready!' : 'Point at the number'], play: ['do', word.hint === 9 ? 'Your teammate is stuck. Tap them!' : says().guide[word.hint] || says().guide[0]] }[word.mode]);
+const tellBar = () => { const trying = page === 'play' && word.mode === 'warm', g = bar(); family.tell({ practice: trying, skipped: trying && enough, guide: g === undefined ? LOOK : g }); };
+const tip = () => { $('tip').textContent = ''; }, says = () => WORDS[Object.keys(WORDS)[word.kind || 0]] || WORDS.valley;
 const clock = (e) => { const n = performance.now(); return e && Math.abs(n - e.timeStamp) < 1000 ? e.timeStamp : n; };
 function relock() { setup.lost(); go('line'); }
 $('again').onclick = () => { setup.again(); go('line'); };
@@ -75,14 +77,14 @@ const pad = $('play'), HELD = 260, FULL = 620; let down = null, loading = 0, tim
 function tapped(x, y, t, kind = 0) { taps.push({ no: ++tapNo, x, y, t, kind }); if (taps.length > 3) taps.shift(); send(); }
 const glass = (e) => [(e.clientX / innerWidth - .5) * 42, (e.clientY / innerHeight - .5) * 24], button = (e) => e.target.closest && e.target.closest('button');
 const aimed = (t) => { if (finger) return spotAt && { x: spotAt[0], y: spotAt[1] }; const a = aimedAt(path, t); return a && aim.place(a); };
-function gripped(on) { document.body.classList.toggle('gripping', on); $('tip').textContent = on ? word.kind === 5 ? 'Let go in time!' : 'Holding on' : ''; if (!on) tip(); }
-function fill(on) { document.body.classList.toggle('filling', on); $('tip').textContent = on ? 'Aim at a rival' : ''; if (!on) tip(); }
+function gripped(on) { document.body.classList.toggle('gripping', on); $('tip').textContent = on ? 'Holding on' : ''; if (!on) tip(); tellBar(); }
+function fill(on) { document.body.classList.toggle('filling', on); $('tip').textContent = on ? 'Filling up' : ''; if (!on) tip(); tellBar(); }
 pad.addEventListener('pointerdown', (e) => {
   if (button(e) || down !== null) return; down = e.pointerId; const t = clock(e); if (finger) { spotAt = glass(e); say(...spotAt, t); } const a = aimed(t); if (!a) return;
   if (!finger) { held = { ...a, until: performance.now() + HOLD }; say(a.x, a.y, performance.now()); } tapped(a.x, a.y, t); clearTimeout(timer);
   if (word.wet) { snd.splash(); spray(e.clientX, e.clientY, 12, 1.3, '#BFF3FF'); word.wet = Math.max(1, word.wet - 1); soak(); if (navigator.vibrate) navigator.vibrate(18); return; }
   snd.strike(); spray(e.clientX, e.clientY, 10, 1); if (navigator.vibrate) navigator.vibrate(12);
-  timer = setTimeout(() => { if (down === null || word.wet || (grip() ? !['warm', 'play'].includes(word.mode) : !word.ready)) return; loading = performance.now(); const b = aimed(loading); if (b) tapped(b.x, b.y, loading, 1); snd.fill(); if (grip()) { gripped(true); if (navigator.vibrate) navigator.vibrate(30); return; } fill(true); timer = setTimeout(() => { if (loading) { $('tip').textContent = 'Let go!'; if (navigator.vibrate) navigator.vibrate(30); } }, FULL); }, HELD);
+  timer = setTimeout(() => { if (down === null || word.wet || (grip() ? !['warm', 'play'].includes(word.mode) : !word.ready)) return; loading = performance.now(); const b = aimed(loading); if (b) tapped(b.x, b.y, loading, 1); snd.fill(); if (grip()) { gripped(true); if (navigator.vibrate) navigator.vibrate(30); return; } fill(true); timer = setTimeout(() => { if (loading) { $('tip').textContent = 'Let go!'; tellBar(); if (navigator.vibrate) navigator.vibrate(30); } }, FULL); }, HELD);
 });
 pad.addEventListener('pointermove', (e) => { if (finger && down === e.pointerId) { spotAt = glass(e); say(...spotAt, clock(e)); } });
 function up(e) {
@@ -106,7 +108,7 @@ function flash(c) { const f = $('flash'); f.style.background = c; f.classList.re
 let cheer = 0; function shout(s) { const e = $('tip'); e.textContent = s; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); clearTimeout(cheer); cheer = setTimeout(() => { e.classList.remove('pop'); if (!loading) tip(); }, 1100); }
 function soak() { const s = says().wet || ['Soaked!', 'Tap, tap, tap to dry off']; if (word.wet && $('soaked').firstElementChild.textContent !== s[0]) { $('soaked').firstElementChild.textContent = s[0]; $('soaked').lastElementChild.textContent = s[1]; } document.body.dataset.kind = word.kind; document.body.classList.toggle('wet', word.wet > 0); $('left').textContent = word.wet || ''; }
 function news(w) {
-  const o = word; word = w; paint(); const on = w.mode === 'play' || w.mode === 'warm', playing = page === 'play'; $('team').textContent = NAMES[w.team]; $('team').hidden = !w.color;
+  const o = word; word = w; paint(); brief(); tellBar(); const on = w.mode === 'play' || w.mode === 'warm', playing = page === 'play'; $('team').textContent = NAMES[w.team]; $('team').hidden = !w.color;
   if (w.wet && !o.wet && playing) { snd.splash(); clearTimeout(timer); if (loading) { loading = 0; fill(false); gripped(false); } if (navigator.vibrate) navigator.vibrate([80, 40, 160]); } if (!w.wet && o.wet && playing) { snd.play('good'); shout(says().wet ? 'Back again!' : 'Dry again!'); } soak();
   if (playing && on && !w.wet) {
     if (w.pts > o.pts) { const n = w.pts - o.pts, big = n >= 25; flash(painted); snd.burst(big ? 1.1 : .6); spray(innerWidth / 2, innerHeight * .5, big ? 34 : 18, big ? 2.4 : 1.6); if (navigator.vibrate) navigator.vibrate(big ? 40 : 20); if (!loading) shout(w.cuts > o.cuts ? `Stole ${w.cuts - o.cuts}!` : `+${n} lights`); }
@@ -115,12 +117,10 @@ function news(w) {
   // Everybody points at the number while it counts down, so each round starts lined up. Only for a phone that's held still and about there: one on a lap stays as it was.
   if (o.mode === 'count' && w.mode === 'play' && !finger && playing && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) { aim.center(); path = []; }
   if (w.mode !== o.mode) { if (loading && grip() && w.mode !== 'play') { loading = 0; gripped(false); } if (!loading) tip(); if (w.mode === 'play') snd.play('go'); if (w.mode === 'over') snd.play(w.won === 1 ? 'fanfare' : 'good'); }
-  $('pts').textContent = ['play', 'end'].includes(w.mode) ? `${w.place}%` : w.mode === 'over' ? w.pts : ''; $('what').textContent = { warm: 'Try it out', how: says().name, count: finger ? 'Get ready' : 'Point at the number', play: w.place === w.of ? 'Go!' : w.place > w.of ? 'You’re ahead' : 'Catch up!', end: 'That’s it!', over: w.won === 1 ? 'You won! Your lights:' : w.won === 2 ? 'They got it. Your lights:' : 'A draw! Your lights:' }[w.mode] || '';
+  $('pts').textContent = ['play', 'end'].includes(w.mode) ? `${w.place}%` : ['sum', 'over'].includes(w.mode) ? w.pts : ''; $('what').textContent = { warm: 'Try it out', how: `Next: ${says().name}`, count: finger ? 'Get ready' : 'Point at the number', play: w.place === w.of ? 'Go!' : w.place > w.of ? 'You’re ahead' : 'Catch up!', end: 'That’s it!', sum: 'Your lights so far:', over: w.won === 1 ? 'You won! Your lights:' : w.won === 2 ? 'They got it. Your lights:' : 'A draw! Your lights:' }[w.mode] || '';
 }
-setInterval(() => { $('away').hidden = !line || page === 'name' || performance.now() - heardAt < 5000 || performance.now() - sentAt > 5000; }, 1000);
+setInterval(() => { $('away').hidden = !line || page === 'hi' || performance.now() - heardAt < 5000 || performance.now() - sentAt > 5000; }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && line) line.send(pack('z', no, 0, [])); });
 
-paint(); tip(); go('name'); watchConnection(net);
-if (!rehearsal && !isCode(code)) { $('nameForm').hidden = true; $('lost').hidden = false; } else { useRoom(code); net.get('host').then((h) => { if (!rehearsal && !h) { $('nameForm').hidden = true; $('lost').hidden = false; } }).catch(() => {}); }
-$('codeForm').onsubmit = (e) => { e.preventDefault(); const c = $('codeIn').value.trim().toUpperCase(); if (isCode(c)) { const u = new URL(location.href); u.search = `?c=${c}`; location.href = u.href; } };
+paint(); tip(); watchConnection(net);
 if (rehearsal) window.PHONE = { get aim() { return aim; }, get taps() { return tapNo; } };

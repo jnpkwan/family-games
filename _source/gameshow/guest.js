@@ -18,6 +18,7 @@ export function makeGuest({ game, NAMES, esc, put, st, key, mine, setPts, finish
     get ready() { return mine() && !!frame; }, sound: sfx, wake,
     /** Which team somebody picked on the family's page (sides.js): 0 or 1. Whoever came later gets one here. */
     side(p) { const t = side(p); if (t === undefined && mine()) fill(); return t; },
+    level: () => ((window.SHOW[game] || {}).levels || {})[(st() || {}).lv || 'medium'] || {},
     /** go = what Next does now, in words, or nothing while it can't. why = what it's waiting for. now = what's going on, for the command center. */
     step(x) { const n = Object.assign({}, NONE, x), k = JSON.stringify(n); if (k === heard) return; heard = k; step = n; redraw(); },
     begin() { if (mine() && st().phase === 'line') put({ phase: 'play', t0: now() }); },

@@ -1,19 +1,9 @@
-// Everything Charm draws: the forest, the toadstools the wizards stand on, the spells, hats, wands, the owl that stands in, and what a spell turns somebody into. All of it in code.
+// Everything Charm draws: the forest, hats and brooms, the family's people who ride with the computer, pandas in bubbles, zaps, stars and whirlwinds. All of it in code.
 import { WHO, person } from '../gameshow/cast.js';
-import { RUNES } from './runes.js';
 const TAU = Math.PI * 2;
 export const RAMP = { deep: '#1E1140', dark: '#33205A', true: '#7A59B5', light: '#CDB2F0' };
 export const TEAM = [{ c: '#FF5A4D', d: '#B8282F', l: '#FFD3CC' }, { c: '#22C7B8', d: '#0B7D7C', l: '#C6FBF3' }], GOLD = '#FFC93C';
 const paper = (w, h = w) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
-const poly = (x, L) => { x.beginPath(); L.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](p[0], p[1])); };
-/** A shape, r tall from its middle. */
-export function rune(x, k, X, Y, r, color, w = .2) { x.save(); x.translate(X, Y); x.lineCap = x.lineJoin = 'round'; x.strokeStyle = color; x.lineWidth = r * w; poly(x, RUNES[k].line.map((p) => [p[0] * r, p[1] * r])); x.stroke(); x.restore(); }
-/** The same shape for a page. */
-export const runeSvg = (k, cls = '') => `<svg class="rune ${cls}" viewBox="-1.2 -1.2 2.4 2.4" aria-hidden="true"><path d="M${RUNES[k].line.map((p) => p.map((v) => +v.toFixed(3)).join(' ')).join('L')}" fill="none" stroke="currentColor" stroke-width=".22" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-
-/** The same, drawing itself over and over from where a hand starts, so nobody has to guess how it goes. */
-export const runeShow = (k) => { const d = `M${RUNES[k].line.map((p) => p.map((v) => +v.toFixed(3)).join(' ')).join('L')}`; return `<svg class="rune show" viewBox="-1.3 -1.3 2.6 2.6" aria-hidden="true"><path d="${d}" class="far"/><path pathLength="100" d="${d}" class="ink"/><circle cx="${RUNES[k].line[0][0].toFixed(3)}" cy="${RUNES[k].line[0][1].toFixed(3)}" r=".2"/></svg>`; };
-
 /* ---------- the place: a clearing in a wisteria forest at night. One color from deep to light, so everybody in it stands out ---------- */
 const dots = (x, L) => { x.beginPath(); for (const [a, b, r] of L) { x.moveTo(a + r, b); x.arc(a, b, r, 0, TAU); } x.fill(); };
 /** A little mushroom that glows. X, Y = its foot, u = how tall. */
@@ -46,32 +36,7 @@ export function sky(W, H) {
   for (const d of [0, 1]) [[.02, .2, .1], [.08, .16, .5], [-.01, .15, -.4], [.16, .11, .25]].forEach(([a, L, q]) => fern(d ? w - a : a, 1.01, L, d ? -q : q));
   [[.3, .965, .038, -.1], [.335, .972, .026, .12], [.27, .975, .022, -.2]].forEach(([a, b, u, l]) => { shroom(x, a, b, u, l); shroom(x, w - a, b, u, -l); }); [[.53, .868, .02], [.555, .874, .014], [w - .5, .862, .019], [w - .53, .87, .013]].forEach(([a, b, u]) => shroom(x, a, b, u, 0)); return c;
 }
-/** A toadstool to stand on. X, Y = the middle of its top, w = half as wide. */
-export function rock(x, X, Y, w, team) {
-  const T = TEAM[team]; x.save(); x.translate(X, Y); x.scale(w, w); x.fillStyle = '#D9C3F5'; x.beginPath(); x.moveTo(-.3, .2); x.bezierCurveTo(-.2, .5, -.34, .7, -.2, .84); x.quadraticCurveTo(0, .96, .2, .84); x.bezierCurveTo(.34, .7, .2, .5, .3, .2); x.fill(); x.fillStyle = '#B797E6'; x.beginPath(); x.moveTo(.05, .2); x.bezierCurveTo(.06, .5, .1, .7, .06, .9); x.quadraticCurveTo(.14, .88, .2, .84); x.bezierCurveTo(.34, .7, .2, .5, .3, .2); x.fill();
-  x.fillStyle = '#F4EAFF'; x.beginPath(); x.ellipse(0, .24, .86, .17, 0, 0, TAU); x.fill(); x.fillStyle = T.d; x.beginPath(); x.moveTo(-1, .06); x.bezierCurveTo(-1.04, .42, -.6, .28, 0, .3); x.bezierCurveTo(.6, .28, 1.04, .42, 1, .06); x.fill(); x.fillStyle = T.c; x.beginPath(); x.ellipse(0, .04, 1, .25, 0, 0, TAU); x.fill();
-  x.fillStyle = '#fff'; [[-.74, .03, .12, .05], [.7, .06, .13, .055], [-.4, .17, .12, .05], [.34, .19, .1, .04], [.44, -.11, .09, .035], [-.5, -.1, .08, .03]].forEach(([a, b, p, q]) => { x.beginPath(); x.ellipse(a, b, p, q, 0, 0, TAU); x.fill(); }); x.restore();
-}
-
-/* ---------- spells. Each comes out of the forest: bubbles are water, flips are wind, pandas are vines and tiny ones are mushrooms ---------- */
-const leaf = (x, X, Y, r, a) => { x.save(); x.translate(X, Y); x.rotate(a); x.beginPath(); x.moveTo(-r, 0); x.quadraticCurveTo(0, -r * .85, r, 0); x.quadraticCurveTo(0, r * .85, -r, 0); x.fill(); x.restore(); };
-const BITS = ['#BFEFFF', '#FFFFFF', '#8FDB6B', '#FFE3A3'];
-/** A spell with its sign on it. r = how big, c = the side's color, t = time. */
-export function spellBall(x, k, X, Y, r, c, t, sign = '#fff') {
-  x.save(); x.translate(X, Y); x.lineCap = 'round'; const disc = (q, col) => { x.fillStyle = col; x.beginPath(); x.arc(0, 0, q, 0, TAU); x.fill(); };
-  if (k === 0) { const n = 9; x.fillStyle = '#BFEFFF'; x.beginPath(); for (let i = 0; i <= 72; i++) { const a = i * TAU / 72, q = r * (1.24 + .075 * Math.sin(a * n + t * 6)); x.lineTo(Math.cos(a) * q, Math.sin(a) * q); } x.fill(); for (let i = 0; i < 5; i++) { const a = i * TAU / 5 - t * 2, q = r * (1.42 + .08 * Math.sin(t * 7 + i)); x.beginPath(); x.arc(Math.cos(a) * q, Math.sin(a) * q, r * (.07 + .03 * (i % 3)), 0, TAU); x.fill(); } disc(r * 1.04, c); x.strokeStyle = '#fff'; x.lineWidth = r * .1; x.beginPath(); x.arc(0, 0, r * .86, Math.PI * 1.08, Math.PI * 1.42); x.stroke(); }
-  if (k === 1) { x.strokeStyle = '#fff'; for (let i = 0; i < 6; i++) { const a = i * TAU / 6 + t * 7; x.lineWidth = r * (i % 2 ? .1 : .15); x.beginPath(); for (let j = 0; j <= 14; j++) { const q = r * (1.08 + j / 14 * (i % 2 ? .38 : .56)), b = a - j / 14 * 1.25; x.lineTo(Math.cos(b) * q, Math.sin(b) * q); } x.stroke(); } disc(r * 1.16, '#fff'); disc(r, c); }
-  if (k === 2) { for (let i = 0; i < 11; i++) { const a = i * TAU / 11 + t * 1.2; x.fillStyle = i % 2 ? '#5DB84A' : '#8FDB6B'; leaf(x, Math.cos(a) * r * 1.24, Math.sin(a) * r * 1.24, r * .34, a + (i % 2 ? .9 : .5)); } disc(r * 1.13, '#3E8F3B'); disc(r, c); }
-  if (k === 3) { for (let i = 0; i < 7; i++) { const a = i * TAU / 7 + t * 1.2; x.save(); x.rotate(a); x.translate(0, -r * 1.02); x.fillStyle = '#FFF3DC'; x.fillRect(-r * .07, -r * .26, r * .14, r * .3); x.fillStyle = '#fff'; x.beginPath(); x.arc(0, -r * .22, r * .25, Math.PI, TAU); x.closePath(); x.fill(); x.fillStyle = '#FFC93C'; dots(x, [[-r * .1, -r * .3, r * .045], [r * .08, -r * .36, r * .05]]); x.restore(); } disc(r * 1.12, '#FFF3DC'); disc(r, c); }
-  x.restore(); rune(x, k, X, Y, r * .52, sign, .25);
-}
-/** What a spell leaves behind it. L = points from the newest to the oldest. */
-export function wake(x, k, L, r, c, t) {
-  x.save(); const n = L.length; x.fillStyle = c; for (let i = n - 1; i >= 0; i--) { x.globalAlpha = .42 * (1 - i / n); x.beginPath(); x.arc(L[i][0], L[i][1], r * (1 - i / n) * .9, 0, TAU); x.fill(); }
-  x.globalAlpha = 1; x.fillStyle = x.strokeStyle = BITS[k]; x.lineCap = 'round'; for (let i = 2; i < n; i += 2) { const q = 1 - i / n, a = i * 2.4 + t * 3, d = r * .75 * Math.sin(i * 1.9 + t * 5), X = L[i][0] + d * .3, Y = L[i][1] + d; if (k === 2) leaf(x, X, Y, r * .34 * q + 1, a); else if (k === 1) { x.lineWidth = r * .12 * q; x.beginPath(); x.arc(X, Y, r * .4 * q, a, a + 3.6); x.stroke(); } else { x.beginPath(); x.arc(X, Y, r * (k ? .15 : .2) * q + 1, 0, TAU); x.fill(); } } x.restore();
-}
-
-/* ---------- wizards ---------- */
+/* ---------- the riders ---------- */
 /** A pointed hat. 0,0 = the middle of its brim, u = one unit of a person who is 200 tall. */
 export function hat(x, X, Y, u, team, tilt = 0) {
   const T = TEAM[team]; x.save(); x.translate(X, Y); x.rotate(tilt); x.scale(u, u); x.lineJoin = x.lineCap = 'round';
@@ -79,20 +44,19 @@ export function hat(x, X, Y, u, team, tilt = 0) {
   x.strokeStyle = '#fff'; x.lineWidth = 14; cone(); x.stroke(); brim(); x.stroke(); x.fillStyle = T.d; brim(); x.fill(); x.fillStyle = T.c; cone(); x.fill(); x.save(); cone(); x.clip(); x.fillStyle = T.d; x.globalAlpha = .45; x.beginPath(); x.moveTo(12, -110); x.quadraticCurveTo(6, -40, 26, 10); x.lineTo(70, 10); x.lineTo(70, -110); x.fill(); x.globalAlpha = 1; x.fillStyle = GOLD; x.beginPath(); x.ellipse(0, 2, 60, 15, 0, 0, TAU); x.ellipse(0, -11, 60, 14, 0, 0, TAU); x.fill('evenodd'); x.restore();
   x.fillStyle = T.c; x.beginPath(); x.ellipse(0, 4, 74, 11.5, 0, 0, Math.PI); x.fill(); x.fillStyle = GOLD; x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - TAU / 4, r = i % 2 ? 5 : 11.5; x[i ? 'lineTo' : 'moveTo'](-4 + Math.cos(a) * r, -40 + Math.sin(a) * r); } x.fill(); x.restore();
 }
-/** A wand from a hand at X, Y toward an angle. lit = it's drawing. Gives where its tip is. */
-export function wand(x, X, Y, u, a, color, lit, t) {
-  const l = 62 * u, X2 = X + Math.cos(a) * l, Y2 = Y + Math.sin(a) * l; x.save(); x.lineCap = 'round'; x.strokeStyle = '#fff'; x.lineWidth = 17 * u; x.beginPath(); x.moveTo(X, Y); x.lineTo(X2, Y2); x.stroke(); x.strokeStyle = '#3A2257'; x.lineWidth = 8 * u; x.stroke(); x.strokeStyle = GOLD; x.beginPath(); x.moveTo(X, Y); x.lineTo(X + Math.cos(a) * l * .3, Y + Math.sin(a) * l * .3); x.stroke();
-  x.fillStyle = '#fff'; x.beginPath(); x.arc(X2, Y2, 9 * u, 0, TAU); x.fill(); x.fillStyle = color; x.beginPath(); x.arc(X2, Y2, 6 * u, 0, TAU); x.fill(); if (lit) { x.globalAlpha = .4; for (let i = 0; i < 6; i++) { const b = t * 5 + i * TAU / 6, r = (16 + 5 * Math.sin(t * 13 + i)) * u; x.fillStyle = '#fff'; x.beginPath(); x.arc(X2 + Math.cos(b) * r, Y2 + Math.sin(b) * r, 3.4 * u, 0, TAU); x.fill(); } } x.restore(); return [X2, Y2];
+/** A broom under somebody who is 200 tall, with their feet at 0,0. dir = 1 flies to the right. */
+export function broom(x, team, dir = 1) {
+  const T = TEAM[team]; x.save(); x.scale(dir, 1); x.lineCap = x.lineJoin = 'round'; const tail = () => { x.beginPath(); x.moveTo(-52, -33); x.bezierCurveTo(-74, -48, -98, -46, -122, -38); x.lineTo(-112, -26); x.lineTo(-126, -20); x.lineTo(-112, -10); x.lineTo(-120, 2); x.bezierCurveTo(-94, 2, -70, -6, -50, -18); x.closePath(); }, stick = () => { x.beginPath(); x.moveTo(-54, -26); x.quadraticCurveTo(10, -34, 86, -60); x.stroke(); };
+  x.strokeStyle = '#fff'; x.lineWidth = 14; tail(); x.stroke(); x.lineWidth = 23; stick(); x.fillStyle = '#F2B84B'; tail(); x.fill(); x.strokeStyle = '#C07F22'; x.lineWidth = 3.5; [[-34, -112, -32], [-27, -114, -18], [-21, -108, -5]].forEach(([a, b, c]) => { x.beginPath(); x.moveTo(-60, a); x.lineTo(b, c); x.stroke(); }); x.strokeStyle = '#7A4A2B'; x.lineWidth = 11; stick(); x.strokeStyle = T.c; x.lineWidth = 9; x.beginPath(); x.moveTo(-62, -36); x.lineTo(-58, -15); x.stroke(); x.restore();
 }
-/** Somebody from the family's cast (../gameshow/cast.js), who stands in where a side is one short. Feet at X, Y, H = as tall as a player. n = which of the eight. pose = stand, cheer or sulk. */
-const CAST = {}, HANDS = { stand: [[-36, -44], [36, -44]], cheer: [[-58, -138], [58, -138]], sulk: [[-30, -34], [30, -34]] };
-function cast(n, team, pose) {
-  const k = `${n}${team}${pose}`; if (CAST[k]) return CAST[k]; const T = TEAM[team], i = CAST[k] = new Image(), who = [...WHO[team], ...WHO[1 - team]][n % 8];
-  i.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -230 220 250" width="440" height="500">${person({ ...who, tone: [T.c, T.d, T.d], cap: undefined, mark: '', chest: '<path transform="translate(0 -44) scale(.5)" d="M0-24L6-8 24-7 10 4 15 21 0 11-15 21-10 4-24-7-6-8z" fill="#fff"/>', hand: HANDS[pose], ...(pose === 'sulk' ? { mood: 3, shut: false, tilt: 7 } : pose === 'cheer' ? { mood: 2 } : {}) })}</svg>`)}`; return i;
-}
-export function stand(x, X, Y, H, team, t, n, pose = 'stand') {
-  const u = H / 200, j = pose === 'cheer' ? -Math.abs(Math.sin(t * 5.2 + n)) * 24 * u : 0, i = cast(n, team, pose); if (!i.complete || !i.naturalWidth) return; x.drawImage(i, X - 110 * u, Y - 230 * u + j, 220 * u, 250 * u); hat(x, X + (pose === 'sulk' ? 6 * u : 0), Y - 158 * u + j, u * .86, team, (pose === 'sulk' ? .12 : 0) + Math.sin(t * 1.7 + n) * .045);
-}
+/** Two hands on the stick, in front of everything. */
+export function grip(x, skin, dir = 1) { for (const [a, b] of [[40, -45], [57, -51]]) { x.fillStyle = '#fff'; x.beginPath(); x.arc(dir * a, b, 14, 0, TAU); x.fill(); } for (const [a, b] of [[40, -45], [57, -51]]) { x.fillStyle = skin; x.beginPath(); x.arc(dir * a, b, 9.5, 0, TAU); x.fill(); } }
+/** Somebody from the family's cast (../gameshow/cast.js), who rides for the computer. n = which of the eight. pose = ride, cheer or sulk. It looks to the right; the canvas turns it around. */
+const CAST = {}, ride = [[40, -45], [57, -51]], POSES = { ride: { hand: ride, lean: 5 }, cheer: { hand: [[-50, -140], [58, -138]], mood: 2 }, sulk: { hand: ride, mood: 3, shut: false, tilt: 7 } }, STAR5 = 'M0-24L6-8 24-7 10 4 15 21 0 11-15 21-10 4-24-7-6-8z';
+/** The same as SVG, for cards and the home page. */
+export const riderSvg = (n, team, pose = 'ride') => { const T = TEAM[team], who = [...WHO[team], ...WHO[1 - team]][n % 8]; return person({ ...who, tone: [T.c, T.d, T.d], cap: undefined, mark: '', foot: [[-30, 2], [-4, 6]], chest: `<path transform="translate(4 -44) scale(.5)" d="${STAR5}" fill="#fff"/>`, ...POSES[pose] }); };
+export const skinOf = (n, team) => [...WHO[team], ...WHO[1 - team]][n % 8].skin || '#E0A878';
+export function rider(x, n, team, pose = 'ride') { const k = `${n}${team}${pose}`; let i = CAST[k]; if (!i) { i = CAST[k] = new Image(); i.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-110 -230 220 250" width="440" height="500">${riderSvg(n, team, pose)}</svg>`)}`; } if (i.complete && i.naturalWidth) x.drawImage(i, -110, -230, 220, 250); }
 const INK = '#2B2540', CREAM = '#FFFDF8', oval = (x, X, Y, a, b, c, r = 0) => { x.fillStyle = c; x.beginPath(); x.ellipse(X, Y, a, b, r, 0, TAU); x.fill(); };
 /** A panda's body, 200 tall with its feet at 0,0. head() draws whose head it has, in front of the ears. Without one it's a whole panda. munch = it eats its bamboo. */
 export function panda(x, X, Y, H, t, head, dir = 1) {
@@ -105,5 +69,22 @@ export function panda(x, X, Y, H, t, head, dir = 1) {
 }
 /** The bubble somebody is in, its middle at X, Y. left = how much of it is still there, 1 to 0: then it shakes. */
 export function bubble(x, X, Y, r, t, left = 1) { const q = (1 - left) * .07; x.save(); x.translate(X + Math.sin(t * 44) * r * q, Y); x.lineCap = 'round'; x.fillStyle = 'rgba(190,240,255,.36)'; x.beginPath(); x.ellipse(0, 0, r * (1 + .03 * Math.sin(t * 5)), r * (1 - .03 * Math.sin(t * 5)), 0, 0, TAU); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = r * .05; x.stroke(); x.beginPath(); x.arc(0, 0, r * .8, -2.5, -1.9); x.lineWidth = r * .08; x.stroke(); x.restore(); }
-/** The light a wand leaves behind while it draws. L = [[x, y], …] in pixels. */
-export function trail(x, L, w, color, a = 1) { if (L.length < 2) return; x.save(); x.lineCap = x.lineJoin = 'round'; const go = () => { x.beginPath(); x.moveTo(L[0][0], L[0][1]); for (let i = 1; i < L.length - 1; i++) x.quadraticCurveTo(L[i][0], L[i][1], (L[i][0] + L[i + 1][0]) / 2, (L[i][1] + L[i + 1][1]) / 2); x.lineTo(L[L.length - 1][0], L[L.length - 1][1]); x.stroke(); }; x.globalAlpha = .34 * a; x.strokeStyle = color; x.lineWidth = w * 3; go(); x.globalAlpha = a; x.lineWidth = w * 1.5; go(); x.strokeStyle = '#fff'; x.lineWidth = w * .6; go(); x.restore(); }
+
+/* ---------- what flies through the air ---------- */
+const five = (x, r, q = .46) => { x.beginPath(); for (let i = 0; i < 10; i++) { const a = i * TAU / 10 - TAU / 4, d = i % 2 ? r * q : r; x[i ? 'lineTo' : 'moveTo'](Math.cos(a) * d, Math.sin(a) * d); } x.closePath(); };
+/** A zap. L = where it has been, newest first, in pixels. */
+export function zap(x, L, r, team, t) {
+  const T = TEAM[team], [X, Y] = L[0]; x.save(); for (let i = L.length - 1; i > 0; i--) { const k = 1 - i / L.length; x.globalAlpha = .5 * k; x.fillStyle = T.c; x.beginPath(); x.arc(L[i][0], L[i][1], r * (.25 + .75 * k), 0, TAU); x.fill(); } x.globalAlpha = 1; x.translate(X, Y); x.rotate(t * 9); x.lineJoin = 'round'; x.strokeStyle = '#fff'; x.lineWidth = r * .55; five(x, r * 1.5); x.stroke(); x.fillStyle = T.c; x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, r * .42, 0, TAU); x.fill(); x.restore();
+}
+/** The ring of a big zap. k = 0 to 1. */
+export function ringOf(x, X, Y, r, team, k) { x.save(); x.globalAlpha = 1 - k * k; x.fillStyle = TEAM[team].c; x.globalAlpha *= .28; x.beginPath(); x.arc(X, Y, r * k, 0, TAU); x.fill(); x.globalAlpha = 1 - k * k; for (const [c, w] of [['#fff', .1], [GOLD, .055]]) { x.strokeStyle = c; x.lineWidth = r * w; x.beginPath(); x.arc(X, Y, r * k, 0, TAU); x.stroke(); } x.restore(); }
+/** A star to fetch, and the small one somebody carries. */
+export function star(x, X, Y, r, t, glow = true) {
+  x.save(); x.translate(X, Y); if (glow) { x.fillStyle = 'rgba(255,214,102,.22)'; for (const q of [2.1, 1.6]) { x.beginPath(); x.arc(0, 0, r * (q + .08 * Math.sin(t * 5)), 0, TAU); x.fill(); } x.strokeStyle = '#FFE9A8'; x.lineCap = 'round'; x.lineWidth = r * .1; for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + t * .7; x.beginPath(); x.moveTo(Math.cos(a) * r * 1.5, Math.sin(a) * r * 1.5); x.lineTo(Math.cos(a) * r * (1.75 + .2 * (i % 2)), Math.sin(a) * r * (1.75 + .2 * (i % 2))); x.stroke(); } }
+  x.rotate(Math.sin(t * 2.2) * .22); x.lineJoin = 'round'; x.strokeStyle = '#fff'; x.lineWidth = r * .42; five(x, r, .52); x.stroke(); x.fillStyle = GOLD; x.fill(); x.fillStyle = '#FFE58F'; x.beginPath(); x.arc(-r * .2, -r * .18, r * .2, 0, TAU); x.fill(); x.restore();
+}
+/** A whirlwind. X, Y = its middle, r = how wide. */
+export function whirl(x, X, Y, r, t) {
+  x.save(); x.translate(X, Y); x.lineCap = 'round'; for (let i = 0; i < 7; i++) { const k = i / 6, w = r * (.24 + .76 * k), y = r * (.95 - k * 1.9), dx = Math.sin(t * 3 + k * 3) * r * .13, a = t * (9 - k * 3) + i; x.strokeStyle = i % 2 ? '#F3E6FF' : '#CDB2F0'; x.globalAlpha = .9; x.lineWidth = r * .1; x.beginPath(); x.ellipse(dx, y, w, w * .24, 0, a, a + 4.3); x.stroke(); }
+  x.globalAlpha = 1; for (let i = 0; i < 6; i++) { const k = (i / 6 + t * .3) % 1, a = t * 7 + i * 2.1, w = r * (.3 + .8 * k); x.save(); x.translate(Math.cos(a) * w, r * (.9 - k * 1.8) + Math.sin(a) * w * .24); x.rotate(a * 2); x.fillStyle = i % 2 ? '#FFC93C' : '#B893EC'; x.beginPath(); x.ellipse(0, 0, r * .1, r * .05, 0, 0, TAU); x.fill(); x.restore(); } x.restore();
+}

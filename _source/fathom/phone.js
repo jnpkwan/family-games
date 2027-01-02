@@ -1,5 +1,5 @@
 // The phone in Fathom. It asks for the motion sensors once, lines up with the big screen, and then says where it points and when it's tapped. What that does depends on the job, which is another one every dive.
-// Only the phone of whoever has the air says how much of it is left.
+// The phone of whoever has the air also says how much of it is left, in seconds.
 // Somebody whose phone won't share its sensors slides a finger over the glass instead, so nobody is left out.
 /* global FATHOM_VERSION */
 import { basics } from '../basics/basics.js';
@@ -13,8 +13,8 @@ import { allow, listen as sense } from '../pointer/sensor.js';
 import { pack, MOST } from '../pointer/wire.js';
 import { tellRead, bitPack } from './say.js';
 import { makeSound } from './sound.js';
-import { LOOK, CREWS, TELLS, pic, scene } from './jobs.js';
-import { DIVES, JOBS } from './rules.js';
+import { LOOK, CREWS, TELLS, pic } from './jobs.js';
+import { DIVES } from './rules.js';
 
 const $ = (id) => document.getElementById(id), snd = makeSound(1.1);
 let ready = false, page = '', finger = false, line = null, no = 0, sent = [], word = null, heardAt = 0, wish = 0, taps = 0;
@@ -33,7 +33,7 @@ const family = familyPhone({ game: 'fathom', paint: 'linear-gradient(#0A4A68,#1A
 const card = phoneCard({ ink: '#101F3C', tint: '#EAF4F8', paint: 'linear-gradient(#1A6C9C,#123F73 60%,#0A1B4A)', sound: () => snd.play('turn'), ready: () => { wish = ((word && word.dive) || 0) + 1; snd.play('send'); send(); tellAll(); } });
 function brief(w) {
   if (w.phase !== 'rest' || page !== 'play') { card.hide(); return; } const job = LOOK[w.job] ? w.job : ''; if (!job) return; const L = LOOK[job];
-  card.show({ key: `${w.dive}${job}`, small: `Dive ${w.dive + 1}`, name: DIVES[w.dive].name, you: { pic: pic(job).replace('<svg', '<svg class="tool"'), text: `<b>You’re the ${L.name.toLowerCase()}</b>${L.does}. ${L.tap}.` }, tells: TELLS[w.dive], boxes: w.dive ? [] : JOBS.filter((j) => j !== job).map((j) => ({ pic: scene(j, w.team), text: `<b>${LOOK[j].name}.</b> ${LOOK[j].does}.` })) }); card.last(w.wait);
+  card.show({ key: `${w.dive}${job}`, small: `Dive ${w.dive + 1}`, name: DIVES[w.dive].name, you: { pic: pic(job).replace('<svg', '<svg class="tool"'), text: `<b>You’re the ${L.name.toLowerCase()}</b>${L.does}. ${L.tap}.` }, tells: TELLS[w.dive], boxes: [] }); card.last(w.wait);
 }
 $('go').onclick = async () => { const a = allow(); $('go').disabled = true; const r = await a; $('go').disabled = false; armed(r); };
 function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger && !family.full()) noSensor('silent'); }, 2500); }
@@ -61,7 +61,7 @@ function relock() { setup.lost(); go('line'); }
 $('again').onclick = () => { setup.again(); go('line'); };
 // The finger: the whole glass is the whole big screen.
 // A tap anywhere on the glass. With a finger instead of the sensors it's a quick touch that stays where it is.
-function tapped() { taps++; send(); snd[{ gun: 'shoot', air: 'bubbles', light: word && word.mood === 'ready' ? 'flash' : 'kick' }[word && word.phase === 'play' && word.job] || 'swoosh'](); buzz(12); const o = $('torch'); o.classList.remove('hit'); void o.offsetWidth; o.classList.add('hit'); }
+function tapped() { taps++; send(); snd[{ gun: 'shoot', air: 'bubbles', light: word && word.mood === 'ink' ? 'kick' : 'flash' }[word && word.phase === 'play' && word.job] || 'swoosh'](); buzz(12); const o = $('torch'); o.classList.remove('hit'); void o.offsetWidth; o.classList.add('hit'); }
 const pad = $('play'); let held = false, downAt = null; const touch = (e) => { if (!finger || (e.target.closest && e.target.closest('button'))) return; say((e.clientX / innerWidth - .5) * 42, (e.clientY / innerHeight - .5) * 24, performance.now()); };
 ['touchstart', 'contextmenu'].forEach((n) => pad.addEventListener(n, (e) => { if (!e.target.closest('button')) e.preventDefault(); }, { passive: false }));
 pad.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; held = true; downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; if (!finger) tapped(); if (finger) sent = []; touch(e); }); pad.addEventListener('pointerup', (e) => { if (finger && downAt && performance.now() - downAt.t < 220 && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 14) tapped(); downAt = null; }); pad.addEventListener('pointermove', (e) => { if (held) touch(e); }); ['pointerup', 'pointercancel'].forEach((n) => pad.addEventListener(n, () => { held = false; }));
@@ -71,18 +71,18 @@ const buzz = (...a) => { if (navigator.vibrate) navigator.vibrate(...a); };
 function flash(c) { const f = $('flash'); f.style.background = c; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 // What it says in big letters, by job and by how it's going: what you are, and what that's good for. What to do right now is on the line at the bottom (GUIDE), as in every game.
 const SAY = {
-  dive: { down: ['You’re the diver', 'Every meter down is a point'], up: ['Up you go!', 'The points count once you’re back'], hurt: ['Ouch!', 'That cost air'], ride: ['Turtle ride!', 'Hold on'] },
-  light: { ready: ['You’re the light', 'Without you nobody sees what’s coming'], wait: ['You’re the light', (w) => `You can flash again in ${w.wait}`], ink: ['Ink!', 'Nobody can see a thing'] },
-  gun: { aim: ['You’re the harpoon', 'What you hit swims over to the other team'] },
-  air: { ok: [(w) => `${w.air}`, (w) => (w.deep < 6 ? 'seconds of air. Only you can see this' : `seconds of air. It takes ${w.up} to get up`)], turn: [(w) => `${w.air}`, (w) => `seconds of air. It takes ${w.up} to get up`], late: [(w) => `${w.air}`, (w) => `seconds left, and it takes ${w.up} to get up`] }
-}, LEARN = { dive: ['You’re the diver', 'Take your team down to the yellow line'], light: ['You’re the light', 'Something is hiding in the dark'], gun: ['You’re the harpoon', 'Keep creatures away from your team'], air: [(w) => `${w.air}`, 'seconds of air. Only you can see this'] }, TURN = { go: null, rise: ['Swim up!', 'Before the air runs out'], did: ['Well done!', 'See what it’s good for'], look: [(w) => `You’re the ${LOOK[w.job].name.toLowerCase()}`, 'Your turn comes in a moment'] }, EVERY = { safe: ['You made it!', 'The points are yours'], out: ['Out of air', 'No points this time'] }, PLACE = ['', '', 'Dead even!', 'They won this time'];
+  dive: { down: ['You’re the diver', 'You pull everybody along'], help: ['Somebody’s stuck!', 'You can tear the net off, too'], up: ['Up for air!', 'Only then does it count'], home: ['Go up, now!', 'Or this breath counts for nothing'], hurt: ['Ouch!', 'That cost air'], ride: ['Turtle ride!', 'Hold on'] },
+  light: { ready: ['You’re the light', 'You find who’s stuck down here'], dim: ['Eyes in the dark!', 'Only you can see who it is'], foe: ['Scare it off!', 'Creatures hate your light'], ink: ['Ink!', 'Nobody can see a thing'] },
+  gun: { aim: ['You’re the harpoon', 'You cut nets, and shoot creatures'], cut: ['Cut the net!', 'Somebody’s stuck in it'], foe: ['Shoot it!', 'It swims over to the other team'] },
+  air: { ok: [(w) => `${w.air}`, 'seconds of air'], turn: [(w) => `${w.air}`, (w) => `seconds of air. It takes ${w.up} to get up`], late: [(w) => `${w.air}`, (w) => `seconds left, and it takes ${w.up} to get up`] }
+}, LEARN = { dive: ['You’re the diver', 'Take your team down to the yellow line'], light: ['You’re the light', 'You find who’s stuck down here'], gun: ['You’re the harpoon', 'You cut the nets'], air: ['You have the air', 'Keep your team breathing'] }, TURN = { go: null, rise: ['Swim up!', 'Only then does it count'], did: ['Well done!', 'Look at the big screen'], look: [(w) => `You’re the ${LOOK[w.job].name.toLowerCase()}`, 'Your turn comes in a moment'] }, EVERY = { safe: ['In the boat!', 'The dive is over'], out: ['Out of air', 'New air in the boat, next try'] }, PLACE = ['', '', 'Dead even!', 'They won this time'];
 // The line at the bottom: [kind, words], as in ../gameshow/guide.js. There's always one, except where a button says it already.
 const UP = ['look', 'Look at the big screen'], GUIDE = {
-  dive: { down: ['do', 'Point down to swim. Tap to kick'], up: ['do', 'Point up! Tap to kick'], hurt: ['do', 'Keep going. Point where to swim'], ride: ['do', 'Point where the turtle goes'] },
-  light: { ready: ['do', 'Point into the dark. Tap to flash'], wait: ['do', 'Point into the dark'], ink: ['do', 'Tap, tap, tap! Wipe off the ink'] },
-  gun: { aim: ['do', 'Point at a creature and tap'] },
-  air: { ok: ['do', 'Point at white bubbles and tap'], turn: ['do', 'Tell your diver: go up now!'], late: ['do', 'Shout: up, up, up!'] }
-}, TRY = { dive: ['do', 'Point at the yellow line'], light: ['do', 'Point around until you find it'], gun: ['do', 'Point at the jellyfish and tap'], air: ['do', 'Point at white bubbles and tap'] };
+  dive: { down: ['do', 'Point down to swim. Tap to go faster'], help: ['do', 'Swim into the net'], up: ['do', 'Point up to breathe, or free one more'], home: ['do', 'Point up! Tap, tap, tap!'], hurt: ['do', 'Point away from it'], ride: ['do', 'Point where the turtle goes'] },
+  light: { ready: ['do', 'Point down. Look for eyes'], dim: ['do', 'Point at the eyes and tap'], foe: ['do', 'Point at the creature and tap'], ink: ['do', 'Tap, tap, tap! Wipe off the ink'] },
+  gun: { aim: ['do', 'Point at creatures and tap'], cut: ['do', 'Point at the net and tap'], foe: ['do', 'Point at the creature and tap'] },
+  air: { ok: ['do', 'Point at white bubbles and tap'], turn: ['do', 'Pop bubbles! Tell your diver: go up'], late: ['do', 'Pop bubbles! Shout: up, up, up!'] }
+}, TRY = { dive: ['do', 'Point at the yellow line'], light: ['do', 'Point at the eyes and tap'], gun: ['do', 'Point at the net and tap'], air: ['do', 'Point at white bubbles and tap'] };
 function guideFor(w) {
   if (page === 'line') return ['do', 'Hold it like a remote. Point and tap']; if (page !== 'play') return null; const job = LOOK[w.job] ? w.job : '';
   if (w.phase === 'rest') return job && wish !== (w.dive + 1) % 9 ? null : ['wait', 'Wait for the others']; if (w.phase === 'count') return ['next', 'Get ready! Point at the number'];
