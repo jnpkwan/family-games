@@ -49,7 +49,7 @@ export const opening = (game, name = NAMES[game], line = SHOW[game].line) => `<d
 // The same world behind a game's landing page on the big screen (how to play, host.js), with the words next to it. Tempo and Shade have theirs on their own pages, so here they keep a picture.
 export const hasWorld = (game) => !!art[game];
 export function landing(el, game) {
-  const a = el.querySelector('.art'), t = el.lastElementChild; a.outerHTML = '<div class="view" aria-hidden="true"></div>'; el.classList.add('scenic'); t.classList.add('tells');
+  const a = el.querySelector('.art'), t = el.lastElementChild; a.outerHTML = '<div class="view told" aria-hidden="true"></div>'; el.classList.add('scenic'); t.classList.add('tells');
   if (!t.querySelector('ul') && game !== 'bingo') t.querySelector('.lede').insertAdjacentHTML('beforebegin', '<p class="play" aria-hidden="true"></p>'); play(el, game);
 }
 
