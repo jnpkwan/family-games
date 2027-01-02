@@ -16,7 +16,7 @@ import { ROUNDS } from './rounds.js';
 import { makeTick } from '../pointer/tick.js';
 import { makeBack } from '../pointer/back.js';
 import { makeSound } from './sound.js';
-import { lesson, scene, STEPS, news as newsOf, KINDS, isPlain, BASICS } from './brief.js';
+import { lesson, scene, STEPS, KINDS, isPlain, BASICS } from './brief.js';
 import { bobs, tag, watchFaces } from '../gameshow/faces.js';
 import { guideHTML } from '../gameshow/guide.js';
 import { urge, urgent } from '../gameshow/urge.js';
@@ -55,7 +55,7 @@ function noSensor(why) {
 }
 $('finger').onclick = () => { quiet = false; finger = true; go('play'); document.body.classList.add('touch'); $('again').hidden = true; snd.play('step'); };
 function connect() {
-  if (line) return; line = callScreen(net, me, (t) => { if (t === 'who') { heardAt = performance.now(); return; } const w = tellRead(t); if (!w) return; const x = String(t).split('|'); w.st = x[7] || ''; w.lean = +x[8] || 0; w.kind = x[9] === '' ? -1 : +x[9]; w.crew = x[10] || ''; w.final = x[11] === '1'; w.no = +x[12] || 0; w.wait = x[13] || ''; w.last = x[14] === '1'; w.id = x[15] || ''; w.on = x[16] || ''; w.me = x[17] === '1'; heardAt = performance.now(); news(w); });
+  if (line) return; line = callScreen(net, me, (t) => { if (t === 'who') { heardAt = performance.now(); return; } const w = tellRead(t); if (!w) return; const x = String(t).split('|'); w.st = x[7] || ''; w.lean = +x[8] || 0; w.kind = x[9] === '' ? -1 : +x[9]; w.crew = x[10] || ''; w.final = x[11] === '1'; w.no = +x[12] || 0; w.wait = x[13] || ''; w.last = x[14] === '1'; w.id = x[15] || ''; heardAt = performance.now(); news(w); });
   // Something has to be said now and then, also by somebody who isn't lined up yet.
   setInterval(() => { if (!document.hidden && performance.now() - sentAt > 250) send(); }, 250);
   // The big screen was reloaded: the line is gone without a word. Ask for a new one right away; until it's there the database does it.
@@ -100,7 +100,7 @@ ready = true;
 function brief(w) {
   const e = $('ready'); if (w.wait === '?' && page === 'play' && !yes) { const no = w.no, live = () => page === 'brief' && word.no === no, how = { live, sec: () => performance.now() / 1000 }, left = w.crew === 'Cherry'; go('brief'); const r = roundOf(w); pat.ready(r.who); $('bNo').textContent = `Round ${no + 1}`; $('bName').textContent = r.name; $('bCrew').textContent = w.crew; $('bFrom').textContent = left ? 'left' : 'right';
     const y = $('bYou'), q = y.getContext('2d'), shirt = TEAM[left ? 0 : 1].c, wave = () => { if (!live()) return; q.clearRect(0, 0, 192, 168); bobs.draw(q, me, 96, 158, 142, { t: how.sec(), pose: 'cheer', shirt }); requestAnimationFrame(wave); }; y.width = 192; y.height = 168; wave();
-    const plain = !no && isPlain(r); $('bList').innerHTML = (!plain ? [(no ? '' : BASICS) + (w.me ? '<b>You’re on the table!</b> ' : '') + newsOf(r, w.on ? [w.on.replace(/[<&]/g, '')] : []).replace(/ and ([^<]*) is /, ' and $1 are ')] : STEPS).map((h) => `<li>${!plain ? '' : '<canvas></canvas>'}<p>${h}</p></li>`).join(''); $('bScene').hidden = plain; if (!plain) scene($('bScene'), r, { ...how, heads: w.me ? [() => bobs.head(me, TEAM[left ? 0 : 1].c)] : [] }); else $('bList').querySelectorAll('canvas').forEach((c, i) => lesson(c, i, how));
+    const plain = !no && isPlain(r); $('bList').innerHTML = (!plain ? [(no ? '' : BASICS) + r.news] : STEPS).map((h) => `<li>${!plain ? '' : '<canvas></canvas>'}<p>${h}</p></li>`).join(''); $('bScene').hidden = plain; if (!plain) scene($('bScene'), r, how); else $('bList').querySelectorAll('canvas').forEach((c, i) => lesson(c, i, how));
     e.className = ''; e.innerHTML = urgent(); urge(e, { only: () => word.wait === '?' && word.last, sound: () => snd.play('good') }); }
   if (page === 'brief' && yes && w.wait !== '?') { const t = w.wait && w.wait !== 'go' ? `Waiting for ${w.wait.split(', ').length > 2 ? `${w.wait.split(', ').length} more` : w.wait.replace(', ', ' and ')}` : 'Here we go'; if (e.textContent !== t) e.textContent = t; }
   if (page === 'brief' && (w.phase !== 'count' || !w.wait)) { yes = false; go('play'); } if (w.phase !== 'count') yes = false;

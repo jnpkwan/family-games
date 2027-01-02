@@ -2,11 +2,11 @@
 // Everything is measured in screen heights: y = 0 is the top, 1 the bottom, x goes from 0 to the screen's width. Time is in seconds.
 // The game: each crew has a patient full of things, and pulls them out through the channels. Hold to grab, follow the channel, and don't touch the side: it buzzes, and the thing slips back. Whoever has their patient empty first gets a bonus, and the round is over.
 // One rule for the phone: hold on a thing to pull it. Letting go leaves it where it is, and anybody of the crew can go on from there. Tap on anything else to do something to it: their patient gets tickled until he shakes with laughter, your own calms down, and a tart flies over to the others.
-import { WAYS } from './rounds.js';
+import { WAYS } from './ways.js';
 export const SIDES = ['Cherry', 'Lemon'];
 // What's stuck inside (art.js draws them). long = it takes two people, one at each end, and that's how long it is.
 export const THINGS = ['fork', 'spoon', 'ring', 'duck', 'key', 'glasses', 'bell', 'shoe', 'teacup', 'trumpet', 'candle', 'fish', 'card', 'anchor', 'sock', 'yarn'], LIVE = ['canary', 'mouse', 'rabbit'], LONG = ['sword', 'flute', 'umbrella'];
-export const R = { secs: 75, read: 45, try: 30, last: 15, min: 3, reach: .07, r: .017, clear: [.036, .034, .029, .027], soft: .014, scrape: .32, stun: 1.3, wake: .35, back: .5, kind: .007, slip: .12, lost: 1.5, follow: 22, fast: 1.5, long: .1, tickle: .13, calm: .16, fade: .035, laugh: 2.6, shake: .017, rest: 4, again: .07, hic: .065, warn: 1, clock: 24, tart: 2.6, tartR: .1, eye: 1.7, stir: .9, still: .04, hot: 3.2, cool: 1.6, butter: .11, breath: .03, pts: 10, two: 30, gold: 30, empty: 50 };
+export const R = { secs: 75, read: 45, try: 30, last: 15, min: 3, reach: .07, r: .017, clear: [.036, .031, .025, .021], soft: .014, scrape: .32, stun: 1.3, wake: .35, back: .5, kind: .009, slip: .12, lost: 1.5, follow: 22, fast: 1.5, long: .1, tickle: .13, calm: .16, fade: .035, laugh: 2.6, shake: .017, rest: 4, again: .07, hic: .065, warn: 1, clock: 24, tart: 2.6, tartR: .1, eye: 1.7, stir: .9, still: .04, hot: 4, cool: 1.6, butter: .11, breath: .03, pts: 10, two: 30, gold: 30, empty: 50 };
 // reach = how near you have to point to grab something, r = how big it is, clear = the room on each side of it (practice, and level 1 to 3), soft = this far into the side only scrapes, and only for so long (scrape). stun = seconds somebody can't do anything after a buzz, wake = what a tap takes off that, back = seconds until the thing is back where it slips to.
 // (Somebody who sits far away gets more room, too: the same small turn of a hand goes further on the screen for them.)
 // kind = how much more room somebody gets after every buzz in a row: this is for grandmothers, too. slip = a thumb that lets go for less than this never let go. follow = how closely a thing keeps up with the hand, fast = how fast it may go.
@@ -16,13 +16,15 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot, soft =
 
 /** The channels of a patient whose belly is at x, y. flip = the other way round. Each is { path: [{ x, y, s, w }], len, rest, big }: s = how far along, w = the room from the middle to the side, for the middle of a thing. */
 export function dig(way, { x, y, rx, ry }, { flip = false, clear = R.clear[1] } = {}) {
+  // On a narrow screen the squares are narrower, too, so what's in them is a bit smaller (r), and there's still a wall between them.
+  const slim = rx < .4, r = slim ? .012 : R.r, room = slim ? Math.min(clear, .134 * rx - r - .0085) : clear, more = slim ? .35 : 1;
   return WAYS[way].map((T, i) => {
-    const P = [], half = clear * (T.wide || 1); let L = T.p.map(([u, v]) => ({ x: x + (flip ? -u : u) * .268 * rx, y: y + v * .345 * ry })), s = 0, o = null;
+    const P = [], half = room * (T.wide || 1); let L = T.p.map(([u, v]) => ({ x: x + (flip ? -u : u) * .268 * rx, y: y + v * .345 * ry })), s = 0, o = null;
     // Every corner is cut off three times over, and then it's round.
     for (let n = 0; n < 3; n++) { const M = [L[0]]; for (let j = 0; j < L.length - 1; j++) { const a = L[j], b = L[j + 1], q = (z) => ({ x: a.x + (b.x - a.x) * z, y: a.y + (b.y - a.y) * z }); if (j) M.push(q(.25)); if (j < L.length - 2) M.push(q(.75)); } M.push(L[L.length - 1]); L = M; }
     for (let j = 0; j < L.length - 1; j++) { const a = L[j], b = L[j + 1], m = hyp(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(m / .005)); for (let q = j ? 1 : 0; q <= n; q++) { const X = a.x + (b.x - a.x) * q / n, Y = a.y + (b.y - a.y) * q / n; if (o) s += hyp(X - o.x, Y - o.y); o = { x: X, y: Y, s }; P.push(o); } }
     // It's out where the channel leaves the belly. The place where things are stuck is a bit roomier, and so is the way out.
-    const out = P.find((p) => p.s > .05 && hyp((p.x - x) / rx, (p.y - y) / ry) > 1.02) || P[P.length - 1], path = P.filter((p) => p.s <= out.s + .03); path.forEach((p) => { p.w = half + .005 * (1 - soft(p.s / .07)) + .01 * soft(1 - (out.s - p.s) / .05); }); return { i, path, len: out.s, half, rest: [0, ...(T.rest || [])].map((q) => q * out.s) };
+    const out = P.find((p) => p.s > .05 && hyp((p.x - x) / rx, (p.y - y) / ry) > 1.02) || P[P.length - 1], path = P.filter((p) => p.s <= out.s + .03); path.forEach((p) => { p.w = half + .005 * more * (1 - soft(p.s / .07)) + .01 * more * soft(1 - (out.s - p.s) / .05); }); return { i, path, r, len: out.s, half, rest: [0, ...(T.rest || [])].map((q) => q * out.s) };
   });
 }
 /** The place on a channel that's s along. */
@@ -99,7 +101,7 @@ export function makeWard({ rnd = Math.random, emit = () => {}, secs = R.secs } =
       for (const pid of Object.keys(people)) { const p = people[pid]; p.hold = null; p.stun = 0; p.row = 0; p.grip = false; p.openAt = 0; p.heat = p.burnt = 0; p.still = null; p.px = A.pat[p.side].x + span(-.2, .2); p.py = y + span(-.1, .1); }
     },
     /** The same patients on a screen of another shape. Whoever holds something lets go. */
-    fit(w) { if (!A) return; Object.keys(people).forEach((pid) => letGo(pid, last)); const rx = Math.min(.42, w / 4 - .02); A = { ...A, w, rx, pat: [{ x: w * .25, y: A.pat[0].y }, { x: w * .75, y: A.pat[0].y }] }; tart = null; S.nextTart = last + 3; pats.forEach((P, side) => { const T = dig(rule.way || 'sun', { x: A.pat[side].x, y: P.y, rx, ry: A.ry }, { flip: !!side, clear: R.clear[A.warm ? 0 : rule.level || 1] }), was = P.T; P.x = A.pat[side].x; P.T = T; P.best = T.reduce((a, b) => (b.len > a.len ? b : a)); P.things.forEach((o) => { const i = was.indexOf(o.T), k = o.s / (o.T.len || 1); o.T = T[i]; o.back = null; const s = k * T[i].len; if (o.long) lay(o, Math.max(.05, s)); else { const a = along(T[i], s); o.s = s; o.x = a.x; o.y = a.y; } }); }); },
+    fit(w) { if (!A) return; Object.keys(people).forEach((pid) => letGo(pid, last)); const rx = Math.min(.42, w / 4 - .02); A = { ...A, w, rx, pat: [{ x: w * .25, y: A.pat[0].y }, { x: w * .75, y: A.pat[0].y }] }; tart = null; S.nextTart = last + 3; pats.forEach((P, side) => { const T = dig(rule.way || 'try', { x: A.pat[side].x, y: P.y, rx, ry: A.ry }, { flip: !!side, clear: R.clear[A.warm ? 0 : rule.level || 1] }), was = P.T; P.x = A.pat[side].x; P.T = T; P.best = T.reduce((a, b) => (b.len > a.len ? b : a)); P.things.forEach((o) => { const i = was.indexOf(o.T), k = o.s / (o.T.len || 1); o.T = T[i]; o.back = null; const s = k * T[i].len; if (o.long) lay(o, Math.max(.05, s)); else { const a = along(T[i], s); o.s = s; o.x = a.x; o.y = a.y; } }); }); },
     go(t, how = 'play') { phase = how; pats.forEach((P) => { P.nextEye = t + span(6, 9); }); t0 = last = t; final = false; doneAt = 0; pats.forEach((P) => { P.next = t + span(6, 8); P.things.forEach((o) => { if (o.clock) o.clock = t + R.clock; }); }); if (rule.tart) S.nextTart = t + 6; },
     stop(t) { Object.keys(people).forEach((pid) => letGo(pid, t)); tart = null; phase = 'rest'; },
     clear() { Object.keys(people).forEach((pid) => { const { side, bot, on } = people[pid]; people[pid] = { ...fresh(side, bot), on, far: people[pid].far }; }); },

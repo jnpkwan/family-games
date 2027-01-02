@@ -21,7 +21,7 @@ import * as art from './art.js';
 import * as folk from './folk.js';
 import * as pat from './patients.js';
 import { thing, ready as thingsReady } from './things.js';
-import { lesson, scene, STEPS, WAIT, news as newsOf, KINDS, isPlain, BASICS } from './brief.js';
+import { lesson, scene, STEPS, WAIT, KINDS, isPlain, BASICS } from './brief.js';
 import { makeSound } from './sound.js';
 
 const $ = (id) => document.getElementById(id), now = () => window.performance.now(), sec = () => performance.now() / 1000, { TEAM } = art, store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* until this page closes */ } } };
@@ -36,15 +36,13 @@ basics({ outside: false, newest: false }); document.documentElement.dataset.vers
 const KEEP = 'flinch-rounds', NIGHT = 36e5 * 10, asked = rehearsal ? (new URLSearchParams(location.search).get('rounds') || '').split(',').map((i) => ROUNDS.find((r) => r.id === i)).filter(Boolean) : [];
 const tonight = () => { try { const v = JSON.parse(store.get(KEEP) || 'null'); return v && Date.now() - v.at < NIGHT && Array.isArray(v.ids) ? v.ids : []; } catch { return []; } };
 let set = []; const choose = () => { set = asked.length ? asked : pick(tonight()); }, played = (r) => { const L = tonight(); if (!L.includes(r.id)) store.set(KEEP, JSON.stringify({ at: Date.now(), ids: [...L, r.id] })); }, now1 = () => (mode === 'warm' ? { who: 'king', way: 'try' } : set[no] || ROUNDS[0]);
-// Who of each crew is on the table, in the rounds where it's one of you. Everybody gets a turn before anybody is on it twice. '' = one of the guests.
-let onTable = ['', '']; const turns = {}; function lay() { onTable = [0, 1].map((s) => { if (mode === 'warm' || !now1().you) return ''; const L = inNow().filter((p) => P[p].side === s && here(P[p])).sort((a, b) => (turns[a] || 0) - (turns[b] || 0) || Math.random() - .5); if (L[0]) turns[L[0]] = (turns[L[0]] || 0) + 1; return L[0] || ''; }); }
 
 /* ---------- the room ---------- */
 let W = 0, H = 0, sharp = 1, bodies = [null, null];
 // The further back somebody sits, the further the same small turn of a hand goes on the big screen, so there's that much more room for them. 1 = a hand in the middle of a room, at a wide screen.
 const wider = (p) => (W / H / 2 / (p.wide || HALF)) / (16 / 9 / 2 / HALF);
 function build() { game.build({ w: W / H, warm: mode === 'warm' }, sec(), 1, now1(), no > 0); bits.length = words.length = flies.length = 0; paintBack(); if (mode === 'warm') game.go(sec(), 'warm'); }
-function paintBack() { const A = game.area; bodies = game.pats.map((q, s) => pat.body(q, A, now1().who, TEAM[s], H, onTable[s] && TEAM[s].c)); bx.setTransform(1, 0, 0, 1, 0, 0); bx.drawImage(art.ballroom(W, H, { warm: A.warm, y0: .4, mid: { x: W / H / 2, y: A.warm ? .78 : .7 } }), 0, 0); }
+function paintBack() { const A = game.area; bodies = game.pats.map((q, s) => pat.body(q, A, now1().who, TEAM[s], H)); bx.setTransform(1, 0, 0, 1, 0, 0); bx.drawImage(art.ballroom(W, H, { warm: A.warm, y0: .4, mid: { x: W / H / 2, y: A.warm ? .78 : .7 } }), 0, 0); }
 // Another size in the middle of a round: the patients keep their places, and only the pictures are made again.
 function size() { const w = innerWidth, h = innerHeight, K = Math.min(devicePixelRatio || 1, 2, 2560 / w) * sharp, was = W / H; W = Math.round(w * K); H = Math.round(h * K); [front, back].forEach((c) => { c.width = W; c.height = H; }); if (mode === 'warm' || mode === 'count' || (mode !== 'over' && Math.abs(W / H - was) > .02)) build2(); else if (game.area) paintBack(); }
 // A window that changed its shape while they play: the same round in the new shape. Everything that's out stays out.
@@ -61,7 +59,7 @@ const crumbs = (x, y, n, c, v = .7) => { for (let i = 0; i < n; i++) { const a =
 let newsAt = -9, newsBig = 0; function news(html, big) { const t = sec(); if (mode !== 'play' || (t - newsAt < 1.6 && big <= newsBig)) return; newsAt = t; newsBig = big; const n = $('news'); n.innerHTML = html; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); }
 const who = (pid) => `<b style="--c:${colorOf(pid)}">${esc(nameOf(pid))}</b>`, all = (L) => L.map(who).join(' and ');
 // Everything in a patient moves along when they shake.
-const at = (e) => { const q = game.pats[e.side]; return [e.x + (q && e.o ? q.dx : 0), e.y + (q && e.o ? q.dy : 0)]; }, callOf = (s) => (onTable[s] ? nameOf(onTable[s]) : (pat.PATIENTS[now1().who] || {}).name || 'The patient');
+const at = (e) => { const q = game.pats[e.side]; return [e.x + (q && e.o ? q.dx : 0), e.y + (q && e.o ? q.dy : 0)]; }, callOf = (s) => (pat.PATIENTS[now1().who] || {}).name || 'The patient';
 function emit(e) {
   const c = e.pid ? colorOf(e.pid) : '#fff', mine = e.pid && P[e.pid], t = sec(), team = e.side === undefined ? TEAM[0] : TEAM[e.side], ours1 = (e.who || []).some((p) => P[p]);
   if (e.type === 'grab') { snd.take(mine ? 1 : .35); const o = e.o, q = game.pats[o.side]; ring(e.x + q.dx, e.y + q.dy, c); if (e.both) say(e.x, e.y - .07, 'Together!', c, 1.1); }
@@ -120,7 +118,7 @@ function tellOne(pid, again) {
   const p = P[pid], q = game.people[pid]; if (!p || !link) return; if (!p.name || !q) { if (here(p) && now() - p.toldAt > 1500) { p.toldAt = now(); link.tell(pid, 'who'); } return; } // somebody who isn't in yet hears that the big screen is there
   const t = sec(), o = q.hold, s = q.side, w = game.winner(), A = game.pats[s], g = !o && q.stun <= t && works(p) && q.t > t - 1 ? game.target(pid, q.px, q.py, t) : null;
   const st = o ? (!game.full(o) ? 'w' : A && A.hic && t < A.hic + .1 && t > A.hic - R.warn ? 'x' : A && A.eye && t > A.eye - R.stir && t < A.eye + R.eye ? 'f' : q.heat > .6 ? 'g' : 'h') : q.stun > t ? 'z' : q.burnt > t ? 'o' : g ? (g.kind === 'grab' && A.laugh > t ? 'l' : g.kind === 'tickle' && t < g.o.calm ? 'n' : DO[g.kind]) : '', lean = o ? Math.min(9, Math.round(Math.max(o.near || 0, game.rule.hot ? q.heat : 0) * 9)) : q.stun > t ? Math.min(9, Math.ceil((q.stun - t) / R.wake)) : 0, thing1 = o || (g && ['grab', 'tart'].includes(g.kind) ? g.o : null);
-  const text = `${tellPack({ phase: mode, pts: Math.round(game.score[s]), cuts: q.out, bad: q.zaps, place: mode === 'over' ? (w < 0 ? 3 : w === s ? 1 : 2) : 0, of: Math.round(game.score[1 - s]), color: TEAM[s].c })}|${st}|${lean}|${thing1 ? KINDS.indexOf(thing1.kind || 'tart') : ''}|${SIDES[s]}|${game.final ? 1 : 0}|${no}|${mode === 'count' && count > 3 ? (p.ok ? toRead().map(nameOf).join(', ') || 'go' : '?') : ''}|${mode === 'count' && !p.ok && inNow().length > 1 && toRead().length === 1 ? 1 : ''}|${now1().id || ''}|${onTable.filter(Boolean).map((z) => nameOf(z).replace(/[|]/g, '')).join(' and ')}|${onTable[s] === pid ? 1 : ''}`; if ((text === p.told && !again) || (!again && !p.straight && now() - p.toldAt < 280)) return; p.told = text; p.toldAt = now(); link.tell(pid, text);
+  const text = `${tellPack({ phase: mode, pts: Math.round(game.score[s]), cuts: q.out, bad: q.zaps, place: mode === 'over' ? (w < 0 ? 3 : w === s ? 1 : 2) : 0, of: Math.round(game.score[1 - s]), color: TEAM[s].c })}|${st}|${lean}|${thing1 ? KINDS.indexOf(thing1.kind || 'tart') : ''}|${SIDES[s]}|${game.final ? 1 : 0}|${no}|${mode === 'count' && count > 3 ? (p.ok ? toRead().map(nameOf).join(', ') || 'go' : '?') : ''}|${mode === 'count' && !p.ok && inNow().length > 1 && toRead().length === 1 ? 1 : ''}|${now1().id || ''}`; if ((text === p.told && !again) || (!again && !p.straight && now() - p.toldAt < 280)) return; p.told = text; p.toldAt = now(); link.tell(pid, text);
 }
 
 /* ---------- drawing ---------- */
@@ -132,17 +130,17 @@ const body = (x, pid, X, Y, h, o) => { const s = (game.people[pid] || {}).side |
 const face = (q, t) => (q.done || (mode === 'over') ? 'well' : t < q.laugh ? 'laugh' : t - q.buzz < .5 ? 'ouch' : q.hic && t < q.hic && t > q.hic - R.warn ? 'puff' : game.rule.peek && mode !== 'warm' ? (q.eye && t > q.eye && t < q.eye + R.eye ? 'stare' : 'asleep') : q.tick > .45 && t - q.poke < .3 ? 'laugh' : game.left(q) < q.total * .5 ? 'fine' : 'ok');
 // A patient: the arms, the body with its channels, what's stuck in it, and the head with what it feels.
 function patient(q, t) {
-  const s = q.side, A = game.area, b = bodies[s], who1 = now1().who, own = onTable[s], lit = Math.max(0, 1 - (t - q.buzz) / .55), f = face(q, t), wild = f === 'laugh' ? 1 : f === 'ouch' ? .7 : q.done ? .8 : .1, ill = q.total ? game.left(q) / q.total : 0; if (!b) return;
+  const s = q.side, A = game.area, b = bodies[s], who1 = now1().who, lit = Math.max(0, 1 - (t - q.buzz) / .55), f = face(q, t), wild = f === 'laugh' ? 1 : f === 'ouch' ? .7 : q.done ? .8 : .1, ill = q.total ? game.left(q) / q.total : 0; if (!b) return;
   inUnits(() => {
-    fx.translate(q.x + q.dx, q.y + q.dy); pat.arms(fx, A, who1, t + s, wild, own && TEAM[s].c); fx.drawImage(b.c, b.x, b.y, b.w, b.h); pat.collar(fx, A, who1, own);
+    fx.translate(q.x + q.dx, q.y + q.dy); pat.arms(fx, A, who1, t + s, wild); fx.drawImage(b.c, b.x, b.y, b.w, b.h); pat.collar(fx, A, who1);
     if (lit > 0) { fx.globalAlpha = lit * .5; fx.strokeStyle = '#FF3B30'; fx.lineWidth = .02; fx.beginPath(); fx.ellipse(0, 0, A.rx + .02, A.ry + .02, 0, 0, 7); fx.stroke(); fx.globalAlpha = 1; }
     // How ticklish they are right now: a ring that fills up around the head.
     fx.translate(0, q.hy - q.y); const r = A.hr * .82; if (q.tick > .04 && t > q.calm) { fx.lineCap = 'round'; for (const [c, w, k] of [['#fff', .022, 1], ['#F7A8BC', .012, 1], ['#F0435F', .012, q.tick]]) { fx.strokeStyle = c; fx.lineWidth = w; fx.beginPath(); fx.arc(0, 0, r * 1.5, Math.PI * .75, Math.PI * (.75 + 1.5 * k)); fx.stroke(); } }
-    fx.rotate(f === 'laugh' ? Math.sin(t * 17) * .09 : f === 'puff' ? Math.sin(t * 30) * .02 : Math.sin(t * 1.4 + s) * .03); pat.head(fx, r, { who: who1, head: own ? bobs.head(own, TEAM[s].c) : null, face: f, ill, lit, t });
+    fx.rotate(f === 'laugh' ? Math.sin(t * 17) * .09 : f === 'puff' ? Math.sin(t * 30) * .02 : Math.sin(t * 1.4 + s) * .03); pat.head(fx, r, { who: who1, face: f, ill, lit, t });
   });
-  if (own) text((q.x + q.dx) * H, (q.hy + A.hr * .95) * H, nameOf(own), H * .024, '#fff'); if (q.hic && t < q.hic && t > q.hic - R.warn) text(q.x * H, (q.hy - A.hr * 1.05) * H, 'Let go!', H * .05 * (1 + .1 * Math.sin(t * 20)), '#FFE14D'); else if (q.hic && t >= q.hic && t < q.hic + .5) text(q.x * H, (q.hy - A.hr * 1.05) * H, 'Hic!', H * .06, '#fff'); else if (q.eye && t > q.eye - R.stir && t < q.eye + R.eye) text(q.x * H, (q.hy - A.hr * 1.05) * H, t < q.eye ? 'Hm?' : 'Freeze!', H * (t < q.eye ? .045 : .062), t < q.eye ? '#fff' : '#FF5147'); else if (game.rule.peek && f === 'asleep') text((q.x + A.hr * (1.2 + .3 * Math.sin(t * 1.3))) * H, (q.hy - A.hr * (.7 + .15 * Math.sin(t * 1.3 + 1))) * H, 'z z', H * .034, '#B7D5E6'); else if (q.tick > .6 && t > q.laugh && people(s).length) text(q.x * H, (q.hy + A.hr * .7) * H, 'Tap to calm!', H * .03, TEAM[s].c, .7 + .3 * Math.sin(t * 9));
+  if (q.hic && t < q.hic && t > q.hic - R.warn) text(q.x * H, (q.hy - A.hr * 1.05) * H, 'Let go!', H * .05 * (1 + .1 * Math.sin(t * 20)), '#FFE14D'); else if (q.hic && t >= q.hic && t < q.hic + .5) text(q.x * H, (q.hy - A.hr * 1.05) * H, 'Hic!', H * .06, '#fff'); else if (q.eye && t > q.eye - R.stir && t < q.eye + R.eye) text(q.x * H, (q.hy - A.hr * 1.05) * H, t < q.eye ? 'Hm?' : 'Freeze!', H * (t < q.eye ? .045 : .062), t < q.eye ? '#fff' : '#FF5147'); else if (game.rule.peek && f === 'asleep') text((q.x + A.hr * (1.2 + .3 * Math.sin(t * 1.3))) * H, (q.hy - A.hr * (.7 + .15 * Math.sin(t * 1.3 + 1))) * H, 'z z', H * .034, '#B7D5E6'); else if (q.tick > .6 && t > q.laugh && people(s).length) text(q.x * H, (q.hy + A.hr * .7) * H, 'Tap to calm!', H * .03, TEAM[s].c, .7 + .3 * Math.sin(t * 9));
   // What's stuck. Something that's held has a ring that turns red near the side, and something for two says so.
-  for (const o of q.things) { const X = o.x + q.dx, Y = o.y + q.dy, held = o.by.length, pop = Math.min(1, (t - o.born) * 3), z = .06 * (pop < 1 ? 1 - (1 - pop) ** 3 : 1) * (held ? 1.12 : 1 + .04 * Math.max(0, Math.sin(t * 2.4 + o.id))), first = o.clock ? Math.ceil(o.clock - t) : 0; inUnits(() => { if (held && !o.long) art.risk(fx, X, Y, .036, o.near || 0, TEAM[s].c); thing(fx, o.kind, X + (first && first <= 8 ? Math.sin(t * 50) * .0025 : 0), Y, o.long ? .05 : z, o.a); if (o.long && held) for (const e of game.ends(o)) { art.risk(fx, e.x + q.dx, e.y + q.dy, .024, game.full(o) ? o.near || 0 : 0, TEAM[s].c); } });
+  for (const o of q.things) { const X = o.x + q.dx, Y = o.y + q.dy, held = o.by.length, pop = Math.min(1, (t - o.born) * 3), z = (o.T.r < .015 ? .048 : .06) * (pop < 1 ? 1 - (1 - pop) ** 3 : 1) * (held ? 1.12 : 1 + .04 * Math.max(0, Math.sin(t * 2.4 + o.id))), first = o.clock ? Math.ceil(o.clock - t) : 0; inUnits(() => { if (held && !o.long) art.risk(fx, X, Y, .036, o.near || 0, TEAM[s].c); thing(fx, o.kind, X + (first && first <= 8 ? Math.sin(t * 50) * .0025 : 0), Y, o.long ? .05 : z, o.a); if (o.long && held) for (const e of game.ends(o)) { art.risk(fx, e.x + q.dx, e.y + q.dy, .024, game.full(o) ? o.near || 0 : 0, TEAM[s].c); } });
     if (o.clock) text(X * H, (Y - .052) * H, String(Math.max(0, first)), H * (first <= 8 ? .042 : .032), first <= 8 ? '#FF5147' : '#fff'); if (o.long && held === 1) text(X * H, (Y - .05) * H, 'Needs two!', H * .028, '#fff', .7 + .3 * Math.sin(t * 8)); }
 }
 // The tray beside each patient, and what's flying to it.
@@ -211,8 +209,8 @@ function show() { document.body.dataset.mode = mode; document.body.classList.tog
 function start() { if (mode !== 'warm' || !ready1) return; snd.start(); family.begin(); inNow().forEach((p) => { Object.assign(P[p], { all: 0, lost: 0 }); }); no = 0; choose(); set.forEach((r) => pat.ready(r.who)); game.clear(); ready(); }
 // What to know first, and before the next rounds what's new in them. It goes on when everybody has tapped I'm ready, or after R.read seconds. Then the countdown, and everybody points at the number.
 function ready() {
-  mode = 'count'; count = 99; from = sec() + R.read; inNow().forEach((p) => { P[p].ok = false; }); even(); lay(); show(); build(); played(set[no]); $('which').textContent = `Round ${no + 1} of ${set.length}`; $('head').textContent = set[no].name; const plain = !no && isPlain(set[no]); $('twist').hidden = plain; $('guide').hidden = !plain; $('card').classList.add('on'); const at = no, how = { sec, live: () => mode === 'count' && no === at };
-  if (!plain) { $('news2').innerHTML = (no ? '' : BASICS) + newsOf(set[no], onTable.filter(Boolean).map((p) => esc(nameOf(p)))); scene($('twist').querySelector('canvas'), set[no], { ...how, heads: [0, 1].map((s) => () => (onTable[s] ? bobs.head(onTable[s], TEAM[s].c) : null)) }); } else $('guide').querySelectorAll('canvas').forEach((c, i) => lesson(c, i, how));
+  mode = 'count'; count = 99; from = sec() + R.read; inNow().forEach((p) => { P[p].ok = false; }); even(); show(); build(); played(set[no]); $('which').textContent = `Round ${no + 1} of ${set.length}`; $('head').textContent = set[no].name; const plain = !no && isPlain(set[no]); $('twist').hidden = plain; $('guide').hidden = !plain; $('card').classList.add('on'); const at = no, how = { sec, live: () => mode === 'count' && no === at };
+  if (!plain) { $('news2').innerHTML = (no ? '' : BASICS) + set[no].news; scene($('twist').querySelector('canvas'), set[no], how); } else $('guide').querySelectorAll('canvas').forEach((c, i) => lesson(c, i, how));
   snd.band(.5, 'bingo'); snd.play('open'); inNow().forEach((p) => tellOne(p));
 }
 function begin(t) { mode = 'play'; began = t; $('count').classList.remove('on'); $('card').classList.remove('on'); show(); game.go(t); snd.band(1, 'bingo'); snd.play('start'); inNow().forEach((p) => tellOne(p)); }
@@ -242,4 +240,4 @@ function named(pid) { const r = names[pid], p = P[pid]; if (!r || !p) return; co
 function out(pid) { delete P[pid]; game.drop(pid); chipsWere = ''; }
 family.ready.then(() => { if (mode === 'warm') build(); link = answerPhones(net, hear); net.on('ans', (v) => link.read(v || {})); watchFaces(net, () => { chipsWere = ''; });
   setInterval(() => { if (!['warm', 'over'].includes(mode)) return; Object.keys(P).forEach((p) => { if (now() - P[p].heard > 120e3) out(p); }); }, 10e3); }, () => {});
-if (rehearsal) window.POISE = { game, bots, P, get set() { return set; }, get onTable() { return onTable; }, get mode() { return mode; }, get round() { return no; }, next, now: sec };
+if (rehearsal) window.POISE = { game, bots, P, get set() { return set; }, get mode() { return mode; }, get round() { return no; }, next, now: sec };

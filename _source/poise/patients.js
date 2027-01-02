@@ -1,4 +1,4 @@
-// Who's on the table. They're guests of the ball, from the cast every game shares (gameshow/cast.js), and each of them laughs, puffs up and flinches. In some rounds it's one of the players (you in rounds.js): then it's their own bobblehead.
+// Who's on the table. They're guests of the ball, from the cast every game shares (gameshow/cast.js), and each of them laughs, puffs up and flinches. Never one of the players: a bobblehead is only for who's playing.
 import { headOf } from '../gameshow/cast.js';
 const TAU = Math.PI * 2, p = (d, c, o = '') => `<path d="${d}" fill="${c}"${o}/>`, l = (d, c, w) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`, dot = (x, y, r, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
 const hex = (c) => { const n = parseInt(c.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; }, mix = (a, b, k) => { const q = hex(a), r = hex(b); return `#${q.map((v, i) => Math.round(v + (r[i] - v) * k).toString(16).padStart(2, '0')).join('')}`; };
@@ -27,20 +27,16 @@ export const headSvg = (who, face = 'ok', ill = 0) => {
     : face === 'ouch' ? l('M-36 4L-12 10M36 4L12 10', '#241A1C', 5) : '' });
 };
 const pics = {}; function pic(who, face, ill, px) { const key = `${who}|${face}|${ill}|${px}`; if (pics[key]) return pics[key]; const c = pics[key] = document.createElement('canvas'), im = new Image(); c.width = c.height = px; im.onload = () => c.getContext('2d').drawImage(im, 0, 0, px, px); im.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-104 -110 208 208" width="${px}" height="${px}">${headSvg(who, face, ill)}</svg>`)}`; return c; }
-/** Their head, with the middle of the face at 0,0 and the chin at r below it. o: who (one of PATIENTS), or head = the head of a player (bobs.head), face, ill, lit = how red the nose is. */
-export function head(x, r, { who, head: own, face = 'ok', ill = 0, lit = 0, t = 0 } = {}) {
-  const k = r / 67;
-  if (own) { // A player's own head can't make faces, so what they feel shows around it.
-    const z = r * 2.05 / Math.max(1, own.y - own.top), puff = face === 'puff' ? 1.1 : 1; x.save(); x.scale(puff, face === 'puff' ? .97 : 1); x.drawImage(own.c, -own.mid * z, r - own.y * z, own.size * z, own.size * z); x.restore();
-    if (face === 'laugh') for (const e of [-1, 1]) for (let i = 0; i < 2; i++) { const q = (t * 1.7 + i * .5) % 1; x.globalAlpha = 1 - q; x.fillStyle = '#7FD3F0'; x.beginPath(); x.ellipse(e * (r * .75 + q * r * .7), r * (-.1 + q * q * 1.1), r * .09, r * .13, -e * .5, 0, TAU); x.fill(); } if (face === 'puff') for (const e of [-1, 1]) { x.globalAlpha = .45; x.fillStyle = '#F0435F'; x.beginPath(); x.arc(e * r * .62, r * .3, r * .22, 0, TAU); x.fill(); } x.globalAlpha = 1;
-  } else { const s = 208 * k; x.drawImage(pic(who, face, ['well', 'stare', 'asleep'].includes(face) ? 0 : Math.round(ill * 3) / 3, 360), -s / 2, -110 * k, s, s); }
+/** Their head, with the middle of the face at 0,0 and the chin at r below it. o: who (one of PATIENTS), face, ill, lit = how red the nose is. */
+export function head(x, r, { who, face = 'ok', ill = 0, lit = 0, t = 0 } = {}) {
+  const k = r / 67, s = 208 * k; x.drawImage(pic(who, face, ['well', 'stare', 'asleep'].includes(face) ? 0 : Math.round(ill * 3) / 3, 360), -s / 2, -110 * k, s, s);
   if (lit > 0) { const g = x.createRadialGradient(0, r * .32, 0, 0, r * .32, r * .9); g.addColorStop(0, `rgba(255,60,50,${.95 * lit})`); g.addColorStop(.22, `rgba(255,70,60,${.75 * lit})`); g.addColorStop(1, 'rgba(255,70,60,0)'); x.fillStyle = g; x.fillRect(-r, -r * .6, r * 2, r * 1.9); x.globalAlpha = lit; x.fillStyle = '#FF3B30'; x.beginPath(); x.arc(0, r * .32, r * .15, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(-r * .05, r * .27, r * .045, 0, TAU); x.fill(); x.globalAlpha = 1; }
 }
 /** Everything one of them needs, ahead of time. */
 export const ready = (w = 'king') => [w].forEach((w) => { for (const f of Object.keys(FACES)) for (const i of f === 'ok' ? [1, 2 / 3, 1 / 3, 0] : ['well', 'stare', 'asleep'].includes(f) ? [0] : [2 / 3, 1 / 3, 0]) pic(w, f, i, 360); });
 /** The body with its channels, once as a picture: P = a patient (rules.js), A = the area, px = pixels for one screen height. team = the crew's colors. Gives { c, x, y, w, h } around the middle of the belly. */
-export function body(P, A, who, team, px, shirt) {
-  const Q = PATIENTS[who] || PATIENTS.king, [c1, c2] = shirt ? [shirt, team.d] : Q.coat, { rx, ry } = A, mx = rx + .05, top = ry + .12, low = ry + .06, c = document.createElement('canvas'); c.width = Math.ceil(mx * 2 * px); c.height = Math.ceil((top + low) * px); const x = c.getContext('2d'); x.scale(px, px); x.translate(mx, top); x.lineCap = x.lineJoin = 'round';
+export function body(P, A, who, team, px) {
+  const Q = PATIENTS[who] || PATIENTS.king, [c1, c2] = Q.coat, { rx, ry } = A, mx = rx + .05, top = ry + .12, low = ry + .06, c = document.createElement('canvas'); c.width = Math.ceil(mx * 2 * px); c.height = Math.ceil((top + low) * px); const x = c.getContext('2d'); x.scale(px, px); x.translate(mx, top); x.lineCap = x.lineJoin = 'round';
   const egg = (d, f) => { x.beginPath(); x.ellipse(0, 0, rx + d, ry + d, 0, 0, TAU); if (f) { x.fillStyle = f; x.fill(); } }, sh = A.hr * 1.5;
   // The coat, with a white edge like everybody in the cast, and the crew's color around it.
   const coat = () => { x.beginPath(); x.ellipse(0, 0, rx + .022, ry + .022, 0, 0, TAU); x.moveTo(-sh * 1.5, -ry * .8); x.quadraticCurveTo(-sh * 1.25, -ry - .035, -sh * .5, -ry - .045); x.lineTo(sh * .5, -ry - .045); x.quadraticCurveTo(sh * 1.25, -ry - .035, sh * 1.5, -ry * .8); x.closePath(); };
@@ -48,7 +44,7 @@ export function body(P, A, who, team, px, shirt) {
   // The belly, like an x-ray: pale, with a soft light from above.
   const g = x.createRadialGradient(-rx * .3, -ry * .45, .02, 0, 0, rx * 1.05); g.addColorStop(0, '#F3F9FC'); g.addColorStop(.55, '#CFE2EE'); g.addColorStop(1, '#9DBCD1'); egg(0, g);
   // The channels: one dark line with round ends, and a thin light inside of it, so the way out is clear.
-  const trace = (T, more) => { const L = T.path; for (let i = 0; i < L.length; i += 2) { x.beginPath(); x.arc(L[i].x - P.x, L[i].y - P.y, Math.max(.002, L[i].w + .017 + more), 0, TAU); x.fill(); } };
+  const trace = (T, more) => { const L = T.path; for (let i = 0; i < L.length; i += 2) { x.beginPath(); x.arc(L[i].x - P.x, L[i].y - P.y, Math.max(.002, L[i].w + T.r + more), 0, TAU); x.fill(); } };
   x.save(); egg(.024); x.clip(); x.fillStyle = '#6F93AC'; P.T.forEach((T) => trace(T, .0045)); x.fillStyle = '#102231'; P.T.forEach((T) => trace(T, 0));
   x.strokeStyle = 'rgba(183,213,230,.3)'; x.lineWidth = .004; x.setLineDash([.002, .016]); P.T.forEach((T) => { x.beginPath(); T.path.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](q.x - P.x, q.y - P.y)); x.stroke(); }); x.setLineDash([]); x.restore();
   // The way out: a little arrow in the coat.
@@ -56,5 +52,5 @@ export function body(P, A, who, team, px, shirt) {
   return { c, x: -mx, y: -top, w: mx * 2, h: top + low };
 }
 /** Two arms that stick up beside the head, and the collar. up = 0 to 1, how wildly. */
-export function arms(x, A, who, t, up, shirt) { const Q = PATIENTS[who] || PATIENTS.king, c = shirt || Q.coat[1], s = A.hr / .1; for (const e of [-1, 1]) { const w = Math.sin(t * (6 + 12 * up) + e) * (.008 + .03 * up), X = e * (.21 * s + w * .5), Y = -A.ry - (.075 + .035 * up) * s + w; for (const [col, lw] of [['#fff', .062], [c, .04]]) { x.strokeStyle = col; x.lineWidth = lw * s; x.lineCap = 'round'; x.beginPath(); x.moveTo(e * .1 * s, -A.ry + .035); x.quadraticCurveTo(e * .2 * s, -A.ry + .03, X, Y); x.stroke(); } x.fillStyle = '#fff'; x.beginPath(); x.arc(X, Y - .012 * s, .032 * s, 0, TAU); x.fill(); x.fillStyle = shirt ? '#F0C39C' : Q.skin; x.beginPath(); x.arc(X, Y - .012 * s, .023 * s, 0, TAU); x.fill(); } }
-export function collar(x, A, who, shirt) { const Q = PATIENTS[who] || PATIENTS.king, s = A.hr / .1; x.save(); x.translate(0, -A.ry - .012 * s); x.scale(s, s); x.fillStyle = '#fff'; for (const e of [-1, 1]) { x.beginPath(); x.moveTo(0, .002); x.lineTo(e * .045, -.022); x.quadraticCurveTo(e * .055, .002, e * .045, .026); x.closePath(); x.lineWidth = .012; x.lineJoin = 'round'; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = shirt ? '#1B3247' : Q.trim === '#fff' ? '#F0435F' : Q.trim; x.fill(); } x.beginPath(); x.arc(0, .002, .011, 0, TAU); x.fillStyle = '#fff'; x.fill(); x.restore(); }
+export function arms(x, A, who, t, up) { const Q = PATIENTS[who] || PATIENTS.king, c = Q.coat[1], s = A.hr / .1; for (const e of [-1, 1]) { const w = Math.sin(t * (6 + 12 * up) + e) * (.008 + .03 * up), X = e * (.21 * s + w * .5), Y = -A.ry - (.075 + .035 * up) * s + w; for (const [col, lw] of [['#fff', .062], [c, .04]]) { x.strokeStyle = col; x.lineWidth = lw * s; x.lineCap = 'round'; x.beginPath(); x.moveTo(e * .1 * s, -A.ry + .035); x.quadraticCurveTo(e * .2 * s, -A.ry + .03, X, Y); x.stroke(); } x.fillStyle = '#fff'; x.beginPath(); x.arc(X, Y - .012 * s, .032 * s, 0, TAU); x.fill(); x.fillStyle = Q.skin; x.beginPath(); x.arc(X, Y - .012 * s, .023 * s, 0, TAU); x.fill(); } }
+export function collar(x, A, who) { const Q = PATIENTS[who] || PATIENTS.king, s = A.hr / .1; x.save(); x.translate(0, -A.ry - .012 * s); x.scale(s, s); x.fillStyle = '#fff'; for (const e of [-1, 1]) { x.beginPath(); x.moveTo(0, .002); x.lineTo(e * .045, -.022); x.quadraticCurveTo(e * .055, .002, e * .045, .026); x.closePath(); x.lineWidth = .012; x.lineJoin = 'round'; x.strokeStyle = '#fff'; x.stroke(); x.fillStyle = Q.trim === '#fff' ? '#F0435F' : Q.trim; x.fill(); } x.beginPath(); x.arc(0, .002, .011, 0, TAU); x.fillStyle = '#fff'; x.fill(); x.restore(); }
