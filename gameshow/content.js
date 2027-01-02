@@ -514,7 +514,7 @@ window.SHOW = {
   // The rounds themselves are in _source/poise/rules.js.
   poise: { line: 'Your patient swallowed the silverware. Pull it all out without touching the sides, before the other crew empties theirs.' },
   // The dives themselves are in _source/fathom/rules.js.
-  fathom: { line: 'One rope, four jobs: dive, light, harpoon and air. Free the animals down there, and get back up before the air runs out. Jobs change every dive.' },
+  fathom: { line: 'Harpoon, rescuer, air: a crew of three on one breath. Free the animals stuck in the nets, and get back up before the air runs out. Jobs change every dive.' },
   // The flight itself is in _source/gust/rules.js, and its skies are in skies.js.
   gust: {
     line: 'Two giant paper planes race home, and a storm is right behind them. One of you points, one of you is the wind, one of you makes trouble.',
