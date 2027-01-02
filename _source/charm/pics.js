@@ -1,24 +1,29 @@
-// The card before a round with its little pictures, on the big screen and on the phone, out of the game's own drawings (art.js), and the two teams on the family's "Pick your team".
-import { broom, grip, hat, riderSvg, skinOf, light, dotted, glint, comet, TEAM, GOLD } from './art.js';
-import { CREATURES } from './creatures.js';
+// The card before a round with its little pictures, on the big screen and on the phone, out of the game's own drawings (art.js, alive.js), and the two teams on the family's "Pick your team".
+import { hat, riderSvg, wand, trail, grump, pot, TEAM, GOLD } from './art.js';
+import { SPELLS } from './spells.js';
+import { alive } from './alive.js';
 // A canvas drawing as a picture in an <svg>, 200 by 120 with 0,0 in the middle, in front of a bit of night.
 const draw = (f) => { const c = document.createElement('canvas'); c.width = 600; c.height = 360; const x = c.getContext('2d'); x.scale(3, 3); x.translate(100, 60); f(x); return c.toDataURL(); };
 const night = (h) => `<svg viewBox="-100 -60 200 120" aria-hidden="true"><rect x="-100" y="-60" width="200" height="120" rx="16" fill="#33205A"/>${h}</svg>`, img = (f) => `<image href="${draw(f)}" x="-100" y="-60" width="200" height="120"/>`;
-/** Somebody on a broom, as SVG with their feet at 0,0. */
-const fly = (n, team, X, Y, k, dir = 1) => `<g transform="translate(${X} ${Y}) scale(${k * dir} ${k}) rotate(-6)">${riderSvg(n, team)}<image href="${over(n, team)}" x="-150" y="-280" width="300" height="300"/></g>`;
-// The hat, the broom and the hands go in front of them.
-const kept = {}, over = (n, team) => kept[n + team * 8] || (kept[n + team * 8] = (() => { const c = document.createElement('canvas'); c.width = c.height = 600; const x = c.getContext('2d'); x.scale(2, 2); x.translate(150, 280); hat(x, 6, -151, .86, team, .03); broom(x, team, 1); grip(x, skinOf(n, team), 1); return c.toDataURL(); })());
-// A bend from a to b, b as high as it is, in steps.
-const bend = (a, b, up, n = 30) => Array.from({ length: n + 1 }, (_, i) => { const k = i / n; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * up]; });
+/** Somebody in their hat, as SVG with their feet at 0,0. */
+const who = (n, team, X, Y, k, dir = 1, pose = 'yell') => `<g transform="translate(${X} ${Y}) scale(${k * dir} ${k})">${riderSvg(n, team, pose)}<image href="${over(team)}" x="-150" y="-280" width="300" height="300"/></g>`;
+const kept = {}, over = (team) => kept[team] || (kept[team] = (() => { const c = document.createElement('canvas'); c.width = c.height = 600; const x = c.getContext('2d'); x.scale(2, 2); x.translate(150, 280); hat(x, 0, -151, .86, team, .03); return c.toDataURL(); })());
+const K = (id) => SPELLS.findIndex((s) => s.id === id), one = (x, id, X, Y, r, t = .3) => { x.save(); x.translate(X, Y); x.scale(r, r); alive(x, K(id), t, false); x.restore(); };
+const inked = (x, id, X, Y, r, w, c = TEAM[0].c) => trail(x, SPELLS[K(id)].line.map(([a, b]) => [X + a * r, Y + b * r]), w, c);
+const talk = (x, X, Y, s, w) => { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(X - w / 2, Y - 15, w, 30, 15); x.fill(); x.beginPath(); x.moveTo(X - w / 2 + 12, Y + 10); x.lineTo(X - w / 2 + 28, Y + 12); x.lineTo(X - w / 2 + 8, Y + 26); x.fill(); x.fillStyle = '#241548'; x.font = '700 19px -apple-system,BlinkMacSystemFont,Roboto,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, X, Y + 1); };
 const PICS = {
-  line: () => { const L = bend([-76, 26], [78, 4], 52); return night(`${img((x) => { dotted(x, L, 3.4, TEAM[0].l, .9); light(x, [L.slice(0, 18)], 3, TEAM[0].c); [0, 30].forEach((i) => glint(x, ...L[i], 13)); glint(x, ...L[17], 15, '#fff', 1, .6); })}${fly(0, 0, -24, 32, .36)}`); },
-  gold: () => { const L = bend([-58, -14], [58, -14], 24); return night(`${img((x) => { dotted(x, L, 3.4, GOLD, .9); light(x, [L.slice(0, 11), L.slice(20)], 3, GOLD); [0, 30].forEach((i) => glint(x, ...L[i], 13, GOLD)); [10, 20].forEach((i) => glint(x, ...L[i], 13, '#fff', 1, .6)); })}${fly(0, 0, -62, 48, .36)}${fly(2, 0, 62, 48, .36, -1)}`); },
-  star: () => night(img((x) => { const L = bend([-72, 30], [18, -12], 30, 14).reverse(); dotted(x, bend([24, -12], [66, 22], 8), 3, '#fff', .7); light(x, [bend([44, 44], [92, -8], 12)], 3, TEAM[1].c); comet(x, 20, -14, 17, L, .2); }))
+  yell: () => night(`${who(0, 0, -52, 56, .5)}${img((x) => talk(x, 36, -22, 'Draw a fish!', 122))}`),
+  draw: () => night(`${img((x) => { inked(x, 'fish', -38, -4, 38, 3.4); wand(x, 0, 16, .62, 1, TEAM[0].c, true, .3); one(x, 'fish', 62, -18, 27); })}`),
+  shove: () => night(img((x) => { grump(x, 32, 54, 104, -1, .2, 1); one(x, 'pumpkin', -58, 12, 22); one(x, 'bat', -72, -32, 17); one(x, 'star', -28, -34, 13); })),
+  nameless: () => night(`${who(3, 1, -56, 56, .5)}${img((x) => talk(x, 34, -24, 'Like a banana!', 128))}`),
+  dare: () => night(img((x) => { grump(x, -30, 54, 104, 1, .2, 1); talk(x, 56, -34, 'A star!', 78); one(x, 'star', 66, 24, 17); }))
 };
-/** What the card before a round says. kind = which creature is asleep, as its number. The card never says which one it is, only a clue. */
-export const cardOf = (kind, first) => ({
-  name: 'Who’s asleep up there?', boxes: [{ pic: PICS.line(), text: '<b>Thumb down</b>, and follow the dotted line' }, { pic: PICS.gold(), text: '<b>Golden lines need two,</b> one at each end' }, { pic: PICS.star(), text: '<b>Tap a falling star.</b> Tap again to throw it at their drawing' }],
-  tells: [[true, 'A clue', Object.values(CREATURES)[kind % Object.keys(CREATURES).length].clue], first ? [false, 'The sun comes up', 'Wake yours before dawn, and before they wake theirs.'] : [false, 'A surprise in the sky', 'It happens halfway. Nobody knows which one.']]
+/** What the card before a round says. k = the round. */
+export const cardOf = (k) => ({
+  name: ['Yell your spell. Draw theirs.', 'The whole spell book', 'The spells lost their names'][k - 1] || 'Conjure',
+  boxes: [{ pic: k > 2 ? PICS.nameless() : PICS.yell(), text: k > 2 ? '<b>No names now.</b> Tell your side what it looks like' : '<b>Yell the spell on your phone.</b> Only your side can cast it' }, { pic: PICS.draw(), text: '<b>Hold, and draw theirs in the air.</b> Then let go' }, k > 1 ? { pic: PICS.dare(), text: '<b>The dragon dares you, twice.</b> The first side to draw it wins a big shove' } : { pic: PICS.shove(), text: '<b>Every spell shoves the dragon</b> toward the other side' }],
+  tells: k > 1 ? [[true, 'They drew it wrong?', 'Yell what it looks like. It’s on your phone.'], [false, k > 2 ? 'Mirrored is fine, upside down isn’t' : 'Harder ones', k > 2 ? 'Draw it standing up.' : 'And they wait a little less long.']] : [[true, 'Crooked is fine', 'Draw big, in one line, with your whole arm.'], [false, 'Too late?', 'The dragon stomps closer. In the end it sits on the nearest side.']]
 });
-/** Three of a side on their brooms, for "Pick your team" (../gameshow/sides.js). Plain SVG: that page draws it while it's being put together. */
-export const riders = (t) => `<svg class="crew" viewBox="-166 -262 332 272" aria-hidden="true">${[[-84, -96, .62, 1], [84, -70, .62, 2], [0, 4, .86, 0]].map(([x, y, k, n]) => fly(n, t, x, y, k, t ? -1 : 1)).join('')}</svg>`;
+/** Three of a side around their cauldron, for "Pick your team" (../gameshow/sides.js). Plain SVG: that page draws it while it's being put together. */
+export const riders = (t) => `<svg class="crew" viewBox="-166 -262 332 272" aria-hidden="true">${[[-98, -14, .84, 1], [98, -14, .84, 2], [0, -34, .98, 0]].map(([x, y, k, n]) => who(n, t, x, y, k, t ? -1 : 1, n ? 'yell' : 'cast')).join('')}<image href="${boil(t)}" x="-90" y="-130" width="180" height="140"/></svg>`;
+const pots = {}, boil = (t) => pots[t] || (pots[t] = (() => { const c = document.createElement('canvas'); c.width = 540; c.height = 420; const x = c.getContext('2d'); x.scale(3, 3); pot(x, 90, 136, 92, t, .4); return c.toDataURL(); })());

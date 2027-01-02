@@ -1,4 +1,4 @@
-// The sound of Conjure: the same band and effects as every game (../sound/), plus what only lines of light and sleeping creatures can do. Browsers keep it off until somebody taps.
+// The sound of Conjure: the same band and effects as every game (../sound/), plus what only spells and a grumpy dragon can do. Browsers keep it off until somebody taps.
 // boss = the page around this one, on the big screen (../family/big.js): one volume, one mute button, and it stops with the game.
 import { makePlayer } from '../sound/player.js';
 export function makeSound(loud = .9, boss = null) {
@@ -8,18 +8,17 @@ export function makeSound(loud = .9, boss = null) {
   const go = (f) => { try { if (P && ctx.state === 'running' && !off) f(P.tools); } catch (e) { console.warn(e); } }, last = {}, often = (k, s) => { const t = ctx.currentTime; if (t < (last[k] || 0)) return false; last[k] = t + s; return true; };
   return {
     start, play: (n) => go(() => { if (P.kit.has(n)) P.kit.play(n); }), band: (...a) => { want = a; if (P) P.band(...a); }, joins: (n) => go(() => P.kit.joins(n)),
-    /** A line is done. k = the how manieth it is, so a creature sounds like a tune that grows. gold = two people did it. mine = somebody here did it, not the computer: louder. */
-    line(k, gold, mine) { go(({ note }) => { if (!mine && !often('line', .09)) return; const v = mine ? 1 : .32, T = [0, 2, 4, 7, 9], f = 392 * 2 ** ((T[k % 5] + 12 * (Math.floor(k / 5) % 3)) / 12); note(f, 0, .5, .2 * v, 'triangle'); note(f * 2, .03, .6, .1 * v, 'sine'); if (gold) { note(f * 1.5, .09, .6, .16 * v, 'triangle'); note(f * 3, .12, .7, .08 * v, 'sine'); } }); },
-    /** The light runs along a line: soft little ticks that climb. k = how far it is, 0 to 1. */
-    trace(k) { go(({ note }) => { if (often('trace', .07)) note(520 + 620 * k, 0, .07, .075, 'sine', 560 + 700 * k); }); },
-    grip() { go(({ note }) => { note(660, 0, .09, .16, 'triangle', 990); }); },
-    // The creature wakes up: a deep growl that opens, and a shimmer on top.
-    roar() { go(({ note, puff }) => { for (let i = 0; i < 9; i++) note(74 + i * 9 + (i % 2) * 7, .05 + i * .075, .13, .34, 'sawtooth', 60 + i * 8, 420 + i * 130); puff(.05, .95, .34, 'lowpass', 260, 1500, .8, .2); [0, 4, 7, 12, 16, 19].forEach((n, i) => note(523 * 2 ** (n / 12), .5 + i * .06, .7, .11, 'sine')); }); },
-    blow() { go(({ puff }) => { puff(0, .8, .36, 'bandpass', 420, 2400, .7, .12); puff(.25, .7, .26, 'highpass', 1800, 600, .6, .1); }); },
-    throw(mine) { go(({ note, puff }) => { const v = mine ? 1 : .45; puff(0, .34, .24 * v, 'bandpass', 700, 3000, 1.1, .03); note(700, 0, .3, .13 * v, 'sine', 1700); }); },
-    crash(n) { go(({ note, puff }) => { puff(0, .3, .34, 'lowpass', 1400, 160, .8, .004); for (let i = 0; i < 3 + n * 2; i++) note(2500 - i * 210, i * .035, .14, .1, 'triangle', 1900 - i * 180); }); },
-    pop() { go(({ note, puff }) => { if (!often('pop', .08)) return; note(420, 0, .07, .34, 'sine', 1500); puff(0, .05, .24, 'highpass', 2500); note(880, .07, .2, .14, 'triangle', 1320); }); },
-    miss() { go(({ puff }) => { if (often('miss', .12)) puff(0, .22, .2, 'lowpass', 900, 240, .8, .02); }); },
+    /** A wand draws: soft sparkles, higher when it goes faster. */
+    draw(k) { go(({ note }) => { if (!often('draw', .055)) return; const f = [1047, 1175, 1319, 1568, 1760, 2093][Math.floor(Math.random() * 6)]; note(f * (1 + .25 * Math.min(1, k)), 0, .16, .05 + .05 * Math.min(1, k), 'sine'); }); },
+    /** A drawing comes alive. mine = somebody here did it, not the computer: louder. */
+    cast(mine, big) { go(({ note, puff }) => { const v = mine ? 1 : .4; [0, 4, 7, 11, 14, 19].forEach((n, i) => { note(523 * 2 ** (n / 12), i * .05, .5, .15 * v, 'triangle'); note(1046 * 2 ** (n / 12), .03 + i * .05, .55, .06 * v, 'sine'); }); puff(.05, .5, .12 * v, 'highpass', 1500, 7000, .5, .1); if (big) [0, 7, 12].forEach((n) => note(261 * 2 ** (n / 12), .1, .8, .2, 'triangle')); }); },
+    /** Somebody needs a spell: a bubble comes out of the cauldron. */
+    ask() { go(({ note }) => { if (often('ask', .1)) { note(260, 0, .1, .22, 'sine', 620); note(430, .09, .1, .16, 'sine', 900); } }); },
+    /** It hits the dragon. */
+    hit(big) { go(({ note, puff }) => { note(150, 0, .2, .4, 'sine', 60); puff(0, .14, .3, 'lowpass', 1600, 300, .8, .003); note(118, .07, big ? .5 : .22, .2, 'sawtooth', 78, 520); }); },
+    stomp() { go(({ note, puff }) => { [0, .2].forEach((d) => { note(88, d, .26, .5, 'sine', 38); puff(d, .2, .34, 'lowpass', 420, 90, .8, .004); }); note(96, .3, .55, .22, 'sawtooth', 62, 460); }); },
+    roar() { go(({ note, puff }) => { for (let i = 0; i < 9; i++) note(74 + i * 9 + (i % 2) * 7, .05 + i * .075, .13, .34, 'sawtooth', 60 + i * 8, 420 + i * 130); puff(.05, .95, .34, 'lowpass', 260, 1500, .8, .2); }); },
+    poof() { go(({ note, puff }) => { if (!often('poof', .1)) return; puff(0, .32, .3, 'bandpass', 900, 260, .8, .01); note(330, 0, .26, .14, 'triangle', 130); }); },
     get off() { return off; }, mute(v) { off = v; if (P) P.volume(off ? 0 : loud); if (!v) start(); }, get asleep() { return !ctx || ctx.state !== 'running'; }
   };
 }
