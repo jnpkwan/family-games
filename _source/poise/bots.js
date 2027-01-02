@@ -1,42 +1,41 @@
-// The computer's waiters. They fill up both crews, carry, help whoever lifts a big cake, steady a friend's cake, and make trouble. They point and tap just like a phone does. No page in here.
-import { R } from './rules.js';
+// The computer's helpers. They fill up both crews: they pull, take the other end of something long, tickle the others' patient, calm their own, and hit tarts. They point and tap just like a phone does. No page in here.
+import { R, along } from './rules.js';
 // In the order of the cast's people (folk.js), four to a crew.
 export const NAMES = [['Pearl', 'Dot', 'Basil', 'Hugo', 'Cleo', 'Otto'], ['Mabel', 'Monty', 'Ivy', 'Fleur', 'Tilly', 'Bruno']];
 export function makeBots(G, rnd = Math.random) {
   const B = {}, span = (a, b) => a + (b - a) * rnd(), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  // Moves a hand toward a place: gently with a cake, quickly without.
-  const go = (b, x, y, dt, v, a) => { const dx = x - b.x, dy = y - b.y, m = Math.hypot(dx, dy) || 1, want = Math.min(v, m * 2.4), ax = dx / m * want - b.vx, ay = dy / m * want - b.vy, q = Math.hypot(ax, ay) || 1, k = Math.min(1, a * dt / q); b.vx += ax * k; b.vy += ay * k; b.x += b.vx * dt; b.y += b.vy * dt; };
+  // Moves a hand toward a place: slowly while it holds something, quickly when it doesn't.
+  const go = (b, x, y, dt, v, a) => { const dx = x - b.x, dy = y - b.y, m = Math.hypot(dx, dy) || 1, want = Math.min(v, m * 5), ax = dx / m * want - b.vx, ay = dy / m * want - b.vy, q = Math.hypot(ax, ay) || 1, k = Math.min(1, a * dt / q); b.vx += ax * k; b.vy += ay * k; b.x += b.vx * dt; b.y += b.vy * dt; };
   function think(pid, p, b, t) {
-    const team = G.list(p.side), mates = team.filter((q) => q !== pid), C = G.cakes, mine = (c) => c.by.length && G.people[c.by[0]].side === p.side, lone = C.find((c) => c.def.two && mine(c) && !G.full(c) && !c.by.includes(pid)), busy = (c) => mates.some((q) => B[q] && B[q].job === 'fetch' && B[q].o === c);
-    b.at = t + span(.5, 1.1); const job = (j, o) => { b.job = j; b.o = o; };
-    if (lone && !mates.some((q) => B[q] && B[q].job === 'fetch' && B[q].o === lone && dist(B[q], lone) < dist(b, lone))) return job('fetch', lone);
-    const wet = mates.find((q) => G.people[q].mess > t + .8 && dist(G.people[q], b) < .45); if (wet && rnd() < .5) return job('wipe', wet); const shaky = C.find((c) => mine(c) && G.full(c) && c.lean > .42); if (shaky && rnd() < .7) return job('steady', shaky);
-    const foe = C.filter((c) => c.by.length && !mine(c) && G.full(c) && t - c.ease > .9).sort((a, c) => c.def.pts - a.def.pts)[0], rude = mates.filter((q) => B[q] && ['tap', 'fling'].includes(B[q].job)).length, carry = team.filter((q) => G.people[q].hold).length;
-    if (foe && !rude && (carry || rnd() < .35) && rnd() < .75) { const g = G.guests.filter((q) => dist(q, foe) < .4).sort((a, c) => dist(a, foe) - dist(c, foe))[0]; return g && rnd() < .5 ? job('fling', g) : job('tap', foe); }
-    if (b.job === 'fetch' && C.includes(b.o) && !G.full(b.o)) return 0; const own = C.filter((c) => !c.by.length && (c.floor || c.side < 0 || c.side === p.side) && !busy(c) && t - c.born > .4), royal = own.find((c) => c.side < 0), big = royal || own.find((c) => c.def.two), L = own.filter((c) => !c.def.two); if (big && mates.length && rnd() < (royal ? .5 : .3)) return job('fetch', big); return L.length ? job('fetch', L[Math.floor(rnd() * L.length)]) : job('wait');
+    const P = G.pats[p.side], F = G.pats[1 - p.side], mates = G.list(p.side).filter((q) => q !== pid), doing = (j) => mates.filter((q) => B[q] && B[q].job === j).length, job = (j, o, e) => { b.job = j; b.o = o; b.e = e; }, play = G.phase === 'play'; b.at = t + span(.5, 1);
+    if (G.tart && G.tart.to === p.side && !doing('tart') && rnd() < .8) return job('tart', G.tart);
+    // Somebody waits at one end of something long: that comes first.
+    const lone = P.things.find((o) => o.long && o.by.length === 1 && !o.by.includes(pid)); if (lone && !mates.some((q) => B[q] && B[q].job === 'grab' && B[q].o === lone)) return job('grab', lone, 1 - G.people[lone.by[0]].end);
+    if (P.tick > .5 && !doing('calm') && rnd() < .6) return job('calm', P); if (play && t > F.calm && !doing('tickle') && (b.nice || 0) < t && rnd() < .26 + F.tick * .5) { b.till = t + span(1.5, 3.5); return job('tickle', F); }
+    if (b.job === 'grab' && P.things.includes(b.o) && !G.full(b.o) && !b.o.back) return 0; const busy = (o) => mates.some((q) => B[q] && B[q].job === 'grab' && B[q].o === o), L = P.things.filter((o) => !G.full(o) && !o.back && (o.long ? mates.length : !busy(o))), c = L.find((o) => o.clock); if (c && rnd() < .8) return job('grab', c, 0);
+    if (!L.length) return job('wait'); const o = L[Math.floor(rnd() * L.length)]; return job('grab', o, o.long ? (o.by.length ? 1 - G.people[o.by[0]].end : rnd() < .5 ? 0 : 1) : 0);
   }
   return {
     state: B, forget: (pid) => { delete B[pid]; },
     step(t, dt) {
       for (const pid of G.list()) {
-        const p = G.people[pid]; if (!p.bot) continue; const b = B[pid] || (B[pid] = { x: p.x, y: p.y, vx: 0, vy: 0, at: 0, tap: 0, job: 'wait', o: null, pace: span(.22, .3), ph: rnd() * 6, grip: false, n: 0 }), A = G.area, press = () => { b.n = (b.n + 1) % 36; b.grip = true; b.up = t + .06; };
-        if (G.phase === 'rest') { b.grip = false; b.x = p.x; b.y = p.y; b.vx = b.vy = 0; G.hand(pid, b.x, b.y, t, false, b.n); continue; }
-        if (p.hold) {
-          // Now and then a cake goes on by air, to a friend who's nearer to the table.
-          if (!p.hold.def.two && (b.toss = b.toss || t + span(.8, 2.6)) < t) { b.toss = t + span(1, 3); if (rnd() < .5 && G.canToss(pid, t)) { const T = A.table[p.side], to = G.list(p.side).filter((q) => q !== pid && !G.people[q].hold && dist(G.people[q], T) < dist(p, T) - .15 && dist(G.people[q], p) < .8).sort((q, r) => dist(G.people[q], T) - dist(G.people[r], T))[0]; if (to && G.toss(pid, G.people[to].x - p.x, G.people[to].y - p.y, 2.5, t)) { b.grip = false; b.job = 'wait'; b.at = t + span(.6, 1.2); continue; } } }
-          const c = p.hold, pal = c.by.find((q) => q !== pid), P2 = pal && G.people[pal], T = A.table[p.side]; b.job = 'carry'; b.grip = true; b.up = 0;
-          if (!G.full(c)) { b.since = b.since || t; if (t - b.since > 6) { b.grip = false; b.since = 0; b.job = 'wait'; b.at = t + 1; } b.x = c.x; b.y = c.y; b.vx = b.vy = 0; } else { b.since = 0;
-            // (In the dark it doesn't see the dancers either.) With a person, the computer goes where they go. Of two computers, the first one leads.
-            if (P2 && (!P2.bot || c.by[0] !== pid)) { const k = Math.min(1, dt * 7); b.x += (P2.px - b.x) * k; b.y += (P2.py - b.y) * k; b.vx = b.vy = 0; } else { let gx = T.x - c.x, gy = T.y - c.y; const m = Math.hypot(gx, gy) || 1; gx /= m; gy /= m; if (!G.dark) for (const g of G.guests) { const q = dist(g, c); if (q < .2) { const k = (.2 - q) / .2 * 1.5; gx += (c.x - g.x) / q * k; gy += (c.y - g.y) / q * k; } } for (const q of G.puddles) { const z = dist(q, c); if (z < .14 && z > .01) { gx += (c.x - q.x) / z * .7; gy += (c.y - q.y) / z * .7; } } const z = Math.hypot(gx, gy) || 1, calm = c.lean > .5 ? .4 : 1; b.x += (c.x - b.x) * Math.min(1, dt * 1.5); b.y += (c.y - b.y) * Math.min(1, dt * 1.5); go(b, c.x + gx / z * Math.min(.3, m), c.y + gy / z * Math.min(.3, m), dt, b.pace * calm, .5); } }
-        } else {
-          b.toss = 0; const f = G.coming(pid, t) || (G.cakes.find((c) => c.air && c.air.side !== p.side && Math.hypot(c.air.x - b.x, c.air.y - b.y) < .3 && (Math.floor(c.air.t * 97) + pid.length * 5 + pid.charCodeAt(pid.length - 1)) % 10 < 3)); if (f) { go(b, f.air.x, f.air.y, dt, 1.4, 6); if (!b.grip) press(); b.up = t + .2; b.job = 'wait'; b.at = t + .2; G.hand(pid, b.x, b.y, t, b.grip, b.n); continue; }
-          if (b.job === 'carry') { b.job = 'wait'; b.o = null; }
-          if (t >= b.at && p.mess < t) think(pid, p, b, t); let g = null, off = -.06; const o = b.o, tap = ['tap', 'fling', 'wipe', 'steady'].includes(b.job);
-          if (p.mess > t) { if (t > b.tap) { press(); b.tap = t + span(.28, .5); } } else if (b.job === 'wipe') g = G.people[o]; else if (o && b.job !== 'wait') g = o; if (b.job === 'fetch') off = G.held(o) ? -.1 : 0; if (b.job === 'fetch' && !G.cakes.includes(o)) b.at = 0;
-          if (['tap', 'steady'].includes(b.job) && !(G.cakes.includes(o) && o.by.length)) { b.job = 'wait'; b.at = t + span(.2, .6); g = null; }
-          if (g) { go(b, g.x + (g.vx || 0) * .1, g.y + off, dt, 1.1, 5); const near = dist(b, { x: g.x, y: g.y + off }); if (tap && near < .05 && t > b.tap) { press(); b.tap = t + (b.job === 'tap' ? span(.26, .45) : span(.22, .4)); if (b.job === 'fling') { b.job = 'wait'; b.at = t + span(.5, 1); } if (b.job === 'tap' && rnd() < .16) { b.job = 'wait'; b.at = t + span(.8, 1.8); } if (b.job === 'steady' && o.lean < .2) b.at = 0; if (b.job === 'wipe' && G.people[o].mess < t) b.at = 0; } if (b.job === 'fetch' && near < .04 && !p.want && t > b.tap) { press(); b.up = t + 1.2; b.tap = t + 1.3; } } else if (b.job === 'wait') go(b, A.mid.x + (p.side ? .3 : -.3) + Math.sin(t * .7 + b.ph) * .1, A.mid.y + Math.cos(t * .6 + b.ph) * .1, dt, .5, 2);
+        const p = G.people[pid]; if (!p.bot) continue; const b = B[pid] || (B[pid] = { x: p.px, y: p.py, vx: 0, vy: 0, at: 0, tap: 0, job: 'wait', o: null, pace: span(.05, .085), care: span(.5, .95), ph: rnd() * 6, grip: false, n: 0, up: 0 }), P = G.pats[p.side], press = (s = .07) => { b.n = (b.n + 1) % 36; b.grip = true; b.up = t + s; }, sway = (k) => (Math.sin(t * 2.3 + b.ph) + .6 * Math.sin(t * 4.9 + b.ph * k)) * .0042;
+        if (G.phase === 'rest' || !P) { b.grip = false; b.x = p.px; b.y = p.py; b.vx = b.vy = 0; b.job = 'wait'; G.hand(pid, b.x, b.y, t, false, b.n); continue; }
+        const o = p.hold;
+        if (o && !p.openAt) {
+          b.up = 0; b.grip = true; b.job = 'pull'; const T = o.T;
+          // He's about to hiccup, or he laughs: the careful ones let go.
+          if ((P.hic && t > P.hic - .45 && t < P.hic + .3 || t < P.laugh - .3) && !b.chose) { b.chose = t; b.quit = rnd() < b.care; } if (b.chose && t - b.chose > 1.5) b.chose = 0;
+          if (b.chose && b.quit) { b.grip = false; b.chose = 0; b.job = 'wait'; b.at = t + (t < P.laugh ? span(.6, 1.6) : .7); G.hand(pid, b.x, b.y, t, false, b.n); continue; }
+          if (!G.full(o)) { b.since = b.since || t; if (t - b.since > 6) { b.grip = false; b.since = 0; b.job = 'wait'; b.at = t + 1; } } else { b.since = 0;
+            const end = o.long ? (p.end ? 1 : -1) * R.long / 2 : 0, pal = o.long && G.people[o.by.find((q) => q !== pid)], lead = o.long && pal && !pal.bot ? .02 : .032, goal = along(T, o.s + end + lead), e = o.long ? G.ends(o)[p.end] : o, hx = p.px + p.off.x - P.dx, hy = p.py + p.off.y - P.dy, dx = goal.x - hx, dy = goal.y - hy, m = Math.hypot(dx, dy) || 1, v = b.pace * (o.near > .75 ? .5 : 1) * (e && m > .05 ? 1.3 : 1);
+            b.vx += (dx / m * v - b.vx) * Math.min(1, dt * 7); b.vy += (dy / m * v - b.vy) * Math.min(1, dt * 7); b.x += b.vx * dt + (P.dx - (b.ox || 0)) * b.care * (G.rule.rock ? 1 : .2); b.y += b.vy * dt; b.ox = P.dx; }
+        } else if (!p.hold) {
+          b.since = 0; b.chose = 0; b.ox = P.dx; if (b.job === 'pull') { b.job = 'wait'; b.at = Math.min(b.at, t + .3); } if (p.stun > t) { if (t > b.tap) { press(); b.tap = t + span(.3, .5); } } else if (t >= b.at) think(pid, p, b, t);
+          let g = null, tap = true; if (b.job === 'tart') g = G.tart && G.tart.to === p.side ? G.tart : null; if (b.job === 'tickle') g = { x: b.o.x + Math.sin(b.ph * 3) * .2, y: b.o.y + Math.cos(b.ph * 5) * .15 }; if (b.job === 'calm') g = { x: b.o.x, y: b.o.hy }; if (b.job === 'grab') { tap = false; if (!P.things.includes(b.o) || b.o.back || (G.full(b.o))) b.at = 0; else { const e = b.o.long ? G.ends(b.o)[b.e] : b.o; g = { x: e.x + P.dx, y: e.y + P.dy }; } }
+          if (g) { go(b, g.x, g.y, dt, 1.2, 7); const near = Math.hypot(b.x - g.x, b.y - g.y) < (tap ? .07 : .018); if (near && t > b.tap && p.stun <= t) { if (tap) { press(); b.tap = t + span(.22, .36); if (b.job === 'calm' && P.tick < .15) b.at = 0; if (b.job === 'tickle' && (t > b.till || t < b.o.laugh)) { b.nice = t + span(4, 9); b.at = 0; b.job = 'wait'; } if (b.job === 'tart') b.at = 0; } else if (!(t < P.laugh) && !(P.hic && t > P.hic - .5 && t < P.hic + .35)) { press(9); b.tap = t + .5; } } } else if (b.job === 'wait') go(b, P.x + Math.sin(t * .7 + b.ph) * .2, P.y + Math.cos(t * .6 + b.ph) * .1, dt, .4, 2); else b.at = 0;
         }
-        if (b.up && t > b.up) { b.grip = false; b.up = 0; } G.hand(pid, b.x + Math.sin(t * 2.3 + b.ph) * .004, b.y + Math.sin(t * 1.9 + b.ph) * .004, t, b.grip, b.n);
+        if (b.up && t > b.up) { b.grip = false; b.up = 0; } G.hand(pid, b.x + sway(1.7), b.y + sway(2.3), t, b.grip, b.n);
       }
     }
   };

@@ -512,7 +512,7 @@ window.SHOW = {
   // The rules and the rounds are in _source/charm/rules.js.
   charm: { line: 'Fly where your phone points and zap your rivals into frogs. The side with more points wins.' },
   // The rounds themselves are in _source/poise/rules.js.
-  poise: { line: 'Two crews of waiters, one packed dance floor. Carry your cakes to your table, and tap the other crew’s before they get to theirs.' },
+  poise: { line: 'Your patient swallowed the silverware. Pull it all out without touching the sides, before the other crew empties theirs.' },
   // The dives themselves are in _source/fathom/rules.js.
   fathom: { line: 'One rope, four jobs: dive, light, harpoon and air. Free the animals down there, and get back up before the air runs out. Jobs change every dive.' },
   // The kinds of rounds are in _source/dusk/rounds/.

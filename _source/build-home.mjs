@@ -27,7 +27,7 @@ for (const g of ['dusk', 'fathom', 'charm', 'poise']) WORLDS[g.toUpperCase()] = 
 // How many can play, on every card. The most, and what Ruse needs, are the game's own settings (gameshow/content.js), so after a change there run this again.
 // Easel needs two (least in gameshow/host.js). All the others can be played alone, with or without a big screen.
 await load('../gameshow/content.js');
-const most = window.SHOW.most, LEAST = { ruse: window.SHOW.ruse.least, doodle: 2 }, MOST = { 'poise/': 16 }; // Poise has room for 16
+const most = window.SHOW.most, LEAST = { ruse: window.SHOW.ruse.least, doodle: 2 }, MOST = { 'poise/': 16 }; // Flinch has room for 16
 if (!(most > 1) || !(LEAST.ruse > 0)) throw new Error('gameshow/content.js has lost most or ruse.least');
 // When each card flies in: one after the other, in the order of page.html. Every card gets its turn here by itself, also one that's added later.
 // However many there are, the last one leaves LAST seconds after the page opens: with more than sixteen they follow each other a little faster.

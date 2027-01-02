@@ -29,7 +29,7 @@ button{cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-se
 @media (orientation:landscape) and (max-height:500px){.phone section{gap:10px;padding-top:calc(var(--over,0px) + 6px);padding-bottom:calc(var(--under,0px) + 10px)}.phone #hi h1{font-size:44px}.how{display:none}#play .top{min-height:0}}
 @media (prefers-reduced-motion:reduce){.how .ph{animation:none}#flash.on{animation-duration:.01s}}
 
-/* ---------- what only Poise has ---------- */
+/* ---------- what only Flinch has ---------- */
 #stage{z-index:5}
 /* The bar, the cards and the sizes are Haul's (gameshow/simmer.css and movers.css). 1v = a hundredth of the width there. */
 .screen{--v:min(1vw,1.72vh);--top:calc(var(--v)*7.6)}
