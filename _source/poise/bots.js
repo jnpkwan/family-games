@@ -27,6 +27,9 @@ export function makeBots(G, rnd = Math.random) {
           // He's about to hiccup, or he laughs: the careful ones let go.
           if ((P.hic && t > P.hic - .45 && t < P.hic + .3 || t < P.laugh - .3) && !b.chose) { b.chose = t; b.quit = rnd() < b.care; } if (b.chose && t - b.chose > 1.5) b.chose = 0;
           if (b.chose && b.quit) { b.grip = false; b.chose = 0; b.job = 'wait'; b.at = t + (t < P.laugh ? span(.6, 1.6) : .7); G.hand(pid, b.x, b.y, t, false, b.n); continue; }
+          // He looks: don't move. Hot tweezers: let go in time.
+          if (P.eye && t > P.eye - .1 && t < P.eye + R.eye) { if (b.look !== P.eye) { b.look = P.eye; b.dare = rnd() > b.care; } if (!b.dare) { b.vx = b.vy = 0; G.hand(pid, b.x + sway(1.7), b.y + sway(2.3), t, true, b.n); continue; } }
+          if (p.heat > .55 + b.care * .4) { b.grip = false; b.job = 'wait'; b.at = t + span(.5, 1.2); G.hand(pid, b.x, b.y, t, false, b.n); continue; }
           if (!G.full(o)) { b.since = b.since || t; if (t - b.since > 6) { b.grip = false; b.since = 0; b.job = 'wait'; b.at = t + 1; } } else { b.since = 0;
             const end = o.long ? (p.end ? 1 : -1) * R.long / 2 : 0, pal = o.long && G.people[o.by.find((q) => q !== pid)], lead = o.long && pal && !pal.bot ? .02 : .032, goal = along(T, o.s + end + lead), e = o.long ? G.ends(o)[p.end] : o, hx = p.px + p.off.x - P.dx, hy = p.py + p.off.y - P.dy, dx = goal.x - hx, dy = goal.y - hy, m = Math.hypot(dx, dy) || 1, v = b.pace * (o.near > .75 ? .5 : 1) * (e && m > .05 ? 1.3 : 1);
             b.vx += (dx / m * v - b.vx) * Math.min(1, dt * 7); b.vy += (dy / m * v - b.vy) * Math.min(1, dt * 7); b.x += b.vx * dt + (P.dx - (b.ox || 0)) * b.care * (G.rule.rock ? 1 : .2); b.y += b.vy * dt; b.ox = P.dx; }

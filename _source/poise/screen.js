@@ -61,12 +61,12 @@ const crumbs = (x, y, n, c, v = .7) => { for (let i = 0; i < n; i++) { const a =
 let newsAt = -9, newsBig = 0; function news(html, big) { const t = sec(); if (mode !== 'play' || (t - newsAt < 1.6 && big <= newsBig)) return; newsAt = t; newsBig = big; const n = $('news'); n.innerHTML = html; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); }
 const who = (pid) => `<b style="--c:${colorOf(pid)}">${esc(nameOf(pid))}</b>`, all = (L) => L.map(who).join(' and ');
 // Everything in a patient moves along when they shake.
-const at = (e) => { const q = game.pats[e.side]; return [e.x + (q && e.o ? q.dx : 0), e.y + (q && e.o ? q.dy : 0)]; }, callOf = (s) => (onTable[s] ? nameOf(onTable[s]) : { king: 'The king', chef: 'The chef', lady: 'The duchess', general: 'The general' }[now1().who] || 'The patient');
+const at = (e) => { const q = game.pats[e.side]; return [e.x + (q && e.o ? q.dx : 0), e.y + (q && e.o ? q.dy : 0)]; }, callOf = (s) => (onTable[s] ? nameOf(onTable[s]) : (pat.PATIENTS[now1().who] || {}).name || 'The patient');
 function emit(e) {
   const c = e.pid ? colorOf(e.pid) : '#fff', mine = e.pid && P[e.pid], t = sec(), team = e.side === undefined ? TEAM[0] : TEAM[e.side], ours1 = (e.who || []).some((p) => P[p]);
   if (e.type === 'grab') { snd.take(mine ? 1 : .35); const o = e.o, q = game.pats[o.side]; ring(e.x + q.dx, e.y + q.dy, c); if (e.both) say(e.x, e.y - .07, 'Together!', c, 1.1); }
   // A tap that hits nothing answers too, or people think the phone didn't hear them.
-  if (e.type === 'short' && mine) { say(e.x + game.pats[e.o.side].dx, e.y - .06, 'Keep holding!', c, 1); ring(e.x, e.y, c); }
+  if (e.type === 'short' && mine && !game.rule.hot) { say(e.x + game.pats[e.o.side].dx, e.y - .06, 'Keep holding!', c, 1); ring(e.x, e.y, c); }
   if (e.type === 'miss' && mine) { ring(e.x, e.y, '#B7D5E6'); crumbs(e.x, e.y, 3, ['#B7D5E6'], .2); }
   if (e.type === 'scrape') { snd.scrape(ours1 ? 1 : .3); const [x, y] = at({ ...e, side: e.o.side }); crumbs(x, y, 5, ['#FFE14D', '#FF9A3D', '#fff'], .3); }
   if (e.type === 'zap') { snd.zap(ours1 ? 1 : .35); const [x, y] = at(e); crumbs(x, y, 16, ['#FFE14D', '#FF3B30', '#fff'], .6); ring(x, y, '#FF3B30'); say(x, y - .06, 'Bzzt!', '#FFE14D', ours1 ? 1.6 : .9); if (ours1) shake = t; }
@@ -77,6 +77,9 @@ function emit(e) {
   if (e.type === 'laugh') { const q = game.pats[e.side]; snd.laugh(); say(q.x, q.hy - .02, 'Ha ha ha!', '#fff', 1.9); news(`${who(e.by)} made ${esc(callOf(e.side).replace(/^The/, 'the'))} laugh`, P[e.by] ? 3 : 1); }
   if (e.type === 'calm') { snd.steady(mine ? 1 : .3); ring(e.x, e.y, '#fff'); if (mine) say(e.x, e.y - .05, e.was > .15 ? 'Shh, calm down' : 'All calm', c, .8); }
   if (e.type === 'hic') snd.puff();
+  if (e.type === 'stir') snd.stir();
+  if (e.type === 'caught' && mine) { const q = game.people[e.pid]; say(q.px, q.py - .1, 'You moved!', '#fff', 1); }
+  if (e.type === 'hot') { snd.hot(mine ? 1 : .35); const [x, y] = at(e); crumbs(x, y, 8, ['#fff', '#DCE9F1'], .3); if (mine) say(x, y - .06, 'Too hot!', '#FF9A3D', 1.1); }
   if (e.type === 'serve') { snd.toss(1); }
   if (e.type === 'bat') { snd.caught(0, mine ? 1 : .5); ring(e.x, e.y, c); crumbs(e.x, e.y, 8, ['#FFF3EC', c, '#FF9A3D'], .5); if (mine) say(e.x, e.y - .07, 'Away with it!', c, 1); }
   if (e.type === 'ate') { snd.gulp(); say(e.x, e.y - .09, 'Gulp! One more', '#fff', 1.3); crumbs(e.x, e.y, 14, ['#FFF3EC', '#FF9A3D'], .5); }
@@ -116,7 +119,7 @@ const DO = { grab: 't', tart: 'a', tickle: 'k', calm: 'c' };
 function tellOne(pid, again) {
   const p = P[pid], q = game.people[pid]; if (!p || !link) return; if (!p.name || !q) { if (here(p) && now() - p.toldAt > 1500) { p.toldAt = now(); link.tell(pid, 'who'); } return; } // somebody who isn't in yet hears that the big screen is there
   const t = sec(), o = q.hold, s = q.side, w = game.winner(), A = game.pats[s], g = !o && q.stun <= t && works(p) && q.t > t - 1 ? game.target(pid, q.px, q.py, t) : null;
-  const st = o ? (!game.full(o) ? 'w' : A && A.hic && t < A.hic + .1 && t > A.hic - R.warn ? 'x' : 'h') : q.stun > t ? 'z' : g ? (g.kind === 'grab' && A.laugh > t ? 'l' : g.kind === 'tickle' && t < g.o.calm ? 'n' : DO[g.kind]) : '', lean = o ? Math.min(9, Math.round((o.near || 0) * 9)) : q.stun > t ? Math.min(9, Math.ceil((q.stun - t) / R.wake)) : 0, thing1 = o || (g && ['grab', 'tart'].includes(g.kind) ? g.o : null);
+  const st = o ? (!game.full(o) ? 'w' : A && A.hic && t < A.hic + .1 && t > A.hic - R.warn ? 'x' : A && A.eye && t > A.eye - R.stir && t < A.eye + R.eye ? 'f' : q.heat > .6 ? 'g' : 'h') : q.stun > t ? 'z' : q.burnt > t ? 'o' : g ? (g.kind === 'grab' && A.laugh > t ? 'l' : g.kind === 'tickle' && t < g.o.calm ? 'n' : DO[g.kind]) : '', lean = o ? Math.min(9, Math.round(Math.max(o.near || 0, game.rule.hot ? q.heat : 0) * 9)) : q.stun > t ? Math.min(9, Math.ceil((q.stun - t) / R.wake)) : 0, thing1 = o || (g && ['grab', 'tart'].includes(g.kind) ? g.o : null);
   const text = `${tellPack({ phase: mode, pts: Math.round(game.score[s]), cuts: q.out, bad: q.zaps, place: mode === 'over' ? (w < 0 ? 3 : w === s ? 1 : 2) : 0, of: Math.round(game.score[1 - s]), color: TEAM[s].c })}|${st}|${lean}|${thing1 ? KINDS.indexOf(thing1.kind || 'tart') : ''}|${SIDES[s]}|${game.final ? 1 : 0}|${no}|${mode === 'count' && count > 3 ? (p.ok ? toRead().map(nameOf).join(', ') || 'go' : '?') : ''}|${mode === 'count' && !p.ok && inNow().length > 1 && toRead().length === 1 ? 1 : ''}|${now1().id || ''}|${onTable.filter(Boolean).map((z) => nameOf(z).replace(/[|]/g, '')).join(' and ')}|${onTable[s] === pid ? 1 : ''}`; if ((text === p.told && !again) || (!again && !p.straight && now() - p.toldAt < 280)) return; p.told = text; p.toldAt = now(); link.tell(pid, text);
 }
 
@@ -126,7 +129,7 @@ function text(x, y, s, px, color, a = 1) { fx.save(); fx.globalAlpha = a; fx.fon
 const inUnits = (f) => { fx.save(); fx.scale(H, H); f(); fx.restore(); }, soft = (k) => { const v = Math.max(0, Math.min(1, k)); return v * v * (3 - 2 * v); };
 // Everybody who plays is their own bobblehead. The computer's helpers are from the cast.
 const body = (x, pid, X, Y, h, o) => { const s = (game.people[pid] || {}).side || 0; if (P[pid]) bobs.draw(x, pid, X, Y, h, { ...o, shirt: TEAM[s].c }); else folk.waiter(x, X, Y, h, { ...o, team: s, n: +pid.slice(4) || 0 }); };
-const face = (q, t) => (q.done || (mode === 'over') ? 'well' : t < q.laugh ? 'laugh' : t - q.buzz < .5 ? 'ouch' : q.hic && t < q.hic && t > q.hic - R.warn ? 'puff' : q.tick > .45 && t - q.poke < .3 ? 'laugh' : game.left(q) < q.total * .5 ? 'fine' : 'ok');
+const face = (q, t) => (q.done || (mode === 'over') ? 'well' : t < q.laugh ? 'laugh' : t - q.buzz < .5 ? 'ouch' : q.hic && t < q.hic && t > q.hic - R.warn ? 'puff' : game.rule.peek && mode !== 'warm' ? (q.eye && t > q.eye && t < q.eye + R.eye ? 'stare' : 'asleep') : q.tick > .45 && t - q.poke < .3 ? 'laugh' : game.left(q) < q.total * .5 ? 'fine' : 'ok');
 // A patient: the arms, the body with its channels, what's stuck in it, and the head with what it feels.
 function patient(q, t) {
   const s = q.side, A = game.area, b = bodies[s], who1 = now1().who, own = onTable[s], lit = Math.max(0, 1 - (t - q.buzz) / .55), f = face(q, t), wild = f === 'laugh' ? 1 : f === 'ouch' ? .7 : q.done ? .8 : .1, ill = q.total ? game.left(q) / q.total : 0; if (!b) return;
@@ -137,7 +140,7 @@ function patient(q, t) {
     fx.translate(0, q.hy - q.y); const r = A.hr * .82; if (q.tick > .04 && t > q.calm) { fx.lineCap = 'round'; for (const [c, w, k] of [['#fff', .022, 1], ['#F7A8BC', .012, 1], ['#F0435F', .012, q.tick]]) { fx.strokeStyle = c; fx.lineWidth = w; fx.beginPath(); fx.arc(0, 0, r * 1.5, Math.PI * .75, Math.PI * (.75 + 1.5 * k)); fx.stroke(); } }
     fx.rotate(f === 'laugh' ? Math.sin(t * 17) * .09 : f === 'puff' ? Math.sin(t * 30) * .02 : Math.sin(t * 1.4 + s) * .03); pat.head(fx, r, { who: who1, head: own ? bobs.head(own, TEAM[s].c) : null, face: f, ill, lit, t });
   });
-  if (own) text((q.x + q.dx) * H, (q.hy + A.hr * .95) * H, nameOf(own), H * .024, '#fff'); if (q.hic && t < q.hic && t > q.hic - R.warn) text(q.x * H, (q.hy - A.hr * 1.05) * H, 'Let go!', H * .05 * (1 + .1 * Math.sin(t * 20)), '#FFE14D'); else if (q.hic && t >= q.hic && t < q.hic + .5) text(q.x * H, (q.hy - A.hr * 1.05) * H, 'Hic!', H * .06, '#fff'); else if (q.tick > .6 && t > q.laugh && people(s).length) text(q.x * H, (q.hy + A.hr * .7) * H, 'Tap to calm!', H * .03, TEAM[s].c, .7 + .3 * Math.sin(t * 9));
+  if (own) text((q.x + q.dx) * H, (q.hy + A.hr * .95) * H, nameOf(own), H * .024, '#fff'); if (q.hic && t < q.hic && t > q.hic - R.warn) text(q.x * H, (q.hy - A.hr * 1.05) * H, 'Let go!', H * .05 * (1 + .1 * Math.sin(t * 20)), '#FFE14D'); else if (q.hic && t >= q.hic && t < q.hic + .5) text(q.x * H, (q.hy - A.hr * 1.05) * H, 'Hic!', H * .06, '#fff'); else if (q.eye && t > q.eye - R.stir && t < q.eye + R.eye) text(q.x * H, (q.hy - A.hr * 1.05) * H, t < q.eye ? 'Hm?' : 'Freeze!', H * (t < q.eye ? .045 : .062), t < q.eye ? '#fff' : '#FF5147'); else if (game.rule.peek && f === 'asleep') text((q.x + A.hr * (1.2 + .3 * Math.sin(t * 1.3))) * H, (q.hy - A.hr * (.7 + .15 * Math.sin(t * 1.3 + 1))) * H, 'z z', H * .034, '#B7D5E6'); else if (q.tick > .6 && t > q.laugh && people(s).length) text(q.x * H, (q.hy + A.hr * .7) * H, 'Tap to calm!', H * .03, TEAM[s].c, .7 + .3 * Math.sin(t * 9));
   // What's stuck. Something that's held has a ring that turns red near the side, and something for two says so.
   for (const o of q.things) { const X = o.x + q.dx, Y = o.y + q.dy, held = o.by.length, pop = Math.min(1, (t - o.born) * 3), z = .06 * (pop < 1 ? 1 - (1 - pop) ** 3 : 1) * (held ? 1.12 : 1 + .04 * Math.max(0, Math.sin(t * 2.4 + o.id))), first = o.clock ? Math.ceil(o.clock - t) : 0; inUnits(() => { if (held && !o.long) art.risk(fx, X, Y, .036, o.near || 0, TEAM[s].c); thing(fx, o.kind, X + (first && first <= 8 ? Math.sin(t * 50) * .0025 : 0), Y, o.long ? .05 : z, o.a); if (o.long && held) for (const e of game.ends(o)) { art.risk(fx, e.x + q.dx, e.y + q.dy, .024, game.full(o) ? o.near || 0 : 0, TEAM[s].c); } });
     if (o.clock) text(X * H, (Y - .052) * H, String(Math.max(0, first)), H * (first <= 8 ? .042 : .032), first <= 8 ? '#FF5147' : '#fff'); if (o.long && held === 1) text(X * H, (Y - .05) * H, 'Needs two!', H * .028, '#fff', .7 + .3 * Math.sin(t * 8)); }
@@ -173,10 +176,11 @@ function hand(pid, t) {
   if (!p && !B) return;
   const z = tips[pid] || (tips[pid] = { x, y, ax: 0, ay: 1 }); let dx = x < A.x ? -.35 : .35, dy = 1; if (o) { const e = o.long ? game.ends(o)[q.end] : o, a = game.along(o.T, e.s === undefined ? o.s : e.s), b = game.along(o.T, (e.s === undefined ? o.s : e.s) + .05); x = e.x + A.dx; y = e.y + A.dy; dx = a.x - b.x; dy = a.y - b.y; if (o.long) { const k = q.end ? 1 : -1; dx = Math.sin(o.a) * k; dy = -Math.cos(o.a) * k; } }
   if (y > .86 && dy > 0 && !o) dy = -1; const n = Math.hypot(dx, dy) || 1, k = .14; z.ax += (dx / n - z.ax) * k; z.ay += (dy / n - z.ay) * k; z.x = x; z.y = y; const many = game.list().length, h = many > 14 ? .075 : many > 8 ? .088 : .1, far = .062, bxx = Math.max(.03, Math.min(W / H - .03, x + z.ax * far)), by = y + z.ay * far, g = o || stun || game.phase === 'rest' ? null : p && game.target(pid, q.px, q.py, t);
-  fx.save(); fx.globalAlpha = p ? 1 : .88; inUnits(() => art.tweezers(fx, x, y, Math.atan2(z.ay, z.ax), far, T.c, q.grip)); body(fx, pid, bxx * H + (stun ? Math.sin(t * 60) * H * .003 : 0), (by + h * .62) * H, h * H, { t, pose: stun ? 'sulk' : 'stand', dir: 0, vx: 0, speed: 0 }); fx.restore();
+  fx.save(); fx.globalAlpha = p ? 1 : .88; inUnits(() => art.tweezers(fx, x, y, Math.atan2(z.ay, z.ax), far, q.heat > .25 || q.burnt > t ? `hsl(${Math.round(40 - 40 * Math.max(q.heat, q.burnt > t ? 1 : 0))},100%,${Math.round(62 - 8 * q.heat)}%)` : T.c, q.grip)); body(fx, pid, bxx * H + (stun ? Math.sin(t * 60) * H * .003 : 0), (by + h * .62) * H, h * H, { t, pose: stun ? 'sulk' : 'stand', dir: 0, vx: 0, speed: 0 }); fx.restore();
   if (stun) { inUnits(() => { for (const e of [-1, 1]) art.bolt(fx, bxx + e * .045, by - .03 + Math.sin(t * 20 + e) * .006, .05, e * .3); }); if (p) text(bxx * H, (by - .075) * H, 'Tap, tap, tap!', H * .028, '#FFE14D'); }
+  if (p && (q.heat > .6 || q.burnt > t)) text(bxx * H, (by - .075) * H, q.burnt > t ? 'Cooling down…' : 'Hot! Let go', H * .028, q.burnt > t ? '#DCE9F1' : '#FF9A3D', q.burnt > t ? 1 : .7 + .3 * Math.sin(t * 16));
   if (p && E.off && !o) wayBack(fx, x * H, y * H, E.a, H * .013, T.c);
-  if (p) { inUnits(() => { fx.lineWidth = .0075; fx.strokeStyle = '#fff'; fx.beginPath(); fx.arc(x, y, q.grip ? .01 : .013, 0, 7); if (!o) { fx.stroke(); fx.lineWidth = .004; fx.strokeStyle = T.c; fx.stroke(); } }); text(bxx * H, (by + h * .7) * H, nameOf(pid), H * .019, '#fff', .95); if (g && !knows(q, g)) text(x * H, (y - .045) * H, g.kind === 'grab' && A.laugh > t ? 'Wait…' : VERB[g.kind], H * .026, '#fff'); }
+  if (p) { inUnits(() => { fx.lineWidth = .0075; fx.strokeStyle = '#fff'; fx.beginPath(); fx.arc(x, y, q.grip ? .01 : .013, 0, 7); if (!o) { fx.stroke(); fx.lineWidth = .004; fx.strokeStyle = T.c; fx.stroke(); } }); text(bxx * H, (by + h * .7) * H, nameOf(pid), H * .019, '#fff', .95); if (g && !(q.heat > .6 || q.burnt > t) && !knows(q, g)) text(x * H, (y - .045) * H, g.kind === 'grab' && A.laugh > t ? 'Wait…' : VERB[g.kind], H * .026, '#fff'); }
 }
 // Where to point while lining up: the middle of the whole screen.
 // Where to point while phones find out how somebody aims (../pointer/setup.js).
@@ -204,7 +208,7 @@ function chips() {
 // Next, from the dock, the command center or the host's phone.
 function next() { if (mode === 'warm') start(); else if (mode === 'count' && count > 3) from = Math.min(from, sec() + 3); }
 function show() { document.body.dataset.mode = mode; document.body.classList.toggle('final', mode === 'play' && game.final); document.body.classList.toggle('between', mode === 'count' && no > 0); $('title').hidden = mode !== 'warm'; $('end').hidden = mode !== 'over'; }
-function start() { if (mode !== 'warm' || !ready1) return; snd.start(); family.begin(); inNow().forEach((p) => { Object.assign(P[p], { all: 0, lost: 0 }); }); no = 0; choose(); game.clear(); ready(); }
+function start() { if (mode !== 'warm' || !ready1) return; snd.start(); family.begin(); inNow().forEach((p) => { Object.assign(P[p], { all: 0, lost: 0 }); }); no = 0; choose(); set.forEach((r) => pat.ready(r.who)); game.clear(); ready(); }
 // What to know first, and before the next rounds what's new in them. It goes on when everybody has tapped I'm ready, or after R.read seconds. Then the countdown, and everybody points at the number.
 function ready() {
   mode = 'count'; count = 99; from = sec() + R.read; inNow().forEach((p) => { P[p].ok = false; }); even(); lay(); show(); build(); played(set[no]); $('which').textContent = `Round ${no + 1} of ${set.length}`; $('head').textContent = set[no].name; const plain = !no && isPlain(set[no]); $('twist').hidden = plain; $('guide').hidden = !plain; $('card').classList.add('on'); const at = no, how = { sec, live: () => mode === 'count' && no === at };
@@ -230,7 +234,7 @@ function finish() {
 function cheer(c, pid, w) { const x = c.getContext('2d'), s = (game.people[pid] || {}).side || 0, won = w < 0 || s === w, go = () => { if (!c.isConnected || mode !== 'over') return; const t = sec(), h = won ? 300 : 260; x.clearRect(0, 0, 320, 400); body(x, pid, 160, 380, h, { t, pose: won ? 'cheer' : 'sulk', speed: 0 }); requestAnimationFrame(go); }; go(); }
 
 $('guide').innerHTML = STEPS.map((h) => `<li><canvas></canvas><p>${h}</p></li>`).join('');
-addEventListener('resize', size); thingsReady(); pat.ready(); choose(); show(); size(); snd.band(.5, 'bingo'); requestAnimationFrame(loop); watchConnection(net);
+addEventListener('resize', size); thingsReady(); pat.ready(); choose(); set.forEach((r) => pat.ready(r.who)); show(); size(); snd.band(.5, 'bingo'); requestAnimationFrame(loop); watchConnection(net);
 
 // Who has registered. Somebody is in the game once their phone is here, and out again after two minutes without a word. They stay in the family either way.
 const names = {}; function seen(all) { Object.keys(names).forEach((p) => { if (!all[p]) { delete names[p]; if (P[p]) out(p); } }); Object.entries(tag(all)).forEach(([p, r]) => { names[p] = r; if (P[p]) named(p); }); }
