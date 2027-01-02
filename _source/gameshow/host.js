@@ -1191,7 +1191,8 @@ $('mode').textContent = net.live ? '' : 'Rehearsal';
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 // A newer version waits for the end of a round, and for Tempo and Shade played alone, which run in a page over this one (lent).
-const midway = () => (!!st && ['wheel', 'feud', ...Q.all].includes(cur().type) && st.phase !== 'done') || (!!$('lent') && !document.documentElement.classList.contains('asking'));
+// A game with pages of its own stays up until Next, its winners too: they'd be gone after a reload.
+const midway = () => !!$('guest') || (!!st && ['wheel', 'feud', ...Q.all].includes(cur().type) && st.phase !== 'done') || (!!$('lent') && !document.documentElement.classList.contains('asking'));
 basics({ title: NAMES[GAME], taps: !watching, inside: watching, ready: () => !midway() }); if (!watching) { keepAwake(); watchConnection(net); }
 // Phones only learn the party's title, its teams and which rounds exist. Never the answers.
 // few = the packs that are nearly played out tonight, and what their tiles say about it: the picker on the host's phone can't see what was shown here.
