@@ -43,7 +43,7 @@ $('retry').onclick = async () => { armed(await allow()); };
 function noSensor(why) {
   $('why').innerHTML = why === 'denied' ? '<h1>Motion is off</h1><p>Your phone said no, so it can’t be the sword yet. Try again and tap <b>Allow</b>. If it doesn’t ask, close Safari completely and scan the code again.</p>' : why === 'tap' ? '<h1>One more tap</h1><p>Your phone asks to use motion. Tap <b>Allow</b>, and it’s your sword.</p>' : '<h1>No motion sensor</h1><p>This device doesn’t say how it moves. You can still play with your finger.</p>'; $('retry').textContent = why === 'tap' ? 'Turn on motion' : 'Try again'; $('retry').hidden = !['tap', 'denied'].includes(why); how = 'z'; go('help');
 }
-$('finger').onclick = () => { finger = true; how = 'f'; go('play'); document.body.classList.add('touch'); $('again').hidden = true; snd.play('step'); };
+$('finger').onclick = () => { finger = true; how = 'f'; go('play'); document.body.classList.add('touch'); $('again').hidden = true; calm(); snd.play('step'); };
 function connect() {
   if (line) return; line = callScreen(net, me, (t) => { const w = tellRead(t); if (!w) return; heardAt = performance.now(); news(w); });
   // Something has to be said now and then, also by somebody who isn't lined up yet.
