@@ -34,6 +34,6 @@ export const SIDES = {
   gust: { most: 10, team: (t) => ({ name: GUST[t][0], crew: valley(t) }), hint: 'Everybody on a plane gets a job, and the jobs change every round. The computer fills the empty places.' },
   fathom: { most: 10, team: (t) => ({ name: DIVERS[t].name, crew: divers(t) }), hint: 'Everybody on a team gets a job, and the jobs change every dive. The computer fills the empty places.' },
   poise: { most: 10, team: (t) => ({ name: ['Oops', 'Ouch'][t], crew: waiters(t) }), hint: 'Each crew has a patient of its own. The computer fills the empty places.' },
-  charm: { most: 10, team: (t) => ({ name: WIZARDS[t], crew: riders(t) }), hint: 'Wake yours first, together. The computer fills the empty places.' },
+  charm: { most: 10, team: (t) => ({ name: WIZARDS[t], crew: riders(t) }), hint: 'Yell your spells, and draw each other’s. The computer fills the empty places.' },
   shove: { team: (t) => ({ name: TOYS[t].name, crew: gang(t) }), hint: 'Fight together or against each other. The computer fills the empty places.' }
 };

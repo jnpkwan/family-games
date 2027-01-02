@@ -1,4 +1,4 @@
-// Builds Conjure (charm/, its first name): two sides trace the stars and wake what's asleep in them, and the phone steers a broom that draws. It has pages of its own in the family's room (gameshow/guests.js).
+// Builds Conjure (charm/, its first name): two sides yell their spells, draw each other's in the air and shove a dragon around, and the phone is a wand. It has pages of its own in the family's room (gameshow/guests.js).
 // It uses the database line, the faces, the straight line to a phone and the sound of the other games, and changes nothing in them.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
