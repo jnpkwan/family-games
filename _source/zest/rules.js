@@ -3,8 +3,8 @@
 export const KINDS = ['mango', 'pakwan', 'dragon', 'mangosteen', 'dalandan', 'niyog', 'rambutan', 'pinya'];
 const SIZE = { mango: .088, pakwan: .118, dragon: .094, mangosteen: .08, dalandan: .08, niyog: .09, rambutan: .078, pinya: .1, durian: .102, gold: .088, big: .25 };
 export const G = .95; // how hard things fall
-export const R = { secs: 50, rush: 10, big: 8, cut: 10, gold: 50, durian: 30, out: 2, slash: 5, many: 3, fast: 2.2, reach: 1.22, most: 26 };
-// fast = a swing is anything quicker than this many screen heights a second. Slower, and the tip only points: that's how you steer around a durian.
+export const R = { secs: 50, rush: 10, big: 8, cut: 10, gold: 50, durian: 30, out: 2, slash: 5, many: 3, fast: 1, hard: 2.4, reach: 1.25, most: 26 };
+// fast = the blade comes out at this many screen heights a second, and cuts as long as it's out. hard = a durian only minds a real swing, so a slow hand can pass it.
 // reach = how much bigger everything is for a blade than it looks. A hand in the air isn't a mouse.
 
 export const where = (f, t) => { const s = t - f.t0; return f.kind === 'big' ? { x: f.x, y: f.y + Math.sin(s * 1.7) * .012 } : { x: f.x + f.vx * s, y: f.y + f.vy * s + G * s * s / 2 }; };
@@ -14,7 +14,7 @@ const near = (a, b, p) => { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + 
 export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } = {}) {
   let phase = 'warm', t0 = 0, next = 0, id = 0, golds = [], things = [], wave = 0, last = ''; const people = {};
   const any = (L) => L[Math.floor(rnd() * L.length)], span = (a, b) => a + (b - a) * rnd();
-  const person = (pid) => people[pid] || (people[pid] = { pts: 0, cuts: 0, bad: 0, best: 0, swings: 0, hits: 0, out: 0, p: null, sw: null });
+  const person = (pid) => people[pid] || (people[pid] = { pts: 0, cuts: 0, bad: 0, best: 0, swings: 0, hits: 0, out: 0, past: null, cutting: false, sw: null });
   const playing = () => Math.max(1, Object.values(people).filter((p) => p.on !== false).length);
   // From below, up to the height `top`, and on to `to` on the other side of its flight.
   function toss(kind, x, top, to, t) {
@@ -35,6 +35,21 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
     if (phase === 'play' && !rush && into > 7 && rnd() < .3 + into / R.secs * .35) { const a = x(); toss('durian', a, span(.2, .45), Math.max(edge, Math.min(W - edge, a + span(-.5, .5))), t + span(.1, .6)); }
     if (golds.length && into > golds[0]) { golds.shift(); const a = x(); toss('gold', a, .18, W - a, t + .3); }
   }
+  // One piece of a swing.
+  function stroke(pid, p, a, b, v, t) {
+    const len = Math.hypot(b.x - a.x, b.y - a.y); if (len < 1e-5) return; const dir = { x: (b.x - a.x) / len, y: (b.y - a.y) / len };
+    if (p.sw && p.sw.dir.x * dir.x + p.sw.dir.y * dir.y < -.2) S.rest(pid); // back again: that's another swing
+    if (!p.sw) p.sw = { n: 0, at: t, dir, big: false }; p.sw.at = t; p.sw.dir = dir; if (t < p.out) return;
+    for (const f of things.slice()) {
+      if (t < f.t0) continue; const now = where(f, t), bad = f.kind === 'durian'; let d = near(a, b, now);
+      if (bad) { if (v < R.hard) continue; } else for (let k = 0; k < 3; k++) d = Math.min(d, near(a, b, where(f, Math.max(f.t0, Math.min(t, b.seen + (t - b.seen) * k / 3))))); // a durian only when it's really hit, and hard
+      if (d > f.r * (bad ? .86 : R.reach)) continue;
+      if (f.kind === 'big') { if (p.sw.big) continue; p.sw.big = true; f.n++; p.pts += R.slash; p.cuts++; emit({ type: 'slash', pid, f, pts: R.slash, x: now.x + dir.x * .02, y: now.y, ang: Math.atan2(dir.y, dir.x) }); continue; }
+      things.splice(things.indexOf(f), 1); const ang = Math.atan2(dir.y, dir.x);
+      if (bad) { const lost = Math.min(p.pts, R.durian); p.pts -= lost; p.bad++; p.out = t + R.out; p.sw.n = 0; p.past.length = 0; emit({ type: 'durian', pid, f, pts: -lost, x: now.x, y: now.y, ang }); return; }
+      const pts = phase === 'warm' ? 0 : f.kind === 'gold' ? R.gold : R.cut; p.pts += pts; p.cuts++; p.sw.n++; p.sw.x = now.x; p.sw.y = now.y; emit({ type: 'cut', pid, f, pts, x: now.x, y: now.y, ang, t });
+    }
+  }
   const S = {
     get phase() { return phase; }, get things() { return things; }, people, person,
     get left() { return phase === 'play' ? R.secs : phase === 'big' ? R.big : 0; },
@@ -54,22 +69,17 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
     },
     // A swing is over: what was cut in one go counts extra.
     rest(pid) { const p = people[pid], w = p && p.sw; if (!w) return; p.sw = null; p.swings++; if (w.n) p.hits++; p.best = Math.max(p.best, w.n); if (w.n >= R.many && phase !== 'warm') { const pts = w.n * R.cut; p.pts += pts; emit({ type: 'many', pid, n: w.n, pts, x: w.x, y: w.y }); } else if (w.n >= R.many) emit({ type: 'many', pid, n: w.n, pts: 0, x: w.x, y: w.y }); },
-    /** The tip of somebody's sword is at x, y now. seen = the moment they were looking at, a little earlier, because their move took time to get here. Cuts whatever is in the way, as it was then or as it is now. */
-    tip(pid, x, y, t, seen = t) {
-      const p = person(pid), a = p.p, b = { x, y, t }; p.p = b; if (!a || t <= a.t || t - a.t > .25) { S.rest(pid); return 0; }
-      const len = Math.hypot(x - a.x, y - a.y), v = len / (t - a.t), dir = { x: (x - a.x) / (len || 1), y: (y - a.y) / (len || 1) };
-      if (v < R.fast) { if (p.sw && t - p.sw.at > .09) S.rest(pid); return v; }
-      if (p.sw && p.sw.dir.x * dir.x + p.sw.dir.y * dir.y < -.2) S.rest(pid); // back again: that's another swing
-      if (!p.sw) p.sw = { n: 0, at: t, dir, big: false }; p.sw.at = t; p.sw.dir = dir; if (t < p.out) return v;
-      for (const f of things.slice()) {
-        if (t < f.t0) continue; const r = f.r * (f.kind === 'durian' ? .86 : R.reach), now = where(f, t), then = where(f, Math.max(f.t0, seen)); // a durian only when it's really hit
-        if (Math.min(near(a, b, now), near(a, b, then)) > r) continue;
-        if (f.kind === 'big') { if (p.sw.big) continue; p.sw.big = true; f.n++; p.pts += R.slash; p.cuts++; emit({ type: 'slash', pid, f, pts: R.slash, x: now.x + dir.x * .02, y: now.y, ang: Math.atan2(dir.y, dir.x) }); continue; }
-        things.splice(things.indexOf(f), 1); const ang = Math.atan2(dir.y, dir.x);
-        if (f.kind === 'durian') { const lost = Math.min(p.pts, R.durian); p.pts -= lost; p.bad++; p.out = t + R.out; p.sw.n = 0; emit({ type: 'durian', pid, f, pts: -lost, x: now.x, y: now.y, ang }); return v; }
-        const pts = phase === 'warm' ? 0 : f.kind === 'gold' ? R.gold : R.cut; p.pts += pts; p.cuts++; p.sw.n++; p.sw.x = now.x; p.sw.y = now.y; emit({ type: 'cut', pid, f, pts, x: now.x, y: now.y, ang, t });
-      }
-      return v;
+    /** The tip of somebody's sword is at x, y at the moment t. seen = what they were looking at then, a little earlier, because their move took time to get here. at = the same moment on the phone's own clock (seconds), which is the one to trust for how fast it goes.
+     *  Cuts whatever is in the way, wherever it was between seen and now. Returns how fast it goes, and p.cutting says whether the blade is out: what you see is what cuts. */
+    tip(pid, x, y, t, seen = t, at = t) {
+      const p = person(pid), H = p.past || (p.past = []), o = H[H.length - 1], b = { x, y, t, seen, at }; if (o && at <= o.at) b.at = o.at + .001; if (o && (b.at - o.at > .3 || b.at < o.at)) { S.rest(pid); H.length = 0; }
+      H.push(b); while (H.length > 2 && b.at - H[0].at > .16) H.shift(); if (H.length < 2) { p.cutting = false; return 0; }
+      // How fast over the last moment, not from one reading to the next: a phone that stutters sends several at once.
+      let i = H.length - 1, way = 0; while (i > 0 && b.at - H[i].at < .045) { way += Math.hypot(H[i].x - H[i - 1].x, H[i].y - H[i - 1].y); i--; } const v = way / Math.max(.016, b.at - H[i].at);
+      if (v < R.fast * (p.cutting ? .6 : 1)) { p.cutting = false; if (p.sw && t - p.sw.at > .09) S.rest(pid); return v; }
+      // A swing starts before it's fast. What it passed on the way there counts, too.
+      const from = p.cutting ? H.length - 2 : 0; p.cutting = true;
+      for (let k = from; k < H.length - 1; k++) { stroke(pid, p, H[k], H[k + 1], v, t); if (!p.past.length) break; } return v;
     },
     drop(pid) { delete people[pid]; },
     // Who's ahead. The same points, the same place.

@@ -54,7 +54,7 @@ const ours = (p, x, y) => { const k = (p.how === 'f' ? SEATS.middle : SEATS[seat
 function hear(pid, text, straight) {
   const u = unpack(text); if (!u) return; const t = now(), p = P[pid] || (P[pid] = fresh(pid)); p.heard = t; p.straight = straight; p.how = u.how; p.rtt = u.rtt; if (!u.list.length) return;
   if (u.no + 100 < p.no) { p.no = 0; p.clock = makeClock(); } const last = u.list[u.list.length - 1]; p.clock.hear(last.t, t); if (u.no > p.no) { p.late += (t - p.clock.at(last.t) - p.late) * .05; }
-  for (const s of u.list) { if (s.no <= p.no) continue; if (p.no && s.no > p.no + 1) p.lost += s.no - p.no - 1; p.no = s.no; p.all++; const at = p.clock.at(s.t) / 1000, [x, y] = ours(p, s.x, s.y); p.x = x; p.y = y; if (u.how !== 'p' && u.how !== 'f') continue; p.trail.push({ x, y, t: at }); if (p.trail.length > 30) p.trail.shift(); if (mode === 'count' || mode === 'over') continue; p.v = game.tip(pid, x, y, at, at - (straight ? u.rtt / 2000 : .12) - .06); if (p.v > R.fast * 2) snd.swing((p.v - 4) / 14); }
+  for (const s of u.list) { if (s.no <= p.no) continue; if (p.no && s.no > p.no + 1) p.lost += s.no - p.no - 1; p.no = s.no; p.all++; const at = p.clock.at(s.t) / 1000, [x, y] = ours(p, s.x, s.y); p.x = x; p.y = y; if (u.how !== 'p' && u.how !== 'f') continue; p.trail.push({ x, y, t: at }); if (p.trail.length > 30) p.trail.shift(); if (mode === 'count' || mode === 'over') continue; p.v = game.tip(pid, x, y, at, at - (straight ? u.rtt / 2000 : .12) - .1, s.t / 1000); if (p.v > 4) snd.swing((p.v - 4) / 14); }
 }
 function fresh(pid) { const used = Object.values(P).map((p) => p.color), color = COLORS.find((c) => !used.includes(c)) || COLORS[Object.keys(P).length % COLORS.length]; return { pid, color, name: '', no: 0, x: 0, y: 0, v: 0, trail: [], how: 'z', heard: 0, clock: makeClock(), late: 0, lost: 0, all: 0, rtt: 0, straight: false, told: '', toldAt: 0 }; }
 let link = null; const here = (p) => now() - p.heard < 4000;
@@ -82,10 +82,10 @@ function paint(t) {
   fx.drawImage(bush, 0, 0);
   for (const pid of inNow()) {
     const fx = sx, p = P[pid]; if (!here(p) || p.how === 'z' || p.how === 'a') continue; const out = (game.people[pid] || {}).out > t, L = p.trail.filter((q) => t - q.t < TRAIL + .05).map((q) => ({ x: q.x * H, y: q.y * H, age: Math.max(0, Math.min(1, (t - q.t) / (TRAIL + .05))) }));
-    if (p.v > R.fast * .7) blade(fx, L, H * .011, p.color, out);
+    if ((game.people[pid] || {}).cutting) blade(fx, L, H * .011, p.color, out);
     // The tip, and who it is. Outside the screen it waits at the edge, so nobody loses theirs.
     const m = .02, X = Math.max(m, Math.min(W / H - m, p.x)), Y = Math.max(m, Math.min(1 - m, p.y)), off = X !== p.x || Y !== p.y, r = H * (off ? .009 : .0125); fx.save(); fx.globalAlpha = out ? .5 : 1; fx.fillStyle = 'rgba(31,50,5,.35)'; fx.beginPath(); fx.arc(X * H, Y * H + H * .004, r * 1.5, 0, 7); fx.fill(); fx.fillStyle = p.color === '#FFFFFF' ? '#34500A' : '#fff'; fx.beginPath(); fx.arc(X * H, Y * H, r * 1.42, 0, 7); fx.fill(); fx.fillStyle = p.color; fx.beginPath(); fx.arc(X * H, Y * H, r, 0, 7); fx.fill(); fx.restore();
-    if (out) text(X * H, (Y - .05) * H, 'Pee-yew!', H * .026, '#8E6BD8'); else if (mode !== 'over' && p.v < R.fast * 1.5 && inNow().length > 1) text(X * H, (Y + .043) * H, p.name, H * .024, '#FFFFFF', .95);
+    if (out) text(X * H, (Y - .05) * H, 'Pee-yew!', H * .026, '#8E6BD8'); else if (mode !== 'over' && p.v < 3 && inNow().length > 1) text(X * H, (Y + .043) * H, p.name, H * .024, '#FFFFFF', .95);
   }
   for (let i = words.length - 1; i >= 0; i--) { const w = words[i], k = t - w.t; if (k > 1.15) { words.splice(i, 1); continue; } text(w.x * H, (w.y - .06 * (1 - (1 - k / 1.15) ** 2)) * H, w.text, H * .038 * w.big * Math.min(1, .5 + k * 6), w.color, Math.min(1, (1.15 - k) * 3)); }
 }

@@ -54,7 +54,7 @@ function connect() {
 
 /* ---------- the sword ---------- */
 let listening = false, finger = false, sentAt = 0;
-function listen() { if (listening) return; listening = true; addEventListener('deviceorientation', (e) => { if (finger) return; const t = performance.now(), w = aim.feed(e.alpha, e.beta, e.gamma, t); if (w === 'lost' && page === 'play') relock(); if (page !== 'play' || !aim.ready) return; say(aim.across, aim.down, t, aim.speed); }); }
+function listen() { if (listening) return; listening = true; addEventListener('deviceorientation', (e) => { if (finger) return; const n = performance.now(), t = Math.abs(n - e.timeStamp) < 1000 ? e.timeStamp : n, w = aim.feed(e.alpha, e.beta, e.gamma, t); if (w === 'lost' && page === 'play') relock(); if (page !== 'play' || !aim.ready) return; say(aim.across, aim.down, t, aim.speed); }); }
 // Where the tip is now, in degrees from the middle. speed in degrees a second.
 function say(x, y, t, speed) {
   no++; sent.push({ x, y, t }); if (sent.length > MOST) sent.shift(); send(t);
@@ -62,7 +62,7 @@ function say(x, y, t, speed) {
 }
 let calmT = 0; const calm = () => { $('tip').textContent = finger ? 'Slide your finger to slice' : 'Hold tight. Flick your wrist to slice'; $('tip').classList.remove('warn'); };
 // With a straight line the last three are enough. Through the database everything since the last message has to fit.
-function send(t = performance.now()) { if (!line) return; sentAt = t; line.send(pack(page === 'play' ? how : page === 'line' ? 'a' : 'z', no, line.rtt, line.up() ? sent.slice(-3) : sent)); }
+function send(t = performance.now()) { if (!line) return; sentAt = t; line.send(pack(page === 'play' ? how : page === 'line' ? 'a' : 'z', no, line.rtt, line.up() ? sent.slice(-5) : sent)); }
 function lock() { if (!aim.center()) return noSensor('silent'); sent = []; how = 'p'; go('play'); calm(); snd.play('good'); if (navigator.vibrate) navigator.vibrate(30); }
 function relock() { how = 'a'; sent = []; $('lineTitle').textContent = 'Line up again'; go('line'); }
 $('lock').onclick = lock; $('again').onclick = relock;

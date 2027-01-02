@@ -6,7 +6,7 @@
 // a little. LEAN corrects that by itself: people look at the middle on average, so the middle slowly follows where they point.
 const RAD = Math.PI / 180, turn = (a) => ((a + 540) % 360 + 360) % 360 - 180;
 export const LEAN = 50, NEAR = 24; // seconds, and how close to the middle it has to be to count
-const JUMP = 24, CALM = 220, GAP = 1500; // a jump of this many degrees between two readings, out of a calm hand, is the sensor finding its bearings and not a swing
+const JUMP = 24, CALM = 220, WILD = 1300, GAP = 1500; // a jump of this many degrees between two readings, out of a calm hand and quicker than any arm (degrees a second), is the sensor finding its bearings and not a swing
 
 export function direction(alpha, beta) {
   const a = alpha * RAD, b = beta * RAD, x = -Math.sin(a) * Math.cos(b), y = Math.cos(a) * Math.cos(b), z = Math.sin(b);
@@ -32,7 +32,7 @@ export function makeAim() {
       if (raw) {
         if (gap <= 0) return ''; const jump = turn(d.yaw - raw.yaw), move = Math.hypot(jump * Math.cos(d.pitch * RAD), d.pitch - raw.pitch), flat = Math.abs(d.pitch) < 60;
         if (gap > GAP) { word = 'lost'; speed = 0; fx.clear(); fy.clear(); }
-        else if (mid && flat && gap < 60 && speed < CALM && Math.abs(jump) > JUMP && Math.abs(d.pitch - raw.pitch) < 6) { mid.yaw = turn(mid.yaw + jump); fx.clear(); }
+        else if (mid && flat && gap < 60 && speed < CALM && Math.abs(jump) > JUMP && Math.abs(jump) / dt > WILD && Math.abs(d.pitch - raw.pitch) < 6) { mid.yaw = turn(mid.yaw + jump); fx.clear(); }
         else speed += (move / dt - speed) * .6;
       }
       raw = d; at = t; if (!mid) return word;
