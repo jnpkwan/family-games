@@ -18,7 +18,8 @@ let link = null, offs = [], room = '', spots = null;
 /* ---------- how this page is doing ---------- */
 const own = () => window.SCREEN || {}, get = (f, or) => { try { return typeof f === 'function' ? f() : or; } catch { return or; } };
 const bare = () => { const m = document.body.dataset.mode; return !!m && !['warm', 'over'].includes(m); };
-function mode() { const S = own(), on = get(S.playing, bare()); return !on ? 'r' : get(S.held, false) ? 'h' : get(S.steer, false) ? 's' : 'p'; }
+let lent = false; // a game that can't wait yet still gives the host the remote
+function mode() { const S = own(), on = get(S.playing, bare()); if (!on) lent = false; return !on ? 'r' : lent ? 'h' : get(S.held, false) ? 'h' : get(S.steer, false) ? 's' : 'p'; }
 const where = () => { const p = location.pathname.split('/').filter(Boolean), d = p[p.length - 1] && /\./.test(p[p.length - 1]) ? p[p.length - 2] : p[p.length - 1]; return ['charm', 'poise', 'fathom', 'dusk'].includes(d) ? d : ''; };
 const game = () => own().game || where(), code = () => get(own().room, '') || ((where() && (document.getElementById('letters') || {}).textContent) || '');
 // A browser that hasn't been clicked yet has no sound, unless it was told to allow it.
@@ -59,7 +60,7 @@ const say = (s) => { note = s; noteTill = now() + AGAIN; };
 function slide(y, smooth) { const s = scroller(X, Y); if (s) slid = now(); if (s) s.e.scrollBy({ top: y, behavior: smooth ? 'smooth' : 'instant' }); return !!s; }
 function act(p, c) {
   if (!mine()) return; const S = own(), m = mode(); if (c === 't') { if (live(p)) tap(); return; }
-  if (c === 'h') { if (m === 'p' || m === 's') get(() => S.hold && S.hold(true)); return; } if (c === 'g') { if (m === 'h') get(() => S.hold(false)); return; }
+  if (c === 'h') { if (m === 'p' || m === 's') { if (S.hold) get(() => S.hold(true)); else lent = true; } return; } if (c === 'g') { if (m === 'h') { if (lent) lent = false; else get(() => S.hold(false)); } return; }
   if (live(p) && m !== 'p') slide((c === 'd' ? .7 : -.7) * innerHeight, true);
 }
 
