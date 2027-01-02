@@ -10,7 +10,7 @@ const newest = cards.slice(12);
 if (newest.length) { const fit = () => { const b = document.body.style; b.setProperty('--big', getComputedStyle(carat).height); b.setProperty('--rows', new Set(newest.map(c => c.offsetTop)).size); }; fit(); new ResizeObserver(fit).observe(carat); addEventListener('resize', fit); }
 
 // A rehearsal stays a rehearsal.
-if (new URLSearchParams(location.search).has('demo')) { document.querySelectorAll('a[href*="game="]').forEach(c => { c.href += '&demo'; }); $('#players').href += '?demo'; }
+if (new URLSearchParams(location.search).has('demo')) { document.querySelectorAll('a[href*="game="]').forEach(c => { c.href += '&demo'; }); all('.card:has(.trial)').forEach(c => { c.href += '?demo'; }); $('#players').href += '?demo'; }
 
 /* ---------- The travel mystery: a suspect hurries around the world. Look too closely and another takes over ---------- */
 const walker = $('.walker'), planet = $('.planet');
@@ -181,6 +181,9 @@ async function shine() { if (lit) return; lit = true; house.classList.add('found
 const field = $('.card.snatch'); let raiding = false;
 async function raid() { if (raiding) return; raiding = true; field.classList.add('raid'); await wait(1000); field.classList.remove('raid'); raiding = false; }
 
+/* ---------- The four pointer games: fireworks, a fish that snaps, a spell that hits, a cake that nearly falls ---------- */
+const zapping = {}, zap = name => async () => { if (zapping[name]) return; zapping[name] = true; const c = $(`.card.${name}`); c.classList.add('zap'); await wait(1250); c.classList.remove('zap'); zapping[name] = false; };
+
 /* ---------- The two waves: they pull back, crash into each other, and the paint flies ---------- */
 const sea = $('.tidal svg'), swells = all('.tide .swell'); let crashing = false;
 async function crash() {
@@ -198,13 +201,13 @@ async function crash() {
 
 /* ---------- Somebody is looking: whoever is on the card jumps, at once, whatever the card was in the middle of ---------- */
 // How high: a share of itself for a picture of its own, px (units of its drawing) for a part of one.
-const CAST = { carat: ['.ride', '-9%'], chorus: ['.p', '-30px'], easel: ['.crayon', '-9%'], quint: ['.bloom', '-11%'], ruse: ['.guest', '-7%'], simmer: ['.bob6', '-30px'], snatch: ['.dashr', '-30px'], movers: ['.who6', '-14px'], heist: ['.tip', '-26px'], shove: ['.svsing,.svrun', '-26px'], deadon: ['.boss,.egg,.glass', '-16%'], shade: ['.tiles b', '-34%'], differ: ['.purr', '-30px'], seek: ['.who', '-26px'] };
+const CAST = { carat: ['.ride', '-9%'], chorus: ['.p', '-30px'], easel: ['.crayon', '-9%'], quint: ['.bloom', '-11%'], ruse: ['.guest', '-7%'], simmer: ['.bob6', '-30px'], snatch: ['.dashr', '-30px'], movers: ['.who6', '-14px'], heist: ['.tip', '-26px'], shove: ['.svsing,.svrun', '-26px'], deadon: ['.boss,.egg,.glass', '-16%'], shade: ['.tiles b', '-34%'], differ: ['.purr', '-30px'], seek: ['.who', '-26px'], dusk: ['.dufan', '-30px'], fathom: ['.faswim', '-22px'], charm: ['.chcast,.chpanda', '-26px'], poise: ['.powalk,.pocake,.porun', '-20px'] };
 const casts = cards.map(c => { const k = Object.keys(CAST).find(n => c.classList.contains(n)); return k ? all(CAST[k][0], c).map(e => [e, CAST[k][1]]) : []; });
 const hop = i => casts[i].forEach(([e, up], n) => e.animate([{ translate: '0 0', easing: 'cubic-bezier(.2,.7,.4,1)' }, { translate: `0 ${up}`, offset: .38, easing: 'cubic-bezier(.6,0,.8,.5)' }, { translate: '0 0', offset: .74, easing: 'ease-out' }, { translate: `0 calc(${up}*.18)`, offset: .86, easing: 'ease-in' }, { translate: '0 0' }], { duration: 640, delay: Math.min(n * 60, 60 * (n % 7)) }));
 
 /* ---------- which card has the room's attention ---------- */
 // By name, so the cards can stand in any order: what each one does when somebody looks, and the color it gives the room.
-const LOOKED = { deadon: [stopClock, '#012121'], shade: [find, '#131C2C'], differ: [change, '#281423'], seek: [spy, '#0A201B'], trail: [startle, '#071C35'], carat: [flick, '#1D1632'], chorus: [answer, '#271424'], easel: [doodle, '#25142A'], quint: [pop, '#00202D'], ruse: [slip, '#1A1734'], tide: [crash, '#121936'], simmer: [boil, '#261427'], snatch: [raid, '#171835'], movers: [heave, '#25142A'], heist: [shine, '#00202D'], shove: [bash, '#151836'] };
+const LOOKED = { deadon: [stopClock, '#012121'], shade: [find, '#131C2C'], differ: [change, '#281423'], seek: [spy, '#0A201B'], trail: [startle, '#071C35'], carat: [flick, '#1D1632'], chorus: [answer, '#271424'], easel: [doodle, '#25142A'], quint: [pop, '#00202D'], ruse: [slip, '#1A1734'], tide: [crash, '#121936'], simmer: [boil, '#261427'], snatch: [raid, '#171835'], movers: [heave, '#25142A'], heist: [shine, '#00202D'], shove: [bash, '#151836'], dusk: [zap('dusk'), '#271029'], fathom: [zap('fathom'), '#071F38'], charm: [zap('charm'), '#1D1637'], poise: [zap('poise'), '#111F33'] };
 const [TRICK, ROOM] = [0, 1].map(n => cards.map(c => LOOKED[Object.keys(LOOKED).find(k => c.classList.contains(k))][n]));
 let active = -1, trickTimer = 0, mouseAt = null; const lastTrick = cards.map(() => 0), lastHop = cards.map(() => 0);
 function focus(i) {
@@ -252,6 +255,7 @@ const strike = c => S.as(c === trail ? 'trail' : new URL(c.href).searchParams.ge
 /* ---------- picking one ---------- */
 let going = false, picked = null;
 basics({ still: false, newest: { version: 'PAGE-VERSION', ready: (quiet) => !going && quiet() } });
+const named = c => c === trail ? 'trail' : new URL(c.href).searchParams.get('game') || new URL(c.href).pathname.split('/').filter(Boolean).pop();
 cards.forEach(c => c.addEventListener('click', e => {
   if (calm || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
   e.preventDefault(); if (going) return; going = true; picked = c; strike(c);
@@ -260,6 +264,8 @@ cards.forEach(c => c.addEventListener('click', e => {
   const from = `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px round 40px)`;
   name.animate([{ transform: 'scale(.6)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 620, easing: SPRING });
   cover.animate([{ clipPath: from, opacity: .4 }, { opacity: 1, offset: .2 }, { clipPath: 'inset(0 round 0)', opacity: 1 }], { duration: 560, easing: OUT });
+  // The pointer games don't say where somebody comes back from, so it's written down here, and their color closes into their card too.
+  if ($('.trial', c)) try { sessionStorage.setItem('party-from', JSON.stringify({ g: named(c), c: getComputedStyle(c).backgroundImage.replace(/rgb\((\d+), (\d+), (\d+)\)/g, (_, ...p) => `#${p.slice(0, 3).map(v => (+v).toString(16).padStart(2, '0')).join('')}`) })); } catch { /* it just opens */ }
   setTimeout(() => { location.href = c.href; }, 640);
 }));
 // Back from a game: its color closes into its own card, the way it opened.
@@ -268,8 +274,8 @@ function close(c, paint) {
   c.scrollIntoView({ block: 'nearest' }); const r = c.getBoundingClientRect(), to = `inset(${Math.max(0, r.top)}px ${Math.max(0, innerWidth - r.right)}px ${Math.max(0, innerHeight - r.bottom)}px ${Math.max(0, r.left)}px round 40px)`;
   v.animate([{ clipPath: 'inset(0 round 0)', opacity: 1 }, { clipPath: to, opacity: 1, offset: .72 }, { clipPath: to, opacity: 0 }], { duration: 820, delay: 120, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }).onfinish = () => v.remove();
 }
-const FROM = window.FROM, home = FROM && cards.find(c => FROM.g === 'trail' ? c === trail : new URL(c.href).searchParams.get('game') === FROM.g);
+const FROM = window.FROM, home = FROM && cards.find(c => named(c) === FROM.g);
 if (home && !calm) requestAnimationFrame(() => setTimeout(() => close(home, FROM.c), 30)); // that color first, on its own: the ten pictures take a moment to draw
  else { document.documentElement.classList.remove('back'); document.documentElement.removeAttribute('style'); }
 // With the Back button the page is just as it was left, still covered.
-addEventListener('pageshow', e => { if (!e.persisted) return; going = false; const v = $('.cover'); all('.cover').forEach(x => x.remove()); if (v && picked) close(picked, v.style.background); });
+addEventListener('pageshow', e => { if (!e.persisted) return; going = false; try { sessionStorage.removeItem('party-from'); } catch { /* private mode */ } const v = $('.cover'); all('.cover').forEach(x => x.remove()); if (v && picked) close(picked, v.style.background); });
