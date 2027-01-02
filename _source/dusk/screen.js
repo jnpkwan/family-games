@@ -22,12 +22,13 @@ import { stars } from './looks/stars.js';
 import { storm } from './looks/storm.js';
 import { forest } from './looks/forest.js';
 import * as art from './art.js';
+import * as folk from './folk.js';
 import { makeSound } from './sound.js';
 
 const $ = (id) => document.getElementById(id), snd = makeSound(1.5), now = () => performance.now(), sec = () => now() / 1000;
 const TEAM = art.TEAMS, color = (pid) => (TEAM[(P[pid] || {}).team] || {}).color || '#fff';
 // Everybody is in a team of at least this many: the computer plays for whoever's missing.
-const FILL = 3, BOTS = ['Pip', 'Lulu', 'Tito', 'Nena', 'Bobo', 'Mimi'];
+const FILL = 3, BOTS = folk.NAMES;
 let mode = 'warm', from = 0, count = 0, winner = -1;
 const P = {}, back = $('back'), bx = back.getContext('2d'), front = $('stage'), fx = front.getContext('2d'), marks = $('marks'), sx = marks.getContext('2d');
 const inNow = () => Object.keys(P).filter((p) => P[p].name && !P[p].bot);
@@ -100,12 +101,13 @@ function tellOne(pid, again) {
 const FONT = '-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,sans-serif';
 function text(x, X, Y, s, px, color, a = 1, weight = 800, edge = .22) { if (!s) return; x.save(); x.globalAlpha = a; x.font = `${weight} ${px}px ${FONT}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineJoin = 'round'; if (edge) { const w = x.measureText(s).width / 2 + px * .3; X = Math.max(w, Math.min(W - w, X)); x.lineWidth = px * edge; x.strokeStyle = '#2E0631'; x.strokeText(s, X, Y); } x.fillStyle = color; x.fillText(s, X, Y); x.restore(); }
 const short = (x, s, px, most, weight) => { x.font = `${weight} ${px}px ${FONT}`; if (x.measureText(s).width <= most) return s; while (s.length > 1 && x.measureText(`${s}…`).width > most) s = s.slice(0, -1); return `${s.trim()}…`; };
-// Everybody on the bank: Gold on the left, Blue on the right.
+// Everybody on the bank: Gold on the left, Blue on the right. A player is a bobblehead, and whoever the computer plays is one of the cast.
+const body = (x, pid, team, X, Y, tall, o) => (P[pid] && P[pid].bot ? folk.draw(x, P[pid].name, team, X, Y, tall, o) : bobs.draw(x, pid, X, Y, tall, { speed: 0, shirt: TEAM[team].color, ...o }));
 const spot = {};
 function crowd(t) {
   const L = Object.keys(P).filter((p) => P[p].name), n = L.length; if (!n || mode === 'over') return; const wide = W - aside, both = [0, 1].map((k) => L.filter((p) => P[p].team === k)), gap = both[0].length && both[1].length ? .6 : 0, slot = Math.min(wide / (n + gap), H * .22), many = n > 10, tall = Math.min(H * .125, slot * 1.05), F = H * (many ? .945 : .95); let X = wide / 2 - slot * (n + gap - 1) / 2;
   both.forEach((T, k) => { T.forEach((pid) => {
-    const p = P[pid], g = game.people[pid] || {}, up = here(p), wet = !!g.wet, glad = !wet && t - p.glad < .7, jump = glad ? Math.abs(Math.sin((t - p.glad) / .7 * Math.PI)) * H * .016 : 0; spot[pid] = [X, F - tall * .9]; bobs.draw(fx, pid, X, F - jump, tall, { t, pose: wet ? 'sulk' : g.loading ? 'lift' : glad ? 'cheer' : 'stand', speed: 0, shirt: TEAM[k].color, alpha: up ? 1 : .4 }); if (wet) art.drips(fx, X, F, tall * .8, tall, t); if (g.loading) art.balloon(fx, X, F - tall * 1.28, tall * .22, Math.min(1, (t - g.loading) / .6));
+    const p = P[pid], g = game.people[pid] || {}, up = here(p), wet = !!g.wet, glad = !wet && t - p.glad < .7, jump = glad ? Math.abs(Math.sin((t - p.glad) / .7 * Math.PI)) * H * .016 : 0; spot[pid] = [X, F - tall * .9]; body(fx, pid, k, X, F - jump, tall, { t, pose: wet ? 'sulk' : g.loading ? 'lift' : glad ? 'cheer' : 'stand', alpha: up ? 1 : .4 }); if (wet) art.drips(fx, X, F, tall * .8, tall, t); if (g.loading) art.balloon(fx, X, F - tall * 1.28, tall * .22, Math.min(1, (t - g.loading) / .6));
     const px = Math.min(H * (many ? .02 : .025), slot * .25), s = mode === 'warm' && !(p.how === 'p' || p.how === 'f') ? (up ? 'Lining up' : 'Away') : up ? p.name : 'Away'; text(fx, X, H * .976, short(fx, s, px, slot * .94, 700), px, TEAM[k].color, up ? 1 : .5, 700, 0); X += slot;
   }); X += slot * gap; });
 }
@@ -168,7 +170,7 @@ function show() { document.body.dataset.mode = mode; $('title').hidden = mode !=
 // Two teams as even as they get, and the computer for whoever's missing.
 function fill() {
   const L = inNow().filter((p) => here(P[p])), T = [0, 1].map((k) => L.filter((p) => P[p].team === k)); while (Math.abs(T[0].length - T[1].length) > 1) { const k = T[0].length > T[1].length ? 0 : 1, p = T[k].pop(); P[p].team = 1 - k; T[1 - k].push(p); } inNow().filter((p) => !here(P[p])).forEach((p) => game.drop(p)); L.forEach((p) => { game.person(p, P[p].team).team = P[p].team; });
-  unbot(); const most = Math.max(FILL, T[0].length, T[1].length); let i = 0; [0, 1].forEach((k) => { for (let n = T[k].length; n < most; n++) { const pid = `bot${i}`; P[pid] = { ...fresh(pid), team: k, bot: true, name: BOTS[i % BOTS.length], how: 'p' }; bots.add(pid, k, .8 + Math.random() * .1); i++; } }); tag(Object.fromEntries(Object.keys(P).filter((p) => P[p].bot).map((p) => [p, { name: P[p].name }])));
+  unbot(); const most = Math.max(FILL, T[0].length, T[1].length); let i = 0; [0, 1].forEach((k) => { for (let n = T[k].length; n < most; n++) { const pid = `bot${i}`; P[pid] = { ...fresh(pid), team: k, bot: true, name: BOTS[i % BOTS.length], how: 'p' }; bots.add(pid, k, .8 + Math.random() * .1); i++; } }); Object.values(P).forEach((p) => { if (p.bot) [1, 400].forEach((tall) => folk.ready(p.name, p.team, tall)); });
 }
 function unbot() { bots.clear(); Object.keys(P).forEach((p) => { if (P[p].bot) delete P[p]; }); }
 // Which kind of round comes next: the one somebody picked, or all of them in turn, in a new order each time.
@@ -186,12 +188,12 @@ function finish() {
   if (mode !== 'end') return; mode = 'over'; const [a, b] = game.lit, T = game.table().filter((r) => P[r.pid]), n = Math.max(1, game.total); winner = a === b ? -1 : a > b ? 0 : 1; if (winner >= 0) rounds[winner]++; snd.play('fanfare'); snd.band(.5, 'party');
   $('won').innerHTML = winner < 0 ? 'A draw!' : `${TEAM[winner].name} wins!`; $('won').style.color = winner < 0 ? '#fff' : TEAM[winner].color; $('by').textContent = `${winner < 0 ? 'Half of the valley each' : `${Math.round(game.lit[winner] / n * 100)}% of the valley`}${rounds[0] + rounds[1] > 1 ? `. Rounds won: Gold ${rounds[0]}, Blue ${rounds[1]}` : ''}`;
   const top = (winner < 0 ? T : T.filter((r) => r.team === winner)).slice(0, 3), order = [top[1], top[0], top[2]].filter(Boolean); $('podium').innerHTML = order.map((r) => `<figure class="${r === top[0] ? 'p1' : ''}"><div class="who" data-p="${esc(r.pid)}"></div><figcaption style="--c:${TEAM[r.team].color}"><b>${esc(P[r.pid].name)}</b><i>${r.won}</i><small>lights</small></figcaption></figure>`).join(''); $('podium').querySelectorAll('.who').forEach((e) => { const r = T.find((x) => x.pid === e.dataset.p), c = document.createElement('canvas'); c.width = 440; c.height = 480; e.append(c); dance(c, { ...r, place: r === top[0] ? 1 : 2 }); });
-  const best = (k) => T.slice().sort((x, y) => y[k] - x[k])[0], said = [['stolen', 'Biggest thief', 'stolen'], ['soaked', 'Best splash', 'soaked'], ['helped', 'Best friend', 'helped dry']]; $('rest').innerHTML = said.map(([k, name, what]) => { const r = best(k); return r && r[k] > 0 ? `<li style="--c:${TEAM[r.team].color}">${av({ pid: r.pid, av: P[r.pid].av })}<span>${name}</span><b>${esc(P[r.pid].name)}</b><i>${r[k]} ${what}</i></li>` : ''; }).join('');
+  const best = (k) => T.slice().sort((x, y) => y[k] - x[k])[0], said = [['stolen', 'Biggest thief', 'stolen'], ['soaked', 'Best splash', 'soaked'], ['helped', 'Best friend', 'helped dry']]; $('rest').innerHTML = said.map(([k, name, what]) => { const r = best(k); return r && r[k] > 0 ? `<li style="--c:${TEAM[r.team].color}">${P[r.pid].bot ? folk.head(P[r.pid].name, r.team) : av({ pid: r.pid, av: P[r.pid].av })}<span>${name}</span><b>${esc(P[r.pid].name)}</b><i>${r[k]} ${what}</i></li>` : ''; }).join('');
   // For Justin: how the aim did, in numbers, to send back after trying it.
   $('numbers').innerHTML = `<table><tr><th>Player<th>Team<th>Link<th>Delay<th>Lost<th>Aim<th>Taps<th>Hit<th>Lights<th>Stolen<th>Soaked</tr>${T.map((r) => { const p = P[r.pid]; return `<tr><td>${esc(p.name)}<td>${TEAM[r.team].name}<td>${p.bot ? 'computer' : p.how === 'f' ? 'finger' : p.straight ? 'direct' : 'internet'}<td>${p.bot ? '' : `${Math.round(p.rtt / 2 + p.late)} ms`}<td>${p.bot ? '' : `${Math.round(p.lost / Math.max(1, p.lost + p.all) * 100)}%`}<td>${p.bot || !p.wide ? '' : `${Math.round(p.wide)}° ±${Math.round(p.miss || 0)}`}<td>${r.taps}<td>${r.taps ? Math.round(r.hits / r.taps * 100) : 0}%<td>${r.won}<td>${r.stolen}<td>${r.soaked}</tr>`; }).join('')}</table><p>Screen ${innerWidth} × ${innerHeight}. The projector’s own delay isn’t in here.</p>`;
   inNow().forEach((p) => tellOne(p)); show();
 }
-function dance(c, r) { const x = c.getContext('2d'), go = () => { if (!c.isConnected || mode !== 'over') return; x.clearRect(0, 0, 440, 480); bobs.draw(x, r.pid, 220, 462, 430, { t: sec(), pose: r.place === 1 ? 'trophy' : r.place === 2 ? 'cheer' : 'stand', speed: 0, shirt: TEAM[r.team].color }); requestAnimationFrame(go); }; go(); }
+function dance(c, r) { const x = c.getContext('2d'), go = () => { if (!c.isConnected || mode !== 'over') return; x.clearRect(0, 0, 440, 480); const bot = (P[r.pid] || {}).bot; body(x, r.pid, r.team, 220, 462, bot ? 400 : 430, { t: sec(), pose: r.place === 1 && !bot ? 'trophy' : 'cheer' }); requestAnimationFrame(go); }; go(); }
 
 picker(); $('start').onclick = start; $('go').onclick = () => { from = 0; }; $('again').onclick = () => { $('start').disabled = false; start(); }; $('more').onclick = lobby; $('figures').onclick = () => { $('numbers').hidden = !$('numbers').hidden; };
 const full = () => { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else if (e.requestFullscreen || e.webkitRequestFullscreen) (e.requestFullscreen || e.webkitRequestFullscreen).call(e); }, quiet = () => { snd.mute(!snd.off); $('sound').textContent = snd.off ? 'Sound off' : 'Sound on'; };
