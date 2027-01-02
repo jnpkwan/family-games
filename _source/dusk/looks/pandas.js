@@ -1,0 +1,46 @@
+// How Panda airlift looks: pandas under paper lanterns, the two hills they can land on, and the mud between them.
+import { PR } from '../rounds/pandas.js';
+import * as art from '../art.js';
+const INK = '#2E0631', CREAM = '#FFF6EA', TAU = Math.PI * 2;
+// One panda in a circle of 1. hang = asleep, holding on. sit = landed, with bamboo. mud = landed in it, and happy.
+function panda(x, pose) {
+  const shape = (f, c) => { x.beginPath(); f(); x.lineWidth = .17; x.strokeStyle = '#fff'; x.stroke(); return () => { x.beginPath(); f(); x.fillStyle = c; x.fill(); }; }, oval = (a, b, c, d, r = 0) => () => x.ellipse(a, b, c, d, r, 0, TAU), P = [], add = (f, c) => P.push([f, c]), hang = pose === 'hang';
+  for (const s of [-1, 1]) { add(oval(s * (hang ? .36 : .43), hang ? -.66 : -.62, .19, .19), INK); add(hang ? oval(s * .3, .86, .2, .27, -s * .15) : oval(s * .48, .8, .27, .2, s * .25), INK); add(hang ? oval(s * .6, -.3, .135, .6, s * .1) : oval(s * .52, .34, .17, .34, s * .5), INK); } add(oval(0, .42, .56, .54), CREAM); add(oval(0, -.2, .6, .52), CREAM);
+  P.map(([f, c]) => shape(f, c)).forEach((f) => f()); x.fillStyle = INK; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * .25, -.2, .135, .17, -s * .5, 0, TAU); x.fill(); } if (!hang) for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * .44, .36, .15, .31, s * .75, 0, TAU); x.fill(); }
+  x.lineCap = 'round'; x.lineWidth = .05; x.strokeStyle = '#fff'; for (const s of [-1, 1]) { x.beginPath(); if (pose === 'sit') { x.fillStyle = '#fff'; x.arc(s * .24, -.21, .055, 0, TAU); x.fill(); } else { x.arc(s * .245, pose === 'mud' ? -.17 : -.23, .065, pose === 'mud' ? Math.PI * 1.1 : .2, pose === 'mud' ? TAU - .1 * Math.PI : Math.PI - .2); x.stroke(); } }
+  x.fillStyle = '#F58AD0'; x.globalAlpha = .75; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(s * .42, -.02, .09, .06, 0, 0, TAU); x.fill(); } x.globalAlpha = 1; x.fillStyle = INK; x.beginPath(); x.ellipse(0, -.06, .075, .05, 0, 0, TAU); x.fill(); x.strokeStyle = INK; x.lineWidth = .04; x.beginPath(); if (hang) x.ellipse(0, .07, .035, .045, 0, 0, TAU); else { x.arc(-.055, .01, .055, 0, Math.PI); x.moveTo(.11, .01); x.arc(.055, .01, .055, 0, Math.PI); } x.stroke();
+  if (pose === 'sit') { x.lineWidth = .1; x.strokeStyle = '#3FA66B'; x.beginPath(); x.moveTo(-.1, .62); x.lineTo(.52, .02); x.stroke(); x.fillStyle = '#6FD08C'; for (const [a, b, r] of [[.56, -.1, -.3], [.66, .02, .4]]) { x.beginPath(); x.ellipse(a, b, .14, .055, r - .6, 0, TAU); x.fill(); } }
+  if (pose === 'mud') { x.fillStyle = '#7A2A6A'; for (const [a, b, r] of [[-.3, .55, .16], [.16, .72, .2], [.34, .36, .1], [-.38, -.42, .1], [.1, -.55, .12]]) { x.beginPath(); x.ellipse(a, b, r, r * .75, a, 0, TAU); x.fill(); } }
+}
+const S0 = 130, PAD = 1.35, pics = {}, pic = (k, f) => pics[k] || (pics[k] = (() => { const c = document.createElement('canvas'); c.width = c.height = S0 * PAD * 2; const x = c.getContext('2d'); x.translate(S0 * PAD, S0 * PAD); x.scale(S0, S0); f(x); return c; })());
+const stamp = (x, c, r) => x.drawImage(c, -r * PAD, -r * PAD, r * PAD * 2, r * PAD * 2);
+// The lantern, its opening at 0,1. side = whose hill it's over: -1 nobody's.
+const lantern = (side) => pic(`lantern${side}`, (x) => { const T = art.TEAMS[side], body = () => { x.beginPath(); x.moveTo(-.5, .95); x.bezierCurveTo(-.62, .5, -.98, .1, -.9, -.42); x.bezierCurveTo(-.82, -1.02, .82, -1.02, .9, -.42); x.bezierCurveTo(.98, .1, .62, .5, .5, .95); x.closePath(); }; body(); x.lineWidth = .16; x.strokeStyle = '#fff'; x.stroke(); const g = x.createLinearGradient(0, -1, 0, 1); g.addColorStop(0, T ? T.band : '#D650AE'); g.addColorStop(.55, T ? T.color : '#FFB0DF'); g.addColorStop(1, '#FFF6EA'); x.fillStyle = g; x.fill(); body(); x.save(); x.clip(); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = .05; for (const k of [-.45, 0, .45]) { x.beginPath(); x.moveTo(k * .9, 1); x.quadraticCurveTo(k * 2.1, 0, k * .6, -1); x.stroke(); } x.restore(); x.fillStyle = T ? T.dark : '#A01C8A'; x.beginPath(); x.ellipse(0, .95, .5, .09, 0, 0, TAU); x.fill(); });
+export function pandas(S) {
+  const { fx, snd, say, note, puff, glad } = S, air = []; let help = 0, marks = null, size = '';
+  const mid = () => S.game.left + S.game.W / 2, hang = pic('hang', (x) => panda(x, 'hang')), sit = pic('sit', (x) => panda(x, 'sit')), mud = pic('mud', (x) => panda(x, 'mud')), dirty = [];
+  // The mud, and a flag on each hill.
+  const field = () => { const k = `${S.W}x${S.H}`; if (size === k) return marks; size = k; const H = S.H, c = document.createElement('canvas'); w = (PR.mud + .01) * H; c.width = Math.ceil(w * 2.2); c.height = Math.ceil(H * .13); const x = c.getContext('2d'), X = w * 1.1, Y = H * .05; x.fillStyle = '#22041F'; x.beginPath(); x.ellipse(X, Y + H * .016, w * 1.08, H * .05, 0, 0, TAU); x.fill(); const g = x.createLinearGradient(0, Y - H * .03, 0, Y + H * .05); g.addColorStop(0, '#7A2A6A'); g.addColorStop(1, '#4A1242'); x.fillStyle = g; x.beginPath(); x.ellipse(X, Y + H * .012, w, H * .04, 0, 0, TAU); x.fill(); x.fillStyle = 'rgba(245,166,214,.4)'; for (const [a, b, q] of [[-.5, -.008, .2], [.25, .016, .28], [.55, -.002, .1]]) { x.beginPath(); x.ellipse(X + a * w, Y + H * (.012 + b), w * q, H * .0035, 0, 0, TAU); x.fill(); } return (marks = c); };
+  const flag = (k, t) => { const H = S.H, T = art.TEAMS[k], X = (mid() + (k ? 1 : -1) * (PR.mud + .3)) * H, Y = PR.ground * H, h = H * .15; fx.fillStyle = '#fff'; fx.fillRect(X - H * .003, Y - h, H * .006, h); fx.beginPath(); const w = H * .1, q = H * .055, s = k ? 1 : -1; fx.moveTo(X, Y - h); for (let i = 1; i <= 8; i++) fx.lineTo(X + s * w * i / 8, Y - h + Math.sin(t * 4 - i * .7) * H * .004 * i / 4); for (let i = 8; i >= 0; i--) fx.lineTo(X + s * w * i / 8, Y - h + q + Math.sin(t * 4 - i * .7) * H * .004 * i / 4); fx.closePath(); fx.fillStyle = T.color; fx.fill(); fx.lineWidth = H * .004; fx.strokeStyle = '#fff'; fx.stroke(); };
+  return {
+    event(e, t) {
+      const f = e.f, c = S.color(e.pid), T = art.TEAMS[e.team], bot = (S.P[e.pid] || {}).bot;
+      if (e.type === 'puff') { air.push({ x: e.x, y: e.y, t, c }); if (air.length > 50) air.shift(); snd.blow(bot ? .4 : 1); } if (e.type === 'alone' && t > help && !bot) { help = t + 1; say(e.x, e.y - .1, 'Too heavy! Get a teammate!', c, 1.05); snd.miss(); }
+      if (e.type === 'landed') { S.turn({ ...e, y: PR.ground - .06 }); S.flash(T.color, f.big ? 2 : 1); e.by.forEach(glad); snd.land(f.big); puff(e.x, e.y, T.color, 16, .1); if (f.big) { note(`${T.name} lands the big one!`); snd.play('sparkle'); } else say(e.x, e.y - .2, `+${e.turned.length}`, T.color, 1.1); }
+      if (e.type === 'mud') { dirty.push({ x: e.x, r: f.r, t }); if (dirty.length > 5) dirty.shift(); snd.splash(); puff(e.x, e.y, '#B14A9F', 14, .09); say(e.x, e.y - .15, 'Mud bath!', '#FFB0DF', .9); } if (e.type === 'out') { puff(e.x, e.y - f.r * 2, '#BFF3FF', 10, .07); glad(e.pid); say(e.x, e.y - .18, 'Lantern out!', '#BFF3FF', .9); } if (e.type === 'bigUp') { note('A big one! Blow together!'); snd.play('climb'); }
+    },
+    draw(t) {
+      const H = S.H; for (let i = air.length - 1; i >= 0; i--) { const a = air[i], k = (t - a.t) / .45; if (k >= 1) { air.splice(i, 1); continue; } fx.save(); fx.translate(a.x * H, a.y * H); fx.globalAlpha = .7 * (1 - k); fx.strokeStyle = '#fff'; fx.lineCap = 'round'; fx.lineWidth = H * .005 * (1 - k * .5); for (let j = 0; j < 6; j++) { const b = j / 6 * TAU + a.t * 3, r = H * (.03 + .13 * (1 - (1 - k) ** 2)); fx.beginPath(); fx.arc(0, 0, r, b, b + .5); fx.stroke(); } fx.restore(); }
+      for (const f of S.game.things) {
+        const X = f.x * H, Y = f.y * H, r = f.r * H, own = f.x - mid(), side = !f.lit ? -1 : own < -PR.mud ? 0 : own > PR.mud ? 1 : -1, T = art.TEAMS[side], sway = Math.sin(t * 1.5 + f.a) * .08 - Math.max(-.45, Math.min(.45, f.vx * .9)), wig = f.wig && t - f.wig < .25 ? Math.sin(t * 60) * .05 : 0;
+        fx.save(); fx.translate(X, Y); fx.rotate(sway + wig); if (f.lit) { art.shine(fx, T ? T.color : '#FFB8E2', 0, -r * 2.3, r * 3.4, .7); } fx.strokeStyle = '#fff'; fx.lineWidth = r * .05; for (const s of [-1, 1]) { fx.beginPath(); fx.moveTo(s * r * .62, -r * .85); fx.lineTo(s * r * .42, -r * 1.5); fx.stroke(); }
+        fx.save(); fx.translate(0, -r * 2.25); if (!f.lit) { fx.globalAlpha = .55; fx.scale(.9, .7); } stamp(fx, lantern(side), r * 1.02); fx.restore(); fx.rotate(-sway * .5); stamp(fx, hang, r); fx.restore();
+      }
+    },
+    // In front of the hill: whoever has landed.
+    over(t) {
+      const H = S.H, sitting = (c, x, r, t0, sink) => { const k = Math.min(1, (t - t0) / .35), q = r * H * (1 + .25 * Math.sin(k * Math.PI)); fx.save(); fx.translate(x * H, (PR.ground + sink) * H - r * H * .75); fx.scale(1, 1 - .2 * Math.sin(k * Math.PI)); stamp(fx, c, q); fx.restore(); };
+      field(); fx.drawImage(marks, Math.round(mid() * H - marks.width / 2), Math.round((PR.ground - .038) * H)); flag(0, t); flag(1, t); dirty.forEach((d) => { if (t - d.t > 9) return; if (Math.abs(d.x - mid()) > PR.mud * .8) { fx.fillStyle = '#7A2A6A'; fx.beginPath(); fx.ellipse(d.x * H, (PR.ground + .024) * H, d.r * 1.15 * H, d.r * .34 * H, 0, 0, TAU); fx.fill(); } sitting(mud, d.x, d.r * .85, d.t, .02); }); if (S.game.round && S.game.round.home) S.game.round.home.forEach((h) => sitting(sit, h.x, h.r * .85, h.t, .035 + (h.id % 3) * .022));
+    }
+  };
+}

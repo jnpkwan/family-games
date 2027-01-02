@@ -12,6 +12,7 @@ import { aimedAt, BEFORE, HOLD } from '../pointer/tap.js';
 import { pack } from '../pointer/tap-wire.js';
 import { tellRead } from '../pointer/wire.js';
 import { makeSound } from './sound.js';
+import { WORDS } from './rounds/words.js';
 
 const $ = (id) => document.getElementById(id), snd = makeSound(1.1), q = new URLSearchParams(location.search), code = rehearsal ? 'DEMO' : String(q.get('c') || '').toUpperCase();
 const mem = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
@@ -44,7 +45,7 @@ function noSensor(why) {
 }
 $('finger').onclick = () => { finger = true; how = 'f'; go('play'); document.body.classList.add('touch'); $('again').hidden = true; tip(); snd.play('step'); };
 function connect() {
-  if (line) return; line = callScreen(net, me, (t) => { const w = tellRead(t); if (!w) return; const [mode, team, wet, ready, won] = w.phase.split('.'); Object.assign(w, { mode, team: +team || 0, wet: +wet || 0, ready: +ready || 0, won: +won || 0 }); heardAt = performance.now(); news(w); });
+  if (line) return; line = callScreen(net, me, (t) => { const w = tellRead(t); if (!w) return; const [mode, team, wet, ready, won, kind, holds] = w.phase.split('.'); Object.assign(w, { mode, team: +team || 0, wet: +wet || 0, ready: +ready || 0, won: +won || 0, kind: +kind || 0, holds: +holds || 0 }); heardAt = performance.now(); news(w); });
   // Something has to be said now and then, also by somebody who isn't lined up yet.
   setInterval(() => { if (!document.hidden && performance.now() - sentAt > 250) send(); }, 250);
   // The big screen was reloaded: the line is gone without a word. Ask for a new one right away; until it's there the database does it.
@@ -61,7 +62,7 @@ function listen() {
 }
 function say(x, y, t) { no++; sent.push({ x, y, t }); if (sent.length > 8) sent.shift(); send(t); }
 function send(t = performance.now()) { if (!line) return; sentAt = t; line.send(pack(page === 'play' ? how : page === 'line' ? 'a' : 'z', no, line.rtt, sent, taps, t)); }
-const tip = () => { const e = $('tip'); e.textContent = word.wet || !['warm', 'play'].includes(word.mode) ? '' : word.ready ? 'Tap fast. Hold for water.' : 'Tap fast'; };
+const tip = () => { const e = $('tip'); e.textContent = word.wet || !['warm', 'play'].includes(word.mode) ? '' : says().tip; }, says = () => WORDS[Object.keys(WORDS)[word.kind || 0]] || WORDS.valley;
 // The tap that says "this is the middle" tips the phone as well. So the middle is where it pointed just before: a new aim starts from that reading and goes through the ones since.
 function lock(e) {
   const t = clock(e), i = rawest.reduce((m, r, k) => (r[3] <= t - BEFORE ? k : m), 0), L = rawest.slice(i); if (!L.length || !aim.heard) { noSensor('silent'); return; }
@@ -116,7 +117,7 @@ function news(w) {
   // Everybody points at the number while it counts down, so each round starts lined up. Only for a phone that's held still and about there: one on a lap stays as it was.
   if (o.mode === 'count' && w.mode === 'play' && how === 'p' && playing && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) { aim.center(); path = []; }
   if (w.mode !== o.mode) { if (!loading) tip(); if (w.mode === 'play') snd.play('go'); if (w.mode === 'over') snd.play(w.won === 1 ? 'fanfare' : 'good'); }
-  $('pts').textContent = ['play', 'end'].includes(w.mode) ? `${w.place}%` : w.mode === 'over' ? w.pts : ''; $('what').textContent = { warm: 'Try it out', how: 'Look up', count: finger ? 'Get ready' : 'Point at the number', play: w.place >= w.of ? 'You’re ahead' : 'Steal it back!', end: 'That’s it!', over: w.won === 1 ? 'You won! Your lights:' : w.won === 2 ? 'So close! Your lights:' : 'A draw! Your lights:' }[w.mode] || '';
+  $('pts').textContent = ['play', 'end'].includes(w.mode) ? `${w.place}%` : w.mode === 'over' ? w.pts : ''; $('what').textContent = { warm: 'Try it out', how: says().name, count: finger ? 'Get ready' : 'Point at the number', play: w.place === w.of ? 'Go!' : w.place > w.of ? 'You’re ahead' : 'Catch up!', end: 'That’s it!', over: w.won === 1 ? 'You won! Your lights:' : w.won === 2 ? 'They got it. Your lights:' : 'A draw! Your lights:' }[w.mode] || '';
 }
 setInterval(() => { $('away').hidden = !line || page === 'name' || performance.now() - heardAt < 5000 || performance.now() - sentAt > 5000; }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && line) line.send(pack('z', no, 0, [])); });

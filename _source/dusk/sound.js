@@ -21,6 +21,9 @@ export function makeSound(loud = .9) {
     toss() { go(({ puff, note }) => { puff(0, .3, .12, 'bandpass', 500, 1500, 1.2, .05); note(300, 0, .26, .06, 'sine', 620); }); },
     splash() { go(({ puff, note }) => { puff(0, .12, .4, 'lowpass', 1800, 500, .7, .003); puff(.05, .5, .22, 'bandpass', 1500, 500, .8, .01); for (let i = 0; i < 5; i++) note(700 + Math.random() * 900, .1 + i * .06, .06, .05, 'sine', 1500); }); },
     fill() { go(({ note }) => { note(240, 0, .6, .07, 'sine', 560); }); },
+    // A puff of air, and a panda that sits down.
+    blow(k = 1) { go(({ puff }) => { if (now('blow', .05)) puff(0, .2, .1 * k, 'bandpass', 700 + Math.random() * 300, 1700, 1.1, .03); }); },
+    land(big) { go(({ note, puff }) => { puff(0, .16, .25, 'lowpass', 700, 200, .7, .003); [523, 659, 784, big ? 1047 : 0].forEach((f, i) => f && note(f, .06 + i * .08, .22, .12, 'triangle')); }); },
     get off() { return off; }, mute(v) { off = v; if (P) P.volume(off ? 0 : loud); if (!v) start(); }, get asleep() { return !ctx || ctx.state !== 'running'; }
   };
 }

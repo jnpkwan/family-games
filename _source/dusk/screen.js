@@ -9,7 +9,11 @@ import { answerPhones } from '../gameshow/tide-link.js';
 import { openRoom, roomCode } from '../pointer/room.js';
 import { makeClock, tellPack } from '../pointer/wire.js';
 import { unpack } from '../pointer/tap-wire.js';
-import { makeGame, makeBots, where, sizeOf, R, SHAPES } from './rules.js';
+import { makeGame, makeBots, KINDS, T as RULE } from './rules.js';
+import { SHAPES } from './rounds/valley.js';
+import { WORDS } from './rounds/words.js';
+import { valley } from './looks/valley.js';
+import { pandas } from './looks/pandas.js';
 import * as art from './art.js';
 import { makeSound } from './sound.js';
 
@@ -47,24 +51,19 @@ let aside = 0; const room = () => { const c = $('join'), warm = mode === 'warm' 
 const blooms = [], words = [], wets = []; let flashed = { t: -9, c: '#fff' };
 const say = (x, y, text, color, big) => { words.push({ x, y, text, color, big, t: sec() }); if (words.length > 26) words.shift(); };
 function bloom(x, y, colors, size, shape) { blooms.push({ x: x * H, y: y * H, r: size * H, size: size / .17, shape, colors, t: sec(), tw: ['star', 'heart', 'bloom'].includes(shape) ? (Math.random() - .5) * .3 : Math.random() * 6 }); if (blooms.length > 70) blooms.shift(); }
-let help = 0;
+const puff = (x, y, c, n, size) => puffs.push({ x, y, t: sec(), c, n, s: size }), glad = (pid) => { if (P[pid]) P[pid].glad = sec(); }, flash = (c, k) => { flashed = { t: sec(), c, k }; };
+// What happens in every kind of round. The rest is up to how that round looks (looks/).
 function emit(e) {
-  const p = P[e.pid], c = color(e.pid), f = e.f, T = TEAM[e.team], t = sec();
-  if (e.type === 'burst') {
-    const k = f.big ? 9 : f.power, n = e.turned.length, s = f.big ? .46 : .13 + k * .014 + (f.both ? .03 : 0); bloom(e.x, e.y, f.both || f.big ? [T.color, '#FFFFFF'] : [T.color], s, f.shape); if (k > 5) bloom(e.x, e.y, ['#FFFFFF'], s * .5, 'small'); flashed = { t, c: T.color, k: f.big ? 2.4 : 1 }; snd.burst(f.big ? 1.8 : .5 + k * .09); if (f.big) snd.play('sparkle');
-    turn(e); e.by.forEach((k) => { if (P[k]) P[k].glad = t; }); if (f.big) note(`${T.name} takes ${n} lights!`); else if (n > 5) say(e.x, e.y - .03, `${f.both ? 'Together! ' : ''}${e.took > n * .6 ? `${n} stolen` : `+${n}`}`, T.color, .85 + Math.min(.6, n / 70));
-  }
-  if (e.type === 'claim' || e.type === 'pump') snd.pump(f.power); if (e.type === 'steal') { say(e.x, e.y - .09, 'Stolen!', c, .9); snd.steal(); if (p) p.glad = t; puffs.push({ x: e.x, y: e.y, t, c, n: 12, s: .09 }); } if (e.type === 'push') { snd.pump(Math.abs(f.pull) * 12); puffs.push({ x: e.x, y: e.y, t, c, n: 5, s: .035 }); }
-  if (e.type === 'alone' && t > help && !(p && p.bot)) { help = t + 1; say(e.x, e.y - .1, 'Get a teammate!', c, 1.05); snd.miss(); }
-  if (e.type === 'bigUp') { note(e.last ? 'Last big one! All together!' : 'A big one! Tap it together!'); snd.play('climb'); }
-  if (e.type === 'miss') { puffs.push({ x: e.x, y: e.y, t, c, n: 5, s: .03 }); if (!(p && p.bot)) snd.miss(); } if (e.type === 'fizz') puffs.push({ x: e.x, y: e.y, t, c: '#E9A7D6', n: 7, s: .045 });
-  if (e.type === 'toss') { snd.toss(); if (p) p.glad = t; }
+  const p = P[e.pid], c = color(e.pid), t = sec(); if (look && look.event) look.event(e, t);
+  if (e.type === 'miss') { puff(e.x, e.y, c, 5, .03); if (!(p && p.bot)) snd.miss(); } if (e.type === 'toss') { snd.toss(); glad(e.pid); }
   if (e.type === 'splash') { wets.push({ x: e.x, y: e.y, t }); snd.splash(); e.hit.forEach((k) => tellOne(k)); if (e.hit.length) say(e.x, e.y - .1, e.hit.length > 1 ? `${e.hit.length} soaked!` : `${(P[e.hit[0]] || {}).name || ''} is soaked!`, '#BFF3FF', 1.1); }
-  if (e.type === 'help') { puffs.push({ x: e.x, y: e.y, t, c: '#BFF3FF', n: 7, s: .05 }); tellOne(e.to); } if (e.type === 'dry') { tellOne(e.pid); const o = P[e.pid]; if (o) o.glad = t; }
+  if (e.type === 'help') { puff(e.x, e.y, '#BFF3FF', 7, .05); tellOne(e.to); } if (e.type === 'dry') { tellOne(e.pid); glad(e.pid); }
   if (e.type === 'over') { mode = 'end'; snd.play('sparkle'); setTimeout(finish, 2200); }
   if (e.pid) tellOne(e.pid);
 }
 const puffs = [], game = makeGame({ emit }), bots = makeBots(game);
+// How each kind of round looks. A look starts fresh with every round.
+const LOOKS = { valley, pandas }; let look = null; const stage = { fx, sx, snd, say, puff, glad, flash, bloom, game, P, color, note: (x) => note(x), text: (...a) => text(...a), turn: (e) => turn(e), get W() { return W; }, get H() { return H; } };
 
 /* ---------- who points where ---------- */
 const ours = (p, x, y) => { const k = (p.how === 'f' ? SEATS.middle : SEATS[seats]), w = W / H / 2; return [w + x / k * w, .5 + y / k * w]; };
@@ -88,7 +87,7 @@ function fresh(pid) { const n = [0, 1].map((k) => Object.values(P).filter((p) =>
 let link = null; const here = (p) => p.bot || now() - p.heard < 4000;
 // What a phone hears: what's on, its team, how many taps until it's dry, if its water is ready, and who won. Then the lights it won, how many it stole, how often it got somebody, and how much of the valley is its team's.
 function tellOne(pid, again) {
-  const p = P[pid]; if (!p || p.bot || !link || !p.name) return; const g = game.people[pid] || {}, t = sec(), ready = t >= (g.water || 0) ? 1 : 0, mine = Math.round(game.share(p.team) * 100), text = tellPack({ phase: [mode, p.team, g.wet ? Math.max(1, g.tapsLeft) : 0, ready, winner < 0 ? 0 : winner === p.team ? 1 : 2].join('.'), pts: Math.round(g.won || 0), cuts: Math.round(g.stolen || 0), bad: g.soaked || 0, place: mine, of: Math.round(game.share(1 - p.team) * 100), color: TEAM[p.team].color });
+  const p = P[pid]; if (!p || p.bot || !link || !p.name) return; const g = game.people[pid] || {}, t = sec(), ready = t >= (g.water || 0) ? 1 : 0, mine = Math.round(game.share(p.team) * 100), text = tellPack({ phase: [mode, p.team, g.wet ? Math.max(1, g.tapsLeft) : 0, ready, winner < 0 ? 0 : winner === p.team ? 1 : 2, KINDS.indexOf(mode === 'warm' ? KINDS[0] : kind), g.holds ? 1 : 0].join('.'), pts: Math.round(g.won || 0), cuts: Math.round(g.stolen || 0), bad: g.soaked || 0, place: mine, of: Math.round(game.share(1 - p.team) * 100), color: TEAM[p.team].color });
   if (text === p.told && !again) return; p.told = text; p.toldAt = now(); link.tell(pid, text);
 }
 
@@ -109,15 +108,13 @@ function paint(t) {
   settle(t); fx.clearRect(0, 0, W, H); sx.clearRect(0, 0, W, H); const fl = t - flashed.t; if (fl < .5) { fx.globalAlpha = .13 * (flashed.k || 1) * (1 - fl / .5); fx.fillStyle = flashed.c; fx.fillRect(0, 0, W, H); fx.globalAlpha = 1; }
   for (let i = blooms.length - 1; i >= 0; i--) { const b = blooms[i], k = t - b.t; if (k > art.lifeOf(b)) { blooms.splice(i, 1); continue; } art.burst(fx, b, k, blooms.length > 32 && b.size < 1); }
   fx.save(); fx.beginPath(); fx.rect(0, 0, W, H * .82); fx.clip(); // the rest is still behind the valley
-  for (const f of game.things) {
-    if (t < f.t0) continue; const q = where(f, t), s = t - f.t0, left = f.up + f.hang - s, r = sizeOf(f) * H; f.px = q.x; f.py = q.y; if (f.big) { art.bigOne(fx, f, q.x * H, q.y * H, r, t, left); if (left < 6) text(sx, q.x * H, (q.y + f.r * 2.05) * H, String(Math.ceil(left)), H * .05, '#FFFFFF'); continue; }
-    const tail = []; if (s < f.up) for (let i = 0; i < 12; i++) { const b = where(f, t - i * .022); tail.push([(b.x + Math.sin(i * 1.9 + t * 30) * .0016 * i * .5) * H, b.y * H + r * .7]); } art.rising(fx, f, q.x * H, q.y * H, r, tail, f.a * Math.sin(s * 2), left, R.most); if (!f.heard) { f.heard = true; snd.rise(); }
-  }
+  if (look) look.draw(t);
   fx.restore();
   for (let i = puffs.length - 1; i >= 0; i--) { const b = puffs[i], k = Math.max(0, (t - b.t) / .5); if (k >= 1) { puffs.splice(i, 1); continue; } fx.fillStyle = b.c; fx.globalAlpha = .75 * (1 - k); for (let j = 0; j < b.n; j++) { const a = j / b.n * 6.283, d = b.s * (1 - (1 - k) ** 2); fx.beginPath(); fx.arc((b.x + Math.cos(a) * d) * H, (b.y + Math.sin(a) * d) * H, H * .0045 * (1 - k * .6), 0, 7); fx.fill(); } } fx.globalAlpha = 1;
   // The valley, and the sky behind it glows in the color of whoever has that stretch.
   hx.clearRect(0, 0, COLS, 32); cols.forEach(([a, b, n], i) => { if (!n || a === b) return; hx.globalAlpha = .75 * Math.abs(a - b) / n; hx.drawImage(art.haze(a > b ? 0 : 1), i, 0, 1, 32); }); fx.imageSmoothingQuality = 'high'; fx.drawImage(hx.canvas, 0, H * .44, W, H * .26);
   const y = Math.floor(H * (art.GROUND - .07)), h = H - y; for (const c of [lit, trees]) fx.drawImage(c, 0, y, W, h, 0, y, W, h);
+  if (look && look.over && !['warm', 'over'].includes(mode)) look.over(t);
   fx.save(); fx.lineCap = 'round'; for (let i = embers.length - 1; i >= 0; i--) { const e = embers[i], k = (t - e.t) / (e.at - e.t); if (k >= 1) { embers.splice(i, 1); continue; } const at = (u) => [(e.x0 + (e.x1 - e.x0) * (1 - (1 - u) ** 1.6)) * H, (e.y0 + (e.y1 - e.y0) * u * u - .05 * Math.sin(u * 3.1)) * H], A = at(Math.max(0, k - .09)), B = at(k); fx.strokeStyle = e.c; fx.lineWidth = H * .0042; fx.beginPath(); fx.moveTo(...A); fx.lineTo(...B); fx.stroke(); } fx.restore();
   fx.drawImage(bank, 0, H - bank.height); crowd(t); if (mode === 'warm' || mode === 'count') ring(t);
   const L = Object.keys(P).filter((p) => P[p].name), r = H * (L.length > 10 ? .0095 : .012);
@@ -127,7 +124,7 @@ function paint(t) {
     text(sx, X * H, (Y + (L.length > 10 ? .032 : .04)) * H, p.name, H * (p.bot || L.length > 10 ? .0185 : .024), '#FFFFFF', p.bot ? .75 : 1, 700, .2);
   }
   for (const b of game.balloons) { const k = Math.min(1, (t - b.t) / (b.land - b.t)), [X0, Y0] = spot[b.pid] || [W / 2, H * .9]; art.balloon(sx, X0 + (b.x * H - X0) * k, Y0 + (b.y * H - Y0) * k - Math.sin(k * Math.PI) * H * .12, H * .034, 1, k * 9); }
-  for (let i = wets.length - 1; i >= 0; i--) { const w = wets[i], k = Math.max(0, (t - w.t) / .7); if (k >= 1) { wets.splice(i, 1); continue; } art.splash(sx, w.x * H, w.y * H, R.splash * H, k); }
+  for (let i = wets.length - 1; i >= 0; i--) { const w = wets[i], k = Math.max(0, (t - w.t) / .7); if (k >= 1) { wets.splice(i, 1); continue; } art.splash(sx, w.x * H, w.y * H, RULE.splash * H, k); }
   for (let i = words.length - 1; i >= 0; i--) { const w = words[i], k = t - w.t; if (k > 1.2) { words.splice(i, 1); continue; } text(sx, w.x * H, Math.max(.14, w.y - .06 * (1 - (1 - k / 1.2) ** 2)) * H, w.text, H * .034 * w.big * Math.min(1, .5 + k * 6), w.color, Math.min(1, (1.2 - k) * 3)); }
 }
 // Where to point while lining up: the middle of the whole screen.
@@ -145,7 +142,7 @@ function loop() {
   if (mode === 'count') { const k = Math.ceil(from - t); if (k !== count) { count = k; if (k > 0) { $('count').textContent = k; $('count').classList.remove('on'); void $('count').offsetWidth; $('count').classList.add('on'); snd.play('beep'); } else begin(t); } }
   // The sky belongs to the winners afterwards.
   if (mode === 'over' && t > party) { party = t + .5 + Math.random() * .6; bloom(Math.random() * W / H, .1 + Math.random() * .4, [winner < 0 ? TEAM[Math.floor(Math.random() * 2)].color : Math.random() < .8 ? TEAM[winner].color : '#FFFFFF'], .13 + Math.random() * .12, SHAPES[Math.floor(Math.random() * SHAPES.length)]); }
-  const left = game.remain(t), s = mode === 'play' ? Math.ceil(left) : ''; if ($('time').textContent !== String(s)) { $('time').textContent = s; $('time').classList.toggle('hot', mode === 'play' && left <= R.rush); if (mode === 'play' && left <= 5 && left > 0) snd.play('tick'); if (mode === 'play' && s === R.rush) { note('Faster! Take it back!'); snd.band(3, 'party'); } }
+  const left = game.remain(t), s = mode === 'play' ? Math.ceil(left) : ''; if ($('time').textContent !== String(s)) { $('time').textContent = s; $('time').classList.toggle('hot', mode === 'play' && left <= RULE.rush); if (mode === 'play' && left <= 5 && left > 0) snd.play('tick'); if (mode === 'play' && s === RULE.rush) { note('Faster! Take it back!'); snd.band(3, 'party'); } }
   // The score follows the lights as they turn.
   const n = Math.max(1, shown.length), a = shown.filter((k) => k === 0).length / n, b = shown.filter((k) => k === 1).length / n, now2 = `${Math.round(a * 100)}|${Math.round(b * 100)}`; if (now2 !== wasShare) { wasShare = now2; $('g').textContent = `${Math.round(a * 100)}%`; $('b').textContent = `${Math.round(b * 100)}%`; $('gBar').style.width = `${a * 100}%`; $('bBar').style.width = `${b * 100}%`; }
   if (now() - keptAt > 120) keep(); try { paint(t); } catch (e) { console.error(e); } // one picture that goes wrong never stops the game
@@ -160,24 +157,27 @@ function keep() {
   keptAt = now(); const L = inNow(); if (mode === 'warm') L.forEach((p) => { if (here(P[p]) && ['p', 'f'].includes(P[p].how)) game.person(p, P[p].team).team = P[p].team; });
   const n = L.filter((p) => here(P[p]) && ['p', 'f'].includes(P[p].how)).length; $('start').disabled = !n; $('start').textContent = n ? 'Start' : L.length ? 'Waiting for somebody to line up' : 'Scan to join first';
 }
-function show() { document.body.dataset.mode = mode; $('title').hidden = mode !== 'warm'; $('join').hidden = mode !== 'warm'; $('end').hidden = mode !== 'over'; $('how').hidden = mode !== 'how'; $('score').hidden = !['count', 'play', 'end'].includes(mode); room(); }
+function show() { document.body.dataset.mode = mode; $('title').hidden = mode !== 'warm'; $('join').hidden = mode !== 'warm'; $('pick').hidden = !['warm', 'over'].includes(mode); if (mode === 'warm') $('title').append($('pick')); if (mode === 'over') $('end').insertBefore($('pick'), $('numbers')); $('end').hidden = mode !== 'over'; $('how').hidden = mode !== 'how'; $('score').hidden = !['count', 'play', 'end'].includes(mode); room(); }
 // Two teams as even as they get, and the computer for whoever's missing.
 function fill() {
   const L = inNow().filter((p) => here(P[p])), T = [0, 1].map((k) => L.filter((p) => P[p].team === k)); while (Math.abs(T[0].length - T[1].length) > 1) { const k = T[0].length > T[1].length ? 0 : 1, p = T[k].pop(); P[p].team = 1 - k; T[1 - k].push(p); } inNow().filter((p) => !here(P[p])).forEach((p) => game.drop(p)); L.forEach((p) => { game.person(p, P[p].team).team = P[p].team; });
   unbot(); const most = Math.max(FILL, T[0].length, T[1].length); let i = 0; [0, 1].forEach((k) => { for (let n = T[k].length; n < most; n++) { const pid = `bot${i}`; P[pid] = { ...fresh(pid), team: k, bot: true, name: BOTS[i % BOTS.length], how: 'p' }; bots.add(pid, k, .8 + Math.random() * .1); i++; } }); tag(Object.fromEntries(Object.keys(P).filter((p) => P[p].bot).map((p) => [p, { name: P[p].name }])));
 }
 function unbot() { bots.clear(); Object.keys(P).forEach((p) => { if (P[p].bot) delete P[p]; }); }
-let knows = false;
+// Which kind of round comes next: the one somebody picked, or all of them in turn, in a new order each time.
+const knows = new Set(), rounds = [0, 0]; let pick = 'mix', bag = [], kind = KINDS[0];
+const draw = () => { if (pick !== 'mix') return pick; if (!bag.length) { bag = KINDS.slice(); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } if (!rounds[0] && !rounds[1]) bag = [KINDS[0], ...bag.filter((k) => k !== KINDS[0])]; else if (bag[0] === kind && bag.length > 1) bag.push(bag.shift()); } return bag.shift(); };
+function picker() { $('pick').innerHTML = ['mix', ...KINDS].map((k) => `<button type="button" data-kind="${k}" aria-pressed="${k === pick}">${k === 'mix' ? 'Mix them' : WORDS[k].name}</button>`).join(''); $('pick').querySelectorAll('button').forEach((b) => { b.onclick = () => { pick = b.dataset.kind; picker(); }; }); }
 function start() {
-  if (!['warm', 'over'].includes(mode) || $('start').disabled) return; snd.start(); winner = -1; fill(); game.go('warm', sec()); game.go('over', sec()); [blooms, puffs, words, wets, embers].forEach((L) => { L.length = 0; }); repaint(); snd.band(1, 'party');
-  if (knows) countdown(); else { knows = true; mode = 'how'; from = sec() + 11; show(); inNow().forEach((p) => tellOne(p)); }
+  if (!['warm', 'over'].includes(mode) || $('start').disabled) return; snd.start(); winner = -1; kind = draw(); fill(); game.go('over', sec()); game.dark(); look = LOOKS[kind](stage); [blooms, puffs, words, wets, embers].forEach((L) => { L.length = 0; }); repaint(); snd.band(1, 'party');
+  const w = WORDS[kind]; if (knows.has(kind)) { countdown(); note(w.name); } else { knows.add(kind); mode = 'how'; from = sec() + 11; $('howName').textContent = w.name; $('howCards').innerHTML = w.cards.map(([pic, head, text], i) => `<div style="--at:${.1 + i * .18}s">${pic}<b>${head}</b><p>${text}</p></div>`).join(''); show(); inNow().forEach((p) => tellOne(p)); }
 }
 function countdown() { mode = 'count'; $('aim').classList.add('on'); count = 9; from = sec() + 3; show(); inNow().forEach((p) => tellOne(p)); }
-function begin(t) { mode = 'play'; $('count').classList.remove('on'); $('aim').classList.remove('on'); show(); inNow().filter((p) => !here(P[p])).forEach((p) => game.drop(p)); game.go('play', t); inNow().forEach((p) => Object.assign(P[p], { all: 0, lost: 0 })); snd.play('go'); snd.band(2, 'party'); inNow().forEach((p) => tellOne(p)); }
-function lobby() { mode = 'warm'; winner = -1; unbot(); game.go('warm', sec()); repaint(); snd.band(.5, 'party'); show(); }
+function begin(t) { mode = 'play'; $('count').classList.remove('on'); $('aim').classList.remove('on'); show(); inNow().filter((p) => !here(P[p])).forEach((p) => game.drop(p)); game.go('play', t, kind); bots.fresh(); inNow().forEach((p) => Object.assign(P[p], { all: 0, lost: 0 })); snd.play('go'); snd.band(2, 'party'); inNow().forEach((p) => tellOne(p)); }
+function lobby() { mode = 'warm'; winner = -1; unbot(); look = LOOKS.valley(stage); game.go('warm', sec()); repaint(); snd.band(.5, 'party'); show(); }
 function finish() {
-  if (mode !== 'end') return; mode = 'over'; const [a, b] = game.lit, T = game.table().filter((r) => P[r.pid]), n = Math.max(1, game.total); winner = a === b ? -1 : a > b ? 0 : 1; snd.play('fanfare'); snd.band(.5, 'party');
-  $('won').innerHTML = winner < 0 ? 'A draw!' : `${TEAM[winner].name} wins!`; $('won').style.color = winner < 0 ? '#fff' : TEAM[winner].color; $('by').textContent = winner < 0 ? 'Half of the valley each' : `${Math.round(game.lit[winner] / n * 100)}% of the valley`;
+  if (mode !== 'end') return; mode = 'over'; const [a, b] = game.lit, T = game.table().filter((r) => P[r.pid]), n = Math.max(1, game.total); winner = a === b ? -1 : a > b ? 0 : 1; if (winner >= 0) rounds[winner]++; snd.play('fanfare'); snd.band(.5, 'party');
+  $('won').innerHTML = winner < 0 ? 'A draw!' : `${TEAM[winner].name} wins!`; $('won').style.color = winner < 0 ? '#fff' : TEAM[winner].color; $('by').textContent = `${winner < 0 ? 'Half of the valley each' : `${Math.round(game.lit[winner] / n * 100)}% of the valley`}${rounds[0] + rounds[1] > 1 ? `. Rounds won: Gold ${rounds[0]}, Blue ${rounds[1]}` : ''}`;
   const top = (winner < 0 ? T : T.filter((r) => r.team === winner)).slice(0, 3), order = [top[1], top[0], top[2]].filter(Boolean); $('podium').innerHTML = order.map((r) => `<figure class="${r === top[0] ? 'p1' : ''}"><div class="who" data-p="${esc(r.pid)}"></div><figcaption style="--c:${TEAM[r.team].color}"><b>${esc(P[r.pid].name)}</b><i>${r.won}</i><small>lights</small></figcaption></figure>`).join(''); $('podium').querySelectorAll('.who').forEach((e) => { const r = T.find((x) => x.pid === e.dataset.p), c = document.createElement('canvas'); c.width = 440; c.height = 480; e.append(c); dance(c, { ...r, place: r === top[0] ? 1 : 2 }); });
   const best = (k) => T.slice().sort((x, y) => y[k] - x[k])[0], said = [['stolen', 'Biggest thief', 'stolen'], ['soaked', 'Best splash', 'soaked'], ['helped', 'Best friend', 'helped dry']]; $('rest').innerHTML = said.map(([k, name, what]) => { const r = best(k); return r && r[k] > 0 ? `<li style="--c:${TEAM[r.team].color}">${av({ pid: r.pid, av: P[r.pid].av })}<span>${name}</span><b>${esc(P[r.pid].name)}</b><i>${r[k]} ${what}</i></li>` : ''; }).join('');
   // For Justin: how the aim did, in numbers, to send back after trying it.
@@ -188,7 +188,7 @@ function dance(c, r) { const x = c.getContext('2d'), go = () => { if (!c.isConne
 
 const seat = (s) => { seats = s; try { localStorage.setItem('dusk-seats', s); } catch { /* until this page closes */ } document.querySelectorAll('[data-seat]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.seat === s)); };
 document.querySelectorAll('[data-seat]').forEach((b) => { b.onclick = () => seat(b.dataset.seat); }); seat(seats);
-$('start').onclick = start; $('go').onclick = () => { from = 0; }; $('again').onclick = () => { $('start').disabled = false; start(); }; $('more').onclick = lobby; $('figures').onclick = () => { $('numbers').hidden = !$('numbers').hidden; };
+picker(); $('start').onclick = start; $('go').onclick = () => { from = 0; }; $('again').onclick = () => { $('start').disabled = false; start(); }; $('more').onclick = lobby; $('figures').onclick = () => { $('numbers').hidden = !$('numbers').hidden; };
 const full = () => { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else if (e.requestFullscreen || e.webkitRequestFullscreen) (e.requestFullscreen || e.webkitRequestFullscreen).call(e); }, quiet = () => { snd.mute(!snd.off); $('sound').textContent = snd.off ? 'Sound off' : 'Sound on'; };
 $('full').onclick = full; $('sound').onclick = quiet; $('full').hidden = !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
 addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; if (e.key === 'f') full(); if (e.key === 'm') quiet(); if ((e.key === ' ' || e.key === 'Enter') && !/^(BUTTON|A)$/.test((document.activeElement || {}).tagName)) { e.preventDefault(); if (mode === 'how') from = 0; else if (mode === 'over') $('again').click(); else start(); } });
@@ -203,4 +203,4 @@ if (/iPhone|Android.*Mobile/.test(navigator.userAgent)) $('small').hidden = fals
   // Somebody who left (no word for two minutes, between rounds) makes room.
   const opened = now(); setInterval(() => { if (mode === 'play' || mode === 'big') return; inNow().forEach((pid) => { if (now() - Math.max(opened, P[pid].heard) > 120e3) { net.remove(`players/${pid}`); net.remove(`pics/${pid}`); } }); }, 10e3);
 })();
-if (rehearsal) window.DUSK = { game, bots, P, where, get mode() { return mode; }, start };
+if (rehearsal) window.DUSK = { game, bots, P, get look() { return look; }, set pick(k) { pick = k; picker(); }, get mode() { return mode; }, start };
