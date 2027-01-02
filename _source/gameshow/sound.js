@@ -45,6 +45,8 @@ let heard = -1e9;
 const sound = (f) => { try { if (ok()) { heard = performance.now(); f(); } else if (ctx && !muted && vol > 0 && !document.hidden) { owed = [() => sound(f), performance.now()]; wakeUp(); } } catch (e) { grumble(e); } };
 const own = {
   unlock, listen,
+  /** For a game with pages of its own, which plays through this page (guest.js). */
+  get ctx() { return ctx; }, get loud() { return level(); },
   /** Whose instruments the effects are played on. A phone changes them when the room moves on to another game. */
   game(id) { if (!id || id === whose) return; whose = id; if (P) P.kit.use(id); },
   play(name) { sound(() => { if (P.kit.has(name)) P.kit.play(name); }); },

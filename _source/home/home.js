@@ -10,7 +10,7 @@ const newest = cards.slice(12);
 if (newest.length) { const fit = () => { const b = document.body.style; b.setProperty('--big', getComputedStyle(carat).height); b.setProperty('--rows', new Set(newest.map(c => c.offsetTop)).size); }; fit(); new ResizeObserver(fit).observe(carat); addEventListener('resize', fit); }
 
 // A rehearsal stays a rehearsal.
-if (new URLSearchParams(location.search).has('demo')) { document.querySelectorAll('a[href*="game="]').forEach(c => { c.href += '&demo'; }); all('.card:has(.trial)').forEach(c => { c.href += '?demo'; }); $('#players').href += '?demo'; }
+if (new URLSearchParams(location.search).has('demo')) { document.querySelectorAll('a[href*="game="]').forEach(c => { c.href += '&demo'; }); all('.card:has(.trial):not([href*="game="])').forEach(c => { c.href += '?demo'; }); $('#players').href += '?demo'; }
 
 /* ---------- The travel mystery: a suspect hurries around the world. Look too closely and another takes over ---------- */
 const walker = $('.walker'), planet = $('.planet');

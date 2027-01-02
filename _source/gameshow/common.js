@@ -8,6 +8,7 @@ export * from './art.js';
 export { face, crew, who, person, headOf, palm } from './cast.js';
 export * from './quick-rules.js';
 export * from './night.js';
+export * from './guests.js';
 export const G = window.SHOW;
 /* global GAME_NAMES */
 export const NAMES = typeof GAME_NAMES === 'undefined' ? {} : GAME_NAMES; // from _source/names.json, put in by the build

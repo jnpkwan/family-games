@@ -1,0 +1,12 @@
+// The games with pages of their own that belong to the family all the same: a phone is what you point with, so they don't fit in the phone's page.
+// Everything around the game is the family's: the page that asks how you want to play, the code to scan, the register page, how to play, and the leaderboard. So are the dock, the command center, pause and the sound. Only the game itself is on its own two pages.
+//   The big screen: host.html?game=fathom, and at the first round ../fathom/ opens in a frame on that page (guest.js, ../family/big.js).
+//   The phones: they register on index.html like for every game, and go along to ../fathom/phone.html for as long as the round is on (hop in phone.js). That page knows who they are, and brings them back (../family/phone.js).
+// To add one: a line here, its name in names.json, its colors in gameshow/theme.css, --earth in gameshow/host.html, its line in gameshow/content.js, its pictures in guest-art.js and guest-pics.js, and its two pages use ../family/.
+// pre = what its round key starts with (one letter that no other game has, quick-rules.js). one, bonus, rest = the words for a player's own score (scores.js). says = what the opening page says, one after the other.
+export const GUESTS = {
+  fathom: { pre: 'u', one: 'Dives', bonus: 'Your crew won', rest: 'How deep your crew went', says: ['12 m and all is well', '31 m. What was that?', '48 m. Ten seconds of air', 'Up! Up! Up!', '64 m, and back in time'] }
+};
+export const isGuest = (g) => Object.prototype.hasOwnProperty.call(GUESTS, g || '');
+/** The guest whose own page the phones are on right now, or ''. */
+export const guestOf = (st) => (st && isGuest(st.game) && !st.shut && String(st.key).startsWith(`${GUESTS[st.game].pre}-`) ? st.game : '');

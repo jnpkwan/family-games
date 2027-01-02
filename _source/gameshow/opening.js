@@ -16,6 +16,8 @@ import { petals, GRADS } from './quint-flowers.js';
 import { sketch } from './sketch.js';
 import { worlds } from './worlds.js';
 import { seekWorld } from './seek-world.js';
+import { GUESTS } from './guests.js';
+import { GUEST_WORLDS } from './guest-art.js';
 import MOVES from './worlds.css';
 import FRAME from './opening.css';
 
@@ -28,6 +30,7 @@ const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const W = worlds({ PEOPLE, who, person, headOf, palm, WEDGES, masked, K: Object.fromEntries([...'QUINT'].map((l, i) => [l, () => petals(i)])), DEFS: `<svg width="0" height="0" style="position:absolute"><defs>${GRADS}</defs></svg>` });
 const game = new URLSearchParams(location.search).get('game'); // the crowd on Seek's hill is only drawn where it's needed
 const art = {
+  ...GUEST_WORLDS,
   wheel: [W.CARAT, (w) => `${w.far}<div class="wheelbox"><div class="wheel">${wheelSVG()}</div><b class="pin"></b></div>${w.stars}${w.near}<div class="ride">${w.cart}</div>`],
   feud: [W.CHORUS, (w) => `${w.beams}${w.bits}${w.stage}${w.frame}<div class="screen"><div class="board">${[1, 2, 3].map((n) => `<div class="slot"><b>${n}</b><span></span></div>`).join('')}</div></div>${w.cup}${w.team0}${w.team1}<span class="says s0"></span><span class="says s1"></span>`],
   doodle: [W.EASEL, (w) => `${w.far}${w.hill}${w.stand}<div class="page"><svg viewBox="0 0 100 100"><g class="ink"></g><g class="pen"><g transform="scale(.5)">${PENCIL_MAN}</g></g></svg></div>${w.crayons}<span class="says c0">?</span>`],
@@ -125,5 +128,7 @@ export function play(box, game) {
   const heave = () => { const t = ['Sofa. It takes two.', 'Piano. It takes three.', 'Chicken. Good luck.', 'Lamp. Out the window.', 'Fridge. Mind the door.'][n++ % 5]; line.innerHTML = `<span>${t}</span>`; if (calm) return; const e = $('.scene'); e.classList.add('heave'); later(950, () => e.classList.remove('heave')); later(2800, heave); };
   // Somebody makes off with a flag, somebody goes after them, and it can go either way.
   const raid = () => { const t = ['Moon has your flag!', 'Get them!', 'Tagged! Sun gets it back', 'Now you go!', 'Sun has their flag!', 'Run home!', 'Sun 1, Moon 0'][n++ % 7]; line.innerHTML = `<span>${t}</span>`; if (calm) return; const e = $('.scene'); if (/!$/.test(t)) { e.classList.add('raid'); later(1000, () => e.classList.remove('raid')); } later(1900, raid); };
-  ({ snatch: raid, heist: sneak, tide: push, simmer: cookUp, movers: heave, shove: bash, differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek })[game]();
+  // A game with pages of its own says its lines one after the other (guests.js).
+  const guest = () => { const L = GUESTS[game].says; line.innerHTML = `<span>${esc(L[n++ % L.length])}</span>`; if (!calm) later(2400, guest); };
+  ({ snatch: raid, heist: sneak, tide: push, simmer: cookUp, movers: heave, shove: bash, differ: change, wheel: spell, feud: ask, doodle, bingo: visit, ruse: deny, seek }[game] || guest)();
 }

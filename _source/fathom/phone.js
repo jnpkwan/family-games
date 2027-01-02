@@ -3,8 +3,9 @@
 // Somebody whose phone won't share its sensors slides a finger over the glass instead, so nobody is left out.
 /* global FATHOM_VERSION */
 import { basics } from '../basics/basics.js';
-import { net, useRoom, isCode, rehearsal } from '../gameshow/net.js';
-import { esc, initial, keepAwake, watchConnection } from '../pointer/common.js';
+import { net } from '../gameshow/net.js';
+import { familyPhone } from '../family/phone.js';
+import { keepAwake, watchConnection } from '../pointer/common.js';
 import { callScreen } from '../gameshow/tide-link.js';
 import { makeSetup } from '../pointer/setup.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
@@ -13,30 +14,20 @@ import { tellRead, bitPack } from './say.js';
 import { makeSound } from './sound.js';
 import { LOOK, CREWS, pic } from './jobs.js';
 
-const $ = (id) => document.getElementById(id), snd = makeSound(1.1), q = new URLSearchParams(location.search), code = rehearsal ? 'DEMO' : String(q.get('c') || '').toUpperCase();
-const mem = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
-// Two phones in one browser only happen in the tests (?me=).
-let me = rehearsal && q.get('me') ? `p${q.get('me')}` : mem.get('fathom-me'); if (!/^p[a-z0-9]{1,12}$/.test(me)) { me = `p${Array.from(crypto.getRandomValues(new Uint8Array(9)), (n) => (n % 36).toString(36)).join('')}`; mem.set('fathom-me', me); }
-let page = '', finger = false, line = null, no = 0, sent = [], word = null, heardAt = 0, name = '', wish = 0, taps = 0;
-basics({ outside: { title: 'Fathom', keep: ['c', 'demo'], card: 'linear-gradient(#2FA3BE,#1A6C9C 45%,#123F73)' }, newest: { version: FATHOM_VERSION, ready: () => page === 'name' } }); keepAwake();
-const PAGES = ['name', 'line', 'play', 'help'];
+const $ = (id) => document.getElementById(id), snd = makeSound(1.1);
+let page = '', finger = false, line = null, no = 0, sent = [], word = null, heardAt = 0, wish = 0, taps = 0;
+basics({ outside: { title: 'Fathom', keep: ['c', 'demo', 'as'], card: 'linear-gradient(#2FA3BE,#1A6C9C 45%,#123F73)' }, newest: { version: FATHOM_VERSION, ready: () => page === 'hi' } }); keepAwake();
+const PAGES = ['hi', 'line', 'play', 'help'];
 function go(p) { page = p; PAGES.forEach((k) => { $(k).hidden = k !== p; }); document.body.dataset.page = p; }
 
 // How they aim: ../pointer/setup.js.
 const setup = makeSetup({ root: $('line'), ink: '#123F73', sound: (k) => snd.play(k), fresh: () => { sent = []; }, done: () => { go('play'); news(word); }, silent: () => noSensor('silent') }), aim = setup.aim;
 const how = () => (finger ? 'f' : ['line', 'play'].includes(page) ? setup.how : 'z');
 
-/* ---------- joining ---------- */
-$('nameIn').value = mem.get('gameshow-name') || mem.get('fathom-name');
-async function joined() {
-  const d = mem.get('gameshow-face'), t = net.real(); mem.set('fathom-name', name); await net.update(`players/${me}`, { name, av: initial(name), at: t, v: 'fathom' });
-  if (/^data:image\/jpeg;base64,/.test(d) && d.length <= 20000) net.set(`pics/${me}`, { d }).catch(() => {});
-}
-$('nameForm').onsubmit = async (e) => {
-  e.preventDefault(); name = $('nameIn').value.trim().slice(0, 24); if (!name) { $('nameIn').focus(); return; } const a = allow(); $('nameIn').blur(); $('go').disabled = true; const r = await a;
-  try { await Promise.race([joined(), new Promise((_, n) => { setTimeout(() => n(new Error('slow')), 9000); })]); } catch (err) { console.warn(err); $('say').textContent = 'Can’t reach the big screen. Check the Wi-Fi and tap again.'; $('go').disabled = false; return; }
-  $('go').disabled = false; connect(); armed(r);
-};
+/* ---------- coming in ---------- */
+// They registered on the family's page already (../family/phone.js). All that's left is the motion sensor. A phone that said yes before doesn't ask again, so then this page isn't even seen.
+const family = familyPhone({ game: 'fathom', paint: 'linear-gradient(#0A4A68,#1A6C9C 50%,#123F73)', joined: () => ['line', 'play'].includes(page), known: (p) => { const first = !line; $('hello').textContent = `Hi ${p.name}!`; if (first) { connect(); allow().then((r) => { if (r === 'granted') armed(r); else go('hi'); }); } } }), me = family.me;
+$('go').onclick = async () => { const a = allow(); $('go').disabled = true; const r = await a; $('go').disabled = false; armed(r); };
 function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger) noSensor('silent'); }, 2500); }
 $('retry').onclick = async () => { armed(await allow()); };
 function noSensor(why) {
@@ -44,7 +35,7 @@ function noSensor(why) {
 }
 $('finger').onclick = () => { finger = true; go('play'); document.body.classList.add('touch'); $('again').hidden = true; snd.play('step'); news(word); };
 function connect() {
-  if (line) return; line = callScreen(net, me, (t) => { if (t === 'who') { heardAt = performance.now(); joined().catch(() => {}); return; } // it was away for so long that the big screen forgot it
+  if (line) return; line = callScreen(net, me, (t) => { if (t === 'who') { heardAt = performance.now(); return; } // it's still looking up who this is
     const w = tellRead(t); if (!w) return; heardAt = performance.now(); news(w); });
   // Something has to be said now and then, also by somebody who isn't lined up yet, or holds still.
   setInterval(() => { const t = performance.now(); if (document.hidden) return; if (page === 'play' && sent.length && t - saidAt > 400) { const l = sent[sent.length - 1]; say(l.x, l.y, t); } else if (t - sentAt > 250) send(); }, 250);
@@ -89,9 +80,7 @@ function news(w) {
   if (o.phase === 'count' && play && !finger && page === 'play' && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) aim.center();
   if (w.phase !== o.phase) { if (play) snd.splash(); if (w.phase === 'over') snd.play(w.place === 1 ? 'fanfare' : 'good'); }
 }
-setInterval(() => { $('away').hidden = !line || page === 'name' || performance.now() - heardAt < 5000 || performance.now() - sentAt > 5000; }, 1000);
+setInterval(() => { $('away').hidden = !line || page === 'hi' || performance.now() - heardAt < 5000 || performance.now() - sentAt > 5000; }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && line) line.send(bitPack(pack('z', no, 0, []), wish, taps)); });
 
-go('name'); watchConnection(net);
-if (!rehearsal && !isCode(code)) { $('nameForm').hidden = true; $('lost').hidden = false; } else { useRoom(code); net.get('host').then((h) => { if (!rehearsal && !h) { $('nameForm').hidden = true; $('lost').hidden = false; } }).catch(() => {}); }
-$('codeForm').onsubmit = (e) => { e.preventDefault(); const c = $('codeIn').value.trim().toUpperCase(); if (isCode(c)) { const u = new URL(location.href); u.search = `?c=${c}`; location.href = u.href; } };
+watchConnection(net);

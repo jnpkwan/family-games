@@ -1,4 +1,4 @@
-// Builds Fathom (fathom/): crews of four, each with a job, dive as deep as they dare on one breath. It's a test, so it has pages and a room of its own.
+// Builds Fathom (fathom/): crews of four, each with a job, dive as deep as they dare on one breath. It has pages of its own in the family's room (gameshow/guests.js).
 // It uses the phone as a pointer (pointer/), the database line, the faces, the straight line to a phone and the sound of the other games, and changes nothing in them.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';

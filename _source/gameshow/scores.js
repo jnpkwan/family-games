@@ -2,7 +2,8 @@
 // The numbers are the scores themselves, points[round][player]. When a round ends, the big screen adds a line about it to meta.log[round]:
 //   { t: the clue or question, b: a bonus, to: [who got it] }. All three are optional. Whatever isn't the bonus goes under `rest`.
 // Another game joins by adding itself here, with what its round keys start with.
-export const BOOK = {
+import { GUESTS } from './guests.js';
+export const BOOK = Object.assign({
   wheel: { pre: 'w-', one: 'Puzzle', bonus: 'Solving it', rest: 'Letters, guesses and surprises' },
   feud: { pre: 'f-', one: 'Round', bonus: 'Winning the round', rest: 'Answers you found' },
   tempo: { pre: 't-', one: 'Round', bonus: 'The closest', rest: 'How close you were' },
@@ -19,7 +20,7 @@ export const BOOK = {
   movers: { pre: 'v-', one: 'Round', bonus: 'Your team won', rest: 'What you moved' },
   toss: { pre: 'o-', one: 'Round', bonus: 'First to get it', rest: 'Your answer' },
   shove: { pre: 'z-', one: 'Round', bonus: 'Your team won it', rest: 'Knocked off, pulled up, still standing' }
-};
+}, Object.fromEntries(Object.entries(GUESTS).map(([g, x]) => [g, { pre: `${x.pre}-`, one: x.one, bonus: x.bonus, rest: x.rest }])));
 export const gameOf = (key) => Object.keys(BOOK).find((g) => String(key).startsWith(BOOK[g].pre)) || '';
 // order = { game: [round keys, as played] }. now = the round that's still going, if there is one.
 export function breakdown(pid, points, log, order, now) {

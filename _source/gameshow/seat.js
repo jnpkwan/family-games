@@ -26,20 +26,21 @@ export const pickLevel = (id) => { seat.level = id; last(id); const u = new URL(
 export const pickPack = (id) => { seat.pack = id; const u = new URL(location.href); u.searchParams.set('pack', id || 'usual'); history.replaceState(null, '', u); };
 
 // Runs begin() once we know how this screen is used. joinURL is the page that asks for a code.
+// big = it can only be played with a big screen, because phones point at it (guests.js).
 // own = this game has a page of its own, as Tempo and Shade do. It asks, and playing alone happens there too.
 // together = this game needs at least two, so there's no playing it alone.
 // levels = this game's easy, medium and hard, from content.js. packs = the packs it can play. few = what to say instead of what it's about, for the ones that are nearly played out tonight.
-export function chooseSeat({ game, home, joinURL, own, together, levels, packs, few = {} }, begin) {
+export function chooseSeat({ game, home, joinURL, own, together, big, levels, packs, few = {} }, begin) {
   const set = new URLSearchParams(location.search).get('level'); if (levels && HARD.includes(set)) seat.level = set;
   const about = new URLSearchParams(location.search).get('pack'); if (packs && about !== null) seat.pack = about.split('-').filter((id) => id && packs[id]).join('-'); const askPack = !!packs && seat.pack === undefined, askLevel = levels && !seat.level;
   if (own && !['phones', 'big'].includes(asked)) return lend(begin, game);
-  if ($('lent')) { $('lent').remove(); asking(false); } const known = asked && !(together && asked === 'phone'); if (known && !askLevel && !askPack) return begin();
+  if ($('lent')) { $('lent').remove(); asking(false); } const known = asked && !(together && asked === 'phone') && !(big && asked !== 'big'); if (known && !askLevel && !askPack) return begin();
   const box = document.createElement('div'); box.id = 'how'; box.dataset.game = lookOf(game); box.classList.toggle('hard', !!known);
   // Glint is a game inside Carat, so Carat's page asks which one before it asks what it's about. The other one is a page of its own that knows all the answers already, so it goes straight on.
   const both = packs && INSIDE[lookOf(game)]; let one = game; const which = () => `<h2>Which one?</h2>${both.map(([id, name, note]) => `<button type="button" class="way" data-one="${id}"><b>${name}</b><span>${note}</span></button>`).join('')}<div class="go"><button type="button" data-ways>Back</button></div>`, first = () => (both ? which() : abouts());
   const ways = `<h2>How do you want to play?</h2>
-    ${together ? '' : '<button type="button" class="way" data-how="phone"><b>Just this device</b><span>Play alone. Friends can still join later.</span></button>'}
-    <button type="button" class="way" data-how="phones"><b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span></button>
+    ${together || big ? '' : '<button type="button" class="way" data-how="phone"><b>Just this device</b><span>Play alone. Friends can still join later.</span></button>'}
+    ${big ? '<p class="mix">You point your phone at a big screen in this one, so you need both.</p>' : '<button type="button" class="way" data-how="phones"><b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span></button>'}
     <button type="button" class="way" data-how="big"><b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span></button>
     <a class="code" href="${joinURL}">I have a code to join</a>`, hard = () => `<h2>How hard?</h2><fieldset aria-label="How hard?">${listed(levels)}</fieldset><div class="go"><button type="button" ${packs ? 'data-abouts' : 'data-ways'}>Back</button><button type="button" data-start>Start</button></div>`,
     abouts = () => `<h2>What’s it about?</h2><p class="mix">Pick one, or mix a few.</p><div class="packs" role="group" aria-label="What’s it about?">${Object.entries(packs).map(([id, p]) => `<label class="way"><input type="checkbox" name="pack" value="${id}"${(seat.pack || '').split('-').includes(id) ? ' checked' : ''}><b>${p.name}</b><span${few[id] ? ' class="few"' : ''}>${few[id] || p.note}</span></label>`).join('')}</div><div class="go"><button type="button" ${both ? 'data-which' : 'data-ways'}>Back</button><button type="button" data-about>${levels ? 'Next' : 'Start'}</button></div>`;

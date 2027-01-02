@@ -20,9 +20,11 @@ import { drawHeist } from './heist-draw.js';
 import { CAPER } from './heist-art.js';
 import { drawSnatch } from './snatch-rules.js';
 import { DASHER } from './snatch-art.js';
-export const QUICK = ['tempo', 'shade', 'doodle', 'bingo', 'ruse', 'differ', 'seek', 'tide', 'simmer', 'movers', 'heist', 'toss', 'shove', 'snatch'], KEY = { wheel: 'w', feud: 'f', tempo: 't', shade: 'h', doodle: 'd', bingo: 'n', ruse: 'm', differ: 'x', seek: 'k', tide: 'a', simmer: 's', movers: 'v', heist: 'j', toss: 'o', shove: 'z', snatch: 'c' }; // KEY = what a game's round keys start with
+import { GUESTS, isGuest } from './guests.js';
+import { GUEST_ART } from './guest-pics.js';
+export const QUICK = ['tempo', 'shade', 'doodle', 'bingo', 'ruse', 'differ', 'seek', 'tide', 'simmer', 'movers', 'heist', 'toss', 'shove', 'snatch', ...Object.keys(GUESTS)], KEY = Object.assign({ wheel: 'w', feud: 'f', tempo: 't', shade: 'h', doodle: 'd', bingo: 'n', ruse: 'm', differ: 'x', seek: 'k', tide: 'a', simmer: 's', movers: 'v', heist: 'j', toss: 'o', shove: 'z', snatch: 'c' }, Object.fromEntries(Object.entries(GUESTS).map(([g, x]) => [g, x.pre]))); // KEY = what a game's round keys start with
 // The games where two teams steer their players straight from the phone (tide-link.js). They run themselves: the referee is on the leading device, and only that one writes to the room.
-export const DIRECT = ['tide', 'simmer', 'movers', 'heist', 'shove', 'snatch'], isDirect = (g) => DIRECT.includes(g);
+export const DIRECT = ['tide', 'simmer', 'movers', 'heist', 'shove', 'snatch'], isDirect = (g) => DIRECT.includes(g) || isGuest(g);
 export const PLAYED = Object.keys(KEY); // every game with rounds, by its id
 // The game a step belongs to, from its key: t-3 is a round of Tempo, i-tempo and b-tempo are the screens before and after it.
 export const gameAt = (key) => PLAYED.find((g) => String(key).startsWith(`${KEY[g]}-`) || /^[a-z]-/.test(key) && String(key).slice(2) === g) || '';
@@ -34,6 +36,7 @@ const mix = (L) => { const a = [...L]; for (let i = a.length - 1; i > 0; i--) { 
 // saw = what the people in the room have seen already (seen.js), for the games that keep it.
 // lv = the level, for the games whose rounds depend on it.
 export function drawQuick(game, G, saw, maps, lv) {
+  if (isGuest(game)) return { rounds: [{ on: 1 }] }; // its own pages know the rest (guests.js)
   if (game === 'bingo') return drawBingo(G);
   if (game === 'seek') return drawSeek(G, saw, lv);
   if (game === 'snatch') return drawSnatch(G, saw, maps);
@@ -77,4 +80,4 @@ const tile = (x, y, c, odd) => `<g transform="translate(${x} ${y})"><rect x="-46
 export const TILES = `<svg class="tiles4" viewBox="-104 -104 208 208" aria-hidden="true">${tile(-52, -52, '#DB3D24')}${tile(52, -52, '#DB3D24')}${tile(-52, 52, '#DB3D24')}${tile(52, 52, '#F47B66', true)}</svg>`;
 // Glint: Carat's round tiles, turning over one by one in any order.
 const TRICKLE = `<div class="trickle" aria-hidden="true"><p>${[...'GLINT'].map((c, i) => `<i style="--i:${[3, 0, 4, 1, 2][i]}"><b><u>${c}</u></b></i>`).join('')}</p></div>`;
-export const ART = { tempo: ALARM, shade: TILES, doodle: PENCIL, bingo: FIVE, ruse: MASK, differ: TWINS, seek: GLASS, tide: CLASH, simmer: STEAM, movers: VAN, heist: CAPER, toss: TRICKLE, shove: BUMP, snatch: DASHER };
+export const ART = { ...GUEST_ART, tempo: ALARM, shade: TILES, doodle: PENCIL, bingo: FIVE, ruse: MASK, differ: TWINS, seek: GLASS, tide: CLASH, simmer: STEAM, movers: VAN, heist: CAPER, toss: TRICKLE, shove: BUMP, snatch: DASHER };

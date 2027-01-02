@@ -1,15 +1,15 @@
 // The big screen of Fathom: who's in, a lane for every crew, the trench, the dark, the scores. The game's rules are in rules.js, the drawings in art.js, the four jobs in jobs.js.
 /* global FATHOM_VERSION */
+import { familyGame } from '../family/big.js';
 import { basics } from '../basics/basics.js';
 import { net, rehearsal } from '../gameshow/net.js';
 import { esc, keepAwake, watchConnection } from '../pointer/common.js';
-import { av, tag, watchFaces, bobs } from '../gameshow/faces.js';
+import { av, tag, initial, watchFaces, bobs } from '../gameshow/faces.js';
 import { qrOf } from '../gameshow/invite.js';
 import { answerPhones } from '../gameshow/tide-link.js';
 import { HALF } from '../pointer/fit.js';
-import { openRoom, roomCode } from '../pointer/room.js';
 import { makeSpots } from '../pointer/spots.js';
-import { makeStill } from '../pointer/still.js';
+import { performance, setTimeout as later } from '../gameshow/pause.js';
 import { makeGame, makeMate, crewsFor, jobOf, meters, wayUp, JOBS, DIVES, R, M } from './rules.js';
 import { unpack, makeClock } from '../pointer/wire.js';
 import { tellPack, bitRead, ROUND } from './say.js';
@@ -17,11 +17,13 @@ import { LOOK, CREWS, pic } from './jobs.js';
 import * as A from './art.js';
 import { makeSound } from './sound.js';
 
-const $ = (id) => document.getElementById(id), snd = makeSound(1.5), now = () => performance.now(), still = makeStill({ game: 'fathom', room: () => roomCode(), playing: () => !['warm', 'over'].includes(mode) }), sec = still.sec, store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* until this page closes */ } } };
+const $ = (id) => document.getElementById(id), now = () => window.performance.now(), sec = () => performance.now() / 1000, store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* until this page closes */ } } };
+// The page around this one (../family/big.js) has the room, the dock with Next, the command center, pause and the leaderboard. sec() stands still with the game. now() goes on: it's for who's here and where they point.
+const family = familyGame({ game: 'fathom', next, players: (all) => seen(all) }), snd = makeSound(1.5, family.sound);
 let mode = 'warm', from = 0, count = 0, cardTill = 0, overAt = 0, mates = {}; try { mates = JSON.parse(store.get('fathom-teams')) || {}; } catch { /* none yet */ }
 const P = {}, mind = {}, view = {}, back = $('back'), stage = $('stage'), front = $('front'), bx = back.getContext('2d'), x = stage.getContext('2d'), sx = front.getContext('2d');
 const inNow = () => Object.keys(P).filter((p) => P[p].name), here = (p) => now() - p.heard < 4000, active = (p) => here(p) && ['p', 'f'].includes(p.how);
-basics({ outside: false, newest: { version: FATHOM_VERSION, ready: (calm) => mode === 'warm' && !inNow().length && calm() } }); keepAwake();
+basics({ outside: false, newest: false }); document.documentElement.dataset.version = FATHOM_VERSION; keepAwake();
 
 /* ---------- what happens, and what it looks and sounds like ---------- */
 const words = [], bits = [], BEASTS = { jelly: 'a jellyfish', eel: 'an eel', squid: 'an octopus' }; // things in a lane keep the depth they're at, so they stay in the water while it goes by
@@ -76,7 +78,7 @@ function paintBack() { const k = `${W}x${H}`; if (k === seaFor) return; seaFor =
 /* ---------- the phones ---------- */
 const ours = (p, X, Y) => { const w = W / H / 2; return [w + X / HALF * w, .5 + Y / HALF * w]; };
 function hear(pid, raw, straight) {
-  const b = bitRead(raw), u = unpack(b.text); if (!u) return; const t = now(), p = P[pid] || (P[pid] = fresh()); p.heard = t; p.straight = straight; p.how = u.how; p.step = u.step; p.rtt = u.rtt; if (u.wide) { p.wide = u.wide; p.off = u.miss; }
+  const b = bitRead(raw), u = unpack(b.text); if (!u) return; const t = now(), p = P[pid] || (P[pid] = fresh()); if (!p.heard) { p.heard = t; named(pid); } p.heard = t; p.straight = straight; p.how = u.how; p.step = u.step; p.rtt = u.rtt; if (u.wide) { p.wide = u.wide; p.off = u.miss; }
   if (p.wish === null) p.wish = b.wish; else if (b.wish !== p.wish) { p.wish = b.wish; if (mode === 'warm' || mode === 'over') join(pid, (p.team + 1) % crewCount); } if (p.taps === null) p.taps = b.taps; else { const n = (b.taps - p.taps + ROUND) % ROUND; p.taps = b.taps; if (n < 30 && active(p)) for (let i = 0; i < Math.min(3, n); i++) { game.tap(pid); p.tapAt = t; } } if (!u.list.length) return;
   if (u.no + 100 < p.no) { p.no = 0; p.clock = makeClock(); } const last = u.list[u.list.length - 1]; p.at = last; p.clock.hear(last.t, t); if (u.no > p.no) p.late += (t - p.clock.at(last.t) - p.late) * .05;
   for (const s of u.list) { if (s.no <= p.no) continue; if (p.no && s.no > p.no + 1) p.lost += s.no - p.no - 1; p.no = s.no; p.all++; [p.x, p.y] = ours(p, s.x, s.y); } if (active(p)) { if (mode === 'warm') { if (p.name) game.person(pid); game.point(pid, Math.max(.02, Math.min(game.room, p.x)), Math.max(0, Math.min(1, p.y))); } else game.point(pid, p.x, p.y); }
@@ -162,7 +164,7 @@ let evenAt = 0, heartAt = 0; function loop() {
 }
 
 /* ---------- the page around it ---------- */
-let crewAt = 0, crewWas = '', panes = '';
+let ready = false, crewAt = 0, crewWas = '', panes = '';
 function crew() {
   crewAt = now(); const L = inNow(); if (mode === 'warm') { const html = Array.from({ length: crewCount }, (_, g) => `<li style="--c:${CREWS[g].color}"><b>${CREWS[g].name}</b><div>${inCrew(g).map((pid) => `<span class="${here(P[pid]) ? '' : 'gone'}">${av({ pid, av: P[pid].av }, '', CREWS[g].color)}${esc(P[pid].name)}</span>`).join('') || '<em>Nobody yet</em>'}</div></li>`).join(''); if (html !== crewWas) { crewWas = html; $('crew').innerHTML = html; $('crew').hidden = !L.length; $('crew').className = `n${crewCount}`; document.body.classList.toggle('full', L.length > 0); document.body.classList.toggle('packed', L.length > 8); room(); } }
   else if (game.crews.length) {
@@ -171,7 +173,8 @@ function crew() {
       // How much air is left is only on the phone of the one who has it. When that's the computer, everybody sees it.
       const bar = e.querySelector('.air'), low = mode === 'play' && c.state === 'dive' && c.air < 7; bar.hidden = !!man; if (!man) bar.firstElementChild.style.transform = `scaleX(${Math.min(1, c.air / R.air).toFixed(3)})`; e.classList.toggle('low', low); e.classList.toggle('out', c.state === 'out'); });
   }
-  const n = L.filter((p) => active(P[p])).length; $('start').disabled = !n; $('start').textContent = n ? 'Start the dive' : L.length ? 'Waiting for somebody to line up' : 'Scan to join first'; $('mix').hidden = L.length < 2;
+  const n = L.filter((p) => active(P[p])).length; $('mix').hidden = L.length < 2; $('wait').textContent = n ? `${n === L.length ? 'Everybody' : `${n} of ${L.length}`} can dive` : L.length ? 'Waiting for somebody to line up' : 'Waiting for the phones'; ready = n > 0;
+  const on = game.dive >= 0 && `Dive ${game.dive + 1} of ${DIVES.length}`; family.step(mode === 'warm' ? { go: n ? 'Start the dive' : '', why: 'Somebody has to line up their phone first' } : mode === 'rest' ? { go: 'Dive now', now: on } : { now: on });
 }
 const LINES = ['Go as deep as you dare. Every meter is a point, but only if you’re back up before the air runs out.', 'There’s an eel, and it hates light. Purple bubbles are bad air.', 'It’s narrow, and an octopus squirts ink. Shoot first, or wipe fast.', 'Every meter counts double. Don’t trust every little light down there.'];
 function show() { document.body.dataset.mode = mode; $('title').hidden = $('join').hidden = mode !== 'warm'; $('top').hidden = mode === 'warm' || mode === 'over' || mode === 'rest'; $('end').hidden = mode !== 'over'; $('card').hidden = mode !== 'rest'; room(); }
@@ -180,11 +183,13 @@ function rest(k) {
   C[3].className = `n${game.crews.length}${k ? '' : ' first'}`; C[3].innerHTML = game.crews.map((c, g) => `<li style="--c:${CREWS[g].color}"><b>${CREWS[g].name}<i>${k ? c.score.toLocaleString('en') : ''}</i></b>${c.hands.map((h) => `<div>${pic(h.job)}<span><small>${LOOK[h.job].name}</small>${P[h.pid] ? esc(P[h.pid].name) : '<em>Computer</em>'}</span></div>`).join('')}</li>`).join(''); C[4].innerHTML = JOBS.map((j) => `<li>${pic(j)}<span><b>${LOOK[j].name}</b>${LOOK[j].does}. ${LOOK[j].tap}.</span></li>`).join(''); C[4].hidden = k > 0;
   words.length = bits.length = 0; snd.band(.5, 'party'); snd.splash(); inNow().forEach((p) => tellOne(p));
 }
-function start() { if (!['warm', 'over'].includes(mode) || $('start').disabled) return; snd.start(); Object.keys(told).forEach((k) => delete told[k]); inNow().forEach((p) => Object.assign(P[p], { all: 0, lost: 0 })); rest(0); }
+// Next, from the dock, the command center or the host's phone.
+function next() { if (mode === 'warm') start(); else if (mode === 'rest') cardTill = 0; }
+function start() { if (mode !== 'warm' || !ready) return; snd.start(); family.begin(); Object.keys(told).forEach((k) => delete told[k]); inNow().forEach((p) => Object.assign(P[p], { all: 0, lost: 0 })); rest(0); }
 function plunge(t) { mode = 'play'; $('count').classList.remove('on'); $('aim').classList.remove('on'); seatAll(true); man(); show(); game.go('play', t); snd.play('go'); snd.splash(); snd.band(game.dive > 1 ? 2 : 1, 'party'); inNow().forEach((p) => tellOne(p)); }
 // What everybody did, over all the dives.
 const tally = {}; function add() { game.crews.forEach((c, g) => c.hands.forEach((h) => { if (!P[h.pid]) return; const q = tally[h.pid] || (tally[h.pid] = { pid: h.pid, team: g, light: 0, gun: 0, air: 0, sent: 0, deep: 0 }); q.team = g; q[h.job] = (q[h.job] || 0) + h.did; q.sent += h.sent; if (h.job === 'dive' && c.state === 'safe') q.deep = Math.max(q.deep, meters(c.deep)); })); }
-function ended(last) { snd.play('good'); add(); mode = 'up'; show(); still.after(() => { if (mode !== 'up') return; if (last) finish(); else rest(game.dive + 1); }, 1400); }
+function ended(last) { snd.play('good'); add(); mode = 'up'; show(); later(() => { if (mode !== 'up') return; if (last) finish(); else rest(game.dive + 1); }, 1400); }
 function lobby() { mode = 'warm'; game.go('warm', sec()); snd.band(.5, 'party'); crewWas = ''; words.length = bits.length = 0; spread(); show(); }
 function finish() {
   mode = 'over'; overAt = sec(); game.go('over', overAt); const C = game.crews, most = Math.max(...C.map((c) => c.score)), W1 = C.filter((c) => c.score === most), g = W1.length === 1 ? W1[0].i : -1; snd.play('fanfare'); snd.band(.5, 'party');
@@ -192,29 +197,21 @@ function finish() {
   const c = document.createElement('canvas'), L = W1.flatMap((q) => q.hands.map((h) => ({ pid: h.pid, team: q.i }))).sort((a, b) => !!P[b.pid] - !!P[a.pid]).slice(0, 10); $('stand').replaceChildren(c); cheer(c, L);
   const T = Object.values(tally).filter((r) => P[r.pid]), top = (k, n) => { const q = T.slice().sort((a, b) => b[k] - a[k])[0]; return q && q[k] >= n ? q : null; }, row = (r, h, v) => (r ? `<li>${av({ pid: r.pid, av: P[r.pid].av }, '', CREWS[r.team].color)}<div><small>${h}</small><b>${esc(P[r.pid].name)}</b> ${v(r)}</div></li>` : '');
   $('best').innerHTML = row(top('deep', 10), 'Deepest diver', (r) => `${r.deep} m`) + row(top('sent', 1), 'Worst neighbor', (r) => `sent over ${r.sent}`) + row(top('air', 1), 'Best lungs', (r) => `${r.air} bubbles`) + row(top('light', 1), 'Brightest light', (r) => `scared off ${r.light}`);
-  // For Justin: how the aim did, in numbers, to send back after trying it.
-  $('numbers').innerHTML = `<table><tr><th>Player<th>Link<th>Delay<th>Lost<th>Screen<th>Middle off</tr>${inNow().map((k) => { const p = P[k]; return `<tr><td>${esc(p.name)}<td>${p.how === 'f' ? 'finger' : p.straight ? 'direct' : 'internet'}<td>${Math.round(p.rtt / 2 + p.late)} ms<td>${Math.round(p.lost / Math.max(1, p.lost + p.all) * 100)}%<td>${p.wide ? `${Math.round(p.wide * 2)}° wide` : ''}<td>${p.wide && p.off ? `${p.off.toFixed(1)}°` : ''}</tr>`; }).join('')}</table><p>Screen ${innerWidth} × ${innerHeight}. The projector’s own delay isn’t in here.</p>`; $('numbers').hidden = true;
   inNow().forEach((p) => tellOne(p)); show();
+  // The points go to the family's leaderboard as soon as there's a winner.
+  family.over(C.map((c) => ({ name: CREWS[c.i].name, score: c.score, people: [...new Set(c.hands.map((h) => h.pid).filter((p) => P[p]).concat(Object.values(tally).filter((r) => r.team === c.i && P[r.pid]).map((r) => r.pid)))] })));
 }
 // The winners, side by side, cheering.
 function cheer(c, L) { const n = L.length, w = c.width = Math.round(Math.min(1700, 190 + n * 170)), h = c.height = 400, q = c.getContext('2d'), step = n > 1 ? Math.min(190, (w - 210) / (n - 1)) : 0, tall = Math.min(330, 150 + step * 1.25 + (n < 2 ? 200 : 0)), go = () => { if (!c.isConnected || mode !== 'over') return; const t = sec(); q.clearRect(0, 0, w, h); L.forEach((r, i) => { const X = w / 2 + (i - (n - 1) / 2) * step; if (!P[r.pid]) A.diver(q, r.pid, X, h - 20 - tall * .42 - Math.abs(Math.sin(t * 4 + i)) * 18, tall * .8, { t, n: i, team: r.team, lean: 0, seal: true }); else bobs.draw(q, r.pid, X, h - 14, tall, { t: t + i * .17, pose: i ? 'cheer' : 'trophy', speed: 0, shirt: CREWS[r.team].color }); }); requestAnimationFrame(go); }; go(); }
 
-$('start').onclick = start; $('again').onclick = () => { $('start').disabled = !inNow().some((p) => active(P[p])); if ($('start').disabled) lobby(); else start(); }; $('more').onclick = lobby; $('mix').onclick = mix; $('figures').onclick = () => { $('numbers').hidden = !$('numbers').hidden; };
-const full = () => { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else if (e.requestFullscreen || e.webkitRequestFullscreen) (e.requestFullscreen || e.webkitRequestFullscreen).call(e); }, quiet = () => { snd.mute(!snd.off); $('sound').textContent = snd.off ? 'Sound off' : 'Sound on'; };
-$('full').onclick = full; $('sound').onclick = quiet; $('full').hidden = !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
-addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; if (e.key === 'f') full(); if (e.key === 'm') quiet(); if ((e.key === ' ' || e.key === 'Enter') && !/^(BUTTON|A)$/.test((document.activeElement || {}).tagName)) { e.preventDefault(); if (mode === 'over') $('again').click(); else start(); } });
+$('mix').onclick = mix;
 addEventListener('resize', size); size(); lobby(); requestAnimationFrame(loop); watchConnection(net);
-if (/iPhone|Android.*Mobile/.test(navigator.userAgent)) $('small').hidden = false;
 
-(async () => {
-  try { await openRoom('fathom-room'); } catch (e) { console.error(e); $('code').innerHTML = '<p>No connection. Check the internet, then reload this page.</p>'; return; }
-  const u = new URL('phone.html', location.href); u.search = rehearsal ? '?demo' : `?c=${roomCode()}`; $('code').innerHTML = qrOf(u.href); $('letters').textContent = roomCode();
-  link = answerPhones(net, hear); net.on('ans', (v) => link.read(v || {})); watchFaces(net, () => { crewWas = ''; });
-  net.on('players', (v) => {
-    const all = tag(v || {}); Object.keys(all).forEach((pid) => { const r = all[pid]; if (!r || !r.name) return; const p = P[pid] || (P[pid] = fresh()), had = p.name; p.name = String(r.name).slice(0, 24); p.av = r.av; if (p.team < 0 && mates[pid] >= 0) p.team = mates[pid]; if (!had && now() > 2500) snd.joins(inNow().length); });
-    Object.keys(P).forEach((pid) => { if (P[pid].name && !all[pid]) { delete P[pid]; delete mates[pid]; game.drop(pid); } }); if (mode === 'warm' || mode === 'over') spread(); else inNow().forEach((p) => { if (!(P[p].team >= 0 && P[p].team < crewCount)) { const n = Array.from({ length: crewCount }, (_, g) => inCrew(g).length); join(p, n.indexOf(Math.min(...n))); } }); crewWas = '';
-  });
-  // Somebody who left (no word for two minutes, between games) makes room.
-  const opened = now(); setInterval(() => { if (!['warm', 'over'].includes(mode)) return; inNow().forEach((pid) => { if (now() - Math.max(opened, P[pid].heard) > 120e3) { net.remove(`players/${pid}`); net.remove(`pics/${pid}`); } }); }, 10e3);
-})();
+// Who has registered. Somebody is in the game once their phone is here, and out again after two minutes without a word. They stay in the family either way.
+const names = {}; function seen(all) { Object.keys(names).forEach((p) => { if (!all[p]) { delete names[p]; if (P[p]) out(p); } }); Object.entries(tag(all)).forEach(([p, r]) => { names[p] = r; if (P[p]) named(p); }); settle(); }
+function named(pid) { const r = names[pid], p = P[pid]; if (!r || !p) return; const had = p.name; p.name = String(r.name).slice(0, 24); p.av = r.av || initial(r.name); if (had) return; if (p.team < 0 && mates[pid] >= 0) p.team = mates[pid]; if (now() > 2500) snd.joins(inNow().length); settle(); }
+function out(pid) { delete P[pid]; game.drop(pid); crewWas = ''; }
+function settle() { if (mode === 'warm' || mode === 'over') spread(); else inNow().forEach((p) => { if (!(P[p].team >= 0 && P[p].team < crewCount)) { const n = Array.from({ length: crewCount }, (_, g) => inCrew(g).length); join(p, n.indexOf(Math.min(...n))); } }); crewWas = ''; }
+family.ready.then(() => { $('code').innerHTML = qrOf(family.link()); link = answerPhones(net, hear); net.on('ans', (v) => link.read(v || {})); watchFaces(net, () => { crewWas = ''; });
+  setInterval(() => { if (!['warm', 'over'].includes(mode)) return; Object.keys(P).forEach((p) => { if (now() - P[p].heard > 120e3) out(p); }); }, 10e3); }, () => {});
 if (rehearsal) window.FATHOM = { game, P, get mode() { return mode; }, start, skip: () => { cardTill = 0; }, makeMate };

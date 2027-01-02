@@ -4,7 +4,7 @@ import { fadeFrom, onward } from './soft.js';
 import { net, isCode, useRoom } from './net.js';
 import { VERSION, start as basics } from './fresh.js';
 import { STEPS, LAST, guide as howTo } from './ruse-how.js';
-import { G, xText, boardOf, tossWorth, NAMES, SIDES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, lookOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, DIRECT, isDirect, ART, PLAYED, gameAt, isRound, nightOf, liveGame, ladder, nth, medal, payOf, kind } from './common.js';
+import { guestOf, G, xText, boardOf, tossWorth, NAMES, SIDES, WEDGES, VOWELS, costOf, FINALE, DIAMOND, TEAMS0, crew, esc, fmt, ranking, themeOf, lookOf, wedgeTag, twistOf, wheelSVG, uid, keepAwake, watchConnection, isQuick, DIRECT, isDirect, ART, PLAYED, gameAt, isRound, nightOf, liveGame, ladder, nth, medal, payOf, kind } from './common.js';
 import { keeps, note, tale } from './seen.js';
 import { makePlay } from './quick-phone.js';
 import { makeCard } from './bingo-phone.js';
@@ -361,6 +361,7 @@ function view(s) {
   if (s.key === 'w-bonus' && st.phase !== 'twist') return finale.view(); if (s.key === 'e-doodle') return gallery.view(`${st.run}|${st.key}|${st.at}`); if (s.type === 'ending') return finale.ending();
   if (s.type === 'wheel') return wheel();
   if (s.type === 'feud') return feud();
+  if (guestOf(st)) return { key: `guest|${st.game}`, html: big(ART[st.game], NAMES[st.game], 'Taking you there…') };
   if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse', 'differ', 'seek', 'toss', ...DIRECT].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);
   const r = onTable(), t = teams[me], score = r && r.score ? (night().on ? `You’re #${r.place} on the leaderboard with ${fmt(r.score)} points` : `${fmt(r.score)} points so far`) : '';
   if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(kept() ? tee(av(myself, 'move')) : av(myself, 'move'), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : '') + (s.game === 'ruse' ? '<button type="button" class="ghost" data-guide>How to play</button>' : '') + '<button type="button" class="ghost" data-invite>Invite a friend</button><button type="button" class="ghost" data-cam>Change my selfie</button>' + OTHER() + bigScreen() };
@@ -636,15 +637,16 @@ function join() {
   };
 }
 
-/* ---------- over to Passage and back ---------- */
+/* ---------- over to Passage, or a game with pages of its own, and back ---------- */
 // Passage has its own page for phones. When the big screen moves there, so does everyone who has joined, name in hand. That page brings them back here.
-const away = () => !!st && st.key === 'trail' && /^[A-Z]{4}$/.test(st.room || '');
+const away = () => !!guestOf(st) || (!!st && st.key === 'trail' && /^[A-Z]{4}$/.test(st.room || ''));
 let gone = false;
 function hop() {
   if (seat || gone || !away() || lobbyless || !myself || !myself.name || document.querySelector('.outside')) return;
   gone = true;
   try { sessionStorage.setItem('party-name', myself.name); } catch { /* they type their name again */ }
-  const u = new URL('../last-seen-in/phone.html', location.href); u.search = `?r=${st.room}&c=${code}`; onward(getComputedStyle(document.body).getPropertyValue('--bg'), () => location.replace(u.href));
+  // Where games have pages of their own (guests.js), this phone is the same player there, so it only needs the code.
+  const own = guestOf(st), u = new URL(own ? `../${own}/phone.html` : '../last-seen-in/phone.html', location.href); u.search = own ? (net.live ? `?c=${code}` : `?demo${forced ? `&as=${forced}` : ''}`) : `?r=${st.room}&c=${code}`; onward(getComputedStyle(document.body).getPropertyValue('--bg'), () => location.replace(u.href));
 }
 setInterval(hop, 700); addEventListener('pageshow', (e) => { if (e.persisted) gone = false; });
 

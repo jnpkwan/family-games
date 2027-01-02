@@ -9,10 +9,8 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>/*CSS*/</style>
 </head>
-<body class="phone" data-page="name">
-<section id="name"><h1>Fathom</h1><p class="lead">Point your phone and tap.<br>Every dive you get another job.</p>
-<form id="nameForm"><label for="nameIn">Your name</label><input id="nameIn" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="go"><button id="go" class="main">Dive in</button><p id="say" role="status">Your phone asks to use motion. Tap <b>Allow</b>.</p></form>
-<form id="codeForm"><div id="lost" hidden><p>Scan the code on the big screen, or type its four letters.</p><input id="codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" aria-label="Code"><button class="main">Join</button></div></form></section>
+<body class="phone" data-page="">
+<section id="hi" hidden><h1 id="hello"></h1><p class="lead">You point with your phone in this one, so it asks to use motion. Tap <b>Allow</b>.</p><button id="go" type="button" class="main">Turn on motion</button></section>
 <section id="line" hidden></section>
 <section id="play" hidden><div id="sea"></div><div id="flash"></div><div class="top"><span id="crew"></span><b id="what">Swim around!</b><span id="sub"></span></div><div id="torch"></div><p id="tip"></p><div class="row"><button id="swap" type="button">Other crew</button><button id="again" type="button">Line up again</button></div></section>
 <section id="help" hidden><div id="why"></div><button id="retry" type="button" class="main">Try again</button><button id="finger" type="button">Play with my finger</button></section>
