@@ -8,6 +8,8 @@ import { esc, keepAwake, watchConnection } from '../pointer/common.js';
 import { av, tag, initial, watchFaces, bobs } from '../gameshow/faces.js';
 import { answerPhones } from '../gameshow/tide-link.js';
 import { HALF } from '../pointer/fit.js';
+import { makeGlide } from '../pointer/glide.js';
+import { makeHealth } from '../pointer/health.js';
 import { makeSpots } from '../pointer/spots.js';
 import { performance, setTimeout as later } from '../gameshow/pause.js';
 import { makeGame, makeMate, crewsFor, jobOf, meters, wayUp, JOBS, ROUNDS, DRILL, D0, R, M } from './rules.js';
@@ -84,8 +86,8 @@ const firstFour = (L) => { const seen = new Set(), a = [], b = []; L.forEach((h)
 function lend(L) { const k = game.drilling.step, to = L.findIndex((h) => h.job === game.turn), people = L.filter((h) => P[h.pid]); if (to < 0 || P[L[to].pid] || !people.length) return L; const from = L.indexOf(people[k % people.length]), a = L[from].pid; return L.map((h, i) => (i === to ? { ...h, pid: a } : i === from ? { ...h, pid: L[to].pid } : h)); }
 
 /* ---------- the pictures ---------- */
-let W = 0, H = 0, seaFor = '';
-function size() { const w = innerWidth, h = innerHeight, K = Math.min(devicePixelRatio || 1, 2, 2200 / w); W = Math.round(w * K); H = Math.round(h * K); [back, stage, front].forEach((c) => { c.width = W; c.height = H; }); seaFor = ''; game.wide(W / H); game.room = W / H; }
+let W = 0, H = 0, seaFor = ''; const health = makeHealth({ blunt: () => size(), name: (p) => (P[p] || {}).name || p }); // draws less sharp when the computer can't keep up
+function size() { const w = innerWidth, h = innerHeight, K = Math.min(devicePixelRatio || 1, 2, 2200 / w) * health.k; W = Math.round(w * K); H = Math.round(h * K); [back, stage, front].forEach((c) => { c.width = W; c.height = H; }); seaFor = ''; game.wide(W / H); game.room = W / H; }
 function paintBack() { const k = `${W}x${H}`; if (k === seaFor) return; seaFor = k; bx.drawImage(A.lobby(W, H), 0, 0); }
 
 /* ---------- the phones ---------- */
@@ -94,9 +96,10 @@ function hear(pid, raw, straight) {
   const b = bitRead(raw), u = unpack(b.text); if (!u) return; const t = now(), p = P[pid] || (P[pid] = fresh()); if (!p.heard) { p.heard = t; named(pid); } p.heard = t; p.straight = straight; p.how = u.how; p.step = u.step; p.rtt = u.rtt; if (u.wide) { p.wide = u.wide; p.off = u.miss; }
   p.wish = b.wish; if (p.taps === null) p.taps = b.taps; else { const n = (b.taps - p.taps + ROUND) % ROUND; p.taps = b.taps; if (n < 30 && active(p)) for (let i = 0; i < Math.min(3, n); i++) { game.tap(pid); p.tapAt = t; } } if (!u.list.length) return;
   if (u.no + 100 < p.no) { p.no = 0; p.clock = makeClock(); } const last = u.list[u.list.length - 1]; p.at = last; p.clock.hear(last.t, t); if (u.no > p.no) p.late += (t - p.clock.at(last.t) - p.late) * .05;
+  health.heard(pid, { straight, rtt: u.rtt, no: last.no }, t); p.glide.hear(u.list.map((s) => { const [X, Y] = ours(p, s.x, s.y); return { x: X, y: Y, t: s.t }; }), t, straight);
   for (const s of u.list) { if (s.no <= p.no) continue; if (p.no && s.no > p.no + 1) p.lost += s.no - p.no - 1; p.no = s.no; p.all++; [p.x, p.y] = ours(p, s.x, s.y); } if (active(p)) { if (mode === 'warm') { if (p.name) game.person(pid); game.point(pid, Math.max(.02, Math.min(game.room, p.x)), Math.max(0, Math.min(1, p.y))); } else game.point(pid, p.x, p.y); }
 }
-const fresh = () => ({ name: '', team: -1, side: -1, no: 0, x: 0, y: 0, how: 'z', heard: 0, clock: makeClock(), late: 0, lost: 0, all: 0, rtt: 0, straight: false, told: '', toldAt: 0, wish: 0, taps: null, tapAt: -9e9 });
+const fresh = () => ({ glide: makeGlide(), name: '', team: -1, side: -1, no: 0, x: 0, y: 0, how: 'z', heard: 0, clock: makeClock(), late: 0, lost: 0, all: 0, rtt: 0, straight: false, told: '', toldAt: 0, wish: 0, taps: null, tapAt: -9e9 });
 function tellOne(pid, again) {
   const p = P[pid]; if (!p || !link) return; if (!p.name || p.team < 0) { if (now() - p.toldAt > 1500) { p.toldAt = now(); link.tell(pid, 'who'); } return; }
   const q = game.where(pid), c = q && q[0], S = game.crews[p.team], o = { phase: mode, team: p.side, job: q ? q[1].job : '-', mood: q && mode === 'play' ? game.mood(c, q[1]) : '-', air: 0, up: 0, deep: c ? meters(game.lead(c).y) : 0, pts: S ? points(p.side) : 0, dive: game.dive, place: mode === 'over' && S ? 2 - Math.sign(points(p.side) - points(1 - p.side)) : 0, wait: mode === 'rest' && lastOne(pid) ? 1 : 0, site: game.number };
@@ -161,7 +164,7 @@ let was = sec(); function paint(t) {
   if (game.drilling && game.drilling.step === 0) game.crews.forEach((c, i) => { if (game.drilling.crews[i].done) return; const Y = c.sy(D0.to + .03), X = px(i * LW); if (Y > H * .96) return; sx.save(); sx.strokeStyle = '#FFC93C'; sx.lineWidth = px(.006); sx.lineCap = 'round'; sx.setLineDash([px(.02), px(.02)]); sx.lineDashOffset = -t * px(.03); sx.beginPath(); sx.moveTo(X + px(.03), Y); sx.lineTo(X + px(LW - .03), Y); sx.stroke(); sx.restore(); text(X + px(.13), Y + px(.035), 'Down to here', H * .034, '#FFC93C'); });
   // Names, and where everybody points.
   game.crews.forEach((c, i) => { const lo = px(i * LW), hi = lo + px(LW), up = c.state === 'boat' || c.state === 'safe'; c.hands.forEach((q, k) => { const p = c.rope[k]; if (!p || mode === 'rest') return; const s = H * (n > 3 ? .0165 : .02), side = k % 2 ? 1 : -1; if (up) nameOf(q.pid, c.sX(p.x), c.sy(p.y + h * .62 + (k % 2) * .024), c.side, s, lo, hi); else nameOf(q.pid, c.sX(p.x) + side * px(h * .5), c.sy(p.y + h * .34), c.side, s, lo, hi); });
-    c.hands.forEach((q) => { const u = P[q.pid]; if (mode === 'play' && c.state !== 'dive') return; if (mode !== 'play' && mode !== 'count') return; if (!u || !active(u)) return; const m = .015, X = u.x, Y = u.y; A.pointer(sx, q.job, px(Math.max(m, Math.min(W / H - m, X))), px(Math.max(m, Math.min(1 - m, Y))), H * .013, CREWS[c.side].color, Math.max(0, 1 - (now() - u.tapAt) / 220)); }); });
+    c.hands.forEach((q) => { const u = P[q.pid]; if (mode === 'play' && c.state !== 'dive') return; if (mode !== 'play' && mode !== 'count') return; if (!u || !active(u)) return; const m = .015, [X, Y] = u.glide.at(now()); A.pointer(sx, q.job, px(Math.max(m, Math.min(W / H - m, X))), px(Math.max(m, Math.min(1 - m, Y))), H * .013, CREWS[c.side].color, Math.max(0, 1 - (now() - u.tapAt) / 220)); }); });
   // Somebody's creature on its way to somebody else.
   for (const f of game.flying) { const k = Math.min(1, (t - f.t0) / R.fly), c = game.crews[f.to]; if (!c || !c.sX) continue; const tx = (f.to + (f.from < f.to ? .06 : .94)) * LW, ty = game.lead(c).y + c.way * .34 - c.cam + R.top, X = px(f.x + (tx - f.x) * k), Y = px(f.y + (ty - f.y) * k - Math.sin(k * Math.PI) * .16); sx.save(); sx.translate(X, Y); sx.rotate(k * 9); if (f.kind === 'jelly') A.jelly(sx, 0, 0, px(.04), t, false); else if (f.kind === 'squid') A.octopus(sx, 0, 0, px(.055), t, 1, 1); else A.eel(sx, Array.from({ length: 14 }, (_, i) => ({ x: px(.07 - i * .011), y: 0 })), px(.017), t, false); sx.restore(); }
   ring(t); sayAll(t, px);
@@ -172,7 +175,7 @@ function lobbyPaint(t, dt, px) {
   A.surface(x, 0, W, px(R.top), H, t); const L = Object.values(game.people), h = L.length > 12 ? .1 : .12; for (const o of game.bubbles) A.bubble(x, px(o.x), px(o.y), px(.034), t + o.w); x.globalCompositeOperation = 'lighter'; L.forEach((p) => { if (p.seen && P[p.pid] && P[p.pid].side >= 0) { x.globalAlpha = .3; A.beam(x, px(p.x), px(p.y), px(.4), p.dir, CREWS[P[p.pid].side].color); } }); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
   L.sort((a, b) => a.y - b.y).forEach((p) => { const q = P[p.pid]; if (!q || q.side < 0) return; body(p.pid, p.pid, q.side, px(p.x), px(p.y), px(h), p.vx, p.vy, t, dt, { up: p.y < R.top + .015, c: -1, lx: p.x, ly: p.y }); nameOf(p.pid, px(p.x), px(p.y + h * .62), q.side, H * .021); }); A.surface(x, 0, W, px(R.top), H, t);
   for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], k = t - b.t, Y = b.y + b.vy * k; if (k > b.l || b.c >= 0) { bits.splice(i, 1); continue; } if (Y < R.top) continue; x.globalAlpha = Math.min(1, (b.l - k) * 3) * .8; x.strokeStyle = '#D8F6F4'; x.lineWidth = Math.max(1, px(.0014)); x.beginPath(); x.arc(px(b.x + b.vx * k), px(Y), px(b.r), 0, 7); x.stroke(); } x.globalAlpha = 1;
-  L.forEach((p) => { const q = P[p.pid]; if (q && q.side >= 0 && active(q)) A.pointer(sx, 'dive', px(Math.max(.015, Math.min(W / H - .015, q.x))), px(Math.max(.015, Math.min(.985, q.y))), H * .011, CREWS[q.side].color, Math.max(0, 1 - (now() - q.tapAt) / 220)); }); ring(t); sayAll(t, px);
+  L.forEach((p) => { const q = P[p.pid]; if (!q || q.side < 0 || !active(q)) return; const [X, Y] = q.glide.at(now()); A.pointer(sx, 'dive', px(Math.max(.015, Math.min(W / H - .015, X))), px(Math.max(.015, Math.min(.985, Y))), H * .011, CREWS[q.side].color, Math.max(0, 1 - (now() - q.tapAt) / 220)); }); ring(t); sayAll(t, px);
 }
 // Where to point while lining up: the middle of the whole screen.
 // Where to point while phones find out how somebody aims (../pointer/setup.js), and the ring around the number of the countdown.
@@ -181,7 +184,8 @@ const aimHere = () => targets.show(inNow().filter((p) => here(P[p]) && P[p].how 
 function ring(t) { if (mode !== 'count') return; const X = W / 2, Y = H / 2, r = H * .24, q = sx; q.save(); q.translate(X, Y); for (let i = 0; i < 2; i++) { const k = (t * .6 + i / 2) % 1; q.globalAlpha = (1 - k) * .8; q.strokeStyle = '#fff'; q.lineWidth = H * .006; q.beginPath(); q.arc(0, 0, r * (.6 + k), 0, 7); q.stroke(); } q.restore(); }
 
 /* ---------- the clock of it all ---------- */
-let evenAt = 0, heartAt = 0; function loop() {
+let evenAt = 0, heartAt = 0; function loop(at) {
+  if (at) health.frame(at);
   const t = sec(), dt = Math.min(.05, t - was); if (mode === 'rest') { const L = notReady(); card.wait(L.map((p) => P[p].name)); if (!L.length && inNow().length && cardTill > t + .9 && t > cardFrom + 1) cardTill = t + .9; } if (mode === 'warm' && ready && everybody()) { if (!allAt) allAt = t; if (t > allAt + 6) start(); } else allAt = 0;
   if (mode === 'rest' && t > cardTill) { card.hide(); mode = 'count'; count = 9; from = t + 3; $('aim').classList.add('on'); show(); }
   if (mode === 'count') { const k = Math.ceil(from - t); if (k !== count) { count = k; if (k > 0) { $('count').textContent = k; $('count').classList.remove('on'); void $('count').offsetWidth; $('count').classList.add('on'); snd.play('beep'); } else plunge(t); } }

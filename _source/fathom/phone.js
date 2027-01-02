@@ -9,6 +9,7 @@ import { phoneCard } from '../family/card.js';
 import { keepAwake, watchConnection } from '../pointer/common.js';
 import { callScreen } from '../gameshow/tide-link.js';
 import { makeSetup } from '../pointer/setup.js';
+import { makeTick } from '../pointer/tick.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
 import { pack, MOST } from '../pointer/wire.js';
 import { tellRead, bitPack } from './say.js';
@@ -63,7 +64,7 @@ $('again').onclick = () => { setup.again(); go('line'); };
 // A tap anywhere on the glass. With a finger instead of the sensors it's a quick touch that stays where it is.
 function tapped() { taps++; send(); snd[{ gun: 'shoot', air: 'bubbles', light: word && word.mood === 'ink' ? 'kick' : 'flash' }[word && word.phase === 'play' && word.job] || 'swoosh'](); buzz(12); const o = $('torch'); o.classList.remove('hit'); void o.offsetWidth; o.classList.add('hit'); }
 const pad = $('play'); let held = false, downAt = null; const touch = (e) => { if (!finger || (e.target.closest && e.target.closest('button'))) return; say((e.clientX / innerWidth - .5) * 42, (e.clientY / innerHeight - .5) * 24, performance.now()); };
-['touchstart', 'contextmenu'].forEach((n) => pad.addEventListener(n, (e) => { if (!e.target.closest('button')) e.preventDefault(); }, { passive: false }));
+pad.addEventListener('contextmenu', (e) => { if (!e.target.closest('button')) e.preventDefault(); }); makeTick(pad); // it needs touchstart, so nothing stops that here
 pad.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; held = true; downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; if (!finger) tapped(); if (finger) sent = []; touch(e); }); pad.addEventListener('pointerup', (e) => { if (finger && downAt && performance.now() - downAt.t < 220 && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 14) tapped(); downAt = null; }); pad.addEventListener('pointermove', (e) => { if (held) touch(e); }); ['pointerup', 'pointercancel'].forEach((n) => pad.addEventListener(n, () => { held = false; }));
 
 /* ---------- what the big screen says ---------- */
