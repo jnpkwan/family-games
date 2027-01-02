@@ -30,6 +30,9 @@ export const STEPS = [
 export const LAST = STEPS.length - 1;
 
 /* ---------- the walkthrough ---------- */
+// The first one is Ruse's landing page, laid out like every other game's: its name, and its garden at night from edge to edge (landing in opening.js).
+export const told = (k, n) => (k ? STEPS[k].p(n) : `<b>${STEPS[0].t}.</b> ${STEPS[0].p(n)}`);
+export const front = (name, n) => `<div class="intro"><div class="art"></div><div><h1>${name}</h1><p class="lede">${told(0, n)}</p></div></div>`;
 export const page = (k, n) => `<div class="hpage" data-k="${k}"><div class="hart">${STEPS[k].art()}</div><h1>${STEPS[k].t}</h1><p class="lede">${STEPS[k].p(n)}</p></div>`;
 export const dots = (k) => STEPS.map((s, i) => `<button type="button" data-step="${i}" aria-label="Step ${i + 1}: ${s.t}"${i === k ? ' aria-current="step"' : ''}></button>`).join('');
 

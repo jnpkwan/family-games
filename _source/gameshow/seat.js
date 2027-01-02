@@ -2,11 +2,11 @@
 // Without a big screen (seat), this person's own player page sits in front of the big screen, on the same device. The two take turns: the
 // player page when there's something to do, the big screen when there's something to see.
 import { opening, play } from './opening.js';
-import { fadeFrom, onward, homeward } from './soft.js';
+import { onward, homeward } from './soft.js';
 import { calm } from './motion.js';
 import { front, other, spell } from './turns.js';
 import { sfx } from './sound.js';
-import { lookOf, INSIDE } from './common.js';
+import { lookOf, NAMES } from './common.js';
 const $ = (id) => document.getElementById(id);
 // Kept for as long as this tab is open, under the names Passage uses: 'one' device, 'own' phones, or 'phones' round a big screen.
 const WAY = 'party-way', HOW = { one: 'phone', own: 'phones', phones: 'big' };
@@ -15,55 +15,35 @@ const link = new URLSearchParams(location.search).get('seat'), asked = Object.va
 if (asked) way(Object.keys(HOW).find((k) => HOW[k] === asked));
 export const seat = { on: /^phones?$/.test(asked || ''), crowd: asked === 'phones', level: '', pack: undefined }; // crowd = friends are joining, so show them the code first
 
-/* How hard? Easy, medium or hard, the same list as Passage. A game that has levels in content.js gets this question after the one above, every time it's opened from the home page.
-   seat.level is the answer ('' for a game without levels). A reloaded page keeps it, in its address. */
-const HARD = ['easy', 'medium', 'hard'], LAST = 'party-level', last = (v) => { try { if (v) localStorage.setItem(LAST, v); return localStorage.getItem(LAST); } catch { return v || ''; } };
-const listed = (levels) => HARD.map((id) => `<label class="opt"><input type="radio" name="level" value="${id}"${id === (HARD.includes(last()) ? last() : 'medium') ? ' checked' : ''}><span><b>${levels[id].name}</b>${seat.pack ? levels[id].note.split(',')[0] : levels[id].note}</span></label>`).join('');
+// What ask.js asks after the landing page. seat.level = easy, medium or hard ('' until it's answered, and for a game without levels). seat.pack = '' for the usual rounds, one pack or a few ('trivia-songs'), undefined as long as nobody was asked.
+// A reloaded page keeps both, in its address.
+export const HARD = ['easy', 'medium', 'hard']; const LAST = 'party-level', last = (v) => { try { if (v) localStorage.setItem(LAST, v); return localStorage.getItem(LAST); } catch { return v || ''; } };
+export const lastLevel = () => (HARD.includes(last()) ? last() : 'medium');
 export const pickLevel = (id) => { seat.level = id; last(id); const u = new URL(location.href); u.searchParams.set('level', id); history.replaceState(null, '', u); };
-
-/* What's it about? A game that can play packs (packs.js) asks this too, every time it's opened. seat.pack is the answer: '' for the usual rounds, one pack or a few ('trivia-songs'), undefined as long as nobody was asked.
-   The usual is what's ticked first. Ticking a pack takes its place, and without any pack it's back. */
 export const pickPack = (id) => { seat.pack = id; const u = new URL(location.href); u.searchParams.set('pack', id || 'usual'); history.replaceState(null, '', u); };
 
 // Runs begin() once we know how this screen is used. joinURL is the page that asks for a code.
 // big = it can only be played with a big screen, because phones point at it (guests.js).
 // own = this game has a page of its own, as Tempo and Shade do. It asks, and playing alone happens there too.
 // together = this game needs at least two, so there's no playing it alone.
-// levels = this game's easy, medium and hard, from content.js. packs = the packs it can play. few = what to say instead of what it's about, for the ones that are nearly played out tonight.
-export function chooseSeat({ game, home, joinURL, own, together, big, levels, packs, few = {} }, begin) {
-  const set = new URLSearchParams(location.search).get('level'); if (levels && HARD.includes(set)) seat.level = set;
-  const about = new URLSearchParams(location.search).get('pack'); if (packs && about !== null) seat.pack = about.split('-').filter((id) => id && packs[id]).join('-'); const askPack = !!packs && seat.pack === undefined, askLevel = levels && !seat.level;
+// levels, packs = what it has, to read the answers in the address. They're asked later, after the landing page (ask.js).
+export function chooseSeat({ game, home, joinURL, own, together, big, levels, packs }, begin) {
+  const q = new URLSearchParams(location.search), set = q.get('level'), about = q.get('pack'); if (levels && HARD.includes(set)) seat.level = set;
+  if (packs && about !== null) seat.pack = about.split('-').filter((id) => id && packs[id]).join('-');
   if (own && !['phones', 'big'].includes(asked)) return lend(begin, game);
-  if ($('lent')) { $('lent').remove(); asking(false); } const known = asked && !(together && asked === 'phone') && !(big && asked !== 'big'); if (known && !askLevel && !askPack) return begin();
-  const box = document.createElement('div'); box.id = 'how'; box.dataset.game = lookOf(game); box.classList.toggle('hard', !!known);
-  // Glint is a game inside Carat, so Carat's page asks which one before it asks what it's about. The other one is a page of its own that knows all the answers already, so it goes straight on.
-  const both = packs && INSIDE[lookOf(game)]; let one = game; const which = () => `<h2>Which one?</h2>${both.map(([id, name, note]) => `<button type="button" class="way" data-one="${id}"><b>${name}</b><span>${note}</span></button>`).join('')}<div class="go"><button type="button" data-ways>Back</button></div>`, first = () => (both ? which() : abouts());
+  if ($('lent')) { $('lent').remove(); asking(false); } if (asked && !(together && asked === 'phone') && !(big && asked !== 'big')) return begin();
+  const box = document.createElement('div'); box.id = 'how'; box.dataset.game = lookOf(game);
   const ways = `<h2>How do you want to play?</h2>
     ${together || big ? '' : '<button type="button" class="way" data-how="phone"><b>Just this device</b><span>Play alone. Friends can still join later.</span></button>'}
     ${big ? '<p class="mix">You point your phone at a big screen in this one, so you need both.</p>' : '<button type="button" class="way" data-how="phones"><b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span></button>'}
     <button type="button" class="way" data-how="big"><b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span></button>
-    <a class="code" href="${joinURL}">I have a code to join</a>`, hard = () => `<h2>How hard?</h2><fieldset aria-label="How hard?">${listed(levels)}</fieldset><div class="go"><button type="button" ${packs ? 'data-abouts' : 'data-ways'}>Back</button><button type="button" data-start>Start</button></div>`,
-    abouts = () => `<h2>What’s it about?</h2><p class="mix">Pick one, or mix a few.</p><div class="packs" role="group" aria-label="What’s it about?">${Object.entries(packs).map(([id, p]) => `<label class="way"><input type="checkbox" name="pack" value="${id}"${(seat.pack || '').split('-').includes(id) ? ' checked' : ''}><b>${p.name}</b><span${few[id] ? ' class="few"' : ''}>${few[id] || p.note}</span></label>`).join('')}</div><div class="go"><button type="button" ${both ? 'data-which' : 'data-ways'}>Back</button><button type="button" data-about>${levels ? 'Next' : 'Start'}</button></div>`;
-  box.innerHTML = `${opening(lookOf(game))}<div class="ups"><a class="up" href="${home}">‹ Games</a><button type="button" data-full="text" data-remote="off" aria-label="Full screen"></button></div><section class="pick">${!known ? ways : askPack ? first() : hard()}</section>`;
+    <a class="code" href="${joinURL}">I have a code to join</a>`;
+  box.innerHTML = `${opening(lookOf(game), NAMES[game])}<div class="ups"><a class="up" href="${home}">‹ Games</a><button type="button" data-full="text" data-remote="off" aria-label="Full screen"></button></div><section class="pick">${ways}</section>`;
   document.body.append(box); asking(true); play(box, lookOf(game));
-  // The next question comes up in the same spot, so the second half of a double tap would answer it before anybody has read it.
-  // Only that one: whoever is quick but taps once is heard.
-  let since = performance.now(); const early = (e) => e.detail > 0 && e.timeStamp - since < (e.detail > 1 ? 500 : 250); // when it was tapped, not when a busy phone got to it
-  box.onchange = (e) => { if (e.target.name !== 'pack') return; const L = [...box.querySelectorAll('[name=pack]')], on = e.target.value && L.some((x) => x.value && x.checked); L.forEach((x) => { if (!on) x.checked = !x.value; else if (!x.value) x.checked = false; }); };
   box.onclick = (e) => {
-    if (goingHome(e, game)) return; if (early(e)) return e.preventDefault();
-    const b = e.target.closest('[data-how],[data-start],[data-ways],[data-about],[data-abouts],[data-which],[data-one]'), pick = box.querySelector('.pick'); if (!b || box.inert) return;
-    // The next question takes the place of this one, on the same sheet.
-    const small = matchMedia('(max-aspect-ratio:1/1) and (max-width:600px)').matches, turn = (h, on) => { since = performance.now(); scrollTo(0, 0); fadeFrom(small ? box : pick, { ms: 260 }); if (!small) pick.style.minHeight = `${pick.offsetHeight}px`; box.classList.toggle('hard', on); pick.innerHTML = h; dispatchEvent(new Event('resize')); (pick.querySelector(':checked') || pick.querySelector('button')).focus({ preventScroll: true }); };
-    if (b.dataset.ways !== undefined) return turn(ways, false);
-    if (b.dataset.which !== undefined) return turn(which(), true); if (b.dataset.one) { one = b.dataset.one; return turn(abouts(), true); }
-    if (b.dataset.abouts !== undefined) return turn(abouts(), true);
-    if (b.dataset.how) { settle(b.dataset.how); if (packs) return turn(first(), true); if (levels) return turn(hard(), true); }
-    else if (b.dataset.about !== undefined) { pickPack([...pick.querySelectorAll('[name=pack]:checked')].map((x) => x.value).filter(Boolean).join('-')); if (levels) return turn(hard(), true); }
-    else pickLevel(pick.querySelector('[name=level]:checked').value);
+    if (goingHome(e, game)) return; const b = e.target.closest('[data-how]'); if (!b || box.inert) return; settle(b.dataset.how);
     // The room can take a few seconds to open, so the button says right away that it was heard, and everything else steps back. The rest waits until that can be seen.
-    box.inert = true; box.classList.add('going'); b.classList.add('heard'); if (!b.dataset.how) b.textContent = 'Starting…'; setTimeout(() => {
-    if (one !== game) { const u = new URL(location.href); u.searchParams.set('game', one); return onward(getComputedStyle($('deco')).getPropertyValue('--card'), () => location.replace(u)); } const y = scrollY; asking(false); box.style.cssText = `position:fixed;top:${-y}px;left:0;width:100%`;  begin(); drawn(() => away(box)); }, 50);
+    box.inert = true; box.classList.add('going'); b.classList.add('heard'); setTimeout(() => { const y = scrollY; asking(false); box.style.cssText = `position:fixed;top:${-y}px;left:0;width:100%`; begin(); drawn(() => away(box)); }, 50);
   };
 }
 // "‹ Games" on that page.

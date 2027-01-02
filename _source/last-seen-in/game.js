@@ -467,7 +467,7 @@ function tell(what, details = {}) { show = { ...details, n: Date.now(), what }; 
 const SCREENS = {
   title: () => `<main class="title">
     <section class="hero">
-      <div class="ups"><a class="games" href="../">‹ Games</a><button type="button" class="games" data-full="text" data-remote="off" aria-label="Full screen"></button></div>
+      <div class="ups">${way === 'one' || (way === 'own' && !G.me) ? '' : '<a class="games" href="../">‹ Games</a>'}<button type="button" class="games" data-full="text" data-remote="off" aria-label="Full screen"></button></div>
       <h1>GAMENAME</h1>
       <div class="where"><span>Last seen in</span>${flap(pick(PLACES).city, 'big')}</div>
       <p class="lede">Ten light-fingered birds are loose in the world. Follow the clues, work out who did it, and catch them before the trail goes cold.</p>
@@ -1032,6 +1032,7 @@ else if (carryOn && canPair) { view = 'city'; if (G.k.cornered) lastCall(); }
 if (G.room && carried() && carried() !== way) closeRoom();      // they chose another way to play since. The case itself stays
 else if (G.room) carried(way);
 if (G.room && canPair) openRoom(); else { G.room = ''; G.order = []; G.lead = ''; way = canPair ? carried() : ''; }
+if (way === 'one') way = '';      // the landing page comes first, like in every game, and how hard is asked after it
 if (way === 'phones' && !G.room) ACT.phones();
 if (way === 'own' && !G.me) { let name = ''; try { name = (localStorage.getItem('gameshow-name') || '').trim().slice(0, 16); } catch { /* they type it */ } if (name) leadAs(name); }
 draw();

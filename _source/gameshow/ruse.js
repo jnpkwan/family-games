@@ -4,7 +4,8 @@ import { setInterval } from './pause.js';
 import { fadeFrom } from './soft.js';
 import { QUICK, isQuick, mask } from './common.js';
 import { tale, pace, MARK } from './ruse-tale.js';
-import { STEPS, LAST, ASK, page, dots } from './ruse-how.js';
+import { STEPS, LAST, ASK, page, front, told as tells, dots } from './ruse-how.js';
+import { landing } from './opening.js';
 import { ROLE, dealCards, impostors, inside, winner, nightEnds, voteEnds, newKeys, isPub, share, seal, unseal, upOnce, downOnce, BOX } from './ruse-rules.js';
 
 export function makeRuse(H) {
@@ -121,8 +122,8 @@ export function makeRuse(H) {
   let paged = -1; const at = () => Math.min(LAST, H.st().pg || 0), turn = (k) => { if (k >= 0 && k <= LAST) H.put({ pg: k, t0: H.now() }); };
   function pages() {
     const e = $('rhbox'), k = at(), n = H.joined().length, sig = `${k}|${n}`; if (!e || e._s === sig) return; const first = paged < 0, same = paged === k; e._s = sig; paged = k;
-    if (same) { e.querySelector('.lede').innerHTML = STEPS[k].p(n); return; } // somebody came in: only the number changes
-    if (!first) { fadeFrom(e, { ms: 320 }); H.sfx('whoosh'); } e.innerHTML = page(k, n); $('rhdots').innerHTML = dots(k);
+    if (same) { e.querySelector('.lede').innerHTML = tells(k, n); return; } // somebody came in: only the number changes
+    if (!first) { fadeFrom(e, { ms: 320 }); H.sfx('whoosh'); } e.innerHTML = k ? page(k, n) : front(H.NAMES.ruse, n); if (!k) landing(e.querySelector('.intro'), 'ruse'); $('rhdots').innerHTML = dots(k);
     $('rhdots').onclick = (x) => { const b = x.target.closest('[data-step]'); if (b) { b.blur(); turn(+b.dataset.step); } };
   }
   function build(el, s) {

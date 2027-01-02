@@ -45,11 +45,17 @@ const art = {
   shove: [shoveWorld(), (w) => w.far],
   heist: [heistWorld(), (w) => w.far]
 };
-export const opening = (game) => `<div class="view" aria-hidden="true"></div><section class="hello"><h1>${esc(NAMES[game])}</h1><p class="play" aria-hidden="true"></p><p class="lede">${esc(SHOW[game].line)}</p></section>`;
+export const opening = (game, name = NAMES[game], line = SHOW[game].line) => `<div class="view" aria-hidden="true"></div><section class="hello"><h1>${esc(name)}</h1><p class="play" aria-hidden="true"></p><p class="lede">${esc(line)}</p></section>`;
+// The same world behind a game's landing page on the big screen (how to play, host.js), with the words next to it. Tempo and Shade have theirs on their own pages, so here they keep a picture.
+export const hasWorld = (game) => !!art[game];
+export function landing(el, game) {
+  const a = el.querySelector('.art'), t = el.lastElementChild; a.outerHTML = '<div class="view" aria-hidden="true"></div>'; el.classList.add('scenic'); t.classList.add('tells');
+  if (!t.querySelector('ul') && game !== 'bingo') t.querySelector('.lede').insertAdjacentHTML('beforebegin', '<p class="play" aria-hidden="true"></p>'); play(el, game);
+}
 
 // Draws the world and sets the small game going, until the box is gone.
 export function play(box, game) {
-  const line = box.querySelector('.play'), pick = box.querySelector('.pick'), [w, draw] = art[game], waits = []; let n = 0;
+  const line = box.querySelector('.play') || document.createElement('p'), pick = box.querySelector('.pick,.tells'), [w, draw] = art[game], waits = []; let n = 0;
   const root = box.querySelector('.view').attachShadow({ mode: 'open' }), $ = (q) => root.querySelector(q), all = (q) => [...root.querySelectorAll(q)];
   root.innerHTML = `<style>${MOVES}${FRAME}</style><div class="scene w-${game}"><i class="earth"></i>${draw(w)}</div><div class="sky">${w.top}</div><div class="sky m">${w.top.replace(/^<svg width="0".*?<\/svg>/, '')}</div>`;
   // The world stands on the sheet when the sheet lies along the bottom.
