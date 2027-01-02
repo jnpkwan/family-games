@@ -38,7 +38,7 @@ function size() { const w = innerWidth, h = innerHeight, K = Math.min(devicePixe
 const bits = [], words = [], still = {}; let shake = -9, noteT = 0;
 const nameOf = (pid) => (P[pid] ? P[pid].name : (bots.names[pid] || '')), colorOf = (pid) => TEAM[(game.people[pid] || {}).side || 0].c;
 const note = (s, long) => { const n = $('note'); n.textContent = s; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); drop(noteT); noteT = later(() => n.classList.remove('on'), long || 2400); };
-const say = (x, y, text, color, big = 1) => { words.push({ x, y, text, color, big, t: sec() }); if (words.length > 24) words.shift(); };
+const say = (x, y, text, color, big = 1) => { const i = words.findIndex((w) => w.text === text && w.color === color && Math.abs(w.x - x) < .3); if (i >= 0) words.splice(i, 1); words.push({ x, y, text, color, big, t: sec() }); if (words.length > 24) words.shift(); };
 const crumbs = (x, y, n, c, v = .7) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, s = v * (.3 + Math.random()); bits.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s * .7 - .25, r: .004 + Math.random() * .01, c: c[i % c.length], a: Math.random() * 6, t: sec(), l: .4 + Math.random() * .6 }); } if (bits.length > 320) bits.splice(0, bits.length - 320); };
 // What somebody did to somebody, in a line under the scores. People come before the computer.
 let newsAt = -9, newsBig = 0; function news(html, big) { const t = sec(); if (mode !== 'play' || (t - newsAt < 1.6 && big <= newsBig)) return; newsAt = t; newsBig = big; const n = $('news'); n.innerHTML = html; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); }
@@ -46,7 +46,9 @@ const who = (pid) => `<b style="--c:${colorOf(pid)}">${esc(nameOf(pid))}</b>`, a
 function emit(e) {
   const c = e.pid ? colorOf(e.pid) : '#fff', mine = e.pid && P[e.pid], t = sec();
   if (e.type === 'take') { snd.take(); if (e.both) say(e.c.x, e.c.y - .36, 'Together!', c, 1.2); }
-  if (e.type === 'wobble') { snd.wobble(mine ? 1 : .4); crumbs(e.x, e.y - .2, 4, ['#fff', c], .35); ring(e.x, e.y - .17, c); }
+  // A tap that hits nothing answers too, or people think the phone didn't hear them.
+  if (e.type === 'miss' && mine) { ring(e.x, e.y, '#B7D5E6'); crumbs(e.x, e.y, 3, ['#B7D5E6'], .2); }
+  if (e.type === 'wobble') { if (mine) say(e.x, e.y - .27, (e.o.lean || 0) > .45 || Math.hypot(e.o.lvx, e.o.lvy) / e.o.def.w > .85 ? 'One more!' : 'Tilt!', c, .9); snd.wobble(mine ? 1 : .4); crumbs(e.x, e.y - .2, 4, ['#fff', c], .35); ring(e.x, e.y - .17, c); }
   if (e.type === 'steady') { snd.steady(mine ? 1 : .4); ring(e.x, e.y - .17, '#fff'); if (mine) say(e.x, e.y - .33, 'Steady', c, .8); }
   if (e.type === 'fling') { snd.fling(mine ? 1 : .5); ring(e.x, e.y - .05, c); if (mine) say(e.x, e.y - .15, 'Wheee!', '#fff', .9); }
   if (e.type === 'wipe') { snd.wipe(mine ? 1 : .3); crumbs(e.x, e.y - .1, 3, ['#fff', '#F7A8BC'], .5); }
@@ -94,9 +96,10 @@ function tellOne(pid, again) {
 
 /* ---------- drawing ---------- */
 const FONT = '-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,sans-serif', dark = (c) => (c === TEAM[0].c ? '#fff' : '#102231');
-function text(x, y, s, px, color, a = 1) { fx.save(); fx.globalAlpha = a; fx.font = `800 ${px}px ${FONT}`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineJoin = 'round'; fx.lineWidth = px * .26; const w = fx.measureText(s).width / 2 + px * .3; x = Math.max(w, Math.min(W - w, x)); fx.strokeStyle = dark(color); fx.strokeText(s, x, y); fx.fillStyle = color; fx.fillText(s, x, y); fx.restore(); }
+function text(x, y, s, px, color, a = 1) { fx.save(); fx.globalAlpha = a; fx.font = `800 ${px}px ${FONT}`; fx.textAlign = 'center'; fx.textBaseline = 'middle'; fx.lineJoin = 'round'; fx.lineWidth = px * .26; y = Math.max(y, H * .14 + px * .75); const w = fx.measureText(s).width / 2 + px * .3; x = Math.max(w, Math.min(W - w, x)); fx.strokeStyle = dark(color); fx.strokeText(s, x, y); fx.fillStyle = color; fx.fillText(s, x, y); fx.restore(); }
 // A cake that stands still is drawn once and then only copied.
 function calm(c, X, Y, z = 1) { const k = `${c.kind}${c.look}`, s = .26; if (!still[k]) { const q = document.createElement('canvas'), y = q.getContext('2d'); q.width = q.height = Math.ceil(s * H); y.scale(H, H); y.translate(s / 2, s * .85); art.cake(y, c.kind, c.look); still[k] = q; } fx.drawImage(still[k], X - s / 2 * z, Y - s * .85 * z, s * z, s * z); }
+const dist = (c, q) => Math.hypot(c.x - q.px, c.y - q.py);
 const inUnits = (f) => { fx.save(); fx.scale(H, H); f(); fx.restore(); };
 const tallOf = () => (mode === 'warm' ? .115 : game.list().length > 12 ? .12 : .14);
 // Everybody who plays is their own bobblehead. The computer's waiters are from the cast.
@@ -124,6 +127,8 @@ function paint(t) {
   for (const pid of game.list()) L.push([game.people[pid].y, () => waiter(pid, t)]); for (const c of game.cakes) if (c.by.length) L.push([c.y + .001, () => carried(c, t)]); else if (c.floor && !c.keep) L.push([c.y, () => inUnits(() => calm(c, c.x, c.y))]); L.sort((a, b) => a[0] - b[0]).forEach((q) => q[1]());
   if (game.dark && mode !== 'count') night(t);
   for (const r of [...rings]) { const k = (t - r.t) / .4; if (k > 1) { rings.splice(rings.indexOf(r), 1); continue; } fx.save(); fx.globalAlpha = 1 - k; fx.strokeStyle = r.c; fx.lineWidth = H * .007 * (1 - k); fx.beginPath(); fx.arc(r.x * H, r.y * H, H * (.02 + .05 * k), 0, 7); fx.stroke(); fx.restore(); }
+  // Somebody who hasn't served anything yet sees which cake is theirs. (The table has an arrow of its own while they carry.)
+  if (mode === 'play' || warm) for (const s of warm ? [0] : [0, 1]) { const Q = inNow().map((p) => game.people[p]).filter((q) => q && q.on && (warm || q.side === s) && !q.out && !q.hold && !(q.mess > t)); if (!Q.length) continue; const c = game.cakes.filter((c) => !c.by.length && !c.def.two && (warm || (c.side === s && !c.floor))).sort((a, b) => dist(a, Q[0]) - dist(b, Q[0]))[0]; if (c) inUnits(() => art.arrow(fx, c.x, c.y - c.def.tall - .075 + Math.sin(t * 6) * .012, warm ? '#1B3247' : TEAM[s].c)); }
   for (const pid of inNow()) cursor(pid, t);
   for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], k = t - b.t; if (k > b.l) { bits.splice(i, 1); continue; } const r = b.r * H * (1 - k / b.l); fx.fillStyle = b.c; fx.beginPath(); fx.arc((b.x + b.vx * k) * H, (b.y + b.vy * k + .8 * k * k) * H, r, 0, 7); fx.fill(); }
   for (let i = words.length - 1; i >= 0; i--) { const w = words[i], k = t - w.t; if (k > 1.3) { words.splice(i, 1); continue; } text(w.x * H, (w.y - .05 * (1 - (1 - k / 1.3) ** 2)) * H, w.text, H * .034 * w.big * Math.min(1, .5 + k * 6), w.color, Math.min(1, (1.3 - k) * 3)); }
@@ -171,7 +176,7 @@ function start() { if (mode !== 'warm' || !ready1) return; snd.start(); family.b
 // What to know first, and before the next rounds what's new in them. It goes on when everybody has tapped I'm ready, or after R.read seconds. Then the countdown, and everybody points at the number.
 function ready() {
   mode = 'count'; count = 99; from = sec() + R.read; inNow().forEach((p) => { P[p].ok = false; }); even(); show(); build(); $('which').textContent = `Round ${no + 1}`; $('head').textContent = ROUND[no]; $('twist').hidden = !no; $('guide').hidden = !!no; $('card').classList.add('on'); const at = no, how = { sec, live: () => mode === 'count' && no === at };
-  if (no) { $('news2').innerHTML = NEWS[no]; const of = (s) => inNow().concat(game.list()).find((p) => (game.people[p] || {}).side === s); scene($('twist').querySelector('canvas'), no, { ...how, body: (x, s, ...a) => { const p = of(s); if (p) body(x, p, ...a); } }); } else $('guide').querySelectorAll('canvas').forEach((c, i) => lesson(c, i, how));
+  if (no) { $('news2').innerHTML = NEWS[no]; const of = (s, i) => inNow().concat(game.list().filter((p) => !P[p])).filter((p) => (game.people[p] || {}).side === s)[i]; scene($('twist').querySelector('canvas'), no, { ...how, body: (x, s, X, Y, h, o, i = 0) => { const p = of(s, i), a = [X, Y, h, o]; if (p) body(x, p, ...a); } }); } else $('guide').querySelectorAll('canvas').forEach((c, i) => lesson(c, i, how));
   snd.band(.5, 'bingo'); snd.play('open'); inNow().forEach((p) => tellOne(p));
 }
 function begin(t) { mode = 'play'; began = t; $('count').classList.remove('on'); $('card').classList.remove('on'); show(); game.go(t); snd.band(1, 'bingo'); snd.play('start'); inNow().forEach((p) => tellOne(p)); }

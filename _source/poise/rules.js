@@ -10,9 +10,11 @@ export const CAKES = {
   wedding: { pts: 500, lim: 2.1, w: 3.8, tall: .15, two: true, name: 'the wedding cake' },
   royal: { pts: 750, lim: 2, w: 3.7, tall: .17, two: true, name: 'the royal cake' }
 };
-// The three rounds of a game. dark = only a candle's light around everybody, royal = one cake in the middle that both crews want.
-export const ROUNDS = [{ name: 'The first dance' }, { name: 'Lights out', dark: true }, { name: 'The royal cake', royal: true }];
-export const R = { secs: 60, read: 45, try: 30, last: 20, twice: 2, reach: .075, arm: .15, carry: .62, heavy: .5, wind: .85, run: 1.5, slip: .14, lost: 1.5, tap: .37, again: .12, steady: .5, guest: .42, flung: 1.15, fling: 1, puddle: .5, dry: 7, mess: 3, wipe: .28, help: .8, floor: 6, table: .12, min: 3, apart: .34 };
+// The three rounds of a game, and every one brings one new thing: first carrying and tipping, then the big cake that needs two people, then the dark with a cake in the middle that both crews want.
+// two = the crews have a wedding cake each, dark = only a candle's light around everybody, royal = the one in the middle.
+export const ROUNDS = [{ name: 'The first dance' }, { name: 'The wedding cake', two: true }, { name: 'Lights out', two: true, dark: true, royal: true }];
+export const R = { secs: 60, read: 45, try: 30, last: 20, twice: 2, reach: .075, arm: .15, carry: .66, heavy: .5, wind: .78, run: 2.2, follow: 15, lift: .25, slip: .14, lost: 1.5, tap: .55, again: .12, steady: .5, guest: .42, flung: 1.15, fling: 1, puddle: .5, dry: 7, mess: 3, wipe: .28, help: .8, floor: 6, table: .12, min: 3, apart: .34 };
+// follow = how closely a tray keeps up with the hand (higher = sooner), lift = seconds until it does after picking up.
 // reach = how near you have to point, arm = how near the waiter has to be to pick up, carry and heavy = how fast a tray may go, wind = how far a cake leans back at full speed (so a fast one falls more easily), slip = a thumb that lets go for less than this never let go.
 // tap = how far one tap tips a cake (1 = it falls), again = between two taps of the same person, steady = what's left of the wobble after a friend's tap. guest = a dancing couple bumps into you, flung = somebody sent them.
 // puddle = stepping into cream, mess = seconds with cake in your face, wipe = what your own tap takes off that, help = a friend's. floor = how long a cake that was put down waits. min = people on each side, the computer fills up. apart = how far two people may pull a big cake apart.
@@ -45,7 +47,7 @@ export function makeBall({ rnd = Math.random, emit = () => {}, secs = R.secs } =
   function target(pid, x, y, t) {
     const p = people[pid], r = R.reach * Math.max(1, p.far || far); let best = null, d = Infinity; const see = (kind, o, m, more = 0) => { if (m < r + more && m < d) { d = m; best = { kind, o }; } }, near = (o, up) => Math.min(Math.hypot(x - o.x, y - o.y + .05), Math.hypot(x - o.x, y - o.y + up));
     for (const c of cakes) { if (!held(c) ? (c.floor || c.side < 0 || c.side === p.side) : (c.def.two && !full(c) && people[c.by[0]].side === p.side && c.by[0] !== pid)) see('take', c, near(c, held(c) ? .2 : .03) - .012, c.def.two ? .03 : 0); else if (held(c) && !c.by.includes(pid)) see(people[c.by[0]].side === p.side ? 'steady' : 'wobble', c, near(c, .2) - .01, .01); }
-    for (const q of list()) if (q !== pid && people[q].mess > t && people[q].side === p.side) see('wipe', q, near(people[q], .12)); for (const g of guests) see('fling', g, near(g, .09) + .012); return best;
+    for (const q of list()) if (q !== pid && people[q].mess > t && people[q].side === p.side) see('wipe', q, near(people[q], .12)); for (const g of guests) see('fling', g, near(g, .09) + .03); return best;
   }
   function press(pid, t) {
     const p = people[pid]; if (p.hold) return; if (p.mess > t) { p.mess -= R.wipe; emit({ type: 'wipe', pid, x: p.x, y: p.y, done: p.mess <= t }); return; }
@@ -60,11 +62,11 @@ export function makeBall({ rnd = Math.random, emit = () => {}, secs = R.secs } =
     }
     emit({ type: g.kind, pid, o, x: g.kind === 'wipe' ? people[o].x : o.x, y: g.kind === 'wipe' ? people[o].y : o.y });
   }
-  function grab(pid, c, t) { const p = people[pid]; p.hold = c; p.want = null; if (!c.by.length) { c.first = pid; c.lx = c.ly = c.lvx = c.lvy = 0; if (!c.floor && c.slot >= 0 && !c.def.two) spare[c.side]++; } c.by.push(pid); c.floor = 0; c.ease = t; c.ox = c.x; c.oy = c.y; emit({ type: 'take', pid, c, both: c.by.length > 1 }); }
+  function grab(pid, c, t) { const p = people[pid]; p.hold = c; p.want = null; if (!c.by.length) { c.first = pid; c.lx = c.ly = c.lvx = c.lvy = c.fx = c.fy = 0; if (!c.floor && c.slot >= 0 && !c.def.two) spare[c.side]++; } c.by.push(pid); c.floor = 0; c.ease = t; c.ox = c.x; c.oy = c.y; emit({ type: 'take', pid, c, both: c.by.length > 1 }); }
   function carry(c, t, dt) {
     const H = c.by.map((q) => people[q]), px = H.reduce((s, p) => s + p.px, 0) / H.length, py = H.reduce((s, p) => s + p.py, 0) / H.length, ok = full(c); let vx = 0, vy = 0;
-    if (ok) { const k = clamp((t - c.ease) / .5, 0, 1), X = c.ox + (clamp(px, A.x0, A.x1) - c.ox) * k, Y = c.oy + (clamp(py, A.y0, A.y1) - c.oy) * k, w = 8; vx = c.vx + (w * w * (X - c.x) - 2 * w * c.vx) * dt; vy = c.vy + (w * w * (Y - c.y) - 2 * w * c.vy) * dt; const m = Math.hypot(vx, vy), most = c.def.two ? R.heavy : R.carry; if (m > most) { vx *= most / m; vy *= most / m; } if (k < 1) { c.ox += vx * dt * .5; c.oy += vy * dt * .5; } }
-    const z = Math.hypot(vx, vy) / R.carry, lean = R.wind * z * c.def.lim * z / (z || 1), ax = (vx - c.vx) / dt + vx / R.carry * lean, ay = (vy - c.vy) / dt + vy / R.carry * lean, w = c.def.w; c.vx = vx; c.vy = vy; c.x += vx * dt; c.y += vy * dt;
+    if (ok) { const k = clamp((t - c.ease) / R.lift, 0, 1), X = c.ox + (clamp(px, A.x0, A.x1) - c.ox) * k, Y = c.oy + (clamp(py, A.y0, A.y1) - c.oy) * k, w = R.follow; vx = c.vx + (w * w * (X - c.x) - 2 * w * c.vx) * dt; vy = c.vy + (w * w * (Y - c.y) - 2 * w * c.vy) * dt; const m = Math.hypot(vx, vy), most = c.def.two ? R.heavy : R.carry; if (m > most) { vx *= most / m; vy *= most / m; } if (k < 1) { c.ox += vx * dt * .5; c.oy += vy * dt * .5; } }
+    const z = Math.hypot(vx, vy) / R.carry, lean = R.wind * z * c.def.lim * z / (z || 1), f = Math.min(1, dt * 9), fx = (c.fx || 0) + (vx - (c.fx || 0)) * f, fy = (c.fy || 0) + (vy - (c.fy || 0)) * f, ax = (fx - (c.fx || 0)) / dt + vx / R.carry * lean, ay = (fy - (c.fy || 0)) / dt + vy / R.carry * lean, w = c.def.w; c.fx = fx; c.fy = fy; c.vx = vx; c.vy = vy; c.x += vx * dt; c.y += vy * dt;
     c.lvx += (-w * w * c.lx - .6 * w * c.lvx - ax * w * w / c.def.lim) * dt; c.lvy += (-w * w * c.ly - .6 * w * c.lvy - ay * .7 * w * w / c.def.lim) * dt; c.lx += c.lvx * dt; c.ly += c.lvy * dt;
     if (ok && c.def.two && t - c.ease > 1.5) { const q = Math.hypot(H[0].px - H[1].px, H[0].py - H[1].py); if (q > R.apart) { c.lvx += Math.sign(H[1].px - H[0].px || 1) * (q - R.apart) * 26 * dt; } }
     c.lean = Math.hypot(c.lx, c.ly); if (c.lean >= 1) { fall(c, t); return; } if (!ok) return;
@@ -79,7 +81,7 @@ export function makeBall({ rnd = Math.random, emit = () => {}, secs = R.secs } =
     }
   }
   const S = {
-    get phase() { return phase; }, get cakes() { return cakes; }, get guests() { return guests; }, get puddles() { return puddles; }, get score() { return score; }, get served() { return served; }, get area() { return A; }, get final() { return final; }, get dark() { return !!rule.dark; }, get royal() { return !!rule.royal; }, people, list, target, held, full, top,
+    get phase() { return phase; }, get cakes() { return cakes; }, get guests() { return guests; }, get puddles() { return puddles; }, get score() { return score; }, get served() { return served; }, get area() { return A; }, get final() { return final; }, get dark() { return !!rule.dark; }, get royal() { return !!rule.royal; }, get two() { return !!rule.two; }, people, list, target, held, full, top,
     secs, remain: (t) => (phase === 'play' ? Math.max(0, secs - (t - t0)) : 0),
     join(pid, side, bot) { const p = people[pid]; if (p && p.side === side) p.on = true; else { if (p) S.drop(pid); people[pid] = fresh(side, bot); } },
     away(pid) { if (people[pid]) { letGo(pid, last, 'slip'); people[pid].on = false; } }, drop(pid) { if (people[pid]) { letGo(pid, last, 'slip'); delete people[pid]; } },
@@ -89,27 +91,28 @@ export function makeBall({ rnd = Math.random, emit = () => {}, secs = R.secs } =
       cakes = []; puddles = []; served = [[], []]; if (!on) score = [0, 0]; final = false; phase = 'rest'; last = t;
       const n = W ? 2 : clamp(5 + Math.round(list().length / 3), 6, 10); guests = Array.from({ length: n }, (_, i) => { const th = i / n * Math.PI * 2 * (W ? 1 : 1), inner = !W && i % 2, g = { id: i, th, a: i * 1.3, turn: inner ? -1 : 1, rx: W ? w * .14 : w * (inner ? .15 : .29), ry: (at.y1 - at.y0) * (W ? .16 : inner ? .17 : .33), vx: 0, vy: 0, flung: 0, by: null, hits: {}, look: i }; g.x = mid.x + Math.cos(th) * g.rx; g.y = mid.y + Math.sin(th) * g.ry; return g; });
       for (const pid of Object.keys(people)) { const p = people[pid]; p.hold = p.want = null; p.mess = 0; p.x = A.start[p.side].x + span(-.08, .08); p.y = A.start[p.side].y + span(-.05, .05); p.px = p.x; p.py = p.y; p.vx = p.vy = 0; }
-      for (const s of W ? [0] : [0, 1]) { for (let i = 0; i < A.slots[s]; i++) bake(s, i, W ? ['cupcakes', 'layers', 'tower'][i] : kindFor(), t - 9); if (!W) bake(s, -1, 'wedding', t - 9); } if (rule.royal) bake(-1, -1, 'royal', t - 9); if (W) cakes.forEach((c) => { c.floor = t; c.keep = true; }); big = [0, 0];
+      for (const s of W ? [0] : [0, 1]) { for (let i = 0; i < A.slots[s]; i++) bake(s, i, W ? ['cupcakes', 'layers', 'tower'][i] : kindFor(), t - 9); if (!W && rule.two) bake(s, -1, 'wedding', t - 9); } if (rule.royal) bake(-1, -1, 'royal', t - 9); if (W) cakes.forEach((c) => { c.floor = t; c.keep = true; }); big = [0, 0];
     },
     go(t, how = 'play') { phase = how; t0 = last = t; final = false; big = [0, 0]; },
     stop(t) { Object.keys(people).forEach((pid) => letGo(pid, t, 'slip')); phase = 'rest'; },
     clear() { Object.keys(people).forEach((pid) => { const { side, bot, on } = people[pid]; people[pid] = { ...fresh(side, bot), on, far: people[pid].far }; }); },
     step(t) {
       let dt = clamp(t - last, 0, .1); last = t; if (!live() || dt <= 0) return; if (phase === 'play' && !final && S.remain(t) <= Math.min(R.last, secs / 3)) { final = true; emit({ type: 'final' }); }
+      // (p.grip and no cake: a thumb that's down already takes the first cake it gets to, so nobody has to lift it and press again.)
       for (; dt > 1e-6; dt -= 1 / 60) { const h = Math.min(dt, 1 / 60);
         for (const pid of Object.keys(people)) { const p = people[pid]; if (!p.on) continue; if (p.hold && t - p.t > R.lost) letGo(pid, t, 'slip'); if (p.openAt && t - p.openAt > R.slip) { p.openAt = 0; p.grip = false; p.want = null; if (p.hold) letGo(pid, t, 'slip'); }
-          if (p.want && (full(p.want) || !cakes.includes(p.want))) p.want = null; if (p.hold) continue; const stuck = p.mess > t, gx = p.want ? p.want.x : p.px, gy = p.want ? p.want.y + .03 : p.py, X = clamp(gx, A.x0, A.x1), Y = clamp(gy, A.y0, A.y1), m = Math.hypot(X - p.x, Y - p.y) || 1, v = stuck ? 0 : Math.min(R.run, m * 11); p.vx += ((X - p.x) / m * v - p.vx) * Math.min(1, h * 16); p.vy += ((Y - p.y) / m * v - p.vy) * Math.min(1, h * 16); p.x = clamp(p.x + p.vx * h, A.x0, A.x1); p.y = clamp(p.y + p.vy * h, A.y0, A.y1); if (p.want && p.grip && !stuck && Math.hypot(p.x - p.want.x, p.y - p.want.y) < R.arm) grab(pid, p.want, t); }
+          if (p.want && (full(p.want) || !cakes.includes(p.want))) p.want = null; if (p.hold) continue; if (p.grip && !p.openAt && !p.want && p.mess <= t && t - p.t < .5) { const g = target(pid, p.px, p.py, t); if (g && g.kind === 'take') p.want = g.o; } const stuck = p.mess > t, gx = p.want ? p.want.x : p.px, gy = p.want ? p.want.y + .03 : p.py, X = clamp(gx, A.x0, A.x1), Y = clamp(gy, A.y0, A.y1), m = Math.hypot(X - p.x, Y - p.y) || 1, v = stuck ? 0 : Math.min(R.run, m * 11); p.vx += ((X - p.x) / m * v - p.vx) * Math.min(1, h * 16); p.vy += ((Y - p.y) / m * v - p.vy) * Math.min(1, h * 16); p.x = clamp(p.x + p.vx * h, A.x0, A.x1); p.y = clamp(p.y + p.vy * h, A.y0, A.y1); if (p.want && p.grip && !stuck && Math.hypot(p.x - p.want.x, p.y - p.want.y) < R.arm) grab(pid, p.want, t); }
         for (const c of [...cakes]) if (held(c)) carry(c, t, h);
         for (const c of cakes) if (held(c)) { c.by.forEach((q, i) => { const p = people[q], x = c.def.two ? c.x + (i ? .07 : -.07) * (c.first === c.by[0] ? 1 : -1) : c.x; p.vx = c.vx; p.vy = c.vy; p.x += (x - p.x) * Math.min(1, h * 14); p.y += (c.y - p.y) * Math.min(1, h * 14); }); for (const q of puddles) if (t - q.t < R.dry && t - q.t > .4 && !(q.hits || {})[c.id] && gap(c, q) < q.r) { (q.hits = q.hits || {})[c.id] = 1; jolt(c, c.vx || 1, c.vy, R.puddle, null, t); emit({ type: 'slip', c, x: c.x, y: c.y }); } }
         dance(t, h); }
       puddles = puddles.filter((q) => t - q.t < R.dry); for (const c of [...cakes]) if (c.floor && !c.keep && t - c.floor > R.floor) { cakes.splice(cakes.indexOf(c), 1); if (c.def.two) big[c.side] = t + 2; emit({ type: 'gone', c }); }
       // Fresh cakes: as soon as somebody takes one, the next is on its way.
-      if (A.warm) { ['cupcakes', 'layers', 'tower'].forEach((k, i) => { if (!cakes.some((c) => c.slot === i)) { if (!spare[i % 2] || t > A.next) { A.next = t + .8; const c = bake(0, i, k, t); c.floor = t; c.keep = true; } } }); } else for (const s of [0, 1]) { for (let i = 0; i < A.slots[s]; i++) if (!cakes.some((c) => c.side === s && c.slot === i && !held(c) && !c.floor)) { const k = `${s}${i}`; A.at = A.at || {}; if (!A.at[k]) A.at[k] = t + 1.2; else if (t > A.at[k]) { A.at[k] = 0; bake(s, i, kindFor(), t); } } if (!cakes.some((c) => c.side === s && c.def.two) && t > big[s]) bake(s, -1, 'wedding', t); } if (rule.royal && !cakes.some((c) => c.side < 0) && t > (big[-1] || 0)) bake(-1, -1, 'royal', t);
+      if (A.warm) { ['cupcakes', 'layers', 'tower'].forEach((k, i) => { if (!cakes.some((c) => c.slot === i)) { if (!spare[i % 2] || t > A.next) { A.next = t + .8; const c = bake(0, i, k, t); c.floor = t; c.keep = true; } } }); } else for (const s of [0, 1]) { for (let i = 0; i < A.slots[s]; i++) if (!cakes.some((c) => c.side === s && c.slot === i && !held(c) && !c.floor)) { const k = `${s}${i}`; A.at = A.at || {}; if (!A.at[k]) A.at[k] = t + 1.2; else if (t > A.at[k]) { A.at[k] = 0; bake(s, i, kindFor(), t); } } if (rule.two && !cakes.some((c) => c.side === s && c.def.two) && t > big[s]) bake(s, -1, 'wedding', t); } if (rule.royal && !cakes.some((c) => c.side < 0) && t > (big[-1] || 0)) bake(-1, -1, 'royal', t);
       if (phase === 'play' && t - t0 >= secs) { S.stop(t); emit({ type: 'over' }); }
     },
     /** Somebody points at x, y at the moment t. grip = a thumb is down, n = how often it went down so far (so no tap gets lost). */
     hand(pid, x, y, t, grip, n) {
-      const p = people[pid]; if (!p || !p.on) return; p.t = Math.max(p.t, t); p.px = x; p.py = y; if (p.trail.length && t - p.trail[p.trail.length - 1].t > .2) p.trail = []; p.trail.push({ x, y, t }); while (p.trail.length > 2 && t - p.trail[0].t > .3) p.trail.shift();
+      const p = people[pid]; if (!p || !p.on || !Number.isFinite(x + y)) return; p.t = Math.max(p.t, t); p.px = x; p.py = y; if (p.trail.length && t - p.trail[p.trail.length - 1].t > .2) p.trail = []; p.trail.push({ x, y, t }); while (p.trail.length > 2 && t - p.trail[0].t > .3) p.trail.shift();
       const more = n === undefined || p.n === null ? (grip && !p.grip ? 1 : 0) : clamp((n - p.n + 36) % 36, 0, 4); if (n !== undefined) p.n = n;
       if (more && live()) { if (p.hold && p.openAt) { p.openAt = 0; } else for (let i = 0; i < more; i++) { if (i) p.tapAt = -9; press(pid, t); } } if (grip) { p.grip = true; p.openAt = 0; } else if (p.grip && !p.openAt) { if (p.hold) p.openAt = t; else { p.grip = false; p.want = null; } }
     },
