@@ -32,20 +32,22 @@ const [ring, dot, word] = top.querySelectorAll('.rm');
 let layers = ''; const raise = () => { if (!top.isConnected) document.documentElement.append(top); if (!top.showPopover) return; const now = [...document.querySelectorAll('dialog[open]')].length + [...document.querySelectorAll('[popover]')].filter((e) => e !== top && e.matches(':popover-open')).length; if (`${now}` === layers && top.matches(':popover-open')) return; layers = `${now}`; try { if (top.matches(':popover-open')) top.hidePopover(); top.showPopover(); } catch { /* it lies under that window then */ } };
 
 /* ---------- pointing ---------- */
-let P = null, X = innerWidth / 2, Y = innerHeight / 2, shown = 0, hit = 0, lit = null, litAt = 0, trail = [], R = null, lookAt = 0, was = 0, changed = performance.now(), last = '', tapAt = 0, sure = null, note = '', noteTill = 0, edgeAt = 0, been = false, slid = -1e9;
+let P = null, X = innerWidth / 2, Y = innerHeight / 2, shown = 0, hit = 0, lit = null, litAt = 0, trail = [], R = null, lookAt = 0, was = 0, changed = performance.now(), last = '', tapAt = 0, sure = null, note = '', noteTill = 0, edgeAt = 0, been = false, slid = -1e9, spot0 = null, runs = -1e9;
 const now = () => performance.now(), live = (p) => p.ok && p.how === 'p' && now() - p.heard < AWAY;
 const feel = (t, x, y) => { if (!t) return; const V = t.e.ownerDocument.defaultView, o = { clientX: x - t.x0, clientY: y - t.y0, bubbles: true, cancelable: true, view: V }; try { t.e.dispatchEvent(new V.PointerEvent('pointermove', Object.assign({ pointerType: 'mouse' }, o))); t.e.dispatchEvent(new V.MouseEvent('mousemove', o)); } catch { /* an old browser */ } };
 const over = (t, on) => { if (!t || !t.e.isConnected) return; const V = t.e.ownerDocument.defaultView; try { t.e.dispatchEvent(new V.MouseEvent(on ? 'mouseover' : 'mouseout', { bubbles: true, view: V })); } catch { /* the same */ } };
 const leave = () => { document.querySelectorAll('main').forEach((m) => m.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))); };
 function light(t) { if ((t && t.e) === (lit && lit.e)) { if (t) lit = t; return; } over(lit, false); lit = t; litAt = now(); over(lit, true); if (sure && (!t || t.e !== sure.e)) sure = null; }
+// Cards fly in when a page opens. What's still on its way isn't what somebody aims at, so a tap waits until it's there.
+function flies(t) { const b = lit && box(lit), x = b && b.x + b.w / 2, y = b && b.y + b.h / 2, o = spot0; if (b && o && o.e === lit.e && t - o.t < 400 && Math.hypot(x - o.x, y - o.y) / (t - o.t) > .15) runs = t; spot0 = b ? { e: lit.e, x, y, t } : null; }
 function look() {
   const t = now(); if (t - lookAt < 45) return; lookAt = t; let n = aimed(X, Y);
   // It doesn't jump to a neighbor because of a shaky hand: what's lit stays lit until something else is really under the pointer.
   if (lit && lit.e.isConnected && n && n.e !== lit.e && n.far > 0) { const b = box(lit), d = Math.hypot(Math.max(b.x - X, 0, X - b.x - b.w), Math.max(b.y - Y, 0, Y - b.y - b.h)); if (d < (n.far + .012) * innerWidth) { const p = at(b.x + Math.min(b.w - 2, Math.max(2, X - b.x)), b.y + Math.min(b.h - 2, Math.max(2, Y - b.y))); if (p && (p.e === lit.e || lit.e.contains(p.e)) && !lit.e.disabled) n = lit; } }
-  light(n); trail.push({ t, l: lit }); while (trail.length > 2 && trail[1].t < t - 400) trail.shift(); const u = lit || at(X, Y); if (u) feel(u, X, Y);
+  light(n); flies(t); trail.push({ t, l: lit }); while (trail.length > 2 && trail[1].t < t - 400) trail.shift(); const u = lit || at(X, Y); if (u) feel(u, X, Y);
 }
 function tap() {
-  const t = now(); if (t - tapAt < GAP || t - changed < SETTLE || mode() === 'p' || document.hidden) return; tapAt = t;
+  const t = now(); if (t - tapAt < GAP || t - changed < SETTLE || t - runs < 200 || mode() === 'p' || document.hidden) return; tapAt = t;
   // A thumb tips the phone, so it counts for what was lit just before.
   const old = trail.filter((k) => k.t <= t - BACK).pop(), a = old && old.l && old.l.e.isConnected && !old.l.e.disabled ? old.l : lit; hit = 1; if (t - slid < 350 && a && (!lit || lit.e !== a.e)) return; // the page is moving: only what stayed under the pointer counts
   if (!a || (a === lit && t - litAt < LIT)) return;
@@ -101,7 +103,7 @@ function sit() {
     p.off = net.on(spot(i), (v) => { if (!v || T[i] !== p || !mine()) return; const o = String((v.o0 || {}).tk || '').split('.')[0]; if (o && o !== p.line) { p.line = o; p.ok = false; } // a new line proves itself again
       const { j, ...rest } = v; link.read({ [`rtc-${i}`]: rest }); if (j && j.t > p.t && !link.up(i)) proven(j, key(i), room, i, net.real()).then((yes) => { if (!yes || j.t <= p.t || link.up(i)) return; p.t = j.t; p.ok = true; heard(i, j.text, false); }); }); });
 }
-function stop() { if (!on) return; on = false; if (link) link.close(); link = null; Object.keys(T).forEach((i) => { if (T[i].off) T[i].off(); delete T[i]; }); light(null); P = null; top.style.setProperty('visibility', 'hidden'); }
+function stop() { if (!on) return; on = false; if (link) link.close(); link = null; Object.keys(T).forEach((i) => { if (T[i].off) T[i].off(); delete T[i]; }); light(null); P = null; shown = 0; top.style.setProperty('visibility', 'hidden'); }
 let toldAt = {}; setInterval(() => {
   if (!on) return; if (!seats().on.length) return stop(); sit(); raise(); if (!mine()) return; const text = tell({ mark: MARK, mode: mode(), game: game(), room: code(), quiet: quiet(), lit: P && lit ? named(lit.e) : '' });
   Object.keys(T).forEach((i) => { const o = toldAt[i] || {}; if (o.text === text && now() - o.t < 400) return; toldAt[i] = { text, t: now() }; link.tell(i, text); });
