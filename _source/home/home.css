@@ -77,9 +77,8 @@ h2{font-size:clamp(32px,10.4cqw,68px);font-weight:700;letter-spacing:-.042em;lin
 
 WORLDS
 /* The four pointer games (cards/draw.mjs). With .zap on the card, each does its trick: a gust takes everybody along, the fish snaps, the spell hits, the cake nearly falls. */
-.gucloud{animation:gucloud 2.8s var(--d,0s) ease-in-out infinite alternate}@keyframes gucloud{from{transform:translate(-6px,4px)}to{transform:translate(8px,-5px)}}.gustorm{animation:gustorm 4s ease-in-out infinite alternate}@keyframes gustorm{from{transform:translateX(-10px)}to{transform:translateX(8px)}}.gubolt{animation:gubolt 3.4s linear infinite}@keyframes gubolt{0%,70%,78%,100%{opacity:0}72%,76%,82%,90%{opacity:1}}.guwind path{stroke-dasharray:40 130;animation:guwind 1.1s linear infinite}.guwind path:nth-child(2){animation-delay:-.4s}.guwind path:nth-child(3){animation-delay:-.75s}@keyframes guwind{from{stroke-dashoffset:170}to{stroke-dashoffset:0}}.gufly{animation:gufly 2.2s ease-in-out infinite alternate}.gufly.b{animation-delay:-1.1s}@keyframes gufly{from{transform:translate(-5px,5px) rotate(-3deg)}to{transform:translate(5px,-8px) rotate(2.5deg)}}
-.zap .gufly{animation:guloop 1.2s var(--soft)}.zap .gustorm{animation:gusurge 1.2s var(--soft)}@keyframes gusurge{40%{transform:translateX(44px)}}@keyframes guloop{45%{transform:translate(30px,-34px) rotate(-16deg)}}
-/* Fathom's picture moves by itself, here and behind its landing page: gameshow/worlds.css. */
+/* Gust's and Abyss's pictures move by themselves, here and behind their landing pages: gameshow/worlds.css. */
+@media (max-aspect-ratio:1/1){.card :is(.guface,.gubolt){display:none}}
 @media (max-aspect-ratio:1/1){.card .fabig{transform:translate(18px,4px) scale(1.2)}.card .fahigh{transform:translate(14px,40px)}.card .faschool{display:none}}
 .chcast{transform-origin:-124px -50px;animation:chcast 1.7s ease-in-out infinite alternate}@keyframes chcast{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}.chfloat{transform-origin:92px -60px;animation:chfloat 2.4s ease-in-out infinite alternate}@keyframes chfloat{from{transform:translateY(5px) rotate(-2deg)}to{transform:translateY(-8px) rotate(2deg)}}
 .chspell{animation:chspell 1.4s ease-in-out infinite alternate}@keyframes chspell{from{transform:translate(-7px,7px) rotate(-10deg)}to{transform:translate(7px,-7px) rotate(10deg)}}

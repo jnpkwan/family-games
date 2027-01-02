@@ -1,4 +1,4 @@
-// The big screen of Fathom: who's in, a lane for every crew, the trench, the dark, the scores. The game's rules are in rules.js, the drawings in art.js, the three jobs in jobs.js.
+// The big screen of Abyss: who's in, a lane for every crew, the trench, the dark, the scores. The game's rules are in rules.js, the drawings in art.js, the three jobs in jobs.js.
 /* global FATHOM_VERSION */
 import { familyGame } from '../family/big.js';
 import { bigCard } from '../family/card.js';

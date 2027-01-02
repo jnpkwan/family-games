@@ -514,10 +514,10 @@ window.SHOW = {
   // The rounds themselves are in _source/poise/rules.js.
   poise: { line: 'Your patient ate the silverware. Yell what has to come out.' },
   // The dives themselves are in _source/fathom/rules.js.
-  fathom: { line: 'Harpoon, rescuer, air: a crew of three on one breath. Free the animals stuck in the nets, and get back up before the air runs out. Jobs change every dive.' },
+  fathom: { line: 'Three divers, one breath. Free the animals, and get back up in time.' },
   // The flight itself is in _source/gust/rules.js, and its skies are in skies.js.
   gust: {
-    line: 'Two giant paper planes race home, and a storm is right behind them. One of you points, one of you is the wind, one of you makes trouble.',
+    line: 'Two crews, two giant paper planes. Get yours home before the storm does.',
     levels: {           // the names and lines on the How hard? screen, how good the computer's players are, how wide the gaps between the rocks (1 = the whole height of the screen), how many walls with two holes, how far it is from rock to rock, how many storm clouds, and how many big ones that swallow a plane until the whole crew taps at once
       easy: { name: 'Golden hour', note: 'Wide gaps, and a slow computer', bots: .35, gap: .52, walls: 2, step: 1.75, clouds: .8, banks: 2 },
       medium: { name: 'Nightfall', note: 'The computer keeps up with you', bots: .6, gap: .47, walls: 3, step: 1.6, clouds: 1, banks: 2 },
