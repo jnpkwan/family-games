@@ -84,8 +84,8 @@ const CUTS = [
 const DYE = [['#F4E6D8', '#C9A98B'], ['#D8395F', '#7C0F2C'], ['#2A1B3D', '#8E6BC9'], ['#1F8F86', '#0B4A48'], ['#F2A65A', '#9A4E12'], ['#8EA8F0', '#33479C']];
 const EYES = '<path d="M-28 0Q-18-10-7 0Q-17 7-28 0ZM28 0Q18-10 7 0Q17 7 28 0Z"/>';
 let masks = 0;
-function maskArt(i) {
-  const k = i % CUTS.length, [c, d] = DYE[(i + Math.floor(i / CUTS.length)) % DYE.length], m = `rm${++masks}`;
+export function maskArt(i, dye = i + Math.floor(i / CUTS.length)) {
+  const k = i % CUTS.length, [c, d] = DYE[dye % DYE.length], m = `rm${++masks}`;
   const deco = [
     `<path d="M-39-8Q-20-19-5-7M39-8Q20-19 5-7" fill="none" stroke="${d}" stroke-width="1.8" stroke-linecap="round"/><circle cy="-2" r="3" fill="${d}"/>`,
     `<path d="M-48-27Q-30-14-8-10M48-27Q30-14 8-10" fill="none" stroke="${d}" stroke-width="1.8" stroke-linecap="round"/><g fill="${d}"><circle cx="-46" cy="-22" r="1.900"/><circle cx="46" cy="-22" r="1.900"/></g>`,
@@ -96,6 +96,4 @@ function maskArt(i) {
   return `<defs><mask id="${m}"><rect x="-60" y="-60" width="120" height="100" fill="#fff"/><g fill="#000">${EYES}</g></mask></defs>${plume}<g mask="url(#${m})"><path d="${CUTS[k]}" fill="${c}"/><path d="${CUTS[k]}" fill="#fff" opacity=".14" transform="translate(0 -3) scale(.94 .8)"/>${deco}</g><g fill="none" stroke="${d}" stroke-width="1.6">${EYES}</g>`;
 }
 export const mask = (i = 0) => `<svg class="mask1" viewBox="-58 -52 116 80" aria-hidden="true">${maskArt(i)}</svg>`;
-// One of the team people at the party. The mask sits in a group of its own, so it can slip.
-export const masked = (t, n, i) => `<g class="bob">${PEOPLE[t][n]}<g transform="translate(0 -3.5) scale(.45)"><g class="slip">${maskArt(i)}</g></g></g>`;
 export const MASK = `<span class="ruseart">${mask(1)}</span>`;
