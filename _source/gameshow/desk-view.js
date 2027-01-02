@@ -40,7 +40,7 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
   function now(d) {
     const { st } = d, g = st && NAMES[st.game] ? st.game : '', on = st && !['menu', 'trail'].includes(st.key), R = on && d.run;
     if (lobby) return `<section class="dk-now">${g && on && st.key !== 'lobby' ? `<p>${NAMES[g]} was left open. Open it again from Games within 15 minutes and it carries on.</p>` : ''}</section>`.replace('<section class="dk-now"></section>', '');
-    if (!on) return `<section class="dk-now"><h3>${st && st.key === 'trail' ? NAMES.trail : 'Between games'}</h3><p>${st && st.key === 'trail' ? 'Flight has its own controls on the big screen.' : 'Pick the next game on the big screen.'}</p></section>`;
+    if (!on) return `<section class="dk-now"><h3>${st && st.key === 'trail' ? NAMES.trail : 'Between games'}</h3><p>${st && st.key === 'trail' ? 'Flight’s command center is on the big screen.' : 'Pick the next game on the big screen.'}</p></section>`;
     if (!R) return `<section class="dk-now"><h3>${NAMES[g] || 'Lobby'}</h3></section>`;
     const skips = R.mid && /^End round/.test(R.go), ends = skips || (R.mid && /^Don’t wait/.test(R.go)); // these ask first
     const again2 = R.pips.includes('1') || R.mid;

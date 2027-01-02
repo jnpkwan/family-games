@@ -3,6 +3,7 @@ import { fadeFrom, homeward } from '../gameshow/soft.js';
 import { PLACES } from './places.js';
 import { WORLD } from './world.js';
 import { byId, ALL, famous, flag, where, plural, hoursTo } from './atlas.js';
+import { dockView, commandView } from './command.js';
 import { calm, btn, flap, cityView, briefView, flightView, endView, boardView, RISK, flyLabel, splash, fitIn, resetHours, countHours, animatePlane, twice } from './views.js';
 import { BIRDS, TRAITS, bird } from './birds.js';
 import { PLANET } from './planet.js';
@@ -18,7 +19,7 @@ import { MYSELF, mySelfie, playerIn, pal, voters, crew, photo, wall, teamList, g
 import { gadgetCards, rolePicker } from './gadgets.js';
 import { qrcode } from './qr.js';
 import { sendLink } from '../gameshow/send.js';
-import { now, later, unlater, frozen, paused, follow, stop, goOn, onPause, COUNT, holdButton, makeCover } from './still.js';
+import { now, later, unlater, frozen, paused, follow, stop, goOn, onPause, COUNT, makeCover } from './still.js';
 import { sfx, music, setMood, setMuted, isMuted } from './sound.js';
 
 /* ---------- settings ---------- */
@@ -457,7 +458,6 @@ function end(result) {
 }
 
 /* ---------- screens ---------- */
-const soundLabel = () => (isMuted() ? 'Sound off' : music.asleep() ? 'Tap 🔈' : 'Sound on');
 const levels = () => `<fieldset aria-label="How hard?">${Object.entries(LEVELS).map(([id, l]) => `<label class="opt"><input type="radio" name="level" value="${id}" ${G.level === id ? 'checked' : ''}><span><b>${l.name}</b>${l.note}</span></label>`).join('')}</fieldset>`;
 
 /** A big moment here, and on every phone when there is no big screen to look at. */
@@ -467,7 +467,7 @@ function tell(what, details = {}) { show = { ...details, n: Date.now(), what }; 
 const SCREENS = {
   title: () => `<main class="title">
     <section class="hero">
-      <div class="ups">${way === 'one' || (way === 'own' && !G.me) ? '' : '<a class="games" href="../">‹ Games</a>'}<button type="button" class="games" data-full="text" data-remote="off" aria-label="Full screen"></button></div>
+      <div class="ups">${way ? '' : '<a class="games" href="../">‹ Games</a><button type="button" class="games" data-full="text" data-remote="off" aria-label="Full screen"></button>'}</div>
       <h1>GAMENAME</h1>
       <div class="where"><span>Last seen in</span>${flap(pick(PLACES).city, 'big')}</div>
       <p class="lede">Ten light-fingered birds are loose in the world. Follow the clues, work out who did it, and catch them before the trail goes cold.</p>
@@ -479,33 +479,32 @@ const SCREENS = {
         ${btn('own', '<b>Each on our own phone</b><span>You lead from this one. The others scan your code.</span>', 'way-card')}
         ${btn('phones', '<b>Big screen and phones</b><span>This is the projector. Everybody joins by phone.</span>', 'way-card')}
         <p class="hascode"><a href="../gameshow/">I have a code to join</a></p>`,
-      one: () => `<h2>How hard?</h2>${levels()}
-        <div class="row">${btn('back', 'Back')}${btn('start', 'Start', 'go')}</div>`,
+      one: () => `<h2>How hard?</h2>${levels()}`,
       own: () => (G.me ? `<h2>${G.lead === 'me' ? `${esc(G.me)}, you are the lead detective` : `${esc(nameOf(G.lead))} is the lead detective`}</h2>${showCode() ? `<p>The others scan this with their phone camera${party ? ', once for all the games' : ' and type their name'}.</p>
         <div class="join">${partyWait ? '<div class="qr wait" role="status" aria-label="Getting the code"></div>' : qr(joinUrl())}<p class="hand">${partyWait ? 'Getting the code…' : `Or open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\/?\?.*/, ''))} and type <b>${party || G.room}</b>`}</p></div>
         ${linkButton()}` : ''}${wall(roll(), G.lead)}${codeButton()}${party && !mySelfie() ? btn('selfie', 'Take your selfie', 'wide') : ''}${team().length > 1 || !showCode() ? '' : '<p>Waiting for the others…</p>'}
         ${rolesCard()}${levels()}
-        <div class="row">${btn('nophones', 'Back')}${btn('screen', 'Make this the big screen', 'quiet')}${btn('start', 'Start', 'go')}</div>` : `<h2>What is your name?</h2><form class="named" id="mine"><label>You lead to begin with. You can hand it over later.<input id="myname" maxlength="16" autocomplete="given-name" value="${esc(G.myName)}"></label><div class="row">${btn('back', 'Back')}<button class="go">Next</button></div></form>`),
+        <div class="row">${btn('screen', 'Make this the big screen', 'quiet')}</div>` : `<h2>What is your name?</h2><form class="named" id="mine"><label>You lead to begin with. You can hand it over later.<input id="myname" maxlength="16" autocomplete="given-name" value="${esc(G.myName)}"></label></form>`),
       phones: () => teamPanel(false),
     }[way]()}
       <div class="row extras">${btn('places', `Countries (${pool().length})`, 'quiet')}</div>
     </section></main>`,
-  brief: () => briefView({ at: G.k.route[0], loot: G.k.loot, left: G.k.left, twist: twist() && [twist().name, twist().tell], foot: btn('go', 'Start asking around', 'go') }),
+  brief: () => briefView({ at: G.k.route[0], loot: G.k.loot, left: G.k.left, twist: twist() && [twist().name, twist().tell], foot: '' }),
 
   city: () => {
     const k = G.k, name = caller(), last = atEnd();
     return cityView({ at: k.at, fact: k.fact, stop: [k.idx + 1, k.route.length], left: k.left, total: k.total, risk: danger(), ask: ASK, atEnd: last,
-      hold: holdButton('quiet'), tools: `${team().length || G.room ? btn('team', 'Team', 'quiet') : ''}${btn('sound', soundLabel(), 'quiet')}<button type="button" class="quiet" data-full data-remote="off" aria-label="Full screen"></button>${btn('quit', 'Leave case', 'quiet')}`,
+      hold: '', tools: '',
       trace: trace(), spots: k.spots.map(s => [s.name, s.gone ? 'gone' : s.asked, s.by]), said: saidTo(self()),
       hint: last ? 'They are at the airport. Check your clues, then go to the gate.' : !G.me && team().length ? 'Anybody can question them. Tap one on your phone.' : 'Tap someone to question them.',
       title: name ? `${esc(name)} leads` : last ? 'The end of the trail' : 'Your notebook', crew: crew(roll(), G.lead),
-      buttons: (last ? (pointer() ? '' : btn('gate', 'Go to the gate', 'go')) : btn('board', pointer() ? 'Departures' : flyLabel(voting() ? Object.values(ways().by).flat().length : 0), 'go')) + btn('lineup', k.warrant ? `Warrant: ${esc(BIRDS.find(b => b.id === k.warrant).name)}` : 'Line-up'),
+      buttons: '',
       extra: G.me && !k.cornered && team().length ? gadgetCards(holding('me')) : '', twist: twist()?.short, next: placeNotes(), about: birdNotes() });
   },
 
   flight: flightView,
 
-  end: () => endView({ ...ending(), size: roll().length, crew: photo(roll(), G.lead, G.k.result === 'caught'), foot: btn('start', 'Take another case', 'go') + btn('home', 'Back to the start') }),
+  end: () => endView({ ...ending(), size: roll().length, crew: photo(roll(), G.lead, G.k.result === 'caught'), foot: '' }),
 };
 /* What was only whispered to one player, nobody else sees until that player leaves. id '' is a screen for everybody. */
 const self = () => (G.me ? 'me' : ''), hears = (to, id) => !to || to === id || !team().includes(to);
@@ -701,7 +700,7 @@ function teamPanel(all) {
     <p class="hand">${partyWait ? 'Getting the code…' : `No camera? Open ${esc(joinUrl().replace(/^https?:\/\//, '').replace(/\/?\?.*/, ''))} and type <b>${shared() ? party : G.room}</b>`}</p>${linkButton()}` : ''}
     ${!all ? wall(roll(), G.lead, partyWait ? '' : code ? 'Waiting for the first player…' : 'Everybody’s on their way…') + codeButton() : t.length ? codeButton() + teamList(roll(), G.lead, jobs(), id => (id === 'me' ? '' : btn('kick', 'Remove', 'quiet', `data-id="${id}"`))) : '<p>Waiting for the first player…</p>'}
     ${all ? rolesCard() : t.length ? `<p class="ready"><b>${esc(nameOf(G.lead))}</b>, pick who does what on your phone, then start the game when everyone is in.</p>` : ''}
-    <div class="row">${G.me && t.length > 1 ? btn('going', 'I have to leave') : btn('nophones', all ? 'Carry on without phones' : 'Back')}${G.me && !G.k?.ev && !G.k?.cornered ? btn('screen', 'Make this the big screen', 'quiet') : ''}</div>`;
+    <div class="row">${G.me && t.length > 1 ? btn('going', 'I have to leave') : (all ? btn('nophones', 'Carry on without phones') : '')}${G.me && !G.k?.ev && !G.k?.cornered ? btn('screen', 'Make this the big screen', 'quiet') : ''}</div>`;
 }
 
 /* The gadgets themselves. Answers stay here on the projector's computer; a phone only gets what its owner may see. */
@@ -868,7 +867,7 @@ function draw(data) {
   if (key !== shown) { shown = key; sfx.arrive(); scrollTo(0, 0); void app.offsetWidth; app.classList.add('in'); }
   document.documentElement.classList.toggle('holds', canHold());
   if (view === 'flight') animatePlane(data);
-  share();
+  share(); drawDock(); if (modal) ccShut();
   if (modal) {
     const y = dlg.open ? $('#sheet').scrollTop : 0;
     dlg.className = modal;
@@ -882,6 +881,47 @@ function draw(data) {
   } else if (dlg.open) dlg.close();
   fit(); if (G.k) countHours(G.k.left); tickTock();
 }
+
+/* ---------- the menu bar and the command center (command.js) ---------- */
+// The same bar as in the other games, on every page: ‹ Back where there is a page to go back to, Games, the command center, and what comes next in white. Only the landing page has its ‹ Games at the top, next to the question.
+let leaving = 0, cc = '', ccSure = '', ccT = 0;
+const onCase = () => !!G.k && !G.k.result && view !== 'title';
+function dockNow() {
+  const lead = !pointer(), k = G.k;
+  if (view === 'title') return { back: { one: 'back', own: G.me ? 'nophones' : 'back', phones: 'nophones' }[way], next: way === 'one' || (way === 'own' && G.me && lead) || (way === 'phones' && team().length) ? ['start', 'Start'] : way === 'own' && !G.me ? ['named', 'Next'] : null };
+  if (view === 'brief') return { back: lead ? 'quit' : '', next: lead ? ['go', 'Start<i> asking around</i>'] : null };
+  if (view === 'end') return { back: 'home', next: lead ? ['start', 'New case'] : null };
+  const warrant = k.warrant && esc(BIRDS.find(b => b.id === k.warrant).name), votes = voting() ? Object.values(ways().by).flat().length : 0;
+  return { hold: canHold(), ...(view !== 'city' || k.cornered ? {} : { lineup: warrant ? `Warrant<i>: ${warrant}</i>` : 'Line-up', next: atEnd() ? (lead ? ['gate', '<i>Go to the </i><u>g</u>ate'] : null) : ['board', lead ? flyLabel(votes).replace(' somewhere', '<i> somewhere</i>') : 'Departures'] }) };
+}
+let dockWas = '', ccWas = '';
+function drawDock() {
+  const d = $('.dock'), v = dockNow(), h = dockView({ ...v, leaving: leaving > Date.now() });
+  d.hidden = view === 'title' && !way; if (h !== dockWas) { const at = document.activeElement?.closest?.('.dock') && document.activeElement.id; d.innerHTML = dockWas = h; if (at) $('#' + at)?.focus({ preventScroll: true }); }
+  if (cc) drawCC(v);
+}
+function drawCC(v = dockNow()) {
+  const k = G.k, open = onCase(), e = $('#cc');
+  const h = commandView({ name: 'GAMENAME', code: shared() ? party || '' : G.room || '', shelf: cc === 'shelf', open, pips: open ? [k.idx, k.route.length] : null,
+    now: view === 'title' ? (way === 'phones' ? (team().length ? `${team().length} in` : 'Waiting for players') : 'Picking how hard') : view === 'brief' ? 'The case' : view === 'end' ? 'The case is closed' : view === 'flight' ? 'In the air' : esc(where(here())), next: view === 'end' ? 'Another case' : open ? (view === 'brief' ? 'Question the witnesses' : atEnd() ? 'The gate' : 'The next city') : '',
+    go: v.next && v.next[0] !== 'named' ? v.next : null, hold: canHold(), team: !!team().length || !!G.room, again: !pointer() && (view !== 'title' || way === 'one'), sure: ccSure, sound: isMuted() ? 'Turn sound on' : 'Turn sound off', ways: canPair });
+  if (h === ccWas && !e.hidden) return; const y = $('.dk-body')?.scrollTop || 0; e.innerHTML = ccWas = h; e.hidden = false; $('.dk-body').scrollTop = y;
+}
+function ccShut() { if (!cc) return; cc = ''; ccSure = ''; $('#cc').hidden = true; $('#cc').innerHTML = ccWas = ''; $('#desk0')?.focus({ preventScroll: true }); }
+/** What can't be undone with a tap takes two. Gives back whether this was the second. */
+function sureOf(act) { if (ccSure === act) { ccSure = ''; clearTimeout(ccT); return true; } ccSure = act; clearTimeout(ccT); ccT = setTimeout(() => { ccSure = ''; if (cc) drawCC(); }, 4000); drawCC(); return false; }
+/** To another page of the site. The case stays as it is, and the phones wait or come along. */
+let gone = false;
+function goAway(href) { if (gone) return; gone = true; const said = shared() ? (G.left = true, save(), partyDone()) : 0; homeward('trail', 'linear-gradient(#0F62B4,#2D8FDD 52%,#8FD4F7)', () => Promise.resolve(said).then(() => { location.href = href; })); }
+// These work at any moment, also in the air: they are about the evening, not about the case.
+const DOCKED = {
+  togames() { if (onCase() && leaving < Date.now()) { leaving = Date.now() + 4000; drawDock(); return setTimeout(drawDock, 4050); } goAway('../'); },
+  gohome() { goAway('../'); },
+  cc() { if (cc) return ccShut(); cc = 'open'; drawCC(); $('.dk-x').focus({ preventScroll: true }); }, ccshut() { ccShut(); },
+  shelf() { cc = 'shelf'; drawCC(); $('.dk-body').scrollTop = 0; }, unshelf() { cc = 'open'; drawCC(); },
+  pickgame(d) { if (d.id === 'trail') return ccShut(); goAway(`../gameshow/host.html?game=${d.id}`); },
+  ccsound() { ACT.sound(); },
+};
 
 /* ---------- pause ---------- */
 const canHold = () => !!G.k && !G.k.result && ['city', 'flight'].includes(view);
@@ -915,6 +955,12 @@ const ACT = {
   resume() { readSetup(); G.left = false; save(); view = 'city'; if (G.k.cornered) lastCall(); draw(); },
   go() { view = 'city'; picks = {}; draw(); arrived(); },
   home() { view = 'title'; draw(); },
+  named() { $('#mine')?.requestSubmit(); },
+  // Out of the command center. It closes first, so what comes up isn't under it.
+  ccgo() { const n = dockNow().next; ccShut(); if (n) $('#next')?.click(); }, cchold() { ccShut(); ACT.hold(); }, ccteam() { ccShut(); ACT.team(); }, ccplaces() { ccShut(); ACT.places(); },
+  ccagain() { if (G.me && G.lead !== 'me') return note(`${nameOf(G.lead)} is leading.`); if (onCase() && !sureOf('ccagain')) return; ccShut(); if (onCase()) ACT.quit(); ACT.start(); },
+  ccleave() { if (sureOf('ccleave')) { ccShut(); ACT.quit(); } },
+  ccways() { if (others() && !sureOf('ccways')) return; ccShut(); if (onCase()) ACT.quit(); view = 'title'; if (G.room) closeRoom(); carried(way = ''); draw(); },
   // Pause, at any moment of a case. The big screen and whoever leads can do it.
   hold() { if (frozen() || !canHold()) return; G.held = moment(); G.ps = stop(); save(); follow(G.ps); },
   goon() { if (!paused()) return; G.ps = goOn(COUNT); save(); follow(G.ps); share(); },
@@ -970,6 +1016,8 @@ function note(t) { const n = $('#note'); n.textContent = t; try { n.hidePopover(
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'), silent = music.asleep();
   music.wake();
+  if (el && Object.hasOwn(DOCKED, el.dataset.act) && !frozen()) { sfx.touch(); return DOCKED[el.dataset.act](el.dataset); }
+  if (e.target.id === 'cc') return ccShut();
   if (el?.dataset.act === 'sound' && silent && !isMuted()) return;      // the tap itself brought the sound back
   if (el && (frozen() || el.dataset.act === 'hold')) return ACT[el.dataset.act === 'goon' ? 'goon' : 'hold']();
   if (!el || busy || now() < calmUntil || (el.dataset.act === 'ev' && e.detail)) return;      // emergencies answer to the finger going down, see below
@@ -985,10 +1033,10 @@ document.addEventListener('click', e => {
 document.addEventListener('click', e => {
   const a = e.target.closest('a.games');
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  e.preventDefault(); const said = shared() ? (G.left = true, save(), partyDone()) : 0; homeward('trail', 'linear-gradient(#0F62B4,#2D8FDD 52%,#8FD4F7)', () => Promise.resolve(said).then(() => { location.href = a.href; }));
+  e.preventDefault(); goAway(a.href);
 });
 // This screen is in use again after another tab had the phones: call them back.
-document.addEventListener('pointerdown', e => { if (shared() && G.room && !e.target.closest('a.games')) callParty(); });
+document.addEventListener('pointerdown', e => { if (shared() && G.room && !e.target.closest('a.games,#games,[data-act=gohome],[data-act=pickgame]')) callParty(); });
 document.addEventListener('pointerdown', e => { const el = e.target.closest('[data-act=ev]'); if (el && !el.disabled && !frozen()) { music.wake(); ACT.ev(el.dataset); } });
 document.addEventListener('submit', e => {
   e.preventDefault();
@@ -1004,7 +1052,11 @@ document.addEventListener('keydown', e => {
   if (e.target.matches('input') || e.metaKey || e.ctrlKey || e.altKey) return;
   const key = e.key.toLowerCase();
   if (key === 'p') return paused() ? ACT.goon() : ACT.hold();
-  if (busy || frozen()) return;
+  if (frozen()) return;
+  if (key === 'd' && !modal && !$('.dock').hidden) return DOCKED.cc();
+  if (cc) return key === 'escape' ? ccShut() : undefined;
+  if (key === 'g' && !modal && !$('.dock').hidden) return DOCKED.togames();
+  if (busy) return;
   if (key === 'm') return ACT.sound();
   if (view !== 'city') return;
   if (G.me && G.lead !== 'me') return;
@@ -1018,7 +1070,7 @@ $('#modal').addEventListener('cancel', e => { e.preventDefault(); if (!locked())
 $('#modal').addEventListener('click', e => { if (e.target.id === 'modal' && !locked()) ACT.close(); });
 
 setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $('.title .flapbox'); if (!box) return; $('#app').classList.remove('in'); box.outerHTML = flap(pick(ALL.filter(famous)).city, 'big'); $('.title .flap').classList.add('go'); }, 4200);
-document.addEventListener('soundstate', () => { const b = $('.bar [data-act=sound]'); if (b) b.textContent = soundLabel(); });
+document.addEventListener('soundstate', () => { if (cc) drawCC(); });
 sweep();
 // Between cases only: a case that is under way finishes on the page it started on.
 basics({ full: { key: false }, newest: { version: VERSION, ready: () => view === 'title' && !modal && !busy && !partyWait && !moving && !$('.outside') && !$('#camera') && !$('#myname')?.value, stuck: () => note('This page is out of date. Close it and open the game again.') } });

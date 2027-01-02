@@ -30,9 +30,15 @@ Optional. **Each on our own phone**: the device you start on is the lead detecti
 - `qr.js`: QR Code Generator by Kazuhiko Arase (MIT).
 - Phones only work from a website, not from a saved file.
 
+## Menu bar and command center
+
+Flight has the family's dock on every page but the landing page (that one has ‹ Games at the top, like everywhere). `dockNow()` in `game.js` says what is in it: ‹ Back while the case is being set up and after it, Games (asks first while a case is open), Command center (D), full screen, Pause, Line-up and the one big button. `command.js` writes the bar and the panel, with the family's class names.
+
+The look is not written again here. `build-last-seen-in.mjs` takes the `.dock` rules out of `gameshow/host.html` and the `.desk` rules out of `gameshow/desk.css` and puts them where `dock.css` says FAMILY. `dock.css` only makes room for the bar on each of Flight's layouts. After a change to either of those two files, run `build-all.mjs`. Phones of guests (`phone.html`) have no dock.
+
 ## Pause
 
-The same Pause as in the other games (`../gameshow/pause.js`), at any moment of a case: the button next to the hours, next to the clock of an emergency or Last call, or the P key. The game's own screen can do it, and whoever leads. Everything stands still (emergencies, Last call, the votes, the witness who is talking, the clock that never stops, animations, music), every screen says Paused, and Go on counts 3, 2, 1.
+The same Pause as in the other games (`../gameshow/pause.js`), at any moment of a case: **Pause** in the menu bar and in the command center, the button next to the clock of an emergency or Last call, or the P key. The game's own screen can do it, and whoever leads. Everything stands still (emergencies, Last call, the votes, the witness who is talking, the clock that never stops, animations, music), every screen says Paused, and Go on counts 3, 2, 1.
 
 - **Whatever belongs to the case takes its time from `still.js`**: `now()`, `later()`, `unlater()`, `frame()` and `ticks()` instead of `Date.now()`, `setTimeout()` and the like. Use the browser's own only for what has to go on: the room, who is here, the little notes.
 - `G.ps` is the pause and `G.held` is what a reload needs to bring back that very moment (`moment` and `bringBack` in `game.js`). A pause lasts up to twelve hours.

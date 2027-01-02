@@ -5236,7 +5236,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,asker,heardVersion}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), and gets the new one by itself, the way every page does (../basics/newest.js).
-const VERSION = '329117dc1e';
+const VERSION = '5171e9aa58';
 /** The same page of the same release, whatever this browser has kept. */
 const pinned = url => { const u = new URL(url); u.searchParams.set('v', VERSION); return u.href; };
 let look = () => {};
