@@ -515,13 +515,13 @@ window.SHOW = {
   poise: { line: 'Your patient swallowed the silverware. Pull it all out without touching the sides, before the other crew empties theirs.' },
   // The dives themselves are in _source/fathom/rules.js.
   fathom: { line: 'One rope, four jobs: dive, light, harpoon and air. Free the animals down there, and get back up before the air runs out. Jobs change every dive.' },
-  // The kinds of rounds are in _source/dusk/rounds/.
-  dusk: {
-    line: 'Two teams, one valley. Light it up in your color with fireworks, pandas, rain and sleeping giants, and steal it back from them.',
-    levels: {           // the names and lines on the How hard? screen, how quick the computer's players are, and how many taps it takes to dry off
-      easy: { name: 'Golden hour', note: 'A slow computer, and you dry off fast', bots: .58, dry: 6 },
-      medium: { name: 'Nightfall', note: 'The computer keeps up with you', bots: .85, dry: 9 },
-      hard: { name: 'Midnight', note: 'A quick computer that steals all night', bots: 1.15, dry: 11 }
+  // The places are in _source/gust/places.js.
+  gust: {
+    line: 'Your phone is the wind. Blow glowing lanterns, and each other, home to your own village. The first one with every house lit wins.',
+    levels: {           // the names and lines on the How hard? screen, how quick the computer's players are, how many taps it takes to come back when you're blown away, and how soon the trickier places come
+      easy: { name: 'Golden hour', note: 'A slow computer, in calm places', bots: .58, taps: 2, lift: 0 },
+      medium: { name: 'Nightfall', note: 'The computer keeps up with you', bots: .85, taps: 3, lift: .4 },
+      hard: { name: 'Midnight', note: 'A quick computer, and wild weather', bots: 1.15, taps: 4, lift: 1 }
     }
   },
   // Capture the flag for two teams, one in the sun and one in the moonlight.

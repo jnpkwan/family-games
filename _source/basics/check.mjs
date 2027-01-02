@@ -7,7 +7,8 @@ import { posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../../', import.meta.url)), git = (...a) => execFileSync('git', ['-C', ROOT, ...a], { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
 // On purpose without: Battle of the Chiew Generations and its dashboard. It's over and will be deleted, and this line with it.
-const APART = ['new-year/'];
+// dusk/ only sends old links on to Gust.
+const APART = ['new-year/', 'dusk/'];
 
 // The files as they are on this computer, or, with the name of a commit, as they are in there.
 const disk = () => ({ has: (f) => existsSync(ROOT + f), read: (f) => readFileSync(ROOT + f, 'utf8'), list: () => { const L = []; (function walk(d) { readdirSync(ROOT + d, { withFileTypes: true }).forEach((e) => { if (/^\.|^node_modules$/.test(e.name)) return; if (e.isDirectory()) walk(`${d}${e.name}/`); else L.push(d + e.name); }); })(''); return L; } });

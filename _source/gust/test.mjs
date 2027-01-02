@@ -1,0 +1,35 @@
+// node _source/gust/test.mjs : the game, without a page. The aim, the taps and the messages have their own, in ../pointer/test.mjs.
+import { readFileSync } from 'node:fs';
+import { makeGame, makeBots, KINDS, T } from './rules.js'; import { PLACES, TIER, nextPlace } from './places.js'; import { WORDS, GUIDE, lineOf } from './words.js';
+let bad = 0; const ok = (what, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', what, x); };
+const seeded = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+// A whole round. A, B = the skill of everybody in each team.
+function play(seed, A, B, kind, wide = 16 / 9) {
+  const ev = [], g = makeGame({ wide, rnd: seeded(seed), emit: (e) => ev.push(e) }), bots = makeBots(g, seeded(seed + 50)); A.forEach((s, i) => bots.add(`a${i}`, 0, s)); B.forEach((s, i) => bots.add(`b${i}`, 1, s)); g.go('play', 0, kind); let t = 0, out = false, most = 0;
+  while (g.phase === 'play' && t < 90) { t += 1 / 60; g.step(t); bots.step(t, 1 / 60); most = Math.max(most, g.things.length); for (const f of g.things) if (!Number.isFinite(f.x + f.y) || f.x < -.02 || f.x > wide + .02 || f.y < .1 || f.y > 1) out = true; }
+  return { g, ev, t, out, most, n: (k) => ev.filter((e) => e.type === k).length };
+}
+const P = (n, s = 1) => Array.from({ length: n }, () => s);
+// Every place: it ends in time, nothing leaves the screen, both sides win about as often, it stays close, and people fly in it.
+for (const kind of KINDS) for (const n of [3, 10]) { const N = n > 5 ? 8 : 14; let fine = true, w = 0, near = 0, fly = 0, most = 0; for (let s = 1; s <= N; s++) { const o = play(s * 7919 + 13, P(n), P(n), kind), [a, b] = o.g.lit; if (o.out || o.t > T.secs + .1 || o.g.phase !== 'over') fine = false; w += a > b ? 1 : a < b ? 0 : .5; near += Math.min(a, b) / Math.max(a, b, 1); fly += o.ev.filter((e) => e.type === 'home' && e.f.rider).length; most = Math.max(most, o.most); }
+  ok(`${kind}, ${n} against ${n}`, fine && w > N * .1 && w < N * .9 && near / N > .5 && fly > N * .5 && most < 30, `gold won ${w} of ${N}, the losers have ${Math.round(near / N * 100)}%, ${(fly / N).toFixed(1)} people home a round, at most ${most} in the air`); }
+for (const wide of [1.25, 1.45]) for (const k of KINDS) { const o = play(3, P(3), P(3), k, wide); if (o.out || o.g.phase !== 'over') ok(`${k} on a narrow screen, ${wide}`, false); } ok('every place fits a narrow screen', true);
+{ let w = 0; for (let i = 0; i < 16; i++) { const o = play(i, [1.8, .8, .8], P(3, .8), 'valley'); w += o.g.lit[0] > o.g.lit[1]; } ok('one good player makes a difference', w > 8, `${w} of 16`); }
+// One thing at a time: two against two, and nothing in the air but what's put there.
+const duel = (kind = 'valley') => { const ev = [], g = makeGame({ rnd: seeded(5), emit: (e) => ev.push(e) }); ['a', 'b'].forEach((k) => g.person(k, 0)); ['x', 'y'].forEach((k) => g.person(k, 1)); g.go('play', 0, kind); g.step(.01); g.things.length = 0; return { g, ev }; };
+{ const { g } = duel(), f = g.lantern({ x: .9, y: .5 }); ok('a tap blows it home, and the others blow it back', g.tap('a', .9, .5, .2) === 'blow' && f.vx < 0 && g.tap('x', .9, .5, .5) === 'blow' && g.tap('x', .9, .5, .8) === 'blow' && f.vx > 0 && f.team === 1); }
+{ const { g } = duel(), f = g.lantern({ x: .9, y: .5 }), v = []; for (let i = 0; i < 6; i++) { const b = f.vx; g.tap('a', f.x, f.y, .2 + i * .1); v.push(b - f.vx); } ok('every tap does something, however quick', v.every((d) => d > .01)); }
+{ const { g } = duel(), u = g.lantern({ x: .9, y: .5 }), d = g.lantern({ x: 1.3, y: .5 }); g.tap('a', .9, .5 + T.r, .2); g.tap('b', 1.3, .5 - T.r, .2); ok('the lower half lifts it, the upper half pushes it down', u.vy < 0 && d.vy > 0); }
+{ const { g, ev } = duel(), f = g.lantern({ x: .9, y: .5, need: 2, r: .09 }); ok('a heavy one doesn’t go for one', g.tap('a', .9, .5, .2) === 'alone'); ok('but it goes for two', g.tap('b', .9, .5, .3) === 'blow' && f.vx < -.03 && ev.some((e) => e.type === 'alone')); }
+{ const { g } = duel(); g.drop('b'); g.lantern({ x: .9, y: .5, need: 2, r: .09 }); ok('a team of one can move a heavy one', g.tap('a', .9, .5, .2) === 'blow'); }
+{ const { g } = duel(), f = g.lantern({ x: .9, y: .5, kind: 'rider', rider: 'a', r: T.rider, worth: 2 }); ok('nobody blows themselves home', g.tap('a', .9, .5, .2) === 'self' && f.vx === 0 && g.tap('b', .9, .5, .3) === 'blow'); g.drop('a'); g.step(.4); ok('somebody who leaves doesn’t stay up there', !g.things.some((o) => o.rider === 'a')); }
+{ const { g, ev } = duel(), f = g.lantern({ x: .9, y: .5 }); g.aim('x', .92, .5); g.aim('b', .92, .52); g.load('a', .1); ok('a big gust blows everything home, and rivals off', g.gust('a', .9, .5, 1) === 'gust' && f.vx < -.3 && g.people.x.off > 1 && !g.people.b.off && ev.some((e) => e.type === 'gust' && e.hit[0] === 'x'));
+  ok('blown off: it takes a few taps', g.tap('x', .9, .5, 1.1) === 'off' && g.tap('x', .9, .5, 1.2) === 'off' && g.tap('x', .9, .5, 1.3) === 'off' && !g.people.x.off); g.load('a', 1.4); ok('no second gust right away', g.gust('a', .9, .5, 2) === ''); g.load('b', 1.5); g.gust('b', .92, .5, 2); ok('and nobody is blown off twice in a row', !g.people.x.off); }
+{ const { g, ev } = duel(), f = g.lantern({ x: .32, y: .5, vx: -.3 }); g.tap('a', f.x, f.y, .1); for (let t = .1; t < 2; t += .02) g.step(t); const e = ev.find((v) => v.type === 'home' && v.f === f); ok('home lights a house', e && e.team === 0 && g.lit[0] === 1 && g.people.a.won === 1); }
+{ const { g } = duel(), f = g.lantern({ x: .9, y: .5 }); for (let t = .02; t < .5; t += .02) { f.x += .012; g.step(t); } const was = f.past[0]; ok('a tap lands on what they saw, even if it has moved on', g.tap('a', was.x, was.y, .5, .1) === 'blow'); }
+// The night: every place once before anything comes again, the easy ones first.
+{ let fine = true; for (let s = 0; s < 40; s++) { const r = seeded(s), d = [], L = []; for (let i = 0; i < KINDS.length; i++) { const k = nextPlace(d, i % 5, 0, r); L.push(k); d.push(k); } if (new Set(L).size !== KINDS.length || L[0] !== 'valley') fine = false; const k = nextPlace(d, 0, 0, r); if (k === L[L.length - 1] || !PLACES[k]) fine = false; } ok('nothing comes twice in a night', fine); }
+// Every place is complete: a name, a card, a picture, and lines that fit the phone.
+const looks = readFileSync(new URL('./looks.js', import.meta.url), 'utf8').match(/LOOKS = \{([^}]+)\}/)[1].split(',').map((s) => s.trim());
+for (const k of KINDS) { const L = Array.from({ length: 9 }, (_, n) => lineOf(k, n)); if (!looks.includes(k) || !WORDS[k] || !WORDS[k].name || !TIER[k] || L.some((s) => !s || s.length > 42)) ok(`${k} is complete`, false, [looks.includes(k), !!WORDS[k], TIER[k], ...L.filter((s) => !s || s.length > 42)].join(' ')); } ok('every place has a picture, a card and its lines', KINDS.length === looks.length && !/shoot|shot|gun|bullet|aim at|kill/i.test(JSON.stringify([WORDS, GUIDE]).replace(/<svg.*?<\/svg>/g, '')));
+console.log(bad ? `${bad} wrong` : 'All good'); process.exit(bad ? 1 : 0);
