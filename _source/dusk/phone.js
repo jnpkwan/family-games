@@ -11,6 +11,7 @@ import { callScreen } from '../gameshow/tide-link.js';
 import { makeSetup } from '../pointer/setup.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
 import { aimedAt, HOLD } from '../pointer/tap.js';
+import { makeTick } from '../pointer/tick.js';
 import { pack } from '../pointer/tap-wire.js';
 import { tellRead } from '../pointer/wire.js';
 import { makeSound } from './sound.js';
@@ -79,8 +80,9 @@ const glass = (e) => [(e.clientX / innerWidth - .5) * 42, (e.clientY / innerHeig
 const aimed = (t) => { if (finger) return spotAt && { x: spotAt[0], y: spotAt[1] }; const a = aimedAt(path, t); return a && aim.place(a); };
 function gripped(on) { document.body.classList.toggle('gripping', on); $('tip').textContent = on ? 'Holding on' : ''; if (!on) tip(); tellBar(); }
 function fill(on) { document.body.classList.toggle('filling', on); $('tip').textContent = on ? 'Filling up' : ''; if (!on) tip(); tellBar(); }
+makeTick(pad); // a second thumb taps as well: two thumbs in turns are quicker than one
 pad.addEventListener('pointerdown', (e) => {
-  if (button(e) || down !== null) return; down = e.pointerId; const t = clock(e); if (finger) { spotAt = glass(e); say(...spotAt, t); } const a = aimed(t); if (!a) return;
+  if (button(e)) return; const second = down !== null; if (second && loading) return; down = e.pointerId; const t = clock(e); if (finger) { spotAt = glass(e); say(...spotAt, t); } const a = aimed(t); if (!a) return;
   if (!finger) { held = { ...a, until: performance.now() + HOLD }; say(a.x, a.y, performance.now()); } tapped(a.x, a.y, t); clearTimeout(timer);
   if (word.wet) { snd.splash(); spray(e.clientX, e.clientY, 12, 1.3, '#BFF3FF'); word.wet = Math.max(1, word.wet - 1); soak(); if (navigator.vibrate) navigator.vibrate(18); return; }
   snd.strike(); spray(e.clientX, e.clientY, 10, 1); if (navigator.vibrate) navigator.vibrate(12);

@@ -12,6 +12,8 @@ import { makeClock, tellPack } from '../pointer/wire.js';
 import { HALF } from '../pointer/fit.js';
 import { makeSpots } from '../pointer/spots.js';
 import { unpack } from '../pointer/tap-wire.js';
+import { makeGlide } from '../pointer/glide.js';
+import { makeHealth } from '../pointer/health.js';
 import { makeGame, makeBots, KINDS, T as RULE } from './rules.js';
 import { SHAPES } from './rounds/valley.js';
 import { WORDS, boxes } from './rounds/words.js';
@@ -48,8 +50,9 @@ basics({ outside: false, newest: false }); document.documentElement.dataset.vers
 /* ---------- the pictures ---------- */
 let W = 0, H = 0, K = 1, lit = null, lx = null, land = null, bank = null, trees = null, tx = null, wins = [], shown = []; // wins = every paddy and tree in pixels, shown = whose color each has on the screen
 const COLS = 44, hx = Object.assign(document.createElement('canvas'), { width: COLS, height: 32 }).getContext('2d'); let cols = [];
+const health = makeHealth({ blunt: () => size(), name: (p) => (P[p] || {}).name || p });
 function size() {
-  const w = innerWidth, h = innerHeight, was = game.lights.slice(); K = Math.min(devicePixelRatio || 1, 2, 2560 / w); W = Math.round(w * K); H = Math.round(h * K); [back, front, marks].forEach((c) => { c.width = W; c.height = H; }); bx.drawImage(art.sky(W, H), 0, 0);
+  const w = innerWidth, h = innerHeight, was = game.lights.slice(); K = Math.min(devicePixelRatio || 1, 2, 2560 / w) * health.k; W = Math.round(w * K); H = Math.round(h * K); [back, front, marks].forEach((c) => { c.width = W; c.height = H; }); bx.drawImage(art.sky(W, H), 0, 0);
   land = art.valley(W, H); wins = land.lights; bank = art.shore(W, H); [lit, trees] = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }); lx = lit.getContext('2d'); tx = trees.getContext('2d'); game.land(wins.map((l) => [l.x / H, l.y / H]));
   // A screen that changes its size in the middle of a round gets a new valley: each light goes to whoever had the nearest one.
   if (was.length) { const k = W / H / Math.max(.1, ...was.map((v) => v.x)); game.lights.forEach((v) => { let d = 9; was.forEach((o) => { const q = Math.hypot(o.x * k - v.x, o.y - v.y); if (q < d) { d = q; v.team = o.team; } }); if (v.team >= 0) game.lit[v.team]++; }); }
@@ -89,6 +92,7 @@ function hear(pid, text, straight) {
   const u = unpack(text); if (!u) return; const t = now(), p = P[pid] || (P[pid] = fresh(pid)); if (!p.heard) { p.heard = t; named(pid); } p.heard = t; p.straight = straight; p.how = u.how; p.step = u.step; if (u.wide) { p.wide = u.wide; p.miss = u.miss; } p.rtt = u.rtt;
   if (u.list.length) {
     if (u.no + 100 < p.no) { p.no = 0; p.tap = 0; p.clock = makeClock(); } const last = u.list[u.list.length - 1]; p.clock.hear(last.t, t); if (u.no > p.no) p.late += (t - p.clock.at(last.t) - p.late) * .05;
+    health.heard(pid, { straight, rtt: u.rtt, no: last.no }, t); p.glide.hear(u.list.map((s) => { const [x, y] = ours(p, s.x, s.y); return { x, y, t: s.t }; }), t, straight);
     for (const s of u.list) { if (s.no <= p.no) continue; p.no = s.no; [p.x, p.y] = ours(p, s.x, s.y); p.at = s; }
     if (u.how === 'p' || u.how === 'f') game.aim(pid, p.x, p.y);
   }
@@ -101,7 +105,7 @@ function hear(pid, text, straight) {
     const at = a.t === null || p.clock.at(a.t) === null ? t : Math.min(t, t - (now() - p.clock.at(a.t)) / 1000); game.tap(pid, x, y, t, at - (straight ? u.rtt / 2000 : .12) - LOOKED);
   }
 }
-function fresh(pid) { return { pid, team: -1, name: '', no: 0, tap: 0, tapAt: -9, x: 0, y: 0, how: 'z', heard: 0, clock: makeClock(), late: 0, rtt: 0, straight: false, told: '', toldAt: 0, glad: -9, hint: { n: 0, t: -9 } }; }
+function fresh(pid) { return { pid, team: -1, name: '', no: 0, tap: 0, tapAt: -9, x: 0, y: 0, glide: makeGlide(), how: 'z', heard: 0, clock: makeClock(), late: 0, rtt: 0, straight: false, told: '', toldAt: 0, glad: -9, hint: { n: 0, t: -9 } }; }
 // Everybody picked a team on the family's page, and the host can move people between rounds.
 const sides = (L = inNow()) => { L.forEach((p) => { const k = family.side(p); P[p].team = k === 0 || k === 1 ? k : P[p].team < 0 ? 0 : P[p].team; }); };
 // Who hasn't tapped "I'm ready" on the card yet, or Skip in the practice, and whether that's only this one.
@@ -143,7 +147,7 @@ function paint(t) {
   fx.drawImage(bank, 0, H - bank.height); crowd(t); if (mode === 'count') ring(t);
   const L = Object.keys(P).filter((p) => P[p].name), r = H * (L.length > 10 ? .0095 : .012);
   if (!['over', 'how', 'sum'].includes(mode)) for (const pid of L) {
-    const p = P[pid], g = game.people[pid] || {}; if (p.bot) { if (mode === 'count') continue; p.x = g.x; p.y = g.y; } else if (!here(p) || p.how === 'z' || p.how === 'a') continue; const m = .02, X = Math.max(m, Math.min(W / H - m, p.x)), Y = Math.max(m, Math.min(1 - m, p.y)), off = X !== p.x || Y !== p.y; // outside the screen it waits at the edge, so nobody loses theirs
+    const p = P[pid], g = game.people[pid] || {}; if (p.bot) { if (mode === 'count') continue; p.x = g.x; p.y = g.y; } else if (!here(p) || p.how === 'z' || p.how === 'a') continue; const [gx, gy] = p.bot ? [p.x, p.y] : p.glide.at(now()), m = .02, X = Math.max(m, Math.min(W / H - m, gx)), Y = Math.max(m, Math.min(1 - m, gy)), off = X !== gx || Y !== gy; // outside the screen it waits at the edge, so nobody loses theirs
     if (g.loading && t - g.loading < 9) art.balloon(sx, X * H, (Y - .045) * H, H * .026, Math.min(1, (t - g.loading) / .6)); art.pointer(sx, X * H, Y * H, r * (p.bot ? .8 : 1), color(pid), { off, wet: !!g.wet, tap: Math.min(1, (t - (p.bot ? g.atT : p.tapAt)) * 6) }); if (g.wet) art.drips(sx, X * H, (Y + .05) * H, H * .05, H * .07, t);
     text(sx, X * H, (Y + (L.length > 10 ? .032 : .04)) * H, p.name, H * (p.bot || L.length > 10 ? .0185 : .024), '#FFFFFF', p.bot ? .75 : 1, 700, .2);
   }
@@ -162,7 +166,8 @@ function idle(t) {
   for (const f of game.things) if (f.team < 0 && t > f.t0 + 1.3) { f.team = f.id % 2; f.power = 3 + f.id % 6; }
 }
 let before = sec();
-function loop() {
+function loop(at) {
+  if (at) health.frame(at);
   const t = sec(), dt = Math.min(.05, t - before); before = t; game.step(t); if (mode === 'play' && !frozen()) bots.step(t, dt); if (mode === 'warm') idle(t); if (mode === 'how') { const L = notReady(); card.wait(L.map((p) => P[p].name)); if (!L.length && t > cardAt + 1) from = Math.min(from, t + .9); if (t > from) countdown(); }
   // The practice ends by itself once everybody has lined up and had a go.
   if (mode === 'warm' && ready && !gone.length) { if (!allAt) allAt = t; if (t > allAt + 25 || (t > allAt + 1 && !notReady('warm').length)) start(); } else allAt = 0; if (mode === 'sum' && t > from) { round++; deal(); }

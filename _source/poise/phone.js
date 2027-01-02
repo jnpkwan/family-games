@@ -36,7 +36,7 @@ requestAnimationFrame(draw);
 let painted = ''; function paint() { const c = word.color || '#4E7896'; if (painted !== c) { painted = c; document.body.style.setProperty('--c', c); document.body.classList.toggle('lemon', c === '#FFCF3F'); } }
 
 // How they aim: ../pointer/setup.js.
-const setup = makeSetup({ root: $('line'), ink: '#1B3247', aim: { hz: 6, lean: Infinity }, sound: (k) => snd.play(k), fresh: () => { sent = []; }, done: () => { go('play'); }, silent: () => { if (!family.full()) noSensor('silent'); } }), aim = setup.aim;
+const setup = makeSetup({ root: $('line'), ink: '#1B3247', aim: { hz: 6, lean: Infinity, lead: 0 }, sound: (k) => snd.play(k), fresh: () => { sent = []; }, done: () => { go('play'); }, silent: () => { if (!family.full()) noSensor('silent'); } }), aim = setup.aim;
 const how = () => (finger ? 'f' : ['line', 'brief', 'play'].includes(page) ? setup.how : 'z');
 
 /* ---------- coming in ---------- */

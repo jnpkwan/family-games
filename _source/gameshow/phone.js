@@ -653,7 +653,7 @@ function hop() {
 /* ---------- a game with pages of its own (guests.js) ---------- */
 // Its phone page runs in a frame under this page's own top line, so the name, the points, inviting and pause stay where they are in every game. It's the same player there, so it only needs the code.
 // A phone that won't tell a page in a frame how it moves gets the page by itself (full in ../family/phone.js), and comes back from there.
-const guestURL = (g) => { const u = new URL(`../${g}/phone.html`, location.href); u.search = net.live ? `?c=${code}` : `?demo${forced ? `&as=${forced}` : ''}`; return u.href; };
+const guestURL = (g) => { const u = new URL(`../${g}/phone.html`, location.href); u.search = (net.live ? `?c=${code}` : `?demo${forced ? `&as=${forced}` : ''}`) + (/[?&]relay\b/.test(location.search) ? '&relay' : ''); return u.href; };
 function visit() {
   const g = !lobbyless && !document.querySelector('.outside') && myself && myself.name && !seat ? guestOf(st) : ''; if (guest) room(); if (g === guestIs) return; guestIs = g; says = {}; setTimeout(render); document.documentElement.classList.toggle('guesting', !!g);
   if (guest) { const f = guest; guest = null; f.classList.add('gone'); setTimeout(() => f.remove(), 450); }
