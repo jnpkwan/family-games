@@ -7,23 +7,23 @@ import { pieces, CREATURES } from './creatures.js';
 export const SIDES = ['Hocus', 'Pocus'];
 export const R = {
   secs: 90, ready: 3.6, go: 3, least: 2, size: .3,                // how long until dawn, the moment before it with its countdown, how many a side has at least, and about how long a line is (in creatures)
-  pace: [.15, .13, .11, .095], catch: .085, lose: .12, look: .05, // how fast a light runs along a line at most (for 1 to 3, 4 to 6, 7 to 8 and 9 to 10 on a side), how close somebody has to point to take it, how far off they lose it, and how far ahead of it they may point
+  pace: [.42, .38, .3, .26], catch: .1, lose: .19, look: .1, near: .06, // how fast a light runs along a line at most (for 1 to 3, 4 to 6, 7 to 8 and 9 to 10 on a side), how close somebody has to point to take it, how far off they lose it, and how far ahead a quick hand may be: the light remembers the way and catches up
   need: [1, 2, 3], breath: 3,                                     // how many creatures a side has to wake (up to 2, 6 and 10 on a side), and how many lines one breaks as it flies by
   gold: 6,                                                        // one line in so many needs two people
   top: .15, foot: .97, mid: .56, big: .57                         // the sky: how high, how low, where the middle of a creature is and how big it is
 };
 // Falling stars: seconds to the first one and between two (with few people and with many), how fast they fall, how close a tap has to be, how long a thrown one is on its way, how wide it breaks things, and how many lines at most.
-export const F = { first: 7, every: [10, 5.5], fall: .11, catch: .1, fly: 1.9, wide: .17, most: 3 };
+export const F = { first: 7, every: [10, 5.5], fall: .11, catch: .1, fly: 1.1, wide: .17, most: 3 };
 // The surprises. Each happens somewhere in the middle of a round: the sky turns, the two sides trade drawings, or it rains stars.
 export const WILD = ['turn', 'trade', 'rain'], WHEN = [15, 24], TURN = { secs: 14, far: .5 };
-// How good the computer is: how fast it traces, how long it takes from line to line, how often it loses its line, how often it gets a star and how often it bursts one.
-const BOT = { trace: .72, move: .55, rest: [.3, 1.1], slip: .16, star: .35, burst: .35 };
+// How good the computer is: how fast it traces and flies, how long it takes from line to line, how often it loses its line, how often it gets a star and how often it bursts one.
+const BOT = { trace: .1, move: .5, rest: [.5, 1.5], slip: .16, star: .35, burst: .12 };
 /** How tall somebody is when n are in. */
 export const tall = (n) => Math.max(.066, Math.min(.112, .28 / Math.sqrt(Math.max(1, n))));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export function makeGame({ rnd = Math.random, emit = () => {}, wide = 1.78 } = {}) {
-  let phase = 'warm', t0 = 0, W = wide, seq = Object.keys(CREATURES), skies = [[], []], deck = [], count = [0, 0], need = 1, stars = [], starAt = 0, done = null, wild = '', wildAt = 0, turnT = -99, id = 0, now = 0, warmAt = [0, 0]; const people = {};
+  let phase = 'warm', t0 = 0, W = wide, seq = Object.keys(CREATURES), skies = [[], []], deck = [], count = [0, 0], need = 1, stars = [], starAt = 0, done = null, wild = '', wildAt = 0, turnT = -99, id = 0, now = 0, luck = 0, warmAt = [0, 0]; const people = {};
   const span = (a, b) => a + (b - a) * rnd(), one = (L) => L[Math.floor(rnd() * L.length)], live = () => phase === 'warm' || phase === 'play';
   const list = (side) => Object.keys(people).filter((p) => people[p].on && (side === undefined || people[p].side === side));
   const fresh = (side, bot) => ({ side, bot, on: true, x: W * (side ? .75 : .25), y: .6, down: false, grip: null, job: null, star: false, lines: 0, caught: 0, burst: 0, taps: 0, off: 0, rest: 0, seen: {}, slip: 0, aim: null });
@@ -57,7 +57,7 @@ export function makeGame({ rnd = Math.random, emit = () => {}, wide = 1.78 } = {
     const p = people[pid], s = p.side, mates = list(s).filter((q) => q !== pid), spots = mates.filter((q) => people[q].job && skies[s][people[q].job.i]).map((q) => head(s, people[q].job.i, people[q].job.e)); let best = null, d = 99; skies[s].forEach((o, i) => { if (!o.done) for (const e of [0, 1]) { if (!freeEnd(s, i, e, pid)) continue; const other = o.by[1 - e], h = head(s, i, e); let z = dist(h, p); if (o.gold) z += other ? -.7 : .1; else if (other) z += .3; if (mates.some((q) => people[q].job && !people[q].grip && people[q].job.i === i && people[q].job.e === e)) z += .45; z += .11 * spots.filter((m) => dist(m, h) < .13).length; if (z < d) { d = z; best = { i, e }; } } }); return best;
   }
   function let_go(pid) { const p = people[pid], g = p.grip; if (!g) return; const o = skies[p.side][g.i]; if (o && o.by[g.e] === pid) o.by[g.e] = ''; p.grip = null; }
-  function grab(pid, i, e) { const p = people[pid]; let_go(pid); skies[p.side][i].by[e] = pid; p.grip = { i, e }; p.job = { i, e }; emit({ type: 'grip', pid }); }
+  function grab(pid, i, e) { const p = people[pid]; let_go(pid); skies[p.side][i].by[e] = pid; p.grip = { i, e, goal: 0, to: 0 }; p.job = { i, e }; emit({ type: 'grip', pid }); }
   function finished(s, o, t) { o.done = true; o.t = t; const L = o.by.filter(Boolean); L.forEach((q) => { people[q].lines++; people[q].grip = people[q].job = null; }); o.by = ['', '']; const m = at(s, along(o, .5)); emit({ type: 'line', side: s, pid: L[0] || '', two: L.length > 1, gold: o.gold, x: m.x, y: m.y }); if (skies[s].every((v) => v.done)) wake(s, t); }
   function smash(L, t) { L.forEach((o) => { o.by.forEach((q) => { if (q) { people[q].grip = null; people[q].job = null; } }); Object.assign(o, { a: 0, b: 0, by: ['', ''], done: false, broke: t }); }); }
   function wake(s, t) {
@@ -67,9 +67,10 @@ export function makeGame({ rnd = Math.random, emit = () => {}, wide = 1.78 } = {
   function trace(pid, t, dt) {
     const p = people[pid], s = p.side; if (!p.down || p.star) { let_go(pid); return; }
     if (!p.grip) { let b = null, d = R.catch; skies[s].forEach((o, i) => { for (const e of [0, 1]) if (freeEnd(s, i, e, pid)) { const z = dist(head(s, i, e), p) - (p.job && p.job.i === i && p.job.e === e ? .025 : 0); if (z < d) { d = z; b = [i, e]; } } }); if (!b) return; grab(pid, ...b); }
-    const { i, e } = p.grip, o = skies[s][i], z = size() * o.len, u = e ? o.b : o.a, h = head(s, i, e); if (dist(h, p) > R.lose) { let_go(pid); emit({ type: 'slip', pid }); return; } if (o.gold && !(o.by[0] && o.by[1])) return;
-    // The light runs after the pointer, but never faster than it may, and never back.
-    const most = o.gold ? .5 : 1 - (e ? o.a : o.b); let best = u, d = dist(h, p); for (let k = 1; k <= 6; k++) { const v = u + k * R.look / 6 / z, a = at(s, along(o, e ? 1 - v : v)), q = dist(a, p); if (q < d + .004) { d = Math.min(d, q); best = v; } } const to = Math.min(most, best, u + pace(s) * dt / z); if (to > u) { p.ran = t; if (e) o.b = to; else o.a = to; } if (o.a + o.b > .995) finished(s, o, t);
+    const { i, e } = p.grip, o = skies[s][i], z = size() * o.len, u = e ? o.b : o.a, h = head(s, i, e), w = at(s, along(o, e ? 1 - p.grip.goal : p.grip.goal)); if (Math.min(dist(h, p), dist(w, p)) > R.lose) { let_go(pid); emit({ type: 'slip', pid }); return; } if (o.gold && !(o.by[0] && o.by[1])) return;
+    // The wand may be quicker than the light: how far it has come along the line is kept in goal, and the light runs after that, never faster than it may, and never back.
+    const most = o.gold ? .5 : 1 - (e ? o.a : o.b), g = p.grip; g.goal = Math.max(g.goal, u); let d = R.near; for (let k = 0; k <= 10; k++) { const v = Math.min(1, g.goal + k * R.look / 10 / z), a = at(s, along(o, e ? 1 - v : v)), q = dist(a, p); if (q < d) { d = q; if (k) g.to = v; } } if (g.to > g.goal) g.goal = g.to;
+    const to = Math.min(most, g.goal, u + pace(s) * dt / z); if (to > u) { p.ran = t; if (e) o.b = to; else o.a = to; } if (o.a + o.b > .995) finished(s, o, t);
   }
 
   /* ---------- falling stars ---------- */
@@ -101,9 +102,13 @@ export function makeGame({ rnd = Math.random, emit = () => {}, wide = 1.78 } = {
   // Whoever is behind gets better help from the computer, and whoever is far ahead gets a little less.
   const real = (s) => list(s).filter((p) => !people[p].bot).length, short = (s) => { const a = real(s), b = real(1 - s); return a && b ? clamp((b - a) * .5, -.3, 1) : 0; };
   const edge = (side) => (phase === 'play' ? clamp((much(1 - side) - much(side)) * 2.5 + short(side), -.6, 1.6) : 0);
+  /** How quick the computer's people on a side are right now, 1 = as usual. A side without anybody real is there to give a good race, not to win it: it stays close behind, and only now and then it has a good day (luck). */
+  function speed(s) {
+    if (phase !== 'play') return 1; const d = much(1 - s) - much(s), a = real(s), b = real(1 - s); if (a && b) return 1 + .45 * edge(s); if (!a && b) return clamp(.55 + luck + 5 * d, d < 0 && much(s) > .75 ? .04 : .12, 1.1); return clamp(.95 + 2 * d, .6, 1.5);
+  }
   function think(pid, t, dt) {
-    const p = people[pid], s = p.side, go = (x, y, v = BOT.move) => { const d = Math.hypot(x - p.x, y - p.y), k = Math.min(1, v * dt / Math.max(.001, d)); p.x += (x - p.x) * k; p.y += (y - p.y) * k; return d * (1 - k); };
-    for (const v of stars) if (!p.seen[v.id] && (v.to === undefined ? v.y > R.top + .12 : v.to === s && t - v.t > .35)) { p.seen[v.id] = 1; if (!p.chase && !p.star && rnd() < (v.to === undefined ? BOT.star : BOT.burst) * (1 + .5 * edge(s)) / Math.max(1, list(s).length / 2.5)) { p.chase = v; let_go(pid); p.down = false; } }
+    const p = people[pid], s = p.side, v0 = speed(s), calm = !real(s) && real(1 - s) && phase === 'play', go = (x, y, v = BOT.move * clamp(v0, .5, 1.3)) => { const d = Math.hypot(x - p.x, y - p.y), k = Math.min(1, v * dt / Math.max(.001, d)); p.x += (x - p.x) * k; p.y += (y - p.y) * k; return d * (1 - k); };
+    for (const v of stars) if (!p.seen[v.id] && (v.to === undefined ? v.y > R.top + .12 : v.to === s && t - v.t > .35)) { p.seen[v.id] = 1; if (!p.chase && !p.star && rnd() < (v.to === undefined ? BOT.star : BOT.burst) * (calm ? .5 : 1) * (1 + .5 * edge(s)) / Math.max(1, list(s).length / 2.5)) { p.chase = v; let_go(pid); p.down = false; } }
     if (p.chase) { const v = p.chase; if (!stars.includes(v)) p.chase = null; else { if (go(v.x, v.y, .8) < .04) { tapStar(pid, t); p.chase = null; p.rest = t + span(.6, 1.6); } return; } }
     if (p.star) { if (t > p.rest) { throwStar(pid, t, -9 * (s ? -1 : 1)); p.rest = t + span(.4, 1); } return; }
     // A friend waits at the other end of a golden line: that's first.
@@ -111,7 +116,7 @@ export function makeGame({ rnd = Math.random, emit = () => {}, wide = 1.78 } = {
     if (t < p.rest) { p.down = false; let_go(pid); return; } if (!p.job || !freeEnd(s, p.job.i, p.job.e, pid)) { p.job = choose(pid); if (!p.job) { p.down = false; return; } }
     const o = skies[s][p.job.i], h = head(s, p.job.i, p.job.e); if (!p.grip) { p.down = false; if (go(h.x, h.y) > .02) return; if (freeEnd(s, p.job.i, p.job.e, pid)) grab(pid, p.job.i, p.job.e); return; }
     p.x = h.x; p.y = h.y; if (o.gold && !(o.by[0] && o.by[1])) { if (t - (p.gripT || t) > 4) { let_go(pid); p.job = null; p.rest = t + .5; p.gripT = 0; } else p.gripT = p.gripT || t; return; } p.gripT = 0;
-    if (rnd() < BOT.slip * dt) { let_go(pid); p.rest = t + span(...BOT.rest); return; } const e = p.grip.e, u = e ? o.b : o.a, to = Math.min(o.gold ? .5 : 1 - (e ? o.a : o.b), u + pace(s) * BOT.trace * (1 + .45 * edge(s)) * dt / (size() * o.len)); if (e) o.b = to; else o.a = to; if (o.a + o.b > .995) { finished(s, o, t); p.rest = t + span(...BOT.rest) * (1 - .5 * edge(s)); }
+    if (rnd() < BOT.slip * dt) { let_go(pid); p.rest = t + span(...BOT.rest); return; } const e = p.grip.e, u = e ? o.b : o.a, to = Math.min(o.gold ? .5 : 1 - (e ? o.a : o.b), u + BOT.trace * Math.max(.35, v0) * dt / (size() * o.len)); if (e) o.b = to; else o.a = to; if (o.a + o.b > .995) { finished(s, o, t); p.rest = t + span(...BOT.rest) / Math.max(.15, v0); }
   }
 
   const S = {
@@ -120,7 +125,7 @@ export function makeGame({ rnd = Math.random, emit = () => {}, wide = 1.78 } = {
     remain: (t) => Math.max(0, ({ play: R.secs, ready: R.ready }[phase] || 0) - (t - t0)),
     join(pid, side, bot = false) { const p = people[pid]; if (p) { p.on = true; p.side = side; p.grip = p.job = null; } else people[pid] = fresh(side, bot); return people[pid]; },
     away(pid) { if (people[pid]) { let_go(pid); people[pid].on = false; } }, drop(pid) { if (people[pid]) { let_go(pid); delete people[pid]; } },
-    go(p, t) { phase = p; t0 = now = t; if (p === 'over') { Object.keys(people).forEach(let_go); stars = []; return; } done = null; stars = []; turnT = -99; starAt = t + F.first * (p === 'warm' ? .8 : 1); deals(); wild = one(WILD); wildAt = t + span(...WHEN); Object.keys(people).forEach((q) => { const o = people[q]; people[q] = { ...fresh(o.side, o.bot), ...(p !== 'warm' && S.round > 1 ? sum(o) : {}), on: o.on, x: o.x, y: o.y, rest: t + span(.2, 1.4) }; }); emit({ type: 'phase', phase }); },
+    go(p, t) { phase = p; t0 = now = t; if (p === 'over') { Object.keys(people).forEach(let_go); stars = []; return; } done = null; stars = []; turnT = -99; starAt = t + F.first * (p === 'warm' ? .8 : 1); deals(); wild = one(WILD); luck = rnd() < .2 ? .35 : 0; wildAt = t + span(...WHEN); Object.keys(people).forEach((q) => { const o = people[q]; people[q] = { ...fresh(o.side, o.bot), ...(p !== 'warm' && S.round > 1 ? sum(o) : {}), on: o.on, x: o.x, y: o.y, rest: t + span(.2, 1.4) }; }); emit({ type: 'phase', phase }); },
     /** The card is still up: the countdown waits. */
     hold(t) { if (phase === 'ready') t0 = t; },
     /** Where somebody points, and whether their thumb is down. */

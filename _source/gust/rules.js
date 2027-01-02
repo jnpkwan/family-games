@@ -1,169 +1,162 @@
-// Gust, the game itself: two villages, an evening sky full of paper lanterns, and everybody is the wind. No page in here, so the computer can play it in the tests.
-// One rule, in every round: tap a lantern and it flies toward your own village. Each one that gets there lights a house. The first village with every house lit wins the round, or whoever has more when the time is up.
-// What changes from round to round is the place (places.js): where the villages stand, what's in the way, the weather, and who else lives there.
-// Everything is measured in screen heights: y = 0 is the top, 1 the bottom, x goes from 0 to the screen's width. Time is in seconds. Team 0 lives on the left, team 1 on the right.
-import { PLACES } from './places.js';
-export const KINDS = Object.keys(PLACES);
-export const T = { secs: 60, rush: 12, quick: .05, full: .2, with: .7, reach: .06, hold: .07, push: .125, cap: .55, lift: .05, tilt: .26, sink: .06, drag: 1.35, air: 1.5, top: .2, edge: .215, low: 3, breath: 5, gust: .2, near: .14, off: 2.4, taps: 3, grace: 4, r: .044, rider: .058 };
-// quick = a thumb can't count faster than this. full = a tap this long after the last one has its whole strength, a quicker one has less, so every tap does something and hammering doesn't win.
-// with = two of a team who tap the same lantern within this long blow together. reach = how far beside a lantern still counts, hold = how much farther for the one they're already on: a hand in the air drifts while the thumb taps.
-// push, lift, tilt = what one tap does: toward home, up a little, and up or down by where on the lantern it was. cap = never faster than this. sink, drag, air = how it floats.
-// top = the highest it gets. edge = how wide a village is. low = how long a lantern on the ground still glows. breath = seconds until the next big gust, gust = how far it reaches, near = how close a rival has to point to be blown away by it, for `off` seconds or until `taps` taps. r, rider = how big a lantern is, and somebody on a ride.
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hyp = Math.hypot;
+// The rules of Gust: two giant paper planes race each other home, and a storm comes after them. Nothing here draws, listens or waits, so the tests can play a whole night in a second.
+// Everybody on a plane has a job, and no job can do it alone:
+//   pilot    points where the plane should go. The nose follows, but a nose alone gets nobody anywhere. A tap is a sharp turn.
+//   wind     taps behind the plane to blow it along. It goes away from where they tap, so when the pilot turns up, the wind has to go lower. Blowing from the wrong side pushes it into the rocks.
+//   trouble  grabs a sleeping storm cloud, but only one that's near the plane, so the pilot has to fly there. Then they point at the others and tap, and it flies that way, as much faster as the plane is. A hit rains on them, and gives us a push.
+//            They also send back what comes for us. And only their phone knows which way is the good one through a wall with two holes, so they have to shout.
+// Distances are in screen heights. A plane is somewhere in the world (x grows toward home); people point on the screen, and cam is how far along the screen is.
+export const JOBS = ['pilot', 'wind', 'trouble'];
+export const T = {
+  top: .15, floor: .93, r: .052, secs: 90, // secs = the storm is home by then
+  blow: .104, most: .62, slow: .85, slip: 2.6, steer: 1.9, sink: .05, // how a plane flies: one breath, the fastest it gets, how soon it slows down, how soon it stops sliding sideways, how well it turns, how it sinks without wind
+  reach: .44, sweet: .25, ring: .125, // wind counts this near, is best this far behind the tail, and this near to that spot it's perfect
+  wet: 3.2, grab: .46, cloud: .5, turn: 1, life: 2.8, touch: .125, // rained on for so long, how near a cloud has to be to the plane to grab it, how fast it flies and how well it follows, for how long, how near a tap has to be
+  mend: 2.8, sharp: 1, ghost: 1.5
+};
+/** Metres to go, for the boards: a screen's height is 50. */
+export const METRES = 50;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), TAU = Math.PI * 2;
+// Who does what: the first three have a job each, then wind and trouble get a second and a third one. From seven on there are two pilots, and the plane goes between what they want.
+const SEATS = ['pilot', 'wind', 'trouble', 'wind', 'trouble', 'wind', 'pilot', 'trouble', 'wind', 'trouble'];
+/** i = which one of the team, n = how many it is (the computer's players too), round = jobs move on by one every time. */
+export const jobOf = (i, round, n) => { const k = Math.max(3, n); return SEATS[(i + round) % k % SEATS.length]; };
 
-export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } = {}) {
-  let phase = 'warm', t0 = 0, last = 0, id = 0, W = wide, things = [], place = null, goal = 10, next = 0, plan = [], line = [[], []], seat = [0, 0];
-  const people = {}, lit = [0, 0];
-  const fresh = () => ({ won: 0, stolen: 0, blew: 0, helped: 0, taps: 0, hits: 0, off: 0, left: 0, safe: 0, breath: 0, loading: 0, next: 0, at: null, atT: -9 });
-  const person = (pid, team = 0) => people[pid] || (people[pid] = { pid, team, x: W / 2, y: .5, there: false, ...fresh() });
-  const live = () => Object.values(people), team = (k) => live().filter((p) => p.team === k);
-  const S = {
-    T, rnd, emit, people, person, live, team, lit,
-    span: (a, b) => a + (b - a) * rnd(), any: (L) => L[Math.floor(rnd() * L.length)], id: () => ++id,
-    get phase() { return phase; }, get kind() { return place ? place.id : ''; }, get place() { return place; }, get things() { return things; }, get W() { return W; }, get mid() { return W / 2; }, get t0() { return t0; }, get goal() { return goal; },
-    wide(w) { W = w; if (place) { const p = place.id; place = PLACES[p](S); place.id = p; } },
-    remain: (t) => (phase === 'play' ? Math.max(0, T.secs - (t - t0)) : 0), rush: (t) => phase === 'play' && t - t0 > T.secs - T.rush,
-    share: (k) => lit[k] / goal, behind: (k) => clamp((lit[1 - k] - lit[k]) / goal, 0, 1),
-    /** Which way home is. */
-    way: (k) => (k ? 1 : -1), homeX: (k) => (k ? W - T.edge : T.edge),
-    /** How much a push of somebody counts. The computer's push less than people do, so nobody taps and sees nothing happen, and a team that's behind gets a little more wind. */
-    force: (p) => (p.bot && live().some((o) => !o.bot) ? .75 : 1) * (1 + .35 * S.behind(p.team)),
-    mates: (f, k, t) => Object.keys(f.by).filter((o) => people[o] && people[o].team === k && t - f.by[o] < T.with),
-    /** A new lantern. need = how many of a team it takes, worth = how many houses it lights, rider = who sits on it (a paper plane). */
-    lantern(o = {}) { const f = { id: ++id, x: W / 2, y: .7, vx: 0, vy: 0, r: T.r, need: 1, worth: 1, kind: 'paper', team: -1, by: {}, down: 0, held: null, t0: last, hit: -9, past: [], spin: S.span(-1, 1), ...o }; things.push(f); return f; },
-    lose(f, why) { const i = things.indexOf(f); if (i < 0) return; things.splice(i, 1); if (f.rider) rested(f); emit({ type: 'out', f, x: f.x, y: f.y, why }); },
-    /** A puff that belongs to nobody in particular: a monkey that throws, a spring, a mill. */
-    throw(f, vx, vy) { f.vx = vx; f.vy = vy; f.down = 0; },
-    /** What somebody is pointing at, so the big screen can show it before they tap. */
-    aimed: (p, t) => { const q = pick(p, p.x, p.y, t, t); return q && q.f ? q.f : null; },
-    go(p, t, kind = KINDS[0]) {
-      phase = p; t0 = last = t; things = []; if (p === 'over') return;
-      lit[0] = lit[1] = 0; place = PLACES[kind](S); place.id = kind; next = t; plan = p === 'play' ? (place.plan || []).slice() : []; line = [[], []]; seat = [0, 1].map(() => t + S.span(1.5, 4)); goal = p === 'play' ? Math.round(clamp((8.7 + 1.1 * Math.max(team(0).length, team(1).length)) * (place.goal || 1), 8, 24)) : 8;
-      live().forEach((q) => Object.assign(q, fresh())); if (place.start) place.start(t);
-    },
-    step(t) {
-      if (phase === 'over') return; const dt = Math.min(.05, t - last); last = t; if (dt <= 0) return;
-      live().forEach((p) => { if (p.off && t > p.off) back(p, t); });
-      while (plan.length && t - t0 > plan[0][0]) plan.shift()[1](t);
-      const n = live().length, most = place.most ? place.most(n) : phase === 'warm' ? 4 : Math.round(clamp(2 + .5 * n, 3, 13) * (S.rush(t) ? 1.25 : 1)) + (place.more || 0);
-      if (t >= next && things.filter((f) => f.need < 2 && !f.held && !f.rider).length < most) { rise(); next = t + S.span(.35, .75); }
-      board(t); if (place.step) place.step(t, dt); for (const f of things.slice()) if (!f.held) float(f, t, dt); else note(f, t);
-      if (phase === 'play' && t - t0 >= T.secs) end('time');
-    },
-    aim(pid, x, y) { const p = people[pid]; if (p) { p.x = x; p.y = y; p.there = true; } },
-    /** Somebody taps, pointing at x, y. seen = the moment they were looking at: the picture took time to reach them, and the tap to get here. */
-    tap(pid, x, y, t, seen = t) {
-      const p = people[pid]; if (!p || phase === 'over' || t < p.next) return ''; p.next = t + T.quick; p.taps++; seen = clamp(seen, t - .4, t);
-      if (p.off) { if (--p.left <= 0) back(p, t); else emit({ type: 'shake', pid }); return 'off'; }
-      const q = pick(p, x, y, t, seen); if (!q) { emit({ type: 'miss', pid, x, y }); return 'miss'; }
-      p.hits++; if (q.f && q.f.rider === pid) { emit({ type: 'self', pid, f: q.f, x: q.f.x, y: q.f.y }); return 'self'; } if (!q.f) return q.hit(p, t) || 'hit'; return blow(p, q.f, clamp((y - q.y) / (q.f.r * 1.25), -1, 1), t);
-    },
-    /** The thumb stays down: they breathe in, and everybody can see it. */
-    load(pid, t) { const p = people[pid]; if (p && !p.off && phase !== 'over' && t >= p.breath) p.loading = t; },
-    /** And out: everything around flies toward their village, and rivals who point there lose their way for a moment. */
-    gust(pid, x, y, t) {
-      const p = people[pid]; if (!p) return ''; const was = p.loading; p.loading = 0; if (!was || phase === 'over' || p.off || t < p.breath) return ''; p.breath = t + T.breath; p.gusts = (p.gusts || 0) + 1;
-      const L = things.filter((f) => hyp(f.x - x, f.y - y) < T.gust + f.r), hit = team(1 - p.team).filter((o) => o.there && !o.off && t > o.safe && hyp(o.x - x, o.y - y) < T.near);
-      L.forEach((f) => { f.by[pid] = t; if (f.held) return; const k = S.force(p) * (f.need > 1 ? .45 : 1); take(f, p, t); f.vx = clamp(f.vx * .3 + S.way(p.team) * .55 * k, -.8, .8); f.vy = Math.min(f.vy, 0) - .16 * k; f.down = 0; f.hit = t; });
-      hit.forEach((o) => { o.off = t + T.off; o.left = T.taps; o.loading = 0; o.at = null; }); p.blew += hit.length; if (place.gust) place.gust(p, x, y, t);
-      emit({ type: 'gust', pid, team: p.team, x, y, n: L.length, hit: hit.map((o) => o.pid) }); return 'gust';
-    },
-    /** Somebody loses their way: blown off by a gust, or something in this place did it. */
-    off(p, t) { if (p.off || t < p.safe) return false; p.off = t + T.off; p.left = T.taps; p.loading = 0; p.at = null; return true; },
-    drop(pid) { delete people[pid]; }, end: () => end('stop'),
-    table() { return live().map((p) => ({ ...p, won: Math.round(p.won) })).sort((a, b) => b.won - a.won); }
-  };
-  const rested = (f) => { const p = people[f.rider], [a, b] = place.rest || [2, 5]; if (p) seat[p.team] = Math.max(seat[p.team], last + S.span(a, b)); };
-  const back = (p, t) => { p.off = 0; p.safe = t + T.grace; emit({ type: 'back', pid: p.pid }); };
-  function end(why) { if (phase !== 'play') { phase = 'over'; return; } phase = 'over'; live().forEach((p) => { p.loading = 0; p.off = 0; }); emit({ type: 'over', why }); }
-  // Somebody at the bottom of the valley lets a new lantern go.
-  function rise() { const q = place.from ? place.from() : { x: W / 2 + S.span(-1, 1) * (W / 2 - T.edge) * .55, y: .7 }; if (q) S.lantern({ vy: -.3, ...q }); }
-  // Somebody of each team is up there as well, one after the other, people before the computer's. Nobody can blow themselves: that's what the team is for.
-  function board(t) {
-    things.filter((f) => f.rider && !people[f.rider]).forEach((f) => S.lose(f, 'left'));
-    for (const k of [0, 1]) {
-      const L = team(k), up = things.filter((f) => f.rider && people[f.rider].team === k), seats = place.seats ? place.seats(L.length) : L.length > 7 ? 2 : 1; if (up.length >= seats || t < seat[k] || (phase === 'play' && L.length < 2)) continue;
-      line[k] = line[k].filter((p) => people[p] && people[p].team === k); L.forEach((p) => { if (!line[k].includes(p.pid)) line[k].splice(p.bot ? line[k].length : line[k].filter((q) => !people[q].bot).length, 0, p.pid); });
-      const pid = line[k].find((p) => !up.some((f) => f.rider === p)); if (!pid) continue; line[k].splice(line[k].indexOf(pid), 1); line[k].push(pid); const [a, b] = place.rest || [2, 5]; seat[k] = t + S.span(a, b); const q = place.from ? place.from() : null;
-      S.lantern({ kind: 'rider', rider: pid, r: T.rider, worth: place.worth || 2, x: q ? q.x : W / 2 + S.span(-.18, .18), y: q ? q.y - .02 : .68, vy: -.44 }); emit({ type: 'board', pid, x: W / 2 });
-    }
+/** A way home: gates of rock with a gap, walls with two holes, and streams of wind that carry you. */
+export function route(rnd, { far = 18.5, gap = .44, walls = 2, step = 1.55, streams = .5 } = {}) {
+  const gates = [], flow = [], n = Math.floor((far - 2.6) / step), at = new Set(); for (let k = 0; k < walls; k++) at.add(Math.round((k + .7 + rnd() * .5) * n / (walls + .4))); let c = .5;
+  for (let i = 0; i < n; i++) {
+    const x = 2 + i * step + (rnd() - .5) * .25, w = .17 + rnd() * .1;
+    if (at.has(i) && i > 0) { const m = .5 + rnd() * .07, h = .07; gates.push({ i, x, w: .24, wall: true, good: rnd() < .5 ? 0 : 1, holes: [[T.top + .005, m - h], [m + h, T.floor - .03]], solids: [[m - h, m + h], [T.floor - .03, 1.2], [-.3, T.top + .005]], done: [false, false] }); c = .5; continue; }
+    const g = gap * (1.12 - .24 * i / n), go = (.13 + rnd() * .2) * (c > .68 ? -1 : c < .4 ? 1 : rnd() < .5 ? -1 : 1); c = clamp(c + go, T.top + g / 2 + .02, T.floor - g / 2 - .02);
+    const kind = rnd(), S = []; if (kind > .24 || c > .5) S.push([-.3, c - g / 2]); if (kind < .76 || c < .5) S.push([c + g / 2, 1.2]); gates.push({ i, x, w, c, gap: g, holes: [[S[0][0] < 0 ? c - g / 2 : T.top, S[S.length - 1][1] > 1 ? c + g / 2 : T.floor]], solids: S, done: [false, false] });
+    if (rnd() < streams) { const y = clamp(c + (rnd() - .5) * .5, .26, .82); flow.push({ x: x + w + .16, to: x + step - .3, y, h: .065 }); }
   }
-  const note = (f, t) => { f.past.push({ t, x: f.x, y: f.y }); while (f.past.length > 2 && f.past[1].t < t - .45) f.past.shift(); };
-  const seenAt = (f, t) => { const P = f.past; for (let i = P.length - 1; i >= 0; i--) if (P[i].t <= t) return P[i]; return P[0] || f; };
-  // Whatever's nearest to where they point: a lantern, or something that belongs to this place.
-  function pick(p, x, y, t, seen) {
-    let best = null, d = 0; const on = t - p.atT < .7 ? p.at : null;
-    for (const f of things) { const a = seenAt(f, seen), m = { x: (a.x + f.x) / 2, y: (a.y + f.y) / 2 }, k = [a, m, f].map((o) => hyp(o.x - x, o.y - y)), n = Math.min(...k), q = n - f.r - T.reach - (on === f.id ? T.hold : 0); if (q < d && !(best && f.rider === p.pid)) { d = f.rider === p.pid ? -1e-6 : q; best = { f, y: [a, m, f][k.indexOf(n)].y }; } }
-    for (const o of place.marks ? place.marks(t) : []) { const q = hyp(o.x - x, o.y - y) - o.r - (o.reach === undefined ? .03 : o.reach); if (q < d) { d = q; best = o; } } return best;
-  }
-  function take(f, p, t) { if (f.team === 1 - p.team && Math.abs(f.x - S.homeX(f.team)) < .3 && !(t - f.swiped < 3)) { f.swiped = t; p.stolen++; emit({ type: 'steal', pid: p.pid, f, x: f.x, y: f.y }); } f.team = p.team; f.by[p.pid] = t; }
-  // One breath. high = where on the lantern they pointed: 1 is its lower edge, -1 the upper one.
-  function blow(p, f, high, t) {
-    const pid = p.pid, s = clamp((t - (f.by[pid] || -9)) / T.full, .35, 1), dir = S.way(p.team); p.at = f.id; p.atT = t; f.by[pid] = t; f.hit = t; const n = S.mates(f, p.team, t).length, need = Math.min(f.need, team(p.team).length);
-    if (n < need) { f.vx = clamp(f.vx + dir * .012, -T.cap, T.cap); emit({ type: 'alone', pid, f, x: f.x, y: f.y, n, need }); return 'alone'; }
-    const k = s * S.force(p) * (f.need > 1 ? .5 * Math.min(1.5, n / need) : n > 1 ? 1.45 : 1), up = f.down ? 1 : 0; if (up) { p.helped++; f.down = 0; } take(f, p, t);
-    f.vx = clamp((f.vx * dir < 0 ? f.vx * .7 : f.vx) + dir * T.push * k, -T.cap, T.cap); f.vy = clamp(f.vy - (T.lift + T.tilt * high) * k - up * .3, -.6, .5);
-    emit({ type: up ? 'up' : 'blow', pid, f, x: f.x, y: f.y, n, k }); return up ? 'up' : 'blow';
-  }
-  function float(f, t, dt) {
-    let [ax, ay] = place.air ? place.air(f, t) : [0, 0]; f.vx += (ax - f.vx * T.drag) * dt; f.vy += (ay + (T.sink * (place.sink || 1) - f.vy) * T.air) * dt;
-    // The last bit goes by itself: the village pulls it in.
-    const H = place.home, k = f.x < W / 2 ? 0 : 1, far = Math.abs(f.x - (k ? W : 0)); if (far < T.edge + .09 && f.y > H[0] && f.y < H[1] && !f.down) f.vx += S.way(k) * .7 * dt;
-    f.x += f.vx * dt; f.y += f.vy * dt;
-    if (f.y < T.top + f.r) { f.y = T.top + f.r; f.vy = Math.abs(f.vy) * .3; } if (f.x < f.r) { f.x = f.r; f.vx = Math.abs(f.vx) * .5; } if (f.x > W - f.r) { f.x = W - f.r; f.vx = -Math.abs(f.vx) * .5; }
-    for (const s of place.solids ? place.solids(t) : []) bump(f, s, t);
-    const g = place.ground(f.x) - f.r; if (f.y >= g) { f.y = g; if (f.vy > 0) f.vy = 0; if (!(place.wet && place.wet(f.x))) { f.vx *= Math.exp(-5 * dt); if (!f.down) { f.down = t; emit({ type: 'land', f, x: f.x, y: f.y }); } } } else if (f.y < g - .01) f.down = 0;
-    note(f, t); if (f.down && t - f.down > T.low * (f.need > 1 ? 3 : 1)) { S.lose(f, 'dark'); return; }
-    if (far < T.edge && f.y > H[0] && f.y < H[1]) home(f, k, t);
-  }
-  // Against something hard: out of it, and off again. A thing that moves (vx, vy where they touch) takes it along.
-  function bump(f, s, t) {
-    const lx = s.x1 - s.x0, ly = s.y1 - s.y0, l = lx * lx + ly * ly; let x, y; if (s.box) { x = clamp(f.x, s.x0, s.x1); y = clamp(f.y, s.y0, s.y1); } else { const u = l ? clamp(((f.x - s.x0) * lx + (f.y - s.y0) * ly) / l, 0, 1) : 0; x = s.x0 + lx * u; y = s.y0 + ly * u; }
-    let dx = f.x - x, dy = f.y - y, d = hyp(dx, dy); const R = f.r + (s.r || 0); if (d >= R) return;
-    if (d < 1e-5) { const o = [[f.x - s.x0, -1, 0], [s.x1 - f.x, 1, 0], [f.y - s.y0, 0, -1], [s.y1 - f.y, 0, 1]].sort((a, b) => a[0] - b[0])[0]; dx = o[1]; dy = o[2]; d = 1; f.x += dx * (o[0] + R); f.y += dy * (o[0] + R); } else { f.x += dx / d * (R - d); f.y += dy / d * (R - d); }
-    dx /= d; dy /= d; const [mx, my] = s.at ? s.at(x, y) : [0, 0], v = (f.vx - mx) * dx + (f.vy - my) * dy; if (v < 0) { const b = 1 + (s.bounce === undefined ? .35 : s.bounce); f.vx -= dx * v * b; f.vy -= dy * v * b; if (v < -.12) emit({ type: 'bump', f, x, y, v: -v }); }
-  }
-  function home(f, k, t) {
-    const by = Object.keys(f.by).filter((q) => people[q] && people[q].team === k && t - f.by[q] < 5), n = f.worth * (S.rush(t) ? 2 : 1), was = lit[k]; things.splice(things.indexOf(f), 1); if (f.rider) rested(f);
-    lit[k] = Math.min(goal, lit[k] + n); by.forEach((q) => { people[q].won += 1; }); emit({ type: 'home', f, team: k, x: f.x, y: f.y, by, from: was, to: lit[k], n: lit[k] - was });
-    if (lit[k] >= goal) { if (phase === 'play') end('full'); else { emit({ type: 'dark', team: k }); lit[k] = 0; } }
-  }
-  return S;
+  return { far, gates, flow };
 }
 
-/* ---------- the computer's players ---------- */
-// They want what people want: a lantern that's nearly home, or one the others are about to get. They help people with the heavy ones. skill 1 = about as good as somebody who has played it twice.
-export function makeBots(G, rnd = Math.random) {
-  const B = {}, span = (a, b) => a + (b - a) * rnd(); let calm = 0, turn = 0;
-  const zero = () => ({ goal: null, mark: null, think: 0, tapAt: 0, load: 0, blow: span(8, 15) });
-  function think(b, p, t) {
-    const L = G.things, mates = G.team(p.team).filter((o) => o !== p), call = mates.filter((o) => !o.bot && o.at && t - o.atT < 1.6).map((o) => L.find((f) => f.id === o.at)).find((f) => f && f.need > 1);
-    if (call && b.goal !== call.id) { b.goal = call.id; b.mark = null; return; } const M = G.place.marks ? G.place.marks(t).filter((m) => m.want && m.want(p)) : []; if (M.length && rnd() < .5) { b.mark = G.any(M).key; b.goal = null; return; } b.mark = null;
-    const heavy = L.filter((f) => f.need > 1 && !f.held), worth = (f) => {
-      const mine = 1 - Math.abs(f.x - G.homeX(p.team)) / G.W, theirs = 1 - Math.abs(f.x - G.homeX(1 - p.team)) / G.W, busy = mates.filter((o) => o.bot && B[o.pid] && B[o.pid].goal === f.id).length;
-      return (f.rider ? (G.people[f.rider].team === p.team ? .5 : .3) : f.team === p.team ? .5 : .25) + mine * .8 + (f.team === 1 - p.team && theirs > .55 ? theirs * .9 : 0) - Math.hypot(f.x - b.x, f.y - b.y) * .9 + (f.down ? .3 : 0) + (f.id === b.goal ? .3 : 0) + rnd() * .4 - (f.need > 1 ? -.25 * f.need : busy * .4) + (f.worth === 2 ? .25 : 0); };
-    if (heavy.length && rnd() < .5) { b.goal = heavy[0].id; return; } const best = L.filter((f) => !f.held && f.rider !== p.pid).map((f) => ({ f, w: worth(f) })).sort((a, c) => c.w - a.w)[0]; b.goal = best ? best.f.id : null;
-  }
-  function spot(b, p, t) {
-    if (b.mark) { const m = (G.place.marks ? G.place.marks(t) : []).find((o) => o.key === b.mark); if (m) return { x: m.x, y: m.y, tap: true }; b.mark = null; }
-    const f = G.things.find((o) => o.id === b.goal); if (!f || f.held) return null; const want = G.place.path ? G.place.path(f.x, f.y, p.team) : .48; return { x: f.x, y: f.y + Math.max(-1, Math.min(1, (f.y + f.vy * .35 - want) * 9)) * f.r, tap: true };
-  }
-  return {
-    B, think, spot, add(pid, team, skill = 1) { G.person(pid, team).bot = true; B[pid] = { pid, skill, x: G.W / 2 + span(-.4, .4), y: .5, ox: 0, oy: 0, ...zero() }; }, clear() { Object.keys(B).forEach((k) => { G.drop(k); delete B[k]; }); },
-    fresh() { calm = 0; Object.values(B).forEach((b) => Object.assign(b, zero())); },
-    step(t, dt) {
-      const into = t - G.t0, L = Object.keys(B), k = turn++ % Math.max(1, L.length); if (G.phase !== 'play') return; // whoever goes last has the last word, so they take turns
-      for (const pid of [...L.slice(k), ...L.slice(0, k)]) {
-        const b = B[pid], p = G.people[pid]; if (!p) continue; const skill = b.skill * (1 + .6 * G.behind(p.team) - .3 * G.behind(1 - p.team)); // quicker when their team is behind, calmer when it's ahead, so it stays close
-        if (t > b.think) {
-          b.think = t + span(.35, .8) / skill; b.ox = span(-.022, .022); b.oy = span(-.016, .016); think(b, p, t);
-          // Now and then a big gust, where a rival is at work, at people a little less often, and never two at the same moment.
-          if (!b.load && into > b.blow && t > p.breath && t > calm && !p.off) { const V = G.team(1 - p.team).filter((o) => o.there && !o.off && t > o.safe), people = V.filter((o) => !o.bot), v = (people.length && rnd() < .45 ? people : V)[Math.floor(rnd() * V.length)]; if (v) { b.load = t + span(.8, 1.2); b.to = v; calm = t + 3.5; G.load(pid, t); } }
-        }
-        const want = (b.load ? b.to : spot(b, p, t)) || { x: b.x, y: Math.min(.5, b.y) }, tx = want.x + b.ox, ty = want.y + b.oy, d = Math.hypot(tx - b.x, ty - b.y), go = Math.min(d, (p.off ? .15 : (.25 + d * 3.4) * skill) * dt); if (d > 1e-4) { b.x += (tx - b.x) / d * go; b.y += (ty - b.y) / d * go; } G.aim(pid, b.x, b.y);
-        if (b.load) { if (t > b.load) { b.load = 0; b.blow = into + span(9, 17); G.gust(pid, b.x, b.y, t); } continue; }
-        if (t > b.tapAt && (p.off || d < .06)) { b.tapAt = t + span(.22, .4) / skill; if (p.off || want.tap) G.tap(pid, b.x, b.y, t); }
-      }
+export function makeGame({ rnd = Math.random, emit = () => {} } = {}) {
+  const people = {}, planes = [0, 1].map((team) => ({ team })), G = { people, planes, clouds: [], phase: 'over', t0: 0, t: 0, cam: 0, storm: -1, wide: 1.78, map: { far: 18.5, gates: [], flow: [] }, hard: {}, T, winner: -1, why: '' };
+  let id = 0, spawn = 0, calls = {};
+  const crew = (k, job) => Object.values(people).filter((p) => p.team === k && (!job || p.job === job));
+  G.team = crew; G.screen = (x) => x - G.cam; G.left = (t) => Math.max(0, T.secs - (t - G.t0)); G.part = (k) => clamp((planes[k].x - planes[k].from) / (G.map.far - planes[k].from), 0, 1);
+  G.person = (pid, team, job) => { const p = people[pid] || (people[pid] = { pid, x: G.wide / 2, y: .5, taps: 0, blown: 0, sent: 0, rained: 0, saved: 0, sharp: 0, perfect: 0, clean: 0 }); p.team = team; if (job) p.job = job; return p; };
+  G.drop = (pid) => { delete people[pid]; };
+  const reset = (p) => Object.assign(p, { x: p.team ? .42 : .42, y: (p.team ? 1 : 0) ^ (G.hard.flip ? 1 : 0) ? .64 : .4, vx: .2, vy: 0, a: 0, from: .42, wet: 0, down: 0, mend: 0, need: 0, why: '', ghost: 0, home: 0, push: 0, side: (p.team ? 1 : 0) ^ (G.hard.flip ? 1 : 0) ? -1 : 1, hit: -9, blew: -9, good: 0, crashes: 0, trail: [] });
+  /** hard.flip = the teams start the other way around, which the lower one has a little more from. phase: warm = try it out, without a storm and without an end. play = for real. over = nothing moves. */
+  G.go = (phase, t, map, hard = {}) => { G.phase = phase; G.t0 = G.t = t; G.map = map || G.map; G.hard = { clouds: 1, ...hard }; G.clouds = []; G.cam = 0; G.storm = -1.2; G.speed = .2; G.endAt = 0; G.final = [0, 0]; G.winner = -1; G.why = ''; id = 0; spawn = t + 2; calls = {}; planes.forEach(reset); G.map.gates.forEach((g) => { g.done = [false, false]; g.seen = false; }); Object.values(people).forEach((p) => { ['taps', 'blown', 'sent', 'rained', 'saved', 'perfect', 'clean', 'sharp'].forEach((k) => { p[k] = 0; }); }); };
+  G.aim = (pid, x, y) => { const p = people[pid]; if (p) { p.x = x; p.y = y; } };
+  /** The way the nose should point: where the pilots point, in between when there are two. Without a pilot it stays level. */
+  G.wish = (k) => { const P = planes[k], L = crew(k, 'pilot'); if (!L.length) return 0; const y = L.reduce((s, p) => s + p.y, 0) / L.length, x = L.reduce((s, p) => s + p.x, 0) / L.length + G.cam; return clamp(Math.atan2(y - P.y, Math.max(.3, x - P.x)), -1.05, 1.05); };
+  /** Where the wind blows best from now, in the world. */
+  G.sweet = (k) => { const P = planes[k]; return [P.x - Math.cos(P.a) * T.sweet, P.y - Math.sin(P.a) * T.sweet]; };
+  /** The next gate of a team, and the next wall with two holes if it's near enough to shout about. */
+  G.next = (k) => G.map.gates.find((g) => g.x + g.w > planes[k].x - .04); G.wall = (k) => { const P = planes[k], g = G.map.gates.find((q) => q.wall && q.x + q.w * .3 > P.x); return g && g.x - P.x < 1.75 && !P.home ? g : null; };
+
+  const near = (c, x, y, t, r) => c.trail.some((q) => t - q.t < .3 && Math.hypot(q.x - x, q.y - y) < r); // somebody taps what they saw a moment ago
+  /** One tap. It says what came of it: blow, perfect, side, sharp, grab, far, send, save, dry, mend or miss. */
+  G.tap = (pid, sx, sy, t) => {
+    const p = people[pid]; if (!p || G.phase === 'over') return ''; G.aim(pid, sx, sy); p.taps++; p.tapT = t; const P = planes[p.team], x = sx + G.cam, y = sy; if (P.home) return '';
+    if (P.down) { if (t - P.down < .35) return ''; P.mend++; emit({ type: 'mend', pid, team: p.team, n: P.mend, need: P.need, x: P.x, y: P.y }); return 'mend'; }
+    if (p.job === 'pilot') { if (t < p.sharp) return 'wait'; p.sharp = t + T.sharp; const s = Math.hypot(P.vx, P.vy), a = G.wish(p.team); P.a = a; P.vx = P.vx * .25 + Math.cos(a) * s * .75; P.vy = P.vy * .25 + Math.sin(a) * s * .75; P.turned = t; emit({ type: 'sharp', pid, team: p.team, x: P.x, y: P.y, a }); return 'sharp'; }
+    if (p.job === 'wind') {
+      const dx = P.x - x, dy = P.y - y, d = Math.hypot(dx, dy); if (d > T.reach) { emit({ type: 'miss', pid, x, y, far: true }); return 'miss'; }
+      const nx = Math.cos(P.a), ny = Math.sin(P.a), [qx, qy] = G.sweet(p.team), best = Math.hypot(x - qx, y - qy) < T.ring, ux = best || d < .02 ? nx : dx / d, uy = best || d < .02 ? ny : dy / d, along = ux * nx + uy * ny, n = crew(p.team, 'wind').length, s = Math.hypot(P.vx, P.vy);
+      const j = T.blow * (best ? 1.12 : .85) * n ** -.62 * (t < P.wet ? .5 : 1) * clamp(1 - s / T.most, .05, 1), f = Math.max(-.5, along); P.vx += j * (f * nx + .7 * (ux - along * nx)); P.vy += j * (f * ny + .7 * (uy - along * ny)); P.blew = t; if (along > .5) { p.blown += j; if (best) p.perfect++; }
+      const r = best ? 'perfect' : along > .6 ? 'blow' : 'side'; emit({ type: 'blow', how: r, pid, team: p.team, x, y, ux, uy }); return r;
     }
+    // Trouble: a cloud that's nobody's or comes for us goes over to them. One that rains on us takes three taps.
+    const L = G.clouds.filter((c) => !c.gone), on = L.find((c) => c.on === p.team && near(c, x, y, t, T.touch * 1.35)); if (on) { on.left--; on.hit = t; if (on.left <= 0) { on.gone = t; P.wet = t; p.saved++; } emit({ type: 'dry', pid, team: p.team, x: on.x, y: on.y, done: on.left <= 0 }); return 'dry'; }
+    const by = (a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y), R = planes[1 - p.team], hold = L.find((c) => c.held === pid), at = (c, a, v) => { c.held = ''; c.team = p.team; c.by = pid; c.turns++; c.hit = c.at = t; c.vx = Math.cos(a) * v; c.vy = Math.sin(a) * v; };
+    const back = L.filter((c) => c.on < 0 && !c.held && c.team === 1 - p.team && near(c, x, y, t, T.touch)).sort(by)[0]; if (back) { at(back, Math.atan2(R.y - back.y, R.x - back.x), T.cloud * 1.15); p.saved++; emit({ type: 'send', back: true, pid, team: p.team, x: back.x, y: back.y }); return 'save'; }
+    if (hold) { if (t - hold.at < .25) return 'wait'; const a = Math.atan2(y - hold.y, x - hold.x); at(hold, a, T.cloud); hold.vx += Math.max(0, P.vx); hold.vy += P.vy * .5; p.sent++; emit({ type: 'send', pid, team: p.team, x: hold.x, y: hold.y, a }); return 'send'; }
+    const c = L.filter((q) => q.team < 0 && near(q, x, y, t, T.touch)).sort(by)[0]; if (!c) { emit({ type: 'miss', pid, x, y }); return 'miss'; }
+    if (Math.hypot(c.x - P.x, c.y - P.y) > T.grab) { emit({ type: 'far', pid, team: p.team, x: c.x, y: c.y }); return 'far'; } c.held = pid; c.team = p.team; c.at = c.hit = t; emit({ type: 'grab', pid, team: p.team, x: c.x, y: c.y }); return 'grab';
   };
+
+  const wreck = (P, t, why) => { P.down = t; P.why = why; P.mend = 0; P.need = 5 + 2 * crew(P.team).length; P.crashes++; P.vx *= -.3; P.vy *= -.3; G.clouds.forEach((c) => { if (c.on === P.team || (c.held && c.team === P.team)) c.gone = t; }); P.wet = Math.min(P.wet, t); emit({ type: why === 'storm' ? 'caught' : 'crash', team: P.team, x: P.x, y: P.y }); };
+  const fixed = (P, t) => {
+    // Back in the air, in front of the next gap, so nobody hits the same rock twice.
+    P.down = 0; P.ghost = t + T.ghost; P.a = 0; if (P.why === 'storm') P.x = Math.max(P.x, Math.min(G.storm + .55, G.map.far - .9)); const g = G.map.gates.find((q) => q.x + q.w + .05 > P.x); if (g && P.x > g.x - .14) { if (P.why === 'storm') P.x = g.x + g.w + .1; else P.x = g.x - .14; }
+    const n = G.next(P.team), h = n && (n.wall ? n.holes[P.y < .5 ? 0 : 1] : n.holes[0]); if (h && n.x - P.x < .6) P.y = (h[0] + h[1]) / 2; P.y = clamp(P.y, .25, .82); P.vx = P.why === 'storm' ? .42 : .3; P.vy = 0; emit({ type: 'fixed', team: P.team, x: P.x, y: P.y, why: P.why });
+  };
+  const inside = (P, g) => g.solids.find(([a, b]) => { const cx = clamp(P.x, g.x + .03, g.x + g.w - .03), cy = clamp(P.y, a + .03, b - .03); return Math.hypot(P.x - cx, P.y - cy) < T.r + .03; });
+  const fly = (P, t, dt) => {
+    P.trail.push({ t, x: P.x, y: P.y }); while (P.trail[0].t < t - .5) P.trail.shift();
+    if (G.phase === 'warm' && P.x < G.cam + .1) { P.x = G.cam + .3; P.ghost = t + T.ghost; P.down = 0; } // nobody gets lost while they try it out
+    if (P.home) { P.x += (G.map.far + .5 + P.team * .16 - P.x) * 1.6 * dt; P.y += (T.floor - .115 - P.y) * 1.8 * dt; P.a *= Math.exp(-3 * dt); return; }
+    if (P.down) { P.x += P.vx * dt; P.y = clamp(P.y + P.vy * dt, T.top + .05, T.floor - .05); P.vx *= Math.exp(-3 * dt); P.vy *= Math.exp(-3 * dt); if (G.phase === 'play' && P.why !== 'storm' && P.x < G.storm) { P.why = 'storm'; emit({ type: 'caught', team: P.team, x: P.x, y: P.y }); } if (P.why === 'storm') P.x = Math.max(P.x, G.storm - .02); if (t - P.down > T.mend || (P.mend >= P.need && t - P.down > .8)) fixed(P, t); return; }
+    const want = G.wish(P.team), turn = want - P.a; P.a += clamp(turn, -3.4 * dt, 3.4 * dt) * Math.min(1, Math.abs(turn) * 6 + .15); const nx = Math.cos(P.a), ny = Math.sin(P.a), wet = t < P.wet;
+    let s = P.vx * nx + P.vy * ny, px = P.vx - s * nx, py = P.vy - s * ny; const lost = Math.hypot(px, py), keep = Math.exp(-T.slip * dt); px *= keep; py *= keep; s += lost * (1 - keep) * .55 * T.steer / 1.9; s += (.055 - s) * (1 - Math.exp(-T.slow * dt)); P.vx = s * nx + px; P.vy = s * ny + py;
+    const calm = clamp(1 - s / .2, 0, 1); P.vy += (T.sink * (.25 + calm) + (wet ? .16 : 0)) * dt * 1.6;
+    P.stream = null; for (const f of G.map.flow) if (P.x > f.x && P.x < f.to && Math.abs(P.y - f.y) < f.h + .03) { P.vx += .55 * dt; P.stream = f; } if (P.push > t) P.vx += .62 * dt;
+    P.x += P.vx * dt; P.y += P.vy * dt; if (P.y < T.top + .055) { P.y = T.top + .055; P.vy = Math.max(0, P.vy); } if (P.y > T.floor - .05) { P.y = T.floor - .05; P.vy = -Math.abs(P.vy) * .4 - .03; P.vx *= Math.exp(-1.2 * dt); if (t - P.hit > .6) { P.hit = t; emit({ type: 'skim', team: P.team, x: P.x, y: P.y }); } }
+    for (const g of G.map.gates) {
+      if (g.x - P.x > .4) break; if (g.x + g.w < P.x - .5) continue;
+      // The air along a rock pushes a plane that's nearly through off it, so only a real miss is a crash.
+      if (P.x > g.x - .1 && P.x < g.x + g.w) { const h = g.holes.find(([a, b]) => P.y > a - .03 && P.y < b + .03), m = T.r + .045; if (h) { if (P.y < h[0] + m && h[0] > T.top + .01) P.vy += 1.1 * dt; if (P.y > h[1] - m && h[1] < T.floor - .035) P.vy -= 1.1 * dt; } }
+      if (t > P.ghost && inside(P, g)) { P.x -= .03; wreck(P, t, 'rock'); return; }
+      if (!g.done[P.team] && P.x > g.x + g.w * .5) { g.done[P.team] = true; P.good++; crew(P.team, 'pilot').forEach((p) => { p.clean++; }); if (g.wall) { const h = P.y < (g.holes[0][1] + g.holes[1][0]) / 2 ? 0 : 1, right = h === g.good; if (right) P.push = t + 1.1; else if (t > P.wet) soak(P, t, null); g.seen = true; emit({ type: 'hole', team: P.team, right, hole: h, x: P.x, y: P.y }); } else emit({ type: 'gate', team: P.team, x: P.x, y: P.y }); }
+    }
+    if (G.phase === 'play' && (P.x < G.storm - .05 || (P.x < G.storm + .03 && t > P.ghost))) { wreck(P, t, 'storm'); return; }
+    if (P.x > G.map.far) { P.home = t; emit({ type: 'home', team: P.team, x: P.x, y: P.y }); if (G.phase === 'play') G.end(P.team, 'home'); }
+  };
+  const soak = (P, t, c) => { P.wet = t + T.wet; if (!c) { c = { id: ++id, x: P.x, y: P.y - .15, vx: 0, vy: 0, team: 1 - P.team, held: '', turns: 0, at: t, born: t - 1, trail: [], by: '' }; G.clouds.push(c); } c.on = P.team; c.left = 3; c.until = P.wet; };
+  const clouds = (t, dt) => {
+    const room = Math.max(3, crew(0, 'trouble').length + crew(1, 'trouble').length + 1) * G.hard.clouds, loose = G.clouds.filter((c) => c.team < 0 && !c.gone).length;
+    // They sleep where the planes are about to come by, never inside a rock.
+    if (t > spawn && loose < room) { spawn = t + (1.7 + rnd() * .9) / Math.sqrt(room / 3); for (let i = 0; i < 9; i++) { const x = G.cam + G.wide * (t - G.t0 < 4 ? .62 + rnd() * .35 : 1.04 + rnd() * .1), y = T.top + .1 + rnd() * .56; if (G.clouds.some((c) => Math.hypot(c.x - x, c.y - y) < .26) || x > G.map.far - .3 || G.map.gates.some((g) => x > g.x - .09 && x < g.x + g.w + .09 && g.solids.some(([a, b]) => y > a - .07 && y < b + .07))) continue; G.clouds.push({ id: ++id, x, y, vx: 0, vy: 0, team: -1, on: -1, held: '', turns: 0, at: t, born: t, trail: [], by: '', sway: rnd() * 6 }); emit({ type: 'cloud', x, y }); break; } }
+    // A plane carries its clouds on the side where the others are, so nobody has to throw further than the other team.
+    planes.forEach((P) => { const d = planes[1 - P.team].y - P.y; if (Math.abs(d) > .05) P.side = d > 0 ? 1 : -1; });
+    for (const c of G.clouds) {
+      c.trail.push({ t, x: c.x, y: c.y }); while (c.trail[0].t < t - .45) c.trail.shift(); if (c.gone) continue;
+      if (c.on >= 0) { const P = planes[c.on]; c.x += (P.x - c.x) * Math.min(1, 9 * dt); c.y += (P.y - .17 - c.y) * Math.min(1, 9 * dt); if (t > c.until) c.gone = t; continue; }
+      if (c.team < 0) { c.y += Math.sin(t * 1.1 + c.sway) * .012 * dt; if (c.x < Math.max(G.cam, G.storm) - .1) c.gone = t; continue; }
+      if (c.held) { const P = planes[c.team], L = crew(c.team, 'trouble'), i = L.findIndex((p) => p.pid === c.held); if (i < 0 || P.home) { c.held = ''; c.team = -1; continue; } const k = Math.min(1, 8 * dt); c.x += (P.x - .2 - i * .1 - c.x) * k; c.y += (clamp(P.y + P.side * (.13 + (i % 2) * .05), T.top + .03, T.floor - .03) - c.y) * k; continue; }
+      // In the air it turns toward the other plane a little. Who throws it badly misses, and who sees it coming can get out of the way.
+      const P = planes[1 - c.team], dx = P.x - c.x, dy = P.y - c.y, d = Math.hypot(dx, dy) || 1, v = Math.hypot(c.vx, c.vy), a = Math.atan2(c.vy, c.vx), off = Math.atan2(Math.sin(Math.atan2(dy, dx) - a), Math.cos(Math.atan2(dy, dx) - a)), b = a + clamp(Math.abs(off) < .6 ? off : 0, -T.turn * dt, T.turn * dt); c.vx = Math.cos(b) * v; c.vy = Math.sin(b) * v; c.x += c.vx * dt; c.y += c.vy * dt;
+      if (P.home || t - c.at > T.life) { c.gone = t; if (!P.home) emit({ type: 'wide', pid: c.by, team: c.team, x: c.x, y: c.y }); continue; } if (d < .1 && !P.down && t > P.ghost && (t > P.wet + .8 || !P.wet)) { soak(P, t, c); const by = people[c.by], F = planes[c.team]; if (by) by.rained++; if (!F.down) F.push = t + clamp(.7 + (P.x - F.x) * 1.5, .25, 1.4); /* whoever's behind gets more out of it */ emit({ type: 'rain', team: P.team, by: c.by, x: P.x, y: P.y, fx: F.x, fy: F.y }); }
+    }
+    G.clouds = G.clouds.filter((c) => !c.gone || t - c.gone < .5);
+  };
+  G.speed = .2;
+  G.step = (t) => {
+    let dt = Math.min(.1, t - G.t); if (dt <= 0) return; while (dt > 0) { const q = Math.min(.02, dt); dt -= q; G.t += q; const n = G.t; if (G.phase === 'over') { if (G.why) after(n, q); continue; }
+      const [A, B] = planes; planes.forEach((P) => fly(P, n, q)); if (G.phase === 'over') continue;
+      // Two planes in the same spot push each other away: whoever's higher goes up.
+      const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx * .6, dy); if (d < .13 && !A.down && !B.down && !A.home && !B.home && n > A.ghost && n > B.ghost) { const s = dy >= 0 ? 1 : -1, f = (.13 - d) * 12; A.vy -= s * f * q * 2; B.vy += s * f * q * 2; A.vx -= Math.sign(dx) * f * q * .7; B.vx += Math.sign(dx) * f * q * .7; if (n - (G.bumped || -9) > .9) { G.bumped = n; emit({ type: 'bump', x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }); } }
+      const lead = Math.max(A.x, B.x), sep = Math.abs(A.x - B.x), to = lead - G.wide * (.44 + .28 * Math.min(1, sep / (G.wide * .5))), was = G.cam; G.cam = Math.max(0, G.cam + (to - G.cam) * Math.min(1, 2.2 * q)); G.speed += ((G.cam - was) / q - G.speed) * Math.min(1, 3 * q);
+      if (G.phase === 'play') { const pace = -.9 + (G.map.far + .9) * ((n - G.t0) / T.secs) ** 1.12; G.storm = Math.max(G.storm, pace, G.cam + .075); if (n - G.t0 >= T.secs) { G.end(A.x === B.x ? -1 : A.x > B.x ? 0 : 1, 'time'); continue; } } else if (A.x > G.map.far - .6 || B.x > G.map.far - .6) { emit({ type: 'again' }); continue; }
+      clouds(n, q);
+    } };
+  // Once it's over the wind brings everybody home, whoever won, and the storm comes as far as the houses.
+  const after = (t, dt) => { planes.forEach((P) => { if (!P.home && t > G.endAt + .9) { P.home = t; P.down = 0; P.ghost = 0; } if (P.home) fly(P, t, dt); }); if (t > G.endAt + .5) G.cam += (G.map.far + .95 - G.wide * .5 - G.cam) * Math.min(1, 1.7 * dt); G.storm += (G.map.far - .12 - G.storm) * Math.min(1, .55 * dt); };
+  G.end = (team, why) => { if (G.phase === 'over') return; if (team === undefined) { team = planes[0].x === planes[1].x ? -1 : planes[0].x > planes[1].x ? 0 : 1; why = 'stop'; } G.phase = 'over'; G.endAt = G.t; G.final = [0, 1].map(G.part); G.winner = team; G.why = why; G.clouds.forEach((c) => { c.gone = G.t; }); emit({ type: 'over', team, why }); };
+  planes.forEach(reset); return G;
+}
+
+/** The computer's players. Each has a hand that takes a moment to get somewhere. skill 0 to 1. */
+export function makeBots(G, rnd = Math.random) {
+  const B = {}; const fresh = (b) => Object.assign(b, { x: G.wide / 2, y: .5, tapAt: 0, think: 0, tx: 1, ty: .5, err: 0, gate: null, hole: 0, prey: null });
+  /** Where this one points now, and if they tap: [x, y, tap]. The tests use it for pretend phones, too. */
+  const mind = (b, p, t) => {
+    const P = G.planes[p.team], other = G.planes[1 - p.team], behind = clamp((other.x - P.x) * .6, -.16, .16), q = clamp(b.skill + behind, .15, 1); if (P.home) return null;
+    if (P.down) return [P.x - G.cam, P.y, t > P.down + .4 && t > b.tapAt && ((b.tapAt = t + .2 + rnd() * .16), true)];
+    if (p.job === 'pilot') {
+      const g = G.next(p.team); if (g !== b.gate) { b.gate = g; b.err = (rnd() - .5) * (1 - q) * .3; b.hole = -1; }
+      let x = P.x + .8, y = .52; if (g) { let h = g.holes[0]; if (g.wall) { if (b.hole < 0 && g.x - P.x < 1.5) { const L = G.team(p.team, 'trouble'), man = L.find((o) => o.human), says = man ? (Math.abs(man.x + G.cam - g.x) < .55 ? (man.y < (g.holes[0][1] + g.holes[1][0]) / 2 ? 0 : 1) : -1) : rnd() < .84 + .14 * q ? g.good : 1 - g.good; if (says >= 0) b.hole = says; else if (g.x - P.x < .75) b.hole = rnd() < .5 ? 0 : 1; } else if (b.hole >= 0 && g.x - P.x > .55) { const man = G.team(p.team, 'trouble').find((o) => o.human); if (man && Math.abs(man.x + G.cam - g.x) < .55) b.hole = man.y < (g.holes[0][1] + g.holes[1][0]) / 2 ? 0 : 1; } h = b.hole < 0 ? [.3, .7] : g.holes[b.hole]; } x = g.x + g.w * .5; y = (h[0] + h[1]) / 2 + b.err;
+        const f = g.x - P.x > .75 && G.map.flow.find((k) => k.x < P.x + .7 && k.to > P.x + .1); if (f && q > .45 && Math.abs(f.y - P.y) < .24) { x = P.x + .5; y = f.y; } if (!f && g.x - P.x > 1) y = y * .6 + P.y * .4;
+        // With nothing in the way the pilot goes by a cloud, so their troublemaker can grab it.
+        const near = !f && g.x - P.x > .62 && G.team(p.team, 'trouble').some((o) => !G.clouds.some((c) => c.held === o.pid)) && G.clouds.find((c) => c.team < 0 && !c.gone && c.x > P.x + .05 && c.x < Math.min(g.x - .2, P.x + .8)); if (near) { const d = near.y - P.y; if (Math.abs(d) > .22) y = clamp(near.y - Math.sign(d) * .2, .25, .8); } }
+      const sharp = Math.abs(G.wish(p.team) - P.a) > .5 && t > p.sharp && t > b.tapAt && q > .5; if (sharp) b.tapAt = t + 1.6; return [clamp(Math.max(x, P.x + .45) - G.cam, .05, G.wide - .05), clamp(y, .17, .9), sharp]; }
+    if (p.job === 'wind') { const [x, y] = G.sweet(p.team); if (t > b.think) { b.think = t + .5 + rnd() * .5; b.jx = (rnd() - .5) * .2 * (1 - q); b.jy = (rnd() - .5) * .34 * (1 - q); } const tx = x + (b.jx || 0), ty = y + (b.jy || 0), ready = Math.hypot(tx - G.cam - p.x, ty - p.y) < .13, tap = ready && t > b.tapAt; if (tap) b.tapAt = t + (.3 - .13 * q) * (.8 + rnd() * .4); return [tx - G.cam, ty, tap]; }
+    // Trouble: first what rains on us or comes for us, then the cloud in hand, then another one that's near enough.
+    const L = G.clouds.filter((c) => !c.gone && !c.held && c.team !== p.team && (c.on < 0 || c.on === p.team) && (c.team >= 0 || Math.hypot(c.x - P.x, c.y - P.y) < T.grab - .03)), hold = G.clouds.find((c) => c.held === p.pid && !c.gone), on = (x, y, r = .07) => Math.hypot(x - G.cam - p.x, y - p.y) < r && t > b.tapAt;
+    if (!L.includes(b.prey) || t > b.think) { b.think = t + .5; const mates = Object.values(B).filter((o) => o !== b && (G.people[o.pid] || {}).team === p.team).map((o) => o.prey); b.prey = L.filter((c) => !(hold && c.team < 0) && (!mates.includes(c) || L.length < 2)).sort((m, n) => worry(n, P) - worry(m, P))[0] || null; b.ex = (rnd() - .5) * (1 - q) * .5; }
+    const c = b.prey; if (c && (!hold || c.team >= 0)) { const ok = on(c.x, c.y); if (ok) b.tapAt = t + (c.on >= 0 ? .3 : 1.3 - q * .7) * (.7 + rnd() * .6); return [c.x - G.cam, c.y, ok]; }
+    if (hold) { const ax = other.x + other.vx * .5, ay = other.y + (b.ex || 0), ok = t - hold.at > .9 - q * .4 && Math.hypot(other.x - hold.x, other.y - hold.y) < .95 && !other.down && t > other.wet && on(ax, ay); if (ok) b.tapAt = t + .8; return [ax - G.cam, ay, ok]; }
+    return [P.x + .35 - G.cam, .32, false];
+  };
+  const worry = (c, P) => (c.on === P.team ? 3 : c.team === 1 - P.team ? 2 : 1) - Math.hypot(c.x - P.x, c.y - P.y) * .3;
+  return { B, mind, add(pid, team, job, skill) { G.person(pid, team, job); B[pid] = fresh({ pid, skill }); }, clear() { Object.keys(B).forEach((p) => { delete B[p]; G.drop(p); }); }, fresh() { Object.values(B).forEach(fresh); }, make: (pid, skill) => fresh({ pid, skill }),
+    step(t, dt) { for (const b of Object.values(B)) { const p = G.people[b.pid]; if (!p) continue; const m = mind(b, p, t); if (!m) continue; const k = Math.min(1, dt * (3.5 + 6 * b.skill)), v = (1.1 + 1.7 * b.skill) * dt, dx = (m[0] - p.x) * k, dy = (m[1] - p.y) * k, d = Math.hypot(dx, dy), f = d > v ? v / d : 1; G.aim(b.pid, p.x + dx * f, p.y + dy * f); if (m[2]) G.tap(b.pid, p.x, p.y, t); } } };
 }

@@ -515,13 +515,13 @@ window.SHOW = {
   poise: { line: 'Your patient swallowed the silverware. Pull it all out without touching the sides, before the other crew empties theirs.' },
   // The dives themselves are in _source/fathom/rules.js.
   fathom: { line: 'One rope, four jobs: dive, light, harpoon and air. Free the animals down there, and get back up before the air runs out. Jobs change every dive.' },
-  // The places are in _source/gust/places.js.
+  // The flight itself is in _source/gust/rules.js, and its skies are in skies.js.
   gust: {
-    line: 'Your phone is the wind. Blow glowing lanterns, and each other, home to your own village. The first one with every house lit wins.',
-    levels: {           // the names and lines on the How hard? screen, how quick the computer's players are, how many taps it takes to come back when you're blown away, and how soon the trickier places come
-      easy: { name: 'Golden hour', note: 'A slow computer, in calm places', bots: .58, taps: 2, lift: 0 },
-      medium: { name: 'Nightfall', note: 'The computer keeps up with you', bots: .85, taps: 3, lift: .4 },
-      hard: { name: 'Midnight', note: 'A quick computer, and wild weather', bots: 1.15, taps: 4, lift: 1 }
+    line: 'Two giant paper planes race home, and a storm is right behind them. One of you points, one of you is the wind, one of you makes trouble.',
+    levels: {           // the names and lines on the How hard? screen, how good the computer's players are, how wide the gaps between the rocks (1 = the whole height of the screen), how many walls with two holes, how far it is from rock to rock, and how many storm clouds
+      easy: { name: 'Golden hour', note: 'Wide gaps, and a slow computer', bots: .35, gap: .52, walls: 1, step: 1.75, clouds: .8 },
+      medium: { name: 'Nightfall', note: 'The computer keeps up with you', bots: .6, gap: .47, walls: 2, step: 1.6, clouds: 1 },
+      hard: { name: 'Midnight', note: 'Tight gaps, more walls, more clouds', bots: .85, gap: .4, walls: 3, step: 1.5, clouds: 1.5 }
     }
   },
   // Capture the flag for two teams, one in the sun and one in the moonlight.
