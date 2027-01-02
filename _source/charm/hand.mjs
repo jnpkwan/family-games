@@ -5,7 +5,7 @@ const TAU = Math.PI * 2;
 /** What the phone keeps of it, in degrees: through the same smoothing as the real one. */
 export function draw(k, r, bad = 1) {
   const R = RUNES[k], span = (a, b) => a + (b - a) * r(), g = () => (r() + r() + r() - 1.5) / .5 * .58; let L = R.line.map((p) => p.slice()); if (r() < .4) L.reverse();
-  if (R.closed) { const E = even(L, 121).slice(0, 120), n = R.id === 'bubble' ? Math.floor(r() * 120) : Math.round(Math.floor(r() * (R.id === 'freeze' ? 3 : 5)) * 120 / (R.id === 'freeze' ? 3 : 5)), much = 1 + g() * .07 * bad; L = Array.from({ length: Math.round(120 * much) + 1 }, (_, i) => E[(n + i) % 120]); }
+  if (R.closed) { const E = even(L, 121).slice(0, 120), n = R.id === 'bubble' ? Math.floor(r() * 120) : Math.round(Math.floor(r() * (R.id === 'tiny' ? 3 : 5)) * 120 / (R.id === 'tiny' ? 3 : 5)), much = 1 + g() * .07 * bad; L = Array.from({ length: Math.round(120 * much) + 1 }, (_, i) => E[(n + i) % 120]); }
   // Corners land somewhere near where they should, it leans, and it's too wide or too tall.
   const a = g() * .13 * bad, w = Math.exp(g() * .16 * bad), c = Math.cos(a), s = Math.sin(a), size = span(7, 15), secs = length(L) * span(.17, .3) * (bad > 2 ? 1.3 : 1), warp = [0, 1, 2, 3].map(() => [g() * .075 * bad, r() * TAU, g() * .075 * bad, r() * TAU, .5 + r() * 1.6]);
   const E = even(L, 400), A = makeAim(), out = []; let t = 0, x = 0, y = 0, first = true; A.feed(0, 5, 0, 0); A.center(); const from = [g() * 12, g() * 7];
