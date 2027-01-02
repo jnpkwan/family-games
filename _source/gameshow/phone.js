@@ -89,7 +89,7 @@ setInterval(() => { const e = $('trywait'); if (e) { const w = waiting(); if (e.
 const passed = () => !!st && (mine && mine.tk === st.tk ? ['skip', 'ready'].includes(mine.text) : String(st.rdy || '').split(',').includes(me));
 function pass() { if (!st) return; if (seat) { try { window.parent.PASS(); } catch { /* closing */ } return; } if (st.try) return practice.skip(); if (/-try$/.test(st.key) && !passed()) vote('skip'); }
 function vote(text) { mine = { tk: st.tk, t: net.now(), text }; net.set(`ans/${st.key}/${me}`, mine); render(); }
-document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-skip]')) { sfx.play('send'); pass(); } });
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-skip]')) { sfx.play('send'); if (guestIs) { try { guest.contentWindow.PLAYER.skip(); } catch { /* it's gone */ } } else pass(); } });
 // Whoever still has to say who they are can do that while the game is paused.
 const adopt = () => { keepTime(raw && myself && myself.name && !leftNow ? raw.ps : null); const inn = !lobbyless && !!(myself && myself.name); st = (inn && practice.follow(raw)) || raw; follow(); };
 const quick = makePlay({ G, me, esc, fmt, big: (...a) => big(...a), badge: () => badge(cur().game), st: () => st, mine: () => mine, now: () => net.now(), nameOf: (p) => nameOf(p), send: (v) => send(v), tones: (L) => sfx.tones(L), near: (n) => near(n) }); // Tempo and Shade
@@ -169,12 +169,14 @@ function render() { remember(); if (cur().game) sfx.game(lookOf(cur().game));
   guide(s, joined); hear(); if (joined) head(); flash(turnNow(), av(myself)); if (v.live) v.live(); fit(); drawBoard(); drawSheet(); { const up = mustAct(); if (up && !helpUp) { help.show(false); stopSending(); } helpUp = up; }
   const w = drum(); if (w) { clearTimeout(drumT); drumT = setTimeout(render, w + 50); }
 }
+let guest = null, guestIs = '', says = {}; // says = what the game wants on this page: { practice: true, guide: ['look', 'Look at the big screen'] } (../family/phone.js)
+window.GUEST_SAYS = (x) => { const k = JSON.stringify(x || {}); if (k === JSON.stringify(says)) return; says = x || {}; if (guestIs) { guide(cur(), true); head(); } };
 // The line at the bottom that says what to do now (guide.js). Only with a big screen: without one the board takes this page's place whenever there's nothing to do.
 const line = document.createElement('div'); line.className = 'gd'; line.hidden = true; line.setAttribute('role', 'status');
 function guide(s, joined) {
   // Without a big screen the phone shows the whole game, so there's no bar and no screens of a few words. The sizes (sizes.css) stay.
   const css = $('guidecss'), off = alone() || seat; if (css && css.disabled !== off) css.disabled = off;
-  const v = st && mine && mine.tk === st.tk, up = !!st && mustAct(), g = !joined || (st && st.try) || alone() || seat ? '' : guideFor({ st: st || {}, type: s.type, ph: (st || {}).phase, solo: onlyMe(), mine: !!myGo() || (s.type === 'doodle' && draws(st || {}, me)), next: isNext(), up: up || (!!st && st.phase === 'steal' && st.key === 'w-bonus' && finale.up()), guess: canGuess() && !Hunch.picked(st, mine), arms: s.type === 'feud' && (['play', 'steal'].includes((st || {}).phase) ? arsenal(teams[me]) : (st || {}).phase === 'done' ? keep(teams[me]) : {}).key === 'arm', sent: s.type === 'ruse' ? party.sent() : isQuick(s.type) && s.type !== 'tempo' ? !up : !!v, did: !!v, team: teams[me], out: !!st && s.type === 'ruse' && party.idle(), plays: !!$('pad') || !!$('stove'), name: nameOf, me, now: net.now() });
+  const v = st && mine && mine.tk === st.tk, up = !!st && mustAct(), g = guestIs ? says.guide : !joined || (st && st.try) || alone() || seat ? '' : guideFor({ st: st || {}, type: s.type, ph: (st || {}).phase, solo: onlyMe(), mine: !!myGo() || (s.type === 'doodle' && draws(st || {}, me)), next: isNext(), up: up || (!!st && st.phase === 'steal' && st.key === 'w-bonus' && finale.up()), guess: canGuess() && !Hunch.picked(st, mine), arms: s.type === 'feud' && (['play', 'steal'].includes((st || {}).phase) ? arsenal(teams[me]) : (st || {}).phase === 'done' ? keep(teams[me]) : {}).key === 'arm', sent: s.type === 'ruse' ? party.sent() : isQuick(s.type) && s.type !== 'tempo' ? !up : !!v, did: !!v, team: teams[me], out: !!st && s.type === 'ruse' && party.idle(), plays: !!$('pad') || !!$('stove'), name: nameOf, me, now: net.now() });
   if (line.parentNode !== $('app')) $('app').append(line); const h = g ? guideHTML(g) : ''; line.hidden = !g; if (line._h === h) return; line._h = h; line.innerHTML = h; line.className = `gd g-${g ? g[0] : ''}`; void line.offsetWidth; line.classList.add('new');
 }
 // Only when the screen itself changed. An iPhone also says 'resize' while somebody pulls at the page.
@@ -188,6 +190,7 @@ const turnNow = () => (onlyMe() ? null : myGo());
 const myGo = () => { const f = st && !st.try && myself && myself.name && !lobbyless && YOURS[cur().game]; return f && isRound(st.key) && !(st.key.startsWith('f-') && st.key !== 'f-fast' && mine && mine.tk === st.tk) ? f(st, me, teams[me]) : null; };
 const ADD = `<button type="button" class="score add" data-invite aria-label="Invite a friend">${PLUS}<span>Invite</span></button>`; // in sight all the time, except when they're up or next
 function head() {
+  if (guestIs && says.practice) { const h = `<b class="tryon">Practice</b><b class="tryon no">${says.skipped ? 'Waiting for the others' : 'Nothing counts yet'}</b><span id="clock" hidden></span>${says.skipped ? '' : '<button type="button" class="score" data-skip aria-label="Skip practice">Skip</button>'}`; if ($('head')._h !== h) { $('head')._h = h; $('head').innerHTML = h; } return; }
   if (drum() && $('head').innerHTML) return; const up = turnNow();
   if (st && (st.try || /-try$/.test(st.key))) { const h = `<b class="tryon">Practice</b><b class="tryon no">${passed() && (st.phase === 'over' || (mine && mine.tk === st.tk)) ? 'Waiting for the others' : 'Nothing counts yet'}</b><span id="clock" hidden></span>${seat || st.phase === 'over' || passed() ? '' : '<button type="button" class="score" data-skip aria-label="Skip practice">Skip</button>'}`; if ($('head')._h !== h) { $('head')._h = h; $('head').innerHTML = h; clock(); } return; }
   const r = standing(), cup = night().cup ? '🏆 ' : '', t = cur().game === 'feud' && teams[me] !== undefined ? `<i class="side t${teams[me] ? 1 : 0}"></i>` : '';
@@ -361,7 +364,7 @@ function view(s) {
   if (s.key === 'w-bonus' && st.phase !== 'twist') return finale.view(); if (s.key === 'e-doodle') return gallery.view(`${st.run}|${st.key}|${st.at}`); if (s.type === 'ending') return finale.ending();
   if (s.type === 'wheel') return wheel();
   if (s.type === 'feud') return feud();
-  if (guestOf(st)) return { key: `guest|${st.game}`, html: big(ART[st.game], NAMES[st.game], 'Taking you there…') };
+  if (guestOf(st)) return { key: `guest|${st.game}`, html: '' };
   if (isQuick(s.type)) return st.phase === 'twist' ? twist(s.type) : ['doodle', 'ruse', 'differ', 'seek', 'toss', ...DIRECT].includes(s.type) ? together().view(`${st.run}|${st.key}|${st.at}`) : (s.type === 'bingo' ? card : quick).view(s.type, `${st.run}|${st.key}|${st.at}`);
   const r = onTable(), t = teams[me], score = r && r.score ? (night().on ? `You’re #${r.place} on the leaderboard with ${fmt(r.score)} points` : `${fmt(r.score)} points so far`) : '';
   if (s.type === 'lobby') return { key: `lobby${hasFace(me)}`, html: big(kept() ? tee(av(myself, 'move')) : av(myself, 'move'), 'You’re in!', seat ? 'Tap Start when you’re ready. Invite lets friends in.' : alone() ? 'We start soon.' : '') + (s.game === 'ruse' ? '<button type="button" class="ghost" data-guide>How to play</button>' : '') + '<button type="button" class="ghost" data-invite>Invite a friend</button><button type="button" class="ghost" data-cam>Change my selfie</button>' + OTHER() + bigScreen() };
@@ -639,16 +642,32 @@ function join() {
 
 /* ---------- over to Passage, or a game with pages of its own, and back ---------- */
 // Passage has its own page for phones. When the big screen moves there, so does everyone who has joined, name in hand. That page brings them back here.
-const away = () => !!guestOf(st) || (!!st && st.key === 'trail' && /^[A-Z]{4}$/.test(st.room || ''));
+const away = () => (!!st && st.key === 'trail' && /^[A-Z]{4}$/.test(st.room || ''));
 let gone = false;
 function hop() {
   if (seat || gone || !away() || lobbyless || !myself || !myself.name || document.querySelector('.outside')) return;
   gone = true;
   try { sessionStorage.setItem('party-name', myself.name); } catch { /* they type their name again */ }
-  // Where games have pages of their own (guests.js), this phone is the same player there, so it only needs the code.
-  const own = guestOf(st), u = new URL(own ? `../${own}/phone.html` : '../last-seen-in/phone.html', location.href); u.search = own ? (net.live ? `?c=${code}` : `?demo${forced ? `&as=${forced}` : ''}`) : `?r=${st.room}&c=${code}`; onward(getComputedStyle(document.body).getPropertyValue('--bg'), () => location.replace(u.href));
+  const u = new URL('../last-seen-in/phone.html', location.href); u.search = `?r=${st.room}&c=${code}`; onward(getComputedStyle(document.body).getPropertyValue('--bg'), () => location.replace(u.href));
 }
-setInterval(hop, 700); addEventListener('pageshow', (e) => { if (e.persisted) gone = false; });
+/* ---------- a game with pages of its own (guests.js) ---------- */
+// Its phone page runs in a frame under this page's own top line, so the name, the points, inviting and pause stay where they are in every game. It's the same player there, so it only needs the code.
+// A phone that won't tell a page in a frame how it moves gets the page by itself (full in ../family/phone.js), and comes back from there.
+const guestURL = (g) => { const u = new URL(`../${g}/phone.html`, location.href); u.search = net.live ? `?c=${code}` : `?demo${forced ? `&as=${forced}` : ''}`; return u.href; };
+function visit() {
+  const g = !lobbyless && !document.querySelector('.outside') && myself && myself.name && !seat ? guestOf(st) : ''; if (guest) room(); if (g === guestIs) return; guestIs = g; says = {}; setTimeout(render); document.documentElement.classList.toggle('guesting', !!g);
+  if (guest) { const f = guest; guest = null; f.classList.add('gone'); setTimeout(() => f.remove(), 450); }
+  if (g) { guest = document.createElement('iframe'); guest.id = 'guest'; guest.title = NAMES[g]; guest.allow = 'accelerometer; gyroscope; magnetometer'; guest.src = guestURL(g); document.body.append(guest); }
+}
+// How much of the glass this page needs itself: the line on top and the one at the bottom. The game keeps its words out of there (--over, --under).
+function room() { try { const e = guest.contentDocument.documentElement.style, n = (v) => `${Math.max(0, Math.round(v))}px`, b = line.hidden ? parseFloat(getComputedStyle($('guestlow')).paddingBottom) : line.offsetHeight; e.setProperty('--over', n($('head').getBoundingClientRect().bottom)); e.setProperty('--under', n(b)); } catch { /* still loading */ } }
+{ const e = document.createElement('i'); e.id = 'guestlow'; document.body.append(e); }
+window.GUEST_FULL = () => { if (!guestIs) return; gone = true; location.replace(guestURL(guestIs)); };
+// On the host's own phone this page is in a frame too, and the page around it knows how the phone is lined up (desk-remote.js). The game looks for that here.
+['HOST_AIM', 'HOST_SENSE'].forEach((k) => Object.defineProperty(window, k, { configurable: true, get: () => { try { return window.parent !== window ? window.parent[k] : undefined; } catch { return undefined; } } }));
+window.AIM_NOW = () => { try { return guest && guest.contentWindow.AIM_NOW ? guest.contentWindow.AIM_NOW() : null; } catch { return null; } };
+addEventListener('hostaim', () => { try { if (guest) guest.contentWindow.dispatchEvent(new Event('hostaim')); } catch { /* still loading */ } });
+setInterval(visit, 300); setInterval(hop, 700); addEventListener('pageshow', (e) => { if (e.persisted) gone = false; });
 
 /* ---------- data (subscribed last, so everything above is ready) ---------- */
 makeCover(Object.assign({ hint: 'The game goes on in a moment.', through: () => DIRECT.includes(cur().type) }, seat ? { hint: '', go: () => { try { window.parent.HOLD(); } catch { /* closing */ } } } : {})); onPause((f) => { if (!f && navigator.vibrate) navigator.vibrate(30); });

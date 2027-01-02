@@ -6,7 +6,7 @@
 import { QUICK, isQuick } from './quick-rules.js';
 import { sfx } from './sound.js';
 const NONE = { go: '', now: '', why: '' };
-export function makeGuest({ game, NAMES, esc, put, st, key, mine, setPts, finished, setWin, demo, code, now, wake, redraw, toast }) {
+export function makeGuest({ game, NAMES, esc, put, st, key, mine, setPts, finished, setWin, demo, code, now, wake, redraw, toast, side = () => undefined, fill = () => {} }) {
   let frame = null, step = NONE, heard = '';
   const there = () => { try { return (frame && frame.contentWindow.NIGHT) || null; } catch { return null; } };
   const close = () => { const f = frame; if (!f) return; frame = null; step = NONE; f.classList.add('gone'); setTimeout(() => f.remove(), 500); };
@@ -16,13 +16,15 @@ export function makeGuest({ game, NAMES, esc, put, st, key, mine, setPts, finish
   }
   window.GUEST = {
     get ready() { return mine() && !!frame; }, sound: sfx, wake,
+    /** Which team somebody picked on the family's page (sides.js): 0 or 1. Whoever came later gets one here. */
+    side(p) { const t = side(p); if (t === undefined && mine()) fill(); return t; },
     /** go = what Next does now, in words, or nothing while it can't. why = what it's waiting for. now = what's going on, for the command center. */
     step(x) { const n = Object.assign({}, NONE, x), k = JSON.stringify(n); if (k === heard) return; heard = k; step = n; redraw(); },
     begin() { if (mine() && st().phase === 'line') put({ phase: 'play', t0: now() }); },
     /** teams = [{ name, score, people: [pid] }], the computer's too. Everybody on a team gets its score, and the leaderboard pays for the place the team came in (night.js). */
     over(teams) {
       if (!mine() || st().phase !== 'play') return; const k = key(), T = teams.map((t) => ({ name: t.name, score: Math.max(0, Math.round(t.score)), people: t.people })), place = (t) => 1 + T.filter((o) => o.score > t.score).length, best = T.filter((t) => place(t) === 1);
-      setWin({ p: T.map(place), s: T.map((t) => t.people.join()), n: T.map((t) => t.name) }); setPts(k, Object.fromEntries(T.flatMap((t) => t.people.map((p) => [p, t.score])))); finished(k, { t: best.length === 1 ? `${best[0].name} won` : 'A tie' }); put({ phase: 'done', t0: now() });
+      setWin({ p: T.map(place), s: T.map((t) => t.people.join()), n: T.map((t) => t.name) }); setPts(k, Object.fromEntries(T.flatMap((t) => t.people.map((p) => [p, t.score])))); finished(k, { w: best.length === 1 ? T.indexOf(best[0]) : -1, t: best.length === 1 ? `${best[0].name} won` : 'A tie' }); put({ phase: 'done', t0: now() });
     }
   };
   return {

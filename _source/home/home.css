@@ -140,7 +140,7 @@ WORLDS
   @media (max-aspect-ratio:1/1) and (min-width:601px){.card:not(.wide) .seats{left:calc(clamp(30px,5cqw,56px) - 9px);bottom:8px}}}
 
 /* The chosen card opens up and fills the screen. */
-.cover{position:fixed;inset:0;z-index:20;display:grid;place-items:center;color:#fff;font-size:clamp(44px,8vw,140px);font-weight:700;letter-spacing:-.045em;text-align:center}
+.cover{position:fixed;inset:0;z-index:20;will-change:transform,opacity}.cover-name{position:fixed;inset:0;z-index:21;display:grid;place-items:center;will-change:transform,opacity;color:#fff;font-size:clamp(44px,8vw,140px);font-weight:700;letter-spacing:-.045em;text-align:center}
 
 /* Held upright, phone or tablet: six wide cards and two half ones on one screen, words on the left and the picture on the right. */
 @media (max-aspect-ratio:1/1){main,main:has(>:nth-child(8)){grid-template-rows:none;grid-auto-rows:minmax(124px,1fr)}.card{grid-row:auto}main .card.wide.wide{grid-column:span 6}main .card.wide.wide:nth-child(9):last-child{grid-column:1/-1}.card:not(.wide){grid-column:1/-1;flex-direction:row}.card:not(.wide) .words{flex:0 0 46%;padding:clamp(24px,3.4cqw,44px) 0 0 clamp(30px,5cqw,56px)}.card:not(.wide) h2{font-size:clamp(38px,6.6cqw,72px)}.card:not(.wide) p{font-size:clamp(19px,2.6cqw,27px)}}

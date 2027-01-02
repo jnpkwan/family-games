@@ -5,6 +5,7 @@
 import { basics } from '../basics/basics.js';
 import { net } from '../gameshow/net.js';
 import { familyPhone } from '../family/phone.js';
+import { phoneCard } from '../family/card.js';
 import { keepAwake, watchConnection } from '../pointer/common.js';
 import { callScreen } from '../gameshow/tide-link.js';
 import { makeSetup } from '../pointer/setup.js';
@@ -12,23 +13,30 @@ import { allow, listen as sense } from '../pointer/sensor.js';
 import { pack, MOST } from '../pointer/wire.js';
 import { tellRead, bitPack } from './say.js';
 import { makeSound } from './sound.js';
-import { LOOK, CREWS, pic } from './jobs.js';
+import { LOOK, CREWS, TELLS, pic, scene } from './jobs.js';
+import { DIVES, JOBS } from './rules.js';
 
 const $ = (id) => document.getElementById(id), snd = makeSound(1.1);
-let page = '', finger = false, line = null, no = 0, sent = [], word = null, heardAt = 0, wish = 0, taps = 0;
+let ready = false, page = '', finger = false, line = null, no = 0, sent = [], word = null, heardAt = 0, wish = 0, taps = 0;
 basics({ outside: { title: 'Fathom', keep: ['c', 'demo', 'as'], card: 'linear-gradient(#2FA3BE,#1A6C9C 45%,#123F73)' }, newest: { version: FATHOM_VERSION, ready: () => page === 'hi' } }); keepAwake();
 const PAGES = ['hi', 'line', 'play', 'help'];
-function go(p) { page = p; PAGES.forEach((k) => { $(k).hidden = k !== p; }); document.body.dataset.page = p; }
+function go(p) { page = p; PAGES.forEach((k) => { $(k).hidden = k !== p; }); document.body.dataset.page = p; if (ready) tellAll(); }
 
 // How they aim: ../pointer/setup.js.
-const setup = makeSetup({ root: $('line'), ink: '#123F73', sound: (k) => snd.play(k), fresh: () => { sent = []; }, done: () => { go('play'); news(word); }, silent: () => noSensor('silent') }), aim = setup.aim;
+const setup = makeSetup({ root: $('line'), ink: '#123F73', sound: (k) => snd.play(k), fresh: () => { sent = []; }, done: () => { go('play'); news(word); }, silent: () => { if (!family.full()) noSensor('silent'); } }), aim = setup.aim;
 const how = () => (finger ? 'f' : ['line', 'play'].includes(page) ? setup.how : 'z');
 
 /* ---------- coming in ---------- */
 // They registered on the family's page already (../family/phone.js). All that's left is the motion sensor. A phone that said yes before doesn't ask again, so then this page isn't even seen.
-const family = familyPhone({ game: 'fathom', paint: 'linear-gradient(#0A4A68,#1A6C9C 50%,#123F73)', joined: () => ['line', 'play'].includes(page), known: (p) => { const first = !line; $('hello').textContent = `Hi ${p.name}!`; if (first) { connect(); allow().then((r) => { if (r === 'granted') armed(r); else go('hi'); }); } } }), me = family.me;
+const family = familyPhone({ game: 'fathom', paint: 'linear-gradient(#0A4A68,#1A6C9C 50%,#123F73)', joined: () => ['line', 'play'].includes(page), skip: () => { wish = 9; send(); news(word); }, known: () => { const first = !line; if (first) { connect(); allow().then((r) => { if (r === 'granted') armed(r); else go('hi'); }); } } }), me = family.me;
+// The card before a dive: everybody reads it and taps "I'm ready". wish tells the big screen: which dive they're ready for, or 9 = they've had enough of the practice.
+const card = phoneCard({ ink: '#101F3C', tint: '#EAF4F8', paint: 'linear-gradient(#1A6C9C,#123F73 60%,#0A1B4A)', sound: () => snd.play('turn'), ready: () => { wish = ((word && word.dive) || 0) + 1; snd.play('send'); send(); tellAll(); } });
+function brief(w) {
+  if (w.phase !== 'rest' || page !== 'play') { card.hide(); return; } const job = LOOK[w.job] ? w.job : ''; if (!job) return; const L = LOOK[job];
+  card.show({ key: `${w.dive}${job}`, small: `Dive ${w.dive + 1}`, name: DIVES[w.dive].name, you: { pic: pic(job).replace('<svg', '<svg class="tool"'), text: `<b>You’re the ${L.name.toLowerCase()}</b>${L.does}. ${L.tap}.` }, tells: TELLS[w.dive], boxes: w.dive ? [] : JOBS.filter((j) => j !== job).map((j) => ({ pic: scene(j, w.team), text: `<b>${LOOK[j].name}.</b> ${LOOK[j].does}.` })) }); card.last(w.wait);
+}
 $('go').onclick = async () => { const a = allow(); $('go').disabled = true; const r = await a; $('go').disabled = false; armed(r); };
-function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger) noSensor('silent'); }, 2500); }
+function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger && !family.full()) noSensor('silent'); }, 2500); }
 $('retry').onclick = async () => { armed(await allow()); };
 function noSensor(why) {
   $('why').innerHTML = why === 'denied' ? '<h1>Motion is off</h1><p>Your phone said no, so it can’t point yet. Try again and tap <b>Allow</b>. If it doesn’t ask, close Safari completely and scan the code again.</p>' : why === 'tap' ? '<h1>One more tap</h1><p>Your phone asks to use motion. Tap <b>Allow</b>, and you can point with it.</p>' : '<h1>No motion sensor</h1><p>This device doesn’t say how it moves. You can still play with your finger.</p>'; $('retry').textContent = why === 'tap' ? 'Turn on motion' : 'Try again'; $('retry').hidden = !['tap', 'denied'].includes(why); go('help');
@@ -50,7 +58,7 @@ function listen() { if (listening) return; listening = true; sense((alpha, beta,
 function say(x, y, t) { no++; saidAt = performance.now(); sent.push({ x, y, t }); if (sent.length > MOST) sent.shift(); send(t); }
 function send(t = performance.now()) { if (!line) return; sentAt = t; line.send(bitPack(pack(how(), no, line.rtt, line.up() ? sent.slice(-4) : sent.slice(-7)), wish, taps)); }
 function relock() { setup.lost(); go('line'); }
-$('again').onclick = () => { setup.again(); go('line'); }; $('swap').onclick = () => { wish = (wish + 1) % 10; snd.play('step'); send(); };
+$('again').onclick = () => { setup.again(); go('line'); };
 // The finger: the whole glass is the whole big screen.
 // A tap anywhere on the glass. With a finger instead of the sensors it's a quick touch that stays where it is.
 function tapped() { taps++; send(); snd[{ gun: 'shoot', air: 'bubbles', light: word && word.mood === 'ready' ? 'flash' : 'kick' }[word && word.phase === 'play' && word.job] || 'swoosh'](); buzz(12); const o = $('torch'); o.classList.remove('hit'); void o.offsetWidth; o.classList.add('hit'); }
@@ -61,20 +69,35 @@ pad.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) ret
 /* ---------- what the big screen says ---------- */
 const buzz = (...a) => { if (navigator.vibrate) navigator.vibrate(...a); };
 function flash(c) { const f = $('flash'); f.style.background = c; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
-// What it says, by job and by how it's going: a big line and a small one.
+// What it says in big letters, by job and by how it's going: what you are, and what that's good for. What to do right now is on the line at the bottom (GUIDE), as in every game.
 const SAY = {
-  dive: { down: ['You’re the diver', 'Point where to swim. Tap to kick'], up: ['Up you go!', 'Tap to kick, it costs a little air'], hurt: ['Ouch!', 'That cost air'], ride: ['Turtle ride!', 'Point where to go'] },
-  light: { ready: ['You’re the light', 'Show the way. Tap to flash'], wait: ['You’re the light', (w) => `Flash again in ${w.wait}`], ink: ['Tap, tap, tap!', 'Wipe off the ink'] },
-  gun: { aim: ['You’re the harpoon', 'Point at a creature and tap'] },
-  air: { ok: [(w) => `${w.air}`, (w) => (w.deep < 6 ? 'seconds of air. Only you can see this' : `seconds of air. It takes ${w.up} to get up`)], turn: [(w) => `${w.air}`, (w) => `Tell them: go up now! It takes ${w.up}`], late: [(w) => `${w.air}`, (w) => `Hurry! It takes ${w.up} to get up`] }
-}, LEARN = { dive: ['Swim down', 'Point at the yellow line'], light: ['Find it!', 'Point into the dark'], gun: ['Shoot it!', 'Point at the jellyfish and tap'], air: [(w) => `${w.air}`, 'seconds of air. Tap the white bubbles'] }, TURN = { go: null, rise: ['Swim up!', 'Point up and tap to kick'], did: ['Well done!', 'See what it’s good for'], look: ['Watch the big screen', 'It’s somebody else’s turn'] }, TIPS = { dive: '', light: 'Eels hate light', gun: 'What you hit goes to another crew', air: 'Tap white bubbles, not purple ones' }, EVERY = { safe: ['You made it!', 'The points are yours'], out: ['Out of air', 'No points this time'] }, PLACE = ['', 'You won!', 'Second place', 'Third place', 'Fourth place', 'Fifth place'];
-let shown = '';
+  dive: { down: ['You’re the diver', 'Every meter down is a point'], up: ['Up you go!', 'The points count once you’re back'], hurt: ['Ouch!', 'That cost air'], ride: ['Turtle ride!', 'Hold on'] },
+  light: { ready: ['You’re the light', 'Without you nobody sees what’s coming'], wait: ['You’re the light', (w) => `You can flash again in ${w.wait}`], ink: ['Ink!', 'Nobody can see a thing'] },
+  gun: { aim: ['You’re the harpoon', 'What you hit swims over to the other team'] },
+  air: { ok: [(w) => `${w.air}`, (w) => (w.deep < 6 ? 'seconds of air. Only you can see this' : `seconds of air. It takes ${w.up} to get up`)], turn: [(w) => `${w.air}`, (w) => `seconds of air. It takes ${w.up} to get up`], late: [(w) => `${w.air}`, (w) => `seconds left, and it takes ${w.up} to get up`] }
+}, LEARN = { dive: ['You’re the diver', 'Take your team down to the yellow line'], light: ['You’re the light', 'Something is hiding in the dark'], gun: ['You’re the harpoon', 'Keep creatures away from your team'], air: [(w) => `${w.air}`, 'seconds of air. Only you can see this'] }, TURN = { go: null, rise: ['Swim up!', 'Before the air runs out'], did: ['Well done!', 'See what it’s good for'], look: [(w) => `You’re the ${LOOK[w.job].name.toLowerCase()}`, 'Your turn comes in a moment'] }, EVERY = { safe: ['You made it!', 'The points are yours'], out: ['Out of air', 'No points this time'] }, PLACE = ['', '', 'Dead even!', 'They won this time'];
+// The line at the bottom: [kind, words], as in ../gameshow/guide.js. There's always one, except where a button says it already.
+const UP = ['look', 'Look at the big screen'], GUIDE = {
+  dive: { down: ['do', 'Point down to swim. Tap to kick'], up: ['do', 'Point up! Tap to kick'], hurt: ['do', 'Keep going. Point where to swim'], ride: ['do', 'Point where the turtle goes'] },
+  light: { ready: ['do', 'Point into the dark. Tap to flash'], wait: ['do', 'Point into the dark'], ink: ['do', 'Tap, tap, tap! Wipe off the ink'] },
+  gun: { aim: ['do', 'Point at a creature and tap'] },
+  air: { ok: ['do', 'Point at white bubbles and tap'], turn: ['do', 'Tell your diver: go up now!'], late: ['do', 'Shout: up, up, up!'] }
+}, TRY = { dive: ['do', 'Point at the yellow line'], light: ['do', 'Point around until you find it'], gun: ['do', 'Point at the jellyfish and tap'], air: ['do', 'Point at white bubbles and tap'] };
+function guideFor(w) {
+  if (page === 'line') return ['do', 'Hold it like a remote. Point and tap']; if (page !== 'play') return null; const job = LOOK[w.job] ? w.job : '';
+  if (w.phase === 'rest') return job && wish !== (w.dive + 1) % 9 ? null : ['wait', 'Wait for the others']; if (w.phase === 'count') return ['next', 'Get ready! Point at the number'];
+  if (w.phase !== 'play') return w.phase === 'warm' ? ['do', 'Try it: point and tap'] : UP; if (!job) return ['look', 'Watch the big screen. You’re in the next one'];
+  return w.mood === 'go' ? TRY[job] : w.mood === 'rise' ? GUIDE.dive.up : GUIDE[job][w.mood] || UP;
+}
+const tellAll = () => { const trying = page === 'play' && !!word && word.phase === 'play' && (word.mood in TURN); family.tell({ practice: trying, skipped: trying && wish === 9, guide: word || page === 'line' ? guideFor(word || {}) : null }); };
+ready = true; let shown = '';
 function news(w) {
   if (!w) return; const o = word || w; word = w; const C = CREWS[w.team] || CREWS[0], job = LOOK[w.job] ? w.job : '', play = w.phase === 'play', show = job && ['play', 'rest', 'count'].includes(w.phase), b = document.body, get = (v) => (typeof v === 'function' ? v(w) : v), set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
   b.style.setProperty('--c', C.color); b.style.setProperty('--air', Math.min(1, w.air / 50)); b.style.setProperty('--deep', play ? Math.min(1, w.deep / 90) : 0); b.dataset.dive = play && !EVERY[w.mood] ? 1 : 0; b.dataset.job = show ? job : ''; b.dataset.mood = play ? w.mood : '';
-  const T = play ? (!job ? ['You’re in the next dive', 'Cheer for your crew'] : EVERY[w.mood] || TURN[w.mood] || (w.mood === 'go' && LEARN[job]) || SAY[job][w.mood] || SAY[job][Object.keys(SAY[job])[0]]) : w.phase === 'count' ? ['Point at the number', job ? `You’re the ${LOOK[job].name.toLowerCase()}` : ''] : w.phase === 'rest' ? (job ? [job === 'air' ? 'You have the air' : `You’re the ${LOOK[job].name.toLowerCase()}`, `${LOOK[job].does}. ${LOOK[job].tap}`] : [`Dive ${w.dive + 1} is next`, '']) : w.phase === 'up' ? ['Back in the boat', `${w.pts.toLocaleString('en')} points so far`] : w.phase === 'over' ? [PLACE[w.place] || 'Good diving!', `${w.pts.toLocaleString('en')} points`] : ['Swim around!', 'Point and tap to try it'];
-  set('what', get(T[0])); set('sub', get(T[1])); set('crew', `Crew ${C.name}`); $('swap').hidden = !['warm', 'over'].includes(w.phase); set('tip', play && job && !EVERY[w.mood] && !(w.mood in TURN) ? TIPS[job] : ''); const k = show ? job : 'dive'; if (k !== shown) { shown = k; $('torch').innerHTML = pic(k); if (show) flash(C.color); }
+  const T = play ? (!job ? ['You’re in the next dive', 'Cheer for your team'] : EVERY[w.mood] || TURN[w.mood] || (w.mood === 'go' && LEARN[job]) || SAY[job][w.mood] || SAY[job][Object.keys(SAY[job])[0]]) : w.phase === 'count' ? ['Point at the number', job ? `You’re the ${LOOK[job].name.toLowerCase()}` : ''] : w.phase === 'rest' ? (job ? [job === 'air' ? 'You have the air' : `You’re the ${LOOK[job].name.toLowerCase()}`, `${LOOK[job].does}. ${LOOK[job].tap}`] : [`Dive ${w.dive + 1} is next`, '']) : w.phase === 'up' ? ['Back in the boat', `${w.pts.toLocaleString('en')} points so far`] : w.phase === 'over' ? [w.place === 1 ? `${C.name} wins it all!` : PLACE[w.place] || 'Good diving!', `${w.pts.toLocaleString('en')} points`] : ['Swim around!', 'Point and tap to try it'];
+  set('what', get(T[0])); set('sub', get(T[1])); set('crew', C.name); const k = show ? job : 'dive'; if (k !== shown) { shown = k; $('torch').innerHTML = pic(k); if (show) flash(C.color); }
   if (w.mood !== o.mood && play) { if (['hurt', 'ink'].includes(w.mood)) { snd.lose(); flash('#F48BE0'); buzz([60, 40, 120]); } if (['ride', 'did'].includes(w.mood)) snd.play('sparkle'); if (['go', 'rise'].includes(w.mood)) { flash(C.color); buzz(60); } if (['turn', 'late'].includes(w.mood)) { snd.heart(); flash('#FFC93C'); buzz([80, 80, 80]); } if (w.mood === 'out') snd.gasp(); if (w.mood === 'safe') { snd.home(200); flash('#fff'); } }
+  brief(w); tellAll();
   if (w.team !== o.team) flash(C.color);
   // Everybody points at the number while it counts down, so each dive starts lined up. Only for a phone that's held still and about there: one on a lap stays as it was.
   if (o.phase === 'count' && play && !finger && page === 'play' && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) aim.center();

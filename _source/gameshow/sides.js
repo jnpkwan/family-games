@@ -12,6 +12,7 @@ import { squad } from './tide-art.js';
 import { TEAMS as RUNNERS } from './snatch-rules.js';
 import { squad as runners } from './snatch-art.js';
 import { TEAMS as TOYS, gang } from './shove-art.js';
+import { divers } from './guest-pics.js';
 const cooks = (t) => { const [n, l, r] = [[3, 0, 1], [4, 5, 7]][t], at = (i, x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})">${cook(i, t)}</g>`; return `<svg class="crew" viewBox="-166 -262 332 272" aria-hidden="true">${at(l, -96, -6, .84)}${at(r, 96, -6, .84)}${at(n, 0, 2, .96)}</svg>`; };
 // most = how many fit on a team (left out: as many as want to). Somebody who wants to come to a full one waits until somebody there wants to swap.
 // team(t) = its name and picture. hint = what the page says under the two teams.
@@ -21,5 +22,6 @@ export const SIDES = {
   heist: { team: (t) => ({ name: CROOKS[t][0], crew: sneaks(t) }), hint: 'Both teams steal, and both teams guard. The computer fills the empty places.' },
   snatch: { team: (t) => ({ name: `Team ${RUNNERS[t].name}`, crew: runners(t) }), hint: 'Run together or against each other. The computer fills the empty places.' },
   tide: { team: (t) => ({ name: PAINTS[t].name, crew: squad(t) }), hint: 'Paint together or against each other. The computer fills the empty places.' },
+  fathom: { most: 10, team: (t) => ({ name: ['Coral', 'Kelp'][t], crew: divers(t) }), hint: 'Everybody on a team gets a job, and the jobs change every dive. The computer fills the empty places.' },
   shove: { team: (t) => ({ name: TOYS[t].name, crew: gang(t) }), hint: 'Fight together or against each other. The computer fills the empty places.' }
 };

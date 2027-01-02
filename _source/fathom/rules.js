@@ -1,7 +1,8 @@
 // The game itself: crews of four on one rope and one breath, going down a trench. No page in here, so the computer can play it in the tests.
+// Two teams. Each has one crew, or two when it has more than five people (crewsFor). The first half of the crews are team 0 (side), the others team 1.
 // Everything is measured in screen heights. Every crew has a lane of its own, w wide: x goes from 0 to w, y is how deep (0 = the surface). Time is in seconds.
 // The whole game: get as deep as you dare and back up before the air is gone. Depth is points, and somebody who runs out of air gets none.
-// Four jobs: the diver steers (a tap kicks), the light shows what's there (a tap flashes), the harpoon shoots creatures away, over to another crew, and air pops bubbles for more of it, and is the only one who sees how much is left.
+// Four jobs: the diver steers (a tap kicks), the light shows what's there (a tap flashes), the harpoon shoots creatures away, over to the other team, and air pops bubbles for more of it, and is the only one who sees how much is left.
 export const JOBS = ['dive', 'light', 'gun', 'air'];
 export const M = 12; // meters in one screen height
 // Each dive: how much of its creatures there are (the bigger the number, the more often), how long between two, how wide the trench is at the top and far down (1 = the whole lane), how many bubbles are bad, and what a meter is worth.
@@ -16,8 +17,8 @@ export const R = { top: .2, air: 50, most: 58, down: .3, up: .36, bottom: 13.4, 
 export const COST = { jelly: 2.5, eel: 4, angler: 5, squid: 0, wall: 1, bad: 2.5 };
 const SIZE = { jelly: .036, eel: .03, squid: .05, angler: .05, turtle: .05 }, LIFE = { jelly: 1, eel: 2, squid: 1, angler: 1, turtle: 1 };
 const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mixed = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-/** How many crews for this many people: two, and one more for every four. */
-export const crewsFor = (n) => clamp(Math.ceil(n / 4), 2, 5);
+/** How many crews there are in all, when the bigger team has this many people. */
+export const crewsFor = (most) => (most > 5 ? 4 : 2);
 /** The job of the i-th of n people in a crew on this dive. They move on by one every dive, so in four dives everybody had everything. */
 export const jobOf = (i, dive, n = 4) => { const m = Math.max(4, n), k = (i + dive) % m; return k < 4 ? JOBS[k] : k % 2 ? 'gun' : 'light'; };
 // The practice dive before the first one: one job after the other has one thing to do, and everybody sees what it's good for. Nothing in it can go wrong, and it isn't worth anything.
@@ -33,7 +34,7 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
   // The trench, the same for every crew: its middle and how far it is from there to a wall.
   function walls(y) { const [a, b] = D().open, k = clamp((y - .5) / 1.2, 0, 1), o = 1 - (1 - (a + (b - a) * clamp(y / 6, 0, 1))) * k, s = Math.sin(y * 1.15 + seed) * .62 + Math.sin(y * 2.4 + seed * 2.1) * .38, W = w(); return { c: W / 2 + s * (1 - o) * W / 2, h: o * W / 2 }; }
   const inside = (x, y, r = R.body) => { const q = walls(y); return clamp(x, q.c - q.h + r, q.c + q.h - r); };
-  const fresh = (i) => ({ i, score: 0, hands: [], rope: [], beasts: [], bubbles: [], shots: [], cam: 0, air: R.air, deep: 0, state: 'boat', ...idle() });
+  const fresh = (i, n) => ({ i, side: i < n / 2 ? 0 : 1, score: 0, hands: [], rope: [], beasts: [], bubbles: [], shots: [], cam: 0, air: R.air, deep: 0, state: 'boat', ...idle() });
   const idle = () => ({ dir: 1.57, vx: 0, vy: 0, kick: -9, ride: 0, safe: 0, ink: 0, wiped: 0, flash: -9, fired: -9, bump: 0, n: 0, next: 0, nextB: 0, won: 0, way: 1, warned: false, endAt: 0 });
   const lead = (c) => c.rope[0], hand = (c, job) => c.hands.find((h) => h.job === job), at = (c, h) => c.rope[c.hands.indexOf(h)] || lead(c);
   // Where somebody points, in their own lane.
@@ -46,9 +47,9 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
   }
   function air(c) { const e = seq[(c.n * 3 + (c.b = (c.b || 0) + 1)) % seq.length], p = lead(c), y = p.y + (c.way > 0 ? span(.3, .58) : -span(.2, .5)); if (y < .2) return; c.bubbles.push({ id: ++id, x: inside(walls(y).c + e.v * walls(y).h, y, .04), y, bad: e.bad, t0: now, w: e.u * 6 }); }
   const lose = (c, s, why, x, y) => { c.air = drill ? Math.max(3, c.air - s) : c.air - s; c.safe = now + R.safe; emit({ type: 'hurt', crew: c.i, why, x, y, s }); };
-  // A creature that's been hit swims over to somebody else: the crew that's deepest gets most of them.
+  // A creature that's been hit swims over to the other team: the crew that's deepest gets most of them.
   function send(c, b) {
-    const L = crews.filter((o) => o !== c && o.state === 'dive' && lead(o).y > .5 && o.beasts.length + flying.filter((f) => f.to === o.i).length < 6).sort((p, q) => lead(q).y - lead(p).y), to = drill ? crews[(c.i + 1) % crews.length] : L[rnd() < .65 ? 0 : Math.floor(rnd() * L.length)]; if (!to || b.kind === 'angler' || (b.hops || 0) > 1) { emit({ type: 'gone', crew: c.i, kind: b.kind, x: b.x, y: b.y }); return false; }
+    const L = crews.filter((o) => o.side !== c.side && o.state === 'dive' && lead(o).y > .5 && o.beasts.length + flying.filter((f) => f.to === o.i).length < 6).sort((p, q) => lead(q).y - lead(p).y), to = drill ? crews[(c.i + crews.length / 2) % crews.length] : L[rnd() < .65 ? 0 : Math.floor(rnd() * L.length)]; if (!to || b.kind === 'angler' || (b.hops || 0) > 1) { emit({ type: 'gone', crew: c.i, kind: b.kind, x: b.x, y: b.y }); return false; }
     flying.push({ kind: b.kind, hops: (b.hops || 0) + 1, from: c.i, to: to.i, t0: now, x: b.x + c.i * w(), y: b.y - c.cam + R.top }); const g = hand(c, 'gun'); if (g) g.sent++; emit({ type: 'sent', crew: c.i, to: to.i, kind: b.kind, x: b.x, y: b.y }); return true;
   }
   function land(f) { const c = crews[f.to]; if (drill) { emit({ type: 'land', crew: f.to, from: f.from, kind: f.kind, x: w() / 2, y: lead(c).y }); return; } if (!c || c.state !== 'dive') return; const p = lead(c), s = f.from < f.to ? -1 : 1, y = Math.max(.4, p.y + c.way * .34), x = s < 0 ? .02 : w() - .02, o = { sent: f.from, hops: f.hops, calm: now + .9 }; if (f.kind === 'squid') add(c, 'squid', x, y, { ...o, side: s, at: now + 3.2 }); else if (f.kind === 'eel') add(c, 'eel', x, y, { ...o, end: now + 8, trail: [] }); else add(c, 'jelly', x, y, { ...o, home: inside(w() / 2 + span(-.2, .2) * w(), y, .05) }); emit({ type: 'land', crew: c.i, from: f.from, kind: f.kind, x, y }); }
@@ -145,7 +146,7 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
     man(lists) { lists.forEach((L, i) => { const c = crews[i]; if (!c) return; const old = c.hands; c.hands = L.map(({ pid, job }) => { const o = old.find((h) => h.pid === pid && h.job === job); return o || { pid, job, x: (i + .5) * w(), y: .6, seen: false, did: 0, sent: 0 }; }); while (c.rope.length < c.hands.length) { const l = c.rope[c.rope.length - 1]; c.rope.push(l ? { x: l.x, y: l.y } : { x: w() / 2, y: 0 }); } c.rope.length = Math.max(1, c.hands.length); }); },
     /** warm, then new (how many crews, points at zero), ready (the boats, dive k), play, over. */
     go(p, t, k = 0) {
-      now = t; drill = null; if (p === 'new') { crews = Array.from({ length: k }, (_, i) => fresh(i)); return; } phase = p; t0 = t; flying = []; if (p === 'warm') { crews = []; bubbles = []; return; }
+      now = t; drill = null; if (p === 'new') { crews = Array.from({ length: k }, (_, i) => fresh(i, k)); return; } phase = p; t0 = t; flying = []; if (p === 'warm') { crews = []; bubbles = []; return; }
       if (p === 'ready') { dive = k; seed = 1 + Math.floor(rnd() * 900); const r = mixed(seed), kinds = Object.entries(D().kinds), all = kinds.reduce((s, q) => s + q[1], 0); seq = Array.from({ length: 60 }, () => { let n = r() * all, kind = 'jelly'; for (const [q, v] of kinds) { n -= v; if (n <= 0) { kind = q; break; } } return { kind, u: r() * 2 - 1, v: (r() * 2 - 1) * .9, side: r() < .5 ? -1 : 1, bad: r() < D().bad }; }); crews.forEach((c) => { Object.assign(c, idle(), { beasts: [], bubbles: [], shots: [], cam: 0, air: R.air, deep: 0, state: 'boat', b: 0 }); const n = Math.max(4, c.rope.length), g = Math.min(.1, w() / (n + .6)); c.rope = Array.from({ length: n }, (_, i) => ({ x: w() / 2 + (i - (n - 1) / 2) * g, y: 0 })); c.rope.length = Math.max(1, c.hands.length || 4); }); doneAt = 0; }
       if (p === 'play') crews.forEach((c) => { c.state = 'dive'; c.next = t + 2; c.nextB = t + 1.5; });
     },
