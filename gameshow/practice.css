@@ -44,7 +44,7 @@
 #head .tryon.no{font-size:.82em}#head [data-skip]{margin-left:auto}#head #clock:not([hidden])~[data-skip]{margin-left:0}
 @media (max-width:374px){#head .tryon.no:has(~[data-skip]){display:none}}
 .trying .row{margin-top:calc(var(--u)*3);justify-content:flex-start}.trying .row button{font-size:max(16px,calc(var(--u)*2))}@media (max-aspect-ratio:1/1){.trying .row{justify-content:center}}
-@media (max-width:600px){.pretry #hold,.pretry #games span{display:none}.pretry .dock.dock>#games{padding:0 6px 0 12px;font-size:22px}}
+@media (max-width:600px){.pretry #hold{display:none}}
 @media (max-aspect-ratio:1/1) and (max-width:600px){.intry .dock.dock #next{max-width:none;white-space:nowrap}}
 .tdm [data-pass]{margin-top:.8em;padding:.6em 1.3em;border-radius:2em;background:#0C1238;color:#fff;font-weight:600;font-size:calc(var(--u)*2)}
 .tskip{pointer-events:auto;position:relative}.tskip::before{content:'';position:absolute;inset:-12px -20px -7px}.ahud:has(.tskip){z-index:2}

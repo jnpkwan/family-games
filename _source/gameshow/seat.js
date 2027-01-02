@@ -19,8 +19,9 @@ export const seat = { on: /^phones?$/.test(asked || ''), crowd: asked === 'phone
 // A reloaded page keeps both, in its address.
 export const HARD = ['easy', 'medium', 'hard']; const LAST = 'party-level', last = (v) => { try { if (v) localStorage.setItem(LAST, v); return localStorage.getItem(LAST); } catch { return v || ''; } };
 export const lastLevel = () => (HARD.includes(last()) ? last() : 'medium');
-export const pickLevel = (id) => { seat.level = id; last(id); const u = new URL(location.href); u.searchParams.set('level', id); history.replaceState(null, '', u); };
-export const pickPack = (id) => { seat.pack = id; const u = new URL(location.href); u.searchParams.set('pack', id || 'usual'); history.replaceState(null, '', u); };
+// '' (level) or undefined (pack) = not answered any more: somebody went back to the question.
+export const pickLevel = (id) => { seat.level = id; if (id) last(id); const u = new URL(location.href); if (id) u.searchParams.set('level', id); else u.searchParams.delete('level'); history.replaceState(null, '', u); };
+export const pickPack = (id) => { seat.pack = id; const u = new URL(location.href); if (id === undefined) u.searchParams.delete('pack'); else u.searchParams.set('pack', id || 'usual'); history.replaceState(null, '', u); };
 
 // Runs begin() once we know how this screen is used. joinURL is the page that asks for a code.
 // big = it can only be played with a big screen, because phones point at it (guests.js).

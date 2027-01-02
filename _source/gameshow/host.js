@@ -187,6 +187,8 @@ function takeCrew(k, L = joined()) { if (!L.length) return []; const C = crewNex
 const HAD = `gameshow-tried${rehearsal ? '-demo' : ''}`, had = () => { try { return JSON.parse(localStorage.getItem(HAD) || '{}') || {}; } catch { return {}; } };
 const myId = () => { try { return new URLSearchParams(location.search).get('me') || localStorage.getItem('gameshow-me'); } catch { return ''; } }; // whose phone this board is on
 function hadTry() { setMeta('tried', Object.assign({}, meta.tried, { [GAME]: net.real() })); if (joined().length < 2) try { localStorage.setItem(HAD, JSON.stringify(Object.assign(had(), { [GAME]: 1 }))); } catch { /* private mode: it comes up again next time */ } }
+// Somebody went back from the practice round, so it still has to come.
+function untried() { const t = Object.assign({}, meta.tried), h = had(); delete t[GAME]; delete h[GAME]; setMeta('tried', t); try { localStorage.setItem(HAD, JSON.stringify(h)); } catch { /* private mode */ } }
 const needTry = () => { const L = joined(), t = (meta.tried || {})[GAME]; return tries(GAME) && !!L.length && (L.length < 2 ? !t && !had()[GAME] : !t || L.some((p) => (players[p].at || 0) > t)); };
 const triedIt = (p) => { const v = (ans[st.key] || {})[p]; return !!v && v.tk === st.tk; };
 const said = (p, L) => triedIt(p) && L.includes(ans[st.key][p].text), isReady = (p) => said(p, ['ready', 'skip']) || (!triedIt(p) && String(st.rdy || '').split(',').includes(p)); // skip = they pressed it on their own phone. st.rdy = they were ready before somebody wanted another battle (Tide)
@@ -588,7 +590,7 @@ const soon = () => {
 };
 const count = () => { const n = Auto.left(), e = $('auto'), p = Auto.paused(); e.hidden = n === null && !p; const t = p ? 'Paused' : n === null ? '' : `${soon()} in <b>${Math.max(1, n)}</b>`; if (e._h !== t) { e._h = t; e.innerHTML = t; } };
 const ask = (id, t, plain) => { const b = $(id); if (b.textContent !== (t || plain)) { b.textContent = t || plain; b.classList.toggle('ask', !!t); } };
-const label = () => { if (st && st.phase === 'done' && sure) { sure = null; if (warned) warned.remove(); } /* it ended by itself in the meantime, so it does count */ if (paused()) ask('next', '', 'Go on ›'); else ask('next', sure && st && sure === st.at ? asking() : '', st && cur().type === 'lobby' && over() ? 'Play again ›' : Ask.on ? 'Next ›' : st && (st.wait || (seat.on && cur().type === 'lobby')) ? 'Start ›' : `${(st && ((cur().try && `${startWord()} ›`) || (Q.nextIs && Q.nextIs(st)))) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); $('games').hidden = !(quit || (st && cur().type === 'intro' && !st.pg && !Ask.on)); }; // the way back is on the landing page; everywhere else it's in the command center
+const label = () => { if (st && st.phase === 'done' && sure) { sure = null; if (warned) warned.remove(); } /* it ended by itself in the meantime, so it does count */ if (paused()) ask('next', '', 'Go on ›'); else ask('next', sure && st && sure === st.at ? asking() : '', st && cur().type === 'lobby' && over() ? 'Play again ›' : Ask.on ? 'Next ›' : st && (st.wait || (seat.on && cur().type === 'lobby')) ? 'Start ›' : `${(st && ((cur().try && `${startWord()} ›`) || (Q.nextIs && Q.nextIs(st)))) || 'Next ›'}${st && Auto.left() ? ` ${Auto.left()}` : ''}`); if (reading() && document.body.classList.contains('idle')) wake(); const was = canBack(); $('back').hidden = !was; $('games').classList.toggle('plain', was); ask('games', quit ? 'Leave this round?' : '', '‹ Games'); if (!quit && !$('games').firstElementChild) $('games').innerHTML = '<i>‹ </i>Games'; };
 const paged = (s) => (s.type === 'intro' || st.phase === 'done') && !!Q.skipPages && Q.skipPages(); // pages to read that can be skipped
 function skip() {
   const s = cur(); if (!st || twice('skip')) return; if (beforeTry()) return passTry(); if (paged(s)) return open(s.type === 'intro' ? upNext() : after()); if (Q.is(s.type)) { if (Q.skips && Q.skips(st)) Q.skip(); return; }
@@ -603,7 +605,7 @@ const progress = (g) => g.rounds.filter((r) => played(r.key)).length;
 const mine = () => GAMES.find((g) => g.id === GAME);
 const over = () => { const g = mine(), n = g ? g.rounds.length : 0; return n > 0 && progress(g) >= n; }; // this game was played to the end
 // Carries on with the first round nobody has played. A finished game starts from the beginning, and what it paid stays on the leaderboard.
-let quit = false, quitLobby = false;
+let quit = false, quitLobby = false; const reading = () => !!st && (Ask.on || ['lobby', 'rule', 'intro', 'teams'].includes(cur().type)); // the pages before the rounds: the dock stays, so the way back is always in sight
 function startGame() {
   const g = mine(), n = progress(g); if (!g.rounds.length) return nudge($('none')); if (tooFew()) return;
   if (n && !over()) return open(g.rounds.find((r) => !played(r.key)).key);
@@ -651,8 +653,19 @@ function goTo(g, [pk, lv, maps] = []) {
   const said = Promise.race([net.set('state', { key: 'menu', run: st.run, phase: 'show', t0: net.now(), at: net.now(), limit: 0, ref: TAB, v: VERSION }), new Promise((yes) => { setTimeout(yes, 1500); })]);
   onward(card(), () => said.catch(() => 0).then(() => { location.href = u.href; }));
 }
+// ‹ Back in the dock, and the ← key: one page back, while the game is being set up. ‹ Games is next to it on every page, and on the landing page it's the only one.
+// Once the rounds are going there's no page to go back to. Then there's ‹ Games, which asks first, and the command center.
+const setting = () => !!st && !watching && !paused() && !progress(mine());
+const canBack = () => setting() && (Ask.on || cur().type === 'rule' || (cur().type === 'lobby' && !over() && !!$('ways')) || cur().type === 'teams' || !!cur().try || (cur().type === 'intro' && st.pg > 0));
+function stepBack() {
+  if (!ready() || !canBack()) return back(); if (twice('back')) return; const s = cur(), n = joined().length;
+  if (Ask.on) { if (!Ask.back()) Ask.close(); return schedule(); }
+  if (s.type === 'lobby') return askAgain(); if (s.type === 'rule') return open('lobby'); if (s.type === 'intro') return Q.pageBack && Q.pageBack();
+  if (!n || missing()) return open('lobby');
+  if (s.try) { const t = steps.find((x) => x.type === 'teams'), to = t && !solo() ? t.key : ''; if (to) { open(to); return untried(); } }
+  open(`i-${GAME}`); put({ wait: n }); if (s.try) untried(); Ask.last(); schedule();
+}
 function back() {
-  if (Ask.on) { Ask.close(); return schedule(); }
   if (!st || cur().type === 'lobby' || twice('back')) return;
   if (midRound(st) && !quitLobby) { quitLobby = true; toast('Press ← again to leave this round'); setTimeout(() => { quitLobby = false; }, 4000); return; }
   quitLobby = false; drop(); if (!inAlready()) return open('lobby'); if (!(st.wait || st.key === 'now')) front();
@@ -1088,7 +1101,7 @@ $('how2').addEventListener('click', () => deskShow(false));
 // Every press shows, also one that changes nothing, so nobody wonders if the button works.
 const shown2 = (b) => { b.classList.remove('heard'); void b.offsetWidth; b.classList.add('heard'); };
 const press = (id, f) => { $(id).onclick = () => { shown2($(id)); if (st && st.ref !== TAB) put({}); f(); $(id).blur(); }; };
-press('next', next); window.HOLD = () => hold(); window.PASS = () => { if (st && cur().try) next(); }; /* the leader's own page in Tide, where the dock is out of the way */ press('games', goHome); press('flip', () => { flip(); schedule(); }); press('skip', skip); press('hold', hold); press('more', () => put({ limit: st.limit + 30000 }));
+press('next', next); window.HOLD = () => hold(); window.PASS = () => { if (st && cur().try) next(); }; /* the leader's own page in Tide, where the dock is out of the way */ press('games', goHome); press('back', stepBack); press('flip', () => { flip(); schedule(); }); press('skip', skip); press('hold', hold); press('more', () => put({ limit: st.limit + 30000 }));
 // The round waits while the host says what it means, then carries on with the time that was left.
 const Accept = makeAccept({ st: () => st, tryIt: (n, w) => { const r = tryIt(n, w); if (!r) resume(); return r; }, pick: (n, i) => { accept(n, i); resume(); }, go: () => resume(), who: (p) => (p ? `<b>${esc(nameIn(p) || 'the team')}</b>` : '<b>the team</b>'),
   wait: () => { picking = shut(st) ? 1 : Math.max(['said', 'hold'].includes(st.phase) ? 1500 : 8000, st.t0 + st.limit - net.now()); if (!shut(st)) put({ limit: 0 }); } });
@@ -1114,8 +1127,8 @@ document.addEventListener('click', (e) => {
 });
 if (Q.speed) { $('speed').value = Q.speed(); $('speed').onchange = (e) => { Q.setSpeed(e.target.value); e.target.blur(); }; }
 $('jump').onchange = (e) => { const k = e.target.value; e.target.blur(); if (isRound(k) && played(k)) { if (st) e.target.value = st.key; return toast(`That round is finished, and its points stay. For new rounds, press Play again`); } open(k); };
-// The dock steps aside when the mouse rests, so the room only sees the game. In the lobby it stays, and as long as the game waits for Start.
-let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && !st.wait && st.phase !== 'line' && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'rule', 'intro', 'try', 'board'].includes(cur().type) && !document.querySelector('.choose') && !deskOpen() && !frozen()) document.body.classList.add('idle'); else wake(); }, 3500); };
+// The dock steps aside when the mouse rests, so the room only sees the game. In the lobby it stays, on every page before the rounds, and as long as the game waits for Start.
+let rest = 0; const wake = () => { document.body.classList.remove('idle'); clearTimeout(rest); rest = setTimeout(() => { if (st && !st.wait && !reading() && st.phase !== 'line' && ['wheel', 'feud', ...Q.all, 'final', 'ending', 'try', 'board'].includes(cur().type) && !document.querySelector('.choose') && !deskOpen() && !frozen()) document.body.classList.add('idle'); else wake(); }, 3500); };
 ['mousemove', 'pointerdown', 'keydown'].forEach((n) => document.addEventListener(n, wake)); wake();
 // Every button answers, unless what it does makes a sound already.
 document.addEventListener('click', (e) => { if (!watching && e.target.closest && e.target.closest('button,a,.opt')) sfx.touch(); });
@@ -1126,7 +1139,7 @@ $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchang
 document.addEventListener('keydown', (e) => {
   if (st && (seat.on && isDirect(cur().type) && !['twist', 'done'].includes(st.phase))) return; // the same keys steer
   if (e.repeat || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) && !(Ask.on && /^(radio|checkbox)$/.test(e.target.type) && !/^(ArrowUp|ArrowDown| )$/.test(e.key)) || document.querySelector('.choose') || sending()) return; if (deskOpen()) { if (e.key === 'Escape' || e.key === 'd') deskShow(false); return; } if (e.key === 'd') return deskShow(true);
-  if (e.key === 'p' && canHold()) return hold(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && (cur().type === 'intro' || st.phase === 'done') && Q.pageBack && Q.pageBack())) back(); } else if (e.key === 'g') goHome(); else if (e.key === 'i' && st && cur().type !== 'lobby') { deskShow(true); desk.letIn(); } else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted);
+  if (e.key === 'p' && canHold()) return hold(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && (cur().type === 'intro' || st.phase === 'done') && Q.pageBack && Q.pageBack())) stepBack(); } else if (e.key === 'g') goHome(); else if (e.key === 'i' && st && cur().type !== 'lobby') { deskShow(true); desk.letIn(); } else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted);
 });
 const blank = () => ({ key: 'lobby', game: GAME, run: newRun(), phase: 'show', t0: net.now(), at: net.now(), limit: 0 });
 
