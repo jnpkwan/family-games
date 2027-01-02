@@ -7,12 +7,14 @@
 import { RUNES, MAY } from './runes.js';
 export const SIDES = ['Ember', 'Frost'];
 export const R = {
-  secs: 75, ready: 13, go: 3, least: 3,      // how long a duel is, the card before it with its countdown, and how many wizards a side has at least
+  secs: 60, ready: 13, go: 3, least: 3,      // how long a duel is, the card before it with its countdown, and how many wizards a side has at least
   fly: 2.9, back: 1.9, apart: .5,            // how long a spell is on its way, and after it was swatted
   free: 3, bubble: 2, own: 12, safe: 3,      // taps that take a spell off a friend, a bubble off a friend, and your own bubble. Who is rid of the last one can't get another for this many seconds
   gather: 2.6, calm: 7, again: 12,           // how long others can still join a giant spell, and how long it takes until the next one, for everybody and for the same side
   tug: 7.5, push: .115, drift: .05, join: .1 // the longest a giant spell is fought over, how much a tap moves it (shared by the side), how much it moves by itself, and what each extra friend adds
 };
+// Best of three, and each round a step wilder. fly = how long spells take, calm = how long until the next giant one, both times what it says in R.
+export const ROUNDS = [{ fly: 1, calm: 1 }, { fly: .78, calm: .8, say: 'Spells fly faster' }, { fly: .72, calm: .4, say: 'Giants everywhere' }];
 // How good the computer is. swat = how often it notices, pace = how long it takes over things, taps = a second.
 const OWL = { swat: .27, pace: 1.45, taps: [3.7, 5.4] };
 
@@ -22,13 +24,14 @@ export function makeDuel({ rnd = Math.random, emit = () => {} } = {}) {
   const fresh = (side, bot) => ({ side, bot, on: true, load: -1, loadAt: 0, charms: [], pen: false, hits: 0, swats: 0, frees: 0, taps: 0, giants: 0, next: 0, job: null, safe: 0, x: 0, y: 0 });
   const has = (pid, k) => people[pid].charms.some((c) => c.k === k), stuck = (pid) => has(pid, 0), self = (side) => list(side).filter((p) => !people[p].charms.length).length, total = (side) => list(side).reduce((n, p) => n + people[p].charms.length, 0);
   const need = (side) => (list(side).length > 5 ? 3 : 2), holders = (side, k) => list(side).filter((p) => people[p].load === k && !stuck(p));
+  const wild = () => ROUNDS[phase === 'warm' ? 0 : S.round - 1], sum = ({ hits, swats, frees, taps, giants }) => ({ hits, swats, frees, taps, giants }); // what somebody did counts for the whole match
   const inGiant = () => !!giant && giant.stage === 'tug';
 
   function charm(pid, k, by, big) {
     const p = people[pid]; if (!big && p.safe > 0) { emit({ type: 'shield', pid }); return; } let c = k; if (has(pid, k)) { const L = Array.from({ length: MAY }, (_, i) => i).filter((i) => !has(pid, i)); if (!L.length) { emit({ type: 'full', pid }); return; } c = one(L); }
     p.charms.push({ k: c, left: c ? R.free : R.bubble, own: R.own }); if (!c) { p.load = -1; p.pen = false; } p.job = null; if (people[by]) people[by].hits++; emit({ type: 'charm', pid, k: c, by, big });
   }
-  function throwAt(from, to, k, t) { const s = { id: ++id, k, from, to, side: people[from].side, t0: t, t1: Math.max(t + R.fly, ...spells.filter((q) => q.to === to).map((q) => q.t1 + R.apart)), turns: 0, bow: span(-1, 1) }; spells.push(s); return s; }
+  function throwAt(from, to, k, t) { const s = { id: ++id, k, from, to, side: people[from].side, t0: t, t1: Math.max(t + R.fly * wild().fly, ...spells.filter((q) => q.to === to).map((q) => q.t1 + R.apart)), turns: 0, bow: span(-1, 1) }; spells.push(s); return s; }
   function off(pid, c, by) { const p = people[pid]; p.charms.splice(p.charms.indexOf(c), 1); if (!p.charms.length) p.safe = R.safe; emit({ type: 'free', pid, k: c.k, by }); }
 
   /* ---------- giant spells ---------- */
@@ -39,7 +42,7 @@ export function makeDuel({ rnd = Math.random, emit = () => {} } = {}) {
     const G = giant; if (!G) return;
     if (G.stage === 'gather') { const H = holders(G.side, G.k); if (!G.last && H.length < need(G.side)) { giant = null; emit({ type: 'lost', side: G.side }); return; } if (t - G.t0 < R.gather) return; G.with = H; H.forEach((p) => { people[p].load = -1; people[p].giants++; }); Object.assign(G, { stage: 'tug', t0: t, n: [0, 0] }); spells = []; list().forEach((p) => { people[p].pen = false; people[p].job = null; people[p].next = t + span(.25, .7); }); emit({ type: 'giant', side: G.side, k: G.k, with: H }); return; }
     if (phase === 'play') t0 += dt; if (!G.last) G.g += (G.side ? -1 : 1) * R.drift * dt; // g: to the right = toward Frost
-    if (Math.abs(G.g) < 1 && t - G.t0 < R.tug) return; const on = G.g > 0 || (G.g === 0 && !G.side) ? 1 : 0; giant = null; soon = t + R.calm; nextAt[0] = nextAt[1] = soon; nextAt[G.side] = t + R.again; emit({ type: 'boom', side: on, k: G.k, back: on === G.side }); list(on).forEach((p) => charm(p, G.k, '', true)); if (G.last) finish(t);
+    if (Math.abs(G.g) < 1 && t - G.t0 < R.tug) return; const on = G.g > 0 || (G.g === 0 && !G.side) ? 1 : 0; giant = null; soon = t + R.calm * wild().calm; nextAt[0] = nextAt[1] = soon; nextAt[G.side] = t + R.again * wild().calm; emit({ type: 'boom', side: on, k: G.k, back: on === G.side }); list(on).forEach((p) => charm(p, G.k, '', true)); if (G.last) finish(t);
   }
   const weight = (pid) => (has(pid, 3) ? .5 : 1); // somebody tiny taps half as hard
   function push(pid) { const p = people[pid], G = giant, extra = p.side === G.side && !G.last ? 1 + R.join * Math.max(0, G.with.length - need(G.side)) : 1; p.taps++; G.n[p.side]++; G.g = Math.max(-1, Math.min(1, G.g + (p.side ? -1 : 1) * R.push * extra * weight(pid) / Math.max(1, list(p.side).length))); }
@@ -63,12 +66,13 @@ export function makeDuel({ rnd = Math.random, emit = () => {} } = {}) {
   }
 
   const S = {
+    round: 1, // 1 to 3, set by the page before it starts one
     people, get phase() { return phase; }, get spells() { return spells; }, get giant() { return giant; }, get done() { return done; }, get since() { return t0; }, get last() { return last; }, list, has, stuck, self, total, need, holders, ready: (side, t) => !giant && t >= Math.max(soon, nextAt[side]),
     remain: (t) => Math.max(0, ({ play: R.secs, ready: R.ready }[phase] || 0) - (t - t0)),
     join(pid, side, bot = false) { const p = people[pid]; if (p) { p.on = true; p.side = side; } else people[pid] = fresh(side, bot); return people[pid]; },
     /** Somebody is away for a while: nobody aims at them, and what was on its way is gone. */
     away(pid) { const p = people[pid]; if (!p || !p.on) return; p.on = false; p.pen = false; p.load = -1; spells = spells.filter((s) => s.to !== pid); }, drop(pid) { S.away(pid); delete people[pid]; },
-    go(p, t) { phase = p; t0 = t; spells = []; giant = null; if (p !== 'over') { last = false; done = null; soon = t + (p === 'play' ? 5 : 2); nextAt = [0, 0]; Object.values(people).forEach((q) => Object.assign(q, fresh(q.side, q.bot), { on: q.on, next: t + span(.8, 2.4) })); } emit({ type: 'phase', phase }); },
+    go(p, t) { phase = p; t0 = t; spells = []; giant = null; if (p !== 'over') { last = false; done = null; soon = t + (p === 'play' ? 5 : 2); nextAt = [0, 0]; Object.values(people).forEach((q) => Object.assign(q, fresh(q.side, q.bot), p !== 'warm' && S.round > 1 ? sum(q) : {}, { on: q.on, next: t + span(.8, 2.4) })); } emit({ type: 'phase', phase }); },
     skip(t) { if (phase === 'ready' && S.remain(t) > R.go + .2) t0 = t - R.ready + R.go + .2; },
     pen(pid, down) { if (people[pid]) people[pid].pen = down && live() && !inGiant() && !stuck(pid); },
     /** Somebody drew a shape: k = which, or -1 for nothing that looks like one. */

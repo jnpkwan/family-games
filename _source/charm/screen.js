@@ -8,7 +8,7 @@ import { qrOf } from '../gameshow/invite.js';
 import { answerPhones } from '../gameshow/tide-link.js';
 import { openRoom, roomCode } from '../pointer/room.js';
 import { makeClock } from '../pointer/wire.js';
-import { makeDuel, R, SIDES } from './rules.js';
+import { makeDuel, R, ROUNDS, SIDES } from './rules.js';
 import { RUNES, MAY } from './runes.js';
 import { unpackWand, tellPack, since } from './wire.js';
 import { sky, rock, hat, wand, owl, panda, bubble, spellBall, wake, rune, runeSvg, runeShow, trail, TEAM, GOLD } from './art.js';
@@ -44,7 +44,7 @@ function emit(e) {
   if (e.type === 'miss') { const q = at(e.pid); snd.miss(); if (few) say(q.x, head(q), 'Fizz…', '#E2D0FF', .7); }
   if (e.type === 'gather') { snd.play('alarm'); } if (e.type === 'lost') snd.miss(); if (e.type === 'giant') { snd.play('kaboom'); shake = t; rings.push({ t }); } if (e.type === 'tap') { tapAt[e.pid] = { t }; snd.tap(.3 + Math.abs(duel.giant ? duel.giant.g : 0) * .7); }
   if (e.type === 'boom') { snd.play('kaboom'); snd.hit(RUNES[e.k].id); shake = t; const X = mid() + (e.side ? 1 : -1) * reach(); for (let i = 0; i < 5; i++) burst(X, .3 + i * .12, i % 2 ? GOLD : TEAM[1 - e.side].c, 26, 1); note(e.back ? 'Right back at them!' : `${SIDES[e.side]} got it!`); }
-  if (e.type === 'last') { note('A tie! One last giant'); snd.play('gasp'); } if (e.type === 'over') { snd.play('gasp'); setTimeout(finish, 900); }
+  if (e.type === 'last') { note('A tie! One last giant'); snd.play('gasp'); } if (e.type === 'over') { snd.play('gasp'); setTimeout(roundDone, 900); }
   if (e.type === 'phase' && e.phase === 'play') { $('count').classList.remove('on'); snd.band(1, 'party'); snd.play('go'); show(); }
   [e.pid, e.who, e.by].filter((p) => P[p]).forEach((p) => tellOne(p));
 }
@@ -94,7 +94,7 @@ const counting = (t) => duel.phase === 'ready' && duel.remain(t) <= R.go;
 function mateOf(pid, t) { const q = duel.people[pid], G = duel.giant; if (!q || q.load >= 0 && !G || duel.stuck(pid)) return -1; if (G) return G.stage === 'gather' && G.side === q.side && !G.last && q.load !== G.k ? G.k : -1; if (!duel.ready(q.side, t)) return -1; for (let k = 0; k < MAY; k++) if (duel.holders(q.side, k).some((p) => p !== pid && t - duel.people[p].loadAt > .5)) return k; return -1; }
 function tellOne(pid, again) {
   const p = P[pid], q = duel.people[pid]; if (!p || !link || !p.name || !q) return; const t = sec(), G = duel.giant, b = q.charms.find((c) => c.k === 0), s = q.side, a = p.aim, L = [duel.self(0), duel.self(1)], ph = mode === 'over' ? 'over' : counting(t) ? 'count' : G && G.stage === 'tug' ? 'tug' : G && (G.side === s && q.load === G.k || G.last) ? 'grow' : duel.phase;
-  const text = tellPack({ phase: ph, side: s, load: q.load, on: q.charms.reduce((n, c) => n | 1 << c.k, 0), pop: b ? b.own : 0, aim: a ? a.aim : '', name: a && a.who ? nameOf(a.who) : '', mate: mateOf(pid, t), g: G ? Math.round(G.g * 20) * 5 * (s ? -1 : 1) : 0, cast: Math.max(0, p.said || 0), what: p.what, rune: p.rune, self: L[s], of: duel.list(s).length, them: L[1 - s], hits: q.hits, swats: q.swats, frees: q.frees, won: duel.done ? duel.done.side : 0, left: Math.ceil(duel.remain(t)) });
+  const text = tellPack({ phase: ph, side: s, load: q.load, on: q.charms.reduce((n, c) => n | 1 << c.k, 0), pop: b ? b.own : 0, aim: a ? a.aim : '', name: a && a.who ? nameOf(a.who) : '', mate: mateOf(pid, t), g: G ? Math.round(G.g * 20) * 5 * (s ? -1 : 1) : 0, cast: Math.max(0, p.said || 0), what: p.what, rune: p.rune, self: L[s], of: duel.list(s).length, them: L[1 - s], hits: q.hits, swats: q.swats, frees: q.frees, won: duel.done ? duel.done.side : 0, left: mode === 'over' ? 0 : duel.phase === 'over' ? 1 : Math.ceil(duel.remain(t)) });
   const key = text.slice(0, text.lastIndexOf('|')); if (key === p.told && !again) return; p.told = key; p.toldAt = now(); link.tell(pid, text);
 }
 
@@ -161,7 +161,7 @@ function paint(t, dt) {
   for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], k = t - b.t; if (k > b.l) { bits.splice(i, 1); continue; } x.fillStyle = b.c; x.beginPath(); x.arc((b.x + b.vx * k) * H, (b.y + b.vy * k + .25 * k * k) * H, Math.max(.5, b.r * H * (1 - k / b.l)), 0, TAU); x.fill(); }
   ring(t); const many = duel.list().length > 12, tug = duel.giant && duel.giant.stage === 'tug';
   for (const pid of inNow()) {
-    const p = P[pid], q = duel.people[pid]; if (!q || !here(p) || p.how === 'z' || p.how === 'a' || tug || duel.stuck(pid) || duel.phase === 'ready') continue; const c = TEAM[q.side].c, a = p.pen ? 1 : Math.max(0, 1 - (t - p.fade) * 2.6), tiny = duel.has(pid, 3) ? .5 : 1; if (p.trail.length > 1 && a > 0) trail(x, p.trail.map((v) => [v[0] * H, v[1] * H]), H * (many ? .0036 : .0052) * tiny, c, a);
+    const p = P[pid], q = duel.people[pid]; if (!q || !here(p) || p.how === 'z' || p.how === 'a' || tug || duel.stuck(pid) || ['ready', 'over'].includes(duel.phase)) continue; const c = TEAM[q.side].c, a = p.pen ? 1 : Math.max(0, 1 - (t - p.fade) * 2.6), tiny = duel.has(pid, 3) ? .5 : 1; if (p.trail.length > 1 && a > 0) trail(x, p.trail.map((v) => [v[0] * H, v[1] * H]), H * (many ? .0036 : .0052) * tiny, c, a);
     // What a tap would do: a ring around whoever or whatever it is, and a line to it.
     const m = .02, X = Math.max(m, Math.min(W / H - m, p.x)) * H, Y = Math.max(m, Math.min(1 - m, p.y)) * H, r = H * (p.pen ? .0125 : .01) * (.6 + tiny * .4), A = !p.pen && p.aim; let to = null; if (A && A.who && was[A.who]) { const v = was[A.who]; to = [v.x * H, (v.y - v.h * .5) * H, v.h * H * .74]; } if (A && A.spell) { const s = duel.spells.find((v) => v.id === A.spell); if (s) to = [...spellAt(s, prog(s, t)), H * .062]; }
     if (to) { x.save(); x.strokeStyle = A.aim === 'h' ? GOLD : '#fff'; x.lineWidth = H * .0055; x.setLineDash([H * .018, H * .013]); x.lineDashOffset = -t * H * .05; x.beginPath(); x.arc(to[0], to[1], to[2], 0, TAU); x.stroke(); x.setLineDash([]); x.globalAlpha = .55; x.lineWidth = H * .0035; const d = Math.hypot(to[0] - X, to[1] - Y); if (d > to[2]) { x.beginPath(); x.moveTo(X, Y); x.lineTo(to[0] - (to[0] - X) * to[2] / d, to[1] - (to[1] - Y) * to[2] / d); x.stroke(); } x.restore(); }
@@ -180,23 +180,30 @@ function loop() {
 }
 function beat(left) { const k = left > 3 ? 9 : Math.ceil(left); $('aim').classList.toggle('on', left <= 3 && left > 0); if (k === count) return; count = k; if (k > 0 && k < 9) { const e = $('count'); e.textContent = k; e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); snd.play('beep'); } }
 function hud(t) {
-  const on = mode === 'play'; if ($('hud').hidden === on) $('hud').hidden = !on; if (!on) return; const go = duel.phase === 'play', s = go ? (duel.last ? '!' : Math.ceil(duel.remain(t))) : '', L = [0, 1].map((i) => [duel.self(i), duel.list(i).length]), key = `${s}|${L}`; if (key === hudWas) return;
+  const on = mode === 'play'; if ($('hud').hidden === on) $('hud').hidden = !on; if (!on) return; const go = duel.phase === 'play', s = go ? (duel.last ? '!' : Math.ceil(duel.remain(t))) : '', L = [0, 1].map((i) => [duel.self(i), duel.list(i).length]), key = `${s}|${L}|${wins}`; if (key === hudWas) return;
   const old = hudWas.split('|')[0]; hudWas = key; if (go && String(s) !== old && s <= 5 && s > 0) snd.play('tick'); if (go && String(s) !== old && s === 20) { snd.band(2, 'party'); note('20 seconds! Free your friends'); } $('time').textContent = s; $('time').classList.toggle('hot', go && (s === '!' || s <= 20));
-  [0, 1].forEach((i) => { const b = document.querySelector(`.b${i}`), [n, of] = L[i]; b.querySelector('u').style.transform = `scaleX(${of ? n / of : 0})`; b.classList.toggle('low', go && !n); b.querySelector('.still').textContent = !n ? 'Nobody’s normal!' : `${n} of ${of} still normal`; });
+  [0, 1].forEach((i) => { const b = document.querySelector(`.b${i}`), [n, of] = L[i]; b.querySelector('u').style.transform = `scaleX(${of ? n / of : 0})`; b.classList.toggle('low', go && !n); b.querySelector('b').innerHTML = SIDES[i] + '<em>★</em>'.repeat(wins[i]); b.querySelector('.still').textContent = !n ? 'Nobody’s normal!' : `${n} of ${of} still normal`; });
 }
 let noteT = 0; const note = (s) => { const n = $('note'); n.textContent = s; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => n.classList.remove('on'), 2800); };
 $('book').innerHTML = RUNES.slice(0, MAY).map((r, i) => `<span>${runeSvg(i)}${r.name}</span>`).join(''); ['r1', 'r4'].forEach((id) => { $(id).innerHTML = runeShow(2); });
 
 /* ---------- the page around it ---------- */
 function startable() { if (mode !== 'warm') return; $('start').disabled = !inNow().some((p) => here(P[p]) && ['p', 'f'].includes(P[p].how)); }
-function show() { document.body.dataset.mode = mode; document.body.dataset.phase = duel.phase; $('title').hidden = $('join').hidden = $('games').hidden = mode !== 'warm'; $('end').hidden = mode !== 'over'; $('card').hidden = !(mode === 'play' && duel.phase === 'ready'); $('book').hidden = !(mode === 'play' && duel.phase === 'play'); }
+function show() { document.body.dataset.mode = mode; document.body.dataset.phase = duel.phase; $('title').hidden = $('join').hidden = $('games').hidden = mode !== 'warm'; $('end').hidden = mode !== 'over'; $('card').hidden = !(mode === 'play' && duel.phase === 'ready' && duel.round === 1); $('book').hidden = !(mode === 'play' && duel.phase === 'play'); }
 function start() {
   if (mode === 'play' || $('start').disabled) return; snd.start(); mode = 'play'; count = 9; [bits, words, rings].forEach((L) => { L.length = 0; }); even(); inNow().forEach((p) => Object.assign(P[p], { all: 0, lost: 0, drew: 0, missed: 0, empty: 0 }));
-  duel.go('ready', sec() - (played++ ? 5 : 0)); snd.band(.5, 'party'); show(); // the second time the card is shorter
+  wins = [0, 0]; duel.round = 1; duel.go('ready', sec() - (played++ ? 5 : 0)); snd.band(.5, 'party'); show(); // the second time the card is shorter
 }
-function lobby() { mode = 'warm'; duel.go('warm', sec()); snd.band(.5, 'party'); show(); }
+// Best of three. Between two rounds a card says how it stands and what's next, while everybody can still see what became of them.
+let wins = [0, 0], nextT = 0;
+function roundDone() {
+  if (mode !== 'play' || duel.phase !== 'over') return; const w = duel.done.side; wins[w]++; hudWas = ''; if (wins[w] > 1) { finish(); return; }
+  snd.play('fanfare'); snd.band(.5, 'party'); $('tHead').textContent = `${SIDES[w]} takes round ${duel.round}`; $('tScore').innerHTML = `<b>${wins[0]}</b><i>to</i><b>${wins[1]}</b>`; $('tNext').textContent = duel.round === 2 ? `Last round: ${ROUNDS[2].say.toLowerCase()}` : `Round 2: ${ROUNDS[1].say.toLowerCase()}`; $('turn').hidden = false; show(); inNow().forEach((p) => tellOne(p, true)); clearTimeout(nextT); nextT = setTimeout(nextRound, 6500);
+}
+function nextRound() { clearTimeout(nextT); if ($('turn').hidden) return; $('turn').hidden = true; if (mode !== 'play') return; [bits, words, rings].forEach((L) => { L.length = 0; }); duel.round++; count = 9; duel.go('ready', sec() - R.ready + R.go + 1.2); note(duel.round === 3 ? 'Last round' : 'Round 2'); show(); }
+function lobby() { mode = 'warm'; duel.round = 1; $('turn').hidden = true; duel.go('warm', sec()); snd.band(.5, 'party'); show(); }
 function finish() {
-  if (mode !== 'play') return; mode = 'over'; partyAt = sec(); const { side: w, self, of } = duel.done; document.body.dataset.won = w; snd.play('fanfare'); snd.band(.5, 'party'); $('eHead').textContent = `${SIDES[w]} wins!`; $('eSub').textContent = self[w] !== self[1 - w] ? `${self[w]} of ${of[w]} still normal, against ${self[1 - w]} of ${of[1 - w]}` : 'By a whisker';
+  if (mode !== 'play') return; mode = 'over'; partyAt = sec(); const { side: w, self, of } = duel.done; document.body.dataset.won = w; snd.play('fanfare'); snd.band(.5, 'party'); $('eHead').textContent = `${SIDES[w]} wins!`; $('eSub').textContent = wins[1 - w] ? 'Two rounds to one' : 'Two rounds to none';
   const row = (id, side) => { const L = duel.list(side); $(id).innerHTML = L.map((pid) => `<figure data-p="${esc(pid)}"><figcaption>${esc(nameOf(pid))}</figcaption></figure>`).join(''); $(id).className = L.length > 5 ? 'many' : ''; $(id).querySelectorAll('figure').forEach((e) => { const c = document.createElement('canvas'); c.width = 320; c.height = 400; e.prepend(c); dance(c, e.dataset.p, side, side === w); }); }; row('crowd', w); row('losers', 1 - w);
   const best = (k) => duel.list().filter((p) => P[p]).map((p) => [duel.people[p][k], p]).sort((a, b) => b[0] - a[0])[0], M = [['Biggest menace', 'hits', 'spells landed'], ['Best friend', 'frees', 'times to the rescue'], ['Best swatter', 'swats', 'spells sent back'], ['Fastest thumb', 'taps', 'taps']];
   $('medals').innerHTML = M.map(([n, k, l]) => [n, best(k), l]).filter((m) => m[1] && m[1][0] > 0).map(([n, [v, pid], l]) => `<div style="--c:${TEAM[duel.people[pid].side].c}"><small>${n}</small><b>${esc(nameOf(pid))}</b><i>${v} ${l}</i></div>`).join('');
@@ -210,7 +217,7 @@ document.querySelectorAll('[data-seat]').forEach((b) => { b.onclick = () => seat
 $('start').onclick = start; $('again').onclick = () => { $('start').disabled = false; start(); }; $('more').onclick = lobby; $('figures').onclick = () => { $('numbers').hidden = !$('numbers').hidden; };
 const full = () => { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else if (e.requestFullscreen || e.webkitRequestFullscreen) (e.requestFullscreen || e.webkitRequestFullscreen).call(e); }, quiet = () => { snd.mute(!snd.off); $('sound').textContent = snd.off ? 'Sound off' : 'Sound on'; };
 $('full').onclick = full; $('sound').onclick = quiet; $('full').hidden = !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
-addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; if (e.key === 'f') full(); if (e.key === 'm') quiet(); if ((e.key === ' ' || e.key === 'Enter') && !/^(BUTTON|A)$/.test((document.activeElement || {}).tagName)) { e.preventDefault(); if (mode === 'over') $('again').click(); else if (mode === 'play') duel.skip(sec()); else start(); } });
+addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; if (e.key === 'f') full(); if (e.key === 'm') quiet(); if ((e.key === ' ' || e.key === 'Enter') && !/^(BUTTON|A)$/.test((document.activeElement || {}).tagName)) { e.preventDefault(); if (mode === 'over') $('again').click(); else if (mode === 'play') { if ($('turn').hidden) duel.skip(sec()); else nextRound(); } else start(); } });
 addEventListener('resize', size); size(); lobby(); requestAnimationFrame(loop); watchConnection(net);
 if (/iPhone|Android.*Mobile/.test(navigator.userAgent)) $('small').hidden = false;
 
