@@ -344,7 +344,7 @@ let undo = null; // the moment before the last miss, in case the host accepts it
 function fillTeams(shuffle) {
   const t = shuffle ? {} : Object.assign({}, meta.teams), n = [0, 1].map((k) => Object.keys(t).filter((p) => players[p] && t[p] === k).length); let changed = !!shuffle;
   const L = joined().filter((p) => t[p] !== 0 && t[p] !== 1); if (shuffle || L.length > 2) L.sort(() => Math.random() - .5);
-  L.forEach((p) => { const k = n[0] <= n[1] ? 0 : 1; t[p] = k; n[k]++; changed = true; });
+  L.forEach((p) => { const pair = (SIDES[GAME] || {}).pair && n[0] + n[1] === 1, k = pair ? (n[0] ? 0 : 1) : n[0] <= n[1] ? 0 : 1; t[p] = k; n[k]++; changed = true; });
   if (changed) setMeta('teams', t);
 }
 // Players pick their own side while the teams are up (phone.js). First come, first served. In Chorus the last one on a side stays, because both teams need somebody.
