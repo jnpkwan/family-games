@@ -16,6 +16,11 @@ import { SHAPES } from './rounds/valley.js';
 import { WORDS } from './rounds/words.js';
 import { valley } from './looks/valley.js';
 import { pandas } from './looks/pandas.js';
+import { river } from './looks/river.js';
+import { rain } from './looks/rain.js';
+import { stars } from './looks/stars.js';
+import { storm } from './looks/storm.js';
+import { forest } from './looks/forest.js';
 import * as art from './art.js';
 import { makeSound } from './sound.js';
 
@@ -43,7 +48,7 @@ const glaze = (i) => art.light(wins[i].tree ? tx : lx, wins[i], shown[i]);
 function tally() { cols = Array.from({ length: COLS }, () => [0, 0, 0]); shown.forEach((k, i) => { const c = cols[Math.min(COLS - 1, Math.floor(wins[i].x / W * COLS))]; c[2]++; if (k >= 0) c[k]++; }); }
 // A burst lights what's below it one after the other, from the middle out, and sparks fall to them.
 const turning = [], embers = [];
-function turn(e) { const t = sec(), L = e.turned, every = Math.max(1, Math.ceil(L.length / 34)); L.forEach((v, i) => { const d = Math.abs(v.x - e.x), at = t + .38 + d * 1.1; turning.push({ i: v.i, team: e.team, at }); if (i % every === 0) embers.push({ x0: e.x, y0: e.y, x1: v.x, y1: v.y, t, at, c: TEAM[e.team].color }); }); if (embers.length > 260) embers.splice(0, embers.length - 260); }
+function turn(e) { const t = sec(), L = e.turned, every = Math.max(1, Math.ceil(L.length / 34)); L.forEach((v, i) => { const d = Math.abs(v.x - e.x), at = t + (e.quick ? .3 : .38 + (e.later || 0) + d * 1.1); turning.push({ i: v.i, team: e.team, at }); if (i % every === 0 && !e.quick) embers.push({ x0: e.x, y0: e.y, x1: v.x, y1: v.y, t, at, c: TEAM[e.team].color }); }); if (embers.length > 260) embers.splice(0, embers.length - 260); }
 function settle(t) { let some = false; for (let n = 0; n < turning.length;) { const q = turning[n]; if (t < q.at) { n++; continue; } shown[q.i] = q.team; glaze(q.i); turning.splice(n, 1); some = true; } if (some) tally(); }
 // On the opening screen everything rises between the title and the card with the code.
 let aside = 0; const room = () => { const c = $('join'), warm = mode === 'warm' && !c.hidden, r = warm ? c.getBoundingClientRect().left * K : W, l = warm ? Math.max(...[...document.querySelectorAll('#title h1, #title .lede')].map((e) => e.getBoundingClientRect().right)) * K : 0; aside = warm && r > W * .3 ? W - r : 0; const w = ((aside ? r : W) - l) / H; if (w > .3) game.room(l / H, w); else game.room(0, (W - aside) / H); };
@@ -63,7 +68,7 @@ function emit(e) {
 }
 const puffs = [], game = makeGame({ emit }), bots = makeBots(game);
 // How each kind of round looks. A look starts fresh with every round.
-const LOOKS = { valley, pandas }; let look = null; const stage = { fx, sx, snd, say, puff, glad, flash, bloom, game, P, color, note: (x) => note(x), text: (...a) => text(...a), turn: (e) => turn(e), get W() { return W; }, get H() { return H; } };
+const LOOKS = { valley, pandas, river, rain, stars, storm, forest }; let look = null; const stage = { fx, sx, snd, say, puff, glad, flash, bloom, game, P, color, note: (x) => note(x), text: (...a) => text(...a), turn: (e) => turn(e), get W() { return W; }, get H() { return H; } };
 
 /* ---------- who points where ---------- */
 const ours = (p, x, y) => { const w = W / H / 2; return [w + x / HALF * w, .5 + y / HALF * w]; };
@@ -125,7 +130,7 @@ function paint(t) {
   }
   for (const b of game.balloons) { const k = Math.min(1, (t - b.t) / (b.land - b.t)), [X0, Y0] = spot[b.pid] || [W / 2, H * .9]; art.balloon(sx, X0 + (b.x * H - X0) * k, Y0 + (b.y * H - Y0) * k - Math.sin(k * Math.PI) * H * .12, H * .034, 1, k * 9); }
   for (let i = wets.length - 1; i >= 0; i--) { const w = wets[i], k = Math.max(0, (t - w.t) / .7); if (k >= 1) { wets.splice(i, 1); continue; } art.splash(sx, w.x * H, w.y * H, RULE.splash * H, k); }
-  for (let i = words.length - 1; i >= 0; i--) { const w = words[i], k = t - w.t; if (k > 1.2) { words.splice(i, 1); continue; } text(sx, w.x * H, Math.max(.14, w.y - .06 * (1 - (1 - k / 1.2) ** 2)) * H, w.text, H * .034 * w.big * Math.min(1, .5 + k * 6), w.color, Math.min(1, (1.2 - k) * 3)); }
+  for (let i = words.length - 1; i >= 0; i--) { const w = words[i], k = t - w.t; if (k > 1.2) { words.splice(i, 1); continue; } text(sx, w.x * H, Math.max(Math.abs(w.x - W / H / 2) < .2 ? .21 : .14, w.y - .06 * (1 - (1 - k / 1.2) ** 2)) * H, w.text, H * .034 * w.big * Math.min(1, .5 + k * 6), w.color, Math.min(1, (1.2 - k) * 3)); }
 }
 // Where to point while lining up (spots.js), and the rings around the number of the countdown.
 const targets = makeSpots({ ink: '#43083F' }), aimHere = () => targets.show(inNow().filter((p) => here(P[p]) && P[p].how === 'a').map((id) => ({ id, step: P[id].step, x: P[id].at ? P[id].at.x : 0, y: P[id].at ? P[id].at.y : 0, name: P[id].name, color: color(id) })), { middle: mode !== 'count' });
@@ -149,13 +154,14 @@ function loop() {
   if (now() - keptAt > 120) keep(); aimHere(); try { paint(t); } catch (e) { console.error(e); } // one picture that goes wrong never stops the game
   inNow().forEach((p) => { if (now() - P[p].toldAt > 400) tellOne(p, true); }); requestAnimationFrame(loop);
 }
-const LINES = ['Steal the valley!', 'Tap fast. Faster!', 'Big ones need two.', 'Hold. Let go. Splash!']; let said = 0; setInterval(() => { const e = $('play'); if (mode !== 'warm') return; e.style.opacity = 0; setTimeout(() => { e.textContent = LINES[said = (said + 1) % LINES.length]; e.style.opacity = 1; }, 360); }, 3600);
+const LINES = ['Steal the valley!', 'Blow a panda home', 'Make it rain', 'Pull down a star', 'Let go before it strikes!', 'Wake a giant']; let said = 0; setInterval(() => { const e = $('play'); if (mode !== 'warm') return; e.style.opacity = 0; setTimeout(() => { e.textContent = LINES[said = (said + 1) % LINES.length]; e.style.opacity = 1; }, 360); }, 3600);
 let noteT = 0; const note = (s) => { const n = $('note'); n.textContent = s; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => n.classList.remove('on'), 2400); };
 
 /* ---------- the page around it ---------- */
 let keptAt = 0;
 function keep() {
   keptAt = now(); const L = inNow(); if (mode === 'warm') L.forEach((p) => { if (here(P[p]) && ['p', 'f'].includes(P[p].how)) game.person(p, P[p].team).team = P[p].team; });
+  Object.keys(game.people).forEach((p) => { const g = game.people[p]; if (g.holds && P[p] && !P[p].bot && now() - P[p].heard > 1500) game.toss(p, g.x, g.y, sec()); }); // a phone that went silent doesn't hold on forever
   const n = L.filter((p) => here(P[p]) && ['p', 'f'].includes(P[p].how)).length; $('start').disabled = !n; $('start').textContent = n ? 'Start' : L.length ? 'Waiting for somebody to line up' : 'Scan to join first';
 }
 function show() { document.body.dataset.mode = mode; $('title').hidden = mode !== 'warm'; $('join').hidden = mode !== 'warm'; $('pick').hidden = !['warm', 'over'].includes(mode); if (mode === 'warm') $('title').append($('pick')); if (mode === 'over') $('end').insertBefore($('pick'), $('numbers')); $('end').hidden = mode !== 'over'; $('how').hidden = mode !== 'how'; $('score').hidden = !['count', 'play', 'end'].includes(mode); room(); }

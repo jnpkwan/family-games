@@ -24,6 +24,11 @@ export function makeSound(loud = .9) {
     // A puff of air, and a panda that sits down.
     blow(k = 1) { go(({ puff }) => { if (now('blow', .05)) puff(0, .2, .1 * k, 'bandpass', 700 + Math.random() * 300, 1700, 1.1, .03); }); },
     land(big) { go(({ note, puff }) => { puff(0, .16, .25, 'lowpass', 700, 200, .7, .003); [523, 659, 784, big ? 1047 : 0].forEach((f, i) => f && note(f, .06 + i * .08, .22, .12, 'triangle')); }); },
+    rain(k = 1) { go(({ puff }) => { if (now('rain', .07)) puff(0, .22, .12 * k, 'bandpass', 2600 + Math.random() * 1400, 1200, .8, .01); }); },
+    growl(k = 1) { go(({ puff }) => { if (now('growl', .18)) puff(0, .5, .22 * k, 'lowpass', 190, 90, 1, .08); }); },
+    thunder() { go(({ note, puff }) => { if (!now('thunder', .1)) return; puff(0, .08, .5, 'highpass', 1500, 5000, .7, .002); puff(.03, 1.1, .5, 'lowpass', 900, 70, .7, .004); note(90, 0, .5, .35, 'sine', 32); }); },
+    drum(k = 1, team = 0) { go(({ note, puff }) => { if (!now(`drum${team}`, .07)) return; note(team ? 190 : 140, 0, .2, .3 * k, 'sine', team ? 90 : 62); puff(0, .05, .1 * k, 'lowpass', 1400, 400, .7, .002); }); },
+    stomp() { go(({ note, puff }) => { if (!now('stomp', .12)) return; note(95, 0, .25, .36, 'sine', 36); puff(0, .18, .22, 'lowpass', 500, 120, .7, .003); }); },
     get off() { return off; }, mute(v) { off = v; if (P) P.volume(off ? 0 : loud); if (!v) start(); }, get asleep() { return !ctx || ctx.state !== 'running'; }
   };
 }

@@ -1,5 +1,5 @@
 // The phone in Dusk. It asks for the motion sensors once, lines up with the big screen, and then says where it points and when it's tapped. The whole glass is the button, so nobody has to look down.
-// A tap makes a firework stronger or takes it from the others. A thumb that stays down fills a water balloon, and letting go throws it. Somebody who's soaked taps the water off.
+// What a tap does is up to the kind of round. A thumb that stays down fills a water balloon, and letting go throws it, or it takes hold of something and lets go of it again. Somebody who's soaked or zapped taps it off.
 // Somebody whose phone won't share its sensors taps and holds right where they want it on the glass, so nobody is left out.
 /* global PAGE_VERSION, GAME_NAME */
 import { basics } from '../basics/basics.js';
@@ -64,6 +64,7 @@ function listen() {
 }
 function say(x, y, t) { no++; sent.push({ x, y, t }); if (sent.length > 8) sent.shift(); send(t); }
 function send(t = performance.now()) { if (!line) return; sentAt = t; line.send(pack(how(), no, line.rtt, sent, taps, t)); }
+const grip = () => says().hold === 'grip';
 const tip = () => { const e = $('tip'); e.textContent = word.wet || !['warm', 'play'].includes(word.mode) ? '' : says().tip; }, says = () => WORDS[Object.keys(WORDS)[word.kind || 0]] || WORDS.valley;
 const clock = (e) => { const n = performance.now(); return e && Math.abs(n - e.timeStamp) < 1000 ? e.timeStamp : n; };
 function relock() { setup.lost(); go('line'); }
@@ -74,17 +75,18 @@ const pad = $('play'), HELD = 260, FULL = 620; let down = null, loading = 0, tim
 function tapped(x, y, t, kind = 0) { taps.push({ no: ++tapNo, x, y, t, kind }); if (taps.length > 3) taps.shift(); send(); }
 const glass = (e) => [(e.clientX / innerWidth - .5) * 42, (e.clientY / innerHeight - .5) * 24], button = (e) => e.target.closest && e.target.closest('button');
 const aimed = (t) => { if (finger) return spotAt && { x: spotAt[0], y: spotAt[1] }; const a = aimedAt(path, t); return a && aim.place(a); };
+function gripped(on) { document.body.classList.toggle('gripping', on); $('tip').textContent = on ? word.kind === 5 ? 'Let go in time!' : 'Holding on' : ''; if (!on) tip(); }
 function fill(on) { document.body.classList.toggle('filling', on); $('tip').textContent = on ? 'Aim at a rival' : ''; if (!on) tip(); }
 pad.addEventListener('pointerdown', (e) => {
   if (button(e) || down !== null) return; down = e.pointerId; const t = clock(e); if (finger) { spotAt = glass(e); say(...spotAt, t); } const a = aimed(t); if (!a) return;
   if (!finger) { held = { ...a, until: performance.now() + HOLD }; say(a.x, a.y, performance.now()); } tapped(a.x, a.y, t); clearTimeout(timer);
   if (word.wet) { snd.splash(); spray(e.clientX, e.clientY, 12, 1.3, '#BFF3FF'); word.wet = Math.max(1, word.wet - 1); soak(); if (navigator.vibrate) navigator.vibrate(18); return; }
   snd.strike(); spray(e.clientX, e.clientY, 10, 1); if (navigator.vibrate) navigator.vibrate(12);
-  timer = setTimeout(() => { if (down === null || word.wet || !word.ready) return; loading = performance.now(); const b = aimed(loading); if (b) tapped(b.x, b.y, loading, 1); snd.fill(); fill(true); timer = setTimeout(() => { if (loading) { $('tip').textContent = 'Let go!'; if (navigator.vibrate) navigator.vibrate(30); } }, FULL); }, HELD);
+  timer = setTimeout(() => { if (down === null || word.wet || (grip() ? !['warm', 'play'].includes(word.mode) : !word.ready)) return; loading = performance.now(); const b = aimed(loading); if (b) tapped(b.x, b.y, loading, 1); snd.fill(); if (grip()) { gripped(true); if (navigator.vibrate) navigator.vibrate(30); return; } fill(true); timer = setTimeout(() => { if (loading) { $('tip').textContent = 'Let go!'; if (navigator.vibrate) navigator.vibrate(30); } }, FULL); }, HELD);
 });
 pad.addEventListener('pointermove', (e) => { if (finger && down === e.pointerId) { spotAt = glass(e); say(...spotAt, clock(e)); } });
 function up(e) {
-  if (down !== e.pointerId) return; down = null; clearTimeout(timer); if (!loading) return; const t = clock(e), full = performance.now() - loading >= FULL; loading = 0; fill(false); if (!full || e.type !== 'pointerup' || word.wet) { shout('Hold a little longer'); return; }
+  if (down !== e.pointerId) return; down = null; clearTimeout(timer); if (!loading) return; const t = clock(e), full = performance.now() - loading >= FULL; loading = 0; if (document.body.classList.contains('gripping')) { gripped(false); const a = aimed(t) || spotAt && { x: spotAt[0], y: spotAt[1] } || { x: aim.x, y: aim.y }; tapped(a.x, a.y, t, 2); return; } fill(false); if (!full || e.type !== 'pointerup' || word.wet) { shout('Hold a little longer'); return; }
   const a = aimed(t); if (a) { tapped(a.x, a.y, t, 2); word.ready = 0; snd.toss(); shout('Splash!'); if (navigator.vibrate) navigator.vibrate(40); }
 }
 pad.addEventListener('pointerup', up); pad.addEventListener('pointercancel', up); pad.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -102,17 +104,17 @@ function draw() {
 const NAMES = ['Gold', 'Blue'];
 function flash(c) { const f = $('flash'); f.style.background = c; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 let cheer = 0; function shout(s) { const e = $('tip'); e.textContent = s; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); clearTimeout(cheer); cheer = setTimeout(() => { e.classList.remove('pop'); if (!loading) tip(); }, 1100); }
-function soak() { document.body.classList.toggle('wet', word.wet > 0); $('left').textContent = word.wet || ''; }
+function soak() { const s = says().wet || ['Soaked!', 'Tap, tap, tap to dry off']; if (word.wet && $('soaked').firstElementChild.textContent !== s[0]) { $('soaked').firstElementChild.textContent = s[0]; $('soaked').lastElementChild.textContent = s[1]; } document.body.dataset.kind = word.kind; document.body.classList.toggle('wet', word.wet > 0); $('left').textContent = word.wet || ''; }
 function news(w) {
   const o = word; word = w; paint(); const on = w.mode === 'play' || w.mode === 'warm', playing = page === 'play'; $('team').textContent = NAMES[w.team]; $('team').hidden = !w.color;
-  if (w.wet && !o.wet && playing) { snd.splash(); clearTimeout(timer); if (loading) { loading = 0; fill(false); } if (navigator.vibrate) navigator.vibrate([80, 40, 160]); } if (!w.wet && o.wet && playing) { snd.play('good'); shout('Dry again!'); } soak();
+  if (w.wet && !o.wet && playing) { snd.splash(); clearTimeout(timer); if (loading) { loading = 0; fill(false); gripped(false); } if (navigator.vibrate) navigator.vibrate([80, 40, 160]); } if (!w.wet && o.wet && playing) { snd.play('good'); shout(says().wet ? 'Back again!' : 'Dry again!'); } soak();
   if (playing && on && !w.wet) {
     if (w.pts > o.pts) { const n = w.pts - o.pts, big = n >= 25; flash(painted); snd.burst(big ? 1.1 : .6); spray(innerWidth / 2, innerHeight * .5, big ? 34 : 18, big ? 2.4 : 1.6); if (navigator.vibrate) navigator.vibrate(big ? 40 : 20); if (!loading) shout(w.cuts > o.cuts ? `Stole ${w.cuts - o.cuts}!` : `+${n} lights`); }
     if (w.bad > o.bad) { shout('You got them!'); flash('#BFF3FF'); } if (!loading && w.ready !== o.ready && !$('tip').classList.contains('pop')) tip();
   }
   // Everybody points at the number while it counts down, so each round starts lined up. Only for a phone that's held still and about there: one on a lap stays as it was.
   if (o.mode === 'count' && w.mode === 'play' && !finger && playing && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) { aim.center(); path = []; }
-  if (w.mode !== o.mode) { if (!loading) tip(); if (w.mode === 'play') snd.play('go'); if (w.mode === 'over') snd.play(w.won === 1 ? 'fanfare' : 'good'); }
+  if (w.mode !== o.mode) { if (loading && grip() && w.mode !== 'play') { loading = 0; gripped(false); } if (!loading) tip(); if (w.mode === 'play') snd.play('go'); if (w.mode === 'over') snd.play(w.won === 1 ? 'fanfare' : 'good'); }
   $('pts').textContent = ['play', 'end'].includes(w.mode) ? `${w.place}%` : w.mode === 'over' ? w.pts : ''; $('what').textContent = { warm: 'Try it out', how: says().name, count: finger ? 'Get ready' : 'Point at the number', play: w.place === w.of ? 'Go!' : w.place > w.of ? 'You’re ahead' : 'Catch up!', end: 'That’s it!', over: w.won === 1 ? 'You won! Your lights:' : w.won === 2 ? 'They got it. Your lights:' : 'A draw! Your lights:' }[w.mode] || '';
 }
 setInterval(() => { $('away').hidden = !line || page === 'name' || performance.now() - heardAt < 5000 || performance.now() - sentAt > 5000; }, 1000);
