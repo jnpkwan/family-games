@@ -1,14 +1,17 @@
 // How Ruse works, told twice from the same words: the walkthrough on the big screen before the first party, where five masked guests act out every step,
 // and the guide behind the "?" on every phone, which is there the whole game.
 import { G } from './common.js';
-import { masked } from './art.js';
+import { masked } from './masked.js';
 import { ROLE, impostors } from './ruse-rules.js';
 
 // The five in the pictures: which person, which mask, and the card they got.
 const CAST = [[0, 1, 0, 'guest'], [1, 2, 3, 'det'], [0, 0, 4, 'imp'], [1, 3, 1, 'gua'], [1, 0, 2, 'guest']];
 const DOES = { guest: 'Finds out who’s lying.', imp: 'Sends a guest home every night.', det: 'Checks one person every night.', gua: 'Protects one person every night.' };
 const CARDS = ['guest', 'imp', 'det', 'gua'];
-const who = (i, cls = '', more = '') => { const [t, n, m, r] = CAST[i]; return `<div class="hw ${r} ${cls}" style="--i:${i}"><svg viewBox="-42 -46 84 98" aria-hidden="true">${masked(t, n, m)}</svg>${more}</div>`; };
+// How they stand: at night they hold their phones, a winner throws both arms up, and whoever is out hangs their head.
+const POSE = { dim: { hand: [[-15, -50], [15, -50]], mood: 1 }, home: { mood: 3, tilt: 7 }, voted: { mood: 3, hand: [[-58, -78], [58, -78]] }, won: { mood: 2, hand: [[-62, -112], [62, -112]] } };
+const pose = (cls) => Object.assign({}, ...cls.split(' ').map((c) => POSE[c]));
+const who = (i, cls = '', more = '') => { const [t, n, m, r] = CAST[i]; return `<div class="hw ${r} ${cls}" style="--i:${i}"><svg viewBox="-92 -212 184 215" aria-hidden="true">${masked(t, n, m, pose(cls))}</svg>${more}</div>`; };
 const tag = (t) => `<em>${t}</em>`, says = (t) => `<q>${t}</q>`, line = (h) => `<div class="hcast">${h}</div>`;
 
 // Each step: a title, what to know, and its picture. n = how many are playing, 0 when that doesn't matter yet.
@@ -20,9 +23,9 @@ export const STEPS = [
   { t: 'At night, everybody picks a name', p: () => 'The lights go out and you all look at your phones, so nobody stands out. The guest the impostors pick has to leave. The first night is practice: nobody leaves.',
     art: () => line([0, 1, 2, 3, 4].map((i) => who(i, `dim${i === 4 ? ' home' : ''}`, i === 4 ? tag('Has to leave') : '')).join('')) },
   { t: 'By day, you talk and vote', p: () => 'Say who you suspect, and why. Then vote on your phone. Whoever gets the most votes has to leave and show their card.',
-    art: () => line([0, 1, 2, 3, 4].map((i) => who(i, i === 2 ? 'voted bare' : '', i === 2 ? `<s>${[0, 1, 3].map((k) => { const [t, n, m] = CAST[k]; return `<svg viewBox="-42 -46 84 84" aria-hidden="true">${masked(t, n, m)}</svg>`; }).join('')}</s>${tag('Impostor')}` : i === 0 ? says('It’s you!') : '')).join('')) },
+    art: () => line([0, 1, 2, 3, 4].map((i) => who(i, i === 2 ? 'voted bare' : '', i === 2 ? `<s>${[0, 1, 3].map((k) => { const [t, n, m] = CAST[k]; return `<svg viewBox="-80 -218 160 160" aria-hidden="true">${masked(t, n, m)}</svg>`; }).join('')}</s>${tag('Impostor')}` : i === 0 ? says('It’s you!') : '')).join('')) },
   { t: 'Night and day, until one side wins', p: () => 'If you have to leave, you still vote, together with everybody else who’s out.',
-    art: () => `<div class="hends"><div>${line([0, 1, 2, 3].map((i) => who(i, i === 2 ? 'home' : 'bare')).join(''))}<b>Guests win</b><span>when every impostor is out.</span></div><div>${line([0, 1, 2, 3].map((i) => who(i, i === 2 ? 'bare' : i === 0 ? '' : 'home')).join(''))}<b>Impostors win</b><span>when there are as many of them as guests.</span></div></div>` }
+    art: () => `<div class="hends"><div>${line([0, 1, 2, 3].map((i) => who(i, i === 2 ? 'home' : 'bare won')).join(''))}<b>Guests win</b><span>when every impostor is out.</span></div><div>${line([0, 1, 2, 3].map((i) => who(i, i === 2 ? 'bare won' : i === 0 ? '' : 'home')).join(''))}<b>Impostors win</b><span>when there are as many of them as guests.</span></div></div>` }
 ];
 export const LAST = STEPS.length - 1;
 
