@@ -7,17 +7,19 @@ import { tag, watchFaces } from './faces.js';
 import { makeDesk, phoneList } from './desk-view.js';
 import { qr, typeIt, share } from './invite.js';
 import { sign, isKey, readPhones, FRESH } from './desk-wire.js';
+import { makeRemote } from './desk-remote.js';
 
 const root = document.getElementById('desk'), box = root.querySelector('.dk-body'), code = (new URLSearchParams(location.search).get('c') || '').toUpperCase(), hash = location.hash.slice(1), room = net.live ? code : 'DEMO';
 const keep = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch { /* private mode */ } return ''; }, FAR = net.live ? 'gameshow-remote' : 'gameshow-remote-demo';
 // This phone keeps its number, so a reload doesn't take a second place. And the key that worked last, for a tab that still has an older one in its address.
 const from = keep('gameshow-desk-id') || `d${uid()}`, MINE = `ans/ctl/${from}`; keep('gameshow-desk-id', from);
 const kept = () => { try { const o = JSON.parse(keep(FAR) || 'null'); return o && o.c === room && isKey(o.k) ? o.k : ''; } catch { return ''; } };
+let far = null; // this phone as the remote (desk-remote.js)
 let key = hash, on = null, linked = false, greeted = false, hiT = 0;
 const D = { players: null, points: null, meta: null, here: {}, st: null, info: null }; let there = true;
 const ready = () => D.players && D.points && D.meta;
 const desk = makeDesk({
-  root, remote: true, act: order,
+  root, remote: true, act: (op, a) => (far && far.act(op)) || order(op, a), first: (d, btn) => (far ? far.section(btn) : ''),
   data: () => (there && linked && ready() ? { run: D.run, players: D.players, points: D.points, meta: D.meta, here: D.here, st: D.st, N: G.night, now: () => net.now(), teams: ((D.info || {}).teams || []).map((t) => t.name), few: (D.info || {}).few } : null),
   join: () => ({ qr: qr(), typed: typeIt(), send: share }),
   extra: (d, btn) => `<section><h3>Phones that run the night</h3>${(on || []).length > 1 ? '' : '<p>Only this one. Two is the most.</p>'}${phoneList(on || [], btn, from)}</section><section><p class="dk-end">Clearing the scores and ending the night are only on the big screen.</p></section>`
@@ -30,12 +32,12 @@ async function order(op, a) {
   waiting = setTimeout(lost, FRESH - 3000);
   try { await net.set(MINE, { text, t, tk: await sign(key, room, from, t, text) }); } catch { clearTimeout(waiting); lost(); }
 }
-const stop = (h, p) => { there = false; clearTimeout(hiT); if (kept() === key) keep(FAR, ''); box._h = ''; box.innerHTML = `<section class="dk-stop"><h3>${h}</h3><p>${p}</p></section>`; };
+const stop = (h, p) => { there = false; if (far) far.shut(); far = null; clearTimeout(hiT); if (kept() === key) keep(FAR, ''); box._h = ''; box.innerHTML = `<section class="dk-stop"><h3>${h}</h3><p>${p}</p></section>`; };
 keepAwake(); basics({ title: 'Command center', hash: true, ready: () => true }); watchConnection(net);
 if ((net.live && !isCode(code)) || !isKey(key)) stop('Scan the code again', 'On the big screen, open Command center and tap “Use my phone for this”.');
 else {
   useRoom(room); addEventListener('hashchange', () => location.reload()); // another code, scanned into the same tab
-  root.querySelector('.dk-code').textContent = room;
+  root.querySelector('.dk-code').textContent = room; far = makeRemote({ room, from, key: () => kept() || key, linked: () => linked, draw: () => desk.render() });
   const watch = (p, k, or, f = (v) => v) => net.on(p, (v) => { D[k] = f(v || or); if (there) desk.render(); });
   if (net.live) net.on('host', (v) => { if (!v) stop('This game is closed', 'Open a new one on the big screen, then scan its command center code.'); });
   watch('players', 'players', {}, tag); watch('points', 'points', {}); watch('meta', 'meta', {}); watch('here', 'here', {}); watch('state', 'st', null); watch('info', 'info', null);

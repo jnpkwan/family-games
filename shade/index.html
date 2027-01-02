@@ -358,17 +358,32 @@ function screenTall() {
     It has to be on <html>: Safari doesn't look at it anywhere else. */
 function holdStill() { document.documentElement.style.setProperty('overscroll-behavior-y', 'none'); }
 return { holdStill }; })();
+const { letRemoteIn } = (() => {
+// The host's phone can be the remote of the big screen. Any page that's open on the big screen gets what it needs for that, but only once a phone may run the night (the command center, _source/gameshow/desk-wire.js).
+// So a page pays nothing for it on any other computer, and a new game has it by itself.
+const PHONE = /\/(phone|desk|edit)(\.html)?$|\/gameshow\/(index\.html)?$/;
+/** root = where the site begins, as seen from this page. */
+function letRemoteIn(root = '../') {
+  let here = true; try { here = window.top === window; } catch { here = false; } if (!here || PHONE.test(location.pathname) || /[?&]watch=/.test(location.search)) return;
+  const demo = /[?&]demo\b/.test(location.search), SLOT = `gameshow-desk${demo ? '-demo' : ''}`; let got = false;
+  const look = () => { if (got) return; try { const o = JSON.parse(localStorage.getItem(SLOT) || '{}'); if (!Array.isArray(o.on) || !o.on.length || (!demo && o.c !== localStorage.getItem('gameshow-room'))) return; } catch { return; }
+    got = true; const s = document.createElement('script'); s.src = new URL(`${root}remote/screen.js?t=${Math.floor(Date.now() / 6e5)}`, location.href).href; s.onerror = () => { s.remove(); setTimeout(() => { got = false; look(); }, 5000); }; document.head.append(s); };
+  look(); addEventListener('seats', look); addEventListener('storage', (e) => { if (e.key === SLOT) look(); });
+}
+return { letRemoteIn }; })();
 
 // taps: false      = a page that's only looked at
 // still: false      = a page that may be pulled down to reload it, because it isn't a game
 // outside: {…}     = what outside.js can be told. false = a page inside another page, which takes care of it
 // newest: {…}      = what newest.js needs to know: this page's version, and when it's a good moment. false = a page inside another page
-function basics({ taps = true, still = true, outside = {}, newest }) {
-  document.documentElement.dataset.basics = 'basics-1134d1929d';
+// root = where the site begins, seen from this page
+function basics({ taps = true, still = true, outside = {}, newest, root }) {
+  document.documentElement.dataset.basics = 'basics-f6fcaa95f0';
   noZoom();
   if (still) holdStill();
   if (taps) sureTaps();
   if (outside) goOutside(outside);
+  letRemoteIn(root);
   return newest ? keepNewest(newest) : undefined; // asks for a newer version right now
 }
 return basics; })();
@@ -388,7 +403,7 @@ function choices() {
     + (b ? `<button type="button" class="code" data-do="forget">Clear ${b}</button>` : `<a class="code" target="_top" href="../gameshow/${demo ? '?demo' : ''}">I have a code to join</a>`);
 }
 // This page gets a newer version by itself too, while the choices are up and nobody has chosen. What else every page does is the business of the page around it.
-basics({ outside: false, newest: inside && { version: '1a9fb1d201', ready: () => !how.hidden && !sheet.classList.contains('chosen') } });
+basics({ outside: false, newest: inside && { version: '2ecafe9a5f', ready: () => !how.hidden && !sheet.classList.contains('chosen') } });
 // The page around this one scrolls, not this one, so the frame is as tall as what's in it. 100svh and 100lvh are the screen with and without the address bar.
 const screenIs = u => { const d = parent.document, e = d.createElement('i'); e.style.cssText = `position:absolute;visibility:hidden;height:100vh;height:100${u}`; d.documentElement.append(e); const h = e.offsetHeight; e.remove(); return `${h}px`; };
 const asking = on => { [document, parent.document].forEach(d => d.documentElement.classList.toggle('asking', on)); parent.scrollTo(0, 0); };

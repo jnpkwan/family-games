@@ -905,6 +905,9 @@ onPause(f => {
 });
 const cover = makeCover(() => `<h1>Paused</h1>${btn('goon', 'Go on', 'go')}`);
 
+// For the host's phone as the remote (../remote/screen.js). steer = a case is played on this screen itself, so a host who only hosts keeps the pointer.
+window.SCREEN = { game: 'trail', room: () => '', playing: () => canHold(), steer: () => !G.me, held: () => paused(), hold: on => (on ? ACT.hold() : ACT.goon()) };
+
 const LEADS = new Set(['fly', 'go', 'start', 'resume', 'gate', 'grab']);   // only the lead detective may do these
 const MIN_PLACES = 8;
 const ACT = {

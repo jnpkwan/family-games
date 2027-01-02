@@ -25,7 +25,7 @@ export function phoneCard({ seats, up, qrOf, btn, line }) {
 
 // remote = this is the phone. me = the player who sits on this device. extra() = more sections at the bottom. last() = what clears or closes something, at the very end.
 // d.run = what the big screen is doing (brief in host.js). set = the settings of this screen, an element that stays the same one so a slider can be dragged.
-export function makeDesk({ root, data, act, remote, me = () => '', extra = () => '', last, join, lobby, set, shut = () => {} }) {
+export function makeDesk({ root, data, act, remote, me = () => '', extra = () => '', first = () => '', last, join, lobby, set, shut = () => {} }) {
   let open = '', saying = 0, inviting = false, inAt = [], naming = '', merging = '', choosing = false, held = false, sure = '', sureAt = 0, sureT = 0, note = '', noteT = 0, again = null, openedAt = 0;
   // A button that takes something away asks first. The second tap has to be a tap of its own, not half of a double one.
   const btn = (op, text, ask, cls = '') => { const on = sure === op; return `<button type="button" class="${cls}${on ? ' ask' : ''}" data-dk="${esc(op)}"${ask ? ' data-ask' : ''}>${on ? ask : text}</button>`; };
@@ -110,7 +110,7 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
     if (root.hidden) return; const d = data(), box = root.querySelector('.dk-body'), typing = document.activeElement && document.activeElement.tagName === 'INPUT' && root.contains(document.activeElement);
     if (typing && (naming || (saying && document.activeElement.value))) return; // nobody loses what they're typing because somebody else joined
     if (again && d && (!d.st || d.st.game !== again.from)) again = null; if (choosing && !(d && d.st && NAMES[d.st.game])) choosing = false; // the big screen went on to something else
-    const h = d ? again ? replay(d) : choosing ? shelf(d) : `${note ? `<p class="dk-note" role="status">${note}</p>` : ''}${d.wiped ? `<div class="dk-undo"><span>The scores were cleared.</span>${btn('unfresh', 'Bring them back')}</div>` : ''}${now(d)}${answers(d)}${people(d)}${games(d)}${extra(d, btn)}${set ? '<section class="dk-screen"><h3>This screen</h3></section>' : ''}${last ? `<section class="dk-last"><div class="dk-do">${last(d, btn)}</div></section>` : ''}` : `<p class="dk-note">${remote ? 'Looking for the big screen…' : ''}</p>`;
+    const h = d ? again ? replay(d) : choosing ? shelf(d) : `${note ? `<p class="dk-note" role="status">${note}</p>` : ''}${d.wiped ? `<div class="dk-undo"><span>The scores were cleared.</span>${btn('unfresh', 'Bring them back')}</div>` : ''}${first(d, btn)}${now(d)}${answers(d)}${people(d)}${games(d)}${extra(d, btn)}${set ? '<section class="dk-screen"><h3>This screen</h3></section>' : ''}${last ? `<section class="dk-last"><div class="dk-do">${last(d, btn)}</div></section>` : ''}` : `<p class="dk-note">${remote ? 'Looking for the big screen…' : ''}</p>`;
     if (box._h === h || held) return; const y = box.scrollTop, f = document.activeElement && root.contains(document.activeElement) ? document.activeElement.dataset.dk : ''; box._h = h; if (set) root.append(set); box.innerHTML = h; if (set && box.querySelector('.dk-screen')) box.querySelector('.dk-screen').append(set); box.scrollTop = y;
     const i = box.querySelector('.dk-form input'); if (i) { i.focus(); i.select(); } else if (f) { const e = [...box.querySelectorAll('[data-dk]')].find((b) => b.dataset.dk === f); if (e) e.focus({ preventScroll: true }); }
   }

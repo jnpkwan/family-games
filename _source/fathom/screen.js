@@ -9,6 +9,7 @@ import { answerPhones } from '../gameshow/tide-link.js';
 import { HALF } from '../pointer/fit.js';
 import { openRoom, roomCode } from '../pointer/room.js';
 import { makeSpots } from '../pointer/spots.js';
+import { makeStill } from '../pointer/still.js';
 import { makeGame, makeMate, crewsFor, jobOf, meters, wayUp, JOBS, DIVES, R, M } from './rules.js';
 import { unpack, makeClock } from '../pointer/wire.js';
 import { tellPack, bitRead, ROUND } from './say.js';
@@ -16,7 +17,7 @@ import { LOOK, CREWS, pic } from './jobs.js';
 import * as A from './art.js';
 import { makeSound } from './sound.js';
 
-const $ = (id) => document.getElementById(id), snd = makeSound(1.5), now = () => performance.now(), sec = () => now() / 1000, store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* until this page closes */ } } };
+const $ = (id) => document.getElementById(id), snd = makeSound(1.5), now = () => performance.now(), still = makeStill({ game: 'fathom', room: () => roomCode(), playing: () => !['warm', 'over'].includes(mode) }), sec = still.sec, store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* until this page closes */ } } };
 let mode = 'warm', from = 0, count = 0, cardTill = 0, overAt = 0, mates = {}; try { mates = JSON.parse(store.get('fathom-teams')) || {}; } catch { /* none yet */ }
 const P = {}, mind = {}, view = {}, back = $('back'), stage = $('stage'), front = $('front'), bx = back.getContext('2d'), x = stage.getContext('2d'), sx = front.getContext('2d');
 const inNow = () => Object.keys(P).filter((p) => P[p].name), here = (p) => now() - p.heard < 4000, active = (p) => here(p) && ['p', 'f'].includes(p.how);
@@ -183,7 +184,7 @@ function start() { if (!['warm', 'over'].includes(mode) || $('start').disabled) 
 function plunge(t) { mode = 'play'; $('count').classList.remove('on'); $('aim').classList.remove('on'); seatAll(true); man(); show(); game.go('play', t); snd.play('go'); snd.splash(); snd.band(game.dive > 1 ? 2 : 1, 'party'); inNow().forEach((p) => tellOne(p)); }
 // What everybody did, over all the dives.
 const tally = {}; function add() { game.crews.forEach((c, g) => c.hands.forEach((h) => { if (!P[h.pid]) return; const q = tally[h.pid] || (tally[h.pid] = { pid: h.pid, team: g, light: 0, gun: 0, air: 0, sent: 0, deep: 0 }); q.team = g; q[h.job] = (q[h.job] || 0) + h.did; q.sent += h.sent; if (h.job === 'dive' && c.state === 'safe') q.deep = Math.max(q.deep, meters(c.deep)); })); }
-function ended(last) { snd.play('good'); add(); mode = 'up'; show(); setTimeout(() => { if (mode !== 'up') return; if (last) finish(); else rest(game.dive + 1); }, 1400); }
+function ended(last) { snd.play('good'); add(); mode = 'up'; show(); still.after(() => { if (mode !== 'up') return; if (last) finish(); else rest(game.dive + 1); }, 1400); }
 function lobby() { mode = 'warm'; game.go('warm', sec()); snd.band(.5, 'party'); crewWas = ''; words.length = bits.length = 0; spread(); show(); }
 function finish() {
   mode = 'over'; overAt = sec(); game.go('over', overAt); const C = game.crews, most = Math.max(...C.map((c) => c.score)), W1 = C.filter((c) => c.score === most), g = W1.length === 1 ? W1[0].i : -1; snd.play('fanfare'); snd.band(.5, 'party');

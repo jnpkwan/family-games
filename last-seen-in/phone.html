@@ -791,17 +791,32 @@ function screenTall() {
     It has to be on <html>: Safari doesn't look at it anywhere else. */
 function holdStill() { document.documentElement.style.setProperty('overscroll-behavior-y', 'none'); }
 return { holdStill }; })();
+const { letRemoteIn } = (() => {
+// The host's phone can be the remote of the big screen. Any page that's open on the big screen gets what it needs for that, but only once a phone may run the night (the command center, _source/gameshow/desk-wire.js).
+// So a page pays nothing for it on any other computer, and a new game has it by itself.
+const PHONE = /\/(phone|desk|edit)(\.html)?$|\/gameshow\/(index\.html)?$/;
+/** root = where the site begins, as seen from this page. */
+function letRemoteIn(root = '../') {
+  let here = true; try { here = window.top === window; } catch { here = false; } if (!here || PHONE.test(location.pathname) || /[?&]watch=/.test(location.search)) return;
+  const demo = /[?&]demo\b/.test(location.search), SLOT = `gameshow-desk${demo ? '-demo' : ''}`; let got = false;
+  const look = () => { if (got) return; try { const o = JSON.parse(localStorage.getItem(SLOT) || '{}'); if (!Array.isArray(o.on) || !o.on.length || (!demo && o.c !== localStorage.getItem('gameshow-room'))) return; } catch { return; }
+    got = true; const s = document.createElement('script'); s.src = new URL(`${root}remote/screen.js?t=${Math.floor(Date.now() / 6e5)}`, location.href).href; s.onerror = () => { s.remove(); setTimeout(() => { got = false; look(); }, 5000); }; document.head.append(s); };
+  look(); addEventListener('seats', look); addEventListener('storage', (e) => { if (e.key === SLOT) look(); });
+}
+return { letRemoteIn }; })();
 
 // taps: false      = a page that's only looked at
 // still: false      = a page that may be pulled down to reload it, because it isn't a game
 // outside: {…}     = what outside.js can be told. false = a page inside another page, which takes care of it
 // newest: {…}      = what newest.js needs to know: this page's version, and when it's a good moment. false = a page inside another page
-function basics({ taps = true, still = true, outside = {}, newest }) {
-  document.documentElement.dataset.basics = 'basics-1134d1929d';
+// root = where the site begins, seen from this page
+function basics({ taps = true, still = true, outside = {}, newest, root }) {
+  document.documentElement.dataset.basics = 'basics-f6fcaa95f0';
   noZoom();
   if (still) holdStill();
   if (taps) sureTaps();
   if (outside) goOutside(outside);
+  letRemoteIn(root);
   return newest ? keepNewest(newest) : undefined; // asks for a newer version right now
 }
 return basics; })();
@@ -921,7 +936,7 @@ function requestAnimationFrame(f) { const k = ++id, w = { f, t: 0 }; frames.set(
 function cancelAnimationFrame(k) { const w = frames.get(k); if (w) { B.drop(w.t); frames.delete(k); } else if (k) { B.drop(k); clearTimeout(k); } }
 
 // Animations stop where they are. The controls keep working, so theirs don't.
-const LIVE = '#paused,#desk,.dock,#gate,.sendit,.toast,.offline,.outside', held = new Set();
+const LIVE = '#remote,#paused,#desk,.dock,#gate,.sendit,.toast,.offline,.outside', held = new Set();
 function hold() { if (!document.getAnimations) return; document.getAnimations().forEach((a) => { const e = a.effect && a.effect.target; if (a.playState !== 'running' || held.has(a) || (e && e.closest && e.closest(LIVE))) return; try { a.pause(); held.add(a); } catch { /* it's gone already */ } }); }
 let again = 0;
 function freeze() { stood = B.now() - lag; still = true; timers.forEach((w) => B.clear(w.t)); hold(); again = B.every(hold, 250); dispatchEvent(new Event('gamepause')); }
@@ -5181,7 +5196,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,asker,heardVersion}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), and gets the new one by itself, the way every page does (../basics/newest.js).
-const VERSION = 'd9a0d6d86b';
+const VERSION = '97352032e3';
 /** The same page of the same release, whatever this browser has kept. */
 const pinned = url => { const u = new URL(url); u.searchParams.set('v', VERSION); return u.href; };
 let look = () => {};

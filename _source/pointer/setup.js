@@ -6,6 +6,8 @@ import { makeAim } from './aim.js';
 import { SPOTS, corners, check } from './fit.js';
 import { sayWide } from './wire.js';
 import { BEFORE } from './tap.js';
+// On the host's phone the game is a page inside another one, which knows already how this phone is lined up (../gameshow/desk-remote.js). Then there's nothing to ask.
+const boss = () => { try { return (window.parent !== window && window.parent.HOST_AIM) || null; } catch { return null; } };
 export const NIGHT = 12 * 3600e3; // milliseconds: how long a phone remembers
 const LOOK = 200, STEEP = 58, CALM = 350, LANDED = 1200; // ms before a tap that count, degrees of a phone that's held upright instead of like a remote, ms between two taps, and how long the landing shows
 const WORDS = [
@@ -23,7 +25,7 @@ const recall = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); re
  * done() = they can play. silent() = the phone has no sensor after all. fresh() = a new line-up begins, so forget where it pointed.
  */
 export function makeSetup({ root, ink, aim: how = {}, sound = () => {}, done, silent = () => {}, fresh = () => {} }) {
-  const aim = makeAim(how), trail = []; let step = -1, got = [], tries = [], tapAt = 0, miss = 0, timer = 0, mute = 0, known = false;
+  const aim = makeAim(how), trail = []; let step = -1, got = [], tries = [], tapAt = 0, miss = 0, timer = 0, mute = 0, known = false, due = false;
   const css = document.createElement('style'); css.textContent = CSS; document.head.append(css); root.classList.add('set');
   const spot = (i) => { const x = 130 + SPOTS[i].x * 5, y = 64 + SPOTS[i].y * 5; return `<g class="s" data-i="${i + 1}"><circle cx="${x}" cy="${y}" r="16" fill="#FFC93C"/><circle cx="${x}" cy="${y}" r="16" fill="#FFC93C"/><text x="${x}" y="${y + 7}" fill="${ink}">${i + 1}</text></g>`; };
   root.innerHTML = `<svg class="how" viewBox="0 0 260 210" aria-hidden="true"><rect x="30" y="8" width="200" height="112" rx="12" fill="#fff"/><g class="all">${SPOTS.map((_, i) => spot(i)).join('')}</g><g class="one s on"><circle cx="130" cy="64" r="20" fill="#FFC93C"/><circle cx="130" cy="64" r="26" fill="#FFC93C"/><circle cx="130" cy="64" r="9" fill="${ink}"/></g><g class="hand"><path d="M130 130V112" stroke="#FFC93C" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 12"/><path d="M113 138H147Q153 138 154 144L163 198Q164 206 156 206H104Q96 206 97 198L106 144Q107 138 113 138Z" fill="#fff"/><path d="M115 146H145L154 198H106Z" fill="${ink}"/><rect x="123" y="148" width="14" height="4" rx="2" fill="#fff"/></g></svg><h1 id="lineTitle" aria-live="polite"></h1><p class="lead"></p><button id="lock" type="button" class="main huge">Tap when you’re on it</button><button type="button" class="moved">I’ve moved since last time</button>`;
@@ -33,7 +35,8 @@ export function makeSetup({ root, ink, aim: how = {}, sound = () => {}, done, si
     $('.hand').style.transform = `rotate(${TURN[step]}deg)`; $('#lock').style.visibility = step === 4 ? 'hidden' : ''; $('.moved').style.display = step === 0 ? '' : 'none';
   }
   function to(n, say) { step = n; show(say); }
-  function begin(full) { clearTimeout(timer); fresh(); got = []; tries = []; miss = 0; tapAt = performance.now(); const w = full ? 0 : recall(); known = !!w; if (w) aim.wide = w; to(w ? 0 : 1); }
+  const taken = () => { const b = boss(), s = b && b.state(); if (!s || !aim.adopt(s)) return false; clearTimeout(timer); due = false; known = true; got = []; store(aim.wide); step = 5; done(); return true; };
+  function begin(full) { due = !full && !!(boss() && boss().state()); clearTimeout(timer); fresh(); got = []; tries = []; miss = 0; tapAt = performance.now(); const w = full ? 0 : recall(); known = !!w; if (w) aim.wide = w; to(w ? 0 : 1); if (due) taken(); }
   const clock = (e) => { const n = performance.now(); return e && Math.abs(n - e.timeStamp) < 1000 ? e.timeStamp : n; };
   // A thumb that lands tips the phone, so what counts is where it pointed just before.
   function pointed(t) {
@@ -41,7 +44,7 @@ export function makeSetup({ root, ink, aim: how = {}, sound = () => {}, done, si
     return { yaw: turn(a.yaw + L.reduce((s, p) => s + turn(p.yaw - a.yaw), 0) / L.length), pitch: L.reduce((s, p) => s + p.pitch, 0) / L.length };
   }
   const buzz = (v) => { if (navigator.vibrate) navigator.vibrate(v); };
-  function finish(wide, mid, landed) { aim.wide = wide; aim.center(mid); store(aim.wide); sound('good'); buzz(30); got = []; if (!landed) { step = 5; done(); return; } to(4); timer = setTimeout(() => { step = 5; done(); }, LANDED); }
+  function finish(wide, mid, landed) { aim.wide = wide; aim.center(mid); store(aim.wide); if (boss()) boss().take(aim.state); sound('good'); buzz(30); got = []; if (!landed) { step = 5; done(); return; } to(4); timer = setTimeout(() => { step = 5; done(); }, LANDED); }
   // One tap may come before the sensor is back, after a phone was locked.
   function tap(e) {
     const n = performance.now(), t = clock(e); if (step < 0 || step > 3 || n - tapAt < CALM) return; if (!trail.length || n - trail[trail.length - 1].at > 1000) { if (++mute > 1 || !trail.length) silent(); return; } mute = 0; tapAt = n; root.classList.add('hit'); setTimeout(() => root.classList.remove('hit'), 120);
@@ -54,10 +57,11 @@ export function makeSetup({ root, ink, aim: how = {}, sound = () => {}, done, si
   }
   // It counts from the touch, not from letting go. A click without one comes from a keyboard.
   let touched = 0; root.addEventListener('pointerdown', (e) => { if (e.target.closest('.moved')) return; touched = performance.now(); tap(e); }); $('#lock').addEventListener('click', (e) => { if (performance.now() - touched > 900) tap(e); }); $('.moved').onclick = () => begin(true); root.addEventListener('contextmenu', (e) => e.preventDefault());
+  if (boss()) { window.AIM_NOW = () => (step === 5 ? aim.state : null); addEventListener('hostaim', () => { const s = boss() && boss().state(); if (!s || step < 0) return; if (step === 5) aim.adopt(s); else taken(); }); }
   return {
     aim,
     /** Every reading of the sensor goes through here. Says 'lost' like aim.feed. */
-    feed(a, b, c, t) { const w = aim.feed(a, b, c, t), p = aim.now; if (p) { trail.push({ ...p, t, at: performance.now() }); if (trail.length > 60) trail.shift(); } return w; },
+    feed(a, b, c, t) { const w = aim.feed(a, b, c, t), p = aim.now; if (p) { trail.push({ ...p, t, at: performance.now() }); if (trail.length > 60) trail.shift(); } if (due) taken(); return w; },
     /** They just joined: one tap when this phone knows how they aim, three when it doesn't. */
     start() { begin(false); },
     /** They ask for it themselves, so something feels off: all three. */

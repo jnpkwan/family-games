@@ -20,7 +20,7 @@ export const readPhones = (v) => (v && typeof v.text === 'string' ? v.text.split
 export function makeSeats({ room, demo, now, tell, changed = () => {} }) {
   const SLOT = `gameshow-desk${demo ? '-demo' : ''}`; let told = null;
   const read = () => { try { const o = JSON.parse(localStorage.getItem(SLOT) || '{}'); return o.c === room() ? Object.assign({ on: [] }, o) : { c: room(), on: [] }; } catch { return { c: room(), on: [] }; } };
-  const save = (o) => { try { localStorage.setItem(SLOT, JSON.stringify(o)); return true; } catch { return false; } };
+  const save = (o) => { try { localStorage.setItem(SLOT, JSON.stringify(o)); dispatchEvent(new Event('seats')); /* ../basics/remote.js */ return true; } catch { return false; } };
   const works = (o) => (o.k && (!o.u || now() < o.u) ? o.k : '');
   const publish = (o = read()) => { const t = o.on.map((p) => `${p.i}~${p.n}`).join('|').slice(0, 80); if (t !== told) { told = t; tell('on', t); } };
   const shut = () => { const o = read(); if (o.k && !o.u) { o.u = now() + GRACE; save(o); } };

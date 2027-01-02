@@ -55,6 +55,9 @@ export function makeAim({ hz = 2.6, lean = LEAN } = {}) {
     },
     /** The player says: this is the middle. to = where it is instead, when it's known better than from where the phone points right now. */
     center(to) { if (!raw) return false; const h = to || here(); if (mid) drift.push(+turn(h.yaw - mid.yaw).toFixed(1)); mid = { yaw: h.yaw, pitch: h.pitch }; fx.clear(); fy.clear(); A.across = A.down = 0; ups++; return true; },
+    /** How this phone is lined up, in the sensor's own numbers, so another page on the same phone can take it over (the host's phone, ../gameshow/desk-remote.js). */
+    get state() { return mid && { yaw: turn(mid.yaw + slip), pitch: mid.pitch, wide }; },
+    adopt(s) { if (!s || !raw) return false; A.wide = s.wide; return A.center({ yaw: turn(s.yaw - slip), pitch: s.pitch }); },
     get ups() { return ups; }
   };
   return A;

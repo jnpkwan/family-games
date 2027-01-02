@@ -1179,6 +1179,9 @@ function oldNight() {
 // Closing the game for good deletes the whole room at once: names, scores and photos.
 async function closeUp() { desk.say('Closing…', 0); wiping = true; keepNight(null); try { await closeRoom(); homeward(lookOf(GAME), card(), () => { location.href = HOME; }); } catch { wiping = false; desk.say('Not closed. Check the internet and try again.'); } }
 const hear = makeEar({ seats, room: () => (net.live ? roomCode() : 'DEMO'), now: () => net.real(), mine: () => !watching && ready() && !!st && st.ref === TAB, remove: (who) => net.remove(`ans/ctl/${who}`), reply: (who, text) => net.set(`ans/desk/${who}`, { text, t: net.real() }), run: (op, a) => run(op, a, true) });
+// For the host's phone as the remote (../remote/screen.js): a round belongs to the players, until the host holds the Host button.
+let lentAt = ''; /* a practice round has no clock to stop, so there the host just gets the remote until they go on */ const turnNow = () => `${st.key}|${st.at}`;
+if (!watching) window.SCREEN = { get game() { return GAME; }, room: () => (net.live ? roomCode() : 'DEMO'), playing: () => ready() && !!st && !st.wait && (midRound(st) || !!cur().try), held: () => paused() || (!!lentAt && lentAt === turnNow()), hold: (on) => { if (!on) lentAt = ''; if (on && !canHold()) lentAt = turnNow(); else if (on !== paused() && canHold()) hold(); } };
 if (!watching) makeCover({ go: hold, through: () => isDirect(cur().type) }); onPause((f) => { sfx.freeze(f); if (!f) wake(); schedule(); }); // one Go on for everybody
 $('mode').textContent = net.live ? '' : 'Rehearsal';
 

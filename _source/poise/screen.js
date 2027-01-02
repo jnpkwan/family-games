@@ -9,13 +9,14 @@ import { answerPhones } from '../gameshow/tide-link.js';
 import { HALF } from '../pointer/fit.js';
 import { openRoom, roomCode } from '../pointer/room.js';
 import { makeSpots } from '../pointer/spots.js';
+import { makeStill } from '../pointer/still.js';
 import { unpack, makeClock, tellPack } from '../pointer/wire.js';
 import { makeBall, R, SIDES, CAKES, ROUNDS } from './rules.js';
 import { makeBots, NAMES } from './bots.js';
 import * as art from './art.js';
 import { makeSound } from './sound.js';
 
-const $ = (id) => document.getElementById(id), snd = makeSound(1.4), now = () => performance.now(), sec = () => now() / 1000, { TEAM } = art;
+const $ = (id) => document.getElementById(id), snd = makeSound(1.4), now = () => performance.now(), pausing = makeStill({ game: 'poise', room: () => roomCode(), playing: () => !['warm', 'over'].includes(mode) }), sec = pausing.sec, { TEAM } = art;
 let no = 0, began = 0, mode = 'warm', from = 0, count = 0, seen = false;
 const P = {}, front = $('stage'), back = $('back'), fx = front.getContext('2d'), bx = back.getContext('2d'), inNow = () => Object.keys(P).filter((p) => P[p].name);
 basics({ outside: false, newest: { version: POISE_VERSION, ready: (calm) => mode === 'warm' && !inNow().length && calm() } }); keepAwake();
@@ -179,7 +180,7 @@ function ready() {
   mode = 'count'; count = 99; from = sec() + (no ? 8.7 : seen ? 6.2 : 12.2); even(); show(); build(); $('which').textContent = `Round ${no + 1} of ${ROUNDS.length}`; $('head').textContent = NEW[no][0]; $('twist').hidden = !no; $('guide').hidden = !!no; $('card').classList.add('on'); if (no) { $('twist').querySelector('p').innerHTML = NEW[no][1]; scene($('twist').querySelector('canvas')); } else { $('guide').querySelectorAll('canvas').forEach(lesson); seen = true; } snd.band(.5, 'bingo'); snd.play('open'); inNow().forEach((p) => tellOne(p));
 }
 function begin(t) { mode = 'play'; began = t; $('count').classList.remove('on'); $('card').classList.remove('on'); show(); inNow().forEach((p) => wobble(P[p])); game.go(t); snd.band(1, 'bingo'); snd.play('start'); inNow().forEach((p) => tellOne(p)); }
-function endRound() { mode = 'rest'; show(); snd.play('hit'); note('Time!', 1700); snd.band(.5, 'bingo'); inNow().forEach((p) => tellOne(p)); setTimeout(() => { if (mode !== 'rest') return; if (no + 1 < ROUNDS.length) { no++; ready(); } else finish(); }, 2000); }
+function endRound() { mode = 'rest'; show(); snd.play('hit'); note('Time!', 1700); snd.band(.5, 'bingo'); inNow().forEach((p) => tellOne(p)); pausing.after(() => { if (mode !== 'rest') return; if (no + 1 < ROUNDS.length) { no++; ready(); } else finish(); }, 2000); }
 function lobby() { mode = 'warm'; no = 0; show(); game.list().filter((p) => game.people[p].bot).forEach((p) => { game.drop(p); bots.forget(p); }); snd.band(.5, 'bingo'); build(); }
 function finish() {
   mode = 'over'; const w = game.winner(), L = game.list(), num = (v) => Math.round(v).toLocaleString('en-US'); snd.play('fanfare'); snd.band(.5, 'party'); document.body.dataset.won = w; $('eHead').textContent = w < 0 ? 'A tie!' : `${SIDES[w]} wins`; $('eSub').textContent = w < 0 ? `${num(game.score[0])} each` : `${num(game.score[w])} to ${num(game.score[1 - w])}`;

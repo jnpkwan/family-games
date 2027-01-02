@@ -9,6 +9,7 @@ import { answerPhones } from '../gameshow/tide-link.js';
 import { HALF } from '../pointer/fit.js';
 import { openRoom, roomCode } from '../pointer/room.js';
 import { makeSpots } from '../pointer/spots.js';
+import { makeStill } from '../pointer/still.js';
 import { makeClock } from '../pointer/wire.js';
 import { makeDuel, R, ROUNDS, SIDES } from './rules.js';
 import { RUNES, MAY } from './runes.js';
@@ -16,7 +17,7 @@ import { unpackWand, tellPack, since } from './wire.js';
 import { sky, rock, hat, wand, owl, panda, bubble, spellBall, wake, rune, runeSvg, runeShow, trail, TEAM, GOLD } from './art.js';
 import { makeSound } from './sound.js';
 
-const $ = (id) => document.getElementById(id), snd = makeSound(1.5), now = () => performance.now(), sec = () => now() / 1000, TAU = Math.PI * 2;
+const $ = (id) => document.getElementById(id), snd = makeSound(1.5), now = () => performance.now(), still = makeStill({ game: 'charm', room: () => roomCode(), playing: () => !['warm', 'over'].includes(mode) }), sec = still.sec, TAU = Math.PI * 2;
 let mode = 'warm', count = 0, played = 0;
 const P = {}, stage = $('stage'), x = stage.getContext('2d'), inNow = () => Object.keys(P).filter((p) => P[p].name);
 basics({ outside: false, newest: { version: CHARM_VERSION, ready: (calm) => mode === 'warm' && !inNow().length && calm() } }); keepAwake();
@@ -44,7 +45,7 @@ function emit(e) {
   if (e.type === 'miss') { const q = at(e.pid); snd.miss(); if (few) say(q.x, head(q), 'Fizz…', '#E2D0FF', .7); }
   if (e.type === 'gather') { snd.play('alarm'); } if (e.type === 'lost') snd.miss(); if (e.type === 'giant') { snd.play('kaboom'); shake = t; rings.push({ t }); } if (e.type === 'tap') { tapAt[e.pid] = { t }; snd.tap(.3 + Math.abs(duel.giant ? duel.giant.g : 0) * .7); }
   if (e.type === 'boom') { snd.play('kaboom'); snd.hit(RUNES[e.k].id); shake = t; const X = mid() + (e.side ? 1 : -1) * reach(); for (let i = 0; i < 5; i++) burst(X, .3 + i * .12, i % 2 ? GOLD : TEAM[1 - e.side].c, 26, 1); note(e.back ? 'Right back at them!' : `${SIDES[e.side]} got it!`); }
-  if (e.type === 'last') { note('A tie! One last giant'); snd.play('gasp'); } if (e.type === 'over') { snd.play('gasp'); setTimeout(roundDone, 900); }
+  if (e.type === 'last') { note('A tie! One last giant'); snd.play('gasp'); } if (e.type === 'over') { snd.play('gasp'); still.after(roundDone, 900); }
   if (e.type === 'phase' && e.phase === 'play') { $('count').classList.remove('on'); snd.band(1, 'party'); snd.play('go'); show(); }
   [e.pid, e.who, e.by].filter((p) => P[p]).forEach((p) => tellOne(p));
 }
@@ -201,9 +202,9 @@ function start() {
 let wins = [0, 0], nextT = 0;
 function roundDone() {
   if (mode !== 'play' || duel.phase !== 'over') return; const w = duel.done.side; wins[w]++; hudWas = ''; if (wins[w] > 1) { finish(); return; }
-  snd.play('fanfare'); snd.band(.5, 'party'); $('tHead').textContent = `${SIDES[w]} takes round ${duel.round}`; $('tScore').innerHTML = `<b>${wins[0]}</b><i>to</i><b>${wins[1]}</b>`; $('tNext').textContent = duel.round === 2 ? `Last round: ${ROUNDS[2].say.toLowerCase()}` : `Round 2: ${ROUNDS[1].say.toLowerCase()}`; $('turn').hidden = false; show(); inNow().forEach((p) => tellOne(p, true)); clearTimeout(nextT); nextT = setTimeout(nextRound, 6500);
+  snd.play('fanfare'); snd.band(.5, 'party'); $('tHead').textContent = `${SIDES[w]} takes round ${duel.round}`; $('tScore').innerHTML = `<b>${wins[0]}</b><i>to</i><b>${wins[1]}</b>`; $('tNext').textContent = duel.round === 2 ? `Last round: ${ROUNDS[2].say.toLowerCase()}` : `Round 2: ${ROUNDS[1].say.toLowerCase()}`; $('turn').hidden = false; show(); inNow().forEach((p) => tellOne(p, true)); still.drop(nextT); nextT = still.after(nextRound, 6500);
 }
-function nextRound() { clearTimeout(nextT); if ($('turn').hidden) return; $('turn').hidden = true; if (mode !== 'play') return; [bits, words, rings].forEach((L) => { L.length = 0; }); duel.round++; count = 9; duel.go('ready', sec() - R.ready + R.go + 1.2); note(duel.round === 3 ? 'Last round' : 'Round 2'); show(); }
+function nextRound() { still.drop(nextT); if ($('turn').hidden) return; $('turn').hidden = true; if (mode !== 'play') return; [bits, words, rings].forEach((L) => { L.length = 0; }); duel.round++; count = 9; duel.go('ready', sec() - R.ready + R.go + 1.2); note(duel.round === 3 ? 'Last round' : 'Round 2'); show(); }
 function lobby() { mode = 'warm'; duel.round = 1; $('turn').hidden = true; duel.go('warm', sec()); snd.band(.5, 'party'); show(); }
 function finish() {
   if (mode !== 'play') return; mode = 'over'; partyAt = sec(); const { side: w, self, of } = duel.done; document.body.dataset.won = w; snd.play('fanfare'); snd.band(.5, 'party'); $('eHead').textContent = `${SIDES[w]} wins!`; $('eSub').textContent = wins[1 - w] ? 'Two rounds to one' : 'Two rounds to none';

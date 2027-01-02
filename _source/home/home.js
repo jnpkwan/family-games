@@ -254,7 +254,7 @@ const strike = c => S.as(c === trail ? 'trail' : new URL(c.href).searchParams.ge
 
 /* ---------- picking one ---------- */
 let going = false, picked = null;
-basics({ still: false, newest: { version: 'PAGE-VERSION', ready: (quiet) => !going && quiet() } });
+basics({ root: './', still: false, newest: { version: 'PAGE-VERSION', ready: (quiet) => !going && quiet() } });
 const named = c => c === trail ? 'trail' : new URL(c.href).searchParams.get('game') || new URL(c.href).pathname.split('/').filter(Boolean).pop();
 cards.forEach(c => c.addEventListener('click', e => {
   if (calm || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;

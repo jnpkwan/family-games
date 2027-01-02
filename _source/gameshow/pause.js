@@ -48,7 +48,7 @@ export function requestAnimationFrame(f) { const k = ++id, w = { f, t: 0 }; fram
 export function cancelAnimationFrame(k) { const w = frames.get(k); if (w) { B.drop(w.t); frames.delete(k); } else if (k) { B.drop(k); clearTimeout(k); } }
 
 // Animations stop where they are. The controls keep working, so theirs don't.
-const LIVE = '#paused,#desk,.dock,#gate,.sendit,.toast,.offline,.outside', held = new Set();
+const LIVE = '#remote,#paused,#desk,.dock,#gate,.sendit,.toast,.offline,.outside', held = new Set();
 function hold() { if (!document.getAnimations) return; document.getAnimations().forEach((a) => { const e = a.effect && a.effect.target; if (a.playState !== 'running' || held.has(a) || (e && e.closest && e.closest(LIVE))) return; try { a.pause(); held.add(a); } catch { /* it's gone already */ } }); }
 let again = 0;
 function freeze() { stood = B.now() - lag; still = true; timers.forEach((w) => B.clear(w.t)); hold(); again = B.every(hold, 250); dispatchEvent(new Event('gamepause')); }
