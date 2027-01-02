@@ -77,7 +77,7 @@ h2{font-size:clamp(32px,10.4cqw,68px);font-weight:700;letter-spacing:-.042em;lin
 
 WORLDS
 /* The four pointer games (cards/draw.mjs). With .zap on the card, each does its trick: a gust takes everybody along, the fish snaps, the spell hits, the cake nearly falls. */
-/* Gust's and Fathom's pictures move by themselves, here and behind their landing pages: gameshow/worlds.css. */
+/* Gust's and Abyss's pictures move by themselves, here and behind their landing pages: gameshow/worlds.css. */
 @media (max-aspect-ratio:1/1){.card :is(.guface,.gubolt){display:none}}
 @media (max-aspect-ratio:1/1){.card .fabig{transform:translate(18px,4px) scale(1.2)}.card .fahigh{transform:translate(14px,40px)}.card .faschool{display:none}}
 .chcast{transform-origin:-124px -50px;animation:chcast 1.7s ease-in-out infinite alternate}@keyframes chcast{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}.chfloat{transform-origin:92px -60px;animation:chfloat 2.4s ease-in-out infinite alternate}@keyframes chfloat{from{transform:translateY(5px) rotate(-2deg)}to{transform:translateY(-8px) rotate(2deg)}}

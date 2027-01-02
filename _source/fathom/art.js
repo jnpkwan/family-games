@@ -1,4 +1,4 @@
-// Everything Fathom draws: the lobby, the trench, the creatures, the boats, the swimmers and the dark. All of it in code.
+// Everything Abyss draws: the lobby, the trench, the creatures, the boats, the swimmers and the dark. All of it in code.
 // Lanes are drawn in pixels of the canvas: X0 = where a lane starts, W = how wide it is, H = the height of the screen, cam = how deep the top of the water is (in screen heights).
 import { bobs } from '../gameshow/faces.js';
 import { R } from './rules.js';

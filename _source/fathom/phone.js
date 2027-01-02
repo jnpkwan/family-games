@@ -1,4 +1,4 @@
-// The phone in Fathom. It asks for the motion sensors once, lines up with the big screen, and then says where it points and when it's tapped. What that does depends on the job, which is another one every dive.
+// The phone in Abyss. It asks for the motion sensors once, lines up with the big screen, and then says where it points and when it's tapped. What that does depends on the job, which is another one every dive.
 // The phone of whoever has the air also says how much of it is left, in seconds.
 // Somebody whose phone won't share its sensors slides a finger over the glass instead, so nobody is left out.
 /* global FATHOM_VERSION */
@@ -21,7 +21,7 @@ import { SITES, GROUPS } from './sites.js';
 
 const $ = (id) => document.getElementById(id), snd = makeSound(1.1);
 let ready = false, page = '', finger = false, line = null, no = 0, sent = [], word = null, heardAt = 0, wish = 0, taps = 0;
-basics({ outside: { title: 'Fathom', keep: ['c', 'demo', 'as'], card: 'linear-gradient(#2FA3BE,#1A6C9C 45%,#123F73)' }, newest: { version: FATHOM_VERSION, ready: () => page === 'hi' } }); keepAwake();
+basics({ outside: { title: 'Abyss', keep: ['c', 'demo', 'as'], card: 'linear-gradient(#2FA3BE,#1A6C9C 45%,#123F73)' }, newest: { version: FATHOM_VERSION, ready: () => page === 'hi' } }); keepAwake();
 const PAGES = ['hi', 'line', 'play', 'help'];
 function go(p) { page = p; PAGES.forEach((k) => { $(k).hidden = k !== p; }); document.body.dataset.page = p; if (ready) tellAll(); }
 

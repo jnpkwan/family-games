@@ -1,4 +1,4 @@
-// The sound of Fathom: the same band and effects as every game (../sound/), plus water. Browsers keep it off until somebody taps.
+// The sound of Abyss: the same band and effects as every game (../sound/), plus water. Browsers keep it off until somebody taps.
 // boss = the page around this one, on the big screen (../family/big.js): one volume, one mute button, and it stops with the game.
 import { makePlayer } from '../sound/player.js';
 export function makeSound(loud = .9, boss = null) {

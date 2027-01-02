@@ -1,11 +1,10 @@
 // What stands for the game on the page that says how to play, and on phones. Drawn like the others in art.js. GUEST_SHAPES float behind the lobby, 100 by 100 (SHAPES in host.js).
 // People are the family's drawn ones (cast.js). Bobbleheads are only for real players.
 import { CHARM } from './guest-charm.js';
-import { headOf, WHO, STAR, SKINS, HAIRS, person } from './cast.js';
+import { ABYSS } from './guest-fathom.js';
+import { WHO, STAR, SKINS, HAIRS, person } from './cast.js';
 import { headSvg } from '../poise/patients.js';
 import { svg as thingSvg } from '../poise/things.js';
-const swim = (x, y, who) => `<g transform="translate(${x} ${y}) scale(.4)">${headOf({ ...who, tone: ['#FF6257', '#C93A32', '#E04A40'], mark: '<circle cy="-32" r="10.500" fill="none" stroke="#fff" stroke-width="5"/>' })}</g>`;
-const ROPE = `<svg class="guest-fathom" viewBox="-110 -130 220 250" aria-hidden="true"><path d="M0 62L-96 190H96z" fill="#D8F6F4" opacity=".34"/><path d="M-4-128Q14-60 0 60" fill="none" stroke="#fff" stroke-width="7"/><path d="M-4-128Q14-60 0 60" fill="none" stroke="#FF6257" stroke-width="3.500"/>${swim(4, -92, WHO[0][0])}${swim(8, -18, WHO[0][1])}${swim(0, 56, WHO[1][1])}<g fill="none" stroke="#fff" stroke-width="5"><circle cx="58" cy="-30" r="13"/><circle cx="74" cy="-74" r="8"/><circle cx="-58" cy="-64" r="10"/></g></svg>`;
 // The two teams, on the page where everybody picks one (sides.js). tone = shirt and cap, their dark side, the brim.
 const TONES = [['#FF6257', '#C93A32', '#E04A40'], ['#A6E34B', '#6FA82A', '#86C636']], RING = '<circle cy="-32" r="9" fill="none" stroke="#fff" stroke-width="5"/>';
 export const mate = (n, team, o) => person({ skin: SKINS[n % SKINS.length], hair: HAIRS[n % 3], tone: TONES[team], mark: RING, ...o });
@@ -17,6 +16,6 @@ const FLIGHT = `<svg class="guest-gust" viewBox="-110 -130 220 250" aria-hidden=
 // A king who swallowed the silverware: his belly with two ways out, a duck on its way, and somebody's tweezers (poise/patients.js and things.js).
 const bit = (k, x, y, s, r = 0) => `<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})">${thingSvg(k)}</g>`;
 const KING = `<svg class="guest-poise" viewBox="-110 -130 220 250" aria-hidden="true"><g fill="none" stroke-linecap="round"><path d="M-38-38Q-84-42-86-84M38-38Q84-42 86-84" stroke="#fff" stroke-width="26"/><path d="M-38-38Q-84-42-86-84M38-38Q84-42 86-84" stroke="#6B45AE" stroke-width="15"/></g><circle cx="-86" cy="-88" r="15" fill="#fff"/><circle cx="86" cy="-88" r="15" fill="#fff"/><circle cx="-86" cy="-88" r="9" fill="#F0C39C"/><circle cx="86" cy="-88" r="9" fill="#F0C39C"/><ellipse cy="38" rx="106" ry="80" fill="#fff"/><ellipse cy="38" rx="100" ry="74" fill="#8E6BC4"/><ellipse cy="38" rx="88" ry="63" fill="#DCEAF3"/><g fill="none" stroke="#14283A" stroke-width="31" stroke-linecap="round" stroke-linejoin="round"><path d="M-24 40H-88M22 30L34 62 62 96"/></g>${bit('spoon', -46, 40, .25, -90)}${bit('duck', 36, 62, .34)}<g fill="none" stroke-linecap="round" transform="translate(46 70) rotate(40)"><path d="M0-3Q22-14 52-2M0 3Q22 14 52 2" stroke="#fff" stroke-width="11"/><path d="M0-3Q22-14 52-2M0 3Q22 14 52 2" stroke="#F0435F" stroke-width="5"/></g><g transform="translate(0 -62) scale(.72)">${headSvg('king', 'puff')}</g></svg>`;
-export const GUEST_ART = { charm: CHARM, fathom: ROPE, gust: FLIGHT, poise: KING };
+export const GUEST_ART = { charm: CHARM, fathom: ABYSS, gust: FLIGHT, poise: KING };
 export const GUEST_SHAPES = { gust: ['M4 52L96 8 70 92 50 62z', 'M26 74C2 74 2 44 26 44 28 18 62 16 68 36 92 30 100 74 74 74z', 'M8 92L22 40H30L34 12H64L66 30H78L92 92z'], charm: ['M50 6A44 44 0 1 0 50.100 6zM50 20A30 30 0 1 1 49.900 20z', 'M50 8Q92 12 94 50 94 58 84 58H60L64 92H36L40 58H16Q6 58 6 50 8 12 50 8z', 'M50 4L62 36 96 38 69 59 79 92 50 73 21 92 31 59 4 38 38 36z', 'M62 8A44 44 0 1 0 94 66 36 36 0 0 1 62 8z'], fathom: ['M50 6A44 44 0 1 0 50.100 6zM50 18A32 32 0 1 1 49.900 18z', 'M14 46Q14 8 50 8 86 8 86 46V54H78Q80 74 74 94 66 82 66 54H58Q60 78 50 98 40 78 42 54H34Q34 82 26 94 20 74 22 54H14z', 'M4 50Q30 18 66 42L94 22V78L66 58Q30 82 4 50z'],
   poise: ['M50 88C18 62 6 46 6 30 6 14 18 8 28 8 38 8 46 14 50 22 54 14 62 8 72 8 82 8 94 14 94 30 94 46 82 62 50 88z', 'M62 2L22 54H44L34 98 78 40H55z', 'M50 98Q44 60 30 6L42 2Q50 30 50 50 50 30 58 2L70 6Q56 60 50 98z'] };
