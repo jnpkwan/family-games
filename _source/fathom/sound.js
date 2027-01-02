@@ -18,7 +18,6 @@ export function makeSound(loud = .9, boss = null) {
     kick() { every('k', .04, ({ note, puff }) => { note(150, 0, .09, .26, 'sine', 90); puff(0, .08, .12, 'bandpass', 800, 400, 1, .005); }); },
     steal() { every('t', .1, ({ note, puff }) => { puff(0, .16, .24, 'bandpass', 700, 2600, 1, .01); note(330, 0, .12, .24, 'triangle', 660); note(880, .1, .12, .2, 'triangle'); }); },
     shoot() { every('o', .04, ({ note, puff }) => { puff(0, .12, .24, 'highpass', 1800, 5200, .8, .004); note(700, 0, .1, .14, 'triangle', 240); }); },
-    flash() { go(({ note, puff }) => { puff(0, .5, .22, 'highpass', 5200, 1400, .7, .01); note(1320, 0, .4, .14, 'triangle', 660); }); },
     chase() { every('c', .5, ({ note }) => { [0, .16, .32, .44].forEach((t) => note(98, t, .13, .34, 'sawtooth', 92, 500)); }); },
     ink() { go(({ puff, note }) => { puff(0, .8, .5, 'lowpass', 1200, 120, .9, .01); note(130, 0, .5, .34, 'sine', 46); }); },
     heart() { go(({ note }) => { note(62, 0, .14, .55, 'sine', 44); note(56, .2, .16, .42, 'sine', 40); }); },
