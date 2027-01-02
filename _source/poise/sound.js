@@ -14,6 +14,8 @@ export function makeSound(loud = .9, boss = null) {
     wobble: (v = 1) => go(({ note }) => { [0, .07, .14].forEach((t, i) => note(300 - i * 40, t, .08, .24 * v / (1 + i * .5), 'sine', 420 - i * 50)); }),
     steady: (v = 1) => go(({ note }) => { note(880, 0, .12, .14 * v, 'triangle'); note(1320, .05, .16, .1 * v, 'sine'); }),
     fling: (v = 1) => go(({ puff, note }) => { puff(0, .45, .22 * v, 'bandpass', 500, 2600, 2, .05); note(420, 0, .4, .12 * v, 'triangle', 1250); }),
+    toss: (v = 1) => go(({ puff, note }) => { puff(0, .5, .2 * v, 'bandpass', 700, 2200, 2, .04); note(520, 0, .7, .13 * v, 'sine', 1040); }),
+    caught: (stolen, v = 1) => go(({ note }) => { (stolen ? [7, 3, 0] : [0, 7, 12]).forEach((s, i) => note(700 * 2 ** (s / 12), i * .06, .18, .2 * v, 'triangle')); }),
     wipe: (v = 1) => go(({ puff }) => { puff(0, .09, .3 * v, 'bandpass', 1500, 700, 2, .005); }),
     bump: (hard) => go(({ puff, note }) => { note(hard ? 130 : 180, 0, hard ? .22 : .1, hard ? .5 : .22, 'sine', 60); puff(0, .05, hard ? .4 : .16, 'bandpass', 900, 400, 1.5, .001); }),
     slip: () => go(({ note }) => { note(700, 0, .3, .16, 'triangle', 1500); note(1500, .28, .2, .12, 'triangle', 500); }),
