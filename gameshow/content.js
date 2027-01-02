@@ -510,7 +510,7 @@ window.SHOW = {
     did: { ball: 100, bomb: 80, crown: 10, giant: 150, pack: 60, videoke: 10, lechon: 100, halo: 60, jaws: 100, captain: 60, feed: 60, potluck: 80, candles: 30, lola: 10, chairs: 40, tower: 60, photo: 40 } // and for a goal, for somebody the bomb got after you passed it on, for every second with the crown, for knocking the giant off, for packing a present, for every second on the mic
   },
   // The rules and the rounds are in _source/charm/rules.js.
-  charm: { line: 'Fly where your phone points and zap your rivals into frogs. The side with more points wins.' },
+  charm: { line: 'Two creatures are asleep in the stars. Trace their lines together and wake yours first.' },
   // The rounds themselves are in _source/poise/rules.js.
   poise: { line: 'Your patient swallowed the silverware. Pull it all out without touching the sides, before the other crew empties theirs.' },
   // The dives themselves are in _source/fathom/rules.js.
