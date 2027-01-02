@@ -17,9 +17,11 @@ export function makeRace(P) {
   const tell = () => { const say = close() ? 'So close! Check the spelling' : P.now() > hush && P.now() < hush + 2400 ? 'Not it yet. Keep trying' : '', e = $('tun'); if (e && e.textContent !== say) { if (say) P.near('sparkle'); e.textContent = say; } };
   const tiles = () => boardOf(P.st()).split(' ').map((w) => `<span>${[...w].map((c) => `<i class="${c === '_' ? 'off' : /[A-Z0-9]/.test(c) ? '' : 'mark'}">${c === '_' ? '' : esc(c)}</i>`).join('')}</span>`).join('');
   // The letters are as big as the room they have: whole words, in as many rows as it takes.
+  // Only on Glint's own page: Carat's board is called 'mask' too, and has its sizes from the stylesheet.
   function size() {
-    const e = $('mask'); if (!e || !e.clientHeight) return; const W = e.clientWidth - 2, H = e.clientHeight - 2, L = P.st().mask.split(' ').map((w) => w.length), k = `${W}|${H}|${L}`; if (e._k === k) return; e._k = k;
-    const fits = (m) => { let rows = 1, x = 0; for (const n of L) { const w = n * (m + 3) - 3; if (w > W) return false; if (x && x + m * .5 + w > W) { rows++; x = 0; } x += (x ? m * .5 : 0) + w; } return rows * m + (rows - 1) * m * .2 <= H; };
+    const e = $('mask'); if (!e || !e.clientHeight || !e.closest('.tup')) return; const W = e.clientWidth - 2, H = e.clientHeight - 2, L = P.st().mask.split(' ').map((w) => w.length), k = `${W}|${H}|${L}`; if (e._k === k) return; e._k = k;
+    const gap = parseFloat(getComputedStyle(e.firstElementChild || e).columnGap) || 0; // an iPad has more room between the letters
+    const fits = (m) => { let rows = 1, x = 0; for (const n of L) { const w = n * (m + gap) - gap; if (w > W) return false; if (x && x + m * .5 + w > W) { rows++; x = 0; } x += (x ? m * .5 : 0) + w; } return rows * m + (rows - 1) * m * .2 <= H; };
     let m = innerWidth < 700 ? 46 : 72; while (m > 12 && !fits(m)) m--; e.style.setProperty('--m', `${m}px`);
   }
   addEventListener('resize', () => requestAnimationFrame(size)); if (window.ResizeObserver) { const o = new ResizeObserver(size); P.seen = (e) => { o.disconnect(); o.observe(e); }; }
