@@ -514,7 +514,7 @@ window.SHOW = {
   // The rounds themselves are in _source/poise/rules.js.
   poise: { line: 'Two crews of waiters, one packed dance floor. Carry your cakes to your table, and tap the other crew’s before they get to theirs.' },
   // The dives themselves are in _source/fathom/rules.js.
-  fathom: { line: 'One breath, four jobs: dive, light, harpoon and air. Go as deep as you dare, and get back up. Jobs change every dive.' },
+  fathom: { line: 'One rope, four jobs: dive, light, harpoon and air. Free the animals down there, and get back up before the air runs out. Jobs change every dive.' },
   // Capture the flag for two teams, one in the sun and one in the moonlight.
   snatch: {
     line: 'Two teams, two flags. Take theirs, and get it home before they catch you.',
