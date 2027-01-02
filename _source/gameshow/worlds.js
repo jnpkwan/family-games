@@ -1,7 +1,7 @@
 // The little worlds on the cards of the home page and behind "How do you want to play?" (opening.js). Each one is drawn like Flight's: a sky with something in it, ground that runs from edge to edge, and somebody busy on it.
 // Everything stands on the same stage, 400 wide and 420 high. The ground goes on far past both sides, so it reaches the edges of any card or screen. No imports: the home page's build reads it as it is.
 // It gets the people, gems and masks from the games' own art.
-export const worlds = ({ PEOPLE, WEDGES, masked, K, DEFS }) => {
+export const worlds = ({ PEOPLE, who, person, headOf, palm, WEDGES, masked, K, DEFS }) => {
 
 const p = (d, f, o = '') => `<path d="${d}" fill="${f}" ${o}/>`, c = (x, y, r, f, o = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`;
 const line = (d, s, w, o = '') => `<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${o}/>`;
@@ -35,11 +35,8 @@ const CARAT = {
 
 /* ---------- Chorus: a show. The big board shines over the stage, both teams cheer behind their desks, and the trophy can't wait to be won ---------- */
 const beam = (x, a, w) => p(`M0 0L${-w} 1000H${w}Z`, 'url(#chbeam)', `transform="translate(${x} -520) rotate(${a})"`);
-const SKIN = [['#D9A072', '#E2B08A', '#8A5535', '#C98F62'], ['#E3B48D', '#B97A4E', '#D7A077', '#F0C7A2']];
-// An arm in the air. k = which side of the body.
-const up = (k, shirt, skin) => line(`M${29 * k} 46Q${52 * k} 22 ${43 * k}-18`, shirt, 14) + c(42 * k, -28, 8.5, skin);
-// [who, x, y, size, shirt, arms]. The last one on the outside (far) only stands on cards with room for it.
-const fan = (t, [n, x, y, s, shirt, arms], far) => `<g class="p${far ? ' far' : ''}">${at(x, y, s, `${p('M-33 50H33V84H-33Z', shirt)}<g class="bob">${arms.map((k) => up(k, shirt, SKIN[t][n])).join('')}${PEOPLE[t][n]}</g>`)}</g>`;
+// The teams, in the colors of their desks. The desk hides their legs. [who, x, size, which arms are up, and how they look]. The last one on the outside (far) only stands on cards with room for it.
+const fan = (t, [n, x, s, up, o], far) => `<g class="p${far ? ' far' : ''}">${at(x, 320 + 34 * s, s, `<g class="bob">${who(t, n, { hand: [-1, 1].map((k) => up.includes(k) ? [90 * k, -140] : [33 * k, -40]), legs: false, ...o })}</g>`)}</g>`;
 // One piece of a desk, 104 wide, with a panel and a buzzer.
 const desk = (x, [a, b, d], far) => `<g${far ? ' class="far"' : ''}>${p(`M${x} 334h106V440h-106Z`, a)}<rect x="${x + 13}" y="350" width="78" height="100" rx="16" fill="${b}"/>${p(`M${x + 26} 318a26 23 0 0 1 52 0z`, '#F0382C')}${p(`M${x + 34} 312a18 16 0 0 1 14-10`, 'none', 'stroke="#FFB3A3" stroke-width="5" stroke-linecap="round"')}${p(`M${x + 18} 314h68v8h-68Z`, '#fff')}${p(`M${x} 320h106V338h-106Z`, d)}</g>`;
 const team = (t, who, desks, cap, end, tone) => layer(`team t${t}`, who.map((w, i) => fan(t, w, !i)).join('') + desks.map((x, i) => desk(x, tone, i < 6)).join('') + [cap, end].map((x) => `<rect x="${x}" y="320" width="26" height="18" rx="9" fill="${tone[2]}"/>`).join(''));
@@ -51,8 +48,8 @@ const CHORUS = {
     + layer('', c(200, 130, 290, '#FFD98A', 'opacity=".12"') + c(200, 130, 226, '#FFE6A8', 'opacity=".17"')) + layer('beams', beam(-170, -17, 120) + beam(570, 17, 120)),
   stage: layer('', p(`M${L} 392Q-420 330 200 326T${R} 372H3000V700H${L}Z`, '#6B0F1C') + p(`M${L} 392Q-420 330 200 326T${R} 372V386Q700 342 200 341T${L} 406Z`, '#FFB347')),
   frame: layer('', `<rect x="34" y="-2" width="332" height="248" rx="42" fill="url(#chgold)"/><rect x="50" y="14" width="300" height="216" rx="28" fill="#8E3A08" opacity=".35"/>${bulbs('a', 0)}${bulbs('b', 2)}`),
-  team0: team(0, [[2, -146, 262, 1.6, '#2F5FD0', [-1, 1]], [3, -40, 262, 1.66, '#0E8A6C', [-1]], [0, 46, 252, 1.86, '#fff', [-1, 1]]], [-718, -614, -510, -406, -302, -198, -94, 9.5], -106, 100, ['#FFAE2B', '#E88A12', '#FFE09A']),
-  team1: team(1, [[1, 546, 262, 1.6, '#FFC531', [-1, 1]], [2, 440, 262, 1.66, '#D9367E', [1]], [0, 354, 252, 1.86, '#7A48E0', [-1, 1]]], [1013.5, 909.5, 805.5, 701.5, 597.5, 493.5, 389.5, 286], 274, 480, ['#22B782', '#128A60', '#8DF0C8']),
+  team0: team(0, [[2, -150, .78, [-1, 1], { tilt: 5 }], [3, -52, .82, [-1], { tilt: -6 }], [0, 46, .9, [-1, 1], { tilt: 4 }]], [-718, -614, -510, -406, -302, -198, -94, 9.5], -106, 100, ['#FFAE2B', '#E88A12', '#FFE09A']),
+  team1: team(1, [[1, 550, .78, [-1, 1], { tilt: -5 }], [2, 452, .82, [1], { tilt: 6 }], [0, 354, .9, [-1, 1], { mood: 4, tilt: -4 }]], [1013.5, 909.5, 805.5, 701.5, 597.5, 493.5, 389.5, 286], 274, 480, ['#22B782', '#128A60', '#8DF0C8']),
   // The prize, with a face of its own.
   cup: layer('p cup', `<g class="bob">${p('M166 398H234V424H166Z', '#4A0A16')}${line('M168 286C136 282 140 326 176 330M232 286C264 282 260 326 224 330', '#F2A024', 10)}${p('M160 270H240C240 330 226 352 200 352S160 330 160 270Z', 'url(#chgold)')}${p('M170 278H182C181 306 184 326 192 340C176 332 170 308 170 278Z', '#FFF3C4')}<rect x="154" y="262" width="92" height="14" rx="7" fill="#FFE9A6"/>${p('M191 348H209V376H191Z', '#EE8B1B')}<rect x="172" y="372" width="56" height="28" rx="8" fill="#FFC64A"/><g fill="#3A1408"><circle cx="188" cy="298" r="5.500"/><circle cx="214" cy="298" r="5.500"/></g><path d="M189 312H213C212 330 190 330 189 312Z" fill="#7A1420"/><path d="M194 322Q201 316 208 322Q201 329 194 322Z" fill="#FF7A7A"/></g>`),
   bits: layer('', [[-24, 118, '#FFD04A', 30], [-78, 60, '#fff', -20], [-118, 150, '#35D6A0', 60], [6, 34, '#FF9BC4', 12], [404, 30, '#35D6A0', -30], [430, 112, '#FFD04A', 20], [486, 62, '#fff', 50], [520, 146, '#FF9BC4', -16], [392, 168, '#fff', 70], [-10, 176, '#fff', -50]].map(bit).join(''))

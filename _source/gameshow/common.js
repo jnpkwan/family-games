@@ -5,6 +5,7 @@ export { SIDES };
 import { sameMeaning, learn } from './tagalog.js';
 import { heard } from './heard.js';
 export * from './art.js';
+export { face, crew, who, person, headOf, palm } from './cast.js';
 export * from './quick-rules.js';
 export * from './night.js';
 export const G = window.SHOW;
