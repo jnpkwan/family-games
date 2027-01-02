@@ -10,6 +10,6 @@ export function snatchWorld() {
     <g clip-path="url(#snnt)"><rect x="-2600" y="-2000" width="5200" height="2100" fill="#2B2A8C"/>${stars}<path d="${moon(166, -308, 46)}" fill="#E6E7FF"/><path d="M-60 60V-44C80-50 160-30 300-46 700-90 1500-60 2600-60V60z" fill="#35679A"/><path d="M-60 60V-12C100-20 300-26 700-22L2600-30V60z" fill="#284F85"/></g>
     <path d="M330-2000L-42 40V80" fill="none" stroke="url(#snse)" stroke-width="9" stroke-dasharray="26 18" stroke-linecap="round"/>
     ${at(-268, -20, 1.15, tree(0))}${at(268, -22, 1.15, tree(1))}${at(-420, -26, .9, tree(0))}${at(430, -30, .95, tree(1))}
-    <g class="dashr">${at(-128, -2, 1.62, kid(0, 1, { arms: 'up' }), 12)}</g><g class="dashr b">${at(66, 2, 1.7, `<g transform="translate(-24 -30) rotate(-22) scale(-1 1)"><g class="wavy">${banner(0)}</g></g>${kid(1, 0, { look: -1 })}`, 10)}</g>${at(196, 2, 1.3, `<g class="cheer6">${kid(1, 2, { arms: 'up', look: -1 })}</g>`)}
+    <g class="dashr">${at(-142, -2, 1.55, kid(0, 1, { arms: 'chase' }), 8)}</g><g class="dashr b">${at(74, 2, 1.62, `<g transform="translate(-24 -30) rotate(-22) scale(-1 1)"><g class="wavy">${banner(0)}</g></g>${kid(1, 0, { look: -1, arms: 'carry' })}`, 6)}</g>${at(206, 2, 1.25, `<g class="cheer6">${kid(1, 2, { arms: 'up', look: -1 })}</g>`)}
     ${[[-10, -20, 7], [-26, -8, 5], [8, -8, 6]].map(([x, y, r]) => `<circle class="puff6" cx="${x}" cy="${y}" r="${r}" fill="#fff" opacity=".8"/>`).join('')}</svg></div>` };
 }
