@@ -506,7 +506,7 @@ const X = makeBonus({ B: W.bonus, NAMES, esc, fmt, hide, solves, calm, st: () =>
 // They come after the landing page. While one is up the room waits on that page (st.wait), and the answers draw the rounds before the teams are picked. A game that's half played isn't asked.
 const LEVELS = (G[GAME] || {}).levels, ABOUT = GAMES_WITH.includes(GAME) ? (GAME === 'bingo' ? Object.assign({}, PACKS, { '': NUMBERS }) : PACKS) : null;
 const Ask = makeAsk({ game: GAME, line: () => G[GAME].line, levels: LEVELS, packs: ABOUT, few: () => few(), changed: () => { newAt = performance.now(); schedule(); },
-  done: (other) => { if (other) return goTo(other); put({ wait: undefined }); if (progress(mine())) relevel(); else deal(); open(upNext()); Ask.close(); } });
+  done: (other) => { if (other) return goTo(other); put({ wait: undefined }); if (progress(mine())) relevel(); else deal(); leadOff(); Ask.close(); } });
 const toAsk = () => !watching && !!st && cur().type === 'intro' && !progress(mine()) && Ask.due().length > 0;
 // Going on with a game somebody left a moment ago: it's played the way it was picked.
 const asBefore = () => { const d = (meta.draw || {})[GAME] || {}; if (LEVELS && !seat.level && st && (progress(mine()) || at(st.key) > at(`i-${GAME}`))) seat.level = d.lv || ''; };
@@ -542,7 +542,7 @@ function onNext() {
     if (s.type === 'board') return progress(mine()) < mine().rounds.length ? startGame() : goHome();
     if (s.type === 'final') { if (!st.cut) put({ cut: true }); return; }
     if (['rule', 'intro'].includes(s.type) && (!joined().length || missing())) return open('lobby'); if (s.type === 'intro' && Q.page && Q.page()) return;
-    if (toAsk()) { put({ wait: joined().length }); Ask.open(); return; } return open(upNext());
+    if (toAsk()) { put({ wait: joined().length }); Ask.open(); return; } return leadOff();
   }
   if (s.bonus && st.phase === 'meet') return X.letters();
   if (Q.nextIs && Q.nextIs(st)) return Q.step(); // a round made of steps: on to the next one
@@ -554,7 +554,7 @@ function onNext() {
 }
 // A practice round nobody needs is skipped.
 const ok = (k) => (k === tryKey(GAME) && !needTry() ? (steps[at(k) + 1] || {}).key : k);
-const upNext = () => { const s = cur(), k = (Q.leap && Q.is(s.type) && Q.leap()) || after(); return ok(k === 'teams' && solo() ? (steps[at(k) + 1] || {}).key : k); };
+const upNext = () => { const s = cur(); if (s.type === 'rule' && st.aft) return st.aft; const k = (Q.leap && Q.is(s.type) && Q.leap()) || after(); return ok(k === 'teams' && solo() ? (steps[at(k) + 1] || {}).key : k); };
 // Screens that only have something to read move on by themselves (auto.js). Everybody sees the seconds: in the Next button, or in the same place when the dock is out of sight.
 const Auto = makeAuto({ A: G.auto, st: () => st, put, now: () => net.now(), type: () => cur().type, typeAt: () => (cur().fast ? 'fast' : cur().bonus ? 'bonus' : cur().type), crowd: () => joined().length,
   page: () => cur().type === 'intro' && !!Q.pages, busy: () => net.now() < askT || document.body.classList.contains('menu') || deskOpen() || sending() || !!document.querySelector('.choose,.tcard h2 input'),
@@ -585,7 +585,7 @@ const kept_ = () => { try { const k = JSON.parse(localStorage.getItem(KEEP) || '
 const comeBack = () => { const k = !frozen() && isRound(st.key) && kept_(); if (!k || !(k.t > 0)) return {}; const go = net.real() + 4000; return { ps: { s: go - k.t, at: k.t, go } }; };
 addEventListener('pagehide', () => { if (!watching && ready() && st && st.ref === TAB && !frozen() && Q.save && isDirect(cur().type)) keepRound(); });
 const soon = () => {
-  const s = cur(); if (s.type === 'rule') return NAMES[GAME]; if (toAsk()) return Ask.words(); if (s.try) return 'We start'; if (['intro', 'teams'].includes(s.type) && !Q.pages && isTry(upNext())) return 'Practice'; if (s.type === 'intro') return Q.pages ? (Q.skipPages() ? 'Next page' : 'We deal the cards') : 'We start'; if (s.type === 'teams') return 'We start'; const own = Q.soon && Q.soon(st); if (own) return own;
+  const s = cur(); if (s.type === 'rule') { const n = steps[at(st.aft)]; return !n ? NAMES[GAME] : n.type === 'teams' ? 'The teams' : n.try ? 'Practice' : 'We start'; } if (toAsk()) return Ask.words(); if (s.try) return 'We start'; if (['intro', 'teams'].includes(s.type) && !Q.pages && isTry(upNext())) return 'Practice'; if (s.type === 'intro') return Q.pages ? (Q.skipPages() ? 'Next page' : 'We deal the cards') : 'We start'; if (s.type === 'teams') return 'We start'; const own = Q.soon && Q.soon(st); if (own) return own;
   const n = steps[at(upNext())] || {}; return n.fast ? 'Final round' : n.bonus ? 'Bonus round' : n.type === 'ending' ? (Q.wall ? 'The gallery' : 'The winner') : n.type === 'board' ? 'Scores' : 'Next round';
 };
 const count = () => { const n = Auto.left(), e = $('auto'), p = Auto.paused(); e.hidden = n === null && !p; const t = p ? 'Paused' : n === null ? '' : `${soon()} in <b>${Math.max(1, n)}</b>`; if (e._h !== t) { e._h = t; e.innerHTML = t; } };
@@ -629,9 +629,12 @@ function zero(b) {
 }
 function begins() {
   // Once a night, before the first game that has anybody to beat: how the leaderboard works. After that a line on every game's own page says it again.
-  if (joined().length > 1 && !meta.ruled) { setMeta('ruled', 1); return open('rule'); }
+  if (unruled()) { setMeta('ruled', 1); return open('rule'); }
   open(`i-${GAME}`);
 }
+const unruled = () => joined().length > 1 && !meta.ruled;
+// When everybody is in already, the game's landing page comes first here too. The leaderboard is explained after the questions, and goes on to what was next (st.aft).
+function leadOff() { const to = upNext(); if (cur().type !== 'intro' || progress(mine()) || !unruled()) return open(to); setMeta('ruled', 1); open('rule'); put({ aft: to }); }
 // The points go up first: if the connection drops between the two, nobody has lost anything.
 function book(b) { if (watching) return; const x = slim(b, GAME); points = x.points; meta = trim(x.meta, GAME); net.set('points', points); net.set('meta', meta); schedule(); }
 // Leaving in the middle of a round drops it, so it can be played properly later.
@@ -660,7 +663,7 @@ const canBack = () => setting() && (Ask.on || cur().type === 'rule' || (cur().ty
 function stepBack() {
   if (!ready() || !canBack()) return back(); if (twice('back')) return; const s = cur(), n = joined().length;
   if (Ask.on) { if (!Ask.back()) Ask.close(); return schedule(); }
-  if (s.type === 'lobby') return askAgain(); if (s.type === 'rule') return open('lobby'); if (s.type === 'intro') return Q.pageBack && Q.pageBack();
+  if (s.type === 'lobby') return askAgain(); if (s.type === 'rule' && !st.aft) return open('lobby'); if (s.type === 'intro') return Q.pageBack && Q.pageBack();
   if (!n || missing()) return open('lobby');
   if (s.try) { const t = steps.find((x) => x.type === 'teams'), to = t && !solo() ? t.key : ''; if (to) { open(to); return untried(); } }
   open(`i-${GAME}`); put({ wait: n }); if (s.try) untried(); Ask.last(); schedule();
@@ -690,7 +693,7 @@ function arrive() {
 // Somebody is in already, from the Players card or from the last game: no code to scan again. One is enough, unless the game needs more. Whoever comes later gets in with "Let somebody in" in the command center.
 const inAlready = () => !watching && joined().length > 0 && !missing();
 // The first page when people are in: how to play. It waits there for the host, the way the lobby does (st.wait = how many were in). Half played, it's the scores so far, and Next goes on with the next round.
-function front() { if (progress(mine())) return open('now'); begins(); if (cur().type !== 'lobby') put({ wait: joined().length }); }
+function front() { if (progress(mine())) return open('now'); open(`i-${GAME}`); if (cur().type !== 'lobby') put({ wait: joined().length }); }
 
 /* ---------- screens ---------- */
 let called = ''; // the last Chorus turn that filled the screen
