@@ -11,8 +11,10 @@ import { callScreen } from '../gameshow/tide-link.js';
 import { makeSetup } from '../pointer/setup.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
 import { MOST } from '../pointer/wire.js';
+import { makeTick } from '../pointer/tick.js';
 import { packBroom, tellRead, nextTap } from './wire.js';
-import { SIDES, CARDS, R } from './rules.js';
+import { SIDES, R } from './rules.js';
+import { cardOf } from './places.js';
 import { TEAM, GOLD } from './art.js';
 import { PICS } from './pics.js';
 import { makeSound } from './sound.js';
@@ -33,7 +35,7 @@ const how = () => (finger ? 'f' : ['line', 'play'].includes(page) ? setup.how : 
 const family = familyPhone({ game: 'charm', paint: 'linear-gradient(#33205A,#5D4292 60%,#7A59B5)', joined: () => ['line', 'play'].includes(page), skip: () => { wish = 9; send(); tellAll(); }, known: () => { if (!line) { connect(); allow().then((r) => { if (r === 'granted') armed(r); else go('hi'); }); } } }), me = family.me;
 // The card before a round: everybody reads it and taps "I'm ready". wish tells the big screen which round they're ready for.
 const card = phoneCard({ ink: '#241548', tint: '#F3ECFC', paint: 'linear-gradient(#33205A,#5D4292 60%,#7A59B5)', sound: () => snd.play('turn'), ready: () => { wish = word ? word.round : 1; snd.play('send'); send(); tellAll(); } });
-function brief(w) { if (w.phase !== 'rest' || page !== 'play') { card.hide(); return; } const C = CARDS[w.round - 1]; if (!C) return; card.show({ key: `${w.round}`, small: `Round ${w.round} of 3`, name: C.name, boxes: C.boxes.map(([pic, text]) => ({ pic: PICS[pic](), text })), tells: C.boxes.length ? C.tells.slice(0, 1) : C.tells }); card.last(w.wait); }
+function brief(w) { if (w.phase !== 'rest' || page !== 'play') { card.hide(); return; } const C = cardOf(w.kind); card.show({ key: `${w.round}.${w.kind}`, small: `Round ${w.round} of 3`, name: C.name, boxes: C.boxes.map(([pic, text]) => ({ pic: PICS[pic](), text })), tells: w.kind ? [] : C.tells.slice(0, 1) }); card.last(w.wait); }
 $('go').onclick = async () => { const a = allow(); $('go').disabled = true; const r = await a; $('go').disabled = false; armed(r); };
 function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger && !family.full()) noSensor('silent'); }, 2500); }
 $('retry').onclick = async () => { armed(await allow()); };
@@ -68,17 +70,16 @@ function tapped() {
 pad.addEventListener('pointerdown', (e) => { e.preventDefault(); snd.start(); if (finger) { held = { id: e.pointerId, x: e.clientX, y: e.clientY, t: ms() }; spot(e); return; } tapped(); });
 // With a finger instead of the sensors: sliding flies, a quick touch zaps.
 pad.addEventListener('pointermove', (e) => { if (held && held.id === e.pointerId) spot(e); }); ['pointerup', 'pointercancel'].forEach((n) => pad.addEventListener(n, (e) => { if (!held || held.id !== e.pointerId) return; if (n === 'pointerup' && ms() - held.t < 220 && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 16) tapped(); held = null; }));
-// Safari's loupe and its menu, which come when a thumb stays down.
-['touchstart', 'contextmenu'].forEach((n) => pad.addEventListener(n, (e) => e.preventDefault(), { passive: false }));
+pad.addEventListener('contextmenu', (e) => e.preventDefault()); makeTick(pad); // on an iPhone every tap ticks in the hand
 
 /* ---------- what the big screen says ---------- */
 function flash(c) { const f = $('flash'); f.style.background = c; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 // What it says in big letters, and on the button. What to do right now is also on the line at the bottom, as in every game (../gameshow/guide.js). There's always one, except where a yellow button says it already.
-const says = (w) => (w.me === 'p' ? ['You’re a panda!', w.sick ? 'Friends can free you' : 'A friend nearby frees you', 'TAP!'] : w.star ? ['Big zap ready!', 'It gets everybody near you', 'BIG ZAP!'] : w.aim ? [`Zap ${w.aim}!`, '', 'ZAP!'] : w.sick ? [`Free ${w.sick}!`, 'Stay close until the bubble pops', 'ZAP!'] : ['You’re flying', 'Get near a rival', 'ZAP!']);
+const says = (w) => (w.me === 'p' ? ['You’re a frog!', w.is & 8 ? 'The giant frog can free you' : w.sick ? 'Friends can free you' : 'A friend nearby frees you', 'TAP!'] : (w.is & 1) ? ['Big zap ready!', 'It gets everybody near you', 'BIG ZAP!'] : w.aim ? [`Zap ${w.aim}!`, w.is & 2 ? 'You’re the captain. Stay safe' : w.is & 4 ? 'You’re hidden, until you zap' : '', 'ZAP!'] : w.is & 2 ? ['You’re the captain!', 'You’re worth 5 points. Stay safe', 'ZAP!'] : w.is & 4 ? ['You’re hidden', 'Nobody can aim at you', 'ZAP!'] : w.sick ? [`Free ${w.sick}!`, 'Stay close until the bubble pops', 'ZAP!'] : ['You’re flying', 'Get near a rival', 'ZAP!']);
 function guideFor(w) {
   if (page === 'line') return ['do', 'Hold it like a remote. Point and tap']; if (page !== 'play' || !w) return null;
   if (w.phase === 'rest') return wish !== w.round ? null : ['wait', 'Wait for the others']; if (w.phase === 'count') return ['next', 'Get ready! Point at the number']; if (w.phase === 'over') return ['look', 'Look at the big screen'];
-  return w.me === 'p' ? ['do', `${finger ? 'Touch' : 'Tap'}, tap, tap! Float to a friend`] : w.star ? ['do', 'Get close to them, then tap'] : w.aim ? ['do', 'Tap to zap'] : w.sick ? ['do', 'Fly to your friend and stay close'] : ['do', finger ? 'Slide to fly, touch to zap' : 'Point to fly, tap to zap'];
+  if (w.is & 8 && w.me !== 'p') return ['do', 'Get away from the giant frog']; return w.me === 'p' ? ['do', `${finger ? 'Touch' : 'Tap'}, tap, tap! Float to a friend`] : (w.is & 1) ? ['do', 'Get close to them, then tap'] : w.aim ? ['do', 'Tap to zap'] : w.sick ? ['do', 'Fly to your friend and stay close'] : ['do', finger ? 'Slide to fly, touch to zap' : 'Point to fly, tap to zap'];
 }
 function tellAll() { const trying = page === 'play' && !!word && word.phase === 'warm'; family.tell({ practice: trying, skipped: trying && wish === 9, guide: guideFor(word) }); }
 awake = true;
@@ -86,14 +87,14 @@ function news(w) {
   const o = word || { ...w, phase: '' }; word = w; const game = ['play', 'warm'].includes(w.phase), again = game && o.phase === w.phase;
   // Everybody points at the number while it counts down, so each round starts lined up. Only for a phone that's held still and about there: one on a lap stays as it was.
   if (o.phase === 'count' && w.phase === 'play' && !finger && page === 'play' && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 18 && Math.abs(aim.down) < 13) aim.center();
-  if (again && w.me !== o.me) { if (w.me === 'p') { snd.panda(true); flash(TEAM[1 - w.side].c); buzz([60, 40, 120]); } else { snd.play('ding'); flash(GOLD); buzz(40); } } else if (again && w.hits > o.hits) { snd.play('good'); flash('#fff'); buzz([20, 30, 40]); } else if (again && w.frees > o.frees) { snd.play('ding'); flash(GOLD); }
-  if (again && w.star && !o.star) { snd.play('sparkle'); flash(GOLD); } if (w.last && !o.last && game) { snd.play('alarm'); buzz(200); }
+  if (again && w.me !== o.me) { if (w.me === 'p') { snd.frog(true); flash(TEAM[1 - w.side].c); buzz([60, 40, 120]); } else { snd.play('ding'); flash(GOLD); buzz(40); } } else if (again && w.hits > o.hits) { snd.play('good'); flash('#fff'); buzz([20, 30, 40]); } else if (again && w.frees > o.frees) { snd.play('ding'); flash(GOLD); }
+  if (again && (w.is & 1) && !(o.is & 1)) { snd.play('sparkle'); flash(GOLD); } if (again && w.is & 2 && !(o.is & 2)) { snd.play('ding'); flash(GOLD); buzz([30, 30, 30]); } if (again && w.is & 8 && !(o.is & 8)) buzz([80, 60, 80]); if (w.last && !o.last && game) { snd.play('alarm'); buzz(200); }
   if (w.phase !== o.phase && o.phase) { if (w.phase === 'play' && o.phase === 'count') snd.play('go'); if (w.phase === 'over') snd.play(w.won === w.side ? 'fanfare' : 'good'); } show();
 }
 function show() {
   const w = word; if (!w || page !== 'play') return; const T = TEAM[w.side] || TEAM[0], B = document.body, game = ['play', 'warm'].includes(w.phase), set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; }; B.style.setProperty('--c', T.c); B.style.setProperty('--d', T.d); set('side', SIDES[w.side]); $('again').hidden = finger || !['warm', 'rest', 'over'].includes(w.phase);
   const [a, b, c] = w.phase === 'over' ? [w.all ? `${SIDES[w.won]} wins it all!` : `${SIDES[w.won]} takes it!`, `You zapped ${w.hits} and freed ${w.frees}`, ''] : w.phase === 'count' ? [finger ? 'Get ready!' : 'Point at the number', '', ''] : says(w); set('what', a); set('sub', w.phase === 'play' && w.last ? (w.last > 1 ? 'A tie! The next zap wins' : 'Every zap is 2 points!') : b); set('hold', c); set('pts', w.phase === 'play' ? `${w.us} to ${w.them}` : '');
-  B.dataset.me = game ? (w.me === 'p' ? 'panda' : w.star ? 'star' : w.aim ? 'aim' : '') : 'wait'; pad.hidden = !game; brief(w); tellAll();
+  B.dataset.me = game ? (w.me === 'p' ? 'frog' : (w.is & 1) ? 'star' : w.aim ? 'aim' : '') : 'wait'; pad.hidden = !game; brief(w); tellAll();
 }
 setInterval(() => { $('away').hidden = !line || page === 'hi' || ms() - heardAt < 5000 || ms() - sentAt > 5000; }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && line) line.send(packBroom(wish, tap, 'z', no, 0, [])); });
