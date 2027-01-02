@@ -1,4 +1,4 @@
-// Builds Fathom (fathom/): two teams freedive for treasure, with the phone as the dive light. It's a test, so it has pages and a room of its own, and no card on the home page.
+// Builds Fathom (fathom/): crews of four, each with a job, dive as deep as they dare on one breath. It's a test, so it has pages and a room of its own.
 // It uses the phone as a pointer (pointer/), the database line, the faces, the straight line to a phone and the sound of the other games, and changes nothing in them.
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';

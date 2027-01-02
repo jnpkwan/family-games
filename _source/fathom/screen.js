@@ -1,4 +1,4 @@
-// The big screen of Fathom: who's in, the ocean, every diver and their light, the air, the scores. The game's rules are in rules.js, the drawings in art.js.
+// The big screen of Fathom: who's in, a lane for every crew, the trench, the dark, the scores. The game's rules are in rules.js, the drawings in art.js, the four jobs in jobs.js.
 /* global FATHOM_VERSION */
 import { basics } from '../basics/basics.js';
 import { net, rehearsal } from '../gameshow/net.js';
@@ -7,114 +7,143 @@ import { av, tag, watchFaces, bobs } from '../gameshow/faces.js';
 import { qrOf } from '../gameshow/invite.js';
 import { answerPhones } from '../gameshow/tide-link.js';
 import { openRoom, roomCode } from '../pointer/room.js';
-import { makeGame, makeSwimmer, sides, boat, DIVES, R } from './rules.js';
+import { makeGame, makeMate, crewsFor, jobOf, meters, wayUp, JOBS, DIVES, R, M } from './rules.js';
 import { unpack, makeClock } from '../pointer/wire.js';
 import { tellPack, bitRead, ROUND } from './say.js';
+import { LOOK, CREWS, pic } from './jobs.js';
 import * as A from './art.js';
 import { makeSound } from './sound.js';
 
-const $ = (id) => document.getElementById(id), snd = makeSound(1.5), now = () => performance.now(), sec = () => now() / 1000, TEAMS = A.TEAMS, store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* until this page closes */ } } };
+const $ = (id) => document.getElementById(id), snd = makeSound(1.5), now = () => performance.now(), sec = () => now() / 1000, store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* until this page closes */ } } };
 // How far people sit: the nearer, the wider the same screen looks. Degrees from the middle to the side.
 const SEATS = { near: 27, middle: 20, far: 14 };
 let seats = SEATS[store.get('fathom-seats')] ? store.get('fathom-seats') : 'middle', mode = 'warm', from = 0, count = 0, cardTill = 0, overAt = 0, mates = {}; try { mates = JSON.parse(store.get('fathom-teams')) || {}; } catch { /* none yet */ }
-const P = {}, seals = {}, view = {}, back = $('back'), stage = $('stage'), front = $('front'), bx = back.getContext('2d'), x = stage.getContext('2d'), sx = front.getContext('2d');
+const P = {}, mind = {}, view = {}, back = $('back'), stage = $('stage'), front = $('front'), bx = back.getContext('2d'), x = stage.getContext('2d'), sx = front.getContext('2d');
 const inNow = () => Object.keys(P).filter((p) => P[p].name), here = (p) => now() - p.heard < 4000, active = (p) => here(p) && ['p', 'f'].includes(p.how);
-basics({ outside: false, newest: { version: FATHOM_VERSION, ready: (calm) => mode === 'warm' && !inNow().length && calm() } }); keepAwake(); A.drawReady();
+basics({ outside: false, newest: { version: FATHOM_VERSION, ready: (calm) => mode === 'warm' && !inNow().length && calm() } }); keepAwake();
 
 /* ---------- what happens, and what it looks and sounds like ---------- */
-const words = [], bits = []; const teamOf = (pid) => (game.people[pid] || {}).team || 0, nameOf = (pid) => (P[pid] ? P[pid].name : 'A seal');
-const say = (X, Y, text, color, big = 1) => { words.push({ x: X, y: Y, text, color, big, t: sec() }); if (words.length > 20) words.shift(); };
-const foam = (X, Y, n, s = 1, up = 1) => { for (let i = 0; i < n; i++) bits.push({ x: X + (Math.random() - .5) * .04 * s, y: Y + (Math.random() - .5) * .03 * s, vx: (Math.random() - .5) * .08 * s, vy: -(.05 + Math.random() * .1) * up, r: (.003 + Math.random() * .006) * s, t: sec(), l: .7 + Math.random() * .9 }); if (bits.length > 260) bits.splice(0, bits.length - 260); };
-const told = {}; const once = (k, s) => { if (told[k] || mode !== 'play') return; told[k] = 1; note(s); };
+const words = [], bits = [], BEASTS = { jelly: 'a jellyfish', eel: 'an eel', squid: 'an octopus' }; // things in a lane keep the depth they're at, so they stay in the water while it goes by
+const say = (c, X, Y, text, color, big = 1) => { words.push({ c, x: X, y: Y, text, color, big, t: sec() }); if (words.length > 24) words.shift(); };
+const foam = (c, X, Y, n, s = 1) => { for (let i = 0; i < n; i++) bits.push({ c, x: X + (Math.random() - .5) * .04 * s, y: Y + (Math.random() - .5) * .03 * s, vx: (Math.random() - .5) * .08 * s, vy: -(.05 + Math.random() * .1), r: (.003 + Math.random() * .006) * s, t: sec(), l: .7 + Math.random() * .9 }); if (bits.length > 260) bits.splice(0, bits.length - 260); };
+const shout = (c, s, hot) => { const e = document.querySelectorAll('.pane p')[c]; if (!e) return; e.textContent = s; e.className = ''; void e.offsetWidth; e.className = hot ? 'on hot' : 'on'; };
+const told = {}, once = (k, c, s) => { if (told[k]) return; told[k] = 1; shout(c, s); };
 function emit(e) {
-  const c = e.pid ? TEAMS[teamOf(e.pid)].color : e.team >= 0 ? TEAMS[e.team].color : '#fff';
-  if (e.type === 'grab') { if (e.f.kind === 'crown' && !e.f.seen) { e.f.seen = true; note(`${nameOf(e.pid)} has the crown. Get it!`); } snd.grab(); foam(e.f.x, e.f.y, 5); if (e.f.need > 1 && e.f.by.length < e.f.need) once('heavy', `That one takes ${e.f.need}. Swim over and help!`); if (e.f.need > 1 && e.f.by.length === e.f.need) say(e.f.x, e.f.y - e.f.r - .05, 'Everybody tap!', c, .8); }
-  if (e.type === 'lunge' || e.type === 'throw') { snd.swoosh(); foam(e.x || e.f.x, e.y || e.f.y, 6); } if (e.type === 'kick') { snd.kick(); foam(e.x, e.y, 3); }
-  if (e.type === 'catch') say(e.f.x, e.f.y - .08, e.good ? 'Nice pass!' : 'Intercepted!', c, .85); if (e.type === 'bonk') { snd.steal(); foam(e.x, e.y, 14, 1.4); say(e.x, e.y - .06, 'Bonk!', c, 1.1); }
-  if (e.type === 'steal') { snd.steal(); foam(e.x, e.y, 12, 1.4); say(e.x, e.y - .08, e.heavy ? `${nameOf(e.pid)} knocks ${nameOf(e.from)} off!` : `${nameOf(e.pid)} robs ${nameOf(e.from)}!`, c, .85); if (e.f.kind === 'crown') note(`${nameOf(e.pid)} stole the crown!`); if (P[e.from]) tellOne(e.from); }
-  if (e.type === 'crown') { snd.crown(); note(`A crown! ${e.f.pts} points, and anybody can steal it`); }
-  if (e.type === 'home') { snd.splash(); snd.home(e.pts); foam(e.f.x, R.top, 14, 1.6, 1.4); if (e.pts) say(e.f.x, R.top + .07, `+${e.pts}`, TEAMS[e.team].color, e.pts > 180 ? 2 : e.pts > 70 ? 1.5 : 1.1); hops.push({ kind: e.f.kind, x: e.f.x, r: e.f.r, team: e.team, t: sec() }); }
-  if (e.type === 'knock') { if (e.f) snd.lose(); else snd.bubbles(4); foam(e.x, e.y, 16, 1.5); say(e.x, e.y - .07, e.f ? 'Dropped it!' : { jelly: 'Ouch!', eel: 'Ouch!', angler: 'Gotcha!' }[e.why], c, .85); if (e.f) once('drop', 'Dropped treasure sinks. First one there gets it!'); }
-  if (e.type === 'hunt') { snd.chase(); once('eel', 'An eel! Teammates, lunge at it!'); }
-  if (e.type === 'tow') { snd.play('sparkle'); say(e.f.x, e.f.y - .1, 'Turtle ride!', c); }
-  if (e.type === 'ink') { snd.ink(); note(`Ink! ${TEAMS[e.team].name}’s side goes dark`); }
-  if (e.type === 'whale') { snd.whale(); once('whale', 'A whale shark! Catch its bubbles for more air'); }
-  if (e.type === 'air') { snd.bubbles(6); say(e.x, e.y, '+ air', '#D8F6F4', .9); }
-  if (e.type === 'snap') { snd.chase(); } if (e.type === 'shy') foam(e.x, e.y, 10, 1.5);
-  if (e.type === 'low') { snd.heart(); note(`${TEAMS[e.team].name}, come up!`); }
-  if (e.type === 'out') { snd.gasp(); if (e.n) say(boat(e.team, game.w), R.top + .1, 'Out of air!', c, 1.2); }
+  const c = e.crew === undefined ? -1 : e.crew, C = CREWS[c] || { color: '#fff', name: '' };
+  if (e.type === 'kick') { snd.swoosh(); foam(c, e.x, e.y, 6); }
+  if (e.type === 'air') { snd.bubbles(5); foam(c, e.x, e.y, 5); if (c >= 0) say(c, e.x, e.y, '+ air', '#D8F6F4', .8); }
+  if (e.type === 'shoot') snd.shoot(); if (e.type === 'hit') { snd.kick(); foam(c, e.x, e.y, 6); say(c, e.x, e.y - .05, 'Once more!', C.color, .7); } if (e.type === 'gone') { snd.steal(); foam(c, e.x, e.y, 12, 1.4); }
+  if (e.type === 'sent') { snd.steal(); foam(c, e.x, e.y, 12, 1.4); say(c, e.x, e.y - .05, `To ${CREWS[e.to].name}!`, CREWS[e.to].color, .95); once('sent', c, 'What you shoot goes to another crew'); }
+  if (e.type === 'land') { snd.chase(); shout(c, `${CREWS[e.from].name} sent ${BEASTS[e.kind]}!`, true); }
+  if (e.type === 'oops') { snd.lose(); say(c, e.x, e.y, 'Not the turtle!', C.color, .9); } if (e.type === 'miss') foam(c, e.x, e.y, 2);
+  if (e.type === 'hurt') { snd.lose(); foam(c, e.x, e.y, 14, 1.5); say(c, e.x, e.y - .06, { bad: 'Bad air!', lure: 'That wasn’t a bubble!' }[e.why] || '− air', '#FFB0F0', .95); const v = view[`c${c}`]; if (v) v.shake = sec(); }
+  if (e.type === 'wall') { snd.kick(); foam(c, e.x, e.y, 8); say(c, e.x, e.y - .05, 'Bonk!', C.color, .8); } if (e.type === 'snap') snd.chase();
+  if (e.type === 'flash') { snd.flash(); } if (e.type === 'ink') { snd.ink(); shout(c, 'Ink! Light, wipe it off', true); } if (e.type === 'wipe') snd.kick(); if (e.type === 'wiped') { snd.play('sparkle'); shout(c, 'You can see again'); }
+  if (e.type === 'ride') { snd.play('sparkle'); say(c, e.x, e.y - .08, 'Turtle ride!', C.color); }
+  if (e.type === 'turn') { const q = game.hand(game.crews[c], 'air'); if (q && !P[q.pid]) { snd.heart(); shout(c, 'Time to go up!', true); } } // the computer has the air, so it says so
+  if (e.type === 'safe') { snd.splash(); snd.home(200); foam(c, e.x, .01, 16, 1.6); say(c, game.lane / 2, .22, `+${e.pts}`, C.color, 2.4); shout(c, 'Made it!'); }
+  if (e.type === 'out') { snd.gasp(); say(c, e.x, e.y - .1, 'Out of air!', '#FFB0F0', 1.3); shout(c, 'Nothing this time', true); }
   if (e.type === 'up') ended(e.last);
-  (e.pids || (e.pid ? [e.pid] : [])).forEach((p) => P[p] && tellOne(p));
+  if (c >= 0 && ['hurt', 'ride', 'ink', 'wiped', 'safe', 'out', 'flash'].includes(e.type)) game.crews[c].hands.forEach((h) => P[h.pid] && tellOne(h.pid));
 }
-const game = makeGame({ emit }), hops = [], glow = []; let link = null;
+const game = makeGame({ emit }); let link = null;
 
-/* ---------- the pictures: what stands still, everything that moves, and what lies over it ---------- */
-let W = 0, H = 0, sea = null, seaFor = '';
-function size() { const w = innerWidth, h = innerHeight, K = Math.min(devicePixelRatio || 1, 2, 2560 / w); W = Math.round(w * K); H = Math.round(h * K); [back, stage, front].forEach((c) => { c.width = W; c.height = H; }); seaFor = ''; room(); }
+/* ---------- who's in which crew, and who does what ---------- */
+let slots = [], crewCount = 2; // slots: for every crew a place for each person, kept for a whole game, so everybody gets every job
+const inCrew = (g) => inNow().filter((p) => P[p].team === g);
+function join(pid, g) { P[pid].team = g; mates[pid] = g; store.set('fathom-teams', JSON.stringify(mates)); crewWas = ''; tellOne(pid); }
+// The right number of crews for everybody who's in, and nobody in one that's gone or much too full. People who came last move.
+function spread() {
+  const L = inNow(); crewCount = crewsFor(L.length); L.forEach((p) => { if (!(P[p].team >= 0 && P[p].team < crewCount)) { const n = Array.from({ length: crewCount }, (_, g) => inCrew(g).length); join(p, n.indexOf(Math.min(...n))); } });
+  for (let k = 0; k < 20; k++) { const n = Array.from({ length: crewCount }, (_, g) => inCrew(g).length), a = n.indexOf(Math.max(...n)), b = n.indexOf(Math.min(...n)); if (n[a] - n[b] < 3 && !(n[a] > 4 && n[b] < 4 && n[a] - n[b] > 1)) break; join(inCrew(a).pop(), b); }
+}
+function mix() { const L = inNow().map((p) => [Math.random(), p]).sort((a, b) => a[0] - b[0]), k = Math.floor(Math.random() * crewCount); L.forEach(([, p], i) => join(p, (i + k) % crewCount)); snd.play('step'); }
+// Everybody who can play has a place. An empty one is the computer's, and so is that of somebody who's away.
+function seatAll(all) {
+  slots.forEach((S, g) => { S.forEach((p, i) => { if (p && (!P[p] || P[p].team !== g)) S[i] = null; }); inCrew(g).filter((p) => active(P[p]) && !S.includes(p)).forEach((p) => { const i = S.indexOf(null); if (i >= 0) S[i] = p; else if (all) S.push(p); }); while (all && S.length > 4 && S.includes(null)) S.splice(S.indexOf(null), 1); while (S.length < 4) S.push(null); });
+}
+const order = [...JOBS, 'x'], crewLists = (k) => slots.map((S, g) => S.map((p, i) => ({ pid: p && P[p] && here(P[p]) ? p : `mate${g}-${i}`, job: jobOf(i, k, S.length), i })).sort((a, b) => order.indexOf(a.job) - order.indexOf(b.job) || a.i - b.i));
+const firstFour = (L) => { const seen = new Set(), a = [], b = []; L.forEach((h) => { (seen.has(h.job) ? b : a).push(h); seen.add(h.job); }); return [...a, ...b]; }, man = () => game.man(crewLists(Math.max(0, game.dive)).map(firstFour));
+
+/* ---------- the pictures ---------- */
+let W = 0, H = 0, seaFor = '';
+function size() { const w = innerWidth, h = innerHeight, K = Math.min(devicePixelRatio || 1, 2, 2200 / w); W = Math.round(w * K); H = Math.round(h * K); [back, stage, front].forEach((c) => { c.width = W; c.height = H; }); seaFor = ''; game.wide(W / H); room(); }
 // While the card with the code is up, people swim beside it.
-const room = () => { const c = $('join'), r = mode === 'warm' && !c.hidden ? c.getBoundingClientRect().left / innerWidth * W : W; game.wide(Math.max(.8, (r > W * .3 ? r : W) / H)); };
-function paintBack() { const k = `${W}x${H}|${game.dive}`; if (k === seaFor) return; seaFor = k; sea = A.ocean(W, H, W / H, game.dive); bx.drawImage(sea, 0, 0); }
+const room = () => { const c = $('join'), r = mode === 'warm' && !c.hidden ? c.getBoundingClientRect().left / innerWidth * W : W; game.room = Math.max(.8, (r > W * .3 ? r : W) / H); };
+function paintBack() { const k = `${W}x${H}`; if (k === seaFor) return; seaFor = k; bx.drawImage(A.lobby(W, H), 0, 0); }
 
 /* ---------- the phones ---------- */
 const ours = (p, X, Y) => { const k = p.how === 'f' ? SEATS.middle : SEATS[seats], w = W / H / 2; return [w + X / k * w, .5 + Y / k * w]; };
 function hear(pid, raw, straight) {
   const b = bitRead(raw), u = unpack(b.text); if (!u) return; const t = now(), p = P[pid] || (P[pid] = fresh()); p.heard = t; p.straight = straight; p.how = u.how; p.rtt = u.rtt;
-  if (p.wish === null) p.wish = b.wish; else if (b.wish !== p.wish) { p.wish = b.wish; if (mode === 'warm' || mode === 'over') join(pid, 1 - p.team); } if (p.taps === null) p.taps = b.taps; else { const n = (b.taps - p.taps + ROUND) % ROUND; p.taps = b.taps; if (n < 30 && active(p)) for (let i = 0; i < Math.min(3, n); i++) { game.tap(pid); p.tapAt = t; } } if (!u.list.length) return;
+  if (p.wish === null) p.wish = b.wish; else if (b.wish !== p.wish) { p.wish = b.wish; if (mode === 'warm' || mode === 'over') join(pid, (p.team + 1) % crewCount); } if (p.taps === null) p.taps = b.taps; else { const n = (b.taps - p.taps + ROUND) % ROUND; p.taps = b.taps; if (n < 30 && active(p)) for (let i = 0; i < Math.min(3, n); i++) { game.tap(pid); p.tapAt = t; } } if (!u.list.length) return;
   if (u.no + 100 < p.no) { p.no = 0; p.clock = makeClock(); } const last = u.list[u.list.length - 1]; p.clock.hear(last.t, t); if (u.no > p.no) p.late += (t - p.clock.at(last.t) - p.late) * .05;
-  for (const s of u.list) { if (s.no <= p.no) continue; if (p.no && s.no > p.no + 1) p.lost += s.no - p.no - 1; p.no = s.no; p.all++; [p.x, p.y] = ours(p, s.x, s.y); } if (active(p)) { if (!game.people[pid] && p.name) enter(pid); game.point(pid, Math.max(-.2, Math.min(game.w + .2, p.x)), Math.max(-.2, Math.min(1.2, p.y))); }
+  for (const s of u.list) { if (s.no <= p.no) continue; if (p.no && s.no > p.no + 1) p.lost += s.no - p.no - 1; p.no = s.no; p.all++; [p.x, p.y] = ours(p, s.x, s.y); } if (active(p)) { if (mode === 'warm') { if (p.name) game.person(pid); game.point(pid, Math.max(.02, Math.min(game.room, p.x)), Math.max(0, Math.min(1, p.y))); } else game.point(pid, p.x, p.y); }
 }
 const fresh = () => ({ name: '', team: -1, no: 0, x: 0, y: 0, how: 'z', heard: 0, clock: makeClock(), late: 0, lost: 0, all: 0, rtt: 0, straight: false, told: '', toldAt: 0, wish: null, taps: null, tapAt: -9e9 });
-const many = (g) => inNow().filter((p) => P[p].team === g && here(P[p])).length;
-function join(pid, g) { const p = P[pid]; p.team = g; mates[pid] = g; store.set('fathom-teams', JSON.stringify(mates)); if (game.people[pid]) game.person(pid, g); crewWas = ''; tellOne(pid); }
-const enter = (pid) => { const q = game.person(pid, P[pid].team), g = P[pid].team; if (mode !== 'warm') { q.x = boat(g, game.w) + (g ? .1 : -.1); } };
-function mix() { const L = inNow().map((p) => [Math.random(), p]).sort((a, b) => a[0] - b[0]), k = Math.random() < .5 ? 1 : 0; L.forEach(([, p], i) => join(p, (i + k) % 2)); snd.play('step'); }
-function tellOne(pid, again) { const p = P[pid]; if (!p || !link) return; if (!p.name || p.team < 0) { if (now() - p.toldAt > 1500) { p.toldAt = now(); link.tell(pid, 'who'); } return; } const q = game.people[pid], g = p.team, [mood, n] = game.mood(pid), s = game.score, text = tellPack({ phase: mode, team: g, us: s[g], them: s[1 - g], air: game.teams[g].air, mood, n, deep: q ? Math.round(Math.max(0, (q.y - R.top) / (.95 - R.top)) * 100) : 0, dive: Math.max(0, game.dive), won: Math.sign(s[g] - s[1 - g]) }); if (text === p.told && !again) return; if (!again && now() - p.toldAt < 90) return; p.told = text; p.toldAt = now(); link.tell(pid, text); }
-// Seals join the side that's short of people, and leave again when somebody takes the place.
-let sealNo = 0; function even() {
-  const n = [0, 1].map((g) => inNow().filter((p) => active(P[p]) && P[p].team === g).length), s = sides(n[0], n[1]); if (mode === 'count' && !game.dive) game.size = s.size; const size = Math.max(game.size, n[0], n[1]);
-  inNow().forEach((p) => { if (active(P[p])) { if (!game.people[p]) enter(p); } else if (game.people[p] && !here(P[p])) game.drop(p); });
-  [0, 1].forEach((g) => { const L = Object.keys(seals).filter((k) => seals[k].team === g), want = Math.max(0, size - n[g]); while (L.length > want) { const k = L.pop(); delete seals[k]; game.drop(k); } while (L.length < want) { const k = `seal${++sealNo}`; seals[k] = { team: g, mind: makeSwimmer() }; L.push(k); const q = game.person(k, g); q.x = boat(g, game.w) + (g ? 1 : -1) * (.1 + Math.random() * .3); } });
+function tellOne(pid, again) {
+  const p = P[pid]; if (!p || !link) return; if (!p.name || p.team < 0) { if (now() - p.toldAt > 1500) { p.toldAt = now(); link.tell(pid, 'who'); } return; }
+  const q = game.where(pid), c = q && q[0], S = game.crews[p.team], o = { phase: mode, team: p.team, job: q ? q[1].job : '-', mood: q && mode === 'play' ? game.mood(c, q[1]) : '-', air: 0, up: 0, deep: c ? meters(game.lead(c).y) : 0, pts: S ? S.score : 0, dive: game.dive, place: mode === 'over' && S ? 1 + game.crews.filter((k) => k.score > S.score).length : 0, wait: 0 };
+  if (o.job === 'air' && mode === 'play') { o.air = Math.max(0, Math.ceil(c.air)); o.up = Math.ceil(wayUp(game.lead(c).y)); } if (o.mood === 'wait') o.wait = Math.max(1, Math.ceil(R.flashAgain - (sec() - c.flash))); if (o.job !== 'air') o.deep = Math.round(o.deep / 10) * 10;
+  const text = tellPack(o); if (text === p.told && !again) return; if (!again && now() - p.toldAt < 90) return; p.told = text; p.toldAt = now(); link.tell(pid, text);
 }
-const noSeals = () => Object.keys(seals).forEach((k) => { delete seals[k]; game.drop(k); });
 
 /* ---------- drawing ---------- */
 const pale = (c) => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 > 165; }; // on these the edge is dark
-function text(X, Y, s, px, color, a = 1, edge = '') { sx.save(); sx.globalAlpha = a; sx.font = `700 ${px}px -apple-system,BlinkMacSystemFont,"Game Inter",Roboto,sans-serif`; sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.lineJoin = 'round'; sx.lineWidth = px * .26; const w = sx.measureText(s).width / 2 + px * .3; X = Math.max(w, Math.min(W - w, X)); sx.strokeStyle = edge || (pale(color) ? '#0A1B4A' : '#fff'); sx.strokeText(s, X, Y); sx.fillStyle = color; sx.fillText(s, X, Y); sx.restore(); }
-// How many it takes: that many heads, filled in as people take hold.
-function heads(f, t) { const n = f.by.length, r = H * .0105, w = f.need * r * 2.7 + r * 1.6, X = f.x * H, Y = (f.y - f.r - .032) * H, c = n ? TEAMS[f.by[0].team] : null; sx.save(); sx.translate(X, Y); if (n && n < f.need) { const k = 1 + Math.sin(t * 7) * .07; sx.scale(k, k); } sx.fillStyle = '#fff'; sx.beginPath(); sx.roundRect(-w / 2, -r * 1.75, w, r * 3.5, r * 1.75); sx.fill(); for (let i = 0; i < f.need; i++) { const a = (i - (f.need - 1) / 2) * r * 2.7; sx.fillStyle = i < n ? c.color : '#B9C6DA'; if (i < n && f.by[0].team) sx.fillStyle = '#6DB321'; sx.beginPath(); sx.arc(a, -r * .5, r * .62, 0, 7); sx.fill(); sx.beginPath(); sx.arc(a, r * 1.25, r * 1.05, Math.PI, 0); sx.fill(); } sx.restore(); }
-const SWIM = () => (Object.keys(game.people).length > 12 ? .105 : .125);
-function lean(pid, p, t, dt) {
-  const v = view[pid] || (view[pid] = { a: 0, n: Math.random() * 6, puff: 0, trail: [] }), fast = Math.hypot(p.vx, p.vy), up = p.y < R.top + .015, to = up && fast < .12 ? 0 : t < p.stun ? v.a + 9 * dt : fast > .05 || p.item ? Math.atan2(Math.sin(p.dir + Math.PI / 2), Math.cos(p.dir + Math.PI / 2)) : Math.sin(t * 1.3 + v.n) * .12;
-  let d = Math.atan2(Math.sin(to - v.a), Math.cos(to - v.a)); v.a += d * (t < p.stun ? 1 : 1 - Math.exp(-dt * 7)); v.fast = fast > .1; v.up = up; if (!up && t > v.puff) { v.puff = t + .5 + Math.random() * .8; foam(p.x + Math.sin(v.a) * .05, p.y - Math.cos(v.a) * .05, 2, .8); } return v;
+function text(X, Y, s, px, color, a = 1, edge = '', lo = 0, hi = W) { sx.save(); sx.globalAlpha = a; sx.font = `700 ${px}px -apple-system,BlinkMacSystemFont,"Game Inter",Roboto,sans-serif`; sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.lineJoin = 'round'; sx.lineWidth = px * .26; const w = sx.measureText(s).width / 2 + px * .3; X = Math.max(lo + w, Math.min(hi - w, X)); sx.strokeStyle = edge || (pale(color) ? '#0A1B4A' : '#fff'); sx.strokeText(s, X, Y); sx.fillStyle = color; sx.fillText(s, X, Y); sx.restore(); }
+const person = (v) => view[v] || (view[v] = { a: 0, n: Math.random() * 6, puff: 0 });
+// Somebody swimming, turned the way they go. dx, dy = where to; up = at the surface.
+function body(key, pid, team, X, Y, h, dx, dy, t, dt, { up = false, off = false, c = -1, lx = X, ly = Y } = {}) {
+  const v = person(key), fast = Math.hypot(dx, dy) > .05, to = up ? 0 : off ? v.a + 7 * dt : fast ? Math.atan2(dy, dx) + Math.PI / 2 : Math.sin(t * 1.3 + v.n) * .12, d = Math.atan2(Math.sin(to - v.a), Math.cos(to - v.a)); v.a += d * (off && !up ? 1 : 1 - Math.exp(-dt * 7)); if (!up && t > v.puff) { v.puff = t + .6 + Math.random(); foam(c, lx, ly, 2, .8); }
+  A.diver(x, pid, X, Y, h, { t, n: v.n, team, lean: v.a, fast, seal: !P[pid], pose: up ? 'stand' : 'lift' }); return v;
 }
+const nameOf = (pid, X, Y, team, px, lo, hi) => { if (P[pid]) text(X, Y, P[pid].name, px, '#FFFFFF', .96, CREWS[team].deep, lo, hi); };
 let was = sec(); function paint(t) {
-  const dt = Math.min(.05, t - was); was = t; const all = Object.values(game.people), D = DIVES[game.dive], dark = D ? D.dark : .25, h = SWIM(), size = H, px = (q) => q * H; x.clearRect(0, 0, W, H); sx.clearRect(0, 0, W, H); glow.length = 0;
-  [0, 1].forEach((g) => A.boatArt(x, px(boat(g, game.w)), px(R.top - .012), px(.085), g, t));
-  for (let i = hops.length - 1; i >= 0; i--) { const o = hops[i], k = (t - o.t) / .7; if (k > 1) { hops.splice(i, 1); continue; } A.treasure(x, o.kind, px(o.x + (boat(o.team, game.w) - o.x) * k), px(R.top - .02 - Math.sin(k * Math.PI) * .1), px(o.r * (1 - k * .5)), k * 5); }
-  const B = game.beasts; B.filter((b) => b.kind === 'whale').forEach((b) => { A.whale(x, px(b.x), px(b.y), px(.3), t, b.go); glow.push({ x: b.x, y: b.y, r: .34, a: .75 }); });
-  for (const f of game.things) { if (t < f.t0) continue; if (f.kind === 'crown') { glow.push({ x: f.x, y: f.y, r: .15, a: 1 }); if (f.by.length) continue; } const k = Math.min(1, (t - f.t0) * 3); A.treasure(x, f.kind, px(f.x), px(f.y), px(f.r * k), f.by.length ? Math.sin(t * 3 + f.id) * .08 : f.a * (f.need > 1 ? .3 : 1)); }
-  for (const b of B) {
-    if (b.kind === 'jelly') { A.jelly(x, px(b.x), px(b.y), px(.036), t + b.w, t < (b.off || 0)); glow.push({ x: b.x, y: b.y + .01, r: .1, a: t < (b.off || 0) ? .35 : .85 }); }
-    if (b.kind === 'turtle') { A.turtle(x, px(b.x), px(b.y), px(.05), t, b.load ? 1 : b.go, !!b.load, t < b.off); glow.push({ x: b.x, y: b.y, r: .12, a: t < b.off ? .4 : .8 }); }
-    if (b.kind === 'angler' && b.state !== 'gone') { const q = A.lure(px(b.x), px(b.y), px(.06), b.face, t); A.angler(x, px(b.x), px(b.y), px(.06), t, b.face, b.state === 'snap'); A.rod(x, px(b.x), px(b.y), px(.06), b.face, q); b.q = q; if (b.state === 'snap') glow.push({ x: b.x, y: b.y, r: .2, a: 1 }); }
-    if (b.kind === 'eel') { const L = (view[b.id] || (view[b.id] = { trail: [] })).trail, l = L[0]; if (!l || Math.hypot(l.x - px(b.x), l.y - px(b.y)) > px(.011)) L.unshift({ x: px(b.x), y: px(b.y) }); if (L.length > 20) L.pop(); b.trail = L; A.eel(x, L, px(.016), t, b.slow); if (b.state === 'hunt') glow.push({ x: b.x, y: b.y, r: .09, a: .55 }); }
-  }
-  const people = all.map((p) => ({ p, v: lean(p.pid, p, t, dt) })).sort((a, b) => a.p.y - b.p.y);
-  for (const { p, v } of people) A.diver(x, p.pid, px(p.x), px(p.y + (v.up && Math.abs(v.a) < .3 ? .012 : 0)), px(h), { t, n: v.n, team: p.team, lean: v.a, fast: v.fast, seal: !!seals[p.pid], pose: v.up && !v.fast ? 'stand' : 'lift' });
-  // Whoever has the crown wears it.
-  for (const f of game.things) if (f.kind === 'crown' && f.by.length) { const p = f.by[0], v = view[p.pid]; A.treasure(x, 'crown', px(p.x + Math.sin(v.a) * h * .5), px(p.y - Math.cos(v.a) * h * .5), px(h * .27), v.a); }
-  for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], k = t - b.t, Y = b.y + b.vy * k; if (k > b.l || Y < R.top) { bits.splice(i, 1); continue; } x.globalAlpha = Math.min(1, (b.l - k) * 3) * .8; x.strokeStyle = '#D8F6F4'; x.lineWidth = Math.max(1, px(.0014)); x.beginPath(); x.arc(px(b.x + b.vx * k), px(Y), px(b.r), 0, 7); x.stroke(); } x.globalAlpha = 1;
-  if (mode !== 'over') { const L = all.filter((p) => p.y > R.top + .02).map((p) => ({ x: p.x, y: p.y, dir: p.dir })); A.darkness(x, W, H, dark, L, glow); x.globalCompositeOperation = 'lighter'; all.forEach((p) => { if (p.y > R.top + .02 && p.seen) { x.globalAlpha = .55 * Math.min(1, dark + .15); A.beam(x, px(p.x), px(p.y), px(R.beam), p.dir, TEAMS[p.team].color); } }); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }
-  // What shines by itself: bubbles, the twinkle of treasure, and the light of the anglerfish, which looks the same.
-  for (const o of game.bubbles) A.bubble(x, px(o.x), px(o.y), px(.034), t + o.w); for (const f of game.things) if (!f.by.length && t > f.t0 + .3) A.glint(x, px(f.x), px(f.y - f.r * .2), px(.02), t, f.id); for (const b of B) { if (b.kind === 'angler' && b.q && b.state !== 'gone') { A.glint(x, b.q.x, b.q.y, px(.02), t, b.id); x.globalAlpha = .5; x.fillStyle = '#FFF6CF'; x.beginPath(); x.arc(b.q.x, b.q.y, px(.005), 0, 7); x.fill(); x.globalAlpha = 1; } if (b.kind === 'eel' && b.trail && b.state === 'hunt') A.eelEyes(x, b.trail, px(.016)); }
-  A.surface(x, W, H, t, game.dive);
-  for (const k of game.inks) { const p = (t - k.t0) / R.ink; A.inkCloud(sx, W, H, k.team, p, t); const o = Math.min(1, p * 9) * Math.min(1, (1 - p) * 6); A.octopus(sx, k.team ? W - px(.07) : px(.07), px(.66), px(.1), t, k.team ? -1 : 1, o); }
-  for (const f of game.things) if (f.need > 1 && t > f.t0 + .4 && (f.by.length || game.lit(f.x, f.y))) heads(f, t);
-  const crowd = inNow().length; for (const { p, v } of people) { const q = P[p.pid]; if (t < p.dash + .15 && !p.item) for (let i = -1; i < 2; i++) { const a = p.dir + Math.PI, X = px(p.x + Math.cos(a) * .05 - Math.sin(a) * i * .03), Y = px(p.y + Math.sin(a) * .05 + Math.cos(a) * i * .03), l = px(i ? .05 : .08); sx.strokeStyle = TEAMS[p.team].pale; sx.lineCap = 'round'; sx.lineWidth = px(.005); sx.beginPath(); sx.moveTo(X, Y); sx.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); sx.stroke(); } if (!q) continue; if (mode !== 'over' && mode !== 'rest') text(px(p.x), px(p.y + (v.up ? -h * .62 : h * .62)), q.name, H * (crowd > 12 ? .018 : .022), '#FFFFFF', .96, pale(TEAMS[p.team].color) ? TEAMS[p.team].deep : TEAMS[p.team].deep);
-    // Where they point. Outside the screen it waits at the edge.
-    if (active(q) && ['warm', 'play', 'count'].includes(mode)) { const m = .015, X = px(Math.max(m, Math.min(W / H - m, q.x))), Y = px(Math.max(m, Math.min(1 - m, q.y))), r = H * .0095 * (1 + Math.max(0, 1 - (now() - q.tapAt) / 250)); sx.strokeStyle = '#fff'; sx.lineWidth = r * .95; sx.beginPath(); sx.arc(X, Y, r, 0, 7); sx.stroke(); sx.strokeStyle = TEAMS[p.team].color; sx.lineWidth = r * .5; sx.beginPath(); sx.arc(X, Y, r, 0, 7); sx.stroke(); } }
-  if (mode === 'warm' || mode === 'count') ring(t);
-  for (let i = words.length - 1; i >= 0; i--) { const w = words[i], k = t - w.t; if (k > 1.5) { words.splice(i, 1); continue; } text(px(w.x), px(w.y - .05 * (1 - (1 - k / 1.5) ** 2)), w.text, H * .034 * w.big * Math.min(1, .5 + k * 6), w.color, Math.min(1, (1.5 - k) * 3)); }
+  const dt = Math.min(.05, t - was); was = t; x.clearRect(0, 0, W, H); sx.clearRect(0, 0, W, H); const px = (q) => q * H;
+  if (mode === 'warm') { lobbyPaint(t, dt, px); return; } if (mode === 'over') return;
+  const n = game.crews.length, LW = game.lane, h = n < 3 ? .11 : n < 4 ? .1 : .088, dusk = [];
+  game.crews.forEach((c, i) => {
+    const X0 = i * LW, hit = person(`c${i}`), sh = Math.max(0, .35 - (t - (hit.shake || -9))) * .05, jx = Math.sin(t * 70) * sh, cam = c.cam + Math.cos(t * 61) * sh, sy = (y) => (y - cam + R.top) * H, sX = (q) => (X0 + q + jx) * H, team = CREWS[i], inked = t < c.ink, spots = [], lead = game.lead(c);
+    x.save(); x.beginPath(); x.rect(px(X0), 0, px(LW) + 1, H); x.clip(); A.water(x, px(X0), px(LW), H, cam, game.dive); if (cam > 0) A.depths(x, px(X0), px(LW), H, cam, M); A.rocks(x, px(X0 + jx), px(LW), H, cam, game.dive, game.walls, R.bottom); if (cam < .35) A.boatArt(x, px(X0 + LW / 2), sy(-.012), px(Math.min(.1, LW * .2)), i, t);
+    for (const b of c.beasts) { const X = sX(b.x), Y = sy(b.y), own = b.sent !== undefined && t < b.calm;
+      if (b.kind === 'jelly') { A.jelly(x, X, Y, px(.036), t + b.w, t < b.flee); spots.push({ x: X0 + b.x, y: b.y, r: .08, a: .5 }); }
+      if (b.kind === 'turtle') { A.turtle(x, X, Y, px(.05), t, b.go, false, false); spots.push({ x: X0 + b.x, y: b.y, r: .1, a: .55 }); }
+      if (b.kind === 'eel' && b.trail.length) A.eel(x, b.trail.map((q) => ({ x: sX(q.x), y: sy(q.y) })), px(.016), t, t < b.flee || b.seen);
+      if (b.kind === 'squid') { A.octopus(x, X, Y, px(Math.min(.065, LW * .16)), t, b.side < 0 ? 1 : -1, 1); spots.push({ x: X0 + b.x, y: b.y, r: .11, a: .7 }); }
+      if (b.kind === 'angler') { b.q = A.lure(X, Y, px(.05), -b.side, 0); if (b.state !== 'rest') { A.angler(x, X, Y, px(.05), t, -b.side, b.state === 'snap'); A.rod(x, X, Y, px(.05), -b.side, b.q); } if (b.state === 'snap') spots.push({ x: X0 + b.x, y: b.y, r: .16, a: 1 }); }
+      if (own) spots.push({ x: X0 + b.x, y: b.y, r: .13, a: .9 }); }
+    // The rope, and everybody on it, the last one first.
+    const up = c.state === 'boat' || c.state === 'safe', L = c.hands.map((q, k) => ({ q, k, p: c.rope[k] })).filter((o) => o.p), lamp = game.beams(c); let nb = 0;
+    if (!up) { x.beginPath(); L.forEach(({ p }, k) => x[k ? 'lineTo' : 'moveTo'](sX(p.x), sy(p.y))); x.lineJoin = x.lineCap = 'round'; x.strokeStyle = '#fff'; x.lineWidth = px(.007); x.stroke(); x.strokeStyle = team.color; x.lineWidth = px(.0035); x.stroke(); }
+    for (const { q, k, p } of L.slice().reverse()) {
+      const a = k ? c.rope[k - 1] : null, far = a ? Math.hypot(a.x - p.x, a.y - p.y) : 0, dx = k ? (far > R.rope * .7 ? a.x - p.x : 0) : Math.hypot(c.vx, c.vy) > .05 ? Math.cos(c.dir) : 0, dy = k ? (far > R.rope * .7 ? a.y - p.y : 0) * 3 : dx || Math.hypot(c.vx, c.vy) > .05 ? Math.sin(c.dir) : 0, X = sX(p.x), Y = sy(p.y + (up ? .012 : 0)), m = game.aim(c, q), to = q.seen && !up ? Math.atan2(m.y - p.y, m.x - p.x) : 1.57, v = person(`${i}-${k}`);
+      if (q.job === 'air' && !up) A.gear(x, 'air', X - Math.cos(v.a) * px(h * .22), Y - Math.sin(v.a) * px(h * .22), px(h), v.a, team.color);
+      body(`${i}-${k}`, q.pid, i, X, Y, px(h), dx, dy, t, dt, { up, off: c.state === 'out' || (t < c.safe - R.safe + .5 && t > c.ride), c: i, lx: p.x, ly: p.y }); if ((q.job === 'light' || q.job === 'gun') && !up) A.gear(x, q.job, X, Y, px(h), to, team.color);
+      spots.push({ x: X0 + p.x, y: p.y, r: k ? .075 : .12, a: k ? .8 : 1 });
+    }
+    for (const s of c.shots) { A.shot(x, sX(s.x), sy(s.y), px(.016), Math.atan2(s.vy, s.vx)); spots.push({ x: X0 + s.x, y: s.y, r: .07, a: .6 }); }
+    x.restore(); const all = Math.max(0, Math.min(1, (c.flash + R.flash - t) * 2.5)); dusk.push({ X0, W: LW, cam, dark: DIVES[game.dive].dark + (inked ? .02 : 0), all: c.state === 'dive' ? all * .94 : 0, beams: c.state === 'dive' ? lamp.map((b) => ({ ...b, x: X0 + b.x, y: b.y - cam + R.top })) : [], spots: spots.map((s) => ({ ...s, y: s.y - cam + R.top })) }); c.lamp = lamp; c.sy = sy; c.sX = sX; if (t - c.flash < .25) { x.save(); x.globalAlpha = (1 - (t - c.flash) / .25) * .7; x.fillStyle = '#fff'; x.fillRect(px(X0), 0, px(LW), H); x.restore(); } });
+  for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], k = t - b.t, c = game.crews[b.c]; if (k > b.l || !c || !c.sX) { bits.splice(i, 1); continue; } const Y = b.y + b.vy * k; if (Y < 0) continue; x.globalAlpha = Math.min(1, (b.l - k) * 3) * .8; x.strokeStyle = '#D8F6F4'; x.lineWidth = Math.max(1, px(.0014)); x.beginPath(); x.arc(c.sX(b.x + b.vx * k), c.sy(Y), px(b.r), 0, 7); x.stroke(); } x.globalAlpha = 1;
+  A.darkness(x, W, H, dusk);
+  // What shines by itself, over the dark: the light, bubbles, the eel's eyes and the little lamp of the anglerfish.
+  game.crews.forEach((c, i) => { const X0 = px(i * LW), { sX, sy } = c; x.save(); x.beginPath(); x.rect(X0, 0, px(LW) + 1, H); x.clip(); if (c.state === 'dive' && game.lead(c).y > .2) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = .55 * Math.min(1, game.lead(c).y / 2); c.lamp.forEach((b) => A.beam(x, sX(b.x), sy(b.y), px(b.len), b.dir, CREWS[i].color)); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }
+    for (const o of c.bubbles) { const k = Math.min(1, (t - o.t0) * 4); A.bubble(x, sX(o.x), sy(o.y), px(.03 * k), t + o.w, o.bad); } for (const b of c.beasts) { if (b.kind === 'eel' && b.trail.length) A.eelEyes(x, [{ x: sX(b.trail[0].x), y: sy(b.trail[0].y) }], px(.016)); if (b.kind === 'angler' && b.q && b.state !== 'rest') { A.bubble(x, b.q.x, b.q.y, px(.02), t + b.w); } }
+    A.edges(x, X0, px(LW), H, c.cam, game.walls); if (c.cam < .3) A.surface(x, X0, px(LW), sy(0), H, t); if (t < c.ink) A.inkCloud(sx, X0, px(LW), H, 1 - (c.ink - t) / R.ink, t); x.restore(); });
+  for (let i = 1; i < n; i++) { sx.fillStyle = '#fff'; sx.fillRect(px(i * LW) - px(.003), 0, px(.006), H); }
+  // Names, and where everybody points.
+  game.crews.forEach((c, i) => { const lo = px(i * LW), hi = lo + px(LW), up = c.state === 'boat' || c.state === 'safe'; c.hands.forEach((q, k) => { const p = c.rope[k]; if (!p || mode === 'rest') return; const s = H * (n > 3 ? .0165 : .02), side = k % 2 ? 1 : -1; if (up) nameOf(q.pid, c.sX(p.x), c.sy(p.y + h * .62 + (k % 2) * .024), i, s, lo, hi); else nameOf(q.pid, c.sX(p.x) + side * px(h * .5), c.sy(p.y + h * .34), i, s, lo, hi); });
+    c.hands.forEach((q) => { const u = P[q.pid]; if (mode === 'play' && c.state !== 'dive') return; if (mode !== 'play' && mode !== 'count') return; if (!u || !active(u)) return; const m = .015, X = u.x, Y = u.y; A.pointer(sx, q.job, px(Math.max(m, Math.min(W / H - m, X))), px(Math.max(m, Math.min(1 - m, Y))), H * .013, CREWS[i].color, Math.max(0, 1 - (now() - u.tapAt) / 220)); }); });
+  // Somebody's creature on its way to somebody else.
+  for (const f of game.flying) { const k = Math.min(1, (t - f.t0) / R.fly), c = game.crews[f.to]; if (!c || !c.sX) continue; const tx = (f.to + (f.from < f.to ? .06 : .94)) * LW, ty = game.lead(c).y + c.way * .34 - c.cam + R.top, X = px(f.x + (tx - f.x) * k), Y = px(f.y + (ty - f.y) * k - Math.sin(k * Math.PI) * .16); sx.save(); sx.translate(X, Y); sx.rotate(k * 9); if (f.kind === 'jelly') A.jelly(sx, 0, 0, px(.04), t, false); else if (f.kind === 'squid') A.octopus(sx, 0, 0, px(.055), t, 1, 1); else A.eel(sx, Array.from({ length: 14 }, (_, i) => ({ x: px(.07 - i * .011), y: 0 })), px(.017), t, false); sx.restore(); }
+  if (mode === 'count') ring(t); sayAll(t, px);
+}
+function sayAll(t, px) { for (let i = words.length - 1; i >= 0; i--) { const w = words[i], k = t - w.t, c = game.crews[w.c]; if (k > 1.6 || (w.c >= 0 && (!c || !c.sX))) { words.splice(i, 1); continue; } const X = c ? c.sX(w.x) : px(w.x), Y = c ? c.sy(w.y) : px(w.y); text(X, Math.max(px(.25), Math.min(px(.97), Y)) - px(.05 * (1 - (1 - k / 1.6) ** 2)), w.text, H * .034 * w.big * Math.min(1, .5 + k * 6) * (c && game.crews.length > 3 ? .8 : 1), w.color, Math.min(1, (1.6 - k) * 3), '', c ? px(w.c * game.lane) : 0, c ? px((w.c + 1) * game.lane) : W); } }
+// Before the game everybody swims around, and the bubbles are there to try the phone on.
+function lobbyPaint(t, dt, px) {
+  A.surface(x, 0, W, px(R.top), H, t); const L = Object.values(game.people), h = L.length > 12 ? .1 : .12; for (const o of game.bubbles) A.bubble(x, px(o.x), px(o.y), px(.034), t + o.w); x.globalCompositeOperation = 'lighter'; L.forEach((p) => { if (p.seen && P[p.pid] && P[p.pid].team >= 0) { x.globalAlpha = .3; A.beam(x, px(p.x), px(p.y), px(.4), p.dir, CREWS[P[p.pid].team].color); } }); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
+  L.sort((a, b) => a.y - b.y).forEach((p) => { const q = P[p.pid]; if (!q || q.team < 0) return; body(p.pid, p.pid, q.team, px(p.x), px(p.y), px(h), p.vx, p.vy, t, dt, { up: p.y < R.top + .015, c: -1, lx: p.x, ly: p.y }); nameOf(p.pid, px(p.x), px(p.y + h * .62), q.team, H * .021); }); A.surface(x, 0, W, px(R.top), H, t);
+  for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], k = t - b.t, Y = b.y + b.vy * k; if (k > b.l || b.c >= 0) { bits.splice(i, 1); continue; } if (Y < R.top) continue; x.globalAlpha = Math.min(1, (b.l - k) * 3) * .8; x.strokeStyle = '#D8F6F4'; x.lineWidth = Math.max(1, px(.0014)); x.beginPath(); x.arc(px(b.x + b.vx * k), px(Y), px(b.r), 0, 7); x.stroke(); } x.globalAlpha = 1;
+  L.forEach((p) => { const q = P[p.pid]; if (q && q.team >= 0 && active(q)) A.pointer(sx, 'dive', px(Math.max(.015, Math.min(W / H - .015, q.x))), px(Math.max(.015, Math.min(.985, q.y))), H * .011, CREWS[q.team].color, Math.max(0, 1 - (now() - q.tapAt) / 220)); }); ring(t); sayAll(t, px);
 }
 // Where to point while lining up: the middle of the whole screen.
 function ring(t) { const L = inNow().map((p) => P[p]).filter((p) => here(p) && p.how === 'a'); if (!L.length && mode !== 'count') return; const X = W / 2, Y = H / 2, r = H * (mode === 'count' ? .24 : .085), q = sx; q.save(); q.translate(X, Y); for (let i = 0; i < 2; i++) { const k = (t * .6 + i / 2) % 1; q.globalAlpha = (1 - k) * .8; q.strokeStyle = '#fff'; q.lineWidth = H * .006; q.beginPath(); q.arc(0, 0, r * (.6 + k), 0, 7); q.stroke(); } if (mode === 'count') { q.restore(); return; } q.globalAlpha = 1; [['#fff', .5], ['#1A6C9C', .3], ['#fff', .12]].forEach(([c, k]) => { q.fillStyle = c; q.beginPath(); q.arc(0, 0, r * k, 0, 7); q.fill(); }); q.restore(); text(X, Y + r * 1.75, 'Point here', H * .04, '#FFFFFF'); }
@@ -123,41 +152,51 @@ function ring(t) { const L = inNow().map((p) => P[p]).filter((p) => here(p) && p
 let evenAt = 0, heartAt = 0; function loop() {
   const t = sec(), dt = Math.min(.05, t - was); if (mode === 'rest' && t > cardTill) { mode = 'count'; count = 9; from = t + 3; $('aim').classList.add('on'); show(); }
   if (mode === 'count') { const k = Math.ceil(from - t); if (k !== count) { count = k; if (k > 0) { $('count').textContent = k; $('count').classList.remove('on'); void $('count').offsetWidth; $('count').classList.add('on'); snd.play('beep'); } else plunge(t); } }
-  if (t > evenAt && mode !== 'over' && mode !== 'warm') { evenAt = t + .5; even(); } if (t > evenAt && mode === 'warm') { evenAt = t + .5; inNow().forEach((p) => { if (active(P[p]) && !game.people[p]) enter(p); else if (!here(P[p]) && game.people[p]) game.drop(p); }); }
-  if (mode === 'play') { Object.keys(seals).forEach((k) => { const q = game.people[k]; if (q) seals[k].mind.think(game, q, t, dt, .9); }); const low = [0, 1].some((g) => game.teams[g].air < R.low && !game.teams[g].out && game.under(g)); if (low && t > heartAt) { heartAt = t + .95; snd.heart(); } }
-  if (mode === 'warm' || mode === 'play') game.step(t); paintBack(); paint(t); if (now() - crewAt > 120) crew(); Object.keys(P).forEach((p) => { if (here(P[p])) tellOne(p, now() - P[p].toldAt > 400); }); requestAnimationFrame(loop);
+  if (t > evenAt) { evenAt = t + .5; if (mode === 'warm') inNow().forEach((p) => { if (active(P[p])) game.person(p); else if (!here(P[p])) game.drop(p); }); else if (mode !== 'over' && mode !== 'up') { seatAll(mode !== 'play'); man(); } }
+  if (mode === 'play') { game.crews.forEach((c) => c.hands.forEach((h) => { if (!P[h.pid]) { const k = `${h.pid}${h.job}`; (mind[k] = mind[k] || makeMate()).think(game, c, h, t, dt, .75); } })); if (t > heartAt && game.crews.some((c) => c.state === 'dive' && c.air < 7)) { heartAt = t + .95; snd.heart(); } }
+  game.step(t); paintBack(); paint(t); if (now() - crewAt > 120) crew(); Object.keys(P).forEach((p) => { if (here(P[p])) tellOne(p, now() - P[p].toldAt > 400); }); requestAnimationFrame(loop);
 }
-let noteT = 0; function note(s) { const n = $('note'); n.textContent = s; n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => n.classList.remove('on'), 3000); }
 
 /* ---------- the page around it ---------- */
-let crewAt = 0, crewWas = '';
+let crewAt = 0, crewWas = '', panes = '';
 function crew() {
-  crewAt = now(); const L = inNow(); if (mode === 'warm') { const html = [0, 1].map((g) => `<li style="--c:${TEAMS[g].color}"><b>${TEAMS[g].name}</b><div>${L.filter((p) => P[p].team === g).map((pid) => `<span class="${here(P[pid]) ? '' : 'gone'}">${av({ pid, av: P[pid].av }, '', TEAMS[g].color)}${esc(P[pid].name)}</span>`).join('') || '<em>Nobody yet</em>'}</div></li>`).join(''); if (html !== crewWas) { crewWas = html; $('crew').innerHTML = html; $('crew').hidden = !L.length; $('crew').className = L.length > 10 ? 'many' : ''; document.body.classList.toggle('full', L.length > 0); room(); } }
-  document.querySelectorAll('.team').forEach((e, g) => { const T = game.teams[g], s = String(game.score[g].toLocaleString('en')); if (e.children[1].textContent !== s) { e.children[1].textContent = s; e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); } e.querySelector('.air span').style.transform = `scaleX(${T.air.toFixed(3)})`; e.classList.toggle('low', mode === 'play' && T.air < R.low && !T.out); e.classList.toggle('out', T.out); e.querySelector('em').textContent = T.out ? 'Out of air' : 'Air'; });
+  crewAt = now(); const L = inNow(); if (mode === 'warm') { const html = Array.from({ length: crewCount }, (_, g) => `<li style="--c:${CREWS[g].color}"><b>${CREWS[g].name}</b><div>${inCrew(g).map((pid) => `<span class="${here(P[pid]) ? '' : 'gone'}">${av({ pid, av: P[pid].av }, '', CREWS[g].color)}${esc(P[pid].name)}</span>`).join('') || '<em>Nobody yet</em>'}</div></li>`).join(''); if (html !== crewWas) { crewWas = html; $('crew').innerHTML = html; $('crew').hidden = !L.length; $('crew').className = `n${crewCount}`; document.body.classList.toggle('full', L.length > 0); document.body.classList.toggle('packed', L.length > 8); room(); } }
+  else if (game.crews.length) {
+    const k = `${game.crews.length}`; if (k !== panes) { panes = k; $('top').innerHTML = game.crews.map((c, g) => `<div class="pane" style="--c:${CREWS[g].color}"><div><b>${CREWS[g].name}</b><i></i></div><strong></strong><span class="air"><u></u><em>Air</em></span><p></p></div>`).join(''); $('top').dataset.n = k; }
+    document.querySelectorAll('.pane').forEach((e, g) => { const c = game.crews[g]; if (!c) return; const set = (q, s) => { const o = e.querySelector(q); if (o.textContent !== s) { o.textContent = s; return true; } return false; }, a = game.hand(c, 'air'), man = a && P[a.pid]; if (set('i', c.score.toLocaleString('en'))) { e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); } set('strong', `${meters(mode === 'play' && c.state === 'dive' ? game.lead(c).y : c.deep)} m`);
+      // How much air is left is only on the phone of the one who has it. When that's the computer, everybody sees it.
+      const bar = e.querySelector('.air'), low = mode === 'play' && c.state === 'dive' && c.air < 7; bar.hidden = !!man; if (!man) bar.firstElementChild.style.transform = `scaleX(${Math.min(1, c.air / R.air).toFixed(3)})`; e.classList.toggle('low', low); e.classList.toggle('out', c.state === 'out'); });
+  }
   const n = L.filter((p) => active(P[p])).length; $('start').disabled = !n; $('start').textContent = n ? 'Start the dive' : L.length ? 'Waiting for somebody to line up' : 'Scan to join first'; $('mix').hidden = L.length < 2;
 }
-const LINES = ['Bring treasure to your own boat. Tap to lunge at a rival and take theirs, or to throw yours to a teammate.', 'Everything’s worth half more. Heavy treasure needs all of you tapping together.', 'Everything’s worth double. Don’t trust every little light down there.'];
-function show() { document.body.dataset.mode = mode; $('title').hidden = $('join').hidden = mode !== 'warm'; $('top').hidden = mode === 'warm' || mode === 'over'; $('end').hidden = mode !== 'over'; $('card').hidden = mode !== 'rest'; room(); }
-function rest(k) { const t = sec(); mode = 'rest'; cardTill = t + 5.5; if (!k) { const n = [0, 1].map((g) => inNow().filter((p) => active(P[p]) && P[p].team === g).length); game.size = sides(n[0], n[1]).size; noSeals(); } show(); even(); game.go('ready', t, k); $('where').textContent = `Dive ${k + 1} of ${DIVES.length}`; const c = $('card').children, D = DIVES[k]; c[0].textContent = `Dive ${k + 1} · ${D.deep} meters`; c[1].textContent = D.name; c[2].textContent = LINES[k]; [words, bits, hops].forEach((L) => { L.length = 0; }); snd.band(.5, 'party'); snd.splash(); inNow().forEach((p) => tellOne(p)); }
+const LINES = ['Go as deep as you dare. Every meter is a point, but only if you’re back up before the air runs out.', 'There’s an eel, and it hates light. Purple bubbles are bad air.', 'It’s narrow, and an octopus squirts ink. Shoot first, or wipe fast.', 'Every meter counts double. Don’t trust every little light down there.'];
+function show() { document.body.dataset.mode = mode; $('title').hidden = $('join').hidden = mode !== 'warm'; $('top').hidden = mode === 'warm' || mode === 'over' || mode === 'rest'; $('end').hidden = mode !== 'over'; $('card').hidden = mode !== 'rest'; room(); }
+function rest(k) {
+  const t = sec(); mode = 'rest'; cardTill = t + (k ? 9 : 14); if (!k) { spread(); slots = Array.from({ length: crewCount }, () => []); game.go('new', t, crewCount); Object.keys(tally).forEach((p) => delete tally[p]); } seatAll(true); slots.forEach((S) => { if (!k) S.sort(() => Math.random() - .5); }); game.go('ready', t, k); man(); game.go('ready', t, k); panes = ''; show(); const D = DIVES[k], C = $('card').children; C[0].textContent = `Dive ${k + 1} of ${DIVES.length}`; C[1].textContent = D.name; C[2].textContent = LINES[k];
+  C[3].className = `n${game.crews.length}${k ? '' : ' first'}`; C[3].innerHTML = game.crews.map((c, g) => `<li style="--c:${CREWS[g].color}"><b>${CREWS[g].name}<i>${k ? c.score.toLocaleString('en') : ''}</i></b>${c.hands.map((h) => `<div>${pic(h.job)}<span><small>${LOOK[h.job].name}</small>${P[h.pid] ? esc(P[h.pid].name) : '<em>Computer</em>'}</span></div>`).join('')}</li>`).join(''); C[4].innerHTML = JOBS.map((j) => `<li>${pic(j)}<span><b>${LOOK[j].name}</b>${LOOK[j].does}. ${LOOK[j].tap}.</span></li>`).join(''); C[4].hidden = k > 0;
+  words.length = bits.length = 0; snd.band(.5, 'party'); snd.splash(); inNow().forEach((p) => tellOne(p));
+}
 function start() { if (!['warm', 'over'].includes(mode) || $('start').disabled) return; snd.start(); Object.keys(told).forEach((k) => delete told[k]); inNow().forEach((p) => Object.assign(P[p], { all: 0, lost: 0 })); rest(0); }
-function plunge(t) { mode = 'play'; $('count').classList.remove('on'); $('aim').classList.remove('on'); show(); game.go('play', t); snd.play('go'); snd.splash(); snd.band(game.dive ? 2 : 1, 'party'); inNow().forEach((p) => tellOne(p)); }
-function ended(last) { snd.play('good'); mode = 'up'; show(); setTimeout(() => { if (mode !== 'up') return; if (last) finish(); else rest(game.dive + 1); }, 2200); }
-function lobby() { mode = 'warm'; noSeals(); game.go('warm', sec()); snd.band(.5, 'party'); crewWas = ''; show(); }
+function plunge(t) { mode = 'play'; $('count').classList.remove('on'); $('aim').classList.remove('on'); seatAll(true); man(); show(); game.go('play', t); snd.play('go'); snd.splash(); snd.band(game.dive > 1 ? 2 : 1, 'party'); inNow().forEach((p) => tellOne(p)); }
+// What everybody did, over all the dives.
+const tally = {}; function add() { game.crews.forEach((c, g) => c.hands.forEach((h) => { if (!P[h.pid]) return; const q = tally[h.pid] || (tally[h.pid] = { pid: h.pid, team: g, light: 0, gun: 0, air: 0, sent: 0, deep: 0 }); q.team = g; q[h.job] = (q[h.job] || 0) + h.did; q.sent += h.sent; if (h.job === 'dive' && c.state === 'safe') q.deep = Math.max(q.deep, meters(c.deep)); })); }
+function ended(last) { snd.play('good'); add(); mode = 'up'; show(); setTimeout(() => { if (mode !== 'up') return; if (last) finish(); else rest(game.dive + 1); }, 1400); }
+function lobby() { mode = 'warm'; game.go('warm', sec()); snd.band(.5, 'party'); crewWas = ''; words.length = bits.length = 0; spread(); show(); }
 function finish() {
-  mode = 'over'; overAt = sec(); game.go('over', overAt); const s = game.score, g = s[0] === s[1] ? -1 : s[0] > s[1] ? 0 : 1, T = game.table().filter((r) => P[r.pid] || seals[r.pid]), real = T.filter((r) => P[r.pid]); snd.play('fanfare'); snd.band(.5, 'party'); document.body.style.setProperty('--w', g < 0 ? '#fff' : TEAMS[g].color);
-  $('winner').textContent = g < 0 ? 'It’s a tie!' : `${TEAMS[g].name} wins!`; $('result').innerHTML = [0, 1].map((k) => `<div style="--c:${TEAMS[k].color}" class="${k === g ? 'first' : ''}"><b>${TEAMS[k].name}</b><i>${s[k].toLocaleString('en')}</i></div>`).join('');
-  const c = document.createElement('canvas'), L = T.filter((r) => g < 0 || r.team === g); $('stand').replaceChildren(c); cheer(c, L);
-  const top = (f, n) => { const q = real.slice().sort((a, b) => f(b) - f(a))[0]; return q && f(q) >= n ? q : null; }, a = top((r) => Math.round(r.pts), 1), b = top((r) => r.stole, 1), e = b ? null : top((r) => r.deep, 5), f = top((r) => r.saves, 1), d = top((r) => r.lost, 2), row = (r, h, v) => (r ? `<li>${av({ pid: r.pid, av: P[r.pid].av }, '', TEAMS[r.team].color)}<div><small>${h}</small><b>${esc(P[r.pid].name)}</b> ${v(r)}</div></li>` : '');
-  $('best').innerHTML = row(a, 'Most treasure', (r) => `${Math.round(r.pts).toLocaleString('en')}`) + row(b, 'Biggest thief', (r) => `stole ${r.stole}`) + row(e, 'Deepest diver', (r) => `${r.deep} meters`) + row(f, 'Best teammate', (r) => `helped ${r.saves === 1 ? 'once' : `${r.saves} times`}`) + row(d, 'Butterfingers', (r) => `lost ${r.lost}`);
+  mode = 'over'; overAt = sec(); game.go('over', overAt); const C = game.crews, most = Math.max(...C.map((c) => c.score)), W1 = C.filter((c) => c.score === most), g = W1.length === 1 ? W1[0].i : -1; snd.play('fanfare'); snd.band(.5, 'party');
+  $('winner').textContent = g < 0 ? 'It’s a tie!' : `${CREWS[g].name} wins!`; $('result').innerHTML = C.slice().sort((a, b) => b.score - a.score).map((c) => `<div style="--c:${CREWS[c.i].color}" class="${c.score === most ? 'first' : ''}"><b>${CREWS[c.i].name}</b><i>${c.score.toLocaleString('en')}</i></div>`).join(''); $('result').className = `n${C.length}`;
+  const c = document.createElement('canvas'), L = W1.flatMap((q) => q.hands.map((h) => ({ pid: h.pid, team: q.i }))).sort((a, b) => !!P[b.pid] - !!P[a.pid]).slice(0, 10); $('stand').replaceChildren(c); cheer(c, L);
+  const T = Object.values(tally).filter((r) => P[r.pid]), top = (k, n) => { const q = T.slice().sort((a, b) => b[k] - a[k])[0]; return q && q[k] >= n ? q : null; }, row = (r, h, v) => (r ? `<li>${av({ pid: r.pid, av: P[r.pid].av }, '', CREWS[r.team].color)}<div><small>${h}</small><b>${esc(P[r.pid].name)}</b> ${v(r)}</div></li>` : '');
+  $('best').innerHTML = row(top('deep', 10), 'Deepest diver', (r) => `${r.deep} m`) + row(top('sent', 1), 'Worst neighbor', (r) => `sent over ${r.sent}`) + row(top('air', 1), 'Best lungs', (r) => `${r.air} bubbles`) + row(top('light', 1), 'Brightest light', (r) => `scared off ${r.light}`);
   // For Justin: how the aim did, in numbers, to send back after trying it.
-  $('numbers').innerHTML = `<table><tr><th>Player<th>Link<th>Delay<th>Lost<th>Brought up<th>Stole<th>Lost it</tr>${real.map((r) => { const p = P[r.pid]; return `<tr><td>${esc(p.name)}<td>${p.how === 'f' ? 'finger' : p.straight ? 'direct' : 'internet'}<td>${Math.round(p.rtt / 2 + p.late)} ms<td>${Math.round(p.lost / Math.max(1, p.lost + p.all) * 100)}%<td>${r.got}<td>${r.stole}<td>${r.lost}</tr>`; }).join('')}</table><p>Seats: ${seats}. Screen ${innerWidth} × ${innerHeight}. The projector’s own delay isn’t in here.</p>`; $('numbers').hidden = true;
+  $('numbers').innerHTML = `<table><tr><th>Player<th>Link<th>Delay<th>Lost</tr>${inNow().map((k) => { const p = P[k]; return `<tr><td>${esc(p.name)}<td>${p.how === 'f' ? 'finger' : p.straight ? 'direct' : 'internet'}<td>${Math.round(p.rtt / 2 + p.late)} ms<td>${Math.round(p.lost / Math.max(1, p.lost + p.all) * 100)}%</tr>`; }).join('')}</table><p>Seats: ${seats}. Screen ${innerWidth} × ${innerHeight}. The projector’s own delay isn’t in here.</p>`; $('numbers').hidden = true;
   inNow().forEach((p) => tellOne(p)); show();
 }
 // The winners, side by side, cheering.
-function cheer(c, L) { const n = L.length, w = c.width = Math.round(Math.min(1700, 190 + n * 170)), h = c.height = 400, q = c.getContext('2d'), step = n > 1 ? Math.min(190, (w - 210) / (n - 1)) : 0, tall = Math.min(330, 150 + step * 1.25 + (n < 2 ? 200 : 0)), go = () => { if (!c.isConnected || mode !== 'over') return; const t = sec(); q.clearRect(0, 0, w, h); L.forEach((r, i) => { const X = w / 2 + (i - (n - 1) / 2) * step; if (seals[r.pid]) A.diver(q, r.pid, X, h - 20 - tall * .42 - Math.abs(Math.sin(t * 4 + i)) * 18, tall * .8, { t, n: i, team: r.team, lean: 0, seal: true }); else bobs.draw(q, r.pid, X, h - 14, tall, { t: t + i * .17, pose: i ? 'cheer' : 'trophy', speed: 0, shirt: TEAMS[r.team].color }); }); requestAnimationFrame(go); }; go(); }
+function cheer(c, L) { const n = L.length, w = c.width = Math.round(Math.min(1700, 190 + n * 170)), h = c.height = 400, q = c.getContext('2d'), step = n > 1 ? Math.min(190, (w - 210) / (n - 1)) : 0, tall = Math.min(330, 150 + step * 1.25 + (n < 2 ? 200 : 0)), go = () => { if (!c.isConnected || mode !== 'over') return; const t = sec(); q.clearRect(0, 0, w, h); L.forEach((r, i) => { const X = w / 2 + (i - (n - 1) / 2) * step; if (!P[r.pid]) A.diver(q, r.pid, X, h - 20 - tall * .42 - Math.abs(Math.sin(t * 4 + i)) * 18, tall * .8, { t, n: i, team: r.team, lean: 0, seal: true }); else bobs.draw(q, r.pid, X, h - 14, tall, { t: t + i * .17, pose: i ? 'cheer' : 'trophy', speed: 0, shirt: CREWS[r.team].color }); }); requestAnimationFrame(go); }; go(); }
 
 const seat = (s) => { seats = s; store.set('fathom-seats', s); document.querySelectorAll('[data-seat]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.seat === s)); };
-document.querySelectorAll('[data-seat]').forEach((b) => { b.onclick = () => seat(b.dataset.seat); }); seat(seats); document.querySelectorAll('.team').forEach((e, g) => { e.style.setProperty('--c', TEAMS[g].color); e.firstElementChild.textContent = TEAMS[g].name; });
+document.querySelectorAll('[data-seat]').forEach((b) => { b.onclick = () => seat(b.dataset.seat); }); seat(seats);
 $('start').onclick = start; $('again').onclick = () => { $('start').disabled = !inNow().some((p) => active(P[p])); if ($('start').disabled) lobby(); else start(); }; $('more').onclick = lobby; $('mix').onclick = mix; $('figures').onclick = () => { $('numbers').hidden = !$('numbers').hidden; };
 const full = () => { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else if (e.requestFullscreen || e.webkitRequestFullscreen) (e.requestFullscreen || e.webkitRequestFullscreen).call(e); }, quiet = () => { snd.mute(!snd.off); $('sound').textContent = snd.off ? 'Sound off' : 'Sound on'; };
 $('full').onclick = full; $('sound').onclick = quiet; $('full').hidden = !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
@@ -170,10 +209,10 @@ if (/iPhone|Android.*Mobile/.test(navigator.userAgent)) $('small').hidden = fals
   const u = new URL('phone.html', location.href); u.search = rehearsal ? '?demo' : `?c=${roomCode()}`; $('code').innerHTML = qrOf(u.href); $('letters').textContent = roomCode();
   link = answerPhones(net, hear); net.on('ans', (v) => link.read(v || {})); watchFaces(net, () => { crewWas = ''; });
   net.on('players', (v) => {
-    const all = tag(v || {}); Object.keys(all).forEach((pid) => { const r = all[pid]; if (!r || !r.name) return; const p = P[pid] || (P[pid] = fresh()), had = p.name; p.name = String(r.name).slice(0, 24); p.av = r.av; if (p.team < 0) { const a = many(0), b = many(1); join(pid, mates[pid] === 0 || mates[pid] === 1 ? mates[pid] : a === b ? (inNow().length % 2 ? 0 : 1) : a < b ? 0 : 1); } if (!had && now() > 2500) snd.joins(inNow().length); });
-    Object.keys(P).forEach((pid) => { if (P[pid].name && !all[pid]) { delete P[pid]; delete mates[pid]; game.drop(pid); } }); crewWas = '';
+    const all = tag(v || {}); Object.keys(all).forEach((pid) => { const r = all[pid]; if (!r || !r.name) return; const p = P[pid] || (P[pid] = fresh()), had = p.name; p.name = String(r.name).slice(0, 24); p.av = r.av; if (p.team < 0 && mates[pid] >= 0) p.team = mates[pid]; if (!had && now() > 2500) snd.joins(inNow().length); });
+    Object.keys(P).forEach((pid) => { if (P[pid].name && !all[pid]) { delete P[pid]; delete mates[pid]; game.drop(pid); } }); if (mode === 'warm' || mode === 'over') spread(); else inNow().forEach((p) => { if (!(P[p].team >= 0 && P[p].team < crewCount)) { const n = Array.from({ length: crewCount }, (_, g) => inCrew(g).length); join(p, n.indexOf(Math.min(...n))); } }); crewWas = '';
   });
   // Somebody who left (no word for two minutes, between games) makes room.
   const opened = now(); setInterval(() => { if (!['warm', 'over'].includes(mode)) return; inNow().forEach((pid) => { if (now() - Math.max(opened, P[pid].heard) > 120e3) { net.remove(`players/${pid}`); net.remove(`pics/${pid}`); } }); }, 10e3);
 })();
-if (rehearsal) window.FATHOM = { game, P, seals, get mode() { return mode; }, start, skip: () => { cardTill = 0; }, air: (g, v) => { game.teams[g].air = v; } };
+if (rehearsal) window.FATHOM = { game, P, get mode() { return mode; }, start, skip: () => { cardTill = 0; }, makeMate };

@@ -1,4 +1,5 @@
-// The phone in Fathom: a dive light. It asks for the motion sensors once, lines up with the big screen, and then only says where it points. There's nothing to press while you dive.
+// The phone in Fathom. It asks for the motion sensors once, lines up with the big screen, and then says where it points and when it's tapped. What that does depends on the job, which is another one every dive.
+// Only the phone of whoever has the air says how much of it is left.
 // Somebody whose phone won't share its sensors slides a finger over the glass instead, so nobody is left out.
 /* global FATHOM_VERSION */
 import { basics } from '../basics/basics.js';
@@ -10,8 +11,8 @@ import { allow, listen as sense } from '../pointer/sensor.js';
 import { pack, MOST } from '../pointer/wire.js';
 import { tellRead, bitPack } from './say.js';
 import { makeSound } from './sound.js';
+import { LOOK, CREWS, pic } from './jobs.js';
 
-const TEAMS = [['Coral', '#FF6257'], ['Kelp', '#A6E34B']];
 const $ = (id) => document.getElementById(id), snd = makeSound(1.1), q = new URLSearchParams(location.search), code = rehearsal ? 'DEMO' : String(q.get('c') || '').toUpperCase();
 const mem = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 // Two phones in one browser only happen in the tests (?me=).
@@ -35,7 +36,7 @@ $('nameForm').onsubmit = async (e) => {
 function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); go('line'); how = 'a'; setTimeout(() => { if (!aim.heard && !finger) noSensor('silent'); }, 2500); }
 $('retry').onclick = async () => { armed(await allow()); };
 function noSensor(why) {
-  $('why').innerHTML = why === 'denied' ? '<h1>Motion is off</h1><p>Your phone said no, so it can’t be the light yet. Try again and tap <b>Allow</b>. If it doesn’t ask, close Safari completely and scan the code again.</p>' : why === 'tap' ? '<h1>One more tap</h1><p>Your phone asks to use motion. Tap <b>Allow</b>, and it’s your dive light.</p>' : '<h1>No motion sensor</h1><p>This device doesn’t say how it moves. You can still play with your finger.</p>'; $('retry').textContent = why === 'tap' ? 'Turn on motion' : 'Try again'; $('retry').hidden = !['tap', 'denied'].includes(why); how = 'z'; go('help');
+  $('why').innerHTML = why === 'denied' ? '<h1>Motion is off</h1><p>Your phone said no, so it can’t point yet. Try again and tap <b>Allow</b>. If it doesn’t ask, close Safari completely and scan the code again.</p>' : why === 'tap' ? '<h1>One more tap</h1><p>Your phone asks to use motion. Tap <b>Allow</b>, and you can point with it.</p>' : '<h1>No motion sensor</h1><p>This device doesn’t say how it moves. You can still play with your finger.</p>'; $('retry').textContent = why === 'tap' ? 'Turn on motion' : 'Try again'; $('retry').hidden = !['tap', 'denied'].includes(why); how = 'z'; go('help');
 }
 $('finger').onclick = () => { finger = true; how = 'f'; go('play'); document.body.classList.add('touch'); $('again').hidden = true; snd.play('step'); news(word); };
 function connect() {
@@ -57,8 +58,8 @@ function lock() { if (!aim.center()) return noSensor('silent'); sent = []; how =
 function relock() { how = 'a'; sent = []; $('lineTitle').textContent = 'Line up again'; go('line'); }
 $('lock').onclick = lock; $('again').onclick = relock; $('swap').onclick = () => { wish = (wish + 1) % 10; snd.play('step'); send(); };
 // The finger: the whole glass is the whole big screen.
-// A tap anywhere on the glass: lunge, throw or kick. With a finger instead of the sensors it's a quick touch that stays where it is.
-function tapped() { taps++; send(); snd[word && word.mood === 'lift' ? 'kick' : 'swoosh'](); buzz(12); const o = $('torch'); o.classList.remove('hit'); void o.offsetWidth; o.classList.add('hit'); }
+// A tap anywhere on the glass. With a finger instead of the sensors it's a quick touch that stays where it is.
+function tapped() { taps++; send(); snd[{ gun: 'shoot', air: 'bubbles', light: word && word.mood === 'ready' ? 'flash' : 'kick' }[word && word.phase === 'play' && word.job] || 'swoosh'](); buzz(12); const o = $('torch'); o.classList.remove('hit'); void o.offsetWidth; o.classList.add('hit'); }
 const pad = $('play'); let held = false, downAt = null; const touch = (e) => { if (!finger || (e.target.closest && e.target.closest('button'))) return; say((e.clientX / innerWidth - .5) * 42, (e.clientY / innerHeight - .5) * 24, performance.now()); };
 ['touchstart', 'contextmenu'].forEach((n) => pad.addEventListener(n, (e) => { if (!e.target.closest('button')) e.preventDefault(); }, { passive: false }));
 pad.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; held = true; downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; if (!finger) tapped(); if (finger) sent = []; touch(e); }); pad.addEventListener('pointerup', (e) => { if (finger && downAt && performance.now() - downAt.t < 220 && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 14) tapped(); downAt = null; }); pad.addEventListener('pointermove', (e) => { if (held) touch(e); }); ['pointerup', 'pointercancel'].forEach((n) => pad.addEventListener(n, () => { held = false; }));
@@ -66,16 +67,24 @@ pad.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) ret
 /* ---------- what the big screen says ---------- */
 const buzz = (...a) => { if (navigator.vibrate) navigator.vibrate(...a); };
 function flash(c) { const f = $('flash'); f.style.background = c; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
-const MOODS = { swim: ['Swim to the treasure', 'Tap to lunge at a rival'], have: ['Got it! To your boat', (w) => `${w.n} points. Tap to throw it`], lift: ['Tap, tap, tap!', 'All of you, and point at your boat'], crown: ['You have the crown!', (w) => `${w.n} points. Tap to throw it`], robbed: ['Stolen!', 'Go and take it back'], more: [(w) => `Too heavy. ${w.n} more!`, 'Keep pointing at it'], tow: ['Turtle ride!', 'Hold on'], stun: ['Oops!', 'Anybody can grab it now'], hunt: ['Eel behind you!', 'Swim, or throw it to a teammate'], up: ['Come up!', 'The air’s nearly gone'], out: ['Out of air', 'Wait for the next dive'] };
+// What it says, by job and by how it's going: a big line and a small one.
+const SAY = {
+  dive: { down: ['You’re the diver', 'Point where to swim. Tap to kick'], up: ['Up you go!', 'Tap to kick, it costs a little air'], hurt: ['Ouch!', 'That cost air'], ride: ['Turtle ride!', 'Point where to go'] },
+  light: { ready: ['You’re the light', 'Show the way. Tap to flash'], wait: ['You’re the light', (w) => `Flash again in ${w.wait}`], ink: ['Tap, tap, tap!', 'Wipe off the ink'] },
+  gun: { aim: ['You’re the harpoon', 'Point at a creature and tap'] },
+  air: { ok: [(w) => `${w.air}`, (w) => (w.deep < 6 ? 'seconds of air. Only you can see this' : `seconds of air. It takes ${w.up} to get up`)], turn: [(w) => `${w.air}`, (w) => `Tell them: go up now! It takes ${w.up}`], late: [(w) => `${w.air}`, (w) => `Hurry! It takes ${w.up} to get up`] }
+}, TIPS = { dive: '', light: 'Eels hate light', gun: 'What you hit goes to another crew', air: 'Tap white bubbles, not purple ones' }, EVERY = { safe: ['You made it!', 'The points are yours'], out: ['Out of air', 'No points this time'] }, PLACE = ['', 'You won!', 'Second place', 'Third place', 'Fourth place', 'Fifth place'];
+let shown = '';
 function news(w) {
-  if (!w) return; const o = word || w; word = w; const [team, color] = TEAMS[w.team], under = w.phase === 'play', say2 = (v) => (typeof v === 'function' ? v(w) : v); document.body.style.setProperty('--c', color); document.body.style.setProperty('--air', w.phase === 'play' ? w.air : 1); document.body.style.setProperty('--dive', under ? 1 : 0); document.body.dataset.dive = under ? 1 : 0; document.body.style.setProperty('--deep', under ? w.deep / 100 : 0); document.body.classList.toggle('low', under && w.air < .28 && w.air > 0);
-  const m = MOODS[w.mood] || MOODS.swim, T = under ? [say2(m[0]), say2(m[1])] : w.phase === 'count' ? ['Point at the number', 'Then down you go'] : w.phase === 'rest' ? [`Dive ${w.dive + 1} is next`, `${w.us.toLocaleString('en')} to ${w.them.toLocaleString('en')}`] : w.phase === 'up' ? ['Back in the boat', ''] : w.phase === 'over' ? [w.won > 0 ? 'You won!' : w.won < 0 ? 'So close!' : 'A tie!', `${w.us.toLocaleString('en')} to ${w.them.toLocaleString('en')}`] : ['Swim around!', 'Tap to lunge. Carrying something? Tap to throw'];
-  if ($('what').textContent !== T[0]) $('what').textContent = T[0]; if ($('sub').textContent !== T[1]) $('sub').textContent = T[1]; $('crew').innerHTML = `Team ${esc(team)}`; $('swap').hidden = !['warm', 'over'].includes(w.phase); $('tip').textContent = under ? `${team} ${w.us.toLocaleString('en')}` : ''; document.body.dataset.mood = under ? w.mood : '';
-  if (w.mood !== o.mood && under) { if (w.mood === 'crown') { snd.crown(); flash('#FFC93C'); } if (w.mood === 'robbed') { snd.lose(); flash(TEAMS[1 - w.team][1]); buzz([60, 40, 120]); } if (w.mood === 'have') { snd.grab(); flash('#FFC93C'); buzz(25); } if (w.mood === 'stun') { snd.lose(); flash('#F48BE0'); buzz([60, 40, 120]); } if (w.mood === 'hunt') { snd.chase(); buzz([40, 60, 40]); } if (w.mood === 'up') { snd.heart(); buzz([80, 80, 80]); } if (w.mood === 'more') snd.play('step'); if (w.mood === 'lift') { snd.grab(); flash('#FFC93C'); } if (w.mood === 'tow') snd.play('sparkle'); if (w.mood === 'out') snd.gasp(); if (w.mood === 'swim' && ['have', 'crown', 'lift', 'tow', 'hunt'].includes(o.mood) && w.us > o.us) { snd.home(50); flash('#fff'); } }
-  if (w.team !== o.team) flash(color);
+  if (!w) return; const o = word || w; word = w; const C = CREWS[w.team] || CREWS[0], job = LOOK[w.job] ? w.job : '', play = w.phase === 'play', show = job && ['play', 'rest', 'count'].includes(w.phase), b = document.body, get = (v) => (typeof v === 'function' ? v(w) : v), set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  b.style.setProperty('--c', C.color); b.style.setProperty('--air', Math.min(1, w.air / 50)); b.style.setProperty('--deep', play ? Math.min(1, w.deep / 90) : 0); b.dataset.dive = play && !EVERY[w.mood] ? 1 : 0; b.dataset.job = show ? job : ''; b.dataset.mood = play ? w.mood : '';
+  const T = play ? (!job ? ['You’re in the next dive', 'Cheer for your crew'] : EVERY[w.mood] || SAY[job][w.mood] || SAY[job][Object.keys(SAY[job])[0]]) : w.phase === 'count' ? ['Point at the number', job ? `You’re the ${LOOK[job].name.toLowerCase()}` : ''] : w.phase === 'rest' ? (job ? [job === 'air' ? 'You have the air' : `You’re the ${LOOK[job].name.toLowerCase()}`, `${LOOK[job].does}. ${LOOK[job].tap}`] : [`Dive ${w.dive + 1} is next`, '']) : w.phase === 'up' ? ['Back in the boat', `${w.pts.toLocaleString('en')} points so far`] : w.phase === 'over' ? [PLACE[w.place] || 'Good diving!', `${w.pts.toLocaleString('en')} points`] : ['Swim around!', 'Point and tap to try it'];
+  set('what', get(T[0])); set('sub', get(T[1])); set('crew', `Crew ${C.name}`); $('swap').hidden = !['warm', 'over'].includes(w.phase); set('tip', play && job && !EVERY[w.mood] ? TIPS[job] : ''); const k = show ? job : 'dive'; if (k !== shown) { shown = k; $('torch').innerHTML = pic(k); if (show) flash(C.color); }
+  if (w.mood !== o.mood && play) { if (['hurt', 'ink'].includes(w.mood)) { snd.lose(); flash('#F48BE0'); buzz([60, 40, 120]); } if (w.mood === 'ride') snd.play('sparkle'); if (['turn', 'late'].includes(w.mood)) { snd.heart(); flash('#FFC93C'); buzz([80, 80, 80]); } if (w.mood === 'out') snd.gasp(); if (w.mood === 'safe') { snd.home(200); flash('#fff'); } }
+  if (w.team !== o.team) flash(C.color);
   // Everybody points at the number while it counts down, so each dive starts lined up. Only for a phone that's held still and about there: one on a lap stays as it was.
-  if (o.phase === 'count' && w.phase === 'play' && how === 'p' && page === 'play' && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) aim.center();
-  if (w.phase !== o.phase) { if (w.phase === 'play') snd.splash(); if (w.phase === 'over') snd.play(w.won > 0 ? 'fanfare' : 'good'); }
+  if (o.phase === 'count' && play && how === 'p' && page === 'play' && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) aim.center();
+  if (w.phase !== o.phase) { if (play) snd.splash(); if (w.phase === 'over') snd.play(w.place === 1 ? 'fanfare' : 'good'); }
 }
 setInterval(() => { $('away').hidden = !line || page === 'name' || performance.now() - heardAt < 5000 || performance.now() - sentAt > 5000; }, 1000);
 document.addEventListener('visibilitychange', () => { if (document.hidden && line) line.send(bitPack(pack('z', no, 0, []), wish, taps)); });

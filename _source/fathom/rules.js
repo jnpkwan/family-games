@@ -1,160 +1,158 @@
-// The game itself: the ocean, the treasure, the creatures, and the breath each team shares. No page in here, so the computer can play it in the tests.
-// Everything is measured in screen heights: y = 0 is the top, 1 the bottom, x goes from 0 to the screen's width. Time is in seconds. Team 0 starts on the left, team 1 on the right.
-// The whole game: you swim to where you point. Touch treasure and you have it. Bring it to your own boat before your team's air runs out. 
-// A tap does one thing, depending on your hands. Empty: you lunge, and a rival you hit loses their treasure to you. Carrying: you throw it where you point. Holding something heavy: you kick, and it only goes up fast when everybody on it does. need = how many of one team it takes to lift it.
-export const KINDS = { coin: { need: 1, pts: 10, r: .024 }, cup: { need: 1, pts: 20, r: .032 }, vase: { need: 1, pts: 30, r: .036 }, trunk: { need: 2, pts: 80, r: .056 }, idol: { need: 3, pts: 150, r: .07 }, pearl: { need: 4, pts: 250, r: .085 }, crown: { need: 1, pts: 100, r: .042 } };
-// Each dive: its name, how deep the bottom is in meters, what everything is worth there, how dark it is at the bottom, and who lives there.
+// The game itself: crews of four on one rope and one breath, going down a trench. No page in here, so the computer can play it in the tests.
+// Everything is measured in screen heights. Every crew has a lane of its own, w wide: x goes from 0 to w, y is how deep (0 = the surface). Time is in seconds.
+// The whole game: get as deep as you dare and back up before the air is gone. Depth is points, and somebody who runs out of air gets none.
+// Four jobs: the diver steers (a tap kicks), the light shows what's there (a tap flashes), the harpoon shoots creatures away, over to another crew, and air pops bubbles for more of it, and is the only one who sees how much is left.
+export const JOBS = ['dive', 'light', 'gun', 'air'];
+export const M = 12; // meters in one screen height
+// Each dive: how much of its creatures there are (the bigger the number, the more often), how long between two, how wide the trench is at the top and far down (1 = the whole lane), how many bubbles are bad, and what a meter is worth.
 export const DIVES = [
-  { name: 'The reef', deep: 15, worth: 1, dark: .38, jellies: 3, turtle: 1, eels: 1 },
-  { name: 'The wreck', deep: 40, worth: 1.5, dark: .86, jellies: 3, turtle: 1, eels: 1, inks: 1, whale: 1 },
-  { name: 'The trench', deep: 100, worth: 2, dark: .97, jellies: 2, turtle: 1, eels: 2, inks: 2, whale: 1, anglers: 2, pearl: 1 }
+  { name: 'The reef', worth: 1, gap: 2.9, open: [.9, .7], dark: .74, bad: 0, kinds: { jelly: 5, turtle: 1 } },
+  { name: 'The wreck', worth: 1, gap: 2.6, open: [.88, .66], dark: .86, bad: .2, kinds: { jelly: 4, eel: 3, turtle: 1 } },
+  { name: 'The cave', worth: 1, gap: 2.4, open: [.84, .54], dark: .91, bad: .25, kinds: { jelly: 3, eel: 2, squid: 3, turtle: 1 } },
+  { name: 'The trench', worth: 2, gap: 2.1, open: [.86, .6], dark: .93, bad: .3, kinds: { jelly: 3, eel: 3, squid: 2, angler: 3, turtle: 1 } }
 ];
-export const R = { top: .2, air: 42, rest: .35, most: 60, low: .28, swim: .27, load: .76, crown: .68, home: .14, steal: .07, lunge: .66, dash: .32, again: .75, throw: .95, push: .16, bonk: .085, daze: .8, safe: 1.3, heavy: .1, kicks: .17, touch: .03, stun: 1, beam: .44, wide: .3, halo: .1, tow: .5, bubble: .07, hit: .04, hunt: 8, eel: .235, ink: 4.5, leave: .9 };
-// load, crown = how fast somebody is with treasure, and with the crown: slower than whoever comes after them. home = how near the boat counts. steal = how near is near enough to take it, daze = how long the one who lost it is stunned, safe = how long the thief can't be robbed back.
-// air = how many seconds a team lasts with everybody under water. rest = the share that goes even when everybody is up. low = from here on everybody is told to come up.
-// beam, wide, halo = how far a dive light reaches, half its angle, and what the diver sees all around. A light from the same team makes an eel back off.
-
-// How deep the bottom is, from the middle (0) to the sides (1), the same for both teams: shelves near the sides, the deep in the middle.
-const SHAPE = [[[0, .93], [.5, .92], [.7, .8], [.86, .66], [1, .6]], [[0, .76], [.16, .78], [.34, .945], [.62, .93], [.8, .7], [1, .58]], [[0, .955], [.3, .95], [.44, .76], [.58, .8], [.74, .66], [1, .52]]], FLAT = [[0, .86], [1, .86]];
-const ease = (k) => k * k * (3 - 2 * k);
-export function floor(x, wide, dive) { const u = Math.min(1, Math.abs(x / wide - .5) * 2), L = SHAPE[dive] || FLAT; let i = 1; while (i < L.length - 1 && L[i][0] < u) i++; const [a, b] = [L[i - 1], L[i]]; return a[1] + (b[1] - a[1]) * ease(Math.max(0, Math.min(1, (u - a[0]) / (b[0] - a[0])))) + Math.sin(u * 23 + dive) * .006; }
-export const boat = (team, wide) => wide / 2 + (team ? 1 : -1) * Math.min(.3, wide * .29);
-export const meters = (y, dive) => Math.max(0, Math.round((y - R.top) / (.95 - R.top) * (DIVES[dive] || DIVES[0]).deep));
-// When the sides aren't even, seals join the shorter one. With fewer than four people both sides have at least three.
-export const sides = (a, b) => { const n = Math.max(a, b, a + b < 4 ? 3 : 2); return { size: n, seals: [n - a, n - b] }; };
+export const R = { top: .2, air: 50, most: 58, down: .3, up: .36, bottom: 13.4, rope: .112, body: .034, kick: .62, kickFor: .35, kickCost: .7, kickAgain: .9, beam: .62, wide: .3, halo: .1, flash: 1.2, flashAgain: 7, shot: 2.4, shotFor: .36, reload: .6, bubble: 2.2, bubbleGap: 3.3, pop: .07, ride: 1.5, rideAt: .85, safe: 1.6, ink: 5, wipe: 3, fly: .9, long: 95 };
+// air, most = seconds of breath at the start, and the most a crew can have. rope = between two people. wipe = how many taps of the light clear the ink. long = a dive never takes longer.
+export const COST = { jelly: 2.5, eel: 4, angler: 5, squid: 0, wall: 1, bad: 2.5 };
+const SIZE = { jelly: .036, eel: .03, squid: .05, angler: .05, turtle: .05 }, LIFE = { jelly: 1, eel: 2, squid: 1, angler: 1, turtle: 1 };
+const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mixed = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+/** How many crews for this many people: two, and one more for every four. */
+export const crewsFor = (n) => clamp(Math.ceil(n / 4), 2, 5);
+/** The job of the i-th of n people in a crew on this dive. They move on by one every dive, so in four dives everybody had everything. */
+export const jobOf = (i, dive, n = 4) => { const m = Math.max(4, n), k = (i + dive) % m; return k < 4 ? JOBS[k] : k % 2 ? 'gun' : 'light'; };
+export const meters = (y) => Math.max(0, Math.round(y * M));
+/** The seconds it takes from here to the top. */
+export const wayUp = (y) => y / R.up + 1;
 
 export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } = {}) {
-  let phase = 'warm', dive = -1, t0 = 0, now = 0, id = 0, things = [], beasts = [], bubbles = [], owed = [], inks = [], plan = [], size = 3, teams = null; const people = {}, score = [0, 0];
-  const span = (a, b) => a + (b - a) * rnd(), low = (x) => floor(x, wide, dive), D = () => DIVES[dive] || DIVES[0], hyp = Math.hypot, all = () => Object.values(people), crew = (g) => all().filter((p) => p.team === g);
-  const clean = () => { teams = [0, 1].map(() => ({ air: 1, out: false, warned: false })); things = []; beasts = []; bubbles = []; owed = []; inks = []; plan = []; }; clean();
-  const person = (pid, team) => { const p = people[pid] || (people[pid] = { pid, team: team || 0, x: boat(team || 0, wide), y: R.top, vx: 0, vy: 0, px: boat(team || 0, wide), py: R.top, seen: false, item: null, stun: 0, away: 0, dir: 1.57, pts: 0, got: 0, lost: 0, stole: 0, robbed: 0, safe: 0, ram: 0, deep: 0, kick: -9, dash: -9, last: null, saves: 0, tow: false }); if (team !== undefined && p.team !== team) { let_(p); p.team = team; } return p; };
-  const let_ = (p) => { const f = p.item; if (!f) return; p.item = null; p.tow = false; p.away = 0; f.by = f.by.filter((q) => q !== p); if (!f.by.length) { f.tow = false; f.push = 0; f.vx = 0; f.vy = .02; } };
-  /* ---------- the treasure ---------- */
-  const ZONE = { coin: [0, .74], cup: [.6, .93], vase: [.76, 1], trunk: [.72, 1], idol: [.84, 1], pearl: [.9, 1] };
-  function put(kind, side, t = now) {
-    const K = KINDS[kind], f = { id: ++id, kind, need: Math.min(K.need, Math.max(1, size)), pts: Math.round(K.pts * (Math.min(K.need, Math.max(1, size)) / K.need) ** .7 * (phase === 'warm' ? 1 : D().worth) / 5) * 5, r: K.r, x: 0, y: 0, vx: 0, vy: 0, t0: t, by: [], a: span(-.3, .3), tow: false }; let best = null, room = -99;
-    for (let i = 0; i < 24; i++) { const x = kind === 'pearl' ? wide / 2 : wide / 2 + (side ? 1 : -1) * span(.04, wide / 2 - .07), y = low(x), z = ZONE[kind], off = phase === 'warm' ? 0 : Math.max(0, z[0] - y, y - z[1]) * 12, d = Math.min(.3, ...things.map((o) => hyp(o.x - x, o.y - y) - o.r - K.r)) - off; if (d > room) { room = d; f.x = x; } } f.y = low(f.x) - f.r * .85; things.push(f); return f;
+  let phase = 'warm', dive = 0, now = 0, t0 = 0, id = 0, crews = [], flying = [], seq = [], seed = 1, doneAt = 0, people = {}, bubbles = []; const D = () => DIVES[dive], span = (a, b) => a + (b - a) * rnd();
+  const w = () => wide / Math.max(1, crews.length);
+  // The trench, the same for every crew: its middle and how far it is from there to a wall.
+  function walls(y) { const [a, b] = D().open, k = clamp((y - .5) / 1.2, 0, 1), o = 1 - (1 - (a + (b - a) * clamp(y / 6, 0, 1))) * k, s = Math.sin(y * 1.15 + seed) * .62 + Math.sin(y * 2.4 + seed * 2.1) * .38, W = w(); return { c: W / 2 + s * (1 - o) * W / 2, h: o * W / 2 }; }
+  const inside = (x, y, r = R.body) => { const q = walls(y); return clamp(x, q.c - q.h + r, q.c + q.h - r); };
+  const fresh = (i) => ({ i, score: 0, hands: [], rope: [], beasts: [], bubbles: [], shots: [], cam: 0, air: R.air, deep: 0, state: 'boat', ...idle() });
+  const idle = () => ({ dir: 1.57, vx: 0, vy: 0, kick: -9, ride: 0, safe: 0, ink: 0, wiped: 0, flash: -9, fired: -9, bump: 0, n: 0, next: 0, nextB: 0, won: 0, way: 1, warned: false, endAt: 0 });
+  const lead = (c) => c.rope[0], hand = (c, job) => c.hands.find((h) => h.job === job), at = (c, h) => c.rope[c.hands.indexOf(h)] || lead(c);
+  // Where somebody points, in their own lane.
+  const aim = (c, h) => ({ x: h.x - c.i * w(), y: h.y - R.top + c.cam });
+  /* ---------- what lives there ---------- */
+  function add(c, kind, x, y, o = {}) { const b = { id: ++id, kind, x, y, vx: 0, vy: 0, r: SIZE[kind], hp: LIFE[kind], t0: now, w: span(0, 6), calm: now + .5, flee: 0, ...o }; c.beasts.push(b); return b; }
+  function visit(c) {
+    const e = seq[c.n++ % seq.length], p = lead(c), y = p.y + c.way * .78; if (y < .45 || y > R.bottom + .1) return; const q = walls(y), x = q.c + e.u * (q.h - .05);
+    if (e.kind === 'angler') add(c, 'angler', q.c + e.side * (q.h - .035), y, { side: e.side, state: 'wait' }); else if (e.kind === 'squid') add(c, 'squid', e.side < 0 ? -.06 : w() + .06, p.y + c.way * .3, { side: e.side, at: now + 2.9 }); else if (e.kind === 'turtle') add(c, 'turtle', x, y, { go: e.side, off: 0 }); else if (e.kind === 'eel') add(c, 'eel', x, y, { end: now + 9, trail: [] }); else add(c, 'jelly', x, y, { home: x });
   }
-  const grip = (p, f) => { p.item = f; f.slow = false; p.away = 0; f.by.push(p); const a = Math.atan2(p.y - f.y, p.x - f.x); p.seat = { x: Math.cos(a) * (f.r + .03), y: Math.sin(a) * (f.r + .02) }; const q = f.from; f.from = null; if (q && q !== p && now < f.fly + .2) { if (q.team === p.team) f.pass = q; emit({ type: 'catch', pid: p.pid, from: q.pid, f, good: q.team === p.team }); } else f.pass = null; f.fly = 0; p.kick = now; emit({ type: 'grab', pid: p.pid, f }); };
-  function reach(p) {
-    for (const f of things) { if (now < f.t0 + .3 || f === p.item || (f.by.length && f.by[0].team !== p.team) || (p.shy && p.shy.f === f && now < p.shy.t)) continue; if (hyp(f.x - p.x, f.y - p.y) > f.r + R.touch + (now < f.fly ? .02 : 0)) continue;
-      if (p.item) { if (p.item.need > 1 || f.need < 2 || !f.by.length || f.by.length >= f.need) continue; let_(p); } else if (f.need === 1 && f.by.length) continue; grip(p, f); return; }
+  function air(c) { const e = seq[(c.n * 3 + (c.b = (c.b || 0) + 1)) % seq.length], p = lead(c), y = p.y + (c.way > 0 ? span(.3, .58) : -span(.2, .5)); if (y < .2) return; c.bubbles.push({ id: ++id, x: inside(walls(y).c + e.v * walls(y).h, y, .04), y, bad: e.bad, t0: now, w: e.u * 6 }); }
+  const lose = (c, s, why, x, y) => { c.air -= s; c.safe = now + R.safe; emit({ type: 'hurt', crew: c.i, why, x, y, s }); };
+  // A creature that's been hit swims over to somebody else: the crew that's deepest gets most of them.
+  function send(c, b) {
+    const L = crews.filter((o) => o !== c && o.state === 'dive' && lead(o).y > .5 && o.beasts.length + flying.filter((f) => f.to === o.i).length < 6).sort((p, q) => lead(q).y - lead(p).y), to = L[rnd() < .65 ? 0 : Math.floor(rnd() * L.length)]; if (!to || b.kind === 'angler' || (b.hops || 0) > 1) { emit({ type: 'gone', crew: c.i, kind: b.kind, x: b.x, y: b.y }); return false; }
+    flying.push({ kind: b.kind, hops: (b.hops || 0) + 1, from: c.i, to: to.i, t0: now, x: b.x + c.i * w(), y: b.y - c.cam + R.top }); const g = hand(c, 'gun'); if (g) g.sent++; emit({ type: 'sent', crew: c.i, to: to.i, kind: b.kind, x: b.x, y: b.y }); return true;
   }
-  // Somebody loses what they hold. It sinks, and whoever gets there first can have it.
-  function knock(p, why, air = R.hit) { const f = p.item, L = f ? f.by.slice() : [p]; L.forEach((q) => { if (q.item) q.lost++; let_(q); q.stun = now + R.stun; }); if (phase === 'play') teams[p.team].air = Math.max(0, teams[p.team].air - air * 3 / Math.max(3, size)); emit({ type: 'knock', why, pid: p.pid, f, x: p.x, y: p.y }); }
+  function land(f) { const c = crews[f.to]; if (!c || c.state !== 'dive') return; const p = lead(c), s = f.from < f.to ? -1 : 1, y = Math.max(.4, p.y + c.way * .34), x = s < 0 ? .02 : w() - .02, o = { sent: f.from, hops: f.hops, calm: now + .9 }; if (f.kind === 'squid') add(c, 'squid', x, y, { ...o, side: s, at: now + 3.2 }); else if (f.kind === 'eel') add(c, 'eel', x, y, { ...o, end: now + 8, trail: [] }); else add(c, 'jelly', x, y, { ...o, home: inside(w() / 2 + span(-.2, .2) * w(), y, .05) }); emit({ type: 'land', crew: c.i, from: f.from, kind: f.kind, x, y }); }
+  /* ---------- the light ---------- */
+  function beams(c) { const inked = now < c.ink; return c.hands.filter((h) => h.job === 'light').map((h) => { const p = at(c, h), a = aim(c, h); return { x: p.x, y: p.y, dir: h.seen ? Math.atan2(a.y - p.y, a.x - p.x) : 1.57, len: R.beam * (inked ? .4 : 1) }; }); }
+  const flashing = (c) => now < c.flash + R.flash;
+  function lit(c, x, y) { if (flashing(c) || y < .8) return true; if (hyp(x - lead(c).x, y - lead(c).y) < R.halo) return true; return beams(c).some((b) => { const d = hyp(x - b.x, y - b.y); if (d > b.len) return false; const a = Math.atan2(y - b.y, x - b.x) - b.dir; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < R.wide || d < .06; }); }
+  /* ---------- everybody's tap ---------- */
   function tap(pid) {
-    const p = people[pid]; if (!p || !p.seen || now < p.stun || teams[p.team].out || !['warm', 'play'].includes(phase)) return; const f = p.item;
-    if (!f) { if (now - p.kick < R.again) return; p.kick = now; p.dash = now + R.dash; p.vx = Math.cos(p.dir) * R.lunge; p.vy = Math.sin(p.dir) * R.lunge; emit({ type: 'lunge', pid, x: p.x, y: p.y }); return; }
-    if (f.tow) return; if (f.need > 1) { if (f.by.length < f.need || now - p.kick < .15) return; p.kick = now; f.push = Math.min(1, (f.push || 0) + .5 / f.need); emit({ type: 'kick', pid, x: p.x, y: p.y }); return; }
-    if (now - p.kick < .3) return; p.kick = now; let_(p); f.fly = now + .8; f.from = p; f.vx = Math.cos(p.dir) * R.throw; f.vy = Math.sin(p.dir) * R.throw; p.shy = { f, t: now + .5 }; emit({ type: 'throw', pid, f });
+    if (phase === 'warm') { const p = people[pid]; if (p && now - p.kick > .7) { p.kick = now; p.vx = Math.cos(p.dir) * .6; p.vy = Math.sin(p.dir) * .6; emit({ type: 'kick', x: p.x, y: p.y }); } return; }
+    if (phase !== 'play') return; for (const c of crews) { const h = c.hands.find((o) => o.pid === pid); if (h) { if (c.state === 'dive' && h.seen) act(c, h); return; } }
   }
-  // Lunge into a rival who carries something and it's yours. At something heavy, one of them loses hold of it.
-  function rob(p) {
-    if (p.item || now < p.stun || now > p.dash + .1) return; for (const f of things) {
-      if (!f.by.length || f.tow || f.by[0].team === p.team || now < f.t0 + .3) continue; const q = f.by.slice().sort((a, b) => hyp(a.x - p.x, a.y - p.y) - hyp(b.x - p.x, b.y - p.y))[0]; if (Math.min(hyp(q.x - p.x, q.y - p.y), f.need > 1 ? 9 : hyp(f.x - p.x, f.y - p.y)) > R.steal) continue;
-      if (f.need > 1) { if (now < p.ram || now < (f.safe || 0)) continue; p.ram = now + 1.5; f.safe = now + 1.2; } else if (now < q.safe) continue;
-      let_(q); q.stun = now + R.daze; q.robbed = now + 2.2; q.lost++; p.stole++; const d = hyp(q.x - p.x, q.y - p.y) || 1, a = (q.x - p.x) / d, b = (q.y - p.y) / d; q.vx = a * .3; q.vy = b * .3; emit({ type: 'steal', pid: p.pid, from: q.pid, f, heavy: f.need > 1, x: q.x, y: q.y }); p.dash = -9; if (f.need > 1) { p.vx = -a * .3; p.vy = -b * .3; } else { grip(p, f); p.safe = now + R.safe; } return;
+  function act(c, h) {
+    const p = at(c, h), a = aim(c, h);
+    if (h.job === 'dive') { if (now - c.kick < R.kickAgain || now < c.ride) return; c.kick = now; c.air -= R.kickCost; c.vx = Math.cos(c.dir) * R.kick; c.vy = Math.sin(c.dir) * R.kick; emit({ type: 'kick', crew: c.i, x: p.x, y: p.y }); return; }
+    if (h.job === 'light') {
+      if (now < c.ink) { if (++c.wiped >= R.wipe) { c.ink = 0; h.did++; emit({ type: 'wiped', crew: c.i, x: p.x, y: p.y }); } else emit({ type: 'wipe', crew: c.i, x: p.x, y: p.y }); return; }
+      if (now - c.flash < R.flashAgain) return; c.flash = now; c.beasts.forEach((b) => { if (b.kind !== 'turtle' && Math.abs(b.y - p.y) < .9) { b.flee = now + 1.6; if (b.kind === 'squid') b.at += 1.6; h.did++; } }); emit({ type: 'flash', crew: c.i, x: p.x, y: p.y }); return;
     }
+    if (h.job === 'gun') { if (now - (h.fired || -9) < R.reload) return; h.fired = now; const d = hyp(a.x - p.x, a.y - p.y) || 1; c.shots.push({ x: p.x, y: p.y, vx: (a.x - p.x) / d * R.shot, vy: (a.y - p.y) / d * R.shot, t0: now, by: h }); emit({ type: 'shoot', crew: c.i, x: p.x, y: p.y }); return; }
+    if (now - (h.fired || -9) < .22) return; h.fired = now; const b = c.bubbles.map((o) => [hyp(o.x - a.x, o.y - a.y), o]).sort((q, r) => q[0] - r[0])[0]; if (b && b[0] < R.pop) pop(c, b[1], h); else { const l = c.beasts.find((o) => o.kind === 'angler' && o.state === 'wait' && hyp(o.x - o.side * .065 - a.x, o.y - .06 - a.y) < .05); if (l) lose(c, COST.bad, 'lure', l.x, l.y); else emit({ type: 'miss', crew: c.i, x: a.x, y: a.y }); }
   }
-  function home(f) {
-    const L = f.by.length ? f.by.slice() : [f.from], g = L[0].team, pts = phase === 'warm' ? 0 : f.pts; score[g] += pts; if (L.length > 1) L.forEach((p) => { p.saves++; }); if (f.pass && f.pass !== L[0]) f.pass.saves++; L.forEach((p) => { p.pts += pts / L.length; p.got++; let_(p); }); things.splice(things.indexOf(f), 1); if (f.kind !== 'crown') owed.push({ t: now + 2.5, kind: f.kind === 'pearl' ? 'trunk' : f.kind, side: id % 2 }); emit({ type: 'home', f, team: g, pts, pids: L.map((p) => p.pid) });
+  function pop(c, o, h) { c.bubbles.splice(c.bubbles.indexOf(o), 1); if (o.bad) { lose(c, COST.bad, 'bad', o.x, o.y); return; } c.air = Math.min(R.most, c.air + R.bubble * (now - t0 > 65 ? .5 : 1)); if (h) h.did++; emit({ type: 'air', crew: c.i, x: o.x, y: o.y }); }
+  /* ---------- a crew under water ---------- */
+  function swim(c, dt) {
+    const p = lead(c), h = hand(c, 'dive'), a = h ? aim(c, h) : p, dx = a.x - p.x, dy = a.y - p.y, d = hyp(dx, dy), riding = now < c.ride, kicking = now < c.kick + R.kickFor;
+    if (d > .02 && h && h.seen) { const q = Math.atan2(dy, dx) - c.dir; c.dir += Math.atan2(Math.sin(q), Math.cos(q)) * (1 - Math.exp(-dt * 11)); }
+    const top = riding ? R.rideAt : kicking ? R.kick : (dy < 0 ? R.up : R.down) * Math.min(1, d / .1), k = 1 - Math.exp(-dt * (kicking || riding ? 7 : 4.5)), go = h && h.seen ? top : 0, X = riding || kicking ? Math.cos(c.dir) : d ? dx / d : 0, Y = riding || kicking ? Math.sin(c.dir) : d ? dy / d : 0;
+    c.vx += (X * go - c.vx) * k; c.vy += (Y * go - c.vy) * k; p.x += c.vx * dt; p.y = clamp(p.y + c.vy * dt, 0, R.bottom); if (Math.abs(c.vy) > .05) c.way += (Math.sign(c.vy) - c.way) * (1 - Math.exp(-dt * 5));
+    const x = inside(p.x, p.y); if (x !== p.x) { if (Math.abs(c.vx) > .16 && now > c.bump && p.y > .7) { c.bump = now + 1.2; c.air -= COST.wall; c.vx *= -.8; emit({ type: 'wall', crew: c.i, x: p.x, y: p.y }); } p.x = x; }
   }
-  function carry(f, dt) {
-    const n = f.by.length; if (!n) {
-      if (now < f.fly) { const k = Math.exp(-dt * 1.9); f.x = Math.max(.05, Math.min(wide - .05, f.x + f.vx * dt)); f.y += f.vy * dt; f.vx *= k; f.vy = f.vy * k + .12 * dt; if (f.y <= R.top + .015) { if (Math.abs(f.x - boat(f.from.team, wide)) < R.home) { home(f); return; } f.y = R.top + .015; f.vy = .06; } f.y = Math.min(f.y, low(f.x) - f.r * .85); return; }
-      const b = low(f.x) - f.r * .85; if (f.y < b) { f.vy = Math.min(f.slow ? .055 : .16, f.vy + dt * .2); f.y = Math.min(b, f.y + f.vy * dt); } return; }
-    f.y = Math.min(f.y, low(f.x) - f.r * .5); if (f.tow) { const X = boat(f.by[0].team, wide) - f.x, Y = f.y - R.top, d = hyp(X, Y) || 1e-3; f.x += X / d * Math.min(d, R.tow * dt); f.y -= Y / d * Math.min(d, R.tow * dt); } else if (f.need > 1 && n >= f.need) { f.push = (f.push || 0) * Math.exp(-dt * 1.6); let x = 0, y = 0; f.by.forEach((p) => { const d = hyp(p.px - p.x, p.py - p.y) || 1e-3, k = Math.min(1, d / .08); x += (p.px - p.x) / d * k; y += (p.py - p.y) / d * k; }); const k = 1 - Math.exp(-dt * 4), v = (R.heavy + R.kicks * f.push) * (1 + .12 * (n - f.need)) / n; f.vx += (x * v - f.vx) * k; f.vy += (y * v - f.vy) * k; f.x += f.vx * dt; f.y += f.vy * dt; } else if (f.need > 1) { f.vx = f.vy = 0; }
-    f.x = Math.max(.05, Math.min(wide - .05, f.x)); if (f.need > 1) f.y = Math.max(R.top + f.r * .6, f.y);
-    if (f.need > 1 || f.tow) for (const p of f.by) { const k = 1 - Math.exp(-dt * 9); p.vx = (f.x + p.seat.x - p.x) * 9; p.vy = (f.y + p.seat.y - p.y) * 9; p.x += (f.x + p.seat.x - p.x) * k; p.y = Math.min(low(p.x) - .02, p.y + (Math.max(R.top, f.y + p.seat.y) - p.y) * k); }
-    if (Math.abs(f.x - boat(f.by[0].team, wide)) < R.home && Math.min(f.y - (f.need > 1 ? f.r * .6 : 0), ...f.by.map((p) => p.y)) <= R.top + .012 && (f.need === 1 || n >= f.need || f.tow)) home(f);
+  function beast(c, b, dt) {
+    const p = lead(c), t = now, to = (x, y, v, k = 3) => { const dx = x - b.x, dy = y - b.y, d = hyp(dx, dy) || 1e-3, q = 1 - Math.exp(-dt * k); b.vx += (dx / d * v - b.vx) * q; b.vy += (dy / d * v - b.vy) * q; b.x += b.vx * dt; b.y += b.vy * dt; }, seen = lit(c, b.x, b.y);
+    b.seen = seen; if (Math.abs(b.y - p.y) > 1.25) { b.dead = true; return; }
+    if (b.kind === 'jelly') { b.x += (b.home + Math.sin((t - b.t0) * .9 + b.w) * .07 - b.x) * (1 - Math.exp(-dt * 1.4)); b.x = inside(b.x, b.y, .02); b.y += Math.sin(t * 1.4 + b.w) * .03 * dt - (t < b.flee ? c.way * -.25 * dt : 0); }
+    if (b.kind === 'turtle') { b.x += b.go * .07 * dt; const q = walls(b.y); if (b.x < q.c - q.h + .07) b.go = 1; if (b.x > q.c + q.h - .07) b.go = -1; if (t > b.off && t > c.ride && hyp(b.x - p.x, b.y - p.y) < .085) { c.ride = c.safe = t + R.ride; b.dead = true; c.rides = (c.rides || 0) + 1; emit({ type: 'ride', crew: c.i, x: b.x, y: b.y }); } return; }
+    if (b.kind === 'eel') { if (t > b.end) { to(b.x < w() / 2 ? -.4 : w() + .4, b.y, .5); if (b.x < -.1 || b.x > w() + .1) b.dead = true; } else if (t < b.flee) to(2 * b.x - p.x, 2 * b.y - p.y, .3); else { const q = c.rope.slice().sort((m, n) => hyp(m.x - b.x, m.y - b.y) - hyp(n.x - b.x, n.y - b.y))[0]; to(q.x, q.y, seen ? .15 : .31); } const L = b.trail, l = L[0]; if (!l || hyp(l.x - b.x, l.y - b.y) > .011) L.unshift({ x: b.x, y: b.y }); if (L.length > 20) L.pop(); }
+    if (b.kind === 'squid') { if (b.done) { to(b.side < 0 ? -.4 : w() + .4, b.y + .2, .6); if (b.x < -.12 || b.x > w() + .12) b.dead = true; return; } const X = b.side < 0 ? .055 : w() - .055; to(X, p.y + c.way * .24, hyp(X - b.x, p.y + c.way * .24 - b.y) * 3.4 + .05, 6); if (t > b.at) { b.done = true; c.ink = t + R.ink; c.wiped = 0; emit({ type: 'ink', crew: c.i, x: b.x, y: b.y }); } return; }
+    if (b.kind === 'angler') { const d = hyp(b.x - p.x, b.y - p.y); if (b.state === 'wait' && d < .17 && t > b.flee) { b.state = 'snap'; b.at = t + .4; emit({ type: 'snap', crew: c.i, x: b.x, y: b.y }); } else if (b.state === 'snap' && t > b.at) { b.state = 'rest'; b.at = t + 3; if (d < .15 && t > c.safe) lose(c, COST.angler, 'angler', b.x, b.y); } else if (b.state === 'rest' && t > b.at) b.state = 'wait'; return; }
+    if (t > c.safe && t > b.calm && t > b.flee) { const q = c.rope.find((m) => hyp(m.x - b.x, m.y - b.y) < b.r + R.body * .8); if (q) { lose(c, COST[b.kind], b.kind, q.x, q.y); if (b.kind === 'eel') b.end = t; else b.calm = t + 3; if (q === p) { c.vx = (p.x - b.x) * 5; c.vy *= .2; } } }
   }
-  /* ---------- the divers ---------- */
-  const lit = (x, y, g) => all().some((p) => { if (g !== undefined && p.team !== g) return false; const dx = x - p.x, dy = y - p.y, d = hyp(dx, dy); if (d < R.halo) return true; if (d > R.beam) return false; let a = Math.atan2(dy, dx) - p.dir; a = Math.atan2(Math.sin(a), Math.cos(a)); return Math.abs(a) < R.wide; });
-  function swim(p, dt) {
-    const T = teams[p.team], dx = p.px - p.x, dy = p.py - p.y, d = hyp(dx, dy); p.deep = Math.max(p.deep, phase === 'play' ? meters(p.y, dive) : 0); if (d > .02) { let a = Math.atan2(dy, dx) - p.dir; a = Math.atan2(Math.sin(a), Math.cos(a)); p.dir += a * (1 - Math.exp(-dt * 12)); }
-    if (T.out) { let_(p); p.vx *= Math.exp(-dt * 3); p.vy += (-.34 - p.vy) * (1 - Math.exp(-dt * 3)); p.x += p.vx * dt; p.y = Math.min(low(p.x) - .03, Math.max(R.top, p.y + p.vy * dt)); return; }
-    const f = p.item; if (f && (f.need > 1 || f.tow)) { // held by the heavy thing: pointing somewhere else for a moment lets go of it
-      let mx = 0, my = 0; f.by.forEach((q) => { if (q !== p) { mx += q.px - q.x; my += q.py - q.y; } }); const alone = f.by.length < f.need, off = alone ? hyp(p.px - f.x, p.py - f.y) > .2 : f.by.length > 1 && dx * mx + dy * my < -.3 * d * hyp(mx, my); p.away = off && !f.tow ? p.away + dt : 0; if (p.away > R.leave) { p.shy = { f, t: now + 1.2 }; let_(p); } return; }
-    const dash = now < p.dash && !f; if (dash) { const k = 1 - Math.exp(-dt * 9); p.vx += (Math.cos(p.dir) * R.lunge - p.vx) * k; p.vy += (Math.sin(p.dir) * R.lunge - p.vy) * k; } const go = now < p.stun || !p.seen ? 0 : R.swim * (f ? (f.kind === 'crown' ? R.crown : R.load) : 1) * Math.min(1, d / .09), k = dash ? 0 : 1 - Math.exp(-dt * 4.5), vx = d ? dx / d * go : 0, vy = d ? dy / d * go : 0; p.vx += (vx - p.vx) * k; p.vy += (vy - p.vy) * k; p.x = Math.max(.03, Math.min(wide - .03, p.x + p.vx * dt)); p.y += p.vy * dt; const b = low(p.x) - .03; if (p.y > b) { p.y = b; p.vy = Math.min(0, p.vy); } if (p.y < R.top) { p.y = R.top; p.vy = Math.max(0, p.vy); }
-    if (f) { const q = 1 - Math.exp(-dt * 12); f.x += (p.x + Math.cos(p.dir) * .046 - f.x) * q; f.y += (p.y + Math.sin(p.dir) * .046 - f.y) * q; } rob(p); if (now >= p.stun && (p.y > R.top + .02 || things.some((o) => now < o.fly && !o.by.length))) reach(p);
+  function shoot(c, s, dt) {
+    for (let i = 0; i < 2; i++) { s.x += s.vx * dt / 2; s.y += s.vy * dt / 2; const b = c.beasts.find((o) => !o.dead && !o.done && hyp(o.x - s.x, o.y - s.y) < o.r + .024); if (!b) continue; s.dead = true; if (b.kind === 'turtle') { b.dead = true; emit({ type: 'oops', crew: c.i, x: b.x, y: b.y }); return; } s.by.did++; if (--b.hp > 0) { b.flee = now + .5; b.vx = s.vx * .2; b.vy = s.vy * .2; emit({ type: 'hit', crew: c.i, kind: b.kind, x: b.x, y: b.y }); return; } b.dead = true; send(c, b); return; }
+    if (now > s.t0 + R.shotFor) s.dead = true;
   }
-  /* ---------- the creatures ---------- */
-  function stock() {
-    const d = D(), B = (o) => beasts.push({ id: ++id, t0: now, x: 0, y: 0, vx: 0, vy: 0, ...o }); for (let i = 0; i < d.jellies; i++) B({ kind: 'jelly', x: wide * (i + .5 + span(-.25, .25)) / d.jellies, home: span(.4, .6), w: span(0, 6), y: .5 }); // they drift up and down
-    if (d.turtle) B({ kind: 'turtle', x: rnd() < .5 ? .1 : wide - .1, y: .58, go: rnd() < .5 ? 1 : -1, load: null, off: 0, w: span(0, 6) });
-    for (let i = 0; i < (d.eels || 0); i++) B({ kind: 'eel', x: i % 2 ? wide + .2 : -.2, y: .8, side: i % 2, state: 'den', at: now + 7 + i * 8, prey: null });
-    for (let i = 0; i < (d.anglers || 0); i++) { const x = wide / 2 + (i ? 1 : -1) * span(.2, .42); B({ kind: 'angler', x, y: low(x) - .07, state: 'wait', at: now, shine: 0, face: i ? -1 : 1 }); }
-    // The crown comes down in the middle, twice: everybody can see it, one can carry it, and everybody wants it.
-    plan.push({ t: now + span(9, 13), what: 'crown' }, { t: now + span(26, 30), what: 'crown' }); if (d.whale) plan.push({ t: now + span(13, 18), what: 'whale' }); for (let i = 0; i < (d.inks || 0); i++) plan.push({ t: now + 16 + i * 13 + span(-2, 2), what: 'ink', turn: i }); plan.sort((a, b) => a.t - b.t);
+  function crew(c, dt) {
+    const p = lead(c); if (c.state === 'dive') {
+      swim(c, dt); c.air -= dt; c.deep = Math.max(c.deep, p.y); const t = now;
+      if (t > c.next) { c.next = t + D().gap * (1 - .35 * clamp(p.y / 9, 0, 1)); if (p.y > .35 && c.beasts.length < 7) visit(c); } if (t > c.nextB) { c.nextB = t + R.bubbleGap; air(c); }
+      c.beasts.forEach((b) => beast(c, b, dt)); c.shots.forEach((s) => shoot(c, s, dt)); for (const o of c.bubbles.slice()) { o.y -= .07 * dt; o.x = inside(o.x + Math.sin(t * 1.6 + o.w) * .025 * dt, o.y, .03); if (o.y < .05 || Math.abs(o.y - p.y) > 1) c.bubbles.splice(c.bubbles.indexOf(o), 1); else if (!o.bad && hyp(o.x - p.x, o.y - p.y) < .055) pop(c, o); }
+      c.beasts = c.beasts.filter((b) => !b.dead); c.shots = c.shots.filter((s) => !s.dead);
+      if (!c.warned && c.air < wayUp(p.y) + 2 && c.way > 0 && p.y > 1) { c.warned = true; emit({ type: 'turn', crew: c.i, x: p.x, y: p.y }); }
+      if (p.y < .02 && c.deep > .6) { c.state = 'safe'; c.endAt = t; c.won = Math.round(c.deep * M) * D().worth; c.score += c.won; c.best = Math.max(c.best || 0, c.deep); emit({ type: 'safe', crew: c.i, pts: c.won, x: p.x, y: p.y }); } else if (c.air <= 0 || t - t0 > R.long) { c.air = 0; c.state = 'out'; c.endAt = t; emit({ type: 'out', crew: c.i, x: p.x, y: p.y, deep: meters(c.deep) }); }
+      if (c.state !== 'dive') { c.beasts = []; c.bubbles = []; c.shots = []; c.ink = 0; }
+    } else if (c.state === 'out') { p.y = Math.max(0, p.y - Math.max(1.1, p.y * .8) * dt); p.x += (inside(w() / 2, p.y) - p.x) * (1 - Math.exp(-dt)); c.way = -1; c.dir = -1.57; } else if (c.state === 'safe') { p.y += (0 - p.y) * (1 - Math.exp(-dt * 4)); c.way = 1; }
+    // The rope: everybody is pulled along by the one in front.
+    for (let i = 1; i < c.rope.length; i++) { const a = c.rope[i - 1], b = c.rope[i], up = c.state === 'boat' || c.state === 'safe'; if (up) { const X = w() / 2 + (i - (c.rope.length - 1) / 2) * Math.min(.1, w() / (c.rope.length + .6)); b.x += (X - b.x) * (1 - Math.exp(-dt * 3)); b.y += (0 - b.y) * (1 - Math.exp(-dt * 3)); continue; } const d = hyp(b.x - a.x, b.y - a.y) || 1e-3; if (d > R.rope) { b.x = a.x + (b.x - a.x) / d * R.rope; b.y = a.y + (b.y - a.y) / d * R.rope; } else if (d < R.rope * .55) { b.x += (b.x - a.x) / d * dt * .12; b.y += (b.y - a.y) / d * dt * .12; } b.x = inside(b.x, b.y, .025); b.y = Math.max(0, b.y); }
+    if (c.state === 'boat' || c.state === 'safe') p.x += (w() / 2 - (c.rope.length - 1) / 2 * Math.min(.1, w() / (c.rope.length + .6)) - p.x) * (1 - Math.exp(-dt * 3));
+    const to = Math.max(0, p.y - (c.way > 0 ? .28 : .28 + .14 * Math.min(1, -c.way))); c.cam += (to - c.cam) * (1 - Math.exp(-dt * (c.state === 'out' ? 9 : 3.2)));
   }
-  const ahead = () => (score[0] === score[1] ? (rnd() < .5 ? 0 : 1) : score[0] > score[1] ? 0 : 1);
-  function beast(b, t, dt) {
-    const near = (r, f = () => true) => all().find((p) => !teams[p.team].out && p.y > R.top + .03 && t >= p.stun && f(p) && hyp(p.x - b.x, p.y - b.y) < r);
-    if (b.kind === 'jelly') { b.y = b.home + Math.sin((t - b.t0) * .55 + b.w) * .13; b.x += Math.sin((t - b.t0) * .23 + b.w) * .012 * dt; if (t < (b.off || 0)) return; const p = near(.055); if (p) { knock(p, 'jelly', R.hit / 2); b.off = t + 3; } return; }
-    if (b.kind === 'turtle') {
-      if (b.load) { const f = b.load; if (!f.by.length || !f.tow || !things.includes(f)) { b.load = null; b.off = t + 11; } else { b.x += (f.x - b.x) * (1 - Math.exp(-dt * 8)); b.y += (f.y - .07 - b.y) * (1 - Math.exp(-dt * 8)); return; } }
-      b.x += b.go * .07 * dt; if (b.x < .12) b.go = 1; if (b.x > wide - .12) b.go = -1; const to = Math.min(phase === 'warm' ? .74 : .64, low(b.x) - .1) + Math.sin(t * .7 + b.w) * .03; b.y += (to - b.y) * (1 - Math.exp(-dt * .9)); if (t < b.off) return;
-      const p = near(.075, (q) => q.item && !q.item.tow && q.item.by.length >= q.item.need); if (p) { const f = p.item; f.tow = true; f.by.forEach((q) => { q.tow = true; }); b.load = f; emit({ type: 'tow', pid: p.pid, f, team: p.team }); } return;
-    }
-    if (b.kind === 'eel') {
-      const den = { x: b.side ? wide + .2 : -.2, y: .78 }, worth = (p) => (p.item && !p.item.tow ? p.item.pts : 0), to = (x, y, v) => { const dx = x - b.x, dy = y - b.y, d = hyp(dx, dy) || 1e-3, k = 1 - Math.exp(-dt * 3); b.vx += (dx / d * v - b.vx) * k; b.vy += (dy / d * v - b.vy) * k; b.x += b.vx * dt; b.y += b.vy * dt; };
-      if (b.state === 'den') { to(den.x, den.y, .3); if (hyp(b.x - den.x, b.y - den.y) < .1) b.vx = b.vy = 0; if (t > b.at) { const L = all().filter((p) => worth(p) && p.y > .3 && !beasts.some((o) => o !== b && o.prey === p)).sort((p, q) => worth(q) - worth(p)); if (L[0]) { b.state = 'hunt'; b.prey = L[0]; b.at = t + R.hunt; emit({ type: 'hunt', pid: L[0].pid, team: L[0].team }); } } return; }
-      const p = b.prey; if (!p || !people[p.pid] || !worth(p) || p.y < R.top + .05 || t > b.at) { b.state = 'den'; b.prey = null; b.at = t + 5; return; } const hero = all().find((q) => now < q.dash + .1 && hyp(q.x - b.x, q.y - b.y) < R.bonk); if (hero) { b.state = 'den'; b.prey = null; b.at = t + 7; if (hero.team === p.team && hero !== p) hero.saves++; emit({ type: 'bonk', pid: hero.pid, x: b.x, y: b.y }); return; } b.slow = lit(b.x, b.y, p.team); to(p.x, p.y, R.eel * (b.slow ? .3 : 1)); if (hyp(p.x - b.x, p.y - b.y) < .05) { knock(p, 'eel'); b.state = 'den'; b.prey = null; b.at = t + 7; } return;
-    }
-    if (b.kind === 'angler') {
-      if (b.state === 'gone') { if (t > b.at) { b.x = wide / 2 + (b.x > wide / 2 ? 1 : -1) * span(.16, .44); b.y = low(b.x) - .07; b.state = 'wait'; b.shine = 0; } return; } b.shine = lit(b.x, b.y) ? b.shine + dt : 0; if (b.state === 'wait' && b.shine > .7) { b.state = 'gone'; b.at = t + 7; emit({ type: 'shy', x: b.x, y: b.y }); return; }
-      const p = near(b.state === 'snap' ? .12 : .13); if (b.state === 'wait' && p) { b.state = 'snap'; b.at = t + .45; emit({ type: 'snap', x: b.x, y: b.y }); } else if (b.state === 'snap' && t > b.at) { if (p) knock(p, 'angler'); b.state = 'gone'; b.at = t + 6; } return;
-    }
-    if (b.kind === 'whale') { b.x += b.go * .135 * dt; b.y = .42 + Math.sin((t - b.t0) * .5) * .03; if (t > b.at && b.x > .1 && b.x < wide - .1) { b.at = t + 1.25; bubbles.push({ id: ++id, x: b.x + b.go * .2, y: b.y, t0: t, w: span(0, 6) }); emit({ type: 'puff', x: b.x, y: b.y }); } if (b.x < -.5 || b.x > wide + .5) b.dead = true; }
-  }
-  function ocean(t, dt) {
-    while (plan.length && t > plan[0].t) { const e = plan.shift(); if (e.what === 'crown') { if (things.some((f) => f.kind === 'crown')) continue; const f = { id: ++id, kind: 'crown', need: 1, pts: KINDS.crown.pts * D().worth, r: KINDS.crown.r, x: wide / 2, y: R.top + .17, vx: 0, vy: 0, t0: t, by: [], a: 0, tow: false, slow: true }; things.push(f); emit({ type: 'crown', f }); } else if (e.what === 'whale') { const g = 1 - ahead(); beasts.push({ id: ++id, kind: 'whale', x: g ? wide + .4 : -.4, y: .42, go: g ? -1 : 1, t0: t, at: 0 }); emit({ type: 'whale', team: g }); } else { const g = e.turn ? 1 - S.inked : ahead(); S.inked = g; inks.push({ team: g, t0: t, end: t + R.ink }); emit({ type: 'ink', team: g }); } }
-    inks = inks.filter((k) => t < k.end); beasts.forEach((b) => beast(b, t, dt)); beasts = beasts.filter((b) => !b.dead);
-    for (const o of bubbles.slice()) { o.y -= .05 * dt; o.x += Math.sin(t * 1.6 + o.w) * .02 * dt; const p = all().find((q) => !teams[q.team].out && hyp(q.x - o.x, q.y - o.y) < .065); if (p) { teams[p.team].air = Math.min(1, teams[p.team].air + R.bubble); emit({ type: 'air', pid: p.pid, team: p.team, x: o.x, y: o.y }); } if (p || o.y < R.top) bubbles.splice(bubbles.indexOf(o), 1); }
+  /* ---------- before the game: everybody swims around ---------- */
+  function warm(dt) {
+    Object.values(people).forEach((p) => { const dx = p.px - p.x, dy = p.py - p.y, d = hyp(dx, dy), go = p.seen ? .3 * Math.min(1, d / .1) : 0, k = 1 - Math.exp(-dt * (now < p.kick + .3 ? 1 : 4.5)); if (d > .02) { const q = Math.atan2(dy, dx) - p.dir; p.dir += Math.atan2(Math.sin(q), Math.cos(q)) * (1 - Math.exp(-dt * 11)); } p.vx += ((d ? dx / d * go : 0) - p.vx) * k; p.vy += ((d ? dy / d * go : 0) - p.vy) * k; p.x = clamp(p.x + p.vx * dt, .04, S.room - .04); p.y = clamp(p.y + p.vy * dt, R.top, .95); });
+    if (now > S.nextB) { S.nextB = now + .9; if (bubbles.length < 9) bubbles.push({ id: ++id, x: span(.08, S.room - .08), y: 1.02, w: span(0, 6) }); } bubbles = bubbles.filter((o) => { o.y -= .075 * dt; o.x += Math.sin(now * 1.6 + o.w) * .02 * dt; const p = Object.values(people).find((q) => hyp(q.x - o.x, q.y - o.y) < .07); if (p) emit({ type: 'air', x: o.x, y: o.y, pid: p.pid }); return !p && o.y > R.top + .02; });
   }
   const S = {
-    get phase() { return phase; }, get dive() { return dive; }, get things() { return things; }, get beasts() { return beasts; }, get bubbles() { return bubbles; }, get inks() { return inks; }, get teams() { return teams; }, get size() { return size; }, set size(n) { size = n; }, get w() { return wide; }, people, score, person, lit, inked: 0, low,
-    wide(w) { if (Math.abs(w - wide) < 1e-6) return; const k = w / wide; wide = w; [...things, ...beasts, ...bubbles, ...all()].forEach((f) => { f.x *= k; }); things.forEach((f) => { if (!f.by.length) f.y = low(f.x) - f.r * .85; }); },
-    drop(pid) { const p = people[pid]; if (p) { let_(p); delete people[pid]; } },
-    under: (g) => crew(g).filter((p) => p.y > R.top + .03).length,
-    /** warm = swimming around before the game, ready = at the boats, the next dive is set out, play = the dive, over. */
-    go(p, t, k = dive) {
-      const keep = things; phase = p; t0 = now = t; if (p === 'over') { all().forEach(let_); return; } all().forEach((q) => { let_(q); q.stun = q.robbed = q.safe = q.ram = 0; q.kick = q.dash = -9; }); clean();
-      if (p === 'warm') { dive = -1; ['coin', 'cup', 'coin', 'vase', 'trunk'].forEach((kind, i) => put(kind, i % 2)); beasts.push({ id: ++id, kind: 'turtle', x: .5, y: .74, go: 1, load: null, off: 0, w: 0, t0: t, vx: 0, vy: 0 }); }
-      if (p === 'ready') { dive = k; if (!k) { score[0] = score[1] = 0; all().forEach((q) => Object.assign(q, { pts: 0, got: 0, lost: 0, stole: 0, saves: 0, deep: 0 })); } const n = size, each = (kind, m) => { for (let i = 0; i < m * 2; i++) put(kind, i % 2, t - 1); }; each('coin', Math.round(1.5 + n * .5)); each('cup', Math.round(1 + n * .5)); each('vase', Math.round(.6 + n * .45)); if (n > 1) each('trunk', Math.max(1, Math.round(n * .34))); if (n > 2 && k) each('idol', Math.max(1, Math.round(n * .16))); if (D().pearl) put('pearl', 0, t - 1); [0, 1].forEach((g) => crew(g).forEach((q, i) => { q.x = boat(g, wide) + (i % 2 === g ? -1 : 1) * (.1 + (i >> 1) * Math.min(.075, .38 / n)); q.y = R.top; q.vx = q.vy = 0; q.dir = 1.57; })); }
-      if (p === 'play') { things = keep; stock(); }
+    get phase() { return phase; }, get dive() { return dive; }, get crews() { return crews; }, get flying() { return flying; }, get people() { return people; }, get bubbles() { return bubbles; }, get now() { return now; }, get t0() { return t0; }, get lane() { return w(); }, room: wide, nextB: 0, walls, lit, beams, flashing, aim, at, lead, hand, tap, inside,
+    wide(v) { if (Math.abs(v - wide) < 1e-6) return; const k = v / wide; wide = v; crews.forEach((c) => [...c.rope, ...c.beasts, ...c.bubbles].forEach((o) => { o.x *= k; if (o.home) o.home *= k; })); },
+    /** Who does what: one list for every crew, [{ pid, job }]. Somebody who keeps their place keeps what they did. */
+    man(lists) { lists.forEach((L, i) => { const c = crews[i]; if (!c) return; const old = c.hands; c.hands = L.map(({ pid, job }) => { const o = old.find((h) => h.pid === pid && h.job === job); return o || { pid, job, x: (i + .5) * w(), y: .6, seen: false, did: 0, sent: 0 }; }); while (c.rope.length < c.hands.length) { const l = c.rope[c.rope.length - 1]; c.rope.push(l ? { x: l.x, y: l.y } : { x: w() / 2, y: 0 }); } c.rope.length = Math.max(1, c.hands.length); }); },
+    /** warm, then new (how many crews, points at zero), ready (the boats, dive k), play, over. */
+    go(p, t, k = 0) {
+      now = t; if (p === 'new') { crews = Array.from({ length: k }, (_, i) => fresh(i)); return; } phase = p; t0 = t; flying = []; if (p === 'warm') { crews = []; bubbles = []; return; }
+      if (p === 'ready') { dive = k; seed = 1 + Math.floor(rnd() * 900); const r = mixed(seed), kinds = Object.entries(D().kinds), all = kinds.reduce((s, q) => s + q[1], 0); seq = Array.from({ length: 60 }, () => { let n = r() * all, kind = 'jelly'; for (const [q, v] of kinds) { n -= v; if (n <= 0) { kind = q; break; } } return { kind, u: r() * 2 - 1, v: (r() * 2 - 1) * .9, side: r() < .5 ? -1 : 1, bad: r() < D().bad }; }); crews.forEach((c) => { Object.assign(c, idle(), { beasts: [], bubbles: [], shots: [], cam: 0, air: R.air, deep: 0, state: 'boat', b: 0 }); const n = Math.max(4, c.rope.length), g = Math.min(.1, w() / (n + .6)); c.rope = Array.from({ length: n }, (_, i) => ({ x: w() / 2 + (i - (n - 1) / 2) * g, y: 0 })); c.rope.length = Math.max(1, c.hands.length || 4); }); doneAt = 0; }
+      if (p === 'play') crews.forEach((c) => { c.state = 'dive'; c.next = t + 2; c.nextB = t + 1.5; });
     },
     step(t) {
-      const dt = Math.max(0, Math.min(.05, t - now)); now = t; if (phase === 'over' || phase === 'ready') return; all().forEach((p) => swim(p, dt)); things.slice().forEach((f) => carry(f, dt)); ocean(t, dt); while (owed.length && t > owed[0].t) { const o = owed.shift(); put(o.kind, o.side); } if (phase !== 'play') return;
-      teams.forEach((T, g) => { if (T.out) return; T.air -= dt / R.air * (R.rest + (1 - R.rest) * S.under(g) / Math.max(1, crew(g).length)); if (T.air < R.low && !T.warned) { T.warned = true; emit({ type: 'low', team: g }); } if (T.air <= 0) { T.air = 0; T.out = true; emit({ type: 'out', team: g, n: S.under(g) }); } });
-      if ((teams[0].out && teams[1].out && !S.under(0) && !S.under(1)) || t - t0 > R.most) { all().forEach(let_); phase = dive < DIVES.length - 1 ? 'between' : 'done'; emit({ type: 'up', last: dive === DIVES.length - 1 }); phase = 'ready'; }
+      const dt = clamp(t - now, 0, .05); now = t; if (phase === 'warm') { warm(dt); return; } if (phase === 'over') return; crews.forEach((c) => crew(c, dt)); if (phase !== 'play') return;
+      flying = flying.filter((f) => { if (now < f.t0 + R.fly) return true; land(f); return false; }); if (!doneAt && crews.every((c) => c.state !== 'dive' && lead(c).y < .05)) { doneAt = t + 1.6; } if (doneAt && t > doneAt) { phase = 'ready'; emit({ type: 'up', last: dive === DIVES.length - 1 }); }
     },
-    tap, point(pid, x, y) { const p = people[pid]; if (p) { p.px = x; p.py = y; p.seen = true; } },
-    /** What to tell somebody: swim, have (carrying), crown (carrying that), robbed (somebody took it), more (n more hands needed), lift (enough hands: kick), tow (the turtle has you), stun (dropped it), hunt (the eel is after you), up (air is low), out. */
-    mood(pid) { const p = people[pid]; if (!p) return ['swim', 0]; const f = p.item, T = teams[p.team]; if (T.out) return ['out', 0]; if (!f && now < p.robbed) return ['robbed', 0]; if (now < p.stun) return ['stun', 0]; if (f && f.tow) return ['tow', 0]; if (f && f.by.length < f.need) return ['more', f.need - f.by.length]; if (beasts.some((b) => b.kind === 'eel' && b.prey && (b.prey === p || (f && b.prey.item === f)))) return ['hunt', 0]; if (phase === 'play' && T.air < R.low && p.y > R.top + .03) return ['up', 0]; if (f && f.need > 1) return ['lift', f.pts]; return f ? [f.kind === 'crown' ? 'crown' : 'have', f.pts] : ['swim', 0]; },
-    table: () => all().map((p) => ({ ...p, item: null })).sort((a, b) => b.pts - a.pts)
+    point(pid, x, y) { if (phase === 'warm') { const p = people[pid]; if (p) { p.px = x; p.py = y; p.seen = true; } return; } for (const c of crews) for (const h of c.hands) if (h.pid === pid) { h.x = x; h.y = y; h.seen = true; } },
+    person(pid) { return people[pid] || (people[pid] = { pid, x: span(.15, S.room - .15), y: R.top, vx: 0, vy: 0, px: S.room / 2, py: .5, dir: 1.57, kick: -9, seen: false }); }, drop(pid) { delete people[pid]; },
+    where(pid) { for (const c of crews) { const h = c.hands.find((o) => o.pid === pid); if (h) return [c, h]; } return null; },
+    /** What a phone should say. dive: down, up, hurt, ride. light: ready, wait, ink. gun: aim, sent. air: ok, turn (no time to lose), late. Everybody: safe, out. */
+    mood(c, h) { if (c.state === 'safe' || c.state === 'out') return c.state; const p = lead(c), left = c.air - wayUp(p.y); if (h.job === 'dive') return now < c.ride ? 'ride' : now < c.safe - R.safe + 1 ? 'hurt' : c.way < 0 ? 'up' : 'down'; if (h.job === 'light') return now < c.ink ? 'ink' : now - c.flash < R.flashAgain ? 'wait' : 'ready'; if (h.job === 'gun') return 'aim'; return p.y < .5 ? 'ok' : left < 0 ? 'late' : left < 4 && c.way > 0 ? 'turn' : 'ok'; }
   };
   return S;
 }
 
-// The computer's swimmers (seals). They help where a hand is missing, keep clear of jellies most of the time, and turn back when the air is nearly gone. zeal = how good they are.
-export function makeSwimmer(rnd = Math.random) {
-  let goal = null, mate = null, mateTill = 0, hit = 0, after = 0, rest = rnd() * .8, x = 0, y = .3, tired = 0, fresh = true;
-  const facing = (p, X, Y) => { const a = Math.atan2(Y - p.y, X - p.x) - p.dir; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < .3; };
-  return { think(g, p, t, dt, zeal = 1) {
-    if (fresh) { fresh = false; x = p.x; y = .4; } rest -= dt; let tx = p.x, ty = p.y; const T = g.teams[p.team], up = (p.y - R.top) / (R.swim * .8) + 1.5, left = T.air * R.air;
-    if (p.item) { const f = p.item; if (f.by.length < f.need) { tired += dt; tx = f.x; ty = f.y; if (tired > 5 + p.pid.length) { ty = 0; if (tired > 7.5) tired = 0; } } else { tired = 0; const bx = boat(p.team, g.w), way = (q) => Math.hypot(q.x - bx, q.y - R.top); tx = bx; ty = R.top - .1;
-        if (f.need > 1) { if (t > hit) { hit = t + (.26 + rnd() * .2) / zeal; g.tap(p.pid); } }
-        else if (way(p) < .3 && way(p) > .12 && rnd() < dt * 2) { if (facing(p, bx, R.top)) g.tap(p.pid); }
-        else { const L = Object.values(g.people), chased = L.some((q) => q.team !== p.team && !q.item && Math.hypot(q.x - p.x, q.y - p.y) < .2); if (!mate && chased && rnd() < dt * 1.4 * zeal) { mate = L.filter((q) => q !== p && q.team === p.team && !q.item && Math.hypot(q.x - p.x, q.y - p.y) < .42 && way(q) < way(p) - .05)[0] || null; mateTill = t + .6; } if (mate) { tx = mate.x; ty = mate.y; if (t > mateTill) mate = null; else if (facing(p, tx, ty)) { g.tap(p.pid); mate = null; } } } } goal = null; rest = (.2 + rnd() * .4) / zeal ** 3; }
-    else if (g.phase === 'play' && left < up) { ty = R.top - .1; goal = null; }
-    else {
-      const theirs = (f) => f.by.length && f.by[0].team !== p.team, no = (f) => (theirs(f) ? f.tow || t < (f.need > 1 ? Math.max(p.ram, f.safe || 0) : 0) : f.by.length >= f.need); after = goal && theirs(goal) ? after + dt : 0;
-      if (goal && (!g.things.includes(goal) || no(goal) || after > 3)) { after = 0; goal = null; rest = Math.max(rest, (.2 + rnd() * .5) / zeal ** 3); }
-      if (!goal && rest <= 0) { const way = left - up; goal = g.things.filter((f) => t > f.t0 && !no(f)).map((f) => { const d = Math.hypot(f.x - p.x, f.y - p.y), trip = d / R.swim + (f.y - R.top) / (f.need > 1 ? R.heavy : R.swim * .86); let s = f.pts / f.need / (trip + 1) + rnd() * 3.2; if (theirs(f)) s = f.pts / (trip + 1) / (f.need > 1 ? 2 : 1) + rnd() * 3.2 - (d > .45 ? 9 : 0) - 1; else if (f.by.length) s += 9; if (f.need > 1 && !f.by.length) s -= 1.5; if (g.phase === 'play' && trip > way) s -= 20; return { f, s }; }).sort((a, b) => b.s - a.s).map((q) => q.f)[0] || null; tired = 0; if (!goal) rest = .6; }
-      const near = g.beasts.find((b) => b.kind === 'eel' && b.prey && b.prey.team === p.team && b.prey !== p && Math.hypot(b.x - p.x, b.y - p.y) < .24 * zeal);
-      if (near) { tx = near.x; ty = near.y; if (facing(p, tx, ty) && rnd() < dt * 4) g.tap(p.pid); } else if (goal) { tx = goal.x; ty = goal.y; if (theirs(goal)) { const q = goal.by[0]; tx += q.vx * .25; ty += q.vy * .25; if (Math.hypot(q.x - p.x, q.y - p.y) < .21 && facing(p, q.x, q.y) && rnd() < dt * 3.5 * zeal ** 2) g.tap(p.pid); } } else { tx = p.x; ty = p.y; } }
-    for (const b of g.beasts) if (b.kind === 'jelly' && p.item !== undefined) { const d = Math.hypot(b.x - p.x, b.y - p.y); if (d < .15 * zeal && Math.sign(ty - p.y) === Math.sign(b.y - p.y)) { tx = p.x + (p.x < b.x ? -.3 : .3); ty = p.y + (ty - p.y) * .25; } }
-    const d = Math.hypot(tx - x, ty - y), m = Math.min(d, 1.1 * dt); if (d > 1e-4) { x += (tx - x) / d * m; y += (ty - y) / d * m; } g.point(p.pid, x, y);
+// The computer's crewmates, one for every job. zeal = how good they are.
+export function makeMate(rnd = Math.random) {
+  let x = 0, y = .6, fresh = true, wait = 0, err = 0, goal = null, bold = .8 + rnd() * .5;
+  return { think(g, c, h, t, dt, zeal = .8) {
+    if (c.state !== 'dive') { fresh = true; return; } const W = g.lane, p = g.lead(c), me = g.at(c, h); if (fresh) { fresh = false; x = p.x; y = p.y + .3; wait = t + .5 + rnd(); bold = .8 + rnd() * .5; } let X = x, Y = y, v = 1.3;
+    const bad = c.beasts.filter((b) => b.kind !== 'turtle' && !b.done && !b.dead), near = (b) => Math.hypot(b.x - p.x, b.y - p.y);
+    if (h.job === 'dive') {
+      const left = c.air - wayUp(p.y), home = left < 5 + 9 * (1.3 - bold) || p.y > R.bottom - .2; if (home) goal = 'up'; else if (left > 16) goal = null; const s = goal === 'up' ? -1 : 1; Y = p.y + s * .34; const q = g.walls(Y); X = q.c;
+      for (const b of bad) { const d = (b.y - p.y) * s; if (d > -.05 && d < .36 && Math.abs(b.x - X) < .13) { const a = b.x - (q.c - q.h), e = q.c + q.h - b.x; X = a > e ? b.x - Math.min(.16, a * .6) : b.x + Math.min(.16, e * .6); } } const tu = c.beasts.find((b) => b.kind === 'turtle' && (b.y - p.y) * s > 0 && near(b) < .5); if (tu && !bad.some((b) => near(b) < .25)) { X = tu.x; Y = tu.y + s * .05; }
+      if (c.beasts.some((b) => b.kind === 'eel' && near(b) < .14) && rnd() < dt * 2 * zeal) g.tap(h.pid); if (goal && left < 1 && rnd() < dt) g.tap(h.pid);
+    } else if (h.job === 'light') {
+      const b = bad.sort((m, n) => near(m) - near(n))[0]; if (b && near(b) < .8) { X = b.x; Y = b.y; } else { Y = p.y + Math.sign(c.way) * .4; X = g.walls(Y).c; } if (t > wait) { if (t < c.ink) { g.tap(h.pid); wait = t + .5 / zeal; } else if (t - c.flash > R.flashAgain && bad.filter((m) => near(m) < .26).length) { g.tap(h.pid); wait = t + 2; } }
+    } else if (h.job === 'gun') {
+      if (!goal || goal.dead || goal.done || !bad.includes(goal)) { goal = bad.filter((b) => near(b) < .72 && (b.seen || b.kind === 'jelly' || b.kind === 'squid')).sort((m, n) => near(m) - near(n))[0] || null; wait = t + (.35 + rnd() * .5) / zeal; err = (rnd() - .5) * .07 / zeal; }
+      if (goal) { X = goal.x + goal.vx * .15 + err; Y = goal.y + goal.vy * .15 + err; if (t > wait && Math.hypot(x - X, y - Y) < .05) { g.tap(h.pid); wait = t + (R.reload + .15 + rnd() * .3) / zeal; err = (rnd() - .5) * .06 / zeal; } } else { Y = p.y + Math.sign(c.way) * .35; X = g.walls(Y).c; }
+    } else {
+      if (!goal || !c.bubbles.includes(goal)) { goal = c.bubbles.filter((o) => (!o.bad || rnd() < .12) && Math.abs(o.y - p.y) < .6).sort((m, n) => near(m) - near(n))[0] || null; wait = t + (.5 + rnd() * .9) / zeal; } if (goal) { X = goal.x; Y = goal.y; if (t > wait && Math.hypot(x - X, y - Y) < .05) { g.tap(h.pid); goal = null; } } else { X = me.x; Y = p.y + .2; }
+    }
+    const d = Math.hypot(X - x, Y - y), m = Math.min(d, v * dt); if (d > 1e-4) { x += (X - x) / d * m; y += (Y - y) / d * m; } g.point(h.pid, x + c.i * W, y - c.cam + R.top);
   } };
 }
