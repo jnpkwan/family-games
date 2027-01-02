@@ -8,6 +8,8 @@ import { qrOf } from '../gameshow/invite.js';
 import { answerPhones } from '../gameshow/tide-link.js';
 import { openRoom, roomCode } from '../pointer/room.js';
 import { makeClock, tellPack } from '../pointer/wire.js';
+import { HALF } from '../pointer/fit.js';
+import { makeSpots } from '../pointer/spots.js';
 import { unpack } from '../pointer/tap-wire.js';
 import { makeGame, makeBots, KINDS, T as RULE } from './rules.js';
 import { SHAPES } from './rounds/valley.js';
@@ -21,9 +23,7 @@ const $ = (id) => document.getElementById(id), snd = makeSound(1.5), now = () =>
 const TEAM = art.TEAMS, color = (pid) => (TEAM[(P[pid] || {}).team] || {}).color || '#fff';
 // Everybody is in a team of at least this many: the computer plays for whoever's missing.
 const FILL = 3, BOTS = ['Pip', 'Lulu', 'Tito', 'Nena', 'Bobo', 'Mimi'];
-// How far people sit: the nearer, the wider the same screen looks. Degrees from the middle to the side.
-const SEATS = { near: 27, middle: 20, far: 14 };
-let seats = 'middle', mode = 'warm', from = 0, count = 0, winner = -1; try { seats = SEATS[localStorage.getItem('dusk-seats')] ? localStorage.getItem('dusk-seats') : 'middle'; } catch { /* private mode */ }
+let mode = 'warm', from = 0, count = 0, winner = -1;
 const P = {}, back = $('back'), bx = back.getContext('2d'), front = $('stage'), fx = front.getContext('2d'), marks = $('marks'), sx = marks.getContext('2d');
 const inNow = () => Object.keys(P).filter((p) => P[p].name && !P[p].bot);
 basics({ outside: false, newest: { version: PAGE_VERSION, ready: (calm) => mode === 'warm' && !inNow().length && calm() } }); keepAwake(); art.ready();
@@ -66,13 +66,13 @@ const puffs = [], game = makeGame({ emit }), bots = makeBots(game);
 const LOOKS = { valley, pandas }; let look = null; const stage = { fx, sx, snd, say, puff, glad, flash, bloom, game, P, color, note: (x) => note(x), text: (...a) => text(...a), turn: (e) => turn(e), get W() { return W; }, get H() { return H; } };
 
 /* ---------- who points where ---------- */
-const ours = (p, x, y) => { const k = (p.how === 'f' ? SEATS.middle : SEATS[seats]), w = W / H / 2; return [w + x / k * w, .5 + y / k * w]; };
+const ours = (p, x, y) => { const w = W / H / 2; return [w + x / HALF * w, .5 + y / HALF * w]; };
 const LOOKED = .1; // a projector shows things this much later, and a tap answers what somebody saw
 function hear(pid, text, straight) {
-  const u = unpack(text); if (!u) return; const t = now(), p = P[pid] || (P[pid] = fresh(pid)); p.heard = t; p.straight = straight; p.how = u.how; p.rtt = u.rtt;
+  const u = unpack(text); if (!u) return; const t = now(), p = P[pid] || (P[pid] = fresh(pid)); p.heard = t; p.straight = straight; p.how = u.how; p.step = u.step; if (u.wide) { p.wide = u.wide; p.miss = u.miss; } p.rtt = u.rtt;
   if (u.list.length) {
     if (u.no + 100 < p.no) { p.no = 0; p.tap = 0; p.clock = makeClock(); } const last = u.list[u.list.length - 1]; p.clock.hear(last.t, t); if (u.no > p.no) p.late += (t - p.clock.at(last.t) - p.late) * .05;
-    for (const s of u.list) { if (s.no <= p.no) continue; if (p.no && s.no > p.no + 1) p.lost += s.no - p.no - 1; p.no = s.no; p.all++; [p.x, p.y] = ours(p, s.x, s.y); }
+    for (const s of u.list) { if (s.no <= p.no) continue; if (p.no && s.no > p.no + 1) p.lost += s.no - p.no - 1; p.no = s.no; p.all++; [p.x, p.y] = ours(p, s.x, s.y); p.at = s; }
     if (u.how === 'p' || u.how === 'f') game.aim(pid, p.x, p.y);
   }
   for (const a of u.taps) {
@@ -116,7 +116,7 @@ function paint(t) {
   const y = Math.floor(H * (art.GROUND - .07)), h = H - y; for (const c of [lit, trees]) fx.drawImage(c, 0, y, W, h, 0, y, W, h);
   if (look && look.over && !['warm', 'over'].includes(mode)) look.over(t);
   fx.save(); fx.lineCap = 'round'; for (let i = embers.length - 1; i >= 0; i--) { const e = embers[i], k = (t - e.t) / (e.at - e.t); if (k >= 1) { embers.splice(i, 1); continue; } const at = (u) => [(e.x0 + (e.x1 - e.x0) * (1 - (1 - u) ** 1.6)) * H, (e.y0 + (e.y1 - e.y0) * u * u - .05 * Math.sin(u * 3.1)) * H], A = at(Math.max(0, k - .09)), B = at(k); fx.strokeStyle = e.c; fx.lineWidth = H * .0042; fx.beginPath(); fx.moveTo(...A); fx.lineTo(...B); fx.stroke(); } fx.restore();
-  fx.drawImage(bank, 0, H - bank.height); crowd(t); if (mode === 'warm' || mode === 'count') ring(t);
+  fx.drawImage(bank, 0, H - bank.height); crowd(t); if (mode === 'count') ring(t);
   const L = Object.keys(P).filter((p) => P[p].name), r = H * (L.length > 10 ? .0095 : .012);
   if (mode !== 'over' && mode !== 'how') for (const pid of L) {
     const p = P[pid], g = game.people[pid] || {}; if (p.bot) { if (mode === 'count') continue; p.x = g.x; p.y = g.y; } else if (!here(p) || p.how === 'z' || p.how === 'a') continue; const m = .02, X = Math.max(m, Math.min(W / H - m, p.x)), Y = Math.max(m, Math.min(1 - m, p.y)), off = X !== p.x || Y !== p.y; // outside the screen it waits at the edge, so nobody loses theirs
@@ -127,8 +127,9 @@ function paint(t) {
   for (let i = wets.length - 1; i >= 0; i--) { const w = wets[i], k = Math.max(0, (t - w.t) / .7); if (k >= 1) { wets.splice(i, 1); continue; } art.splash(sx, w.x * H, w.y * H, RULE.splash * H, k); }
   for (let i = words.length - 1; i >= 0; i--) { const w = words[i], k = t - w.t; if (k > 1.2) { words.splice(i, 1); continue; } text(sx, w.x * H, Math.max(.14, w.y - .06 * (1 - (1 - k / 1.2) ** 2)) * H, w.text, H * .034 * w.big * Math.min(1, .5 + k * 6), w.color, Math.min(1, (1.2 - k) * 3)); }
 }
-// Where to point while lining up: the middle of the whole screen.
-function ring(t) { const x = sx, L = inNow().map((p) => P[p]).filter((p) => here(p) && p.how === 'a'); if (!L.length && mode !== 'count') return; const X = W / 2, Y = H / 2, r = H * (mode === 'count' ? .24 : .085); x.save(); x.translate(X, Y); for (let i = 0; i < 2; i++) { const k = (t * .6 + i / 2) % 1; x.globalAlpha = (1 - k) * .8; x.strokeStyle = '#fff'; x.lineWidth = H * .006; x.beginPath(); x.arc(0, 0, r * (.6 + k), 0, 7); x.stroke(); } if (mode === 'count') { x.restore(); return; } x.globalAlpha = 1; for (const [q, c] of [[.5, '#fff'], [.3, '#A01C8A'], [.12, '#fff']]) { x.fillStyle = c; x.beginPath(); x.arc(0, 0, r * q, 0, 7); x.fill(); } x.restore(); text(x, X, Y + r * 1.75, 'Point here', H * .04, '#FFFFFF'); }
+// Where to point while lining up (spots.js), and the rings around the number of the countdown.
+const targets = makeSpots({ ink: '#43083F' }), aimHere = () => targets.show(inNow().filter((p) => here(P[p]) && P[p].how === 'a').map((id) => ({ id, step: P[id].step, x: P[id].at ? P[id].at.x : 0, y: P[id].at ? P[id].at.y : 0, name: P[id].name, color: color(id) })), { middle: mode !== 'count' });
+function ring(t) { const x = sx, r = H * .24; x.save(); x.translate(W / 2, H / 2); for (let i = 0; i < 2; i++) { const k = (t * .6 + i / 2) % 1; x.globalAlpha = (1 - k) * .8; x.strokeStyle = '#fff'; x.lineWidth = H * .006; x.beginPath(); x.arc(0, 0, r * (.6 + k), 0, 7); x.stroke(); } x.restore(); }
 
 let party = 0, wasShare = '';
 // Before anybody can play, the sky plays by itself. While the first ones line up it's quiet, so nothing is in front of the spot they point at.
@@ -145,7 +146,7 @@ function loop() {
   const left = game.remain(t), s = mode === 'play' ? Math.ceil(left) : ''; if ($('time').textContent !== String(s)) { $('time').textContent = s; $('time').classList.toggle('hot', mode === 'play' && left <= RULE.rush); if (mode === 'play' && left <= 5 && left > 0) snd.play('tick'); if (mode === 'play' && s === RULE.rush) { note('Faster! Take it back!'); snd.band(3, 'party'); } }
   // The score follows the lights as they turn.
   const n = Math.max(1, shown.length), a = shown.filter((k) => k === 0).length / n, b = shown.filter((k) => k === 1).length / n, now2 = `${Math.round(a * 100)}|${Math.round(b * 100)}`; if (now2 !== wasShare) { wasShare = now2; $('g').textContent = `${Math.round(a * 100)}%`; $('b').textContent = `${Math.round(b * 100)}%`; $('gBar').style.width = `${a * 100}%`; $('bBar').style.width = `${b * 100}%`; }
-  if (now() - keptAt > 120) keep(); try { paint(t); } catch (e) { console.error(e); } // one picture that goes wrong never stops the game
+  if (now() - keptAt > 120) keep(); aimHere(); try { paint(t); } catch (e) { console.error(e); } // one picture that goes wrong never stops the game
   inNow().forEach((p) => { if (now() - P[p].toldAt > 400) tellOne(p, true); }); requestAnimationFrame(loop);
 }
 const LINES = ['Steal the valley!', 'Tap fast. Faster!', 'Big ones need two.', 'Hold. Let go. Splash!']; let said = 0; setInterval(() => { const e = $('play'); if (mode !== 'warm') return; e.style.opacity = 0; setTimeout(() => { e.textContent = LINES[said = (said + 1) % LINES.length]; e.style.opacity = 1; }, 360); }, 3600);
@@ -181,13 +182,11 @@ function finish() {
   const top = (winner < 0 ? T : T.filter((r) => r.team === winner)).slice(0, 3), order = [top[1], top[0], top[2]].filter(Boolean); $('podium').innerHTML = order.map((r) => `<figure class="${r === top[0] ? 'p1' : ''}"><div class="who" data-p="${esc(r.pid)}"></div><figcaption style="--c:${TEAM[r.team].color}"><b>${esc(P[r.pid].name)}</b><i>${r.won}</i><small>lights</small></figcaption></figure>`).join(''); $('podium').querySelectorAll('.who').forEach((e) => { const r = T.find((x) => x.pid === e.dataset.p), c = document.createElement('canvas'); c.width = 440; c.height = 480; e.append(c); dance(c, { ...r, place: r === top[0] ? 1 : 2 }); });
   const best = (k) => T.slice().sort((x, y) => y[k] - x[k])[0], said = [['stolen', 'Biggest thief', 'stolen'], ['soaked', 'Best splash', 'soaked'], ['helped', 'Best friend', 'helped dry']]; $('rest').innerHTML = said.map(([k, name, what]) => { const r = best(k); return r && r[k] > 0 ? `<li style="--c:${TEAM[r.team].color}">${av({ pid: r.pid, av: P[r.pid].av })}<span>${name}</span><b>${esc(P[r.pid].name)}</b><i>${r[k]} ${what}</i></li>` : ''; }).join('');
   // For Justin: how the aim did, in numbers, to send back after trying it.
-  $('numbers').innerHTML = `<table><tr><th>Player<th>Team<th>Link<th>Delay<th>Lost<th>Taps<th>Hit<th>Lights<th>Stolen<th>Soaked</tr>${T.map((r) => { const p = P[r.pid]; return `<tr><td>${esc(p.name)}<td>${TEAM[r.team].name}<td>${p.bot ? 'computer' : p.how === 'f' ? 'finger' : p.straight ? 'direct' : 'internet'}<td>${p.bot ? '' : `${Math.round(p.rtt / 2 + p.late)} ms`}<td>${p.bot ? '' : `${Math.round(p.lost / Math.max(1, p.lost + p.all) * 100)}%`}<td>${r.taps}<td>${r.taps ? Math.round(r.hits / r.taps * 100) : 0}%<td>${r.won}<td>${r.stolen}<td>${r.soaked}</tr>`; }).join('')}</table><p>Seats: ${seats}. Screen ${innerWidth} × ${innerHeight}. The projector’s own delay isn’t in here.</p>`;
+  $('numbers').innerHTML = `<table><tr><th>Player<th>Team<th>Link<th>Delay<th>Lost<th>Aim<th>Taps<th>Hit<th>Lights<th>Stolen<th>Soaked</tr>${T.map((r) => { const p = P[r.pid]; return `<tr><td>${esc(p.name)}<td>${TEAM[r.team].name}<td>${p.bot ? 'computer' : p.how === 'f' ? 'finger' : p.straight ? 'direct' : 'internet'}<td>${p.bot ? '' : `${Math.round(p.rtt / 2 + p.late)} ms`}<td>${p.bot ? '' : `${Math.round(p.lost / Math.max(1, p.lost + p.all) * 100)}%`}<td>${p.bot || !p.wide ? '' : `${Math.round(p.wide)}° ±${Math.round(p.miss || 0)}`}<td>${r.taps}<td>${r.taps ? Math.round(r.hits / r.taps * 100) : 0}%<td>${r.won}<td>${r.stolen}<td>${r.soaked}</tr>`; }).join('')}</table><p>Screen ${innerWidth} × ${innerHeight}. The projector’s own delay isn’t in here.</p>`;
   inNow().forEach((p) => tellOne(p)); show();
 }
 function dance(c, r) { const x = c.getContext('2d'), go = () => { if (!c.isConnected || mode !== 'over') return; x.clearRect(0, 0, 440, 480); bobs.draw(x, r.pid, 220, 462, 430, { t: sec(), pose: r.place === 1 ? 'trophy' : r.place === 2 ? 'cheer' : 'stand', speed: 0, shirt: TEAM[r.team].color }); requestAnimationFrame(go); }; go(); }
 
-const seat = (s) => { seats = s; try { localStorage.setItem('dusk-seats', s); } catch { /* until this page closes */ } document.querySelectorAll('[data-seat]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.seat === s)); };
-document.querySelectorAll('[data-seat]').forEach((b) => { b.onclick = () => seat(b.dataset.seat); }); seat(seats);
 picker(); $('start').onclick = start; $('go').onclick = () => { from = 0; }; $('again').onclick = () => { $('start').disabled = false; start(); }; $('more').onclick = lobby; $('figures').onclick = () => { $('numbers').hidden = !$('numbers').hidden; };
 const full = () => { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else if (e.requestFullscreen || e.webkitRequestFullscreen) (e.requestFullscreen || e.webkitRequestFullscreen).call(e); }, quiet = () => { snd.mute(!snd.off); $('sound').textContent = snd.off ? 'Sound off' : 'Sound on'; };
 $('full').onclick = full; $('sound').onclick = quiet; $('full').hidden = !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);

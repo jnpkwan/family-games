@@ -6,9 +6,9 @@ import { basics } from '../basics/basics.js';
 import { net, useRoom, isCode, rehearsal } from '../gameshow/net.js';
 import { initial, keepAwake, watchConnection } from '../pointer/common.js';
 import { callScreen } from '../gameshow/tide-link.js';
-import { makeAim } from '../pointer/aim.js';
+import { makeSetup } from '../pointer/setup.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
-import { aimedAt, BEFORE, HOLD } from '../pointer/tap.js';
+import { aimedAt, HOLD } from '../pointer/tap.js';
 import { pack } from '../pointer/tap-wire.js';
 import { tellRead } from '../pointer/wire.js';
 import { makeSound } from './sound.js';
@@ -18,8 +18,10 @@ const $ = (id) => document.getElementById(id), snd = makeSound(1.1), q = new URL
 const mem = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* private mode */ } } };
 // Two phones in one browser only happen in the tests (?me=).
 let me = rehearsal && q.get('me') ? `p${q.get('me')}` : mem.get('dusk-me'); if (!/^p[a-z0-9]{1,12}$/.test(me)) { me = `p${Array.from(crypto.getRandomValues(new Uint8Array(9)), (n) => (n % 36).toString(36)).join('')}`; mem.set('dusk-me', me); }
-let page = '', aim = makeAim(), line = null, how = 'z', no = 0, sent = [], taps = [], tapNo = 0, word = { mode: 'warm', team: 0, wet: 0, ready: 0, won: 0, pts: 0, cuts: 0, bad: 0, place: 0, of: 0, color: '' }, heardAt = 0, name = '';
+let page = '', line = null, no = 0, sent = [], taps = [], tapNo = 0, word = { mode: 'warm', team: 0, wet: 0, ready: 0, won: 0, pts: 0, cuts: 0, bad: 0, place: 0, of: 0, color: '' }, heardAt = 0, name = '';
 basics({ outside: { title: GAME_NAME, keep: ['c', 'demo'], card: 'linear-gradient(#43083F,#A01C8A 55%,#F58AD0)' }, newest: { version: PAGE_VERSION, ready: () => page === 'name' } }); keepAwake();
+// How they aim (setup.js): two corners and the middle the first time, and after that only the middle.
+const setup = makeSetup({ root: $('line'), ink: '#43083F', sound: (k) => snd.play(k), fresh: () => { sent = []; path = []; held = null; }, done: () => { go('play'); tip(); }, silent: () => noSensor('silent') }), aim = setup.aim, how = () => (finger ? 'f' : ['line', 'play'].includes(page) ? setup.how : 'z');
 
 const PAGES = ['name', 'line', 'play', 'help'];
 function go(p) { page = p; PAGES.forEach((x) => { $(x).hidden = x !== p; }); document.body.dataset.page = p; if (p === 'play') fit(); }
@@ -38,12 +40,12 @@ $('nameForm').onsubmit = async (e) => {
   try { await Promise.race([joined(), new Promise((_, n) => { setTimeout(() => n(new Error('slow')), 9000); })]); } catch (x) { console.warn(x); $('say').textContent = 'Can’t reach the big screen. Check the Wi-Fi and tap again.'; $('go').disabled = false; return; }
   $('go').disabled = false; connect(); armed(r);
 };
-function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); go('line'); how = 'a'; setTimeout(() => { if (!aim.heard && !finger) noSensor('silent'); }, 2500); }
+function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger) noSensor('silent'); }, 2500); }
 $('retry').onclick = async () => { armed(await allow()); };
 function noSensor(why) {
-  $('why').innerHTML = why === 'denied' ? '<h1>Motion is off</h1><p>Your phone said no, so it can’t point yet. Try again and tap <b>Allow</b>. If it doesn’t ask, close Safari completely and scan the code again.</p>' : why === 'tap' ? '<h1>One more tap</h1><p>Your phone asks to use motion. Tap <b>Allow</b>, and you can point with it.</p>' : '<h1>No motion sensor</h1><p>This device doesn’t say how it moves. You can still play with your finger.</p>'; $('retry').textContent = why === 'tap' ? 'Turn on motion' : 'Try again'; $('retry').hidden = !['tap', 'denied'].includes(why); how = 'z'; go('help');
+  $('why').innerHTML = why === 'denied' ? '<h1>Motion is off</h1><p>Your phone said no, so it can’t point yet. Try again and tap <b>Allow</b>. If it doesn’t ask, close Safari completely and scan the code again.</p>' : why === 'tap' ? '<h1>One more tap</h1><p>Your phone asks to use motion. Tap <b>Allow</b>, and you can point with it.</p>' : '<h1>No motion sensor</h1><p>This device doesn’t say how it moves. You can still play with your finger.</p>'; $('retry').textContent = why === 'tap' ? 'Turn on motion' : 'Try again'; $('retry').hidden = !['tap', 'denied'].includes(why); go('help');
 }
-$('finger').onclick = () => { finger = true; how = 'f'; go('play'); document.body.classList.add('touch'); $('again').hidden = true; tip(); snd.play('step'); };
+$('finger').onclick = () => { finger = true; go('play'); document.body.classList.add('touch'); $('again').hidden = true; tip(); snd.play('step'); };
 function connect() {
   if (line) return; line = callScreen(net, me, (t) => { const w = tellRead(t); if (!w) return; const [mode, team, wet, ready, won, kind, holds] = w.phase.split('.'); Object.assign(w, { mode, team: +team || 0, wet: +wet || 0, ready: +ready || 0, won: +won || 0, kind: +kind || 0, holds: +holds || 0 }); heardAt = performance.now(); news(w); });
   // Something has to be said now and then, also by somebody who isn't lined up yet.
@@ -53,31 +55,25 @@ function connect() {
 }
 
 /* ---------- pointing ---------- */
-let listening = false, finger = false, sentAt = 0, rawest = [], path = [], held = null; // the last readings, where they pointed, and where a tap holds the pointer for a moment
+let listening = false, finger = false, sentAt = 0, path = [], held = null; // where they pointed, in degrees, and where a tap holds the pointer for a moment
 function listen() {
   if (listening) return; listening = true; sense((a, b, c, t) => {
-    if (finger) return; rawest.push([a, b, c, t]); if (rawest.length > 40) rawest.shift(); const w = aim.feed(a, b, c, t); if (w === 'lost' && page === 'play') relock(); if (page !== 'play' || !aim.ready) return;
-    path.push({ x: aim.across, y: aim.down, t }); if (path.length > 40) path.shift(); if (held && t < held.until) say(held.x, held.y, t); else { held = null; say(aim.across, aim.down, t); }
+    if (finger) return; const w = setup.feed(a, b, c, t); if (w === 'lost' && page === 'play') relock(); if (!['line', 'play'].includes(page) || !setup.live) return; if (page === 'line') { say(aim.x, aim.y, t); return; }
+    path.push({ x: aim.across, y: aim.down, t }); if (path.length > 40) path.shift(); if (held && t < held.until) say(held.x, held.y, t); else { held = null; say(aim.x, aim.y, t); }
   });
 }
 function say(x, y, t) { no++; sent.push({ x, y, t }); if (sent.length > 8) sent.shift(); send(t); }
-function send(t = performance.now()) { if (!line) return; sentAt = t; line.send(pack(page === 'play' ? how : page === 'line' ? 'a' : 'z', no, line.rtt, sent, taps, t)); }
+function send(t = performance.now()) { if (!line) return; sentAt = t; line.send(pack(how(), no, line.rtt, sent, taps, t)); }
 const tip = () => { const e = $('tip'); e.textContent = word.wet || !['warm', 'play'].includes(word.mode) ? '' : says().tip; }, says = () => WORDS[Object.keys(WORDS)[word.kind || 0]] || WORDS.valley;
-// The tap that says "this is the middle" tips the phone as well. So the middle is where it pointed just before: a new aim starts from that reading and goes through the ones since.
-function lock(e) {
-  const t = clock(e), i = rawest.reduce((m, r, k) => (r[3] <= t - BEFORE ? k : m), 0), L = rawest.slice(i); if (!L.length || !aim.heard) { noSensor('silent'); return; }
-  const a = makeAim(); a.feed(...L[0]); if (!a.center()) { noSensor('silent'); return; } L.slice(1).forEach((r) => a.feed(...r)); aim = a; sent = []; path = []; held = null; how = 'p'; go('play'); tip(); snd.play('good');
-}
 const clock = (e) => { const n = performance.now(); return e && Math.abs(n - e.timeStamp) < 1000 ? e.timeStamp : n; };
-function relock() { how = 'a'; sent = []; path = []; $('lineTitle').textContent = 'Line up again'; go('line'); }
-// The line-up counts from the touch, not from letting go.
-let lockAt = null; $('lock').addEventListener('pointerdown', (e) => { lockAt = { timeStamp: e.timeStamp }; }); $('lock').onclick = (e) => { const from = lockAt && performance.now() - lockAt.timeStamp < 900 ? lockAt : e; lockAt = null; lock(from); }; $('again').onclick = relock;
+function relock() { setup.lost(); go('line'); }
+$('again').onclick = () => { setup.again(); go('line'); };
 
 /* ---------- tapping and holding ---------- */
 const pad = $('play'), HELD = 260, FULL = 620; let down = null, loading = 0, timer = 0, spotAt = null; // HELD = from here on it's not a tap any more, FULL = this much later the balloon can be thrown
 function tapped(x, y, t, kind = 0) { taps.push({ no: ++tapNo, x, y, t, kind }); if (taps.length > 3) taps.shift(); send(); }
 const glass = (e) => [(e.clientX / innerWidth - .5) * 42, (e.clientY / innerHeight - .5) * 24], button = (e) => e.target.closest && e.target.closest('button');
-const aimed = (t) => (finger ? spotAt && { x: spotAt[0], y: spotAt[1] } : aimedAt(path, t));
+const aimed = (t) => { if (finger) return spotAt && { x: spotAt[0], y: spotAt[1] }; const a = aimedAt(path, t); return a && aim.place(a); };
 function fill(on) { document.body.classList.toggle('filling', on); $('tip').textContent = on ? 'Aim at a rival' : ''; if (!on) tip(); }
 pad.addEventListener('pointerdown', (e) => {
   if (button(e) || down !== null) return; down = e.pointerId; const t = clock(e); if (finger) { spotAt = glass(e); say(...spotAt, t); } const a = aimed(t); if (!a) return;
@@ -115,7 +111,7 @@ function news(w) {
     if (w.bad > o.bad) { shout('You got them!'); flash('#BFF3FF'); } if (!loading && w.ready !== o.ready && !$('tip').classList.contains('pop')) tip();
   }
   // Everybody points at the number while it counts down, so each round starts lined up. Only for a phone that's held still and about there: one on a lap stays as it was.
-  if (o.mode === 'count' && w.mode === 'play' && how === 'p' && playing && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) { aim.center(); path = []; }
+  if (o.mode === 'count' && w.mode === 'play' && !finger && playing && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) { aim.center(); path = []; }
   if (w.mode !== o.mode) { if (!loading) tip(); if (w.mode === 'play') snd.play('go'); if (w.mode === 'over') snd.play(w.won === 1 ? 'fanfare' : 'good'); }
   $('pts').textContent = ['play', 'end'].includes(w.mode) ? `${w.place}%` : w.mode === 'over' ? w.pts : ''; $('what').textContent = { warm: 'Try it out', how: says().name, count: finger ? 'Get ready' : 'Point at the number', play: w.place === w.of ? 'Go!' : w.place > w.of ? 'You’re ahead' : 'Catch up!', end: 'That’s it!', over: w.won === 1 ? 'You won! Your lights:' : w.won === 2 ? 'They got it. Your lights:' : 'A draw! Your lights:' }[w.mode] || '';
 }
