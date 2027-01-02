@@ -1,6 +1,7 @@
 // The command center: what's on and what's next, the few buttons that run the night, who is playing and on what, what was played, and the buttons that change something. The same panel opens on the big screen (host.js) and on the host's own phone (desk.js).
 // Nothing here changes the game itself. It calls act(op, [args]), and host.js does the work:
 //   asked · count|refused answer|what it means, or #the number on the board · again|packs|level|Tide's maps · go|game|packs|level|maps (another game, from the phone) · home · hold · board · next · name|player|new name · out|player · free|player (somebody else has their device) · sweep (everybody who went quiet) · same|from|to · side|player · drop|play · undrop · unscore · unfresh · close · phone (put the code for the host's phone up or away) · kick|phone
+import { mark } from './marks.js';
 import { gameAt, lookOf, INSIDE, G, esc, fmt, NAMES, SIDES, ranking, nightOf, liveGame, isRound, nth, medal, TEAMS0 } from './common.js';
 import { gone, plays } from './ledger.js';
 import { av } from './faces.js';
@@ -51,7 +52,7 @@ export function makeDesk({ root, data, act, remote, me = () => '', extra = () =>
   // Every game, in its own color. Flight has its own page, so it opens straight away.
   function shelf(d) {
     const cur = d.st && lookOf(d.st.game), mid = midway(d.st);
-    return `<section class="dk-now"><h3>Another game</h3><p>${mid ? 'A round is still on. If you go, that one round won’t count. All the other points stay.' : 'Everybody comes along, and the points stay.'}</p><div class="dk-games">${Object.keys(NAMES).filter((g) => lookOf(g) === g).map((g) => `<button type="button" class="dk-game" data-theme="${g}" data-dk="pick|${g}"><b>${NAMES[g]}</b>${g === cur ? small('On now') : ''}</button>`).join('')}</div></section><div class="dk-start">${btn('never', 'Never mind')}${remote ? '' : btn('home', 'Back to all the games')}</div>`;
+    return `<section class="dk-now"><h3>Another game</h3><p>${mid ? 'A round is still on. If you go, that one round won’t count. All the other points stay.' : 'Everybody comes along, and the points stay.'}</p><div class="dk-games">${Object.keys(NAMES).filter((g) => lookOf(g) === g).map((g) => `<button type="button" class="dk-game" data-theme="${g}" data-dk="pick|${g}">${mark(g)}<b>${NAMES[g]}</b>${g === cur ? small('On now') : ''}</button>`).join('')}</div></section><div class="dk-start">${btn('never', 'Never mind')}${remote ? '' : btn('home', 'Back to all the games')}</div>`;
   }
 
   // Chorus: an answer the board refused, that means the same as one that's on it (accept.js). On the big screen that's a button of its own.
