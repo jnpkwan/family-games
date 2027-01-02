@@ -13,14 +13,15 @@ export function direction(alpha, beta) {
   return { yaw: Math.atan2(-x, y) / RAD, pitch: Math.asin(Math.max(-1, Math.min(1, z))) / RAD };
 }
 // Takes the shake out of a hand that holds still, and leaves a swing alone (the "one euro" filter).
-function steady() {
+function steady(hz) {
   let v = null, s = 0;
-  const mix = (dt, hz) => { const r = 2 * Math.PI * hz * dt; return r / (r + 1); };
-  return { go(x, dt) { if (v === null || !(dt > 0)) { v = x; s = 0; return v; } s += ((x - v) / dt - s) * mix(dt, 4); v += (x - v) * mix(dt, 2.6 + .09 * Math.abs(s)); return v; }, clear() { v = null; s = 0; } };
+  const mix = (dt, f) => { const r = 2 * Math.PI * f * dt; return r / (r + 1); };
+  return { go(x, dt) { if (v === null || !(dt > 0)) { v = x; s = 0; return v; } s += ((x - v) / dt - s) * mix(dt, 4); v += (x - v) * mix(dt, hz + .09 * Math.abs(s)); return v; }, clear() { v = null; s = 0; } };
 }
 
-export function makeAim() {
-  let mid = null, raw = null, at = 0, speed = 0, ups = 0; const fx = steady(), fy = steady(), drift = [];
+/** hz = how much of a small shake comes through: higher shows more of it, and sooner. lean = how slowly the middle follows, in seconds; Infinity = never, for a game in which people hold still beside the middle. */
+export function makeAim({ hz = 2.6, lean = LEAN } = {}) {
+  let mid = null, raw = null, at = 0, speed = 0, ups = 0; const fx = steady(hz), fy = steady(hz), drift = [];
   const A = {
     across: 0, down: 0,
     get speed() { return speed; }, get ready() { return !!mid; }, get heard() { return !!raw; },
@@ -38,7 +39,7 @@ export function makeAim() {
       raw = d; at = t; if (!mid) return word;
       // Steeply up or down, left and right mean nothing, so it counts for less there.
       const off = turn(d.yaw - mid.yaw), lvl = Math.cos(Math.max(-80, Math.min(80, d.pitch)) * RAD);
-      if (Math.abs(off) < NEAR && Math.abs(d.pitch - mid.pitch) < NEAR && dt > 0 && dt < .2) mid.yaw = turn(mid.yaw + off * dt / LEAN);
+      if (Math.abs(off) < NEAR && Math.abs(d.pitch - mid.pitch) < NEAR && dt > 0 && dt < .2) mid.yaw = turn(mid.yaw + off * dt / lean);
       A.across = fx.go(-turn(d.yaw - mid.yaw) * lvl, dt); A.down = fy.go(mid.pitch - d.pitch, dt); return word;
     },
     /** The player says: this is the middle. */
