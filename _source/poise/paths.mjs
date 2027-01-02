@@ -19,7 +19,7 @@ function once(S, rnd) {
 }
 const slim = (P) => P.filter((p, i) => { if (!i || i === P.length - 1) return true; const a = P[i - 1], b = P[i + 1]; return Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > .01; }).map((p) => p.map((v) => +v.toFixed(2)));
 /** Is there a wall between all of them, and between a snake and itself? */
-function walls(W, level) { WAYS.tmp = W; const T = dig('tmp', { x: .444, y: .64, rx: .42, ry: .33 }, { clear: R.clear[level] }); delete WAYS.tmp; let m = 9; for (const a of T) for (const p of a.path) for (const b of T) for (const q of b.path) if (a.i < b.i || (a === b && q.s - p.s > (p.w + a.r) * 3.2)) m = Math.min(m, Math.hypot(p.x - q.x, p.y - q.y) - p.w - q.w - a.r - b.r); return { m, len: T.map((t) => t.len) }; }
+function walls(W, level) { WAYS.tmp = W; const T = dig('tmp', { x: .444, y: .64, rx: .42, ry: .33 }, { clear: R.clear[level] }); delete WAYS.tmp; let m = 9; for (const a of T) for (const p of a.path) for (const b of T) for (const q of b.path) if (a.i < b.i || (a === b && q.s - p.s > (p.w + a.r + R.light) * 3.2)) m = Math.min(m, Math.hypot(p.x - q.x, p.y - q.y) - p.w - q.w - a.r - b.r - 2 * R.light); return { m, len: T.map((t) => t.len) }; }
 export function invent(sort, level, seed, tries = 20000) {
   const S = SORTS[sort], rnd = seeded(seed), best = []; for (let i = 0; i < tries; i++) { const o = once(S, rnd); if (o) best.push(o); } best.sort((a, b) => b.v - a.v);
   for (const o of best.slice(0, 60)) { const W = o.out.map(({ full }) => { const n = Math.floor((full.length - 1) / 3); return { p: slim(full), rest: Array.from({ length: n }, (_, i) => +((i + 1) / (n + 1)).toFixed(2)) }; }), w = walls(W, level); if (w.m > .006) return { W, ...w, v: o.v, found: best.length }; } return null;

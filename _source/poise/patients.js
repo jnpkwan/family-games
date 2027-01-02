@@ -34,18 +34,18 @@ export function head(x, r, { who, face = 'ok', ill = 0, lit = 0, t = 0 } = {}) {
 }
 /** Everything one of them needs, ahead of time. */
 export const ready = (w = 'king') => [w].forEach((w) => { for (const f of Object.keys(FACES)) for (const i of f === 'ok' ? [1, 2 / 3, 1 / 3, 0] : ['well', 'stare', 'asleep'].includes(f) ? [0] : [2 / 3, 1 / 3, 0]) pic(w, f, i, 360); });
-/** The body with its channels, once as a picture: P = a patient (rules.js), A = the area, px = pixels for one screen height. team = the crew's colors. Gives { c, x, y, w, h } around the middle of the belly. */
-export function body(P, A, who, team, px) {
+/** The body with its channels, once as a picture: P = a patient (rules.js), A = the area, px = pixels for one screen height. team = the crew's colors. more = how much wider the channels are: that's the picture a lamp shows, in warm light. Gives { c, x, y, w, h } around the middle of the belly. */
+export function body(P, A, who, team, px, more = 0) {
   const Q = PATIENTS[who] || PATIENTS.king, [c1, c2] = Q.coat, { rx, ry } = A, mx = rx + .05, top = ry + .12, low = ry + .06, c = document.createElement('canvas'); c.width = Math.ceil(mx * 2 * px); c.height = Math.ceil((top + low) * px); const x = c.getContext('2d'); x.scale(px, px); x.translate(mx, top); x.lineCap = x.lineJoin = 'round';
   const egg = (d, f) => { x.beginPath(); x.ellipse(0, 0, rx + d, ry + d, 0, 0, TAU); if (f) { x.fillStyle = f; x.fill(); } }, sh = A.hr * 1.5;
   // The coat, with a white edge like everybody in the cast, and the crew's color around it.
   const coat = () => { x.beginPath(); x.ellipse(0, 0, rx + .022, ry + .022, 0, 0, TAU); x.moveTo(-sh * 1.5, -ry * .8); x.quadraticCurveTo(-sh * 1.25, -ry - .035, -sh * .5, -ry - .045); x.lineTo(sh * .5, -ry - .045); x.quadraticCurveTo(sh * 1.25, -ry - .035, sh * 1.5, -ry * .8); x.closePath(); };
   coat(); x.strokeStyle = team.c; x.lineWidth = .034; x.stroke(); x.strokeStyle = '#fff'; x.lineWidth = .016; x.stroke(); x.fillStyle = c1; x.fill('nonzero'); x.save(); coat(); x.clip('nonzero'); x.fillStyle = c2; x.beginPath(); x.ellipse(-.03, -.03, rx + .03, ry + .03, 0, 0, TAU); x.rect(rx + .1, -1, -2 * rx - .2, 2); x.fill('evenodd'); x.restore();
   // The belly, like an x-ray: pale, with a soft light from above.
-  const g = x.createRadialGradient(-rx * .3, -ry * .45, .02, 0, 0, rx * 1.05); g.addColorStop(0, '#F3F9FC'); g.addColorStop(.55, '#CFE2EE'); g.addColorStop(1, '#9DBCD1'); egg(0, g);
+  const g = x.createRadialGradient(-rx * .3, -ry * .45, .02, 0, 0, rx * 1.05); (more ? ['#FFFBEA', '#FFF0BF', '#FBDD8C'] : ['#F3F9FC', '#CFE2EE', '#9DBCD1']).forEach((q, i) => g.addColorStop([0, .55, 1][i], q)); egg(0, g);
   // The channels: one dark line with round ends, and a thin light inside of it, so the way out is clear.
   const trace = (T, more) => { const L = T.path; for (let i = 0; i < L.length; i += 2) { x.beginPath(); x.arc(L[i].x - P.x, L[i].y - P.y, Math.max(.002, L[i].w + T.r + more), 0, TAU); x.fill(); } };
-  x.save(); egg(.024); x.clip(); x.fillStyle = '#6F93AC'; P.T.forEach((T) => trace(T, .0045)); x.fillStyle = '#102231'; P.T.forEach((T) => trace(T, 0));
+  x.save(); egg(.024); x.clip(); x.fillStyle = more ? '#D79A12' : '#6F93AC'; P.T.forEach((T) => trace(T, more + .0045)); x.fillStyle = more ? '#1F3444' : '#102231'; P.T.forEach((T) => trace(T, more));
   x.strokeStyle = 'rgba(183,213,230,.3)'; x.lineWidth = .004; x.setLineDash([.002, .016]); P.T.forEach((T) => { x.beginPath(); T.path.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](q.x - P.x, q.y - P.y)); x.stroke(); }); x.setLineDash([]); x.restore();
   // The way out: a little arrow in the coat.
   P.T.forEach((T) => { const n = T.path.length, e = T.path.findIndex((q) => Math.hypot((q.x - P.x) / (rx + .024), (q.y - P.y) / (ry + .024)) >= 1), i = e < 0 ? n - 1 : e, a = T.path[i], b = T.path[Math.max(0, i - 7)], r = Math.atan2(a.y - b.y, a.x - b.x); x.save(); x.translate(a.x - P.x - Math.cos(r) * .018, a.y - P.y - Math.sin(r) * .018); x.rotate(r); x.fillStyle = team.c; x.strokeStyle = '#fff'; x.lineWidth = .006; x.beginPath(); x.moveTo(-.01, -.013); x.lineTo(.015, 0); x.lineTo(-.01, .013); x.closePath(); x.stroke(); x.fill(); x.restore(); });

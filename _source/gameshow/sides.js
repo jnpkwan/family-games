@@ -32,7 +32,7 @@ export const SIDES = {
   tide: { team: (t) => ({ name: PAINTS[t].name, crew: squad(t) }), hint: 'Paint together or against each other. The computer fills the empty places.' },
   gust: { most: 10, team: (t) => ({ name: GUST[t][0], crew: valley(t) }), hint: 'Blow together or against each other. The computer fills the empty places.' },
   fathom: { most: 10, team: (t) => ({ name: ['Coral', 'Kelp'][t], crew: divers(t) }), hint: 'Everybody on a team gets a job, and the jobs change every dive. The computer fills the empty places.' },
-  poise: { most: 10, team: (t) => ({ name: ['Cherry', 'Lemon'][t], crew: waiters(t) }), hint: 'Each crew has a patient of its own. The computer fills the empty places.' },
+  poise: { most: 10, team: (t) => ({ name: ['Oops', 'Ouch'][t], crew: waiters(t) }), hint: 'Each crew has a patient of its own. The computer fills the empty places.' },
   charm: { most: 10, team: (t) => ({ name: WIZARDS[t], crew: riders(t) }), hint: 'Fly together or against each other. The computer fills the empty places.' },
   shove: { team: (t) => ({ name: TOYS[t].name, crew: gang(t) }), hint: 'Fight together or against each other. The computer fills the empty places.' }
 };

@@ -17,11 +17,12 @@ import { makeHealth } from '../pointer/health.js';
 import { makeWard, R, SIDES } from './rules.js';
 import { ROUNDS, pick } from './rounds.js';
 import { makeBots, NAMES } from './bots.js';
+import { JOBS, ORDER, about, deal, pic } from './jobs.js';
 import * as art from './art.js';
 import * as folk from './folk.js';
 import * as pat from './patients.js';
 import { thing, ready as thingsReady } from './things.js';
-import { lesson, scene, STEPS, WAIT, KINDS, isPlain, BASICS } from './brief.js';
+import { lesson, scene, STEPS, WAIT, KINDS, isPlain } from './brief.js';
 import { makeSound } from './sound.js';
 
 const $ = (id) => document.getElementById(id), now = () => window.performance.now(), sec = () => performance.now() / 1000, { TEAM } = art, store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* until this page closes */ } } };
@@ -42,7 +43,7 @@ let W = 0, H = 0, sharp = 1, bodies = [null, null];
 // The further back somebody sits, the further the same small turn of a hand goes on the big screen, so there's that much more room for them. 1 = a hand in the middle of a room, at a wide screen.
 const wider = (p) => (W / H / 2 / (p.wide || HALF)) / (16 / 9 / 2 / HALF);
 function build() { game.build({ w: W / H, warm: mode === 'warm' }, sec(), 1, now1(), no > 0); bits.length = words.length = flies.length = 0; paintBack(); if (mode === 'warm') game.go(sec(), 'warm'); }
-function paintBack() { const A = game.area; bodies = game.pats.map((q, s) => pat.body(q, A, now1().who, TEAM[s], H)); bx.setTransform(1, 0, 0, 1, 0, 0); bx.drawImage(art.ballroom(W, H, { warm: A.warm, y0: .4, mid: { x: W / H / 2, y: A.warm ? .78 : .7 } }), 0, 0); }
+function paintBack() { const A = game.area; bodies = game.pats.map((q, s) => ({ ...pat.body(q, A, now1().who, TEAM[s], H), lit: pat.body(q, A, now1().who, TEAM[s], H, R.light).c })); bx.setTransform(1, 0, 0, 1, 0, 0); bx.drawImage(art.ballroom(W, H, { warm: A.warm, y0: .4, mid: { x: W / H / 2, y: A.warm ? .78 : .7 } }), 0, 0); }
 // Another size in the middle of a round: the patients keep their places, and only the pictures are made again.
 function size() { const w = innerWidth, h = innerHeight, K = Math.min(devicePixelRatio || 1, 2, 2560 / w) * sharp, was = W / H; W = Math.round(w * K); H = Math.round(h * K); [front, back].forEach((c) => { c.width = W; c.height = H; }); if (mode === 'warm' || mode === 'count' || (mode !== 'over' && Math.abs(W / H - was) > .02)) build2(); else if (game.area) paintBack(); }
 // A window that changed its shape while they play: the same round in the new shape. Everything that's out stays out.
@@ -78,10 +79,12 @@ function emit(e) {
   if (e.type === 'stir') snd.stir();
   if (e.type === 'caught' && mine) { const q = game.people[e.pid]; say(q.px, q.py - .1, 'You moved!', '#fff', 1); }
   if (e.type === 'hot') { snd.hot(mine ? 1 : .35); const [x, y] = at(e); crumbs(x, y, 8, ['#fff', '#DCE9F1'], .3); if (mine) say(x, y - .06, 'Too hot!', '#FF9A3D', 1.1); }
+  if (e.type === 'blow') { snd.blow(mine || P[e.of] ? 1 : .35); crumbs(e.x, e.y, 14, ['#fff', '#B7D5E6', '#8FA9BB'], .35); say(e.x, e.y - .07, 'Pfff!', '#fff', 1.3); news(`${who(e.pid)} blew out ${who(e.of)}’s lamp`, P[e.pid] || P[e.of] ? 3 : 1); }
+  if (e.type === 'match') { const q = game.people[e.pid]; if (e.done) snd.light(mine ? 1 : .3); if (mine) { crumbs(q.px, q.py, e.done ? 12 : 3, ['#FFE14D', '#fff'], .3); if (e.done) say(q.px, q.py - .07, 'Light!', '#FFE14D', 1.2); } }
   if (e.type === 'serve') { snd.toss(1); }
   if (e.type === 'bat') { snd.caught(0, mine ? 1 : .5); ring(e.x, e.y, c); crumbs(e.x, e.y, 8, ['#FFF3EC', c, '#FF9A3D'], .5); if (mine) say(e.x, e.y - .07, 'Away with it!', c, 1); }
   if (e.type === 'ate') { snd.gulp(); say(e.x, e.y - .09, 'Gulp! One more', '#fff', 1.3); crumbs(e.x, e.y, 14, ['#FFF3EC', '#FF9A3D'], .5); }
-  if (e.type === 'ring') { snd.alarm(); shake = t; say(e.x, e.y - .07, 'Rrring!', '#FFE14D', 2); news(`The alarm clock went off inside <b style="--c:${team.c}">${SIDES[e.side]}</b>’s patient`, 4); }
+  if (e.type === 'ring') { snd.alarm(); shake = t; say(e.x, e.y - .07, 'Rrring!', '#FFE14D', 2); news(`The alarm clock went off! Everybody in <b style="--c:${team.c}">${SIDES[e.side]}</b> let go`, 4); }
   if (e.type === 'final') { newsAt = t + 1.2; newsBig = 9; $('news').classList.remove('on'); note(`${R.last} seconds left!`, 1900); snd.play('ding'); snd.band(2, 'bingo'); document.body.classList.add('final'); }
   if (e.type === 'over') endRound();
 }
@@ -96,6 +99,9 @@ function even() {
   for (const pid of inNow()) { const p = P[pid], s = family.side(pid); p.side = s === 1 ? 1 : 0; const q = game.people[pid], ok = works(p); if (ok) { if (!q || !q.on || q.side !== p.side) game.join(pid, p.side); } else if (q && q.on && (mode === 'warm' || now() - p.heard > 6000)) game.away(pid); }
   const n = [0, 1].map((s) => people(s).length), most = mode === 'warm' ? 0 : Math.max(R.min, ...n); for (const s of [0, 1]) { const have = game.list(s).filter((p) => game.people[p].bot), need = most - n[s]; for (let i = have.length; i < need; i++) { let k = 0; while (game.people[`bot${s}${k}`]) k++; const pid = `bot${s}${k}`; bots.names[pid] = NAMES[s][k % 6]; folk.ready(s, k); game.join(pid, s, true); } have.slice(Math.max(0, need)).forEach((p) => { game.drop(p); bots.forget(p); }); }
 }
+
+// Who does what in this round (jobs.js): people first, in the order they came, and the computer does what's left. Somebody who comes in later gets what's missing most. In the practice everybody does everything.
+function jobs(all) { for (const s of [0, 1]) { const L = game.list(s).sort((a, b) => (P[a] ? 0 : 1) - (P[b] ? 0 : 1)); L.forEach((pid, i) => { if (mode === 'warm') game.give(pid, ''); else if (all) game.give(pid, deal(i, no, set[no])); else if (!game.people[pid].job) game.give(pid, [0, 1, 2].map((k) => deal(k, 0, set[no])).find((j) => !L.some((q) => game.people[q].job === j)) || 'cut'); }); } }
 
 /* ---------- the hands ---------- */
 const ours = (p, x, y) => { const w = W / H / 2; return [w + x / HALF * w, .5 + y / HALF * w]; };
@@ -112,13 +118,13 @@ function hear(pid, text, straight) {
 }
 function fresh(pid) { return { pid, name: '', no: 0, x: -1, y: -1, how: 'z', heard: 0, clock: makeClock(), late: 0, lost: 0, all: 0, rtt: 0, straight: false, told: '', toldAt: 0, glide: makeGlide() }; }
 let link = null; const here = (p) => now() - p.heard < 4000, works = (p) => here(p) && ['p', 'f'].includes(p.how);
-const DO = { grab: 't', tart: 'a', tickle: 'k', calm: 'c' };
+const DO = { grab: 't', tart: 'a', tickle: 'k', calm: 'c', blow: 'b' };
 // To a phone: the usual line (wire.js: here their crew's points, what they got out, how often they buzzed, 1 = won and 2 = lost, and the others' points), and then what's in their hand or in front of them, how close to the side it is (0 to 9), and which thing. What each letter means is in phone.js.
 function tellOne(pid, again) {
   const p = P[pid], q = game.people[pid]; if (!p || !link) return; if (!p.name || !q) { if (here(p) && now() - p.toldAt > 1500) { p.toldAt = now(); link.tell(pid, 'who'); } return; } // somebody who isn't in yet hears that the big screen is there
   const t = sec(), o = q.hold, s = q.side, w = game.winner(), A = game.pats[s], g = !o && q.stun <= t && works(p) && q.t > t - 1 ? game.target(pid, q.px, q.py, t) : null;
-  const st = o ? (!game.full(o) ? 'w' : A && A.hic && t < A.hic + .1 && t > A.hic - R.warn ? 'x' : A && A.eye && t > A.eye - R.stir && t < A.eye + R.eye ? 'f' : q.heat > .6 ? 'g' : 'h') : q.stun > t ? 'z' : q.burnt > t ? 'o' : g ? (g.kind === 'grab' && A.laugh > t ? 'l' : g.kind === 'tickle' && t < g.o.calm ? 'n' : DO[g.kind]) : '', lean = o ? Math.min(9, Math.round(Math.max(o.near || 0, game.rule.hot ? q.heat : 0) * 9)) : q.stun > t ? Math.min(9, Math.ceil((q.stun - t) / R.wake)) : 0, thing1 = o || (g && ['grab', 'tart'].includes(g.kind) ? g.o : null);
-  const text = `${tellPack({ phase: mode, pts: Math.round(game.score[s]), cuts: q.out, bad: q.zaps, place: mode === 'over' ? (w < 0 ? 3 : w === s ? 1 : 2) : 0, of: Math.round(game.score[1 - s]), color: TEAM[s].c })}|${st}|${lean}|${thing1 ? KINDS.indexOf(thing1.kind || 'tart') : ''}|${SIDES[s]}|${game.final ? 1 : 0}|${no}|${mode === 'count' && count > 3 ? (p.ok ? toRead().map(nameOf).join(', ') || 'go' : '?') : ''}|${mode === 'count' && !p.ok && inNow().length > 1 && toRead().length === 1 ? 1 : ''}|${now1().id || ''}`; if ((text === p.told && !again) || (!again && !p.straight && now() - p.toldAt < 280)) return; p.told = text; p.toldAt = now(); link.tell(pid, text);
+  const st = o ? (!game.full(o) ? 'w' : A && A.hic && t < A.hic + .1 && t > A.hic - R.warn ? 'x' : A && A.eye && t > A.eye - R.stir && t < A.eye + R.eye ? 'f' : q.heat > .6 ? 'g' : 'h') : q.stun > t ? 'z' : q.burnt > t ? 'o' : q.blown > t ? 'u' : q.job === 'lamp' && mode === 'play' && A.tick > .5 && !(g && g.kind === 'calm') ? 'q' : g ? (g.kind === 'grab' && A.laugh > t ? 'l' : g.kind === 'tickle' && t < g.o.calm ? 'n' : DO[g.kind]) : q.job === 'lamp' && mode === 'play' ? (A.things.some((z) => z.by.length && Math.hypot(q.px - z.x - A.dx, q.py - z.y - A.dy) < R.lampR) ? 'i' : 'j') : '', lean = o ? Math.min(9, Math.round(Math.max(o.near || 0, game.rule.hot ? q.heat : 0) * 9)) : q.stun > t ? Math.min(9, Math.ceil((q.stun - t) / R.wake)) : 0, thing1 = o || (g && ['grab', 'tart'].includes(g.kind) ? g.o : null);
+  const text = `${tellPack({ phase: mode, pts: Math.round(game.score[s]), cuts: q.out, bad: q.zaps, place: mode === 'over' ? (w < 0 ? 3 : w === s ? 1 : 2) : 0, of: Math.round(game.score[1 - s]), color: TEAM[s].c })}|${st}|${lean}|${thing1 ? KINDS.indexOf(thing1.kind || 'tart') : ''}|${SIDES[s]}|${game.final ? 1 : 0}|${no}|${mode === 'count' && count > 3 ? (p.ok ? toRead().map(nameOf).join(', ') || 'go' : '?') : ''}|${mode === 'count' && !p.ok && inNow().length > 1 && toRead().length === 1 ? 1 : ''}|${now1().id || ''}|${q.job}`; if ((text === p.told && !again) || (!again && !p.straight && now() - p.toldAt < 280)) return; p.told = text; p.toldAt = now(); link.tell(pid, text);
 }
 
 /* ---------- drawing ---------- */
@@ -128,11 +134,14 @@ const inUnits = (f) => { fx.save(); fx.scale(H, H); f(); fx.restore(); }, soft =
 // Everybody who plays is their own bobblehead. The computer's helpers are from the cast.
 const body = (x, pid, X, Y, h, o) => { const s = (game.people[pid] || {}).side || 0; if (P[pid]) bobs.draw(x, pid, X, Y, h, { ...o, shirt: TEAM[s].c }); else folk.waiter(x, X, Y, h, { ...o, team: s, n: +pid.slice(4) || 0 }); };
 const face = (q, t) => (q.done || (mode === 'over') ? 'well' : t < q.laugh ? 'laugh' : t - q.buzz < .5 ? 'ouch' : q.hic && t < q.hic && t > q.hic - R.warn ? 'puff' : game.rule.peek && mode !== 'warm' ? (q.eye && t > q.eye && t < q.eye + R.eye ? 'stare' : 'asleep') : q.tick > .45 && t - q.poke < .3 ? 'laugh' : game.left(q) < q.total * .5 ? 'fine' : 'ok');
+// Where somebody's hand is on the screen right now.
+const spotOf = (pid) => { const q = game.people[pid]; return P[pid] ? P[pid].glide.at(now()) : [q.px, q.py]; };
 // A patient: the arms, the body with its channels, what's stuck in it, and the head with what it feels.
 function patient(q, t) {
   const s = q.side, A = game.area, b = bodies[s], who1 = now1().who, lit = Math.max(0, 1 - (t - q.buzz) / .55), f = face(q, t), wild = f === 'laugh' ? 1 : f === 'ouch' ? .7 : q.done ? .8 : .1, ill = q.total ? game.left(q) / q.total : 0; if (!b) return;
   inUnits(() => {
-    fx.translate(q.x + q.dx, q.y + q.dy); pat.arms(fx, A, who1, t + s, wild); fx.drawImage(b.c, b.x, b.y, b.w, b.h); pat.collar(fx, A, who1);
+    fx.translate(q.x + q.dx, q.y + q.dy); pat.arms(fx, A, who1, t + s, wild); fx.drawImage(game.has(s, 'lamp') ? b.c : b.lit, b.x, b.y, b.w, b.h); for (const pid of game.lamps(s)) { const [X, Y] = spotOf(pid); fx.save(); fx.beginPath(); fx.arc(X - q.x - q.dx, Y - q.y - q.dy, R.lampR, 0, 7); fx.clip(); fx.drawImage(b.lit, b.x, b.y, b.w, b.h); fx.restore(); } pat.collar(fx, A, who1);
+    for (const pid of game.lamps(s)) { const [X, Y] = spotOf(pid); fx.lineWidth = .007; fx.strokeStyle = '#FFE14D'; fx.beginPath(); fx.arc(X - q.x - q.dx, Y - q.y - q.dy, R.lampR, 0, 7); fx.stroke(); }
     if (lit > 0) { fx.globalAlpha = lit * .5; fx.strokeStyle = '#FF3B30'; fx.lineWidth = .02; fx.beginPath(); fx.ellipse(0, 0, A.rx + .02, A.ry + .02, 0, 0, 7); fx.stroke(); fx.globalAlpha = 1; }
     // How ticklish they are right now: a ring that fills up around the head.
     fx.translate(0, q.hy - q.y); const r = A.hr * .82; if (q.tick > .04 && t > q.calm) { fx.lineCap = 'round'; for (const [c, w, k] of [['#fff', .022, 1], ['#F7A8BC', .012, 1], ['#F0435F', .012, q.tick]]) { fx.strokeStyle = c; fx.lineWidth = w; fx.beginPath(); fx.arc(0, 0, r * 1.5, Math.PI * .75, Math.PI * (.75 + 1.5 * k)); fx.stroke(); } }
@@ -150,7 +159,7 @@ function paint(t) {
   fx.setTransform(1, 0, 0, 1, 0, 0); fx.clearRect(0, 0, W, H); if (mode === 'over' || !game.area) return; const sh = t - shake; if (sh < .25) fx.translate(Math.sin(sh * 80) * H * .005 * (1 - sh / .25), 0);
   const warm = mode === 'warm'; game.pats.forEach((q) => patient(q, t)); if (game.dark && mode === 'play') night(t); trays(t);
   // A way to follow, for everybody who hasn't got anything out yet: first an arrow at what's nearest, then dots to the way out.
-  if (mode === 'play' || warm) for (const pid of inNow()) { const q = game.people[pid]; if (!q || !q.on || q.out > 1 || q.stun > t || !works(P[pid])) continue; const A = game.pats[q.side], o = q.hold, c = TEAM[q.side].c; if (o && game.full(o)) inUnits(() => { for (let i = 0; i < 9; i++) { const s = o.s + .035 + ((i * .035 + t * .07) % .315); if (s > o.T.len + .02) continue; const a = game.along(o.T, s); fx.globalAlpha = .9 * (1 - (s - o.s) / .36); fx.fillStyle = '#FFE14D'; fx.beginPath(); fx.arc(a.x + A.dx, a.y + A.dy, .0055, 0, 7); fx.fill(); } }); else if (!o && !q.out) { const near = A.things.filter((z) => !z.by.length && !z.back && (!z.long || people(q.side).length > 1)).sort((a, b) => Math.hypot(a.x - q.px, a.y - q.py) - Math.hypot(b.x - q.px, b.y - q.py))[0]; if (near) inUnits(() => art.arrow(fx, near.x + A.dx, near.y + A.dy - .05 + Math.sin(t * 6) * .01, c)); } }
+  if (mode === 'play' || warm) for (const pid of inNow()) { const q = game.people[pid]; if (!q || !q.on || q.out > 1 || q.stun > t || !works(P[pid])) continue; const A = game.pats[q.side], o = q.hold, c = TEAM[q.side].c; if (o && game.full(o)) inUnits(() => { for (let i = 0; i < 9; i++) { const s = o.s + .035 + ((i * .035 + t * .07) % .315); if (s > o.T.len + .02) continue; const a = game.along(o.T, s); fx.globalAlpha = .9 * (1 - (s - o.s) / .36); fx.fillStyle = '#FFE14D'; fx.beginPath(); fx.arc(a.x + A.dx, a.y + A.dy, .0055, 0, 7); fx.fill(); } }); else if (q.job === 'lamp') { const z = A.things.find((z) => z.by.length && !z.by.includes(pid)); if (z && q.light < 2) inUnits(() => art.arrow(fx, z.x + A.dx, z.y + A.dy - .06 + Math.sin(t * 6) * .01, '#FFE14D')); } else if (q.job === 'joke') { const F = game.pats[1 - q.side]; if (q.tickles < 4) inUnits(() => art.arrow(fx, F.x, F.y - .03 + Math.sin(t * 6) * .01, c)); } else if (!o && !q.out) { const near = A.things.filter((z) => !z.by.length && !z.back && (!z.long || people(q.side).length > 1)).sort((a, b) => Math.hypot(a.x - q.px, a.y - q.py) - Math.hypot(b.x - q.px, b.y - q.py))[0]; if (near) inUnits(() => art.arrow(fx, near.x + A.dx, near.y + A.dy - .05 + Math.sin(t * 6) * .01, c)); } }
   const f = game.tart; if (f) { inUnits(() => { const k = Math.min(1, (t - f.t) / f.dur), c = TEAM[f.to].c; fx.globalAlpha = .9; fx.strokeStyle = '#fff'; fx.lineWidth = .012; fx.beginPath(); fx.arc(f.x, f.y, .06 + .05 * (1 - k), 0, 7); fx.stroke(); fx.strokeStyle = c; fx.lineWidth = .007; fx.stroke(); fx.globalAlpha = 1; thing(fx, 'tart', f.x, f.y, .095, Math.sin(t * 9) * .3); }); text(f.x * H, (f.y - .095) * H, 'Tap it!', H * .032, TEAM[f.to].c); }
   for (const r of [...rings]) { const k = (t - r.t) / .4; if (k > 1) { rings.splice(rings.indexOf(r), 1); continue; } fx.save(); fx.globalAlpha = 1 - k; fx.strokeStyle = r.c; fx.lineWidth = H * .007 * (1 - k); fx.beginPath(); fx.arc(r.x * H, r.y * H, H * (.02 + .05 * k), 0, 7); fx.stroke(); fx.restore(); }
   // The computer's helpers first, and people on top of them.
@@ -163,22 +172,23 @@ let dusk = null, lamp = null;
 function night(t) {
   const q = (t - began) % 11, light = Math.max(1 - soft((t - began) / 1.6), soft((q - 8) / .7) * (1 - soft((q - 10.2) / .8))), A = game.area, w = Math.ceil(W / 4), h = Math.ceil(H / 4); if (!dusk) { dusk = document.createElement('canvas'); lamp = art.glow(); } if (dusk.width !== w || dusk.height !== h) { dusk.width = w; dusk.height = h; }
   const x = dusk.getContext('2d'), hole = (X, Y, a, b = a) => x.drawImage(lamp, (X - a) * h, (Y - b) * h, a * 2 * h, b * 2 * h); x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.clearRect(0, 0, w, h); x.fillStyle = '#07131F'; x.globalAlpha = .93 * (1 - light * .85); x.fillRect(0, 0, w, h); x.globalAlpha = 1; x.globalCompositeOperation = 'destination-out'; const flick = (i) => 1 + .03 * Math.sin(t * 9 + i * 2);
-  game.list().forEach((pid, i) => { const p = game.people[pid], z = tips[pid] || { x: p.px, y: p.py }, r = (p.hold ? .15 : .115) * flick(i); hole(z.x, z.y, r); }); for (const p of game.pats) hole(p.x, p.hy, A.hr * 1.9); fx.drawImage(dusk, 0, 0, W, H);
+  game.list().forEach((pid, i) => { const p = game.people[pid], z = tips[pid] || { x: p.px, y: p.py }, r = (p.job === 'lamp' ? (p.blown > t ? .04 : .2) : game.has(p.side, 'lamp') ? .07 : p.hold ? .15 : .115) * flick(i); hole(z.x, z.y, r); }); for (const p of game.pats) hole(p.x, p.hy, A.hr * 1.9); fx.drawImage(dusk, 0, 0, W, H);
 }
 // Somebody at work: their tweezers where they point, and themselves behind them. While they pull, they stand where the thing came from, so nobody hides the way out.
 // (Somebody who has done it a few times doesn't need the word any more, and a big crowd stays readable.)
-const knows = (q, g) => (g.kind === 'grab' ? q.out > 2 : g.kind === 'tickle' ? q.tickles > 7 : g.kind === 'calm' ? q.calms > 2 || q.out > 4 : false);
-const tips = {}, VERB = { tart: 'Tap!', grab: 'Hold', tickle: 'Tickle', calm: 'Calm' };
+const knows = (q, g) => (g.kind === 'grab' ? q.out > 2 : g.kind === 'tickle' ? q.tickles > 7 : g.kind === 'calm' ? q.calms > 2 || q.out > 4 : g.kind === 'blow' ? q.blows > 2 : false);
+const tips = {}, VERB = { tart: 'Tap!', grab: 'Hold', tickle: 'Tickle', calm: 'Calm', blow: 'Blow!' };
 function hand(pid, t) {
   const q = game.people[pid], p = P[pid]; if (!q || !q.on || mode === 'rest' || mode === 'count' || (p && (!works(p) || q.t < t - 3))) return; const A = game.pats[q.side], T = TEAM[q.side], o = q.hold, stun = q.stun > t, B = bots.state[pid]; let x = q.px, y = q.py; if (p) [x, y] = p.glide.at(now()); const E = edge(x, y, { w: W / H, top: 7.6 * Math.min(innerWidth / 100, innerHeight * .0172) / innerHeight + .03, bottom: .03 }); x = E.x; y = E.y; // whoever points beside the screen waits at its edge, with an arrow
   if (!p && !B) return;
   const z = tips[pid] || (tips[pid] = { x, y, ax: 0, ay: 1 }); let dx = x < A.x ? -.35 : .35, dy = 1; if (o) { const e = o.long ? game.ends(o)[q.end] : o, a = game.along(o.T, e.s === undefined ? o.s : e.s), b = game.along(o.T, (e.s === undefined ? o.s : e.s) + .05); x = e.x + A.dx; y = e.y + A.dy; dx = a.x - b.x; dy = a.y - b.y; if (o.long) { const k = q.end ? 1 : -1; dx = Math.sin(o.a) * k; dy = -Math.cos(o.a) * k; } }
   if (y > .86 && dy > 0 && !o) dy = -1; const n = Math.hypot(dx, dy) || 1, k = .14; z.ax += (dx / n - z.ax) * k; z.ay += (dy / n - z.ay) * k; z.x = x; z.y = y; const many = game.list().length, h = many > 14 ? .075 : many > 8 ? .088 : .1, far = .062, bxx = Math.max(.03, Math.min(W / H - .03, x + z.ax * far)), by = y + z.ay * far, g = o || stun || game.phase === 'rest' ? null : p && game.target(pid, q.px, q.py, t);
-  fx.save(); fx.globalAlpha = p ? 1 : .88; inUnits(() => art.tweezers(fx, x, y, Math.atan2(z.ay, z.ax), far, q.heat > .25 || q.burnt > t ? `hsl(${Math.round(40 - 40 * Math.max(q.heat, q.burnt > t ? 1 : 0))},100%,${Math.round(62 - 8 * q.heat)}%)` : T.c, q.grip)); body(fx, pid, bxx * H + (stun ? Math.sin(t * 60) * H * .003 : 0), (by + h * .62) * H, h * H, { t, pose: stun ? 'sulk' : 'stand', dir: 0, vx: 0, speed: 0 }); fx.restore();
+  fx.save(); fx.globalAlpha = p ? 1 : .88; inUnits(() => art.tool(fx, q.job, x, y, Math.atan2(z.ay, z.ax), far, q.heat > .25 || q.burnt > t ? `hsl(${Math.round(40 - 40 * Math.max(q.heat, q.burnt > t ? 1 : 0))},100%,${Math.round(62 - 8 * q.heat)}%)` : T.c, q.job === 'lamp' ? q.blown <= t : q.grip)); body(fx, pid, bxx * H + (stun ? Math.sin(t * 60) * H * .003 : 0), (by + h * .62) * H, h * H, { t, pose: stun ? 'sulk' : 'stand', dir: 0, vx: 0, speed: 0 }); fx.restore();
   if (stun) { inUnits(() => { for (const e of [-1, 1]) art.bolt(fx, bxx + e * .045, by - .03 + Math.sin(t * 20 + e) * .006, .05, e * .3); }); if (p) text(bxx * H, (by - .075) * H, 'Tap, tap, tap!', H * .028, '#FFE14D'); }
+  if (p && q.blown > t && !stun) text(bxx * H, (by - .075) * H, 'Tap to light it!', H * .028, '#FFE14D');
   if (p && (q.heat > .6 || q.burnt > t)) text(bxx * H, (by - .075) * H, q.burnt > t ? 'Cooling down…' : 'Hot! Let go', H * .028, q.burnt > t ? '#DCE9F1' : '#FF9A3D', q.burnt > t ? 1 : .7 + .3 * Math.sin(t * 16));
   if (p && E.off && !o) wayBack(fx, x * H, y * H, E.a, H * .013, T.c);
-  if (p) { inUnits(() => { fx.lineWidth = .0075; fx.strokeStyle = '#fff'; fx.beginPath(); fx.arc(x, y, q.grip ? .01 : .013, 0, 7); if (!o) { fx.stroke(); fx.lineWidth = .004; fx.strokeStyle = T.c; fx.stroke(); } }); text(bxx * H, (by + h * .7) * H, nameOf(pid), H * .019, '#fff', .95); if (g && !(q.heat > .6 || q.burnt > t) && !knows(q, g)) text(x * H, (y - .045) * H, g.kind === 'grab' && A.laugh > t ? 'Wait…' : VERB[g.kind], H * .026, '#fff'); }
+  if (p) { inUnits(() => { fx.lineWidth = .0075; fx.strokeStyle = '#fff'; fx.beginPath(); fx.arc(x, y, q.grip ? .01 : .013, 0, 7); if (!o) { fx.stroke(); fx.lineWidth = .004; fx.strokeStyle = T.c; fx.stroke(); } }); text(bxx * H, (by + h * .7) * H, nameOf(pid), H * .019, '#fff', .95); if (q.job && mode === 'play' && t - began < 9) text(bxx * H, (by + h * .7 + .03) * H, JOBS[q.job].name, H * .026, '#FFE14D', Math.min(1, 9 - t + began)); if (g && !(q.heat > .6 || q.burnt > t) && !knows(q, g)) text(x * H, (y - .045) * H, g.kind === 'grab' && A.laugh > t ? 'Wait…' : VERB[g.kind], H * .026, '#fff'); }
 }
 // Where to point while lining up: the middle of the whole screen.
 // Where to point while phones find out how somebody aims (../pointer/setup.js).
@@ -195,7 +205,7 @@ let chipsAt = 0, chipsWere = '', ready1 = false, until = 0;
 // Who still has to say that they've read the card. Nobody waits for a phone that's gone.
 const toRead = () => inNow().filter((p) => works(P[p]) && !P[p].ok);
 function chips() {
-  chipsAt = now(); if (['warm', 'play'].includes(mode)) even(); const L = inNow(), n = L.filter((p) => works(P[p])).length;
+  chipsAt = now(); if (['warm', 'play'].includes(mode)) { even(); jobs(); } const L = inNow(), n = L.filter((p) => works(P[p])).length;
   const off = mode === 'warm' ? L.filter((p) => !works(P[p])) : mode === 'count' ? toRead() : [], html = (mode === 'warm' ? (off.length || !L.length ? '<b>Point where your phone says, then tap.</b>' : '<b>Everybody is ready.</b> We start when the clock runs out.') : WAIT) + (off.length ? ` Waiting for ${off.length > 3 ? `${off.length} more` : off.map((p) => esc(nameOf(p))).join(', ')}` : '');
   if (html !== chipsWere) { chipsWere = html; $(mode === 'warm' ? 'wait' : 'reading').innerHTML = html; }
   // The practice ends by itself, some time after the last phone is lined up.
@@ -209,10 +219,13 @@ function show() { document.body.dataset.mode = mode; document.body.classList.tog
 function start() { if (mode !== 'warm' || !ready1) return; snd.start(); family.begin(); inNow().forEach((p) => { Object.assign(P[p], { all: 0, lost: 0 }); }); no = 0; choose(); set.forEach((r) => pat.ready(r.who)); game.clear(); ready(); }
 // What to know first, and before the next rounds what's new in them. It goes on when everybody has tapped I'm ready, or after R.read seconds. Then the countdown, and everybody points at the number.
 function ready() {
-  mode = 'count'; count = 99; from = sec() + R.read; inNow().forEach((p) => { P[p].ok = false; }); even(); show(); build(); played(set[no]); $('which').textContent = `Round ${no + 1} of ${set.length}`; $('head').textContent = set[no].name; const plain = !no && isPlain(set[no]); $('twist').hidden = plain; $('guide').hidden = !plain; $('card').classList.add('on'); const at = no, how = { sec, live: () => mode === 'count' && no === at };
-  if (!plain) { $('news2').innerHTML = (no ? '' : BASICS) + set[no].news; scene($('twist').querySelector('canvas'), set[no], how); } else $('guide').querySelectorAll('canvas').forEach((c, i) => lesson(c, i, how));
+  mode = 'count'; count = 99; from = sec() + R.read; inNow().forEach((p) => { P[p].ok = false; }); even(); jobs(true); show(); build(); played(set[no]); $('which').textContent = `Round ${no + 1} of ${set.length}`; $('head').textContent = set[no].name; const plain = !no && isPlain(set[no]); $('twist').hidden = plain; $('guide').hidden = !plain; $('card').classList.add('on'); const at = no, how = { sec, live: () => mode === 'count' && no === at };
+  if (!plain) { $('news2').innerHTML = set[no].news; scene($('twist').querySelector('canvas'), set[no], how); } else $('guide').querySelectorAll('canvas').forEach((c, i) => lesson(c, i, how));
+  // Who has which job: with the pictures of the three jobs in the very first round, and in a row under what's new in the others.
+  const J = ORDER.filter((j) => [0, 1, 2].some((k) => deal(k, 0, set[no]) === j)), namesOf = (j) => inNow().filter((p) => (game.people[p] || {}).on && game.people[p].job === j); (plain ? [...$('guide').children] : []).forEach((li, i) => { li.querySelector('p').innerHTML = `${STEPS[i]}${team(namesOf(ORDER[i]))}`; }); $('crews').hidden = plain; $('crews').style.setProperty('--n', J.length); $('crews').innerHTML = plain ? '' : J.map((j) => `<li>${pic(j, '#4E7896')}<p><b>${JOBS[j].name}</b>${about(j, set[no]).does}${team(namesOf(j))}</p></li>`).join('');
   snd.band(.5, 'bingo'); snd.play('open'); inNow().forEach((p) => tellOne(p));
 }
+const team = (L) => (L.length ? `<span class="who">${L.length > 4 ? `${L.length} of you` : L.map(who).join(' ')}</span>` : '<span class="who">The computer</span>');
 function begin(t) { mode = 'play'; began = t; $('count').classList.remove('on'); $('card').classList.remove('on'); show(); game.go(t); snd.band(1, 'bingo'); snd.play('start'); inNow().forEach((p) => tellOne(p)); }
 const num = (v) => Math.round(v).toLocaleString('en-US');
 function endRound() {
@@ -223,7 +236,7 @@ function lobby() { mode = 'warm'; no = 0; show(); game.list().filter((p) => game
 function finish() {
   mode = 'over'; const w = game.winner(), L = game.list(); snd.play('fanfare'); snd.band(.5, 'party'); document.body.dataset.won = w; $('result').className = w < 0 ? '' : `t${w}`; $('eHead').textContent = w < 0 ? 'Dead even!' : `${SIDES[w]} wins it all!`; $('eSub').textContent = w < 0 ? `${num(game.score[0])} each.` : `${num(game.score[w])} to ${num(game.score[1 - w])}.`;
   const order = [...L].sort((a, b) => (w >= 0 ? (game.people[b].side === w) - (game.people[a].side === w) : 0) || game.people[a].side - game.people[b].side); $('crowd').className = L.length > 9 ? 'many lots' : L.length > 7 ? 'many' : ''; $('crowd').innerHTML = order.map((pid) => `<figure data-p="${esc(pid)}" class="${game.people[pid].side === w || w < 0 ? '' : 'lost'}"><figcaption>${esc(nameOf(pid))}</figcaption></figure>`).join(''); $('crowd').querySelectorAll('figure').forEach((e) => { const c = document.createElement('canvas'); c.width = 320; c.height = 400; e.prepend(c); cheer(c, e.dataset.p, w); });
-  const best = (f) => { const a = L.map((p) => [f(game.people[p]), p]).sort((x, y) => y[0] - x[0] || (P[y[1]] ? 1 : 0) - (P[x[1]] ? 1 : 0))[0]; return a && a[0] > 0 ? a : null; }, M = [['Steadiest hand', best((p) => (p.out ? p.pts / (1 + p.zaps * .15) : 0)), (v, p) => `${game.people[p].out} out, ${game.people[p].zaps} ${game.people[p].zaps === 1 ? 'buzz' : 'buzzes'}`], ['Biggest tickler', best((p) => p.laughs * 8 + p.tickles), (v, p) => (game.people[p].laughs ? `${game.people[p].laughs} big ${game.people[p].laughs === 1 ? 'laugh' : 'laughs'}` : `${game.people[p].tickles} tickles`)], ['Best nurse', best((p) => p.calms + p.tarts * 2), (v, p) => (game.people[p].tarts ? `${game.people[p].tarts} ${game.people[p].tarts === 1 ? 'tart' : 'tarts'} sent away` : `${v} calming ${v === 1 ? 'tap' : 'taps'}`)], ['Most electric', best((p) => p.zaps), (v) => `${v} ${v === 1 ? 'buzz' : 'buzzes'}`]];
+  const best = (f) => { const a = L.map((p) => [f(game.people[p]), p]).sort((x, y) => y[0] - x[0] || (P[y[1]] ? 1 : 0) - (P[x[1]] ? 1 : 0))[0]; return a && a[0] > 0 ? a : null; }, M = [['Steadiest hand', best((p) => (p.out ? p.pts / (1 + p.zaps * .15) : 0)), (v, p) => `${game.people[p].out} out, ${game.people[p].zaps} ${game.people[p].zaps === 1 ? 'buzz' : 'buzzes'}`], ['Biggest tickler', best((p) => p.laughs * 8 + p.tickles), (v, p) => (game.people[p].laughs ? `${game.people[p].laughs} big ${game.people[p].laughs === 1 ? 'laugh' : 'laughs'}` : `${game.people[p].tickles} tickles`)], ['Best nurse', best((p) => p.light + p.calms * 2), (v, p) => (game.people[p].light >= 1 ? `${Math.round(game.people[p].light)} seconds of light` : `${game.people[p].calms} calming ${game.people[p].calms === 1 ? 'tap' : 'taps'}`)], ['Most electric', best((p) => p.zaps), (v) => `${v} ${v === 1 ? 'buzz' : 'buzzes'}`]];
   $('medals').innerHTML = M.filter((m) => m[1]).map(([a, [v, pid], f]) => `<div style="--c:${colorOf(pid)}"><small>${a}</small><b>${esc(nameOf(pid))}</b><i>${f(v, pid)}</i></div>`).join('');
   inNow().forEach((p) => tellOne(p)); show();
   // The points go to the family's leaderboard as soon as there's a winner.
