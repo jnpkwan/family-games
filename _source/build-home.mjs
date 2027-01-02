@@ -65,15 +65,17 @@ const hang = art => `<div class="hang">${art}</div><div class="hang m">${art}</d
 // Tempo and Shade are written by hand. What they share is put in here, so it exists once: the look and the choices of the opening screen (small/), and the world behind it (gameshow/worlds.js).
 const world = { spark: `<div class="world">${WORLDS.TEMPO.sky}${WORLDS.TEMPO.town}</div>${hang(WORLDS.TEMPO.top)}`, shade: `<div class="world">${WORLDS.SHADE.town}${WORLDS.SHADE.beams}</div>${hang(WORLDS.SHADE.top)}` };
 const small = f => read('../small/' + f), PARTS = [
-  [/(<!-- opening screen: [^>]*-->)<style>[\s\S]*?<\/style>/, `<style>\n${small('opening.css')}</style>`],
+  [/(<!-- opening screen: [^>]*-->)<style>[\s\S]*?<\/style>/, `<style>\n${small('opening.css').replace('WORLD\n', () => small('world.css'))}</style>`],
   [/(<!-- opening choices: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${BASICS}${small('opening.js')}</script>`]];
 const SOUND = [/(<!-- the sound: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${BAND}</script>`];
 // Shade's boards and Tempo's twists are the same alone and in the shared room (gameshow/).
 const rules = (f) => read(`../gameshow/${f}`).replace(/^import .*\n/gm, '').replace(/^export /gm, '');
 const HARD = [/(<!-- how hard it is: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${rules('shade-rules.js')}${rules('chaos.js')}</script>`], TWISTS = [/(<!-- the twists: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${rules('tempo-twists.js')}</script>`];
+// Each one's own scene is also on its landing page in the shared room (gameshow/opening.js).
+const picture = (g) => [[/(<!-- opening picture: [^>]*-->)<style>[\s\S]*?<\/style>/, `<style>\n${small(`${g}-scene.css`)}</style>`], [/(<!-- opening scene: [^>]*-->)<script>[\s\S]*?<\/script>/, `<script>\n${small(`${g}-scene.js`).replace(/^export /gm, '')}</script>`]];
 for (const g of ['spark', 'shade']) {
   const f = new URL(`../${g}/index.html`, import.meta.url); let t = fs.readFileSync(f, 'utf8');
-  for (const [mark, part] of [...PARTS, SOUND, ...[g === 'shade' ? HARD : TWISTS], [/(<!-- opening world: [^>]*-->)[\s\S]*?(?=<div class="moon">)/, world[g]]]) { if (!mark.test(t)) throw new Error(`${g} has lost a line that _source/build-home.mjs fills in: ${mark}`); t = t.replace(mark, (_, m) => m + part); }
+  for (const [mark, part] of [...PARTS, ...picture(g === 'shade' ? 'shade' : 'tempo'), SOUND, ...[g === 'shade' ? HARD : TWISTS], [/(<!-- opening world: [^>]*-->)[\s\S]*?(?=<div class="moon">)/, world[g]]]) { if (!mark.test(t)) throw new Error(`${g} has lost a line that _source/build-home.mjs fills in: ${mark}`); t = t.replace(mark, (_, m) => m + part); }
   const { html: page, v: own } = versioned(t); fs.writeFileSync(f, page); fs.writeFileSync(new URL(`../${g}/version.json`, import.meta.url), JSON.stringify({ v: own }) + '\n');
 }
 checkAll();

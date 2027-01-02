@@ -20,6 +20,13 @@ import { GUESTS } from './guests.js';
 import { GUEST_WORLDS } from './guest-art.js';
 import MOVES from './worlds.css';
 import FRAME from './opening.css';
+// Tempo's and Shade's scenes are the ones of their own opening pages (spark/ and shade/), which build-home.mjs puts together out of the same files.
+import { tempoScene } from '../small/tempo-scene.js';
+import { shadeScene } from '../small/shade-scene.js';
+import HILLS from '../small/world.css';
+import TEMPO_LOOK from '../small/tempo-scene.css';
+import SHADE_LOOK from '../small/shade-scene.css';
+import SMALL from './small-landing.css';
 
 const GEMS = ['RUBY', 'OPAL', 'TOPAZ', 'PEARL', 'EMERALD', 'DIAMOND'];
 // None of these are in the question bank, so nothing is given away.
@@ -46,11 +53,22 @@ const art = {
   heist: [heistWorld(), (w) => w.far]
 };
 export const opening = (game, name = NAMES[game], line = SHOW[game].line) => `<div class="view" aria-hidden="true"></div><section class="hello"><h1>${esc(name)}</h1><p class="play" aria-hidden="true"></p><p class="lede">${esc(line)}</p></section>`;
-// The same world behind a game's landing page on the big screen (how to play, host.js), with the words next to it. Tempo and Shade have theirs on their own pages, so here they keep a picture.
-export const hasWorld = (game) => !!art[game];
+// The same world behind a game's landing page on the big screen (how to play, host.js), with the words next to it.
+const small = {
+  tempo: [TEMPO_LOOK, `${W.TEMPO.sky}${W.TEMPO.town}`, W.TEMPO.top, tempoScene],
+  shade: [SHADE_LOOK, `${W.SHADE.town}${W.SHADE.beams}`, W.SHADE.top, shadeScene]
+};
+export const hasWorld = (game) => !!(art[game] || small[game]);
 export function landing(el, game) {
   const a = el.querySelector('.art'), t = el.lastElementChild; a.outerHTML = '<div class="view told" aria-hidden="true"></div>'; el.classList.add('scenic'); t.classList.add('tells');
-  if (!t.querySelector('ul') && game !== 'bingo') t.querySelector('.lede').insertAdjacentHTML('beforebegin', '<p class="play" aria-hidden="true"></p>'); play(el, game);
+  if (!t.querySelector('ul') && game !== 'bingo') t.querySelector('.lede').insertAdjacentHTML('beforebegin', '<p class="play" aria-hidden="true"></p>'); (small[game] ? playSmall : play)(el, game);
+}
+function playSmall(el, game) {
+  const [look, far, top, scene] = small[game], tells = el.querySelector('.tells'), line = el.querySelector('.play'), root = el.querySelector('.view').attachShadow({ mode: 'open' }), box = (e) => e.getBoundingClientRect();
+  root.innerHTML = `<style>${HILLS}${look}${SMALL}</style><div class="small ${game}"><div class="world">${far}</div><div class="hang">${top}</div><div class="hang m">${top}</div><div class="moon"></div></div>`;
+  const stand = () => { if (el.isConnected) el.style.setProperty('--sheet', `${tells.offsetTop}px`); else removeEventListener('resize', stand); }; addEventListener('resize', stand); stand();
+  // Shade's odd tile is one that can be seen whole: beside the words, or above them on a screen held upright, and clear of the dock.
+  scene(root.querySelector('.moon'), line, (b) => { const v = box(el), t = box(tells), up = innerHeight >= innerWidth, k = b.width * .12; return b.left > v.left + k && b.right < (up ? v.right : t.left) - k && b.bottom < (up ? t.top : v.bottom - 70); }).start();
 }
 
 // Draws the world and sets the small game going, until the box is gone.

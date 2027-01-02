@@ -17,7 +17,7 @@ readdirSync(here('./gameshow/')).filter((f) => f.endsWith('.js') && !OWN.include
 if (process.exitCode) process.exit();
 const plain = (t) => t.replace(/\?v=\w+/g, '?v=0');
 const h = createHash('sha256');
-['gameshow', 'sound', 'basics', 'pointer', 'remote'].forEach((dir) => readdirSync(here(`./${dir}/`)).sort().forEach((f) => h.update(readFileSync(here(`./${dir}/${f}`)))));
+['gameshow', 'sound', 'small', 'basics', 'pointer', 'remote'].forEach((dir) => readdirSync(here(`./${dir}/`)).sort().forEach((f) => h.update(readFileSync(here(`./${dir}/${f}`)))));
 ['./home/cards/charm.svg', './home/cards/gust.svg', './home/cards/fathom.svg', './home/cards/poise.svg', '../gameshow/content.js', '../gameshow/bobble.css', '../gameshow/decks.js', '../gameshow/config.js', '../gameshow/theme.css', '../gameshow/quick.css', '../gameshow/doodle.css', '../gameshow/bingo.css', '../gameshow/ruse.css', '../gameshow/differ.css', '../gameshow/seek.css', '../gameshow/tide.css', '../gameshow/simmer.css', '../gameshow/snatch.css', '../gameshow/heist.css', '../gameshow/toss.css', '../gameshow/shove.css', '../gameshow/movers.css', '../gameshow/turn-sign.css', '../gameshow/carat.css', '../gameshow/chorus.css', '../gameshow/practice.css', '../gameshow/winner.css', '../gameshow/sizes.css', '../gameshow/stage-sizes.css', '../gameshow/guide.css', '../gameshow/desk.css', '../gameshow/lobby.css', './package.json', './names.json'].forEach((f) => h.update(readFileSync(here(f))));
 PAGES.forEach((f) => h.update(plain(readFileSync(here(f), 'utf8'))));
 const v = h.digest('hex').slice(0, 10);

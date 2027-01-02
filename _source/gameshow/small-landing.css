@@ -1,0 +1,8 @@
+/* Tempo's and Shade's scenes on their landing pages (playSmall in opening.js). On their own opening pages small/opening.css places them; here the words are on the right, or below on a screen held upright.
+   --k is a scene's own unit, --ground where the screen ends for it, --words how far down the world behind it may reach. */
+*{box-sizing:border-box}.small{--spring:cubic-bezier(.22,1,.36,1);--pop:cubic-bezier(.3,1.4,.5,1);--k:min(.1vw,.17vh);--ground:100vh;--words:14vh;--cap:.15vw;--mid:25%;position:absolute;inset:0;overflow:hidden;background:var(--card)}
+.small.small .moon,.small.small .world{left:var(--mid)}.tempo{--drop:170;--tall:180}.shade{--drop:330;--tall:172}
+/* Two walk on the rim next to the alarm clock. The other two would be behind the words. */.tempo .walk{--a:-13.5deg}.tempo .walk[style*="--i:2"]{--a:13deg}.tempo .walk:is([style*="--i:1"],[style*="--i:3"]){display:none}.hang{right:50%}.hang.m{left:50%}
+@media (max-aspect-ratio:1/1){.small{--mid:50%;--k:min(.17vw,.11vh);--ground:var(--sheet,52vh);--words:max(40px,6vh);--cap:.24vw}.tempo{--drop:120}.shade{--drop:330}.hang{right:0}.hang.m{display:none}}
+@media (max-height:500px) and (min-aspect-ratio:1/1){.small{--mid:19%;--k:min(.085vw,.18vh);--words:20px}.tempo .walk[style*="--i:2"]{--a:11.5deg}.hang{right:62%}.hang.m{left:38%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
