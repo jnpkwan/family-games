@@ -1,33 +1,33 @@
-// The game itself: crews of four on one breath, going down a trench. No page in here, so the computer can play it in the tests.
+// The game itself: crews of three on one breath, going down a trench. No page in here, so the computer can play it in the tests.
 // Two teams. Each has one crew, or two when it has more than five people (crewsFor). The first half of the crews are team 0 (side), the others team 1.
 // Everything is measured in screen heights. Every crew has a lane of its own, w wide: x goes from 0 to w, y is how deep (0 = the surface). Time is in seconds.
 // The whole game: set animals free that are stuck in old nets, in one breath. Every dive has a clock, and a crew goes down and up as often as it likes. Whoever they set free counts once the crew is back up for air. Out of air, or not back when the time is up = this breath counts for nothing.
-// The deeper, the bigger the animal. It takes all four: nobody sees them before the light has found them, the harpoon cuts the net, the diver swims over and frees them, they leave bubbles for whoever has the air, and with that air they all can stay down longer.
+// The deeper, the bigger the animal. It takes all three: the harpoon cuts the net, the rescuer swims over and frees whoever is in it, they leave bubbles for whoever has the air, and with that air they all can stay down longer.
 // Everybody swims by themselves, anywhere on their team's half. What they see only goes down or up when the whole crew heads that way (view()): one who stays behind, or goes the other way, holds everybody up. Somebody whose phone lies still doesn't count for that, and is taken along.
-// Four jobs: the diver is quicker (a tap kicks) and frees animals, the light finds them in the dark and scares creatures (a tap flashes), the harpoon cuts nets and shoots creatures over to the other team, and air pops bubbles for more of it.
+// Three jobs: the harpoon cuts nets and shoots creatures over to the other team, the rescuer is quicker (a tap kicks) and frees animals, and air pops bubbles for more of it.
 // No tap gets lost: one that comes too early waits until it can be done (R.wait).
 import { SITES, GROUPS } from './sites.js';
-export const JOBS = ['dive', 'light', 'gun', 'air'];
+export const JOBS = ['gun', 'dive', 'air']; // dive = the rescuer
 export const M = 12; // meters in one screen height
 // The places and their twists are in sites.js. The last dive of a game counts double.
 export const ROUNDS = GROUPS;
-export const R = { top: .2, air: 26, most: 40, down: .45, side: .55, up: .58, rise: .44, idle: 6, bottom: 13.4, tear: 4, body: .034, kick: .85, kickFor: .3, kickCost: .3, kickAgain: .5, beam: .7, wide: .34, halo: .1, flash: .45, flashAgain: .6, stun: 1.5, find: .7, reach: .088, cut: .05, shot: 2.9, shotFor: .32, reload: .36, wait: .6, bubble: 1.2, bubbleGap: 2.2, pop: .085, ride: 1.3, rideAt: 1.1, safe: 1.5, ink: 5, wipe: 3, fly: .9, long: 75, hurry: 12, flow: .13, spring: .62, springAir: 1.6, door: 7, lamp: .95, hole: .1, ice: .15, prize: 12, prizeWorth: 100 };
-// flow = how fast the current is. spring = how fast a column of bubbles lifts, springAir = seconds of air it gives per second. door = how many hits a rock takes. lamp = how long the broken lamp shines after a tap. hole = half as wide as the hole in the ice, ice = how deep the ice goes. prize = how many cuts the great net takes, and its whale is worth prizeWorth.
-// air, most = seconds of breath at the start, and the most a crew can have. down, side, up = how fast people swim, rise = how fast a crew gets up in the end. idle = after how long a phone that doesn't move is no longer waited for. tear = how many taps it takes the diver to tear a net nobody has cut. wipe = how many taps of the light clear the ink. find = how long the light has to rest on somebody in a net (a tap finds them at once). long = how long a dive is, hurry = when it says so.
+export const R = { top: .2, air: 26, most: 40, down: .45, side: .55, up: .58, rise: .44, sure: 2.5, calm: 6, idle: 6, bottom: 13.4, tear: 4, body: .034, kick: .85, kickFor: .3, kickCost: .3, kickAgain: .5, see: .3, big: 40, bigger: 4.5, pair: 6, reach: .088, cut: .05, shot: 2.9, shotFor: .32, reload: .36, wait: .6, bubble: 1.2, bubbleGap: 2.2, pop: .085, ride: 1.3, rideAt: 1.1, safe: 1.5, ink: 5, wipe: 6, fly: .9, long: 75, hurry: 12, flow: .13, spring: .62, springAir: 1.6, door: 7, lamp: .95, hole: .1, ice: .15, prize: 12, prizeWorth: 100 };
+// flow = how fast the current is. spring = how fast a column of bubbles lifts, springAir = seconds of air it gives per second. door = how many hits a rock takes. lamp = how long a tap lights up the blind hole, and see = how far around whoever tapped. hole = half as wide as the hole in the ice, ice = how deep the ice goes. prize = how many cuts the great net takes, and its whale is worth prizeWorth.
+// air, most = seconds of breath at the start, and the most a crew can have. down, side, up = how fast people swim, rise = how fast a crew gets up in the end. sure = how many seconds before it's too late the air diver hears "swim up", and calm = with this much to spare they can go on. idle = after how long a phone that doesn't move is no longer waited for. tear = how many taps it takes the rescuer to tear a net nobody has cut. wipe = how many taps of the whole crew clear the ink. big = from how many points on an animal's net needs a hit from two harpoons, in a crew that has two. bigger = every fifth net holds whoever lives this much deeper, so big ones turn up early, too. pair = after how many seconds one of them can do it alone. long = how long a dive is, hurry = when it says so.
 // Who's down there: a little fish, a seahorse, a ray, a baby whale. What they're worth, by how deep they are (in screen heights).
 export const WORTH = [[3, 10], [6, 20], [9, 40], [99, 80]], worth = (y) => WORTH.find((q) => y < q[0])[1];
 export const COST = { jelly: 1.2, eel: 1.8, angler: 2.4, squid: 0, bad: 2 };
 // What people see of the water, measured from c.cam: from the top edge to the bottom one. Past DOWN they want to go further down, and the last of them has to be there. The same for UP.
-export const VIEW = { top: 0, bottom: .66, down: .22, up: .5 }, NEAR = { light: .2, gun: .2, air: .03, dive: 0 }; // NEAR = how far from their pointer somebody stays
+export const VIEW = { top: 0, bottom: .66, down: .22, up: .5 }, NEAR = { gun: .2, air: .03, dive: 0 }; // NEAR = how far from their pointer somebody stays
 const SIZE = { jelly: .036, eel: .03, squid: .05, angler: .05, turtle: .05 }, LIFE = { jelly: 1, eel: 2, squid: 1, angler: 1, turtle: 1 };
 const hyp = Math.hypot, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mixed = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 /** How many crews there are in all, when the bigger team has this many people. */
 export const crewsFor = (most) => (most > 5 ? 4 : 2);
-/** The job of the i-th of n people in a crew on this dive. They move on by one every dive, so in four dives everybody had everything. */
-export const jobOf = (i, dive, n = 4) => { const m = Math.max(4, n), k = (i + dive) % m; return k < 4 ? JOBS[k] : k % 2 ? 'gun' : 'light'; };
+/** The job of the i-th of n people in a crew on this dive. They move on by one every dive, so in three dives everybody had everything. A fourth and a fifth in a crew are one more harpoon and one more rescuer. */
+export const jobOf = (i, dive, n = 3) => JOBS[((i + dive) % Math.max(3, n)) % 3];
 // The practice dive before the first one: one job after the other has one thing to do, and everybody sees what it's good for. Nothing in it can go wrong, and it isn't worth anything.
 // all = everybody swims down together. to = how deep that is. cam = what they see from then on. long = nobody waits longer than this for a crew. after = how long what it was good for stays up.
-export const DRILL = ['all', 'light', 'gun', 'dive', 'air', 'up'], D0 = { to: 1.25, cam: .85, pops: 3, air: 12, last: 20, long: 14, after: 3.2, mate: 2.6 };
+export const DRILL = ['all', 'gun', 'dive', 'air', 'up'], D0 = { to: 1.25, cam: .85, pops: 3, air: 12, last: 20, long: 14, after: 3.2, mate: 2.6 };
 export const meters = (y) => Math.max(0, Math.round(y * M));
 /** The seconds it takes from here to the top. */
 export const wayUp = (y) => y / R.rise + .8;
@@ -39,8 +39,8 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
   function walls(y) { const [a, b] = D().open, k = clamp((y - .5) / 1.2, 0, 1), o = 1 - (1 - (a + (b - a) * clamp(y / 6, 0, 1))) * k, s = Math.sin(y * 1.15 + seed) * .62 + Math.sin(y * 2.4 + seed * 2.1) * .38, W = w(); return { c: W / 2 + s * (1 - o) * W / 2, h: o * W / 2 }; }
   const inside = (x, y, r = R.body) => { const q = walls(y); return clamp(x, q.c - q.h + r, q.c + q.h - r); };
   const fresh = (i, n) => ({ i, side: i < n / 2 ? 0 : 1, score: 0, hands: [], rope: [], mid: { x: w() / 2, y: 0 }, wait: null, beasts: [], bubbles: [], shots: [], stuck: [], saved: [], gone: [], doors: [], cam: 0, air: R.air, deep: 0, state: 'boat', ...idle() });
-  const swimmer = (pid, x, y) => ({ pid, x, y, vx: 0, vy: 0, dir: 1.57, kick: -9, hurt: -9 });
-  const idle = () => ({ wait: null, press: 0, seenAt: 0, ride: 0, safe: 0, ink: 0, wiped: 0, flash: -9, fired: -9, bump: 0, n: 0, next: 0, nextB: 0, won: 0, trips: 0, way: 1, warned: false, endAt: 0 });
+  const swimmer = (pid, x, y) => ({ pid, x, y, vx: 0, vy: 0, dir: 1.57, kick: -9, hurt: -9, tap: -9 });
+  const idle = () => ({ wait: null, press: 0, seenAt: 0, ride: 0, safe: 0, ink: 0, wiped: 0, bump: 0, n: 0, next: 0, nextB: 0, won: 0, trips: 0, way: 1, go: false, endAt: 0 });
   // lead = the middle of the crew. at = where somebody of them is.
   const lead = (c) => c.mid, hand = (c, job) => c.hands.find((h) => h.job === job), at = (c, h) => c.rope[c.hands.indexOf(h)] || lead(c), nearest = (c, o) => c.rope.reduce((a, q) => (hyp(q.x - o.x, q.y - o.y) < hyp(a.x - o.x, a.y - o.y) ? q : a), c.rope[0] || c.mid);
   // Somebody the others wait for: a person who's playing, or the computer. Not a phone that lies on the table.
@@ -69,21 +69,19 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
   const lose = (c, s, why, x, y) => { c.air = drill ? Math.max(3, c.air - s) : c.air - s; c.safe = now + R.safe; emit({ type: 'hurt', crew: c.i, why, x, y, s }); };
   /* ---------- animals in old nets ---------- */
   // The same for every crew, all the way down: along the walls, the left and the right one in turns as it comes.
-  function place(c) { c.saved = []; c.gone = []; c.stuck = []; c.doors = T() === 'doors' ? [2.1, 4, 6, 8.2, 10.6].map((y) => ({ y, hp: R.door, at: -9 })) : []; for (let y = .95, i = 0; y < R.bottom + .1; y += .5, i++) { const e = seq[(i * 7 + 3) % seq.length], q = walls(y), s = i % 2 ? e.side : -e.side; c.stuck.push({ id: ++id, x: q.c + s * (q.h - .05) * (.62 + .38 * Math.abs(e.u)), y, side: s, worth: worth(y), dark: i % 4 !== 3, held: 0, t0: now, w: e.u * 6 }); } }
-  const find = (c, o, h) => { o.dark = false; o.at = now; if (h) h.did++; emit({ type: 'found', crew: c.i, x: o.x, y: o.y, worth: o.worth }); if (drill && DRILL[drill.step] === 'light') did(c); };
+  function place(c) { c.saved = []; c.gone = []; c.stuck = []; c.doors = T() === 'doors' ? [2.1, 4, 6, 8.2, 10.6].map((y) => ({ y, hp: R.door, at: -9 })) : []; for (let y = .95, i = 0; y < R.bottom + .1; y += .5, i++) { const e = seq[(i * 7 + 3) % seq.length], q = walls(y), s = i % 2 ? e.side : -e.side; c.stuck.push({ id: ++id, x: q.c + s * (q.h - .05) * (.62 + .38 * Math.abs(e.u)), y, side: s, worth: worth(y + (i % 5 === 3 ? R.bigger : 0)), t0: now, w: e.u * 6 }); } }
   // The net is cut: now the diver has to get there.
-  const snip = (c, o, h) => { o.cut = true; o.cutAt = now; if (h) h.did++; emit({ type: 'snip', crew: c.i, x: o.x, y: o.y }); if (drill && DRILL[drill.step] === 'gun') did(c); };
+  const both = (c, o) => o.worth >= R.big && c.hands.filter((h) => h.job === 'gun').length > 1;
+  const snip = (c, o, h) => { o.at = now; if (h && both(c, o) && (!o.by || (o.by === h.pid && now - o.first < R.pair))) { if (!o.by) { o.by = h.pid; o.first = now; h.did++; } emit({ type: 'half', crew: c.i, x: o.x, y: o.y }); return; } o.cut = true; o.cutAt = now; if (h) h.did++; emit({ type: 'snip', crew: c.i, x: o.x, y: o.y }); if (drill && DRILL[drill.step] === 'gun') did(c); };
   // Free: it swims off by itself and leaves bubbles behind, for whoever has the air.
   const free = (c, o, h, how) => { c.stuck.splice(c.stuck.indexOf(o), 1); c.saved.push({ worth: o.worth }); c.gone.push({ worth: o.worth, side: o.side, x: o.x, y: o.y, t0: now }); if (c.gone.length > 6) c.gone.shift(); if (!drill) for (const s of [-1, 1]) c.bubbles.push({ id: ++id, x: inside(o.x - o.side * .06 + s * .04, o.y, .03), y: o.y - .03 + s * .03, bad: false, t0: now, w: s * 2 }); if (h) h.did++; emit({ type: 'free', crew: c.i, how, x: o.x, y: o.y, worth: o.worth, n: c.saved.length }); if (drill && DRILL[drill.step] === 'dive') did(c); };
   const saving = (c) => c.saved.reduce((n, o) => n + o.worth, 0);
   function rescue(c, dt) {
-    const B = now < c.ink || (T() === 'blind' && now > c.flash + R.lamp) ? [] : beams(c); for (const o of c.stuck.slice()) {
+    for (const o of c.stuck.slice()) {
       if (T() === 'sail') { const q = walls(o.y), X = q.c + Math.sin((now - t0) * .75 + o.w) * (q.h - .06); o.side = X > o.x ? -1 : 1; o.x = X; }
-      if (Math.abs(o.y - c.cam - .3) > 1) continue; if (o.dark) { const on = B.some((b) => shines(b, o.x, o.y)); o.held = on ? o.held + dt : Math.max(0, o.held - dt); if (o.held > R.find) find(c, o, hand(c, 'light')); continue; }
-      if (o.cut && !(drill && DRILL[drill.step] !== 'dive')) { const h = c.hands.find((q) => q.job === 'dive' && hyp(at(c, q).x - o.x, at(c, q).y - o.y) < R.reach); if (h) free(c, o, h, 'dive'); }
+      if (Math.abs(o.y - c.cam - .3) > 1) continue; if (o.cut && !(drill && DRILL[drill.step] !== 'dive')) { const h = c.hands.find((q) => q.job === 'dive' && hyp(at(c, q).x - o.x, at(c, q).y - o.y) < R.reach); if (h) free(c, o, h, 'dive'); }
     }
   }
-  const shines = (b, x, y) => { const d = hyp(x - b.x, y - b.y), a = Math.atan2(y - b.y, x - b.x) - b.dir; return d < b.len && (d < .06 || Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < R.wide); };
   // A creature that's been hit swims over to the other team: the crew that's deepest gets most of them.
   function send(c, b) {
     const L = crews.filter((o) => o.side !== c.side && o.state === 'dive' && lead(o).y > .5 && o.beasts.length + flying.filter((f) => f.to === o.i).length < 6).sort((p, q) => lead(q).y - lead(p).y), to = drill ? crews[(c.i + crews.length / 2) % crews.length] : L[rnd() < .65 ? 0 : Math.floor(rnd() * L.length)]; if (!to || b.kind === 'angler' || (b.hops || 0) > 1) { emit({ type: 'gone', crew: c.i, kind: b.kind, x: b.x, y: b.y }); return false; }
@@ -96,43 +94,37 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
   function begin(k) {
     drill.step = k; drill.t0 = now; drill.end = 0; drill.crews = crews.map(() => ({ done: false, held: 0, pops: 0, at: 0 }));
     crews.forEach((c) => { const q = walls(1.5), side = c.i % 2 ? -1 : 1; c.shots = [];
-      if (DRILL[k] === 'light') { c.beasts = []; c.stuck = [{ id: ++id, x: q.c + side * q.h * .62, y: D0.to + .17, side, worth: 10, dark: true, held: 0, t0: now, w: 0, still: true }]; }
-      if (DRILL[k] === 'air') { c.beasts = []; c.air = D0.air; } if (DRILL[k] === 'up') { c.bubbles = []; c.air = D0.last; } });
+      if (DRILL[k] === 'gun') { c.beasts = []; c.stuck = [{ id: ++id, x: q.c + side * q.h * .62, y: D0.to + .17, side, worth: 10, t0: now, w: 0, still: true }]; }
+      if (DRILL[k] === 'air') { c.beasts = []; c.air = D0.air; } c.go = DRILL[k] === 'up'; if (c.go) { c.bubbles = []; c.air = D0.last; } });
     emit({ type: 'step', step: k });
   }
   function practice(dt) {
     const k = DRILL[drill.step], t = now - drill.t0;
     crews.forEach((c) => { const q = drill.crews[c.i], p = lead(c), b = c.stuck.find((o) => o.still), late = t > D0.long;
       if (k === 'all' && (c.rope.every((o) => o.y >= D0.to - .1) || late)) did(c);
-      if (k === 'light' && b && b.dark && late) find(c, b);
       if (k === 'gun' && b && !b.cut && late) snip(c, b); if (k === 'dive' && b && late) free(c, b, null, 'dive');
       if (k === 'air') { const good = c.bubbles.filter((o) => !o.bad).length; if (!q.done && good < 2) for (let i = good; i < 3; i++) { const y = p.y + span(-.02, .3), w1 = walls(y), s = i % 2 ? 1 : -1; c.bubbles.push({ id: ++id, x: inside(w1.c + s * w1.h * span(.35, .8), y, .05), y, bad: false, t0: now, w: span(0, 6) }); } if (q.pops >= D0.pops || late) did(c); }
       if (k === 'up' && c.state === 'dive' && (late || c.rope.every((o) => o.y < .16))) surface(c); });
     if (!drill.end && drill.crews.every((q) => q.done)) drill.end = now + D0.after; if (drill.end && now > drill.end) { if (drill.step < DRILL.length - 1) begin(drill.step + 1); else { drill.end = Infinity; emit({ type: 'drilled' }); } }
   }
   function surface(c) { c.state = 'safe'; c.endAt = now; c.beasts = []; c.bubbles = []; c.shots = []; c.stuck = []; did(c); emit({ type: 'practiced', crew: c.i, pts: saving(c) }); c.saved = []; }
-  /* ---------- the light ---------- */
-  function beams(c) { const inked = now < c.ink; return c.hands.filter((h) => h.job === 'light').map((h) => { const p = at(c, h), a = aim(c, h); return { x: p.x, y: p.y, dir: h.seen ? Math.atan2(a.y - p.y, a.x - p.x) : 1.57, len: R.beam * (inked ? .4 : T() === 'blind' && now > c.flash + R.lamp ? .16 : 1) }; }); }
-  const flashing = (c) => now < c.flash + R.flash;
-  function lit(c, x, y) { if (y < .8) return true; if (c.rope.some((q) => hyp(x - q.x, y - q.y) < R.halo)) return true; return beams(c).some((b) => shines(b, x, y)); }
+  // In the blind hole only what's close to somebody who has just tapped can be seen.
+  const lit = (c, x, y) => T() !== 'blind' || y < .8 || c.rope.some((q) => now < q.tap + R.lamp && hyp(x - q.x, y - q.y) < R.see);
   /* ---------- everybody's tap ---------- */
   function tap(pid) {
     if (phase === 'warm') { const p = people[pid]; if (p && now - p.kick > .7) { p.kick = now; p.vx = Math.cos(p.dir) * .6; p.vy = Math.sin(p.dir) * .6; emit({ type: 'kick', x: p.x, y: p.y }); } return; }
     if (phase !== 'play') return; for (const c of crews) { const h = c.hands.find((o) => o.pid === pid); if (h) { h.moved = now; if (c.state === 'dive' && h.seen) { if (cool(c, h)) h.want = now; else act(c, h); } return; } }
   }
   // Too early? Then the tap waits (crew() does it as soon as it can be done).
-  const cool = (c, h) => (h.job === 'dive' ? now - at(c, h).kick < R.kickAgain || now < c.ride : h.job === 'light' ? now > c.ink && now - (h.fired || -9) < R.flashAgain : now - (h.fired || -9) < (h.job === 'gun' ? R.reload : .14));
+  const cool = (c, h) => now > c.ink && (h.job === 'dive' ? now - at(c, h).kick < R.kickAgain || now < c.ride : now - (h.fired || -9) < (h.job === 'gun' ? R.reload : .14));
   function act(c, h) {
     h.want = 0;
-    if (drill && turn() !== 'all' && (h.job !== turn() || drill.crews[c.i].done)) return; const p = at(c, h), a = aim(c, h);
+    if (drill && turn() !== 'all' && (h.job !== turn() || drill.crews[c.i].done)) return; const p = at(c, h), a = aim(c, h); p.tap = now;
+    // Ink in everybody's face: every tap of the crew wipes some of it off.
+    if (now < c.ink) { if (++c.wiped >= R.wipe) { c.ink = 0; emit({ type: 'wiped', crew: c.i, x: p.x, y: p.y }); } else emit({ type: 'wipe', crew: c.i, x: p.x, y: p.y }); return; }
     if (h.job === 'dive') {
       p.kick = now; if (!drill) c.air -= R.kickCost; p.vx = Math.cos(p.dir) * R.kick; p.vy = Math.sin(p.dir) * R.kick; emit({ type: 'kick', crew: c.i, x: p.x, y: p.y }); const d = door(c, .13); if (d && d.y - p.y < .13) { crack(c, d, p.x); h.did++; } if (prizeUp() && hyp(p.x - w() / 2, p.y - prize.y) < .2) slash(c, h);
-      const o = !drill && c.stuck.find((q) => !q.dark && !q.cut && hyp(q.x - p.x, q.y - p.y) < .13); if (o) { o.torn = (o.torn || 0) + 1; o.at = now; if (o.torn >= R.tear) { o.cut = true; o.cutAt = now; } else emit({ type: 'tear', crew: c.i, x: o.x, y: o.y, left: R.tear - o.torn }); } return;
-    }
-    if (h.job === 'light') {
-      if (now < c.ink) { if (++c.wiped >= R.wipe) { c.ink = 0; h.did++; emit({ type: 'wiped', crew: c.i, x: p.x, y: p.y }); } else emit({ type: 'wipe', crew: c.i, x: p.x, y: p.y }); return; }
-      h.fired = c.flash = now; const b = beams(c)[c.hands.filter((o) => o.job === 'light').indexOf(h)]; if (!b) return; let n = 0;
-      c.stuck.slice().forEach((o) => { if (o.dark && shines(b, o.x, o.y)) { find(c, o, h); n++; } }); c.beasts.forEach((o) => { if (o.kind !== 'turtle' && !o.done && shines(b, o.x, o.y)) { o.flee = now + R.stun; if (o.kind === 'squid') o.at += .8; h.did++; n++; emit({ type: 'scare', crew: c.i, kind: o.kind, x: o.x, y: o.y }); } }); emit({ type: 'flash', crew: c.i, x: p.x, y: p.y, n }); return;
+      const o = !drill && c.stuck.find((q) => !q.cut && hyp(q.x - p.x, q.y - p.y) < .13); if (o) { o.torn = (o.torn || 0) + 1; o.at = now; if (o.torn >= R.tear) { o.cut = true; o.cutAt = now; } else emit({ type: 'tear', crew: c.i, x: o.x, y: o.y, left: R.tear - o.torn }); } return;
     }
     if (h.job === 'gun') { h.fired = now; const d = hyp(a.x - p.x, a.y - p.y) || 1; c.shots.push({ x: p.x, y: p.y, vx: (a.x - p.x) / d * R.shot, vy: (a.y - p.y) / d * R.shot, t0: now, by: h }); emit({ type: 'shoot', crew: c.i, x: p.x, y: p.y }); return; }
     h.fired = now; const b = c.bubbles.map((o) => [hyp(o.x - a.x, o.y - a.y), o]).sort((q, r) => q[0] - r[0])[0]; if (b && b[0] < R.pop) pop(c, b[1], h); else { const l = c.beasts.find((o) => o.kind === 'angler' && o.state === 'wait' && hyp(o.x - o.side * .065 - a.x, o.y - .06 - a.y) < .05); if (l) lose(c, COST.bad, 'lure', l.x, l.y); else emit({ type: 'miss', crew: c.i, x: a.x, y: a.y }); }
@@ -170,18 +162,22 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
     b.seen = seen; if (Math.abs(b.y - c.cam - .3) > 1.1) { b.dead = true; return; } const n = nearest(c, b), far = hyp(b.x - n.x, b.y - n.y);
     if (b.kind === 'jelly') { b.x += (b.home + Math.sin((t - b.t0) * .9 + b.w) * .07 - b.x) * (1 - Math.exp(-dt * 1.4)); b.x = inside(b.x, b.y, .02); b.y += Math.sin(t * 1.4 + b.w) * .03 * dt; if (t < b.flee) b.home += Math.sign(b.x - n.x || 1) * .22 * dt; }
     if (b.kind === 'turtle') { b.x += b.go * .07 * dt; const q = walls(b.y); if (b.x < q.c - q.h + .07) b.go = 1; if (b.x > q.c + q.h - .07) b.go = -1; if (t > b.off && t > c.ride && far < .085) { c.ride = c.safe = t + R.ride; b.dead = true; c.rides = (c.rides || 0) + 1; emit({ type: 'ride', crew: c.i, x: b.x, y: b.y }); } return; }
-    if (b.kind === 'eel') { if (t > b.end) { to(b.x < w() / 2 ? -.4 : w() + .4, b.y, .5); if (b.x < -.1 || b.x > w() + .1) b.dead = true; } else if (t < b.flee) to(2 * b.x - n.x, 2 * b.y - n.y, .3); else to(n.x, n.y, seen ? .15 : .31); const L = b.trail, l = L[0]; if (!l || hyp(l.x - b.x, l.y - b.y) > .011) L.unshift({ x: b.x, y: b.y }); if (L.length > 20) L.pop(); }
+    if (b.kind === 'eel') { if (t > b.end) { to(b.x < w() / 2 ? -.4 : w() + .4, b.y, .5); if (b.x < -.1 || b.x > w() + .1) b.dead = true; } else if (t < b.flee) to(2 * b.x - n.x, 2 * b.y - n.y, .3); else to(n.x, n.y, .22); const L = b.trail, l = L[0]; if (!l || hyp(l.x - b.x, l.y - b.y) > .011) L.unshift({ x: b.x, y: b.y }); if (L.length > 20) L.pop(); }
     if (b.kind === 'squid') { if (b.done) { to(b.side < 0 ? -.4 : w() + .4, b.y + .2, .6); if (b.x < -.12 || b.x > w() + .12) b.dead = true; return; } const X = b.side < 0 ? .055 : w() - .055; to(X, p.y + c.way * .24, hyp(X - b.x, p.y + c.way * .24 - b.y) * 3.4 + .05, 6); if (t > b.at) { b.done = true; c.ink = t + R.ink; c.wiped = 0; emit({ type: 'ink', crew: c.i, x: b.x, y: b.y }); } return; }
     if (b.kind === 'angler') { const d = far; if (b.state === 'wait' && d < .17 && t > b.flee) { b.state = 'snap'; b.at = t + .4; emit({ type: 'snap', crew: c.i, x: b.x, y: b.y }); } else if (b.state === 'snap' && t > b.at) { b.state = 'rest'; b.at = t + 3; if (d < .15 && t > c.safe) lose(c, COST.angler, 'angler', b.x, b.y); } else if (b.state === 'rest' && t > b.at) b.state = 'wait'; return; }
     if (t > c.safe && t > b.calm && t > b.flee) { const q = c.rope.find((m) => hyp(m.x - b.x, m.y - b.y) < b.r + R.body * .8); if (q) { lose(c, COST[b.kind], b.kind, q.x, q.y); if (b.kind === 'eel') b.end = t; else b.calm = t + 3; q.hurt = t; q.vx = (q.x - b.x) * 5; q.vy *= .2; } }
   }
   function shoot(c, s, dt) {
-    for (let i = 0; i < 2; i++) { s.x += s.vx * dt / 2; s.y += s.vy * dt / 2; const g = door(c, 1.2); if (g && Math.abs(s.y - g.y) < .05) { s.dead = true; s.by.did++; crack(c, g, s.x); return; } if (prizeUp() && hyp(s.x - w() / 2, s.y - prize.y) < .13) { s.dead = true; slash(c, s.by); return; } const o = c.stuck.find((q) => !q.dark && !q.cut && hyp(q.x - s.x, q.y - s.y) < R.cut); if (o) { s.dead = true; snip(c, o, s.by); return; } const b = c.beasts.find((o) => !o.dead && !o.done && hyp(o.x - s.x, o.y - s.y) < o.r + .024); if (!b) continue; s.dead = true; if (b.kind === 'turtle') { b.dead = true; emit({ type: 'oops', crew: c.i, x: b.x, y: b.y }); return; } s.by.did++; if (--b.hp > 0) { b.flee = now + .5; b.vx = s.vx * .2; b.vy = s.vy * .2; emit({ type: 'hit', crew: c.i, kind: b.kind, x: b.x, y: b.y }); return; } b.dead = true; send(c, b); return; }
+    for (let i = 0; i < 2; i++) { s.x += s.vx * dt / 2; s.y += s.vy * dt / 2; const g = door(c, 1.2); if (g && Math.abs(s.y - g.y) < .05) { s.dead = true; s.by.did++; crack(c, g, s.x); return; } if (prizeUp() && hyp(s.x - w() / 2, s.y - prize.y) < .13) { s.dead = true; slash(c, s.by); return; } const o = c.stuck.find((q) => !q.cut && hyp(q.x - s.x, q.y - s.y) < R.cut); if (o) { s.dead = true; snip(c, o, s.by); return; } const b = c.beasts.find((o) => !o.dead && !o.done && hyp(o.x - s.x, o.y - s.y) < o.r + .024); if (!b) continue; s.dead = true; if (b.kind === 'turtle') { b.dead = true; emit({ type: 'oops', crew: c.i, x: b.x, y: b.y }); return; } s.by.did++; if (--b.hp > 0) { b.flee = now + .5; b.vx = s.vx * .2; b.vy = s.vy * .2; emit({ type: 'hit', crew: c.i, kind: b.kind, x: b.x, y: b.y }); return; } b.dead = true; send(c, b); return; }
     if (now > s.t0 + R.shotFor) s.dead = true;
   }
   // Back up: whoever they set free in this breath counts, the tank is full again, and down they go once more, until the time is up.
   function home(c, p, last) { const n = saving(c) * (dive === ROUNDS - 1 ? 2 : 1); c.won = n; if (n) { c.score += n; c.trips++; c.best = Math.max(c.best || 0, n); } emit({ type: n ? 'safe' : 'breath', crew: c.i, pts: n, x: p.x, y: p.y }); c.saved = []; if (last) { c.state = 'safe'; c.endAt = now; } else again(c); }
-  function again(c) { c.lift = c.stop = -9; Object.assign(c, { state: 'dive', air: R.air, deep: 0, warned: false, way: 1, wait: null, press: 0, seenAt: 0, ride: 0, ink: 0, next: now + 1.2, nextB: now + 1 }); }
+  function again(c) { c.lift = c.stop = -9; Object.assign(c, { state: 'dive', air: R.air, deep: 0, go: false, way: 1, wait: null, press: 0, seenAt: 0, ride: 0, ink: 0, next: now + 1.2, nextB: now + 1 }); }
+  /** The seconds this crew can still stay down here: the air, or the time, without what it takes to get up. */
+  const spare = (c) => Math.min(c.air, drill ? R.long : R.long - (now - t0)) - wayUp(lead(c).y) - R.sure;
+  // Only the phone of whoever has the air says when it's time to go up: they have to shout it. When the computer has the air, it's called out on the big screen.
+  const called = (c) => c.go && !drill && !c.hands.some((h) => h.job === 'air' && !h.bot);
   function crew(c, dt) {
     const p = c.mid, top = () => { p.x = c.rope.reduce((n, q) => n + q.x, 0) / (c.rope.length || 1); p.y = c.rope.reduce((n, q) => n + q.y, 0) / (c.rope.length || 1); }, up = !drill && phase === 'play' && now - t0 > R.long; if (c.state === 'dive') {
       for (const h of c.hands) if (h.want && now - h.want > R.wait) h.want = 0; else if (h.want && !cool(c, h)) act(c, h);
@@ -189,7 +185,7 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
       if (!drill && t > c.next) { c.next = t + D().gap * (1 - .35 * clamp(p.y / 9, 0, 1)); if (p.y > .35 && c.beasts.length < 7) visit(c); } if (!drill && t > c.nextB) { c.nextB = t + R.bubbleGap; air(c); }
       c.beasts.forEach((b) => beast(c, b, dt)); rescue(c, dt); c.shots.forEach((s) => shoot(c, s, dt)); for (const o of c.bubbles.slice()) { o.y -= .07 * dt; o.x = inside(o.x + (Math.sin(t * 1.6 + o.w) * .025 + flow()) * dt, o.y, .03); if (o.y < .05 || Math.abs(o.y - c.cam - .3) > 1) c.bubbles.splice(c.bubbles.indexOf(o), 1); else if (!drill && !o.bad) { const h = c.hands.find((q) => q.job === 'air' && hyp(o.x - at(c, q).x, o.y - at(c, q).y) < .05); if (h) pop(c, o, h); } }
       c.beasts = c.beasts.filter((b) => !b.dead); c.shots = c.shots.filter((s) => !s.dead);
-      if (drill) return; if (!c.warned && c.air < wayUp(p.y) + 3.5 && c.way > 0 && p.y > 1) { c.warned = true; emit({ type: 'turn', crew: c.i, x: p.x, y: p.y }); }
+      if (drill) return; const s = spare(c); if (!c.go && s <= 0 && p.y > .6) { c.go = true; emit({ type: 'turn', crew: c.i, x: p.x, y: p.y }); } else if (c.go && (s > R.calm || p.y < .2)) c.go = false;
       if (last < (up ? .3 : .16) && (c.deep > .6 || up)) home(c, p, up); else if (c.air <= 0 || up) { c.air = Math.max(0, c.air); const n = saving(c); c.saved = []; c.state = 'out'; c.endAt = t; emit({ type: 'out', crew: c.i, x: p.x, y: p.y, lost: n, late: up }); }
       if (c.state !== 'dive' || c.deep === 0) { c.beasts = []; c.bubbles = []; c.shots = []; c.ink = 0; }
     } else {
@@ -204,7 +200,7 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
     if (now > S.nextB) { S.nextB = now + .9; if (bubbles.length < 9) bubbles.push({ id: ++id, x: span(.08, S.room - .08), y: 1.02, w: span(0, 6) }); } bubbles = bubbles.filter((o) => { o.y -= .075 * dt; o.x += Math.sin(now * 1.6 + o.w) * .02 * dt; const p = Object.values(people).find((q) => hyp(q.x - o.x, q.y - o.y) < .07); if (p) emit({ type: 'air', x: o.x, y: o.y, pid: p.pid }); return !p && o.y > R.top + .02; });
   }
   const S = {
-    get phase() { return phase; }, get dive() { return dive; }, get crews() { return crews; }, get flying() { return flying; }, get people() { return people; }, get bubbles() { return bubbles; }, get now() { return now; }, get t0() { return t0; }, get lane() { return w(); }, room: wide, nextB: 0, walls, lit, beams, flashing, aim, at, lead, hand, counts, myTurn, tap, inside, saving, flow, hole, holeW, door, get twist() { return T(); }, get site() { return D(); }, get number() { return sites[dive]; }, get swapped() { return swapped; }, get vents() { return T() === 'springs' ? vents : []; }, get prize() { return prizeUp() ? prize : null; }, plan(L) { sites = L; }, get left() { return phase === 'play' && !drill ? Math.max(0, R.long - (now - t0)) : R.long; },
+    get phase() { return phase; }, get dive() { return dive; }, get crews() { return crews; }, get flying() { return flying; }, get people() { return people; }, get bubbles() { return bubbles; }, get now() { return now; }, get t0() { return t0; }, get lane() { return w(); }, room: wide, nextB: 0, walls, lit, both, spare, called, aim, at, lead, hand, counts, myTurn, tap, inside, saving, flow, hole, holeW, door, get twist() { return T(); }, get site() { return D(); }, get number() { return sites[dive]; }, get swapped() { return swapped; }, get vents() { return T() === 'springs' ? vents : []; }, get prize() { return prizeUp() ? prize : null; }, plan(L) { sites = L; }, get left() { return phase === 'play' && !drill ? Math.max(0, R.long - (now - t0)) : R.long; },
     wide(v) { if (Math.abs(v - wide) < 1e-6) return; const k = v / wide; wide = v; crews.forEach((c) => [...c.rope, ...c.beasts, ...c.bubbles, ...c.stuck].concat(c.i ? [] : vents).forEach((o) => { o.x *= k; if (o.home) o.home *= k; })); },
     /** Who does what: one list for every crew, [{ pid, job }]. Somebody who keeps their place keeps what they did. */
     man(lists) { lists.forEach((L, i) => { const c = crews[i]; if (!c) return; const old = c.hands; c.hands = L.map(({ pid, job }) => { const o = old.find((h) => h.pid === pid && h.job === job); return o || { pid, job, x: (i + .5) * w(), y: .6, seen: false, did: 0, sent: 0 }; }); // Everybody stays where they are, also when they get another job. Whoever comes in takes the place of whoever left.
@@ -226,13 +222,13 @@ export function makeGame({ wide = 16 / 9, rnd = Math.random, emit = () => {} } =
     hurryUp(s) { t0 = now - R.long + s; },
     person(pid) { return people[pid] || (people[pid] = { pid, x: span(.15, S.room - .15), y: R.top, vx: 0, vy: 0, px: S.room / 2, py: .5, dir: 1.57, kick: -9, seen: false }); }, drop(pid) { delete people[pid]; },
     where(pid) { for (const c of crews) { const h = c.hands.find((o) => o.pid === pid); if (h) return [c, h]; } return null; },
-    /** What a phone should say. Everybody: holdd, holdu (the others wait for you to come down, or up), home (no time to lose), hurt, ride, ice. dive: down, help (a net is open), tear (one isn't), up. light: ready, dim (somebody's in the dark here), foe, ink. gun: aim, cut, foe. air: ok, turn (no time to lose), late. And: safe, out. From the twists: rock, whale, blind. */
+    /** What a phone should say. Everybody: holdd, holdu (the others wait for you to come down, or up), home (up now: no air left to stay. Only for the air, unless that's the computer), hurt, ride, ice. dive: down, help (a net is open), tear (one isn't), up. gun: aim, cut, both (a big one, for two harpoons), half (this one has hit, the other one hasn't), foe. air: ok. And: safe, out. From the twists: rock, whale. And ink. */
     /** In the practice dive: dip (everybody down), rise (everybody up), go (it's this one's turn), did (well done), look (it's somebody else's). */
     mood(c, h) { if (drill) return !myTurn(h) ? 'look' : drill.crews[c.i].done ? 'did' : DRILL[drill.step] === 'up' ? 'rise' : DRILL[drill.step] === 'all' ? 'dip' : 'go'; if (c.state === 'safe' || c.state === 'out') return c.state;
-      const p = at(c, h), left = Math.min(c.air, S.left) - wayUp(p.y), by = (o, d) => hyp(o.x - p.x, o.y - p.y) < d, foe = c.beasts.some((b) => b.kind !== 'turtle' && !b.done && by(b, .5)), near = c.stuck.filter((o) => by(o, .75)), rock = T() === 'doors' && door(c, h.job === 'dive' ? .16 : .6), whale = prizeUp() && hyp(p.x - w() / 2, p.y - prize.y) < .7;
-      if (c.wait && c.wait.who.includes(h.pid)) return c.wait.way < 0 ? 'holdu' : 'holdd'; if (now < p.hurt + .8) return 'hurt'; if (h.job === 'light' && now < c.ink) return 'ink'; if (T() === 'ice' && c.way < 0 && p.y < .8 && p.y > R.ice - .01) return 'ice'; if (left < 3 && p.y > .6 && h.job !== 'air') return 'home'; if (now < c.ride) return 'ride';
-      if (h.job === 'dive') return rock ? 'rock' : near.some((o) => o.cut) ? 'help' : near.some((o) => !o.dark && by(o, .2)) ? 'tear' : whale ? 'whale' : c.way < 0 && c.saved.length ? 'up' : 'down';
-      if (h.job === 'light') return T() === 'blind' ? 'blind' : near.some((o) => o.dark) ? 'dim' : foe ? 'foe' : 'ready'; if (h.job === 'gun') return foe ? 'foe' : rock ? 'rock' : whale ? 'whale' : near.some((o) => !o.dark && !o.cut) ? 'cut' : 'aim'; return p.y < .5 ? 'ok' : left < 0 ? 'late' : left < 4 ? 'turn' : 'ok'; }
+      const p = at(c, h), by = (o, d) => hyp(o.x - p.x, o.y - p.y) < d, foe = c.beasts.some((b) => b.kind !== 'turtle' && !b.done && by(b, .5)), near = c.stuck.filter((o) => by(o, .75)), rock = T() === 'doors' && door(c, h.job === 'dive' ? .16 : .6), whale = prizeUp() && hyp(p.x - w() / 2, p.y - prize.y) < .7;
+      if (c.go && now >= p.hurt + .8 && (h.job === 'air' || called(c))) return 'home'; if (c.wait && c.wait.who.includes(h.pid)) return c.wait.way < 0 ? 'holdu' : 'holdd'; if (now < p.hurt + .8) return 'hurt'; if (now < c.ink) return 'ink'; if (T() === 'ice' && c.way < 0 && p.y < .8 && p.y > R.ice - .01) return 'ice'; if (now < c.ride) return 'ride';
+      if (h.job === 'dive') return rock ? 'rock' : near.some((o) => o.cut) ? 'help' : near.some((o) => by(o, .2)) ? 'tear' : whale ? 'whale' : c.way < 0 && c.saved.length ? 'up' : 'down';
+      if (h.job === 'gun') return foe ? 'foe' : rock ? 'rock' : whale ? 'whale' : near.some((o) => !o.cut && !both(c, o)) ? 'cut' : near.some((o) => !o.cut && o.by !== h.pid) ? 'both' : near.some((o) => !o.cut) ? 'half' : 'aim'; return 'ok'; }
   };
   return S;
 }
@@ -245,25 +241,23 @@ export function makeMate(rnd = Math.random) {
   return { think(g, c, h, t, dt, zeal = .8) {
     h.bot = true; if (c.state !== 'dive') { fresh = true; return; } const D = g.drilling, k = D && DRILL[D.step], easy = D && t - D.t0 < D0.mate, W = g.lane, p = g.lead(c), me = g.at(c, h), i = Math.max(0, c.hands.indexOf(h)), n = c.hands.length; if (fresh) { fresh = false; x = me.x; y = me.y + .1; wait = t + .5 + rnd(); bold = .8 + rnd() * .5; way = 1; goal = null; } let v = 1.2;
     const bad = c.beasts.filter((b) => b.kind !== 'turtle' && !b.done && !b.dead), near = (b) => Math.hypot(b.x - me.x, b.y - me.y), left = Math.min(c.air, g.left) - wayUp(p.y), said = D ? null : wish(g, c);
-    if (said === null) { if (D) way = k === 'all' ? 1 : k === 'up' ? -1 : 0; else { if (p.y < .3 && left > 6) c.way0 = 1; if (left < 3.2 || (c.saved.length > 3 && left < 8) || p.y > R.bottom - .5) c.way0 = -1; way = c.way0 || 1; } } else if (said !== way && t > turnAt) { way = said; turnAt = t + .35 + rnd() * .4; }
-    // On the way, the light and the harpoon point past what they aim at, so they keep going. And everybody has a place of their own, so they don't swim through each other.
+    if (said === null) { if (D) way = k === 'all' ? 1 : k === 'up' ? -1 : 0; else { if (p.y < .3 && left > 6) c.way0 = 1; if (c.go || left < 1 || (c.saved.length > 3 && left < 8) || p.y > R.bottom - .5) c.way0 = -1; way = c.way0 || 1; } } else if (said !== way && t > turnAt) { way = said; turnAt = t + .35 + rnd() * .4; }
+    // On the way, a harpoon points past what it aims at, so they keep going. And everybody has a place of their own, so they don't swim through each other.
     const held = !!c.wait && c.wait.who.includes(h.pid) && c.wait.way === way, along = way || (said === null && !D ? 1 : 0), late = way < 0 && left < 5, seen = (o) => { const u = o.y - c.cam; return !held && !(late && near(o) > .2) && u > (way > 0 ? VIEW.down - .02 : 0) && u < (way < 0 ? VIEW.up - .02 : VIEW.bottom + .06); }, Yw = along ? me.y + along * .36 : c.cam + .3 + (i % 2) * .16, q = g.walls(Yw); let X = q.c + (i - (n - 1) / 2) * Math.min(.13, q.h * 2 / (n + 1)), Y = Yw, busy = false; const at = (o, stay = 0) => { const d = near(o) || 1e-3; X = o.x; Y = o.y; if (stay && way && d < .45 && (o.y - me.y) * way > 0) { X = me.x + (o.x - me.x) / d * .45; Y = me.y + (o.y - me.y) / d * .45; } busy = true; }, tap = (gap) => { if (t <= wait || easy) return; g.tap(h.pid); wait = t + gap / zeal; }, close = (d) => Math.hypot(x - X, y - Y) < d, best = (L) => L.sort((a, b) => near(a) - near(b))[0];
     // Nobody stays with a creature for long while the others want to go on.
     const foes = held ? [] : !way ? bad : bad.filter((b) => { const q = b[h.job] || 0; if (near(b) > .3 || (way < 0 && b.y > me.y + .05)) return way > 0 && near(b) > .3; if (t > q + 4) b[h.job] = t; return t < (b[h.job] || 0) + 1.1; });
     if (D && !['all', 'up'].includes(k) && easy) { X = me.x; Y = me.y; }
     else if (h.job === 'dive') {
-      const o = best(c.stuck.filter((l) => l.cut && seen(l))), r = left > 2 && !D && best(c.stuck.filter((l) => !l.dark && !l.cut && seen(l) && t - (l.at || 0) > 4)), tu = way && best(c.beasts.filter((b) => b.kind === 'turtle' && seen(b) && near(b) < .4)); if (o && !(D && k !== 'dive')) at(o); else if (r) { at(r); if (near(r) < .12) tap(.6); } else if (tu) at(tu);
+      const o = best(c.stuck.filter((l) => l.cut && seen(l))), r = left > 2 && !D && best(c.stuck.filter((l) => !l.cut && seen(l) && t - Math.max(l.at || 0, l.sawAt || (l.sawAt = t)) > 5)), tu = way && best(c.beasts.filter((b) => b.kind === 'turtle' && seen(b) && near(b) < .4)); if (o && !(D && k !== 'dive')) at(o); else if (r) { at(r); if (near(r) < .12) tap(.6); } else if (tu) at(tu);
       if (way >= 0 && g.door(c, .2)) { if (rnd() < dt * 2.5) g.tap(h.pid); } else if (g.prize && Math.abs(g.prize.y - me.y) < .6 && way >= 0 && left > 3) { at({ x: W / 2, y: g.prize.y }); if (near({ x: W / 2, y: g.prize.y }) < .19) tap(.7); }
-    } else if (h.job === 'light') {
-      const o = best(c.stuck.filter((l) => l.dark && near(l) < R.beam - .03 && seen(l))), b = best(foes.filter((m) => near(m) < (o ? .22 : .6))), to = b || o; if (to && !(D && k !== 'light')) at(to, to === o);
-      if (t < c.ink) tap(.5); else if (g.twist === 'blind' && !busy) tap(1.1); else if (busy && close(.06)) tap(.7 + rnd() * .6);
     } else if (h.job === 'gun') {
       const gate = way >= 0 && g.door(c, .7), big = g.prize, reach = R.shot * R.shotFor - .05, far = [gate && { x: me.x, y: gate.y }, big && { x: W / 2, y: big.y }].filter((o) => o && near(o) < reach)[0]; if (far && !bad.some((b) => near(b) < .25)) { at(far); if (close(.08)) tap(R.reload + .1 + rnd() * .3); } else {
-        const hook = c.stuck.filter((l) => !l.dark && !l.cut && near(l) < reach && seen(l)); if (!goal || goal.dead || goal.done || goal.cut || !(foes.includes(goal) || hook.includes(goal))) { goal = best(foes.filter((b) => near(b) < .5 && (b.seen || b.kind === 'jelly' || b.kind === 'squid'))) || best(hook) || null; if (goal) wait = Math.max(wait, t + (.35 + rnd() * .5) / zeal); err = (rnd() - .5) * .07 / zeal; }
-        if (goal && !(D && k !== 'gun')) { at({ x: goal.x + (goal.vx || 0) * .12 + err, y: goal.y + (goal.vy || 0) * .12 + err }, hook.includes(goal)); if (close(.05)) { tap(R.reload + .15 + rnd() * .3); err = (rnd() - .5) * .06 / zeal; } } }
+        const mine = (o) => !o.for || o.for === h.pid || t - o.forAt > 1 || g.both(c, o), hook = c.stuck.filter((l) => !l.cut && !(l.by === h.pid && t - l.first < R.pair) && near(l) < reach && seen(l) && mine(l)); if (!goal || goal.dead || goal.done || goal.cut || !(foes.includes(goal) || hook.includes(goal))) { goal = best(foes.filter((b) => near(b) < .5 && b.seen && mine(b))) || best(hook) || null; if (goal) wait = Math.max(wait, t + (.35 + rnd() * .5) / zeal); err = (rnd() - .5) * .07 / zeal; }
+        if (goal && !(D && k !== 'gun')) { goal.for = h.pid; goal.forAt = t; at({ x: goal.x + (goal.vx || 0) * .12 + err, y: goal.y + (goal.vy || 0) * .12 + err }, hook.includes(goal)); if (close(.05)) { tap(R.reload + .15 + rnd() * .3); err = (rnd() - .5) * .06 / zeal; } } }
     } else {
       if (!goal || !c.bubbles.includes(goal)) { goal = best(c.bubbles.filter((o) => (!o.bad || o.id % 11 === 0) && seen(o))) || null; if (goal) wait = Math.max(wait, t + (.4 + rnd() * .7) / zeal); } if (goal && !(D && k !== 'air')) { at(goal); if (close(.05) && t > wait) { tap(.2); goal = null; } }
     }
+    if (t < c.ink || (g.twist === 'blind' && !busy)) tap(t < c.ink ? .5 : 1.3);
     // Under the ice there's only the hole. A column of bubbles is for when the air runs out.
     if (g.twist === 'ice' && me.y < 1 && way < 0) { X = g.hole(); Y = Math.abs(me.x - X) < g.holeW() * .7 ? -.3 : Math.max(R.ice + .03, Math.min(Y, me.y)); if (Math.abs(me.x - X) >= g.holeW() * .7 && me.y < R.ice) Y = -.3; }
     const jet = way > 0 && g.vents.find((o) => me.y > o.y - 1.5 && me.y < o.y + .1); if (jet && left > 5 && Math.abs(X - jet.x) < .1) X = jet.x > g.walls(Y).c ? jet.x - .17 : jet.x + .17;
