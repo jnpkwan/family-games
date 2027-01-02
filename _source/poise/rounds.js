@@ -6,17 +6,17 @@
 //   clock = an alarm clock that has to be out before it rings.                         butter = whatever nobody holds slides back in.
 //   tart = a tart flies to his mouth: tap it over to the others.                       live = some things run to and fro until somebody has them (live names which).
 //   rock, breath = he sways from side to side, or goes up and down.                    gold = the longest way out is full of gold.
-//   dark = you only see what's near somebody's hand.                                   giggly = this many times as ticklish.
+//   dark = you only see what's near somebody's hand.                                   giggly = he laughs this many times as long.
 export const ROUNDS = [
   // ---------- 1: a corner or two, and one new thing at a time
   { id: 'king', level: 1, who: 'king', name: 'The king’s supper', news: '<b>The king swallowed the silverware.</b> Pull it all out, and don’t touch the sides.' },
   { id: 'tart', level: 1, who: 'chef', tart: 1, name: 'One more tart', news: '<b>A tart flies to his mouth.</b> Tap it over to the other table, or he eats it.' },
-  { id: 'giggle', level: 1, who: 'lady', giggly: 1.4, name: 'The ticklish duchess', news: '<b>She’s very ticklish.</b> Tap the others’ patient to make them laugh. Tap yours to calm them down.' },
+  { id: 'giggle', level: 1, who: 'lady', giggly: 1.4, name: 'The ticklish duchess', news: '<b>She’s very ticklish.</b> Sneak something in, and she laughs for ages. Tap your own patient’s head to calm them.' },
   { id: 'canary', level: 1, who: 'diva', live: 'canary', name: 'The diva’s canary', news: '<b>The canaries won’t sit still.</b> Wait for one, then grab it. They’re worth double.' },
   { id: 'butter', level: 1, who: 'chef', butter: 1, name: 'Buttered fingers', news: '<b>Everything is buttered.</b> Let go, and it slides back in. A friend can catch it on the way.' },
   { id: 'gold', level: 1, who: 'captain', gold: 1, name: 'The captain’s gold', news: '<b>The longest way out is full of gold.</b> Every piece is worth three times as much.' },
   { id: 'nap', level: 1, who: 'granny', breath: 1, name: 'Granny’s nap', news: '<b>She breathes in, and she breathes out.</b> Move up and down with her.' },
-  { id: 'jester', level: 1, who: 'jester', giggly: 1.8, name: 'Easy to please', news: '<b>The jester laughs at everything.</b> A few taps and he shakes. Keep yours calm.' },
+  { id: 'jester', level: 1, who: 'jester', giggly: 1.8, name: 'Easy to please', news: '<b>The jester laughs longer than anybody.</b> Catch the smugglers, and keep yours calm.' },
   { id: 'hocus', level: 1, who: 'magician', hiccup: 1, name: 'Hic, hocus, pocus', news: '<b>He has the hiccups.</b> When his cheeks puff up, let go. Then grab it again.' },
   { id: 'hungry', level: 1, who: 'general', tart: 1, gold: 1, name: 'The general wants seconds', news: '<b>Tarts fly in, and the longest way out is full of gold.</b> Tap the tarts over to the others.' },
   { id: 'knight', level: 1, who: 'knight', two: 1, name: 'The knight’s sword', news: '<b>Long things take two.</b> One of you at each end, and pull together.' },

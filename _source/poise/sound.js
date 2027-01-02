@@ -14,14 +14,13 @@ export function makeSound(loud = .9, boss = null) {
     // The side of a channel: first a crackle, and then the buzz.
     scrape: (v = 1) => go(({ puff }) => { [0, .05, .09].forEach((t) => puff(t, .025, .2 * v, 'highpass', 3200, 5000, 1, .001)); }),
     zap: (v = 1) => go(({ note, puff }) => { [0, .055, .11, .165, .22].forEach((t, i) => { note(112 + (i % 2) * 14, t, .06, .34 * v, 'sawtooth', 96); note(224 + (i % 2) * 20, t, .05, .1 * v, 'square', 200); }); puff(0, .3, .16 * v, 'bandpass', 2400, 1200, 3, .002); }),
-    tickle: (v = 1) => go(({ note }) => { note(1100 + Math.random() * 500, 0, .06, .15 * v, 'triangle', 1750); }),
     // Ha ha ha.
     laugh: () => go(({ note, puff }) => { [0, .16, .32, .48, .66, .86].forEach((t, i) => { const f = 330 - i * 16; note(f * 1.25, t, .12, .26, 'triangle', f); note(f * 2.5, t, .08, .07, 'sine', f * 2); puff(t, .07, .14, 'bandpass', 1100, 800, 2, .006); }); }),
     puff: () => go(({ note, puff }) => { puff(0, .8, .14, 'bandpass', 400, 1500, 2, .5); note(240, 0, .85, .12, 'sine', 560); note(300, 1, .05, .42, 'triangle', 760); note(760, 1.05, .07, .2, 'triangle', 420); }),
     stir: () => go(({ note, puff }) => { puff(0, .5, .12, 'bandpass', 300, 900, 2, .2); note(330, .1, .5, .16, 'sine', 420); [0, .09, .18].forEach((t) => note(1320, .9 + t, .05, .2, 'square', 1320)); }),
     hot: (v = 1) => go(({ puff, note }) => { puff(0, .45, .3 * v, 'highpass', 2500, 6000, 1, .01); note(900, 0, .18, .16 * v, 'triangle', 420); }),
-    blow: (v = 1) => go(({ puff, note }) => { puff(0, .28, .34 * v, 'bandpass', 1400, 500, 1, .03); note(520, .2, .25, .2 * v, 'triangle', 180); }),
-    light: (v = 1) => go(({ note }) => { [0, 7].forEach((s, i) => note(990 * 2 ** (s / 12), i * .06, .16, .16 * v, 'triangle')); }),
+    // Caught: uh-oh.
+    nab: (v = 1) => go(({ note, puff }) => { puff(0, .05, .25 * v, 'highpass', 3000, 5000, 1, .001); note(784, 0, .13, .26 * v, 'triangle', 740); note(523, .16, .3, .28 * v, 'triangle', 466); }),
     alarm: () => go(({ note }) => { for (let i = 0; i < 12; i++) { note(i % 2 ? 1980 : 2480, i * .055, .05, .2, 'square'); note(i % 2 ? 990 : 1240, i * .055, .05, .12, 'triangle'); } }),
     toss: (v = 1) => go(({ puff, note }) => { puff(0, .5, .2 * v, 'bandpass', 700, 2200, 2, .04); note(520, 0, .7, .13 * v, 'sine', 1040); }),
     caught: (low, v = 1) => go(({ note, puff }) => { puff(0, .06, .3 * v, 'bandpass', 900, 500, 1.5, .001); [0, 7, 12].forEach((s, i) => note(700 * 2 ** (s / 12), i * .05, .16, .17 * v, 'triangle')); }),
