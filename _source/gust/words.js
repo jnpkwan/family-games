@@ -17,15 +17,15 @@ export const boxes = (who) => JOBS.map((j) => ({ pic: PICS[j], text: `<b>${JOB[j
 /** The one box that matters most, on a phone: what this player does. */
 export const mine = (j, color) => ({ pic: `<svg viewBox="-60 -60 120 120"><circle r="56" fill="${INK}"/><g transform="translate(-36 -36) scale(.72)">${paint(j, color)}</g></svg>`, text: `<b>You’re the ${JOB[j].name.toLowerCase()}</b>${JOB[j].you}` });
 export const nameOf = (kind) => SKIES[kind].name, skyAt = (n) => KINDS[n] || KINDS[0];
-const HOLES = { pilot: 'Your troublemaker knows the good one. Listen!', wind: 'The troublemaker knows the good one.', trouble: 'Your phone knows the good one. Shout it!' }, CRASH = [false, 'The storm', 'Right behind you! If you crash, everybody taps.'];
+const HOLES = { pilot: 'Your troublemaker knows the good one. Listen!', wind: 'The troublemaker knows the good one.', trouble: 'Your phone knows the good one. Shout it!' }, STUCK = [false, 'Swallowed by a cloud?', 'Yell 3, 2, 1! You all have to tap at once.'];
 /** What's odd: on the big screen for everybody, and on a phone for its own job j. */
-export const tells = (j) => [[true, 'Two holes in the wall?', HOLES[j] || 'Only the troublemaker’s phone knows the good one. Shout it!'], CRASH];
+export const tells = (j) => [[true, 'Two holes in the wall?', HOLES[j] || 'Only the troublemaker’s phone knows the good one. Shout it!'], STUCK];
 /** What the wind and the pilot should know about each other, on the phone. */
 export const TIP = { pilot: ['Fly past the clouds', 'Your troublemaker can only grab close ones.'], wind: ['Watch the nose', 'It goes up? Blow from below. Down? From above.'], trouble: ['A hit soaks them', 'And it pushes your plane ahead.'] };
 export const TITLE = 'Beat the storm home';
 
 // The lines for the bar on the phone, by number (the number comes with every message).
-export const LINES = ['', 'Point where to fly', 'Aim for the gap!', 'Two holes! Ask your troublemaker', 'Tap for a sharp turn', 'Ride the golden wind', 'Tap behind the plane', 'Going up! Blow from below', 'Going down! Blow from above', 'Too far. Get behind the plane', 'Tap a cloud to grab it', 'It’s coming for you! Tap it back', 'Rain on your plane! Tap it 3 times', 'Shout “Go high!” and point there', 'Shout “Go low!” and point there', 'You’re home!', 'You fly in the next round', 'Faster! The storm’s right behind you', 'Got one! Aim at their plane and tap', 'No cloud near. Ask your pilot for one', 'Fly past a cloud for your troublemaker'];
+export const LINES = ['', 'Point where to fly', 'Aim for the gap!', 'Two holes! Ask your troublemaker', 'Tap for a sharp turn', 'Ride the golden wind', 'Tap behind the plane', 'Going up! Blow from below', 'Going down! Blow from above', 'Too far. Get behind the plane', 'Tap a cloud to grab it', 'It’s coming for you! Tap it back', 'Rain on your plane! Tap it 3 times', 'Shout “Go high!” and point there', 'Shout “Go low!” and point there', 'You’re home!', 'You fly in the next round', 'Faster! The storm’s right behind you', 'Got one! Aim at their plane and tap', 'No cloud near. Yell for your pilot!', 'Fly past a cloud for your troublemaker', 'Yell 3, 2, 1, and all tap at once'];
 const n = (s) => LINES.findIndex((l) => l.startsWith(s)), STAY = 1.1;
 export const HIGH = n('Shout “Go high'), LOW = n('Shout “Go low');
 /** G = the game, p = the player in it, h = what this player's bar says now { n, t }, which this changes. */
@@ -33,7 +33,8 @@ export function guide(G, p, t, h) {
   const P = G.planes[p.team], g = G.next(p.team), wall = G.wall(p.team), into = (t - G.t0) % 14;
   const which = () => {
     if (P.home) return n('You’re home'); const late = G.phase === 'play' && P.x - G.storm < .3;
-    if (p.job === 'pilot') { if (wall) return n('Two holes'); if (late) return n('Faster'); if (P.stream) return n('Ride'); if (Math.abs(G.wish(p.team) - P.a) > .55) return n('Tap for a sharp'); if (g && g.x - P.x < .8) return n('Aim'); const L = G.team(p.team, 'trouble'); if (L.some((o) => !G.clouds.some((c) => c.held === o.pid)) && G.clouds.some((c) => c.team < 0 && !c.gone && c.x > P.x && c.x < P.x + .9 && Math.abs(c.y - P.y) > .2)) return n('Fly past'); return into > 11 ? n('Tap for a sharp') : n('Point'); }
+    if (P.stuck) return n('Yell 3');
+    if (p.job === 'pilot') { if (wall) return n('Two holes'); if (late) return n('Faster'); if (P.stream) return n('Ride'); if (Math.abs(G.wish(p.team) - P.a) > .55) return n('Tap for a sharp'); if (g && g.x - P.x < .8) return n('Aim'); const L = G.team(p.team, 'trouble'); if (!L.some((o) => o.human) && L.some((o) => !G.clouds.some((c) => c.held === o.pid)) /* somebody real has to yell for it */ && G.clouds.some((c) => c.team < 0 && !c.gone && c.x > P.x && c.x < P.x + .9 && Math.abs(c.y - P.y) > .2)) return n('Fly past'); return into > 11 ? n('Tap for a sharp') : n('Point'); }
     if (p.job === 'wind') { const d = Math.hypot(p.x + G.cam - P.x, p.y - P.y); if (d > G.T.reach) return n('Too far'); if (P.a < -.3) return n('Going up'); if (P.a > .3) return n('Going down'); return late ? n('Faster') : n('Tap behind'); }
     if (wall) return wall.good ? LOW : HIGH; if (G.clouds.some((c) => c.on === p.team && !c.gone)) return n('Rain'); if (G.clouds.some((c) => c.team === 1 - p.team && c.on < 0 && !c.gone)) return n('It’s coming'); if (G.clouds.some((c) => c.held === p.pid && !c.gone)) return n('Got one'); return n(G.clouds.some((c) => c.team < 0 && !c.gone && Math.hypot(c.x - P.x, c.y - P.y) < G.T.grab) ? 'Tap a cloud' : 'No cloud');
   };

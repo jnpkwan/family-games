@@ -4,6 +4,7 @@
 //   wind     taps behind the plane to blow it along. It goes away from where they tap, so when the pilot turns up, the wind has to go lower. Blowing from the wrong side pushes it into the rocks.
 //   trouble  grabs a sleeping storm cloud, but only one that's near the plane, so the pilot has to fly there. Then they point at the others and tap, and it flies that way, as much faster as the plane is. A hit rains on them, and gives us a push.
 //            They also send back what comes for us. And only their phone knows which way is the good one through a wall with two holes, so they have to shout.
+// Twice or more on the way a big cloud swallows a plane. Only the whole crew can get it out: everybody has to tap at the same moment, so somebody has to count, out loud. Tapping away doesn't help: a tap only counts from a thumb that held still before it.
 // Distances are in screen heights. A plane is somewhere in the world (x grows toward home); people point on the screen, and cam is how far along the screen is.
 export const JOBS = ['pilot', 'wind', 'trouble'];
 export const T = {
@@ -11,7 +12,8 @@ export const T = {
   blow: .104, most: .62, slow: .85, slip: 2.6, steer: 1.9, sink: .05, // how a plane flies: one breath, the fastest it gets, how soon it slows down, how soon it stops sliding sideways, how well it turns, how it sinks without wind
   reach: .44, sweet: .25, ring: .125, // wind counts this near, is best this far behind the tail, and this near to that spot it's perfect
   wet: 3.2, grab: .46, cloud: .5, turn: 1, life: 2.8, touch: .125, // rained on for so long, how near a cloud has to be to the plane to grab it, how fast it flies and how well it follows, for how long, how near a tap has to be
-  mend: 2.8, sharp: 1, ghost: 1.5
+  mend: 2.8, sharp: 1, ghost: 1.5,
+  once: .42, calm: .9, early: 1.3, kept: 9 // swallowed by a cloud: all taps within so long are together, a thumb has to hold still for so long first, nothing counts right after it happened, when everybody taps anyway, and after so long it lets go by itself
 };
 /** Metres to go, for the boards: a screen's height is 50. */
 export const METRES = 50;
@@ -22,7 +24,7 @@ const SEATS = ['pilot', 'wind', 'trouble', 'wind', 'trouble', 'wind', 'pilot', '
 export const jobOf = (i, round, n) => { const k = Math.max(3, n); return SEATS[(i + round) % k % SEATS.length]; };
 
 /** A way home: gates of rock with a gap, walls with two holes, and streams of wind that carry you. */
-export function route(rnd, { far = 18.5, gap = .44, walls = 2, step = 1.55, streams = .5 } = {}) {
+export function route(rnd, { far = 18.5, gap = .44, walls = 2, step = 1.55, streams = .5, banks = 2 } = {}) {
   const gates = [], flow = [], n = Math.floor((far - 2.6) / step), at = new Set(); for (let k = 0; k < walls; k++) at.add(Math.round((k + .7 + rnd() * .5) * n / (walls + .4))); let c = .5;
   for (let i = 0; i < n; i++) {
     const x = 2 + i * step + (rnd() - .5) * .25, w = .17 + rnd() * .1;
@@ -31,7 +33,9 @@ export function route(rnd, { far = 18.5, gap = .44, walls = 2, step = 1.55, stre
     const kind = rnd(), S = []; if (kind > .24 || c > .5) S.push([-.3, c - g / 2]); if (kind < .76 || c < .5) S.push([c + g / 2, 1.2]); gates.push({ i, x, w, c, gap: g, holes: [[S[0][0] < 0 ? c - g / 2 : T.top, S[S.length - 1][1] > 1 ? c + g / 2 : T.floor]], solids: S, done: [false, false] });
     if (rnd() < streams) { const y = clamp(c + (rnd() - .5) * .5, .26, .82); flow.push({ x: x + w + .16, to: x + step - .3, y, h: .065 }); }
   }
-  return { far, gates, flow };
+  // The big clouds are in the middle between two gates, spread over the way, and not right in front of a wall with two holes, where the crew has something else to shout.
+  const big = [], free = gates.slice(0, -1).map((g, k) => [g, gates[k + 1]]).filter(([g, q]) => !q.wall); for (let k = 0; k < banks && free.length; k++) { const i = Math.min(free.length - 1, Math.floor((k + .25 + rnd() * .5) * free.length / banks)), [g, q] = free[i], x = (g.x + g.w + q.x) / 2; if (big.every((b) => Math.abs(b.x - x) > .5)) { big.push({ x, done: [false, false] }); } }
+  return { far, gates, flow: flow.filter((f) => !big.some((b) => b.x > f.x - .1 && b.x < f.to + .1)), banks: big };
 }
 
 export function makeGame({ rnd = Math.random, emit = () => {} } = {}) {
@@ -41,9 +45,9 @@ export function makeGame({ rnd = Math.random, emit = () => {} } = {}) {
   G.team = crew; G.screen = (x) => x - G.cam; G.left = (t) => Math.max(0, T.secs - (t - G.t0)); G.part = (k) => clamp((planes[k].x - planes[k].from) / (G.map.far - planes[k].from), 0, 1);
   G.person = (pid, team, job) => { const p = people[pid] || (people[pid] = { pid, x: G.wide / 2, y: .5, taps: 0, blown: 0, sent: 0, rained: 0, saved: 0, sharp: 0, perfect: 0, clean: 0 }); p.team = team; if (job) p.job = job; return p; };
   G.drop = (pid) => { delete people[pid]; };
-  const reset = (p) => Object.assign(p, { x: p.team ? .42 : .42, y: (p.team ? 1 : 0) ^ (G.hard.flip ? 1 : 0) ? .64 : .4, vx: .2, vy: 0, a: 0, from: .42, wet: 0, down: 0, mend: 0, need: 0, why: '', ghost: 0, home: 0, push: 0, side: (p.team ? 1 : 0) ^ (G.hard.flip ? 1 : 0) ? -1 : 1, hit: -9, blew: -9, good: 0, crashes: 0, trail: [] });
+  const reset = (p) => Object.assign(p, { x: p.team ? .42 : .42, y: (p.team ? 1 : 0) ^ (G.hard.flip ? 1 : 0) ? .64 : .4, vx: .2, vy: 0, a: 0, from: .42, wet: 0, down: 0, mend: 0, need: 0, why: '', ghost: 0, home: 0, push: 0, stuck: 0, first: 0, yes: [], apart: -9, count: 0, side: (p.team ? 1 : 0) ^ (G.hard.flip ? 1 : 0) ? -1 : 1, hit: -9, blew: -9, good: 0, crashes: 0, trail: [] });
   /** hard.flip = the teams start the other way around, which the lower one has a little more from. phase: warm = try it out, without a storm and without an end. play = for real. over = nothing moves. */
-  G.go = (phase, t, map, hard = {}) => { G.phase = phase; G.t0 = G.t = t; G.map = map || G.map; G.hard = { clouds: 1, ...hard }; G.clouds = []; G.cam = 0; G.storm = -1.2; G.speed = .2; G.endAt = 0; G.final = [0, 0]; G.winner = -1; G.why = ''; id = 0; spawn = t + 2; calls = {}; planes.forEach(reset); G.map.gates.forEach((g) => { g.done = [false, false]; g.seen = false; }); Object.values(people).forEach((p) => { ['taps', 'blown', 'sent', 'rained', 'saved', 'perfect', 'clean', 'sharp'].forEach((k) => { p[k] = 0; }); }); };
+  G.go = (phase, t, map, hard = {}) => { G.phase = phase; G.t0 = G.t = t; G.map = map || G.map; G.hard = { clouds: 1, ...hard }; G.clouds = []; G.cam = 0; G.storm = -1.2; G.speed = .2; G.endAt = 0; G.final = [0, 0]; G.winner = -1; G.why = ''; id = 0; spawn = t + 2; calls = {}; planes.forEach(reset); G.map.gates.forEach((g) => { g.done = [false, false]; g.seen = false; }); (G.map.banks || []).forEach((b) => { b.done = [false, false]; }); Object.values(people).forEach((p) => { ['taps', 'blown', 'sent', 'rained', 'saved', 'perfect', 'clean', 'sharp'].forEach((k) => { p[k] = 0; }); }); };
   G.aim = (pid, x, y) => { const p = people[pid]; if (p) { p.x = x; p.y = y; } };
   /** The way the nose should point: where the pilots point, in between when there are two. Without a pilot it stays level. */
   G.wish = (k) => { const P = planes[k], L = crew(k, 'pilot'); if (!L.length) return 0; const y = L.reduce((s, p) => s + p.y, 0) / L.length, x = L.reduce((s, p) => s + p.x, 0) / L.length + G.cam; return clamp(Math.atan2(y - P.y, Math.max(.3, x - P.x)), -1.05, 1.05); };
@@ -53,10 +57,14 @@ export function makeGame({ rnd = Math.random, emit = () => {} } = {}) {
   G.next = (k) => G.map.gates.find((g) => g.x + g.w > planes[k].x - .04); G.wall = (k) => { const P = planes[k], g = G.map.gates.find((q) => q.wall && q.x + q.w * .3 > P.x); return g && g.x - P.x < 1.75 && !P.home ? g : null; };
 
   const near = (c, x, y, t, r) => c.trail.some((q) => t - q.t < .3 && Math.hypot(q.x - x, q.y - y) < r); // somebody taps what they saw a moment ago
-  /** One tap. It says what came of it: blow, perfect, side, sharp, grab, far, send, save, dry, mend or miss. */
-  G.tap = (pid, sx, sy, t) => {
+  /** One tap. It says what came of it: blow, perfect, side, sharp, heave, hush, grab, far, send, save, dry, mend or miss. */
+  G.tap = (pid, sx, sy, t, when = t) => {
     const p = people[pid]; if (!p || G.phase === 'over') return ''; G.aim(pid, sx, sy); p.taps++; p.tapT = t; const P = planes[p.team], x = sx + G.cam, y = sy; if (P.home) return '';
     if (P.down) { if (t - P.down < .35) return ''; P.mend++; emit({ type: 'mend', pid, team: p.team, n: P.mend, need: P.need, x: P.x, y: P.y }); return 'mend'; }
+    if (P.stuck) {
+      const still = when - (p.last || -9) >= T.calm; p.last = when; if (!still || t - P.stuck < T.early) { emit({ type: 'hush', pid, team: p.team, x: P.x, y: P.y }); return 'hush'; }
+      if (!P.first) { P.first = when; P.yes = []; } if (Math.abs(when - P.first) > T.once) return 'hush'; if (!P.yes.includes(pid)) P.yes.push(pid); emit({ type: 'heave', pid, team: p.team, n: P.yes.length, need: G.need(p.team), x: P.x, y: P.y }); if (P.yes.length >= G.need(p.team)) loose(P, t, true); return 'heave';
+    }
     if (p.job === 'pilot') { if (t < p.sharp) return 'wait'; p.sharp = t + T.sharp; const s = Math.hypot(P.vx, P.vy), a = G.wish(p.team); P.a = a; P.vx = P.vx * .25 + Math.cos(a) * s * .75; P.vy = P.vy * .25 + Math.sin(a) * s * .75; P.turned = t; emit({ type: 'sharp', pid, team: p.team, x: P.x, y: P.y, a }); return 'sharp'; }
     if (p.job === 'wind') {
       const dx = P.x - x, dy = P.y - y, d = Math.hypot(dx, dy); if (d > T.reach) { emit({ type: 'miss', pid, x, y, far: true }); return 'miss'; }
@@ -73,6 +81,15 @@ export function makeGame({ rnd = Math.random, emit = () => {} } = {}) {
     if (Math.hypot(c.x - P.x, c.y - P.y) > T.grab) { emit({ type: 'far', pid, team: p.team, x: c.x, y: c.y }); return 'far'; } c.held = pid; c.team = p.team; c.at = c.hit = t; emit({ type: 'grab', pid, team: p.team, x: c.x, y: c.y }); return 'grab';
   };
 
+  /** How many have to tap at once: everybody, and one may miss it for every six. */
+  G.need = (k) => { const n = crew(k).length; return n - Math.floor(n / 6); };
+  const loose = (P, t, well) => { P.stuck = P.first = 0; P.yes = []; P.ghost = t + .4; P.vx = well ? .5 : .12; if (well) P.push = t + 1.2; emit({ type: 'loose', team: P.team, well, x: P.x, y: P.y }); };
+  // Nobody sees who has tapped until it's decided, or the others could just follow the first one without a word.
+  const swallowed = (P, t, dt) => {
+    P.vx = P.vy = 0; P.a *= Math.exp(-4 * dt); P.y += Math.sin(t * 3) * .012 * dt; if (G.phase === 'play') P.x = Math.max(P.x, G.storm + .1);
+    // A tap can be on its way for a moment, so it waits a little longer before it says no.
+    if (P.first && t > P.first + T.once + .22) { P.first = 0; P.yes = []; P.apart = t; emit({ type: 'apart', team: P.team, n: P.yes.length, need: G.need(P.team), x: P.x, y: P.y }); } if (t - P.stuck > T.kept) loose(P, t, false);
+  };
   const wreck = (P, t, why) => { P.down = t; P.why = why; P.mend = 0; P.need = 5 + 2 * crew(P.team).length; P.crashes++; P.vx *= -.3; P.vy *= -.3; G.clouds.forEach((c) => { if (c.on === P.team || (c.held && c.team === P.team)) c.gone = t; }); P.wet = Math.min(P.wet, t); emit({ type: why === 'storm' ? 'caught' : 'crash', team: P.team, x: P.x, y: P.y }); };
   const fixed = (P, t) => {
     // Back in the air, in front of the next gap, so nobody hits the same rock twice.
@@ -85,6 +102,8 @@ export function makeGame({ rnd = Math.random, emit = () => {} } = {}) {
     if (G.phase === 'warm' && P.x < G.cam + .1) { P.x = G.cam + .3; P.ghost = t + T.ghost; P.down = 0; } // nobody gets lost while they try it out
     if (P.home) { P.x += (G.map.far + .5 + P.team * .16 - P.x) * 1.6 * dt; P.y += (T.floor - .115 - P.y) * 1.8 * dt; P.a *= Math.exp(-3 * dt); return; }
     if (P.down) { P.x += P.vx * dt; P.y = clamp(P.y + P.vy * dt, T.top + .05, T.floor - .05); P.vx *= Math.exp(-3 * dt); P.vy *= Math.exp(-3 * dt); if (G.phase === 'play' && P.why !== 'storm' && P.x < G.storm) { P.why = 'storm'; emit({ type: 'caught', team: P.team, x: P.x, y: P.y }); } if (P.why === 'storm') P.x = Math.max(P.x, G.storm - .02); if (t - P.down > T.mend || (P.mend >= P.need && t - P.down > .8)) fixed(P, t); return; }
+    if (P.stuck) { swallowed(P, t, dt); return; }
+    for (const b of G.map.banks || []) if (!b.done[P.team] && P.x > b.x && P.x < b.x + .4) { b.done[P.team] = true; P.stuck = t; P.first = 0; P.yes = []; P.apart = -9; P.count = 0; crew(P.team).forEach((p) => { p.last = -9; }); emit({ type: 'stuck', team: P.team, x: P.x, y: P.y }); return; }
     const want = G.wish(P.team), turn = want - P.a; P.a += clamp(turn, -3.4 * dt, 3.4 * dt) * Math.min(1, Math.abs(turn) * 6 + .15); const nx = Math.cos(P.a), ny = Math.sin(P.a), wet = t < P.wet;
     let s = P.vx * nx + P.vy * ny, px = P.vx - s * nx, py = P.vy - s * ny; const lost = Math.hypot(px, py), keep = Math.exp(-T.slip * dt); px *= keep; py *= keep; s += lost * (1 - keep) * .55 * T.steer / 1.9; s += (.055 - s) * (1 - Math.exp(-T.slow * dt)); P.vx = s * nx + px; P.vy = s * ny + py;
     const calm = clamp(1 - s / .2, 0, 1); P.vy += (T.sink * (.25 + calm) + (wet ? .16 : 0)) * dt * 1.6;
@@ -95,7 +114,7 @@ export function makeGame({ rnd = Math.random, emit = () => {} } = {}) {
       // The air along a rock pushes a plane that's nearly through off it, so only a real miss is a crash.
       if (P.x > g.x - .1 && P.x < g.x + g.w) { const h = g.holes.find(([a, b]) => P.y > a - .03 && P.y < b + .03), m = T.r + .045; if (h) { if (P.y < h[0] + m && h[0] > T.top + .01) P.vy += 1.1 * dt; if (P.y > h[1] - m && h[1] < T.floor - .035) P.vy -= 1.1 * dt; } }
       if (t > P.ghost && inside(P, g)) { P.x -= .03; wreck(P, t, 'rock'); return; }
-      if (!g.done[P.team] && P.x > g.x + g.w * .5) { g.done[P.team] = true; P.good++; crew(P.team, 'pilot').forEach((p) => { p.clean++; }); if (g.wall) { const h = P.y < (g.holes[0][1] + g.holes[1][0]) / 2 ? 0 : 1, right = h === g.good; if (right) P.push = t + 1.1; else if (t > P.wet) soak(P, t, null); g.seen = true; emit({ type: 'hole', team: P.team, right, hole: h, x: P.x, y: P.y }); } else emit({ type: 'gate', team: P.team, x: P.x, y: P.y }); }
+      if (!g.done[P.team] && P.x > g.x + g.w * .5) { g.done[P.team] = true; P.good++; crew(P.team, 'pilot').forEach((p) => { p.clean++; }); if (g.wall) { const h = P.y < (g.holes[0][1] + g.holes[1][0]) / 2 ? 0 : 1, right = h === g.good; if (right) P.push = t + 1.1; else { P.vx *= .3; P.push = 0; if (t > P.wet) soak(P, t, null); } g.seen = true; emit({ type: 'hole', team: P.team, right, hole: h, x: P.x, y: P.y }); } else emit({ type: 'gate', team: P.team, x: P.x, y: P.y }); }
     }
     if (G.phase === 'play' && (P.x < G.storm - .05 || (P.x < G.storm + .03 && t > P.ghost))) { wreck(P, t, 'storm'); return; }
     if (P.x > G.map.far) { P.home = t; emit({ type: 'home', team: P.team, x: P.x, y: P.y }); if (G.phase === 'play') G.end(P.team, 'home'); }
@@ -114,7 +133,7 @@ export function makeGame({ rnd = Math.random, emit = () => {} } = {}) {
       if (c.held) { const P = planes[c.team], L = crew(c.team, 'trouble'), i = L.findIndex((p) => p.pid === c.held); if (i < 0 || P.home) { c.held = ''; c.team = -1; continue; } const k = Math.min(1, 8 * dt); c.x += (P.x - .2 - i * .1 - c.x) * k; c.y += (clamp(P.y + P.side * (.13 + (i % 2) * .05), T.top + .03, T.floor - .03) - c.y) * k; continue; }
       // In the air it turns toward the other plane a little. Who throws it badly misses, and who sees it coming can get out of the way.
       const P = planes[1 - c.team], dx = P.x - c.x, dy = P.y - c.y, d = Math.hypot(dx, dy) || 1, v = Math.hypot(c.vx, c.vy), a = Math.atan2(c.vy, c.vx), off = Math.atan2(Math.sin(Math.atan2(dy, dx) - a), Math.cos(Math.atan2(dy, dx) - a)), b = a + clamp(Math.abs(off) < .6 ? off : 0, -T.turn * dt, T.turn * dt); c.vx = Math.cos(b) * v; c.vy = Math.sin(b) * v; c.x += c.vx * dt; c.y += c.vy * dt;
-      if (P.home || t - c.at > T.life) { c.gone = t; if (!P.home) emit({ type: 'wide', pid: c.by, team: c.team, x: c.x, y: c.y }); continue; } if (d < .1 && !P.down && t > P.ghost && (t > P.wet + .8 || !P.wet)) { soak(P, t, c); const by = people[c.by], F = planes[c.team]; if (by) by.rained++; if (!F.down) F.push = t + clamp(.7 + (P.x - F.x) * 1.5, .25, 1.4); /* whoever's behind gets more out of it */ emit({ type: 'rain', team: P.team, by: c.by, x: P.x, y: P.y, fx: F.x, fy: F.y }); }
+      if (P.home || t - c.at > T.life) { c.gone = t; if (!P.home) emit({ type: 'wide', pid: c.by, team: c.team, x: c.x, y: c.y }); continue; } if (d < .1 && !P.down && !P.stuck && t > P.ghost && (t > P.wet + .8 || !P.wet)) { soak(P, t, c); const by = people[c.by], F = planes[c.team]; if (by) by.rained++; if (!F.down) F.push = t + clamp(.7 + (P.x - F.x) * 1.5, .25, 1.4); /* whoever's behind gets more out of it */ emit({ type: 'rain', team: P.team, by: c.by, x: P.x, y: P.y, fx: F.x, fy: F.y }); }
     }
     G.clouds = G.clouds.filter((c) => !c.gone || t - c.gone < .5);
   };
@@ -123,7 +142,7 @@ export function makeGame({ rnd = Math.random, emit = () => {} } = {}) {
     let dt = Math.min(.1, t - G.t); if (dt <= 0) return; while (dt > 0) { const q = Math.min(.02, dt); dt -= q; G.t += q; const n = G.t; if (G.phase === 'over') { if (G.why) after(n, q); continue; }
       const [A, B] = planes; planes.forEach((P) => fly(P, n, q)); if (G.phase === 'over') continue;
       // Two planes in the same spot push each other away: whoever's higher goes up.
-      const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx * .6, dy); if (d < .13 && !A.down && !B.down && !A.home && !B.home && n > A.ghost && n > B.ghost) { const s = dy >= 0 ? 1 : -1, f = (.13 - d) * 12; A.vy -= s * f * q * 2; B.vy += s * f * q * 2; A.vx -= Math.sign(dx) * f * q * .7; B.vx += Math.sign(dx) * f * q * .7; if (n - (G.bumped || -9) > .9) { G.bumped = n; emit({ type: 'bump', x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }); } }
+      const dx = B.x - A.x, dy = B.y - A.y, d = Math.hypot(dx * .6, dy); if (d < .13 && !A.stuck && !B.stuck && !A.down && !B.down && !A.home && !B.home && n > A.ghost && n > B.ghost) { const s = dy >= 0 ? 1 : -1, f = (.13 - d) * 12; A.vy -= s * f * q * 2; B.vy += s * f * q * 2; A.vx -= Math.sign(dx) * f * q * .7; B.vx += Math.sign(dx) * f * q * .7; if (n - (G.bumped || -9) > .9) { G.bumped = n; emit({ type: 'bump', x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 }); } }
       const lead = Math.max(A.x, B.x), sep = Math.abs(A.x - B.x), to = lead - G.wide * (.44 + .28 * Math.min(1, sep / (G.wide * .5))), was = G.cam; G.cam = Math.max(0, G.cam + (to - G.cam) * Math.min(1, 2.2 * q)); G.speed += ((G.cam - was) / q - G.speed) * Math.min(1, 3 * q);
       if (G.phase === 'play') { const pace = -.9 + (G.map.far + .9) * ((n - G.t0) / T.secs) ** 1.12; G.storm = Math.max(G.storm, pace, G.cam + .075); if (n - G.t0 >= T.secs) { G.end(A.x === B.x ? -1 : A.x > B.x ? 0 : 1, 'time'); continue; } } else if (A.x > G.map.far - .6 || B.x > G.map.far - .6) { emit({ type: 'again' }); continue; }
       clouds(n, q);
@@ -141,9 +160,15 @@ export function makeBots(G, rnd = Math.random) {
   const mind = (b, p, t) => {
     const P = G.planes[p.team], other = G.planes[1 - p.team], behind = clamp((other.x - P.x) * .6, -.16, .16), q = clamp(b.skill + behind, .15, 1); if (P.home) return null;
     if (P.down) return [P.x - G.cam, P.y, t > P.down + .4 && t > b.tapAt && ((b.tapAt = t + .2 + rnd() * .16), true)];
+    if (P.stuck) {
+      // Somebody real counts, and the computer's players tap along. On a plane without anybody real one of them counts.
+      const L = G.team(p.team), here = [P.x - G.cam, P.y]; if (b.mute) { if (b.was !== P.stuck) { b.was = P.stuck; b.tapAt = t + .5 + rnd() * 1.6; } const ok = t > b.tapAt; if (ok) b.tapAt = t + 1 + rnd() * 1.5; return [...here, ok]; }
+      if (L.some((o) => o.human)) { if (b.first !== P.first) { b.first = P.first; b.at = P.first ? t + .05 + rnd() * .2 : 0; } const ok = b.at > 0 && t > b.at; if (ok) b.at = 0; return [...here, ok]; }
+      if (!P.count || (P.apart > P.count)) P.count = Math.max(t, P.stuck) + 1.4 + (1 - q) * 1.5 + rnd() * .5; if (b.turn !== P.count) { b.turn = P.count; b.at = P.count + rnd() * (.2 + .4 * (1 - q)); } const ok = b.at > 0 && t > b.at; if (ok) b.at = 0; return [...here, ok];
+    }
     if (p.job === 'pilot') {
       const g = G.next(p.team); if (g !== b.gate) { b.gate = g; b.err = (rnd() - .5) * (1 - q) * .3; b.hole = -1; }
-      let x = P.x + .8, y = .52; if (g) { let h = g.holes[0]; if (g.wall) { if (b.hole < 0 && g.x - P.x < 1.5) { const L = G.team(p.team, 'trouble'), man = L.find((o) => o.human), says = man ? (Math.abs(man.x + G.cam - g.x) < .55 ? (man.y < (g.holes[0][1] + g.holes[1][0]) / 2 ? 0 : 1) : -1) : rnd() < .84 + .14 * q ? g.good : 1 - g.good; if (says >= 0) b.hole = says; else if (g.x - P.x < .75) b.hole = rnd() < .5 ? 0 : 1; } else if (b.hole >= 0 && g.x - P.x > .55) { const man = G.team(p.team, 'trouble').find((o) => o.human); if (man && Math.abs(man.x + G.cam - g.x) < .55) b.hole = man.y < (g.holes[0][1] + g.holes[1][0]) / 2 ? 0 : 1; } h = b.hole < 0 ? [.3, .7] : g.holes[b.hole]; } x = g.x + g.w * .5; y = (h[0] + h[1]) / 2 + b.err;
+      let x = P.x + .8, y = .52; if (g) { let h = g.holes[0]; if (g.wall) { if (b.hole < 0 && g.x - P.x < 1.5) { const L = G.team(p.team, 'trouble'), man = L.find((o) => o.human), says = man ? (Math.abs(man.x + G.cam - g.x) < .55 ? (man.y < (g.holes[0][1] + g.holes[1][0]) / 2 ? 0 : 1) : -1) : b.mute ? (rnd() < .5 ? 0 : 1) : rnd() < .84 + .14 * q ? g.good : 1 - g.good; if (says >= 0) b.hole = says; else if (g.x - P.x < .75) b.hole = rnd() < .5 ? 0 : 1; } else if (b.hole >= 0 && g.x - P.x > .55) { const man = G.team(p.team, 'trouble').find((o) => o.human); if (man && Math.abs(man.x + G.cam - g.x) < .55) b.hole = man.y < (g.holes[0][1] + g.holes[1][0]) / 2 ? 0 : 1; } h = b.hole < 0 ? [.3, .7] : g.holes[b.hole]; } x = g.x + g.w * .5; y = (h[0] + h[1]) / 2 + b.err;
         const f = g.x - P.x > .75 && G.map.flow.find((k) => k.x < P.x + .7 && k.to > P.x + .1); if (f && q > .45 && Math.abs(f.y - P.y) < .24) { x = P.x + .5; y = f.y; } if (!f && g.x - P.x > 1) y = y * .6 + P.y * .4;
         // With nothing in the way the pilot goes by a cloud, so their troublemaker can grab it.
         const near = !f && g.x - P.x > .62 && G.team(p.team, 'trouble').some((o) => !G.clouds.some((c) => c.held === o.pid)) && G.clouds.find((c) => c.team < 0 && !c.gone && c.x > P.x + .05 && c.x < Math.min(g.x - .2, P.x + .8)); if (near) { const d = near.y - P.y; if (Math.abs(d) > .22) y = clamp(near.y - Math.sign(d) * .2, .25, .8); } }

@@ -30,7 +30,7 @@ function slab(H, g, M) { const w = g.w + .2, c = paper(w * H, H), x = c.getConte
 
 const canyon = {
   name: 'The canyon', moods: ['sunset', 'dusk', 'violet', 'sunset', 'storm'], mood(round) { return this.moods[round % this.moods.length]; },
-  way: (level, round) => ({ far: 18.5, gap: level.gap - round * .012, walls: level.walls, step: level.step, streams: .55 }),
+  way: (level, round) => ({ far: 18.5, gap: level.gap - round * .012, walls: level.walls, step: level.step, streams: .55, banks: level.banks }),
   paint(x, W, H, mood) { art.sky(x, W, H, mood, .55); },
   make(H, mood, map) {
     const M = MOODS[mood], A = mesas(H, 4, .86, .36, 5, mix(M.hills[0], M.sky[2], .25), M.hills[0], M.mist), B = mesas(H, 5, .93, .27, 9, mix(M.hills[1], M.sky[2], .15), M.hills[1], mix(M.hills[1], M.mist, .5));
