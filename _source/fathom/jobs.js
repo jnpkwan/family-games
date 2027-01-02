@@ -7,7 +7,7 @@ export const LOOK = {
 };
 export const pic = (job) => `<svg viewBox="0 0 100 100" aria-hidden="true">${LOOK[job].svg}</svg>`;
 // The two teams, as on the family's page where everybody picks one (../gameshow/sides.js). Each has its color, a deep one for edges and a pale one.
-export const CREWS = [{ name: 'Coral', color: '#FF6257', deep: '#B5303A', pale: '#FFD2CC' }, { name: 'Kelp', color: '#A6E34B', deep: '#4F8A1E', pale: '#E6F8C8' }];
+export const CREWS = [{ name: 'Splish', color: '#FF6257', deep: '#B5303A', pale: '#FFD2CC' }, { name: 'Splash', color: '#A6E34B', deep: '#4F8A1E', pale: '#E6F8C8' }];
 // The same jobs on the card before a dive: somebody doing it, in the water.
 const BOX = { dive: ['<g transform="translate(112 96) rotate(58) scale(.6) translate(0 62)">', { hand: [[-58, -100], [58, -100]], foot: [[-15, 2], [15, 2]], mood: 1 }, '</g>'], gun: ['<g transform="translate(72 142) scale(.68)">', { hand: [[-20, -84], [60, -92]], look: 6, mood: 2 }, '</g><g transform="translate(140 78) rotate(90) scale(.72) translate(-50 -50)">TOOL</g>'], air: ['<g transform="translate(78 142) scale(.68)">', { hand: [[-60, -110], [64, -120]], mood: 1 }, '</g><g transform="translate(24 78) rotate(-8) scale(.62) translate(-50 -50)">TOOL</g><g fill="#D8F6F4" fill-opacity=".4" stroke="#fff" stroke-width="5"><circle cx="146" cy="44" r="16"/><circle cx="188" cy="78" r="12"/><circle cx="196" cy="30" r="9"/></g>'] };
 const TAG = { dive: 0, gun: 2, air: 3 };
