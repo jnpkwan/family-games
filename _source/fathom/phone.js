@@ -10,6 +10,7 @@ import { keepAwake, watchConnection } from '../pointer/common.js';
 import { callScreen } from '../gameshow/tide-link.js';
 import { makeSetup } from '../pointer/setup.js';
 import { makeBack } from '../pointer/back.js';
+import { HALF } from '../pointer/fit.js';
 import { makeTick } from '../pointer/tick.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
 import { pack, MOST } from '../pointer/wire.js';
@@ -25,7 +26,7 @@ const PAGES = ['hi', 'line', 'play', 'help'];
 function go(p) { page = p; PAGES.forEach((k) => { $(k).hidden = k !== p; }); document.body.dataset.page = p; if (ready) tellAll(); }
 
 // How they aim: ../pointer/setup.js.
-const setup = makeSetup({ root: $('line'), ink: '#123F73', aim: { lean: Infinity }, sound: (k) => snd.play(k), fresh: () => { sent = []; }, done: () => { go('play'); news(word); }, silent: () => { if (!family.full()) noSensor('silent'); } }), aim = setup.aim;
+const setup = makeSetup({ root: $('line'), ink: '#123F73', aim: { lean: 150 }, sound: (k) => snd.play(k), fresh: () => { sent = []; }, done: () => { go('play'); news(word); }, silent: () => { if (aim.heard) noSensor('stopped'); else if (!family.full()) noSensor('silent'); } }), aim = setup.aim;
 const how = () => (finger ? 'f' : ['line', 'play'].includes(page) ? setup.how : 'z');
 
 /* ---------- coming in ---------- */
@@ -41,7 +42,7 @@ $('go').onclick = async () => { const a = allow(); $('go').disabled = true; cons
 function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger && !family.full()) noSensor('silent'); }, 2500); }
 $('retry').onclick = async () => { armed(await allow()); };
 function noSensor(why) {
-  $('why').innerHTML = why === 'denied' ? '<h1>Motion is off</h1><p>Your phone said no, so it can’t point yet. Try again and tap <b>Allow</b>. If it doesn’t ask, close Safari completely and scan the code again.</p>' : why === 'tap' ? '<h1>One more tap</h1><p>Your phone asks to use motion. Tap <b>Allow</b>, and you can point with it.</p>' : '<h1>No motion sensor</h1><p>This device doesn’t say how it moves. You can still play with your finger.</p>'; $('retry').textContent = why === 'tap' ? 'Turn on motion' : 'Try again'; $('retry').hidden = !['tap', 'denied'].includes(why); go('help');
+  $('why').innerHTML = why === 'denied' ? '<h1>Motion is off</h1><p>Your phone said no, so it can’t point yet. Try again and tap <b>Allow</b>. If it doesn’t ask, close Safari completely and scan the code again.</p>' : why === 'tap' ? '<h1>One more tap</h1><p>Your phone asks to use motion. Tap <b>Allow</b>, and you can point with it.</p>' : why === 'stopped' ? '<h1>Your phone went quiet</h1><p>It doesn’t say how it moves any more. Try again, or play with your finger.</p>' : '<h1>No motion sensor</h1><p>This device doesn’t say how it moves. You can still play with your finger.</p>'; $('retry').textContent = why === 'tap' ? 'Turn on motion' : 'Try again'; $('retry').hidden = !['tap', 'denied', 'stopped'].includes(why); go('help');
 }
 $('finger').onclick = () => { finger = true; go('play'); document.body.classList.add('touch'); $('again').hidden = true; snd.play('step'); news(word); };
 function connect() {
@@ -55,7 +56,7 @@ function connect() {
 
 /* ---------- where it points ---------- */
 let listening = false, sentAt = 0, saidAt = 0;
-function listen() { if (listening) return; listening = true; sense((alpha, beta, gamma, t) => { if (finger) return; const w = setup.feed(alpha, beta, gamma, t); if (w === 'lost' && page === 'play') relock(); if (!['line', 'play'].includes(page) || !setup.live) return; say(aim.x, aim.y, t); }); }
+function listen() { if (listening) return; listening = true; sense((alpha, beta, gamma, t) => { if (finger) return; const w = setup.feed(alpha, beta, gamma, t); if ((w === 'lost' && page === 'play') || (page === 'help' && aim.ready && alpha !== null)) relock(); if (!['line', 'play'].includes(page) || !setup.live) return; say(aim.x, aim.y, t); }); }
 // Where it points now, as a place on the big screen (../pointer/fit.js).
 function say(x, y, t) { no++; saidAt = performance.now(); sent.push({ x, y, t }); if (sent.length > MOST) sent.shift(); send(t); }
 function send(t = performance.now()) { if (!line) return; sentAt = t; line.send(bitPack(pack(how(), no, line.rtt, line.up() ? sent.slice(-4) : sent.slice(-7)), wish, taps)); }
@@ -65,7 +66,7 @@ $('again').onclick = () => { setup.again(); go('line'); };
 // A tap anywhere on the glass. With a finger instead of the sensors it's a quick touch that stays where it is.
 function tapped() { taps++; send(); snd[{ gun: 'shoot', air: 'bubbles', ink: 'kick' }[word && word.phase === 'play' && (word.mood === 'ink' ? 'ink' : word.job)] || 'swoosh'](); buzz(12); const o = $('torch'); o.classList.remove('hit'); void o.offsetWidth; o.classList.add('hit'); }
 const pad = $('play'); let held = false, downAt = null; const touch = (e) => { if (!finger || (e.target.closest && e.target.closest('button'))) return; say((e.clientX / innerWidth - .5) * 42, (e.clientY / innerHeight - .5) * 24, performance.now()); };
-pad.addEventListener('contextmenu', (e) => { if (!e.target.closest('button')) e.preventDefault(); }); makeBack({ pad, setup, on: () => page === 'play' && !finger }); makeTick(pad); // it needs touchstart, so nothing stops that here
+pad.addEventListener('contextmenu', (e) => { if (!e.target.closest('button')) e.preventDefault(); }); makeBack({ pad, setup, on: () => page === 'play' && !finger, up: true }); makeTick(pad); // it needs touchstart, so nothing stops that here
 pad.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; held = true; downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; if (!finger) tapped(); if (finger) sent = []; touch(e); }); pad.addEventListener('pointerup', (e) => { if (finger && downAt && performance.now() - downAt.t < 220 && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 14) tapped(); downAt = null; }); pad.addEventListener('pointermove', (e) => { if (held) touch(e); }); ['pointerup', 'pointercancel'].forEach((n) => pad.addEventListener(n, () => { held = false; }));
 
 /* ---------- what the big screen says ---------- */
@@ -94,6 +95,7 @@ const tellAll = () => { const trying = page === 'play' && !!word && word.phase =
 ready = true; let shown = '';
 function news(w) {
   if (!w) return; const o = word || w; word = w; const C = CREWS[w.team] || CREWS[0], job = LOOK[w.job] ? w.job : '', play = w.phase === 'play', show = job && ['play', 'rest', 'count'].includes(w.phase), b = document.body, get = (v) => (typeof v === 'function' ? v(w) : v), set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
+  aim.rest = play && w.lane ? (w.lane / 50 - 1) * HALF : 0; // people look at their own crew's part of the screen, not at the middle of it
   b.style.setProperty('--c', C.color); b.style.setProperty('--air', Math.min(1, w.air / 25)); b.style.setProperty('--deep', play ? Math.min(1, w.deep / 90) : 0); b.dataset.dive = play && !EVERY[w.mood] ? 1 : 0; b.dataset.job = show ? job : ''; b.dataset.mood = play ? w.mood : '';
   const T = play ? (!job ? ['You’re in the next dive', 'Cheer for your team'] : EVERY[w.mood] || TURN[w.mood] || (w.mood === 'home' && SAY[job].home) || ALL[w.mood] || (w.mood === 'go' && LEARN[job]) || SAY[job][w.mood] || SAY[job][Object.keys(SAY[job])[0]]) : w.phase === 'count' ? ['Point at the number', job ? `You’re the ${LOOK[job].name.toLowerCase()}` : ''] : w.phase === 'rest' ? (job ? [job === 'air' ? 'You have the air' : `You’re the ${LOOK[job].name.toLowerCase()}`, `${LOOK[job].does}. ${LOOK[job].tap}`] : [`Dive ${w.dive + 1} is next`, '']) : w.phase === 'up' ? ['Back in the boat', `${w.pts.toLocaleString('en')} points so far`] : w.phase === 'over' ? [w.place === 1 ? `${C.name} wins it all!` : PLACE[w.place] || 'Good diving!', `${w.pts.toLocaleString('en')} points`] : ['Swim around!', 'Point and tap to try it'];
   set('what', get(T[0])); set('sub', get(T[1])); set('crew', C.name); const k = show ? job : 'dive'; if (k !== shown) { shown = k; $('torch').innerHTML = pic(k); if (show) flash(C.color); }

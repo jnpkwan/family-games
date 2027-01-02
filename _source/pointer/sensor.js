@@ -7,5 +7,10 @@ export async function allow() {
   if (typeof DeviceOrientationEvent === 'undefined') return 'none'; const ask = DeviceOrientationEvent.requestPermission; if (typeof ask !== 'function') return 'granted';
   try { return await ask.call(DeviceOrientationEvent); } catch (e) { console.warn(e); return 'tap'; }
 }
-/** f(alpha, beta, gamma, t). t comes from the reading itself: a phone that stutters hands over several at once, and they'd all seem to be from the same moment. */
-export function listen(f) { if (boss()) return boss()((a, b, c, late) => f(a, b, c, performance.now() - late)); const go = (e) => { const n = performance.now(); f(e.alpha, e.beta, e.gamma, Math.abs(n - e.timeStamp) < 1000 ? e.timeStamp : n); }; addEventListener('deviceorientation', go); return () => removeEventListener('deviceorientation', go); }
+/** f(alpha, beta, gamma, t). t comes from the reading itself: a phone that stutters hands over several at once, and they'd all seem to be from the same moment.
+ * Some phones go quiet and never start again by themselves, so after a moment without a word it asks anew. */
+export function listen(f) {
+  if (boss()) return boss()((a, b, c, late) => f(a, b, c, performance.now() - late)); let heard = performance.now();
+  const go = (e) => { const n = performance.now(); if (e.alpha !== null) heard = n; f(e.alpha, e.beta, e.gamma, Math.abs(n - e.timeStamp) < 1000 ? e.timeStamp : n); }, on = () => addEventListener('deviceorientation', go), off = () => removeEventListener('deviceorientation', go); on();
+  const watch = setInterval(() => { if (!document.hidden && performance.now() - heard > 1500) { off(); on(); } }, 1500); return () => { clearInterval(watch); off(); };
+}
