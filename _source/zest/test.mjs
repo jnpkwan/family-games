@@ -1,24 +1,7 @@
-// node _source/zest/test.mjs : the aim, the messages and the game, without a page.
-import { makeAim, direction } from '../pointer/aim.js'; import { pack, unpack, makeClock, tellPack, tellRead } from '../pointer/wire.js'; import { makeGame, where, R } from './rules.js';
+// node _source/zest/test.mjs : the game, without a page. The aim and the messages have their own, in ../pointer/test.mjs.
+import { makeGame, where, R } from './rules.js';
 let bad = 0; const ok = (what, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', what, x); }, close = (a, b, d) => Math.abs(a - b) <= d;
 const seeded = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-// What a phone reports when it points yaw (left is positive) and pitch, rolled in the hand. The same rotation, written the way iPhones do: gamma within 90.
-const D = Math.PI / 180, mul = (A, B) => A.map((r) => B[0].map((_, j) => r.reduce((s, v, k) => s + v * B[k][j], 0))), Rz = (a) => [[Math.cos(a), -Math.sin(a), 0], [Math.sin(a), Math.cos(a), 0], [0, 0, 1]], Rx = (a) => [[1, 0, 0], [0, Math.cos(a), -Math.sin(a)], [0, Math.sin(a), Math.cos(a)]], Ry = (a) => [[Math.cos(a), 0, Math.sin(a)], [0, 1, 0], [-Math.sin(a), 0, Math.cos(a)]];
-function report(yaw, pitch, roll) {
-  const M = mul(mul(Rz(yaw * D), Rx(pitch * D)), Ry(roll * D)); let b = Math.asin(Math.max(-1, Math.min(1, M[2][1]))), a = Math.atan2(-M[0][1], M[1][1]), g = Math.atan2(-M[2][0], M[2][2]);
-  if (Math.abs(g) > Math.PI / 2) { a += Math.PI; b = Math.PI - b; if (b > Math.PI) b -= 2 * Math.PI; g += g > 0 ? -Math.PI : Math.PI; }
-  const q = (x) => Math.round(x / D * 10) / 10; return [((q(a) % 360) + 360) % 360, q(b), q(g)];
-}
-{ let worst = 0; for (const yaw of [-170, -40, 0, 25, 179]) for (const pitch of [-50, -10, 0, 20, 60]) for (const roll of [-150, -90.5, -30, 0, 45, 89, 120, 180]) { const d = direction(...report(yaw, pitch, roll)); worst = Math.max(worst, Math.abs(((d.yaw - yaw + 540) % 360) - 180) * Math.cos(pitch * D), Math.abs(d.pitch - pitch)); } ok('points the same however the phone is rolled', worst < .2, `worst ${worst.toFixed(2)}°`); }
-{ const A = makeAim(); let t = 0; const at = (y, p, r = 0) => A.feed(...report(y, p, r), t += 16.7); at(130, 5); A.center(); for (let i = 0; i < 30; i++) at(130, 5); ok('middle is the middle', close(A.across, 0, .2) && close(A.down, 0, .2));
-  for (let i = 0; i < 30; i++) at(120, 5); ok('turning right goes right', close(A.across, 10, .5), A.across.toFixed(2)); for (let i = 0; i < 30; i++) at(130, 12); ok('raising it goes up', close(A.down, -7, .3), A.down.toFixed(2));
-  for (let i = 0; i < 40; i++) at(130, 5); for (let i = 0; i <= 10; i++) at(140 - i * 2, 5); ok('a quick swing isn’t smoothed away', A.across > 7.5, `${A.across.toFixed(1)} of 10 at the end of 120°/s`);
-  for (let i = 0; i < 40; i++) at(130, 5); at(180, 5); for (let i = 0; i < 20; i++) at(180, 5); ok('the sensor finding its bearings isn’t a swing', Math.abs(A.across) < 1.5, A.across.toFixed(2)); }
-{ const A = makeAim(), r = seeded(4); let t = 0; A.feed(...report(0, 0, 0), t); A.center(); for (let i = 0; i < 60 * 180; i++) { t += 16.7; const s = t / 1000; A.feed(...report(s * .05 + Math.sin(s * 2.1) * 12 + (r() - .5), Math.sin(s * 1.7) * 8, 10), t); }
-  let m = 0, n = 0; for (let i = 0; i < 1800; i++) { t += 16.7; const s = t / 1000; A.feed(...report(s * .05 + Math.sin(s * 2.1) * 12, Math.sin(s * 1.7) * 8, 10), t); m += A.across; n++; } ok('after 3 minutes of drift (9°) the middle still holds', Math.abs(m / n) < 3.2, `${(m / n).toFixed(1)}° off`); }
-{ const A = makeAim(); A.feed(0, 0, 0, 0); A.center(); ok('a phone that was locked says so', A.feed(0, 0, 0, 9000) === 'lost'); ok('no numbers, no harm', A.feed(null, null, null, 9100) === ''); }
-{ const L = Array.from({ length: 12 }, (_, i) => ({ x: -40 + i * 7.31, y: 30 - i * 3.3, t: 5e6 + i * 17 })), s = pack('p', 123456, 48, L), u = unpack(s); ok('a message fits in the database', s.length <= 80, `${s.length} characters`); ok('and comes back the same', u.no === 123456 && u.rtt === 48 && u.list.length === 8 && u.list.every((q, i) => close(q.x, L[4 + i].x, .011) && close(q.y, L[4 + i].y, .011) && close(q.t, L[4 + i].t, 3) && q.no === 123449 + i)); ok('rubbish is refused', !unpack('<b>') && !unpack('p1.2')); const w = tellRead(tellPack({ phase: 'play', pts: 120, cuts: 9, bad: 1, place: 2, of: 7, color: '#FF4F6D' })); ok('the way back', w.pts === 120 && w.of === 7 && w.color === '#FF4F6D'); }
-{ const C = makeClock(), r = seeded(1); for (let i = 0; i < 600; i++) { const t = i * 16; C.hear(t, t + 1000 + 20 + r() * 80); } ok('two clocks', close(C.at(5000), 6020, 4), C.at(5000).toFixed(0)); }
 // The computer swings at the nearest fruit. good = how often it's on target, lag = how late its moves arrive.
 function play(seed, n, { lag = .08, rate = .5, greedy = false } = {}) {
   const r = seeded(seed), ev = [], g = makeGame({ rnd: seeded(seed + 99), emit: (e) => ev.push(e) }), P = Array.from({ length: n }, (_, i) => ({ pid: `p${i}`, x: .9, y: .5, goal: null, rest: r() })); P.forEach((p) => g.person(p.pid)); let t = 0, most = 0, flown = 0, seen = new Set(); g.go('play', 0);
