@@ -13,8 +13,8 @@ import { allow, listen as sense } from '../pointer/sensor.js';
 import { pack, MOST } from '../pointer/wire.js';
 import { tellRead, bitPack } from './say.js';
 import { makeSound } from './sound.js';
-import { LOOK, CREWS, TELLS, pic } from './jobs.js';
-import { DIVES } from './rules.js';
+import { LOOK, CREWS, pic } from './jobs.js';
+import { SITES, GROUPS } from './sites.js';
 
 const $ = (id) => document.getElementById(id), snd = makeSound(1.1);
 let ready = false, page = '', finger = false, line = null, no = 0, sent = [], word = null, heardAt = 0, wish = 0, taps = 0;
@@ -33,7 +33,7 @@ const family = familyPhone({ game: 'fathom', paint: 'linear-gradient(#0A4A68,#1A
 const card = phoneCard({ ink: '#101F3C', tint: '#EAF4F8', paint: 'linear-gradient(#1A6C9C,#123F73 60%,#0A1B4A)', sound: () => snd.play('turn'), ready: () => { wish = ((word && word.dive) || 0) + 1; snd.play('send'); send(); tellAll(); } });
 function brief(w) {
   if (w.phase !== 'rest' || page !== 'play') { card.hide(); return; } const job = LOOK[w.job] ? w.job : ''; if (!job) return; const L = LOOK[job];
-  card.show({ key: `${w.dive}${job}`, small: `Dive ${w.dive + 1}`, name: DIVES[w.dive].name, you: { pic: pic(job).replace('<svg', '<svg class="tool"'), text: `<b>You’re the ${L.name.toLowerCase()}</b>${L.does}. ${L.tap}.` }, tells: TELLS[w.dive], boxes: [] }); card.last(w.wait);
+  card.show({ key: `${w.dive}${job}`, small: `Dive ${w.dive + 1}`, name: (SITES[w.site] || SITES[0]).name, you: { pic: pic(job).replace('<svg', '<svg class="tool"'), text: `<b>You’re the ${L.name.toLowerCase()}</b>${L.does}. ${L.tap}.` }, tells: [...(SITES[w.site] || SITES[0]).tells, ...(w.dive === GROUPS - 1 ? [[true, 'Everything counts double', 'It’s the last dive.']] : [])], boxes: [] }); card.last(w.wait);
 }
 $('go').onclick = async () => { const a = allow(); $('go').disabled = true; const r = await a; $('go').disabled = false; armed(r); };
 function armed(r) { if (r !== 'granted') { noSensor(r); return; } listen(); setup.start(); go('line'); setTimeout(() => { if (!aim.heard && !finger && !family.full()) noSensor('silent'); }, 2500); }
@@ -71,16 +71,16 @@ const buzz = (...a) => { if (navigator.vibrate) navigator.vibrate(...a); };
 function flash(c) { const f = $('flash'); f.style.background = c; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
 // What it says in big letters, by job and by how it's going: what you are, and what that's good for. What to do right now is on the line at the bottom (GUIDE), as in every game.
 const SAY = {
-  dive: { down: ['You’re the diver', 'You pull everybody along'], help: ['Somebody’s stuck!', 'You can tear the net off, too'], up: ['Up for air!', 'Only then does it count'], home: ['Go up, now!', 'Or this breath counts for nothing'], hurt: ['Ouch!', 'That cost air'], ride: ['Turtle ride!', 'Hold on'] },
-  light: { ready: ['You’re the light', 'You find who’s stuck down here'], dim: ['Eyes in the dark!', 'Only you can see who it is'], foe: ['Scare it off!', 'Creatures hate your light'], ink: ['Ink!', 'Nobody can see a thing'] },
-  gun: { aim: ['You’re the harpoon', 'You cut nets, and shoot creatures'], cut: ['Cut the net!', 'Somebody’s stuck in it'], foe: ['Shoot it!', 'It swims over to the other team'] },
+  dive: { down: ['You’re the diver', 'You pull everybody along'], help: ['Somebody’s stuck!', 'You can tear the net off, too'], up: ['Up for air!', 'Only then does it count'], home: ['Go up, now!', 'Or this breath counts for nothing'], ice: ['Find the hole!', 'The sun shines down through it'], rock: ['Rocks in the way!', 'They have to break first'], hurt: ['Ouch!', 'That cost air'], ride: ['Turtle ride!', 'Hold on'] },
+  light: { ready: ['You’re the light', 'You find who’s stuck down here'], blind: ['The lamp is broken', 'It shines for a moment after each tap'], dim: ['Eyes in the dark!', 'Only you can see who it is'], foe: ['Scare it off!', 'Creatures hate your light'], ink: ['Ink!', 'Nobody can see a thing'] },
+  gun: { aim: ['You’re the harpoon', 'You cut nets, and shoot creatures'], cut: ['Cut the net!', 'Somebody’s stuck in it'], foe: ['Shoot it!', 'It swims over to the other team'], rock: ['Rocks in the way!', 'They have to break first'], whale: ['The great net!', 'Whoever makes the last cut gets the whale'] },
   air: { ok: [(w) => `${w.air}`, 'seconds of air'], turn: [(w) => `${w.air}`, (w) => `seconds of air. It takes ${w.up} to get up`], late: [(w) => `${w.air}`, (w) => `seconds left, and it takes ${w.up} to get up`] }
 }, LEARN = { dive: ['You’re the diver', 'Take your team down to the yellow line'], light: ['You’re the light', 'You find who’s stuck down here'], gun: ['You’re the harpoon', 'You cut the nets'], air: ['You have the air', 'Keep your team breathing'] }, TURN = { go: null, rise: ['Swim up!', 'Only then does it count'], did: ['Well done!', 'Look at the big screen'], look: [(w) => `You’re the ${LOOK[w.job].name.toLowerCase()}`, 'Your turn comes in a moment'] }, EVERY = { safe: ['In the boat!', 'The dive is over'], out: ['Out of air', 'New air in the boat, next try'] }, PLACE = ['', '', 'Dead even!', 'They won this time'];
 // The line at the bottom: [kind, words], as in ../gameshow/guide.js. There's always one, except where a button says it already.
 const UP = ['look', 'Look at the big screen'], GUIDE = {
-  dive: { down: ['do', 'Point down to swim. Tap to go faster'], help: ['do', 'Swim into the net'], up: ['do', 'Point up to breathe, or free one more'], home: ['do', 'Point up! Tap, tap, tap!'], hurt: ['do', 'Point away from it'], ride: ['do', 'Point where the turtle goes'] },
-  light: { ready: ['do', 'Point down. Look for eyes'], dim: ['do', 'Point at the eyes and tap'], foe: ['do', 'Point at the creature and tap'], ink: ['do', 'Tap, tap, tap! Wipe off the ink'] },
-  gun: { aim: ['do', 'Point at creatures and tap'], cut: ['do', 'Point at the net and tap'], foe: ['do', 'Point at the creature and tap'] },
+  dive: { down: ['do', 'Point down to swim. Tap to go faster'], help: ['do', 'Swim into the net'], up: ['do', 'Point up to breathe, or free one more'], home: ['do', 'Point up! Tap, tap, tap!'], ice: ['do', 'Point at the hole in the ice'], rock: ['do', 'Tap, tap, tap! Ram the rocks'], hurt: ['do', 'Point away from it'], ride: ['do', 'Point where the turtle goes'] },
+  light: { ready: ['do', 'Point down. Look for eyes'], blind: ['do', 'Point, and tap again and again'], dim: ['do', 'Point at the eyes and tap'], foe: ['do', 'Point at the creature and tap'], ink: ['do', 'Tap, tap, tap! Wipe off the ink'] },
+  gun: { aim: ['do', 'Point at creatures and tap'], cut: ['do', 'Point at the net and tap'], foe: ['do', 'Point at the creature and tap'], rock: ['do', 'Point at the rocks. Tap, tap, tap!'], whale: ['do', 'Point at the great net. Tap, tap!'] },
   air: { ok: ['do', 'Point at white bubbles and tap'], turn: ['do', 'Pop bubbles! Tell your diver: go up'], late: ['do', 'Pop bubbles! Shout: up, up, up!'] }
 }, TRY = { dive: ['do', 'Point at the yellow line'], light: ['do', 'Point at the eyes and tap'], gun: ['do', 'Point at the net and tap'], air: ['do', 'Point at white bubbles and tap'] };
 function guideFor(w) {

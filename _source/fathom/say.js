@@ -1,8 +1,8 @@
 // What the big screen and a phone say to each other, besides where it points (../pointer/wire.js). Both have to fit in the 80 characters the database takes.
-// The big screen to one phone: <phase>|<crew>|<job>|<mood>|<seconds of air>|<seconds to the top>|<meters deep>|<points>|<dive>|<place at the end>|<how long until the light can flash again, 0 to 9>
+// The big screen to one phone: <phase>|<crew>|<job>|<mood>|<seconds of air>|<seconds to the top>|<meters deep>|<points>|<dive>|<place at the end>|<1 = you're the last one who isn't ready>|<which place, the number in sites.js>
 // Only the one with the air is told how much is left, in seconds: for everybody else it's the bar on the big screen.
-export const tellPack = (o) => [o.phase, o.team, o.job, o.mood, o.air, o.up, o.deep, o.pts, o.dive, o.place, o.wait].join('|');
-export function tellRead(s) { const p = String(s).split('|'); if (p.length !== 11) return null; const n = (i) => +p[i] || 0; return { phase: p[0], team: n(1), job: p[2], mood: p[3], air: n(4), up: n(5), deep: n(6), pts: n(7), dive: n(8), place: n(9), wait: n(10) }; }
+export const tellPack = (o) => [o.phase, o.team, o.job, o.mood, o.air, o.up, o.deep, o.pts, o.dive, o.place, o.wait, o.site || 0].join('|');
+export function tellRead(s) { const p = String(s).split('|'); if (p.length !== 12) return null; const n = (i) => +p[i] || 0; return { phase: p[0], team: n(1), job: p[2], mood: p[3], air: n(4), up: n(5), deep: n(6), pts: n(7), dive: n(8), place: n(9), wait: n(10), site: n(11) }; }
 // Taps, and the wish for another crew, are counted, and the count goes along with every message, so a lost one loses nothing.
 export const ROUND = 1296;
 export const bitPack = (text, wish, taps = 0) => `${text}~${wish % 10}${(taps % ROUND).toString(36).padStart(2, '0')}`;

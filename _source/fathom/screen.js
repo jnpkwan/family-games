@@ -10,10 +10,11 @@ import { answerPhones } from '../gameshow/tide-link.js';
 import { HALF } from '../pointer/fit.js';
 import { makeSpots } from '../pointer/spots.js';
 import { performance, setTimeout as later } from '../gameshow/pause.js';
-import { makeGame, makeMate, crewsFor, jobOf, meters, wayUp, JOBS, DIVES, DRILL, D0, R, M } from './rules.js';
+import { makeGame, makeMate, crewsFor, jobOf, meters, wayUp, JOBS, ROUNDS, DRILL, D0, R, M } from './rules.js';
+import { SITES, choose } from './sites.js';
 import { unpack, makeClock } from '../pointer/wire.js';
 import { tellPack, bitRead, ROUND } from './say.js';
-import { LOOK, CREWS, TELLS, pic, scene } from './jobs.js';
+import { LOOK, CREWS, pic, scene } from './jobs.js';
 import * as A from './art.js';
 import { makeSound } from './sound.js';
 
@@ -37,11 +38,11 @@ function emit(e) {
   if (e.type === 'air') { snd.bubbles(5); foam(c, e.x, e.y, 5); if (c >= 0) say(c, e.x, e.y, '+ air', '#D8F6F4', .7); }
   if (e.type === 'shoot') snd.shoot(); if (e.type === 'hit') { snd.kick(); foam(c, e.x, e.y, 6); say(c, e.x, e.y - .05, 'Once more!', C.color, .7); } if (e.type === 'gone') { snd.steal(); foam(c, e.x, e.y, 12, 1.4); }
   if (e.type === 'sent') { snd.steal(); foam(c, e.x, e.y, 12, 1.4); say(c, e.x, e.y - .05, `To ${CREWS[sideOf(e.to)].name}!`, CREWS[sideOf(e.to)].color, .95); if (!game.drilling) once(`sent${c}`, c, 'What you shoot goes to the other team'); }
-  if (e.type === 'land') { snd.chase(); if (!game.drilling) shout(c, `${CREWS[sideOf(e.from)].name} sent ${BEASTS[e.kind]}!`, true); }
+  if (e.type === 'land') { snd.chase(); const q = game.crews[c]; if (!game.drilling && sec() > (q.warnedOf || 0) + 9) { q.warnedOf = sec(); shout(c, `${CREWS[sideOf(e.from)].name} sent ${BEASTS[e.kind]}!`, true); } }
   if (e.type === 'oops') { snd.lose(); say(c, e.x, e.y, 'Not the turtle!', C.color, .9); } if (e.type === 'miss') foam(c, e.x, e.y, 2);
   if (e.type === 'hurt') { snd.lose(); foam(c, e.x, e.y, 14, 1.5); say(c, e.x, e.y - .06, { bad: 'Bad air!', lure: 'That wasn’t a bubble!' }[e.why] || '− air', '#FFB0F0', .95); const v = view[`c${c}`]; if (v) v.shake = sec(); }
   if (e.type === 'wall') { snd.kick(); foam(c, e.x, e.y, 8); say(c, e.x, e.y - .05, 'Bonk!', C.color, .8); } if (e.type === 'snap') snd.chase();
-  if (e.type === 'found') { snd.play('sparkle'); foam(c, e.x, e.y, 8); } if (e.type === 'scare') { foam(c, e.x, e.y, 3); say(c, e.x, e.y - .05, 'Eek!', '#F48BE0', .6); }
+  if (e.type === 'found') { snd.play('sparkle'); foam(c, e.x, e.y, 8); } if (e.type === 'scare') { foam(c, e.x, e.y, 3); }
   if (e.type === 'free') { snd.home(e.worth * 4); foam(c, e.x, e.y, 14, 1.6); say(c, e.x, e.y - .04, `+${e.worth}`, '#FFC93C', .9 + Math.min(.7, e.worth / 80)); if (!game.drilling) once(`free${c}`, c, 'Free! It counts once you’re back up for air'); }
   if (e.type === 'hurry') { snd.play('beep'); game.crews.forEach((q) => shout(q.i, `${R.hurry} seconds! Back to the boat`, true)); }
   if (e.type === 'flash') snd.flash(); if (e.type === 'ink') { snd.ink(); shout(c, 'Ink! Light, wipe it off', true); } if (e.type === 'wipe') snd.kick(); if (e.type === 'wiped') { snd.play('sparkle'); shout(c, 'You can see again'); }
@@ -49,6 +50,11 @@ function emit(e) {
   if (e.type === 'turn') { snd.heart(); shout(c, 'Air’s low. Go up!', true); }
   if (e.type === 'safe') { snd.splash(); snd.home(200); foam(c, e.x, .01, 16, 1.6); say(c, game.lane / 2, .22, `+${e.pts}`, C.color, 2.4); shout(c, game.left > R.hurry ? 'Breathe in! And down again' : 'Back in the boat!'); }
   if (e.type === 'out') { snd.gasp(); say(c, e.x, e.y - .1, e.late ? 'Too late!' : 'Out of air!', '#FFB0F0', 1.3); shout(c, e.lost ? `${e.lost} points gone` : e.late ? 'Time’s up' : 'New air, next try', true); }
+  // The twists (sites.js).
+  if (e.type === 'lift') { snd.bubbles(6); shout(c, 'Up you go! And air for everybody'); } if (e.type === 'blocked') { snd.kick(); shout(c, 'Rocks! Shoot and ram them', true); } if (e.type === 'crack') { snd.kick(); foam(c, e.x, e.y - .05, 5); } if (e.type === 'broken') { snd.lose(); snd.play('good'); foam(c, game.lane / 2, e.y, 30, 5); say(c, game.lane / 2, e.y, 'Through!', C.color, 1.5); }
+  if (e.type === 'iced') { snd.kick(); say(c, e.x, e.y + .05, 'Ice!', '#D8F6F4', 1); shout(c, 'Find the hole. Follow the light', true); }
+  if (e.type === 'slash') { snd.shoot(); foam(c, e.x, e.y, 5); if (e.left === 3) game.crews.forEach((q) => shout(q.i, 'Three more cuts!', true)); } if (e.type === 'prize') { snd.play('fanfare'); foam(c, e.x, e.y, 26, 3); say(c, e.x, e.y - .05, `+${e.worth}`, '#FFC93C', 2); game.crews.forEach((q) => shout(q.i, q.side === sideOf(c) ? 'The whale is yours! Get up for air' : `${C.name} got the whale`, q.side !== sideOf(c))); }
+  if (e.type === 'swap') { snd.steal(); snd.play('step'); man(); game.crews.forEach((q) => { foam(q.i, game.lead(q).x, game.lead(q).y - .15, 24, 3); shout(q.i, 'New jobs! Look at your phone', true); q.spun = sec(); }); inNow().forEach((p) => tellOne(p)); }
   // The practice dive.
   if (e.type === 'step') { snd.play('step'); man(); teach(); } if (e.type === 'did') { snd.play('sparkle'); if (e.step === 0) say(c, game.lead(game.crews[c]).x, game.lead(game.crews[c]).y, 'Good!', C.color, 1.4); teach(); } if (e.type === 'practiced') { snd.splash(); foam(c, game.lane / 2, .01, 16, 1.6); } if (e.type === 'drilled') { store.set('fathom-knows', JSON.stringify(known())); rest(0); }
   if (e.type === 'up') ended(e.last);
@@ -73,7 +79,7 @@ function seatAll(all) {
   slots.forEach((S, g) => { S.forEach((p, i) => { if (p && (!P[p] || P[p].team !== g)) S[i] = null; }); inCrew(g).filter((p) => active(P[p]) && !S.includes(p)).forEach((p) => { const i = S.indexOf(null); if (i >= 0) S[i] = p; else if (all) S.push(p); }); while (all && S.length > 4 && S.includes(null)) S.splice(S.indexOf(null), 1); while (S.length < 4) S.push(null); });
 }
 const order = [...JOBS, 'x'], crewLists = (k) => slots.map((S, g) => S.map((p, i) => ({ pid: p && P[p] && here(P[p]) ? p : `mate${g}-${i}`, job: jobOf(i, k, S.length), i })).sort((a, b) => order.indexOf(a.job) - order.indexOf(b.job) || a.i - b.i));
-const firstFour = (L) => { const seen = new Set(), a = [], b = []; L.forEach((h) => { (seen.has(h.job) ? b : a).push(h); seen.add(h.job); }); return [...a, ...b]; }, man = () => game.man(crewLists(Math.max(0, game.dive)).map(firstFour).map(game.drilling ? lend : (L) => L));
+const firstFour = (L) => { const seen = new Set(), a = [], b = []; L.forEach((h) => { (seen.has(h.job) ? b : a).push(h); seen.add(h.job); }); return [...a, ...b]; }, man = () => game.man(crewLists(Math.max(0, game.dive) + (game.swapped ? 2 : 0)).map(firstFour).map(game.drilling ? lend : (L) => L));
 // In the practice dive nobody only watches: when the computer has the job that's being shown, somebody in the crew does it instead. So one person alone tries all four.
 function lend(L) { const k = game.drilling.step, to = L.findIndex((h) => h.job === game.turn), people = L.filter((h) => P[h.pid]); if (to < 0 || P[L[to].pid] || !people.length) return L; const from = L.indexOf(people[k % people.length]), a = L[from].pid; return L.map((h, i) => (i === to ? { ...h, pid: a } : i === from ? { ...h, pid: L[to].pid } : h)); }
 
@@ -93,7 +99,7 @@ function hear(pid, raw, straight) {
 const fresh = () => ({ name: '', team: -1, side: -1, no: 0, x: 0, y: 0, how: 'z', heard: 0, clock: makeClock(), late: 0, lost: 0, all: 0, rtt: 0, straight: false, told: '', toldAt: 0, wish: 0, taps: null, tapAt: -9e9 });
 function tellOne(pid, again) {
   const p = P[pid]; if (!p || !link) return; if (!p.name || p.team < 0) { if (now() - p.toldAt > 1500) { p.toldAt = now(); link.tell(pid, 'who'); } return; }
-  const q = game.where(pid), c = q && q[0], S = game.crews[p.team], o = { phase: mode, team: p.side, job: q ? q[1].job : '-', mood: q && mode === 'play' ? game.mood(c, q[1]) : '-', air: 0, up: 0, deep: c ? meters(game.lead(c).y) : 0, pts: S ? points(p.side) : 0, dive: game.dive, place: mode === 'over' && S ? 2 - Math.sign(points(p.side) - points(1 - p.side)) : 0, wait: mode === 'rest' && lastOne(pid) ? 1 : 0 };
+  const q = game.where(pid), c = q && q[0], S = game.crews[p.team], o = { phase: mode, team: p.side, job: q ? q[1].job : '-', mood: q && mode === 'play' ? game.mood(c, q[1]) : '-', air: 0, up: 0, deep: c ? meters(game.lead(c).y) : 0, pts: S ? points(p.side) : 0, dive: game.dive, place: mode === 'over' && S ? 2 - Math.sign(points(p.side) - points(1 - p.side)) : 0, wait: mode === 'rest' && lastOne(pid) ? 1 : 0, site: game.number };
   if (o.job === 'air' && mode === 'play') { o.air = Math.max(0, Math.ceil(c.air)); o.up = Math.ceil(wayUp(game.lead(c).y)); } if (o.job !== 'air') o.deep = Math.round(o.deep / 10) * 10;
   const text = tellPack(o); if (text === p.told && !again) return; if (!again && now() - p.toldAt < 90) return; p.told = text; p.toldAt = now(); link.tell(pid, text);
 }
@@ -116,7 +122,7 @@ let was = sec(); function paint(t) {
   const n = game.crews.length, LW = game.lane, h = n < 3 ? .11 : n < 4 ? .1 : .088, dusk = [];
   game.crews.forEach((c, i) => {
     const X0 = i * LW, hit = person(`c${i}`), sh = Math.max(0, .35 - (t - (hit.shake || -9))) * .05, jx = Math.sin(t * 70) * sh, cam = c.cam + Math.cos(t * 61) * sh, sy = (y) => (y - cam + R.top) * H, sX = (q) => (X0 + q + jx) * H, team = CREWS[c.side], inked = t < c.ink, spots = [], lead = game.lead(c);
-    x.save(); x.beginPath(); x.rect(px(X0), 0, px(LW) + 1, H); x.clip(); A.water(x, px(X0), px(LW), H, cam, game.dive); if (cam > 0) A.depths(x, px(X0), px(LW), H, cam, M); A.rocks(x, px(X0 + jx), px(LW), H, cam, game.dive, game.walls, R.bottom); if (cam < .35) A.boatArt(x, px(X0 + LW / 2), sy(-.012), px(Math.min(.1, LW * .2)), c.side, t);
+    x.save(); x.beginPath(); x.rect(px(X0), 0, px(LW) + 1, H); x.clip(); A.lean(mode === 'rest' || mode === 'count' || mode === 'play' ? game.site.tint : ''); A.water(x, px(X0), px(LW), H, cam, game.site.look, game.site.wreck); if (cam > 0) A.depths(x, px(X0), px(LW), H, cam, M); A.rocks(x, px(X0 + jx), px(LW), H, cam, game.site.look, game.walls, R.bottom); for (const d of c.doors) if (d.hp > 0 && Math.abs(d.y - cam - .3) < 1) { const q = game.walls(d.y); A.rockfall(x, sX(q.c - q.h), px(q.h * 2), sy(d.y), px(.1), d.hp, R.door, Math.max(0, 1 - (t - d.at) * 5), d.y * 7); spots.push({ x: X0 + q.c, y: d.y, r: .2, a: .5 }); } if (cam < .35 && game.twist !== 'ice') A.boatArt(x, px(X0 + LW / 2), sy(-.012), px(Math.min(.1, LW * .2)), c.side, t);
     for (const b of c.beasts) { const X = sX(b.x), Y = sy(b.y), own = b.sent !== undefined && t < b.calm;
       if (b.kind === 'jelly') { A.jelly(x, X, Y, px(.036), t + b.w, t < b.flee); spots.push({ x: X0 + b.x, y: b.y, r: .08, a: b.still ? (b.found ? 1 : .1) : .5 }); }
       if (b.kind === 'turtle') { A.turtle(x, X, Y, px(.05), t, b.go, false, false); spots.push({ x: X0 + b.x, y: b.y, r: .1, a: .55 }); }
@@ -124,6 +130,7 @@ let was = sec(); function paint(t) {
       if (b.kind === 'squid') { A.octopus(x, X, Y, px(Math.min(.065, LW * .16)), t, b.side < 0 ? 1 : -1, 1); spots.push({ x: X0 + b.x, y: b.y, r: .11, a: .7 }); }
       if (b.kind === 'angler') { b.q = A.lure(X, Y, px(.05), -b.side, 0); if (b.state !== 'rest') { A.angler(x, X, Y, px(.05), t, -b.side, b.state === 'snap'); A.rod(x, X, Y, px(.05), -b.side, b.q); } if (b.state === 'snap') spots.push({ x: X0 + b.x, y: b.y, r: .16, a: 1 }); }
       if (own) spots.push({ x: X0 + b.x, y: b.y, r: .13, a: .9 }); }
+    const big = game.prize; if (big && Math.abs(big.y - cam - .3) < 1.1) { const X = sX(LW / 2), Y = sy(big.y), r = px(Math.min(.075, LW * .17)), j = 1 + Math.max(0, .25 - (t - big.at)) * .5; A.friend(x, X, Y, r * .8 * j, 80, t, c.side ? -1 : 1); A.net(x, X, Y, r * .85 * j, 80, t); spots.push({ x: X0 + LW / 2, y: big.y, r: .26, a: 1 }); }
     const hint = game.drilling ? game.turn : game.dive < 2; c.tags = [];
     for (const o of c.stuck) { if (Math.abs(o.y - cam - .3) > 1) continue; const X = sX(o.x), Y = sy(o.y), r = px(Math.min(.042, LW * .08)); if (o.dark) { spots.push({ x: X0 + o.x, y: o.y, r: .06, a: o.y < 2 ? .3 : .08 + .5 * Math.min(1, o.held / R.find) }); if (o.held > 0) { A.friend(x, X, Y, r, o.worth, t + o.w, -o.side); A.net(x, X, Y, r, o.worth, t + o.w); } } else { const j = 1 + Math.max(0, .3 - (t - (o.at || 0))) * 1.5; A.friend(x, X, Y, r * j, o.worth, t * 1.6 + o.w, -o.side); A.net(x, X, Y, r * j, o.worth, t * 1.6 + o.w); spots.push({ x: X0 + o.x, y: o.y, r: .07 + .04 * A.BIG(o.worth), a: .95 }); } }
     if (hint) { const near = c.stuck.filter((o) => Math.abs(o.y - lead.y) < .6).sort((a, b) => Math.abs(a.y - lead.y) - Math.abs(b.y - lead.y)); for (const [j, o] of [['light', near.find((q) => q.dark)], ['gun', near.find((q) => !q.dark)]]) if (o && (hint === true || hint === j)) c.tags.push([j, o.x, o.y - (o.dark ? .07 : .06 + .03 * A.BIG(o.worth))]); }
@@ -138,12 +145,14 @@ let was = sec(); function paint(t) {
       spots.push({ x: X0 + p.x, y: p.y, r: k ? .075 : .12, a: k ? .8 : 1 });
     }
     for (const s of c.shots) { A.shot(x, sX(s.x), sy(s.y), px(.016), Math.atan2(s.vy, s.vx)); spots.push({ x: X0 + s.x, y: s.y, r: .07, a: .6 }); }
-    x.restore(); dusk.push({ X0, W: LW, cam, dark: game.drilling ? gloom(c, dt) : DIVES[game.dive].dark + (inked ? .02 : 0), all: 0, beams: c.state === 'dive' ? lamp.map((b) => ({ ...b, x: X0 + b.x, y: b.y - cam + R.top })) : [], spots: spots.map((s) => ({ ...s, y: s.y - cam + R.top })) }); c.lamp = lamp; c.sy = sy; c.sX = sX; });
+    x.restore(); dusk.push({ X0, W: LW, cam, dark: game.drilling ? gloom(c, dt) : game.site.dark + (inked ? .02 : 0), all: 0, beams: c.state === 'dive' ? lamp.map((b) => ({ ...b, x: X0 + b.x, y: b.y - cam + R.top })) : [], spots: spots.map((s) => ({ ...s, y: s.y - cam + R.top })) }); c.lamp = lamp; c.sy = sy; c.sX = sX; });
   for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], k = t - b.t, c = game.crews[b.c]; if (k > b.l || !c || !c.sX) { bits.splice(i, 1); continue; } const Y = b.y + b.vy * k; if (Y < 0) continue; x.globalAlpha = Math.min(1, (b.l - k) * 3) * .8; x.strokeStyle = '#D8F6F4'; x.lineWidth = Math.max(1, px(.0014)); x.beginPath(); x.arc(c.sX(b.x + b.vx * k), c.sy(Y), px(b.r), 0, 7); x.stroke(); } x.globalAlpha = 1;
   A.darkness(x, W, H, dusk);
   // What shines by itself, over the dark: the light, bubbles, the eel's eyes and the little lamp of the anglerfish.
   game.crews.forEach((c, i) => { const X0 = px(i * LW), { sX, sy } = c; x.save(); x.beginPath(); x.rect(X0, 0, px(LW) + 1, H); x.clip(); if (c.state === 'dive' && game.lead(c).y > .2) { x.globalCompositeOperation = 'lighter'; x.globalAlpha = .55 * Math.min(1, game.lead(c).y / 2); c.lamp.forEach((b) => { A.beam(x, sX(b.x), sy(b.y), px(b.len), b.dir, CREWS[c.side].color); const k = 1 - (t - c.flash) / R.flash; if (k > 0) { const a = x.globalAlpha; x.globalAlpha = k; A.beam(x, sX(b.x), sy(b.y), px(b.len * 1.05), b.dir, '#FFE9A8'); x.globalAlpha = a; } }); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }
     for (const o of c.bubbles) { const k = Math.min(1, (t - o.t0) * 4); A.bubble(x, sX(o.x), sy(o.y), px(.03 * k), t + o.w, o.bad); } for (const b of c.beasts) { if (b.kind === 'eel' && b.trail.length) A.eelEyes(x, [{ x: sX(b.trail[0].x), y: sy(b.trail[0].y) }], px(.016)); if (b.kind === 'angler' && b.q && b.state !== 'rest') { A.bubble(x, b.q.x, b.q.y, px(.02), t + b.w); } }
+    A.current(x, X0, px(LW), H, c.cam, game.flow() / R.flow, t); for (const v of game.vents) if (Math.abs(v.y - .6 - c.cam - .3) < 1.5) A.spring(x, sX(v.x), sy(v.y), sy(v.y - 1.25), px(.06), t + v.y); if (game.twist === 'ice' && c.cam < 1) A.ice(x, X0, px(LW), sy(0), sy(R.ice - .03), sX(game.hole()), px(game.holeW()), H, t);
+    if (game.prize && c.state === 'dive' && Math.abs(game.prize.y - c.cam - .3) < .9) A.ring(x, sX(LW / 2), sy(game.prize.y), px(Math.min(.19, LW * .4)), game.prize.hp / R.prize);
     // Free at last: up and away, over the dark.
     for (const o of c.gone) { const k = (t - o.t0) / 1.9; if (k > 1) continue; const r = px(Math.min(.042, LW * .08)), d = -o.side || 1, X = sX(o.x + d * .16 * Math.sin(k * 5)), Y = sy(o.y - k * k * .9); x.save(); x.globalAlpha = Math.min(1, (1 - k) * 4); A.friend(x, X, Y, r, o.worth, t, Math.cos(k * 5) > 0 ? d : -d, true); for (let i = 0; i < 3; i++) A.heart(x, X + px((i - 1) * .035), Y - px(.05 * A.BIG(o.worth) + .03 * ((k * 3 + i * .3) % 1)), px(.008)); x.restore(); }
     A.edges(x, X0, px(LW), H, c.cam, game.walls); if (c.state === 'dive') { for (const o of c.stuck) if (o.dark && Math.abs(o.y - c.cam - .3) < 1) A.eyes(x, sX(o.x), sy(o.y), px(.0135) * (.6 + .4 * A.BIG(o.worth)), t + o.w); c.tags.forEach(([j, X, Y]) => A.badge(x, j, pic(j), sX(X), sy(Y), px(Math.min(.026, LW * .05)), t)); } if (c.cam < .3) A.surface(x, X0, px(LW), sy(0), H, t); if (t < c.ink) A.inkCloud(sx, X0, px(LW), H, 1 - (c.ink - t) / R.ink, t); x.restore(); });
@@ -193,14 +202,14 @@ function crew() {
   crewAt = now(); const L = inNow(), set = (o, s) => { if (o.textContent === s) return false; o.textContent = s; return true; };
   if (mode !== 'warm' && game.crews.length) {
     const k = `${game.crews.length}`, half = (g) => `<div class="side t${g}"><b>${CREWS[g].name}</b><i></i>${LANE.repeat(k / 2)}</div>`; if (k !== panes) { panes = k; $('top').innerHTML = `${half(0)}<strong></strong>${half(1)}`; $('notes').innerHTML = game.crews.map(() => '<div><p></p></div>').join(''); $('top').dataset.n = k; }
-    set(document.querySelector('#top strong'), game.drilling ? 'Practice' : mode === 'play' ? `0:${String(Math.ceil(game.left)).padStart(2, '0')}`.replace(/^0:(6\d|7\d)$/, (_, s) => `1:${String(s - 60).padStart(2, '0')}`) : `${Math.max(0, game.dive) + 1} of ${DIVES.length}`); document.querySelector('#top strong').classList.toggle('last', mode === 'play' && !game.drilling && game.left < R.hurry); document.querySelectorAll('#top .side').forEach((e, g) => { if (set(e.querySelector('i'), points(g).toLocaleString('en'))) { e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); } });
+    set(document.querySelector('#top strong'), game.drilling ? 'Practice' : mode === 'play' ? `0:${String(Math.ceil(game.left)).padStart(2, '0')}`.replace(/^0:(6\d|7\d)$/, (_, s) => `1:${String(s - 60).padStart(2, '0')}`) : `${Math.max(0, game.dive) + 1} of ${ROUNDS}`); document.querySelector('#top strong').classList.toggle('last', mode === 'play' && !game.drilling && game.left < R.hurry); document.querySelectorAll('#top .side').forEach((e, g) => { if (set(e.querySelector('i'), points(g).toLocaleString('en'))) { e.classList.remove('hop'); void e.offsetWidth; e.classList.add('hop'); } });
     document.querySelectorAll('#top .lane').forEach((e, g) => { const c = game.crews[g]; if (!c) return; const em = e.querySelector('em'), n = game.saving(c); set(em, n ? `+${n}` : ''); em.hidden = !n;
       // How much air is left, and the little boat on the bar: that much they need to get back up.
       const bar = e.querySelector('.air'), need = wayUp(game.lead(c).y), low = mode === 'play' && c.state === 'dive' && game.lead(c).y > .6 && c.air < need + 2; bar.firstElementChild.style.transform = `scaleX(${Math.min(1, c.air / R.most).toFixed(3)})`; bar.lastElementChild.style.left = `${Math.min(92, need / R.most * 100).toFixed(1)}%`; bar.lastElementChild.hidden = c.state !== 'dive' || game.lead(c).y < .4; e.classList.toggle('low', low); e.classList.toggle('out', c.state === 'out'); });
   }
   const n = L.filter((p) => active(P[p])).length, off = Object.keys(names).filter((p) => !P[p] || !active(P[p])).map((p) => String(names[p].name).slice(0, 24)); ready = n > 0;
   set($('wait'), !Object.keys(names).length ? 'Waiting for the players' : off.length ? `Waiting for ${off.length > 3 ? `${off.length} players` : off.join(', ')}` : 'Everybody’s lined up. Here we go!');
-  const on = game.dive >= 0 && `Dive ${game.dive + 1} of ${DIVES.length}`; family.step(game.drilling ? { go: 'Skip practice', now: 'Practice dive' } : mode === 'warm' ? { go: n ? 'Start the dive' : '', why: 'Somebody has to line up their phone first' } : mode === 'rest' ? { go: 'Dive now', now: on } : { now: on });
+  const on = game.dive >= 0 && `Dive ${game.dive + 1} of ${ROUNDS}`; family.step(game.drilling ? { go: 'Skip practice', now: 'Practice dive' } : mode === 'warm' ? { go: n ? 'Start the dive' : '', why: 'Somebody has to line up their phone first' } : mode === 'rest' ? { go: 'Dive now', now: on } : { now: on });
   if (game.drilling && n && L.every((p) => !active(P[p]) || P[p].wish === 9)) next(); // everybody tapped Skip
 }
 function show() { document.body.dataset.mode = mode; $('title').hidden = mode !== 'warm'; $('top').hidden = $('notes').hidden = mode === 'warm' || mode === 'over'; $('end').hidden = mode !== 'over'; $('drill').hidden = !(mode === 'play' && game.drilling); }
@@ -208,18 +217,21 @@ function show() { document.body.dataset.mode = mode; $('title').hidden = mode !=
 let dealt = false; function deal() { spread(); slots = Array.from({ length: crewCount }, () => []); seatAll(true); slots.forEach((S) => S.sort(() => Math.random() - .5)); dealt = true; }
 const who = (job) => { const L = [0, 1].map((g) => game.crews.filter((c) => c.side === g).flatMap((c) => c.hands.filter((h) => h.job === job && P[h.pid])).map((h) => esc(P[h.pid].name)).join(', ')); return L.some(Boolean) ? `<span class="who">${L.map((n, g) => `<span style="--c:${CREWS[g].color}">${n || 'Computer'}</span>`).join('')}</span>` : '<span class="who none">Computer</span>'; };
 function rest(k) {
-  const t = sec(); mode = 'rest'; cardFrom = t; cardTill = t + 45; if (!k) { if (!dealt) deal(); dealt = false; game.go('new', t, crewCount); Object.keys(tally).forEach((p) => delete tally[p]); } else spread(false); seatAll(true); game.go('ready', t, k); man(); game.go('ready', t, k); panes = ''; show(); crew();
-  card.show({ small: `Dive ${k + 1}`, name: DIVES[k].name, boxes: JOBS.map((j, i) => ({ pic: scene(j, i % 2), text: `<b>${LOOK[j].name}.</b> ${k ? `${LOOK[j].tap}.` : `${LOOK[j].does}. ${LOOK[j].tap}.`}`, sub: who(j) })), tells: TELLS[k] });
+  const t = sec(); mode = 'rest'; cardFrom = t; cardTill = t + 45; if (!k) { if (!dealt) deal(); dealt = false; game.go('new', t, crewCount); plan(); Object.keys(tally).forEach((p) => delete tally[p]); } else spread(false); seatAll(true); game.go('ready', t, k); man(); game.go('ready', t, k); panes = ''; show(); crew();
+  card.show({ small: `Dive ${k + 1} of ${ROUNDS}`, name: game.site.name, boxes: JOBS.map((j, i) => ({ pic: scene(j, i % 2), text: `<b>${LOOK[j].name}.</b> ${k ? LOOK[j].tap : LOOK[j].does}.`, sub: who(j) })), tells: [...game.site.tells, ...(k === ROUNDS - 1 ? [[true, 'Everything counts double', 'It’s the last dive.']] : [])] });
   words.length = bits.length = 0; snd.band(.5, 'party'); snd.splash(); inNow().forEach((p) => tellOne(p));
 }
 // Next, from the dock, the command center or the host's phone.
 function next() { if (mode === 'warm') { crew(); start(); } else if (mode === 'rest') cardTill = 0; else if (game.drilling) { snd.play('step'); rest(0); } }
 function start() { if (mode !== 'warm' || !ready) return; snd.start(); family.begin(); Object.keys(told).forEach((k) => delete told[k]); inNow().forEach((p) => Object.assign(P[p], { all: 0, lost: 0 })); if (newHere()) practice(); else rest(0); }
-function plunge(t) { mode = 'play'; $('count').classList.remove('on'); $('aim').classList.remove('on'); seatAll(true); man(); show(); game.go('play', t); snd.play('go'); snd.splash(); snd.band(game.dive > 1 ? 2 : 1, 'party'); inNow().forEach((p) => tellOne(p)); }
+// Which four dives this time. What was played is kept on this device, so nothing comes back before everything else in its group had its turn.
+const played = () => { try { const L = JSON.parse(store.get('fathom-dives')); return Array.isArray(L) ? L : []; } catch { return []; } };
+function plan() { const ask = store.get('fathom-ask'), L = rehearsal && ask ? ask.split(',').map((s) => Math.max(0, SITES.findIndex((q) => q.key === s))) : choose(played()); game.plan(Array.from({ length: ROUNDS }, (_, i) => L[i % L.length])); }
+function plunge(t) { mode = 'play'; store.set('fathom-dives', JSON.stringify([...played(), game.site.key].slice(-160))); $('count').classList.remove('on'); $('aim').classList.remove('on'); seatAll(true); man(); show(); game.go('play', t); snd.play('go'); snd.splash(); snd.band(game.dive > 1 ? 2 : 1, 'party'); inNow().forEach((p) => tellOne(p)); }
 /* ---------- the practice dive ---------- */
 // Once a night, and again when somebody new is in: who has done it already, in which room.
 const known = () => ({ room: family.link(), who: inNow() }); function newHere() { let o = null; try { o = JSON.parse(store.get('fathom-knows')); } catch { /* nobody yet */ } return rehearsal || !o || o.room !== family.link() || inNow().some((p) => active(P[p]) && !o.who.includes(p)); }
-function practice() { const t = sec(); deal(); game.go('new', t, crewCount); game.go('ready', t, 0); man(); game.go('ready', t, 0); words.length = bits.length = 0; panes = ''; mode = 'play'; game.drill(t, (pid) => !!P[pid]); show(); teach(); snd.splash(); snd.band(.5, 'party'); inNow().forEach((p) => tellOne(p)); }
+function practice() { const t = sec(); deal(); game.go('new', t, crewCount); game.plan([0, 0, 0, 0]); game.go('ready', t, 0); man(); game.go('ready', t, 0); words.length = bits.length = 0; panes = ''; mode = 'play'; game.drill(t, (pid) => !!P[pid]); show(); teach(); snd.splash(); snd.band(.5, 'party'); inNow().forEach((p) => tellOne(p)); }
 // What it says: what to do, and once every crew has done it, what it was good for.
 const TEACH = {
   dive: ['Swim down to the line', 'Point where to go. Tap to go faster.', 'Down you are!', 'The diver pulls everybody along.'],
