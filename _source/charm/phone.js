@@ -11,6 +11,7 @@ import { callScreen } from '../gameshow/tide-link.js';
 import { makeSetup } from '../pointer/setup.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
 import { MOST } from '../pointer/wire.js';
+import { makeBack } from '../pointer/back.js';
 import { makeTick } from '../pointer/tick.js';
 import { packBroom, tellRead, nextTap } from './wire.js';
 import { SIDES, R } from './rules.js';
@@ -70,7 +71,7 @@ function tapped() {
 pad.addEventListener('pointerdown', (e) => { e.preventDefault(); snd.start(); if (finger) { held = { id: e.pointerId, x: e.clientX, y: e.clientY, t: ms() }; spot(e); return; } tapped(); });
 // With a finger instead of the sensors: sliding flies, a quick touch zaps.
 pad.addEventListener('pointermove', (e) => { if (held && held.id === e.pointerId) spot(e); }); ['pointerup', 'pointercancel'].forEach((n) => pad.addEventListener(n, (e) => { if (!held || held.id !== e.pointerId) return; if (n === 'pointerup' && ms() - held.t < 220 && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 16) tapped(); held = null; }));
-pad.addEventListener('contextmenu', (e) => e.preventDefault()); makeTick(pad); // on an iPhone every tap ticks in the hand
+pad.addEventListener('contextmenu', (e) => e.preventDefault()); makeBack({ pad: $('play'), setup, on: () => page === 'play' && !finger, up: true }); makeTick(pad); // on an iPhone every tap ticks in the hand
 
 /* ---------- what the big screen says ---------- */
 function flash(c) { const f = $('flash'); f.style.background = c; f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
@@ -86,7 +87,7 @@ awake = true;
 function news(w) {
   const o = word || { ...w, phase: '' }; word = w; const game = ['play', 'warm'].includes(w.phase), again = game && o.phase === w.phase;
   // Everybody points at the number while it counts down, so each round starts lined up. Only for a phone that's held still and about there: one on a lap stays as it was.
-  if (o.phase === 'count' && w.phase === 'play' && !finger && page === 'play' && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 18 && Math.abs(aim.down) < 13) aim.center();
+  if (o.phase === 'count' && w.phase === 'play' && !finger && page === 'play') setup.number();
   if (again && w.me !== o.me) { if (w.me === 'p') { snd.frog(true); flash(TEAM[1 - w.side].c); buzz([60, 40, 120]); } else { snd.play('ding'); flash(GOLD); buzz(40); } } else if (again && w.hits > o.hits) { snd.play('good'); flash('#fff'); buzz([20, 30, 40]); } else if (again && w.frees > o.frees) { snd.play('ding'); flash(GOLD); }
   if (again && (w.is & 1) && !(o.is & 1)) { snd.play('sparkle'); flash(GOLD); } if (again && w.is & 2 && !(o.is & 2)) { snd.play('ding'); flash(GOLD); buzz([30, 30, 30]); } if (again && w.is & 8 && !(o.is & 8)) buzz([80, 60, 80]); if (w.last && !o.last && game) { snd.play('alarm'); buzz(200); }
   if (w.phase !== o.phase && o.phase) { if (w.phase === 'play' && o.phase === 'count') snd.play('go'); if (w.phase === 'over') snd.play(w.won === w.side ? 'fanfare' : 'good'); } show();

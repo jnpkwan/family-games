@@ -4,6 +4,7 @@
 //   across = how far right of the middle of the big screen it points, in degrees. down = how far below it.
 // "The middle" is wherever the phone pointed when its player said so. Up and down come from gravity and stay true. Left and right have nothing to hold on to, so they drift
 // a little. LEAN corrects that by itself: people look at the middle on average, so the middle slowly follows where they point.
+// A phone that points beside the screen says nothing about that, so then it stays. And a game in which everybody has a side of their own has to switch it off (lean: Infinity), or the middle walks away from them.
 //   x, y = the same as a place on the big screen, a moment ahead (LEAD): HALF is its left or right edge, whoever points and wherever they sit. setup.js finds out how wide the screen is for somebody (wide, in degrees).
 import { HALF, WIDE } from './fit.js';
 const RAD = Math.PI / 180, turn = (a) => ((a + 540) % 360 + 360) % 360 - 180;
@@ -55,7 +56,7 @@ export function makeAim({ hz = 2.6, lean = LEAN, lead = LEAD } = {}) {
       raw = d; at = t; if (!mid) return word;
       // Steeply up or down, left and right mean nothing, so it counts for less there.
       const h = here(), off = turn(h.yaw - mid.yaw), lvl = Math.cos(Math.max(-80, Math.min(80, d.pitch)) * RAD);
-      if (Math.abs(off) < NEAR && Math.abs(d.pitch - mid.pitch) < NEAR && dt > 0 && dt < .2) mid.yaw = turn(mid.yaw + off * dt / lean);
+      if (Math.abs(A.across) <= wide && Math.abs(A.down) <= wide * .6 && Math.abs(off) < NEAR && Math.abs(d.pitch - mid.pitch) < NEAR && dt > 0 && dt < .2) mid.yaw = turn(mid.yaw + off * dt / lean);
       const ox = A.across, oy = A.down; A.across = fx.go(-turn(h.yaw - mid.yaw) * lvl, dt); A.down = fy.go(mid.pitch - d.pitch, dt);
       if (dt > 0 && dt < .2) { const m = 1 - Math.exp(-50 * dt); vx += ((A.across - ox) / dt - vx) * m; vy += ((A.down - oy) / dt - vy) * m; } return word;
     },

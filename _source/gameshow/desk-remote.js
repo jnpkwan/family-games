@@ -8,6 +8,7 @@
 import { net, rehearsal } from './net.js';
 import { callScreen } from './tide-link.js';
 import { sign } from './desk-wire.js';
+import { makeBack } from '../pointer/back.js';
 import { makeSetup } from '../pointer/setup.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
 import { MOST } from '../pointer/wire.js';
@@ -32,7 +33,7 @@ export function makeRemote({ room, from, key, linked, draw }) {
   const ears = [];
 
   /* ---------- the sensors and the aim, for this page and the one in the frame ---------- */
-  const setup = makeSetup({ root: $('#line'), ink: '#15131C', aim: { lean: Infinity }, sound: (k) => sfx.play(k === 'good' ? 'pop' : 'step'), fresh: () => { sent = []; }, done: () => { good = true; spread(); if (view === 'line') show(after === 'line' ? 'point' : after); }, silent: () => help('none') }), aim = setup.aim;
+  const setup = makeSetup({ root: $('#line'), ink: '#15131C', aim: { lean: Infinity }, sound: (k) => sfx.play(k === 'good' ? 'pop' : 'step'), fresh: () => { sent = []; }, done: () => { good = true; spread(); if (view === 'line') show(after === 'line' ? 'point' : after); }, silent: () => help('none') }), aim = setup.aim; makeBack({ pad: P, setup, on: () => view === 'point' && good && here() && !asleep(), up: true });
   const spread = () => { try { if (frame && frame.contentWindow) frame.contentWindow.dispatchEvent(new Event('hostaim')); } catch { /* still loading */ } };
   window.HOST_SENSE = (f) => { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; };
   window.HOST_AIM = { state: () => (good ? aim.state : null), take: (s) => { if (!aim.adopt(s)) return; good = true; if (view === 'line') show(after); } };

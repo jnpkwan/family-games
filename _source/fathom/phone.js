@@ -9,6 +9,7 @@ import { phoneCard } from '../family/card.js';
 import { keepAwake, watchConnection } from '../pointer/common.js';
 import { callScreen } from '../gameshow/tide-link.js';
 import { makeSetup } from '../pointer/setup.js';
+import { makeBack } from '../pointer/back.js';
 import { makeTick } from '../pointer/tick.js';
 import { allow, listen as sense } from '../pointer/sensor.js';
 import { pack, MOST } from '../pointer/wire.js';
@@ -24,7 +25,7 @@ const PAGES = ['hi', 'line', 'play', 'help'];
 function go(p) { page = p; PAGES.forEach((k) => { $(k).hidden = k !== p; }); document.body.dataset.page = p; if (ready) tellAll(); }
 
 // How they aim: ../pointer/setup.js.
-const setup = makeSetup({ root: $('line'), ink: '#123F73', sound: (k) => snd.play(k), fresh: () => { sent = []; }, done: () => { go('play'); news(word); }, silent: () => { if (!family.full()) noSensor('silent'); } }), aim = setup.aim;
+const setup = makeSetup({ root: $('line'), ink: '#123F73', aim: { lean: Infinity }, sound: (k) => snd.play(k), fresh: () => { sent = []; }, done: () => { go('play'); news(word); }, silent: () => { if (!family.full()) noSensor('silent'); } }), aim = setup.aim;
 const how = () => (finger ? 'f' : ['line', 'play'].includes(page) ? setup.how : 'z');
 
 /* ---------- coming in ---------- */
@@ -64,7 +65,7 @@ $('again').onclick = () => { setup.again(); go('line'); };
 // A tap anywhere on the glass. With a finger instead of the sensors it's a quick touch that stays where it is.
 function tapped() { taps++; send(); snd[{ gun: 'shoot', air: 'bubbles', light: word && word.mood === 'ink' ? 'kick' : 'flash' }[word && word.phase === 'play' && word.job] || 'swoosh'](); buzz(12); const o = $('torch'); o.classList.remove('hit'); void o.offsetWidth; o.classList.add('hit'); }
 const pad = $('play'); let held = false, downAt = null; const touch = (e) => { if (!finger || (e.target.closest && e.target.closest('button'))) return; say((e.clientX / innerWidth - .5) * 42, (e.clientY / innerHeight - .5) * 24, performance.now()); };
-pad.addEventListener('contextmenu', (e) => { if (!e.target.closest('button')) e.preventDefault(); }); makeTick(pad); // it needs touchstart, so nothing stops that here
+pad.addEventListener('contextmenu', (e) => { if (!e.target.closest('button')) e.preventDefault(); }); makeBack({ pad, setup, on: () => page === 'play' && !finger }); makeTick(pad); // it needs touchstart, so nothing stops that here
 pad.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; held = true; downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; if (!finger) tapped(); if (finger) sent = []; touch(e); }); pad.addEventListener('pointerup', (e) => { if (finger && downAt && performance.now() - downAt.t < 220 && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) < 14) tapped(); downAt = null; }); pad.addEventListener('pointermove', (e) => { if (held) touch(e); }); ['pointerup', 'pointercancel'].forEach((n) => pad.addEventListener(n, () => { held = false; }));
 
 /* ---------- what the big screen says ---------- */
@@ -100,8 +101,8 @@ function news(w) {
   if (w.mood !== o.mood && play) { if (['hurt', 'ink'].includes(w.mood)) { snd.lose(); flash('#F48BE0'); buzz([60, 40, 120]); } if (['ride', 'did'].includes(w.mood)) snd.play('sparkle'); if (['go', 'rise'].includes(w.mood)) { flash(C.color); buzz(60); } if (['turn', 'late'].includes(w.mood)) { snd.heart(); flash('#FFC93C'); buzz([80, 80, 80]); } if (w.mood === 'out') snd.gasp(); if (w.mood === 'safe') { snd.home(200); flash('#fff'); } }
   brief(w); tellAll();
   if (w.team !== o.team) flash(C.color);
-  // Everybody points at the number while it counts down, so each dive starts lined up. Only for a phone that's held still and about there: one on a lap stays as it was.
-  if (o.phase === 'count' && play && !finger && page === 'play' && aim.ready && aim.speed < 45 && Math.abs(aim.across) < 16 && Math.abs(aim.down) < 12) aim.center();
+  // Everybody points at the number while it counts down, so each dive starts lined up. Only for a phone that's held still and really points there: one on a lap, or on its own diver already, stays as it was.
+  if (o.phase === 'count' && play && !finger && page === 'play') setup.number();
   if (w.phase !== o.phase) { if (play) snd.splash(); if (w.phase === 'over') snd.play(w.place === 1 ? 'fanfare' : 'good'); }
 }
 setInterval(() => { $('away').hidden = !line || page === 'hi' || performance.now() - heardAt < 5000 || performance.now() - sentAt > 5000; }, 1000);

@@ -8,6 +8,7 @@ import { esc, keepAwake, watchConnection } from '../pointer/common.js';
 import { av, tag, initial, watchFaces, bobs } from '../gameshow/faces.js';
 import { answerPhones } from '../gameshow/tide-link.js';
 import { HALF } from '../pointer/fit.js';
+import { edge, arrow } from '../pointer/edge.js';
 import { makeGlide } from '../pointer/glide.js';
 import { makeHealth } from '../pointer/health.js';
 import { makeSpots } from '../pointer/spots.js';
@@ -108,6 +109,11 @@ function tellOne(pid, again) {
 }
 
 /* ---------- drawing ---------- */
+// Somebody's pointer. Off the screen it waits at the edge, under the bar and not behind it, with an arrow to where the phone points (../pointer/edge.js).
+function hint(u, job, r, color) {
+  const [x, y] = u.glide.at(now()), bar = mode === 'warm' ? 0 : 7.4 * Math.min(innerWidth / 100, innerHeight * .0172) / innerHeight, e = edge(x, y, { w: W / H, top: bar + .035, bottom: .05 });
+  A.pointer(sx, job, e.x * H, e.y * H, H * r, color, Math.max(0, 1 - (now() - u.tapAt) / 220)); if (e.off) arrow(sx, e.x * H, e.y * H, e.a, H * r, color);
+}
 const pale = (c) => { const n = parseInt(c.slice(1), 16); return (n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11 > 165; }; // on these the edge is dark
 function text(X, Y, s, px, color, a = 1, edge = '', lo = 0, hi = W) { sx.save(); sx.globalAlpha = a; sx.font = `700 ${px}px -apple-system,BlinkMacSystemFont,"Game Inter",Roboto,sans-serif`; sx.textAlign = 'center'; sx.textBaseline = 'middle'; sx.lineJoin = 'round'; sx.lineWidth = px * .26; const w = sx.measureText(s).width / 2 + px * .3; X = Math.max(lo + w, Math.min(hi - w, X)); sx.strokeStyle = edge || (pale(color) ? '#0A1B4A' : '#fff'); sx.strokeText(s, X, Y); sx.fillStyle = color; sx.fillText(s, X, Y); sx.restore(); }
 const person = (v) => view[v] || (view[v] = { a: 0, n: Math.random() * 6, puff: 0 });
@@ -164,7 +170,7 @@ let was = sec(); function paint(t) {
   if (game.drilling && game.drilling.step === 0) game.crews.forEach((c, i) => { if (game.drilling.crews[i].done) return; const Y = c.sy(D0.to + .03), X = px(i * LW); if (Y > H * .96) return; sx.save(); sx.strokeStyle = '#FFC93C'; sx.lineWidth = px(.006); sx.lineCap = 'round'; sx.setLineDash([px(.02), px(.02)]); sx.lineDashOffset = -t * px(.03); sx.beginPath(); sx.moveTo(X + px(.03), Y); sx.lineTo(X + px(LW - .03), Y); sx.stroke(); sx.restore(); text(X + px(.13), Y + px(.035), 'Down to here', H * .034, '#FFC93C'); });
   // Names, and where everybody points.
   game.crews.forEach((c, i) => { const lo = px(i * LW), hi = lo + px(LW), up = c.state === 'boat' || c.state === 'safe'; c.hands.forEach((q, k) => { const p = c.rope[k]; if (!p || mode === 'rest') return; const s = H * (n > 3 ? .0165 : .02), side = k % 2 ? 1 : -1; if (up) nameOf(q.pid, c.sX(p.x), c.sy(p.y + h * .62 + (k % 2) * .024), c.side, s, lo, hi); else nameOf(q.pid, c.sX(p.x) + side * px(h * .5), c.sy(p.y + h * .34), c.side, s, lo, hi); });
-    c.hands.forEach((q) => { const u = P[q.pid]; if (mode === 'play' && c.state !== 'dive') return; if (mode !== 'play' && mode !== 'count') return; if (!u || !active(u)) return; const m = .015, [X, Y] = u.glide.at(now()); A.pointer(sx, q.job, px(Math.max(m, Math.min(W / H - m, X))), px(Math.max(m, Math.min(1 - m, Y))), H * .013, CREWS[c.side].color, Math.max(0, 1 - (now() - u.tapAt) / 220)); }); });
+    c.hands.forEach((q) => { const u = P[q.pid]; if (mode === 'play' && c.state !== 'dive') return; if (mode !== 'play' && mode !== 'count') return; if (!u || !active(u)) return; hint(u, q.job, .013, CREWS[c.side].color); }); });
   // Somebody's creature on its way to somebody else.
   for (const f of game.flying) { const k = Math.min(1, (t - f.t0) / R.fly), c = game.crews[f.to]; if (!c || !c.sX) continue; const tx = (f.to + (f.from < f.to ? .06 : .94)) * LW, ty = game.lead(c).y + c.way * .34 - c.cam + R.top, X = px(f.x + (tx - f.x) * k), Y = px(f.y + (ty - f.y) * k - Math.sin(k * Math.PI) * .16); sx.save(); sx.translate(X, Y); sx.rotate(k * 9); if (f.kind === 'jelly') A.jelly(sx, 0, 0, px(.04), t, false); else if (f.kind === 'squid') A.octopus(sx, 0, 0, px(.055), t, 1, 1); else A.eel(sx, Array.from({ length: 14 }, (_, i) => ({ x: px(.07 - i * .011), y: 0 })), px(.017), t, false); sx.restore(); }
   ring(t); sayAll(t, px);
@@ -175,7 +181,7 @@ function lobbyPaint(t, dt, px) {
   A.surface(x, 0, W, px(R.top), H, t); const L = Object.values(game.people), h = L.length > 12 ? .1 : .12; for (const o of game.bubbles) A.bubble(x, px(o.x), px(o.y), px(.034), t + o.w); x.globalCompositeOperation = 'lighter'; L.forEach((p) => { if (p.seen && P[p.pid] && P[p.pid].side >= 0) { x.globalAlpha = .3; A.beam(x, px(p.x), px(p.y), px(.4), p.dir, CREWS[P[p.pid].side].color); } }); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over';
   L.sort((a, b) => a.y - b.y).forEach((p) => { const q = P[p.pid]; if (!q || q.side < 0) return; body(p.pid, p.pid, q.side, px(p.x), px(p.y), px(h), p.vx, p.vy, t, dt, { up: p.y < R.top + .015, c: -1, lx: p.x, ly: p.y }); nameOf(p.pid, px(p.x), px(p.y + h * .62), q.side, H * .021); }); A.surface(x, 0, W, px(R.top), H, t);
   for (let i = bits.length - 1; i >= 0; i--) { const b = bits[i], k = t - b.t, Y = b.y + b.vy * k; if (k > b.l || b.c >= 0) { bits.splice(i, 1); continue; } if (Y < R.top) continue; x.globalAlpha = Math.min(1, (b.l - k) * 3) * .8; x.strokeStyle = '#D8F6F4'; x.lineWidth = Math.max(1, px(.0014)); x.beginPath(); x.arc(px(b.x + b.vx * k), px(Y), px(b.r), 0, 7); x.stroke(); } x.globalAlpha = 1;
-  L.forEach((p) => { const q = P[p.pid]; if (!q || q.side < 0 || !active(q)) return; const [X, Y] = q.glide.at(now()); A.pointer(sx, 'dive', px(Math.max(.015, Math.min(W / H - .015, X))), px(Math.max(.015, Math.min(.985, Y))), H * .011, CREWS[q.side].color, Math.max(0, 1 - (now() - q.tapAt) / 220)); }); ring(t); sayAll(t, px);
+  L.forEach((p) => { const q = P[p.pid]; if (!q || q.side < 0 || !active(q)) return; hint(q, 'dive', .011, CREWS[q.side].color); }); ring(t); sayAll(t, px);
 }
 // Where to point while lining up: the middle of the whole screen.
 // Where to point while phones find out how somebody aims (../pointer/setup.js), and the ring around the number of the countdown.

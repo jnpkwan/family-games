@@ -9,7 +9,7 @@ import { BEFORE } from './tap.js';
 // On the host's phone the game is a page inside another one, which knows already how this phone is lined up (../gameshow/desk-remote.js). Then there's nothing to ask.
 const boss = () => { try { return (window.parent !== window && window.parent.HOST_AIM) || null; } catch { return null; } };
 export const NIGHT = 12 * 3600e3; // milliseconds: how long a phone remembers
-const LOOK = 200, STEEP = 58, CALM = 350, LANDED = 1200; // ms before a tap that count, degrees of a phone that's held upright instead of like a remote, ms between two taps, and how long the landing shows
+const LOOK = 200, STEEP = 58, CALM = 350, LANDED = 1200, SAME = 20, CLOSE = 5.5; // ms before a tap that count, degrees of a phone that's held upright instead of like a remote, ms between two taps, how long the landing shows, and how many degrees somebody's own up and down may have changed, and how close to the number of a countdown counts (HALF is the way to the side of the screen)
 const WORDS = [
   ['Point at the middle', 'Aim at <b>Point here</b> on the big screen, then tap.'],
   ['Point at 1', 'Top left on the big screen. Hold your phone like a remote, then tap.'],
@@ -66,6 +66,13 @@ export function makeSetup({ root, ink, aim: how = {}, sound = () => {}, done, si
     start() { begin(false); },
     /** They ask for it themselves, so something feels off: all three. */
     again() { begin(true); },
+    /** The countdown before a round: whoever points at the number, and holds still, is lined up again by that. Somebody who looks at their own side already stays as they were, or everything would move over by that much. */
+    number() { if (!aim.ready || aim.speed > 45 || Math.hypot(aim.x, aim.y) > CLOSE) return false; aim.center(); return true; },
+    /** They've lost their pointer, point at the middle of the big screen and tap (back.js). Up and down stay true by themselves, so a phone that was held too low for that only says where left and right are. */
+    back(e) {
+      const s = aim.state; if (!s || !trail.length || performance.now() - trail[trail.length - 1].at > 1000) return false; const p = pointed(clock(e)); if (Math.abs(p.pitch) > STEEP) { buzz([40, 40, 40]); return false; }
+      fresh(); aim.center({ yaw: p.yaw, pitch: Math.abs(p.pitch - s.pitch) < SAME ? p.pitch : s.pitch }); if (boss()) boss().take(aim.state); sound('good'); buzz(30); return true;
+    },
     /** The phone was locked: only the middle can be wrong. */
     lost() { begin(false); },
     /** What goes in front of a message (wire.js) while they're at it, and while they play. */

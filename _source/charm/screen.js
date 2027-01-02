@@ -11,6 +11,7 @@ import { HALF } from '../pointer/fit.js';
 import { makeSpots } from '../pointer/spots.js';
 import { performance, setTimeout as later, clearTimeout as drop, frozen } from '../gameshow/pause.js';
 import { makeClock } from '../pointer/wire.js';
+import { edge, arrow } from '../pointer/edge.js';
 import { makeGlide } from '../pointer/glide.js';
 import { makeHealth } from '../pointer/health.js';
 import { makeGame, R, X as PX, SIDES } from './rules.js';
@@ -133,7 +134,7 @@ function paint(t, dt) {
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); flies(t); const end = mode === 'over' || between, sh = t - shake; if (end) confetti(t); if (sh < .45 && sh >= 0) x.translate(Math.sin(sh * 70) * H * .01 * (1 - sh / .45), Math.cos(sh * 58) * H * .008 * (1 - sh / .45));
   const many = game.list().length > 12, r = game.h * H; scene(t, end); game.winds.forEach((o) => whirl(x, o.x * H, o.y * H, R.wind * .8 * H, t + o.t));
   // Where everybody points: a small ring in their color, and a line of dots from their broom to it.
-  if (!end && game.phase !== 'ready') for (const pid of inNow()) { const p = P[pid], q = game.people[pid]; if (!q || !q.on || !active(p)) continue; const [gx, gy] = p.glide.at(now()), X = Math.max(.02, Math.min(W / H - .02, gx)) * H, Y = Math.max(.02, Math.min(.98, gy)) * H, d = Math.hypot(X - q.x * H, Y - q.y * H); x.save(); x.strokeStyle = TEAM[q.side].c; x.lineCap = 'round'; if (d > r * .7) { x.globalAlpha = many ? .4 : .75; x.strokeStyle = '#fff'; x.lineWidth = H * .005; x.setLineDash([.1, H * .018]); x.beginPath(); x.moveTo(q.x * H + (X - q.x * H) * r * .6 / d, q.y * H + (Y - q.y * H) * r * .6 / d); x.lineTo(X, Y); x.stroke(); x.setLineDash([]); } x.globalAlpha = 1; for (const [c, w] of [['#fff', .009], [TEAM[q.side].c, .005]]) { x.strokeStyle = c; x.lineWidth = H * w; x.beginPath(); x.arc(X, Y, H * (many ? .009 : .012), 0, TAU); x.stroke(); } x.restore(); }
+  if (!end && game.phase !== 'ready') for (const pid of inNow()) { const p = P[pid], q = game.people[pid]; if (!q || !q.on || !active(p)) continue; const [gx, gy] = p.glide.at(now()), E = edge(gx, gy, { w: W / H, top: .13, bottom: .05 }), X = E.x * H, Y = E.y * H, d = Math.hypot(X - q.x * H, Y - q.y * H); x.save(); x.strokeStyle = TEAM[q.side].c; x.lineCap = 'round'; if (d > r * .7) { x.globalAlpha = many ? .4 : .75; x.strokeStyle = '#fff'; x.lineWidth = H * .005; x.setLineDash([.1, H * .018]); x.beginPath(); x.moveTo(q.x * H + (X - q.x * H) * r * .6 / d, q.y * H + (Y - q.y * H) * r * .6 / d); x.lineTo(X, Y); x.stroke(); x.setLineDash([]); } x.globalAlpha = 1; for (const [c, w] of [['#fff', .009], [TEAM[q.side].c, .005]]) { x.strokeStyle = c; x.lineWidth = H * w; x.beginPath(); x.arc(X, Y, H * (many ? .009 : .012), 0, TAU); x.stroke(); } if (E.off) arrow(x, X, Y, E.a, H * .012, TEAM[q.side].c); x.restore(); }
   if (game.star) star(x, game.star.x * H, game.star.y * H, r * .3 * Math.min(1, (t - game.star.t) * 4), t);
   const L = game.list().sort((a, b) => !!P[a] - !!P[b] || game.people[a].y - game.people[b].y); L.forEach((p) => person(p, t, dt));
   if (!end) overhead(t, L);
