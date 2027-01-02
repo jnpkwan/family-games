@@ -9,7 +9,7 @@ import { snatchWorld } from './snatch-world.js';
 import { moversWorld } from './movers-world.js';
 import { heistWorld } from './heist-world.js';
 import { shoveWorld } from './shove-world.js';
-import { NAMES, WEDGES, PEOPLE, wheelSVG, esc, DOODLES, PENCIL_MAN, masked } from './common.js';
+import { NAMES, WEDGES, PEOPLE, wheelSVG, esc, DOODLES, PENCIL_MAN, masked, who, person, headOf, palm } from './common.js';
 import { COLORS } from './doodle-rules.js';
 import { petals, GRADS } from './quint-flowers.js';
 import { sketch } from './sketch.js';
@@ -24,7 +24,7 @@ const ASKED = [['Name a party food', ['Lechon!', 'Cake!', 'Pancit!']], ['Name an
 const LIES = [['Who did it?', ['Not me!', 'Not me!', 'I was asleep!']], ['Who’s lying?', ['They are!', 'You are!', 'Why me?']], ['Who can you trust?', ['Me!', 'Me!', 'Nobody!']]];
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
-const W = worlds({ PEOPLE, WEDGES, masked, K: Object.fromEntries([...'QUINT'].map((l, i) => [l, () => petals(i)])), DEFS: `<svg width="0" height="0" style="position:absolute"><defs>${GRADS}</defs></svg>` });
+const W = worlds({ PEOPLE, who, person, headOf, palm, WEDGES, masked, K: Object.fromEntries([...'QUINT'].map((l, i) => [l, () => petals(i)])), DEFS: `<svg width="0" height="0" style="position:absolute"><defs>${GRADS}</defs></svg>` });
 const game = new URLSearchParams(location.search).get('game'); // the crowd on Seek's hill is only drawn where it's needed
 const art = {
   wheel: [W.CARAT, (w) => `${w.far}<div class="wheelbox"><div class="wheel">${wheelSVG()}</div><b class="pin"></b></div>${w.stars}${w.near}<div class="ride">${w.cart}</div>`],

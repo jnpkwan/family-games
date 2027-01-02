@@ -58,14 +58,6 @@ export const PEOPLE = [[
   person({ skin: '#D7A077', top: '#C22E6A', m: 'smile', back: '<path d="M-26-4C-28-38 28-38 26-4C26 14 30 24 33 40H-33C-30 24-26 14-26-4Z" fill="#E8568F"/>', front: '<path d="M-24-3C-26-36 26-36 24-3C24 14 14 27 0 27S-24 14-24-3ZM-16.5-4C-16.5 9-8 17 0 17S16.5 9 16.5-4C16.5-20-16.5-20-16.5-4Z" fill="#F47BAB" fill-rule="evenodd"/>' }),
   person({ skin: '#F0C7A2', top: '#1F4E9E', m: 'sing', back: '<circle cy="-33" r="7.5" fill="#1D1A22"/>', front: '<path d="M-20-6C-23-32 23-32 20-6C16-12 8-15 0-15S-16-12-20-6Z" fill="#1D1A22"/>', over: '<path d="M-20.5-9C-13-17 13-17 20.5-9L19.8-15C12-22-12-22-19.8-15Z" fill="#FFD23F"/>' })
 ]];
-// One face, or three of a team standing together. The box around it cuts them off at the chest.
-export const face = (t, n = 0) => `<svg class="face" viewBox="-44 -46 88 88" aria-hidden="true">${PEOPLE[t][n % 4]}</svg>`;
-export const crew = (t) => `<svg class="crew" viewBox="-78 -50 156 100" aria-hidden="true"><g transform="translate(-41 9) scale(.88)"><g class="bob">${PEOPLE[t][1]}</g></g><g transform="translate(41 9) scale(.88)"><g class="bob">${PEOPLE[t][2]}</g></g><g transform="translate(0 4)"><g class="bob">${PEOPLE[t][t ? 3 : 0]}</g></g></svg>`;
-// The whole family at its desk, for the sides of the Chorus board. Each one can sing out, cheer with both arms up, or say oops: the mood is a class on the box around them (host.html).
-export const family = (t) => PEOPLE[t].map((art, n) => {
-  const { skin, top, m } = LOOKS[t * 4 + n], arm = (k) => `<g class="arm" style="--k:${k}"><path d="M${29 * k} 46Q${50 * k} 22 ${41 * k}-20" fill="none" stroke="${top}" stroke-width="13" stroke-linecap="round"/><circle cx="${40 * k}" cy="-29" r="8" fill="${skin}"/></g>`;
-  return `<svg class="kin k${n}" viewBox="-46 -46 92 112" aria-hidden="true">${arm(-1)}${arm(1)}<path d="M-37 50H37V90H-37Z" fill="${top}"/>${art.replace(MOUTH[m], `<g class="m0">${MOUTH[m]}</g><g class="m1">${MOUTH.sing}</g><g class="m2">${MOUTH.oops}</g>`)}</svg>`;
-}).join('') + '<i class="fdesk"></i>';
 // A wrong answer.
 export const CROSS = '<svg class="cross" viewBox="0 0 100 100" aria-hidden="true"><path d="M20 20L80 80M80 20L20 80" stroke="#fff" stroke-width="35" stroke-linecap="round"/><path d="M20 20L80 80M80 20L20 80" stroke="#E5231B" stroke-width="24" stroke-linecap="round"/></svg>';
 // Doodle: a pencil with a face (its tip is at 0 0), and small pictures it can draw. d = the lines, in order, on a 100 by 100 sheet. c = its color in doodle-rules.js.
