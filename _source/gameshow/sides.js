@@ -20,7 +20,7 @@ import { person, WHO, STAR } from './cast.js';
 import { waiterSvg } from '../poise/folk.js';
 const cooks = (t) => { const [n, l, r] = [[3, 0, 1], [4, 5, 7]][t], at = (i, x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})">${cook(i, t)}</g>`; return `<svg class="crew" viewBox="-166 -262 332 272" aria-hidden="true">${at(l, -96, -6, .84)}${at(r, 96, -6, .84)}${at(n, 0, 2, .96)}</svg>`; };
 // Gust's two teams (../gust/folk.js draws the same people on its big screen).
-const GUST = [['Gold', ['#FFC93C', '#F09A12', '#F09A12'], [[0, 2], [0, 0], [1, 1]]], ['Blue', ['#45D6FF', '#1487D4', '#1487D4'], [[1, 0], [0, 3], [1, 3]]]];
+const GUST = [['Huff', ['#FFC93C', '#F09A12', '#F09A12'], [[0, 2], [0, 0], [1, 1]]], ['Puff', ['#45D6FF', '#1487D4', '#1487D4'], [[1, 0], [0, 3], [1, 3]]]];
 const valley = (t) => { const [, tone, W] = GUST[t], at = (n, x, y, z, o) => `<g transform="translate(${x} ${y}) scale(${z})">${person({ ...WHO[W[n][0]][W[n][1]], tone, mark: STAR, ...o })}</g>`; return `<svg class="crew" viewBox="-166 -236 332 246" aria-hidden="true">${at(1, -92, -6, .84, { tilt: -4 })}${at(2, 92, -6, .84, { tilt: 4, mood: 1 })}${at(0, 0, 2, .98, { hand: [[-33, -40], [66, -128]], mood: 2 })}</svg>`; };
 // most = how many fit on a team (left out: as many as want to). Somebody who wants to come to a full one waits until somebody there wants to swap.
 // team(t) = its name and picture. hint = what the page says under the two teams.
@@ -31,7 +31,7 @@ export const SIDES = {
   heist: { team: (t) => ({ name: CROOKS[t][0], crew: sneaks(t) }), hint: 'Both teams steal, and both teams guard. The computer fills the empty places.' },
   snatch: { team: (t) => ({ name: `Team ${RUNNERS[t].name}`, crew: runners(t) }), hint: 'Run together or against each other. The computer fills the empty places.' },
   tide: { team: (t) => ({ name: PAINTS[t].name, crew: squad(t) }), hint: 'Paint together or against each other. The computer fills the empty places.' },
-  gust: { most: 10, team: (t) => ({ name: GUST[t][0], crew: valley(t) }), hint: 'Blow together or against each other. The computer fills the empty places.' },
+  gust: { most: 10, team: (t) => ({ name: GUST[t][0], crew: valley(t) }), hint: 'Everybody on a plane gets a job, and the jobs change every round. The computer fills the empty places.' },
   fathom: { most: 10, team: (t) => ({ name: DIVERS[t].name, crew: divers(t) }), hint: 'Everybody on a team gets a job, and the jobs change every dive. The computer fills the empty places.' },
   poise: { most: 10, team: (t) => ({ name: ['Oops', 'Ouch'][t], crew: waiters(t) }), hint: 'Each crew has a patient of its own. The computer fills the empty places.' },
   charm: { most: 10, team: (t) => ({ name: WIZARDS[t], crew: riders(t) }), hint: 'Wake yours first, together. The computer fills the empty places.' },

@@ -1,62 +1,41 @@
-// What Gust says: the name of every place, what to know there (the card before a round, and the same page on the phone), and the lines for the bar at the bottom of the phone.
-// The rule is the same in every round, so a card only has what's new there. The first time somebody plays tonight, the three boxes of BASICS come first (they're the card of the open valley).
-const GOLD = '#FFC93C', BLUE = '#45D6FF', INK = '#2E0631', PINK = '#D650AE';
-const svg = (b) => `<svg viewBox="0 0 200 120" aria-hidden="true">${b}</svg>`, at = (x, y, s, b) => `<g transform="translate(${x} ${y}) scale(${s})">${b}</g>`, tap = (b) => `<g class="tap">${b}</g>`;
-const lamp = (x, y, s, c = GOLD) => at(x, y, s, `<path d="M-13 24C-17 12-25 4-23-10-21-29 21-29 23-10 25 4 17 12 13 24z" fill="${c}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M-6 22C-9 6-11-6-5-22M6 22C9 6 11-6 5-22" fill="none" stroke="${INK}" stroke-opacity=".3" stroke-width="2.500"/><ellipse cy="24" rx="13" ry="3.500" fill="#fff" stroke="${INK}" stroke-width="3"/>`);
-const hut = (x, y, s, c) => at(x, y, s, `<path d="M-16-18H16V4H-16z" fill="${c ? '#fff' : '#8A5A88'}" stroke="${INK}" stroke-width="4"/><path d="M-25-18Q-10-22 0-42 10-22 25-18z" fill="${c || '#6A2268'}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><path d="M-5-10H5V4H-5z" fill="${INK}"/>`);
-const dot = (x, y, c = GOLD) => `<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="${INK}" stroke-width="13"/><circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="${c}" stroke-width="6"/>`;
-const go = (d, c = INK) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`, wind = (x, y, s = 1) => at(x, y, s, `<path d="M0-14C-14-20-22-8-38-14M4 0C-14-6-26 6-46 0M0 14C-14 8-22 20-38 14" fill="none" stroke="${PINK}" stroke-width="6" stroke-linecap="round"/>`);
-const ground = `<path d="M0 120V104Q50 94 100 100 150 106 200 96V120z" fill="#8A1877"/>`, big = (c) => lamp(100, 52, 1.5, c);
-export const GUIDE = { tap: 'Tap a lantern. It flies home', big: 'Too heavy for one. Tap it together!', theirs: 'They nearly have one. Tap it back!', low: 'It landed. Tap it up again!', last: 'One more house!', gust: 'Hold, then let go: a big gust', double: 'Every one counts double now!', up: 'That’s you up there! Shout for your team' };
-export const WORDS = {
-  valley: { name: 'The open valley', cards: [
-    [svg(`${ground}${hut(30, 102, 1, GOLD)}${hut(74, 102, 1)}${go('M138 50Q100 30 62 46M78 32L60 46 80 58')}${tap(lamp(160, 54, 1, GOLD) + dot(160, 58))}`), 'Tap a lantern', 'It flies to your village and lights a house. Tap its bottom half to lift it.'],
-    [svg(`${ground}${hut(28, 102, 1, GOLD)}${tap(plane(128, 58, GOLD))}${go('M82 62Q58 54 44 66M60 46L42 67 68 74')}`), 'You fly, too', 'Your team has to blow you home, you can’t do it yourself. It lights two houses.'],
-    [svg(`${wind(70, 40)}${wind(70, 84)}${tap(`<circle cx="100" cy="62" r="24" fill="none" stroke="${INK}" stroke-width="14"/><circle cx="100" cy="62" r="24" fill="none" stroke="${GOLD}" stroke-width="7"/>`)}${lamp(164, 34, .8)}${lamp(160, 90, .8)}`), 'Hold for a big gust', 'Let go: everything flies your way, and rivals are blown off.']] },
-  planes: { name: 'Paper planes', line: 'Blow your own people home', tap: 'Tap a plane. It flies home', cards: [
-    [svg(`${ground}${hut(28, 102, 1, GOLD)}${tap(plane(124, 56, GOLD))}${go('M80 60Q58 54 44 66M60 46L42 67 68 74')}${dot(172, 70)}`), 'You’re up there', 'No lanterns tonight, only people on paper planes. Blow yours home.'],
-    [svg(`${plane(96, 58, GOLD)}<path d="M30 20L70 60M70 20L30 60" stroke="#fff" stroke-width="17" stroke-linecap="round"/><path d="M30 20L70 60M70 20L30 60" stroke="#D42A1E" stroke-width="9" stroke-linecap="round"/>`), 'Not by yourself', 'You can’t blow your own plane. Shout for your team!'],
-    [svg(`${ground}${hut(172, 102, 1, BLUE)}${plane(70, 54, GOLD)}${go('M116 50Q140 44 154 58M138 38L156 59 130 66')}${tap(dot(24, 66, BLUE))}`), 'Steal a rider', 'Blow a rival to your own village, and it lights your house.']] },
-  gate: { name: 'The moon gate', line: 'Over the wall, or through the gate', cards: [
-    [svg(`<rect x="86" y="8" width="28" height="112" rx="5" fill="#F0A3CF" stroke="${INK}" stroke-width="5"/><ellipse cx="100" cy="74" rx="25" ry="31" fill="#FFE3F0" stroke="${INK}" stroke-width="6"/>${tap(lamp(100, 74, .75))}${go('M172 74H136')}${go('M64 74H30M44 60L28 74 44 88')}`), 'There’s a wall', 'Lanterns fit through the round gate, or go over the top.'],
-    [svg(`<rect x="86" y="44" width="28" height="76" rx="5" fill="#F0A3CF" stroke="${INK}" stroke-width="5"/>${go('M168 92C160 10 60 0 36 62M30 44L36 64 54 54')}${tap(lamp(168, 88, .85) + dot(168, 108))}`), 'Lift it in time', 'Tap the bottom of a lantern before it bumps into the stones.']] },
-  springs: { name: 'The hot springs', line: 'Get one over a bubbling pool!', cards: [
-    [svg(`<ellipse cx="100" cy="106" rx="54" ry="11" fill="#8FE3F2" stroke="${INK}" stroke-width="5"/><g fill="#fff" stroke="${INK}" stroke-width="4"><circle cx="78" cy="92" r="8"/><circle cx="102" cy="84" r="10"/><circle cx="124" cy="93" r="7"/></g>${tap(lamp(100, 42, 1.05))}`), 'It bubbles first', 'A pool that bubbles is about to go up. Be there in time.'],
-    [svg(`<path d="M80 112C90 80 86 60 78 42Q100 24 122 42C114 60 110 80 120 112z" fill="#8FE3F2" stroke="${INK}" stroke-width="5"/>${tap(lamp(60, 30, .9))}${go('M98 30Q92 18 84 20')}${go('M36 34L14 42M26 28L12 42 30 52')}`), 'Ride the water', 'It throws your lantern most of the way home. Theirs, too.']] },
-  mills: { name: 'The windmills', line: 'Tap a windmill to turn it your way', cards: [
-    [svg(`<path d="M86 118L92 56H108L114 118z" fill="#FFE8DC" stroke="${INK}" stroke-width="5"/>${[20, 110, 200, 290].map((a) => `<rect transform="rotate(${a} 100 54)" x="112" y="54" width="42" height="13" rx="3" fill="${GOLD}" stroke="${INK}" stroke-width="4"/>`).join('')}${tap(dot(100, 54))}`), 'Tap a mill', 'It turns toward your side. Tap it more, and it turns faster.'],
-    [svg(`${[40, 130, 220, 310].map((a) => `<rect transform="rotate(${a} 120 84)" x="132" y="84" width="48" height="14" rx="3" fill="${BLUE}" stroke="${INK}" stroke-width="4"/>`).join('')}${tap(lamp(70, 34, .9))}${go('M44 40L18 52M30 36L16 53 38 60')}`), 'The sails hit hard', 'They bat lanterns away over the top. Use yours, mind theirs.']] },
-  monkeys: { name: 'The monkey trees', line: 'Tickle that monkey! Tap, tap, tap', cards: [
-    [svg(`<path d="M0 96H150" stroke="#5A1458" stroke-width="13" stroke-linecap="round"/>${monkey(92, 72)}${lamp(92, 20, .75, BLUE)}`), 'Monkeys grab', 'They love lanterns. What comes too close, they keep.'],
-    [svg(`<path d="M0 96H130" stroke="#5A1458" stroke-width="13" stroke-linecap="round"/>${monkey(72, 72)}${tap(dot(72, 62))}${lamp(160, 34, .8)}${go('M106 46L130 38M120 28L134 37 124 50')}`), 'Tickle it', 'Tap it three times. It lets go, and the last one to tap gets it.']] },
-  thunder: { name: 'Thunder night', line: 'Not too high! Lightning looks for it', cards: [
-    [svg(`${cloud(100, 26)}<path d="M104 44L90 66H102L96 84" fill="none" stroke="${INK}" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/><path d="M104 44L90 66H102L96 84" fill="none" stroke="${GOLD}" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>${tap(lamp(98, 96, .75, BLUE))}`), 'It hits the highest', 'Lightning takes whichever lantern is highest. Keep yours low.'],
-    [svg(`${cloud(140, 22)}${lamp(140, 74, .9, BLUE)}${tap(dot(140, 102))}${lamp(56, 74, .9)}${go('M56 14V34M44 24L56 37 68 24')}`), 'Push theirs up', 'Tap the bottom of a rival’s lantern, then get away from it!']] },
-  canyon: { name: 'The canyon', line: 'Lift it up the cliff', cards: [
-    [svg(`<path d="M0 120V52H62L56 78 64 96 58 120zM200 120V52H138L144 78 136 96 142 120z" fill="#9A3F8E" stroke="${INK}" stroke-width="5"/>${hut(28, 48, .8, GOLD)}${hut(172, 48, .8, BLUE)}${tap(lamp(100, 82, .85) + dot(100, 102))}${go('M84 50Q76 26 60 24M70 12L56 24 70 36')}`), 'Live up high', 'Both villages are on the cliffs. Lift a lantern first.'],
-    [svg(`${wind(70, 30)}${wind(80, 76)}${lamp(130, 52, 1)}${go('M164 52H186M176 40L188 52 176 64')}`), 'Mind the wind', 'Sometimes it blows through the canyon, and takes all of them along.']] },
-  panda: { name: 'The giant panda', line: 'The panda needs all of you!', cards: [
-    [svg(`${lamp(66, 26, .7)}${lamp(134, 26, .7)}${lamp(100, 20, .8)}${bear(100, 82)}`), 'Fast asleep', 'A giant panda floats by under three lanterns. It lights four houses.'],
-    [svg(`${bear(100, 62)}${tap(dot(58, 50) + dot(142, 50) + dot(100, 100))}`), 'It takes three', 'Tap it together, as a whole team. Alone it won’t even move.']] }
+// What Gust says: the card before a round (and the same page on the phone), and the lines for the bar at the bottom of the phone.
+import { JOB, paint } from './jobs.js';
+import { JOBS } from './rules.js';
+import { SKIES, KINDS } from './skies.js';
+const INK = '#2E0631', GOLD = '#FFC93C', BLUE = '#45D6FF', PINK = '#D650AE', svg = (b) => `<svg viewBox="0 0 200 120" aria-hidden="true">${b}</svg>`, at = (x, y, s, b) => `<g transform="translate(${x} ${y}) scale(${s})">${b}</g>`, tap = (b) => `<g class="tap">${b}</g>`;
+const dot = (x, y, c = GOLD) => `<circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="${INK}" stroke-width="13"/><circle cx="${x}" cy="${y}" r="9" fill="#fff" stroke="${c}" stroke-width="6"/>`, go = (d, c = INK) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`;
+const head = (x, c) => `<g transform="translate(${x} 0)"><path d="M-12 12Q-12-8 0-8 12-8 12 12z" fill="${c}"/><circle cy="-18" r="13" fill="#FFD3B8"/><path d="M-13-20Q-9-32 1-31 12-30 13-20 2-25-13-20z" fill="#3A0A40"/></g>`;
+const plane = (x, y, s, r, c) => at(x, y, s, `<g transform="rotate(${r})" stroke="${INK}" stroke-width="4" stroke-linejoin="round"><path d="M66 8L-58-12-44 10z" fill="#FFF1B0"/>${head(-26, c)}${head(4, c)}${head(32, c)}<path d="M70 8L-64 12-30 32z" fill="#fff"/></g>`);
+const cloud = (x, y, s, c) => at(x, y, s, `<path d="M-36 14C-54 12-50-10-34-10-30-28-2-30 8-16 24-26 42-12 38 0 50 4 46 16 32 16z" fill="${c}" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M-16-6L-6-2M16-6L6-2" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><circle cx="-9" cy="3" r="3" fill="${INK}"/><circle cx="9" cy="3" r="3" fill="${INK}"/>`);
+const PICS = {
+  pilot: svg(`<path d="M150 120V76Q150 66 160 66H184Q194 66 194 76V120z" fill="#8A1877" stroke="${INK}" stroke-width="4"/>${plane(66, 78, .9, -20, GOLD)}<path d="M128 46L156 32" stroke="${PINK}" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 12"/>${tap(dot(172, 24))}`),
+  wind: svg(`${plane(124, 48, .9, -20, GOLD)}${go('M6 70C22 62 30 78 48 66M10 92C28 84 40 100 62 84', PINK)}${tap(dot(44, 88))}`),
+  trouble: svg(`${plane(152, 82, .62, 0, BLUE)}${tap(cloud(52, 44, 1, '#B48CD8') + dot(52, 62))}${go('M98 42Q128 36 144 52M142 36L146 54 128 56')}`)
 };
-function plane(x, y, c) { return at(x, y, 1, `<g stroke="${INK}" stroke-width="4" stroke-linejoin="round"><path d="M44 4L-34-14-22 6z" fill="#FFE3F0"/><path d="M-15-2Q-14-22 2-22 17-22 17-2z" fill="${c}"/><circle cy="-34" r="18" fill="#FFD3B8"/><path d="M-18-38Q-12-54 2-53 17-52 18-38 4-44-18-38z" fill="#3A0A40"/><path d="M48 4L-40 8-14 30z" fill="#fff"/></g><circle cx="-3" cy="-31" r="2.500" fill="${INK}"/><circle cx="9" cy="-31" r="2.500" fill="${INK}"/><path d="M-2-25Q4-19 10-25" fill="none" stroke="${INK}" stroke-width="2.500" stroke-linecap="round"/>`); }
-function monkey(x, y) { return at(x, y, 1, `<g fill="#A8503F" stroke="${INK}" stroke-width="4"><path d="M-14 4Q-34-16-18-38M14 4Q34-16 18-38" fill="none" stroke-width="13" stroke-linecap="round"/><path d="M-14 4Q-34-16-18-38M14 4Q34-16 18-38" fill="none" stroke="#A8503F" stroke-width="7" stroke-linecap="round"/><ellipse cy="10" rx="16" ry="17"/><circle cx="-19" cy="-14" r="7"/><circle cx="19" cy="-14" r="7"/><circle cy="-14" r="18"/></g><ellipse cx="-6" cy="-16" rx="8" ry="8" fill="#FFD3B8"/><ellipse cx="6" cy="-16" rx="8" ry="8" fill="#FFD3B8"/><ellipse cy="-8" rx="11" ry="7" fill="#FFD3B8"/><circle cx="-6" cy="-15" r="2.500" fill="${INK}"/><circle cx="6" cy="-15" r="2.500" fill="${INK}"/><path d="M-5-7Q0-2 5-7" fill="none" stroke="${INK}" stroke-width="2.500" stroke-linecap="round"/>`); }
-function bear(x, y) { return at(x, y, 1, `<g stroke="${INK}" stroke-width="4"><circle cx="-22" cy="-24" r="10" fill="${INK}"/><circle cx="22" cy="-24" r="10" fill="${INK}"/><ellipse cy="22" rx="26" ry="20" fill="#FFF6EA"/><circle r="31" fill="#FFF6EA"/></g><ellipse cx="-13" cy="-1" rx="8" ry="10" transform="rotate(24 -13 -1)" fill="${INK}"/><ellipse cx="13" cy="-1" rx="8" ry="10" transform="rotate(-24 13 -1)" fill="${INK}"/><path d="M-17-1q4 4 8 0M9-1q4 4 8 0" fill="none" stroke="#fff" stroke-width="2.500" stroke-linecap="round"/><ellipse cy="9" rx="4.500" ry="3" fill="${INK}"/><ellipse cx="-21" cy="11" rx="5" ry="3.500" fill="#F58AD0"/><ellipse cx="21" cy="11" rx="5" ry="3.500" fill="#F58AD0"/>`); }
-function cloud(x, y) { return at(x, y, 1, `<path d="M-36 14C-54 12-50-10-34-10-30-28-2-30 8-16 24-26 42-12 38 0 50 4 46 16 32 16z" fill="#8A5AA0" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M-16-6L-6-2M16-6L6-2" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><circle cx="-9" cy="3" r="3" fill="${INK}"/><circle cx="9" cy="3" r="3" fill="${INK}"/>`); }
-/** For the card before a round (../family/card.js), on the big screen and on the phone. */
-export const boxes = (kind) => WORDS[kind].cards.map(([pic, head, text]) => ({ pic, text: `<b>${head}.</b> ${text}` }));
+// Whoever isn't in this flight (they came late) has no job yet.
+export const boxes = (who) => JOBS.map((j) => ({ pic: PICS[j], text: `<b>${JOB[j].name}.</b> ${JOB[j].does}`, ...(who && who[j] ? { sub: who[j] } : {}) }));
+/** The one box that matters most, on a phone: what this player does. */
+export const mine = (j, color) => ({ pic: `<svg viewBox="-60 -60 120 120"><circle r="56" fill="${INK}"/><g transform="translate(-36 -36) scale(.72)">${paint(j, color)}</g></svg>`, text: `<b>You’re the ${JOB[j].name.toLowerCase()}</b>${JOB[j].you}` });
+export const nameOf = (kind) => SKIES[kind].name, skyAt = (n) => KINDS[n] || KINDS[0];
+const HOLES = { pilot: 'Your troublemaker knows the good one. Listen!', wind: 'The troublemaker knows the good one.', trouble: 'Your phone knows the good one. Shout it!' }, CRASH = [false, 'The storm', 'Right behind you! If you crash, everybody taps.'];
+/** What's odd: on the big screen for everybody, and on a phone for its own job j. */
+export const tells = (j) => [[true, 'Two holes in the wall?', HOLES[j] || 'Only the troublemaker’s phone knows the good one. Shout it!'], CRASH];
+/** What the wind and the pilot should know about each other, on the phone. */
+export const TIP = { pilot: ['Fly past the clouds', 'Your troublemaker can only grab close ones.'], wind: ['Watch the nose', 'It goes up? Blow from below. Down? From above.'], trouble: ['A hit soaks them', 'And it pushes your plane ahead.'] };
+export const TITLE = 'Beat the storm home';
 
-// Which line the bar on somebody's phone shows while a round is on. It only looks at the game and changes nothing.
-const LINES = ['tap', 'big', 'theirs', 'low', 'last', 'gust', 'double', 'place', 'up'], STAY = 1.5; // STAY = a line stays at least this long, so there's time to read it
-/** The words for the number that came with the last message. */
-export const lineOf = (kind, n) => (LINES[n] === 'place' ? WORDS[kind].line : '') || (LINES[n] === 'tap' && WORDS[kind].tap) || GUIDE[LINES[n]] || GUIDE.tap;
+// The lines for the bar on the phone, by number (the number comes with every message).
+export const LINES = ['', 'Point where to fly', 'Aim for the gap!', 'Two holes! Ask your troublemaker', 'Tap for a sharp turn', 'Ride the golden wind', 'Tap behind the plane', 'Going up! Blow from below', 'Going down! Blow from above', 'Too far. Get behind the plane', 'Tap a cloud to grab it', 'It’s coming for you! Tap it back', 'Rain on your plane! Tap it 3 times', 'Shout “Go high!” and point there', 'Shout “Go low!” and point there', 'You’re home!', 'You fly in the next round', 'Faster! The storm’s right behind you', 'Got one! Aim at their plane and tap', 'No cloud near. Ask your pilot for one', 'Fly past a cloud for your troublemaker'];
+const n = (s) => LINES.findIndex((l) => l.startsWith(s)), STAY = 1.1;
+export const HIGH = n('Shout “Go high'), LOW = n('Shout “Go low');
 /** G = the game, p = the player in it, h = what this player's bar says now { n, t }, which this changes. */
 export function guide(G, p, t, h) {
-  const L = G.things, on = L.find((f) => f.id === p.at && t - p.atT < 1.4), near = (f) => Math.abs(f.x - G.homeX(1 - p.team)) < .32, place = G.place, marks = place.marks ? place.marks(t) : [], into = t - G.t0;
+  const P = G.planes[p.team], g = G.next(p.team), wall = G.wall(p.team), into = (t - G.t0) % 14;
   const which = () => {
-    if (on && on.need > 1 && G.mates(on, p.team, t).length < Math.min(on.need, G.team(p.team).length)) return 'big'; if (G.goal - G.lit[p.team] === 1) return 'last'; if (G.rush(t) && t - G.t0 < G.T.secs - G.T.rush + 3.5) return 'double';
-    if (L.some((f) => f.rider === p.pid && t - f.t0 < 5)) return 'up';
-    if (L.some((f) => f.down && !f.held && Math.hypot(f.x - p.x, f.y - p.y) < .26)) return 'low'; if (L.some((f) => f.need > 1)) return G.kind === 'panda' ? 'place' : 'big'; if (L.some((f) => f.team === 1 - p.team && !f.held && near(f))) return 'theirs';
-    if (WORDS[G.kind].line && (marks.some((m) => m.want && m.want(p)) || (into > 3 && into % 16 < 4))) return 'place'; if (into > 12 && !p.gusts && t >= p.breath && into % 14 < 5) return 'gust'; return 'tap'; };
-  const n = LINES.indexOf(which()); if (n !== h.n && (t - h.t > STAY || t < h.t)) { h.n = n; h.t = t; } return h.n;
+    if (P.home) return n('You’re home'); const late = G.phase === 'play' && P.x - G.storm < .3;
+    if (p.job === 'pilot') { if (wall) return n('Two holes'); if (late) return n('Faster'); if (P.stream) return n('Ride'); if (Math.abs(G.wish(p.team) - P.a) > .55) return n('Tap for a sharp'); if (g && g.x - P.x < .8) return n('Aim'); const L = G.team(p.team, 'trouble'); if (L.some((o) => !G.clouds.some((c) => c.held === o.pid)) && G.clouds.some((c) => c.team < 0 && !c.gone && c.x > P.x && c.x < P.x + .9 && Math.abs(c.y - P.y) > .2)) return n('Fly past'); return into > 11 ? n('Tap for a sharp') : n('Point'); }
+    if (p.job === 'wind') { const d = Math.hypot(p.x + G.cam - P.x, p.y - P.y); if (d > G.T.reach) return n('Too far'); if (P.a < -.3) return n('Going up'); if (P.a > .3) return n('Going down'); return late ? n('Faster') : n('Tap behind'); }
+    if (wall) return wall.good ? LOW : HIGH; if (G.clouds.some((c) => c.on === p.team && !c.gone)) return n('Rain'); if (G.clouds.some((c) => c.team === 1 - p.team && c.on < 0 && !c.gone)) return n('It’s coming'); if (G.clouds.some((c) => c.held === p.pid && !c.gone)) return n('Got one'); return n(G.clouds.some((c) => c.team < 0 && !c.gone && Math.hypot(c.x - P.x, c.y - P.y) < G.T.grab) ? 'Tap a cloud' : 'No cloud');
+  };
+  const k = which(); if (k !== h.n && (t - h.t > STAY || t < h.t || k === HIGH || k === LOW)) { h.n = k; h.t = t; } return h.n;
 }
