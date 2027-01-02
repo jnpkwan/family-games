@@ -509,8 +509,8 @@ window.SHOW = {
                                              // points: for everybody on the winning team, for knocking somebody off, for pulling somebody up, for still standing at the end
     did: { ball: 100, bomb: 80, crown: 10, giant: 150, pack: 60, videoke: 10, lechon: 100, halo: 60, jaws: 100, captain: 60, feed: 60, potluck: 80, candles: 30, lola: 10, chairs: 40, tower: 60, photo: 40 } // and for a goal, for somebody the bomb got after you passed it on, for every second with the crown, for knocking the giant off, for packing a present, for every second on the mic
   },
-  // The spells and the rounds are in _source/charm/rules.js.
-  charm: { line: 'Draw a spell in the air, then tap at a rival. Free your friends. Most people still normal wins.' },
+  // The rules and the rounds are in _source/charm/rules.js.
+  charm: { line: 'Fly where your phone points and zap your rivals into pandas. The side with more points wins.' },
   // The rounds themselves are in _source/poise/rules.js.
   poise: { line: 'Two crews of waiters, one packed dance floor. Carry your cakes to your table, and tap the other crew’s before they get to theirs.' },
   // The dives themselves are in _source/fathom/rules.js.

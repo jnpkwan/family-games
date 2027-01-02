@@ -13,6 +13,8 @@ import { TEAMS as RUNNERS } from './snatch-rules.js';
 import { squad as runners } from './snatch-art.js';
 import { TEAMS as TOYS, gang } from './shove-art.js';
 import { divers } from './guest-pics.js';
+import { riders } from '../charm/pics.js';
+import { SIDES as WIZARDS } from '../charm/rules.js';
 import { person, WHO, STAR } from './cast.js';
 import { waiterSvg } from '../poise/folk.js';
 const cooks = (t) => { const [n, l, r] = [[3, 0, 1], [4, 5, 7]][t], at = (i, x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})">${cook(i, t)}</g>`; return `<svg class="crew" viewBox="-166 -262 332 272" aria-hidden="true">${at(l, -96, -6, .84)}${at(r, 96, -6, .84)}${at(n, 0, 2, .96)}</svg>`; };
@@ -31,5 +33,6 @@ export const SIDES = {
   dusk: { team: (t) => ({ name: DUSK[t][0], crew: valley(t) }), hint: 'Light it up together or against each other. The computer fills the empty places.' },
   fathom: { most: 10, team: (t) => ({ name: ['Coral', 'Kelp'][t], crew: divers(t) }), hint: 'Everybody on a team gets a job, and the jobs change every dive. The computer fills the empty places.' },
   poise: { most: 10, team: (t) => ({ name: ['Cherry', 'Lemon'][t], crew: waiters(t) }), hint: 'Carry together or against each other. The computer fills the empty places.' },
+  charm: { most: 10, team: (t) => ({ name: WIZARDS[t], crew: riders(t) }), hint: 'Fly together or against each other. The computer fills the empty places.' },
   shove: { team: (t) => ({ name: TOYS[t].name, crew: gang(t) }), hint: 'Fight together or against each other. The computer fills the empty places.' }
 };
