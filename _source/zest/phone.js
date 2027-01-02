@@ -3,10 +3,11 @@
 /* global ZEST_VERSION */
 import { basics } from '../basics/basics.js';
 import { net, useRoom, isCode, rehearsal } from '../gameshow/net.js';
-import { initial, keepAwake, watchConnection } from './common.js';
+import { initial, keepAwake, watchConnection } from '../pointer/common.js';
 import { callScreen } from '../gameshow/tide-link.js';
-import { makeAim } from './aim.js';
-import { pack, tellRead, MOST } from './wire.js';
+import { makeAim } from '../pointer/aim.js';
+import { allow, listen as sense } from '../pointer/sensor.js';
+import { pack, tellRead, MOST } from '../pointer/wire.js';
 import { makeSound } from './sound.js';
 
 const $ = (id) => document.getElementById(id), snd = makeSound(1.1), q = new URLSearchParams(location.search), code = rehearsal ? 'DEMO' : String(q.get('c') || '').toUpperCase();
@@ -26,12 +27,6 @@ $('nameIn').value = mem.get('gameshow-name') || mem.get('zest-name');
 async function joined() {
   const d = mem.get('gameshow-face'), t = net.real(); mem.set('zest-name', name); await net.update(`players/${me}`, { name, av: initial(name), at: t, v: 'zest' });
   if (/^data:image\/jpeg;base64,/.test(d) && d.length <= 20000) net.set(`pics/${me}`, { d }).catch(() => {});
-}
-const motion = typeof DeviceOrientationEvent !== 'undefined';
-// Safari only shows its question during a tap, so this is the first thing the tap does.
-async function allow() {
-  if (!motion) return 'none'; const ask = DeviceOrientationEvent.requestPermission; if (typeof ask !== 'function') return 'granted';
-  try { return await ask.call(DeviceOrientationEvent); } catch (e) { console.warn(e); return 'tap'; } // it wants a tap of its own, for instance after the keyboard's Go
 }
 $('nameForm').onsubmit = async (e) => {
   e.preventDefault(); name = $('nameIn').value.trim().slice(0, 24); if (!name) { $('nameIn').focus(); return; } const a = allow(); $('nameIn').blur(); $('go').disabled = true; const r = await a;
@@ -54,7 +49,7 @@ function connect() {
 
 /* ---------- the sword ---------- */
 let listening = false, finger = false, sentAt = 0;
-function listen() { if (listening) return; listening = true; addEventListener('deviceorientation', (e) => { if (finger) return; const n = performance.now(), t = Math.abs(n - e.timeStamp) < 1000 ? e.timeStamp : n, w = aim.feed(e.alpha, e.beta, e.gamma, t); if (w === 'lost' && page === 'play') relock(); if (page !== 'play' || !aim.ready) return; say(aim.across, aim.down, t, aim.speed); }); }
+function listen() { if (listening) return; listening = true; sense((alpha, beta, gamma, t) => { if (finger) return; const w = aim.feed(alpha, beta, gamma, t); if (w === 'lost' && page === 'play') relock(); if (page !== 'play' || !aim.ready) return; say(aim.across, aim.down, t, aim.speed); }); }
 // Where the tip is now, in degrees from the middle. speed in degrees a second.
 function say(x, y, t, speed) {
   no++; sent.push({ x, y, t }); if (sent.length > MOST) sent.shift(); send(t);

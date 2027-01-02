@@ -2,13 +2,13 @@
 /* global ZEST_VERSION */
 import { basics } from '../basics/basics.js';
 import { net, rehearsal } from '../gameshow/net.js';
-import { esc, keepAwake, watchConnection } from './common.js';
+import { esc, keepAwake, watchConnection } from '../pointer/common.js';
 import { av, tag, watchFaces, bobs } from '../gameshow/faces.js';
 import { qrOf } from '../gameshow/invite.js';
 import { answerPhones } from '../gameshow/tide-link.js';
-import { openRoom, roomCode } from './room.js';
+import { openRoom, roomCode } from '../pointer/room.js';
 import { makeGame, where, R } from './rules.js';
-import { unpack, makeClock, tellPack } from './wire.js';
+import { unpack, makeClock, tellPack } from '../pointer/wire.js';
 import { fruit, half, splat, blade, garden, leaves, ready, LOOK } from './art.js';
 import { makeSound } from './sound.js';
 
@@ -133,7 +133,7 @@ addEventListener('resize', size); size(); lobby(); requestAnimationFrame(loop); 
 if (/iPhone|Android.*Mobile/.test(navigator.userAgent)) $('small').hidden = false;
 
 (async () => {
-  try { await openRoom(); } catch (e) { console.error(e); $('code').innerHTML = '<p>No connection. Check the internet, then reload this page.</p>'; return; }
+  try { await openRoom('zest-room'); } catch (e) { console.error(e); $('code').innerHTML = '<p>No connection. Check the internet, then reload this page.</p>'; return; }
   const u = new URL('phone.html', location.href); u.search = rehearsal ? '?demo' : `?c=${roomCode()}`; $('code').innerHTML = qrOf(u.href); $('letters').textContent = roomCode();
   link = answerPhones(net, hear); net.on('ans', (v) => link.read(v || {})); watchFaces(net, () => { chipsWere = ''; });
   net.on('players', (v) => { const all = tag(v || {}); Object.keys(all).forEach((pid) => { const r = all[pid]; if (!r || !r.name) return; const p = P[pid] || (P[pid] = fresh(pid)), was = p.name; p.name = String(r.name).slice(0, 24); p.av = r.av; if (!was && now() > 2500) snd.joins(inNow().length); }); Object.keys(P).forEach((pid) => { if (P[pid].name && !all[pid]) { delete P[pid]; game.drop(pid); } }); });

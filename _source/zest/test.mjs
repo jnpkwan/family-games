@@ -1,5 +1,5 @@
 // node _source/zest/test.mjs : the aim, the messages and the game, without a page.
-import { makeAim, direction } from './aim.js'; import { pack, unpack, makeClock, tellPack, tellRead } from './wire.js'; import { makeGame, where, R } from './rules.js';
+import { makeAim, direction } from '../pointer/aim.js'; import { pack, unpack, makeClock, tellPack, tellRead } from '../pointer/wire.js'; import { makeGame, where, R } from './rules.js';
 let bad = 0; const ok = (what, v, x = '') => { if (!v) bad++; console.log(v ? 'ok  ' : 'FAIL', what, x); }, close = (a, b, d) => Math.abs(a - b) <= d;
 const seeded = (s) => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // What a phone reports when it points yaw (left is positive) and pitch, rolled in the hand. The same rotation, written the way iPhones do: gamma within 90.

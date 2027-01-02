@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { DEFINE, versioned } from './basics/put.mjs';
 import { checkAll } from './basics/check.mjs';
 const here = (p) => new URL(p, import.meta.url), read = (p) => readFileSync(here(p), 'utf8'), put = (html, mark, text) => html.split(mark).join(text);
-const small = { name: 'small', setup(b) { b.onResolve({ filter: /^\.\/common\.js$/ }, () => ({ path: here('./zest/common.js').pathname })); } };
+const small = { name: 'small', setup(b) { b.onResolve({ filter: /\/common\.js$/ }, () => ({ path: here('./pointer/common.js').pathname })); } };
 const js = async (n) => (await build({ entryPoints: [here(`./zest/${n}.js`).pathname], plugins: [small], bundle: true, minify: true, write: false, format: 'iife', target: 'es2019', loader: { '.css': 'text' }, define: { ...DEFINE, ZEST_VERSION: '"PAGE-VERSION"', BUILD: '"zest"', GAME_NAMES: read('./names.json') } })).outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 mkdirSync(here('../zest/'), { recursive: true }); const css = read('./zest/zest.css'), config = read('../gameshow/config.js');
 // Both pages have the same version, so a phone and the big screen always fit together.
