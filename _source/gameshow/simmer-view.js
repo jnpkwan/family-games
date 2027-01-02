@@ -4,7 +4,7 @@ import { setTimeout } from './pause.js';
 import { KNIFE } from './simmer-brief.js';
 import { FOOD, COOKED, DISH, MENUS, ON_FLOOR, FOOD as F, fits, stuffOf } from './simmer-rules.js';
 import { scenery, stir, hangings, LAMP } from './simmer-scene.js';
-import { SCARF, scarf, inner, station, vessel, FOLK, HAT, HATS, folkOf, TRIKE, FLAME, POT, PAN, STYLE, pic } from './simmer-art.js';
+import { SCARF, scarf, inner, station, vessel, FOLK, HAT, chefHead, guestHead, folkOf, TRIKE, FLAME, POT, PAN, STYLE, pic } from './simmer-art.js';
 const TAU = Math.PI * 2, YS = .88, clamp = (x, a, b) => Math.max(a, Math.min(b, x)), FONT = '-apple-system,BlinkMacSystemFont,"Game Inter",Roboto,"Segoe UI",Arial,sans-serif';
 const WALL = .62, FRONT = .42, UP = 1.05, FOOT = .78; // the wall behind the kitchen, the front of a counter, how much more wall there is when there's room, and the customers in front, in tiles
 
@@ -20,7 +20,7 @@ const CAT = '<path d="M-44-8C-62-20-60-44-46-48" fill="none" stroke="#2F2A3A" st
 const TICK = '<circle r="40" fill="#23A45B"/><path d="M-18 1l13 13 24-27" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>', WARN = '<path d="M0-40L44 34H-44z" fill="#E5372B" stroke="#E5372B" stroke-width="12" stroke-linejoin="round"/><path d="M0-16V10" stroke="#fff" stroke-width="12" stroke-linecap="round"/><circle cy="27" r="7" fill="#fff"/>';
 const FLOOR = { tile: [['#F9DDA4', '#F3CD84'], ['#DDCDF9', '#CFBBF4']], tile2: [['#F9DDA6', '#F1C877'], ['#D9C8F8', '#C2A8F0']], steel: [['#E6DCC8', '#DACDB3'], ['#CDC8E0', '#BFB9D6']], road: [['#F0E2C4', '#E6D4AE'], ['#E4DDF2', '#D7CDEB']], deck: [['#D9A262', '#CF9553'], ['#C3A0CF', '#B791C6']] };
 
-// look(id) = { name, head (their cut-out head from bobble.js, or null for an animal), me }. zoom = tiles across at the most (phones follow their cook when the kitchen is wider), 0 = always all of it.
+// look(id) = { name, head (their cut-out head from bobble.js, or null for one of the cast), me }. zoom = tiles across at the most (phones follow their cook when the kitchen is wider), 0 = always all of it.
 export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '', dim = .8 }) {
   const x = canvas.getContext('2d'), S = M.S; let W = 0, H = 0, t = 40, ox = 0, oy = 0, base = null, back = null, foot = FOOT, folks = {}, bits = [], pops = [], puffs = [], time = 0, cam = null, shake = 0; const mem = {}, hot = {};
   const X = (a) => ox + (a + .5) * t, Y = (b) => oy + (b + .5) * t * YS, tall = M.h * YS + WALL;
@@ -47,9 +47,9 @@ export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '', dim =
   function warm() {
     S.forEach((s) => { stat(s); if (s.in) pot(s, { L: [], cook: 0, burnt: 0 }); }); const m = MENUS[M.menu]; stuffOf(M.menu).forEach((f) => { food(f); if (FOOD[f].chop) food(`${f}.`); }); food('x'); food('dirty'); food('p:');
     m.dishes.forEach((d) => { const n = d.parts.length; for (let i = 1; i < 1 << n; i++) food(`p:${d.parts.filter((_, j) => i >> j & 1).join()}`); d.parts.filter((c) => COOKED[c]).forEach((c) => { const C = COOKED[c], s = S.find((q) => q.in === C.in); if (!s) return; food(c); for (let i = 1; i <= C.of.length; i++) pot(s, { L: C.of.slice(0, i), cook: 0, burnt: 0 }); pot(s, { L: C.of, cook: 1, burnt: 0 }); pot(s, { L: C.of, cook: 1, burnt: 1 }); }); });
-    [0, 1].forEach((k) => picture(`fl${k}`, [-45, -95, 90, 100], t * .7, () => FLAME(k))); SCARF.forEach((_, i) => body(i)); cat(); heart(); hat(); FOLK.forEach((_, i) => head(i)); if (M.street.length) trike(); tick(); warn(); ctop();
+    [0, 1].forEach((k) => picture(`fl${k}`, [-45, -95, 90, 100], t * .7, () => FLAME(k))); SCARF.forEach((_, i) => body(i)); cat(); heart(); hat(); for (let i = 0; i < FOLK; i++) { head(i); guest(i); } if (M.street.length) trike(); tick(); warn(); ctop();
   }
-  const body = (i) => picture(`body${team}${i}`, [-34, 2, 68, 60], t * .68, () => BODY(team, i)), cat = () => picture('cat', [-64, -58, 128, 74], t * 1.15, () => CAT), heart = () => picture('heart', [-40, -40, 80, 80], t * .4, () => HEART), hat = () => picture('hat', [-48, -46, 96, 64], t * .7, () => HAT), head = (i) => picture(`head${i}`, [-60, -66, 120, 112], t * .96, () => FOLK[i]), trike = () => picture('trike', [-125, -90, 250, 170], t * 3, () => TRIKE), tick = () => picture('tick', [-50, -50, 100, 100], t * .4, () => TICK), warn = () => picture('warn', [-56, -56, 112, 112], t * .5, () => WARN), ctop = () => picture(`ct${team}`, [0, -24, 100, 156], t, () => station('c', team));
+  const body = (i) => picture(`body${team}${i}`, [-34, 2, 68, 60], t * .68, () => BODY(team, i)), cat = () => picture('cat', [-64, -58, 128, 74], t * 1.15, () => CAT), heart = () => picture('heart', [-40, -40, 80, 80], t * .4, () => HEART), hat = () => picture('hat', [-48, -46, 96, 64], t * .7, () => HAT), FACE = [-92, -134, 184, 226], head = (i) => picture(`head${i}${team}`, FACE, t * 1.07, () => chefHead(i, team)), guest = (i) => picture(`guest${i}`, FACE, t * .96, () => guestHead(i)), trike = () => picture('trike', [-125, -90, 250, 170], t * 3, () => TRIKE), tick = () => picture('tick', [-50, -50, 100, 100], t * .4, () => TICK), warn = () => picture('warn', [-56, -56, 112, 112], t * .5, () => WARN), ctop = () => picture(`ct${team}`, [0, -24, 100, 156], t, () => station('c', team));
 
   const hung = hangings(M.k, M.w), hang = (p) => picture(`w:${p.id}`, [0, 0, 100, 100], t * 1.15, p.svg);
   /* ---------- the floor, drawn once ---------- */
@@ -116,8 +116,8 @@ export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '', dim =
     const bd = body(slot); if (bd.ok) x.drawImage(bd.c, -bd.w / 2 * .94, -t * .52, bd.w * .94, bd.h * .94);
     const hy = -t * .76, r = t * .33, f = L.head, z = f ? r * 2.5 / (f.y - f.top) : 0, who = folkOf(p.id), nod = p.work ? Math.abs(busy) * t * .015 : 0;
     if (f) x.drawImage(f.c, sx * t * .02 - f.x * z, hy + nod + r * 1.05 - f.y * z, f.size * z, f.size * z);
-    else { const h = head(who); if (h.ok) x.drawImage(h.c, -h.w / 2 * .88 + sx * t * .03, hy - h.h * .52 + nod, h.w * .88, h.h * .88); }
-    const ht = hat(); if (ht.ok) x.drawImage(ht.c, -ht.w * .46 + sx * t * .03, hy + (f ? -r * 1.08 : (HATS[who] + 22) * k * .9) - ht.h * .74 + nod, ht.w * .92, ht.h * .92);
+    else { const h = head(who); if (h.ok) x.drawImage(h.c, -h.w / 2 + sx * t * .03, hy - h.h * .655 + nod, h.w, h.h); } // the cast wears its own hat
+    const ht = hat(); if (f && ht.ok) x.drawImage(ht.c, -ht.w * .46 + sx * t * .03, hy - r * 1.08 - ht.h * .74 + nod, ht.w * .92, ht.h * .92);
     if (!up) carry(); x.restore();
     if (p.spray) for (let i = 0; i < 2; i++) puffs.push({ x: p.x + sx * .7, y: p.y - .35 + sy * .6, r: .1 + Math.random() * .14, c: '#fff', up: 0, life: .45, age: 0, d: 0, vx: sx * 4.5 + Math.random() - .5, vy: sy * 4.5 + Math.random() - .5 });
     if (scared && Math.random() < .12) bits.push({ x: p.x + (Math.random() - .5) * .5, y: p.y - 1, vx: (Math.random() - .5) * 2, vy: -1.4, r: .05, life: .45, c: '#9BDDF7' });
@@ -130,11 +130,11 @@ export function makeView({ canvas, M, team, look, calm, zoom = 0, me = '', dim =
   const doors = S.filter((s) => s.t === 'p'), mid = doors.reduce((a, s) => a + s.x, 0) / (doors.length || 1);
   function line(n, dt, over) {
     if (!foot) return; const L = n.orders, b0 = oy + M.h * YS * t + t * .4, half = (L.length - 1) / 2, m0 = clamp(mid, half * .98 + .1, M.w - 1.1 - half * .98);
-    L.forEach((o, i) => { const q = folks[o.id] = folks[o.id] || { x: o.id % 2 ? -2 : M.w + 1, i: (o.id * 7 + M.w) % FOLK.length, step: 0 }; q.f = o.f; q.to = m0 + (i - half) * .98; q.seen = time; });
+    L.forEach((o, i) => { const q = folks[o.id] = folks[o.id] || { x: o.id % 2 ? -2 : M.w + 1, i: (o.id * 7 + M.w) % FOLK, step: 0 }; q.f = o.f; q.to = m0 + (i - half) * .98; q.seen = time; });
     Object.keys(folks).forEach((id) => {
       const q = folks[id], here = q.seen === time; if (!here && !q.bye) { q.bye = time; q.ok = q.f > .03; q.to = q.x + (q.x < M.w / 2 ? -1 : 1) * M.w; } const w = time - (q.bye || time); if (w > 2.4) { delete folks[id]; return; } const go = !q.bye || w > .5 ? clamp(q.to - q.x, -dt * 5, dt * 5) : 0; q.x += go; q.step += Math.abs(go) * 6;
-      const late = here && q.f <= .25, a = X(q.x) + (late && !calm ? Math.sin(time * 38 + q.i) * t * .02 : 0), hop = Math.abs(Math.sin(q.step)) * t * .06 + (q.bye && q.ok && w < .5 ? Math.sin(w * TAU) * t * .3 : 0), b = b0 - hop, h = head(q.i); if (a < -t || a > W + t) return;
-      shade(a, b0 + t * .42, t * .3, t * .09); x.fillStyle = ['#E8E1F2', '#F2C14E', '#5FB7C9', '#E98C7A', '#9CC46A', '#C9A0DC'][q.i]; x.beginPath(); x.ellipse(a, b + t * .34, t * .27, t * .2, 0, 0, TAU); x.fill(); if (h.ok) x.drawImage(h.c, a - h.w * .38, b - h.h * .42, h.w * .76, h.h * .76);
+      const late = here && q.f <= .25, a = X(q.x) + (late && !calm ? Math.sin(time * 38 + q.i) * t * .02 : 0), hop = Math.abs(Math.sin(q.step)) * t * .06 + (q.bye && q.ok && w < .5 ? Math.sin(w * TAU) * t * .3 : 0), b = b0 - hop, h = guest(q.i); if (a < -t || a > W + t) return;
+      shade(a, b0 + t * .42, t * .3, t * .09); x.fillStyle = ['#3FA37C', '#8E4A78', '#5FB7C9', '#E98C7A', '#F2C14E', '#F0722E', '#C22E6A', '#4E7FD0'][q.i]; x.beginPath(); x.ellipse(a, b + t * .34, t * .27, t * .2, 0, 0, TAU); x.fill(); if (h.ok) x.drawImage(h.c, a - h.w / 2, b - h.h * .68, h.w, h.h);
       if (late) { x.globalAlpha = .3 + .14 * Math.sin(time * 12); x.fillStyle = '#E5372B'; x.beginPath(); x.ellipse(a, b, t * .3, t * .27, 0, 0, TAU); x.fill(); x.globalAlpha = 1; over.push(() => put(warn(), a + t * .3, b - t * .3, t * .3)); } if (q.bye && q.ok) over.push(() => put(heart(), a + t * .28, b - t * (.35 + w * .3), t * .34));
     });
   }

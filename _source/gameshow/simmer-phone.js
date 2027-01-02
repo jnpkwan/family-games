@@ -8,7 +8,7 @@ import { makeMirror } from './simmer-mirror.js';
 import { makeLost, QUIET } from './gone.js';
 import { makeView, tickets } from './simmer-view.js';
 import { readMine } from './simmer-wire.js';
-import { pic, who as animal } from './simmer-art.js';
+import { pic, who as chef } from './simmer-art.js';
 import { recipes, news, nextStep } from './simmer-brief.js';
 import { TURN } from './tide-phone.js';
 import { shout as shoutIn } from './simmer-say.js';
@@ -100,7 +100,7 @@ export function makeStove(P) {
   [window, P.seat ? window.parent : null].filter(Boolean).forEach((w) => { w.addEventListener('keydown', key(true)); w.addEventListener('keyup', key(false)); w.addEventListener('blur', () => { if (down.size) { down.clear(); pad.m = 0; } }); });
 
   /* ---------- your kitchen, on this phone ---------- */
-  const mug = (t) => (P.cutOut(P.me) ? P.av(P.me) : animal(P.me, t, slot())); // me, the way the kitchen shows me
+  const mug = (t) => (P.cutOut(P.me) ? P.av(P.me) : chef(P.me, t, slot())); // me, the way the kitchen shows me
   const look = (pid) => ({ name: pid.startsWith('cpu-') ? '' : P.plain(pid), head: P.cutOut(pid) });
   const pips = (k, won) => Array.from({ length: T.wins }, (_, i) => `<i class="${i < won[k] ? 'on' : ''}"></i>`).join(''), won = () => { const st = P.st(); return st.won || P.won() || [0, 0]; };
   // My own team is always on the left.

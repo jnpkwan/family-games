@@ -12,7 +12,7 @@ import { squad } from './tide-art.js';
 import { TEAMS as RUNNERS } from './snatch-rules.js';
 import { squad as runners } from './snatch-art.js';
 import { TEAMS as TOYS, gang } from './shove-art.js';
-const cooks = (t) => `<svg class="crew" viewBox="-104 -118 208 134" aria-hidden="true"><g transform="translate(-56 6) scale(.86)">${cook(t * 3 + 1, t)}</g><g transform="translate(56 6) scale(.86)">${cook(t * 3 + 2, t)}</g><g transform="translate(0 22)">${cook(t * 3, t)}</g></svg>`;
+const cooks = (t) => { const [n, l, r] = [[3, 0, 1], [4, 5, 7]][t], at = (i, x, y, z) => `<g transform="translate(${x} ${y}) scale(${z})">${cook(i, t)}</g>`; return `<svg class="crew" viewBox="-166 -262 332 272" aria-hidden="true">${at(l, -96, -6, .84)}${at(r, 96, -6, .84)}${at(n, 0, 2, .96)}</svg>`; };
 // most = how many fit on a team (left out: as many as want to). Somebody who wants to come to a full one waits until somebody there wants to swap.
 // team(t) = its name and picture. hint = what the page says under the two teams.
 export const SIDES = {
