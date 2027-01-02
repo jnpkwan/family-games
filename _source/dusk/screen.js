@@ -200,9 +200,9 @@ function finish() {
 function dance(c, r) { const x = c.getContext('2d'), go = () => { if (!c.isConnected || mode !== 'over') return; x.clearRect(0, 0, 440, 480); const bot = (P[r.pid] || {}).bot; body(x, r.pid, r.team, 220, 462, bot ? 400 : 430, { t: sec(), pose: r.place === 1 && !bot ? 'trophy' : 'cheer' }); requestAnimationFrame(go); }; go(); }
 
 picker(); $('start').onclick = start; $('go').onclick = () => { from = 0; }; $('again').onclick = () => { $('start').disabled = false; start(); }; $('more').onclick = lobby; $('figures').onclick = () => { $('numbers').hidden = !$('numbers').hidden; };
-const full = () => { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else if (e.requestFullscreen || e.webkitRequestFullscreen) (e.requestFullscreen || e.webkitRequestFullscreen).call(e); }, quiet = () => { snd.mute(!snd.off); $('sound').textContent = snd.off ? 'Sound off' : 'Sound on'; };
-$('full').onclick = full; $('sound').onclick = quiet; $('full').hidden = !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
-addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; if (e.key === 'f') full(); if (e.key === 'm') quiet(); if ((e.key === ' ' || e.key === 'Enter') && !/^(BUTTON|A)$/.test((document.activeElement || {}).tagName)) { e.preventDefault(); if (mode === 'how') from = 0; else if (mode === 'over') $('again').click(); else start(); } });
+const quiet = () => { snd.mute(!snd.off); $('sound').textContent = snd.off ? 'Sound off' : 'Sound on'; };
+$('sound').onclick = quiet;
+addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; if (e.key === 'm') quiet(); if ((e.key === ' ' || e.key === 'Enter') && !/^(BUTTON|A)$/.test((document.activeElement || {}).tagName)) { e.preventDefault(); if (mode === 'how') from = 0; else if (mode === 'over') $('again').click(); else start(); } });
 addEventListener('resize', size); size(); lobby(); requestAnimationFrame(loop); watchConnection(net);
 if (/iPhone|Android.*Mobile/.test(navigator.userAgent)) $('small').hidden = false;
 

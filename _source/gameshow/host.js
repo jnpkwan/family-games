@@ -1112,7 +1112,7 @@ $('vol').oninput = (e) => sfx.set(e.target.value / 100, false); $('vol').onchang
 document.addEventListener('keydown', (e) => {
   if (st && (seat.on && isDirect(cur().type) && !['twist', 'done'].includes(st.phase))) return; // the same keys steer
   if (e.repeat || ['INPUT', 'SELECT', 'BUTTON'].includes(e.target.tagName) || document.querySelector('.choose') || sending()) return; if (deskOpen()) { if (e.key === 'Escape' || e.key === 'd') deskShow(false); return; } if (e.key === 'd') return deskShow(true);
-  if (e.key === 'p' && canHold()) return hold(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && (cur().type === 'intro' || st.phase === 'done') && Q.pageBack && Q.pageBack())) back(); } else if (e.key === 'g') goHome(); else if (e.key === 'i' && st && cur().type !== 'lobby') { deskShow(true); desk.letIn(); } else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted); else if (e.key === 'f' && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+  if (e.key === 'p' && canHold()) return hold(); if (['ArrowRight', ' ', 'Enter', 'PageDown'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); if (!(st && (cur().type === 'intro' || st.phase === 'done') && Q.pageBack && Q.pageBack())) back(); } else if (e.key === 'g') goHome(); else if (e.key === 'i' && st && cur().type !== 'lobby') { deskShow(true); desk.letIn(); } else if (e.key === 'm') sfx.set(sfx.vol || .7, !sfx.muted);
 });
 const blank = () => ({ key: 'lobby', game: GAME, run: newRun(), phase: 'show', t0: net.now(), at: net.now(), limit: 0 });
 

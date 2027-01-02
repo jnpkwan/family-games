@@ -467,7 +467,7 @@ function tell(what, details = {}) { show = { ...details, n: Date.now(), what }; 
 const SCREENS = {
   title: () => `<main class="title">
     <section class="hero">
-      <a class="games" href="../">‹ Games</a>
+      <div class="ups"><a class="games" href="../">‹ Games</a><button type="button" class="games" data-full="text" data-remote="off" aria-label="Full screen"></button></div>
       <h1>GAMENAME</h1>
       <div class="where"><span>Last seen in</span>${flap(pick(PLACES).city, 'big')}</div>
       <p class="lede">Ten light-fingered birds are loose in the world. Follow the clues, work out who did it, and catch them before the trail goes cold.</p>
@@ -495,7 +495,7 @@ const SCREENS = {
   city: () => {
     const k = G.k, name = caller(), last = atEnd();
     return cityView({ at: k.at, fact: k.fact, stop: [k.idx + 1, k.route.length], left: k.left, total: k.total, risk: danger(), ask: ASK, atEnd: last,
-      hold: holdButton('quiet'), tools: `${team().length || G.room ? btn('team', 'Team', 'quiet') : ''}${btn('sound', soundLabel(), 'quiet')}${btn('quit', 'Leave case', 'quiet')}`,
+      hold: holdButton('quiet'), tools: `${team().length || G.room ? btn('team', 'Team', 'quiet') : ''}${btn('sound', soundLabel(), 'quiet')}<button type="button" class="quiet" data-full data-remote="off" aria-label="Full screen"></button>${btn('quit', 'Leave case', 'quiet')}`,
       trace: trace(), spots: k.spots.map(s => [s.name, s.gone ? 'gone' : s.asked, s.by]), said: saidTo(self()),
       hint: last ? 'They are at the airport. Check your clues, then go to the gate.' : !G.me && team().length ? 'Anybody can question them. Tap one on your phone.' : 'Tap someone to question them.',
       title: name ? `${esc(name)} leads` : last ? 'The end of the trail' : 'Your notebook', crew: crew(roll(), G.lead),
@@ -1021,7 +1021,7 @@ setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $
 document.addEventListener('soundstate', () => { const b = $('.bar [data-act=sound]'); if (b) b.textContent = soundLabel(); });
 sweep();
 // Between cases only: a case that is under way finishes on the page it started on.
-basics({ newest: { version: VERSION, ready: () => view === 'title' && !modal && !busy && !partyWait && !moving && !$('.outside') && !$('#camera') && !$('#myname')?.value, stuck: () => note('This page is out of date. Close it and open the game again.') } });
+basics({ full: { key: false }, newest: { version: VERSION, ready: () => view === 'title' && !modal && !busy && !partyWait && !moving && !$('.outside') && !$('#camera') && !$('#myname')?.value, stuck: () => note('This page is out of date. Close it and open the game again.') } });
 if (G.back) {       // carrying on for somebody who left
   const v = G.back; G.back = ''; save(); carried('own');
   try { sessionStorage.setItem('party-back', G.me); } catch { /* they type it again in the next game */ }

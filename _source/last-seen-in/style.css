@@ -26,7 +26,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 /* title */
 /* The opening grows out of its card on the home page: same sky, same little planet. --k is one unit of a 900-wide planet. */
 .title{--k:min(.1vw,.15vh);position:relative;isolation:isolate;overflow:hidden;min-height:100dvh;display:grid;background:linear-gradient(#0F62B4,#2D8FDD 52%,#8FD4F7);color:#fff}
-.games{align-self:flex-start;padding:11px 20px 12px 16px;border-radius:99px;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.3);color:#fff;font-weight:600;font-size:17px;line-height:1.2;text-decoration:none;transition:transform .35s var(--spring),background .2s}.games:hover{background:rgba(255,255,255,.3)}.games:active{transform:scale(.955)}
+.ups{display:flex;gap:10px}.ups>button{min-height:0}.games{align-self:flex-start;padding:11px 20px 12px 16px;border-radius:99px;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.3);color:#fff;font-weight:600;font-size:17px;line-height:1.2;text-decoration:none;transition:transform .35s var(--spring),background .2s}.games:hover{background:rgba(255,255,255,.3)}.games:active{transform:scale(.955)}
 .world{position:absolute;z-index:-1;left:34%;top:calc(100% - var(--k)*146);width:0;height:0}
 .spin{position:absolute;width:calc(var(--k)*900);height:calc(var(--k)*900);left:calc(var(--k)*-450);top:0}.spin>svg{display:block;width:100%;height:100%;overflow:visible}
 .spin .on{position:absolute;left:50%;top:50%;width:calc(var(--k)*150);margin-left:calc(var(--k)*-75);height:calc(var(--k)*180);margin-top:calc(var(--k)*-619);transform-origin:50% calc(var(--k)*619);transform:rotate(calc(var(--i)*36deg + 12deg))}

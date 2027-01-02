@@ -217,9 +217,9 @@ function finish() {
 function dance(c, pid, side, won) { const y = c.getContext('2d'), q = duel.people[pid], how = Object.fromEntries(['bubble', 'flip', 'panda', 'tiny'].map((n, i) => [n, duel.has(pid, i) ? ({ tiny: .8, bubble: .7 }[n] || 1) : 0])), go = () => { if (!c.isConnected || mode !== 'over' || !q) return; const t = sec() + pid.length; y.clearRect(0, 0, 320, 400); wizard(y, pid, 160, 380 - (won && !P[pid] ? Math.abs(Math.sin(t * 5)) * 22 : 0), 260, side, t, how, { pose: won ? 'cheer' : 'sulk' }); requestAnimationFrame(go); }; go(); }
 
 $('start').onclick = start; $('again').onclick = () => { $('start').disabled = false; start(); }; $('more').onclick = lobby; $('figures').onclick = () => { $('numbers').hidden = !$('numbers').hidden; };
-const full = () => { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else if (e.requestFullscreen || e.webkitRequestFullscreen) (e.requestFullscreen || e.webkitRequestFullscreen).call(e); }, quiet = () => { snd.mute(!snd.off); $('sound').textContent = snd.off ? 'Sound off' : 'Sound on'; };
-$('full').onclick = full; $('sound').onclick = quiet; $('full').hidden = !(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
-addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; if (e.key === 'f') full(); if (e.key === 'm') quiet(); if ((e.key === ' ' || e.key === 'Enter') && !/^(BUTTON|A)$/.test((document.activeElement || {}).tagName)) { e.preventDefault(); if (mode === 'over') $('again').click(); else if (mode === 'play') { if ($('turn').hidden) duel.skip(sec()); else nextRound(); } else start(); } });
+const quiet = () => { snd.mute(!snd.off); $('sound').textContent = snd.off ? 'Sound off' : 'Sound on'; };
+$('sound').onclick = quiet;
+addEventListener('keydown', (e) => { if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return; if (e.key === 'm') quiet(); if ((e.key === ' ' || e.key === 'Enter') && !/^(BUTTON|A)$/.test((document.activeElement || {}).tagName)) { e.preventDefault(); if (mode === 'over') $('again').click(); else if (mode === 'play') { if ($('turn').hidden) duel.skip(sec()); else nextRound(); } else start(); } });
 addEventListener('resize', size); size(); lobby(); requestAnimationFrame(loop); watchConnection(net);
 if (/iPhone|Android.*Mobile/.test(navigator.userAgent)) $('small').hidden = false;
 

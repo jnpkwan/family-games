@@ -171,6 +171,6 @@ WORLDS
 @media (hover:hover) and (pointer:fine){#players:hover{transform:translateY(-2px)}}@media (min-aspect-ratio:1/1){#players{margin-top:calc(clamp(18px,6vh,76px)*-.5)}}@media (max-width:600px),(max-height:520px){#players{min-height:46px;font-size:16px}}@media (max-height:520px) and (min-aspect-ratio:1/1){#players{margin-top:-4px}}
 
 /* The music's switch. Until the browser lets the sound start, it breathes. */
-#mu{position:fixed;z-index:5;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--glass);color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 8px 24px -8px rgba(0,0,0,.6);cursor:pointer;touch-action:manipulation}
-#mu:focus-visible{outline:4px solid var(--focus);outline-offset:3px}
+#mu,#full{position:fixed;z-index:5;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--glass);color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 8px 24px -8px rgba(0,0,0,.6);cursor:pointer;touch-action:manipulation}
+#full{right:calc(max(14px,env(safe-area-inset-right)) + 54px);font-size:15px}#mu:focus-visible,#full:focus-visible{outline:4px solid var(--focus);outline-offset:3px}
 @media (prefers-reduced-motion:no-preference){#mu.asleep svg{animation:breathe 2.4s ease-in-out infinite}@keyframes breathe{50%{transform:scale(1.16)}}}

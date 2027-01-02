@@ -36,7 +36,7 @@ button:disabled{opacity:.45;cursor:default;transform:none}
 /* title */
 /* The opening grows out of its card on the home page: same sky, same little planet. --k is one unit of a 900-wide planet. */
 .title{--k:min(.1vw,.15vh);position:relative;isolation:isolate;overflow:hidden;min-height:100dvh;display:grid;background:linear-gradient(#0F62B4,#2D8FDD 52%,#8FD4F7);color:#fff}
-.games{align-self:flex-start;padding:11px 20px 12px 16px;border-radius:99px;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.3);color:#fff;font-weight:600;font-size:17px;line-height:1.2;text-decoration:none;transition:transform .35s var(--spring),background .2s}.games:hover{background:rgba(255,255,255,.3)}.games:active{transform:scale(.955)}
+.ups{display:flex;gap:10px}.ups>button{min-height:0}.games{align-self:flex-start;padding:11px 20px 12px 16px;border-radius:99px;background:rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1px 0 rgba(255,255,255,.3);color:#fff;font-weight:600;font-size:17px;line-height:1.2;text-decoration:none;transition:transform .35s var(--spring),background .2s}.games:hover{background:rgba(255,255,255,.3)}.games:active{transform:scale(.955)}
 .world{position:absolute;z-index:-1;left:34%;top:calc(100% - var(--k)*146);width:0;height:0}
 .spin{position:absolute;width:calc(var(--k)*900);height:calc(var(--k)*900);left:calc(var(--k)*-450);top:0}.spin>svg{display:block;width:100%;height:100%;overflow:visible}
 .spin .on{position:absolute;left:50%;top:50%;width:calc(var(--k)*150);margin-left:calc(var(--k)*-75);height:calc(var(--k)*180);margin-top:calc(var(--k)*-619);transform-origin:50% calc(var(--k)*619);transform:rotate(calc(var(--i)*36deg + 12deg))}
@@ -676,19 +676,56 @@ function letRemoteIn(root = '../') {
   look(); addEventListener('seats', look); addEventListener('storage', (e) => { if (e.key === SLOT) look(); });
 }
 return { letRemoteIn }; })();
+const { fullScreen } = (() => {
+// Full screen, for whatever page is on the projector. One button for all of them: any element with data-full is it, and this file does the rest (README, "Full screen").
+// data-full        = a small picture, arrows out or arrows in
+// data-full="text" = the words, "Full screen" or "Exit full screen"
+// A browser drops out of full screen every time another page opens, and only goes back for a real click or key. So the tab remembers that somebody wanted it, and the first click on the next page brings it back, whatever that click was for.
+const PHONE = /\/(phone|desk|edit)(\.html)?$|\/gameshow\/(index\.html)?$/, WANT = 'full-screen';
+const art = (d) => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='${d}'/%3E%3C/svg%3E")`;
+const OUT = art('M14.500 4H20v5.500M20 4l-6.500 6.500M9.500 20H4v-5.500M4 20l6.500-6.500'), IN = art('M19.500 10H14V4.500M14 10l6.500-6.500M4.500 14H10v5.500M10 14l-6.500 6.500');
+// A phone in the hand has no use for it, and an iPhone can't do it at all.
+const LOOK = `[data-full]::before{content:"";display:block;width:1.45em;height:1.45em;margin:auto;background:currentColor;-webkit-mask:${OUT} center/contain no-repeat;mask:${OUT} center/contain no-repeat}[data-fills=on] [data-full]::before{-webkit-mask-image:${IN};mask-image:${IN}}[data-full=text]::before{display:none}[data-full=text]::after{content:"Full screen"}[data-fills=on] [data-full=text]::after{content:"Exit full screen"}[data-fills=no] [data-full]{display:none!important}@media (hover:none) and (max-width:1000px){[data-full]{display:none!important}}`;
+
+/** key: false = this page uses the F key for something else. */
+function fullScreen({ key = true } = {}) {
+  if (PHONE.test(location.pathname)) return;
+  // A page inside the big screen's page (Tempo and Shade open that way) makes the whole of it bigger, not just itself.
+  let D = document; try { D = window.top.document; } catch { /* inside somebody else's page */ } const mine = D === document;
+  const E = D.documentElement, ask = E.requestFullscreen || E.webkitRequestFullscreen, leave = D.exitFullscreen || D.webkitExitFullscreen, is = () => !!(D.fullscreenElement || D.webkitFullscreenElement);
+  const want = (v) => { try { if (v === undefined) return sessionStorage.getItem(WANT) === '1'; if (v) sessionStorage.setItem(WANT, '1'); else sessionStorage.removeItem(WANT); } catch { /* it just isn't remembered */ } return false; };
+  const look = document.createElement('style'); look.textContent = LOOK; document.head.append(look);
+  const paint = () => { document.documentElement.dataset.fills = !ask || !leave ? 'no' : is() ? 'on' : 'off'; }; paint(); if (!ask || !leave) return;
+  const go = (on) => { try { const p = on ? ask.call(E) : leave.call(D); if (p && p.catch) p.catch(() => {}); } catch { /* not now */ } }, turn = () => { const on = !is(); want(on); go(on); };
+  const back = (e) => { if (want() && !is() && !(e.target.closest && e.target.closest('a[href],[data-home],[data-leaves]'))) go(true); }; // not for a click that opens another page: it would be gone again in a second
+  // isTrusted = a real hand. The host's phone presses things too, but a browser doesn't go full screen for that.
+  addEventListener('click', (e) => { if (!e.isTrusted) return; const b = e.target.closest && e.target.closest('[data-full]'); if (!b) return back(e); turn(); if (e.detail) b.blur(); }, true); // without the focus, the space bar goes on with the game instead of pressing this again
+  const shown = () => [document, D].flatMap((d) => [...d.querySelectorAll('[data-full]')]).some((b) => b.getClientRects().length && !b.closest('[inert]'));
+  addEventListener('keydown', (e) => {
+    if (!e.isTrusted || e.repeat || e.metaKey || e.ctrlKey || e.altKey || /^(Escape|Tab|Shift|CapsLock|Meta|Control|Alt)$/.test(e.key) || (e.target.closest && e.target.closest('input,textarea,select,[contenteditable]'))) return;
+    if (key && /^f$/i.test(e.key) && shown()) turn(); else back(e);
+  }, true);
+  // Out of full screen on a page that stays open: somebody pressed Esc, so they've had enough of it. When another page is on its way, it's only the browser.
+  let going = -1e9; if (mine) { ['beforeunload', 'pagehide'].forEach((n) => addEventListener(n, () => { going = Date.now(); })); addEventListener('pageshow', () => { going = -1e9; paint(); }); }
+  const changed = () => { paint(); if (mine && !is()) setTimeout(() => { if (!is() && Date.now() - going > 5000) want(false); }, 700); }, ON = ['fullscreenchange', 'webkitfullscreenchange'];
+  ON.forEach((n) => D.addEventListener(n, changed)); if (!mine) addEventListener('pagehide', () => ON.forEach((n) => D.removeEventListener(n, changed))); // a page inside doesn't stay behind when it's taken away
+}
+return { fullScreen }; })();
 
 // taps: false      = a page that's only looked at
 // still: false      = a page that may be pulled down to reload it, because it isn't a game
 // outside: {…}     = what outside.js can be told. false = a page inside another page, which takes care of it
 // newest: {…}      = what newest.js needs to know: this page's version, and when it's a good moment. false = a page inside another page
+// full: {…}        = what full.js can be told
 // root = where the site begins, seen from this page
-function basics({ taps = true, still = true, outside = {}, newest, root }) {
-  document.documentElement.dataset.basics = 'basics-e32c9f80d3';
+function basics({ taps = true, still = true, outside = {}, full, newest, root }) {
+  document.documentElement.dataset.basics = 'basics-a3cae47f2c';
   noZoom();
   if (still) holdStill();
   if (taps) sureTaps();
   if (outside) goOutside(outside);
   letRemoteIn(root);
+  fullScreen(full);
   return newest ? keepNewest(newest) : undefined; // asks for a newer version right now
 }
 return basics; })();
@@ -5153,7 +5190,7 @@ function newest(...lists) {
 return {heard,remember,newest}})();
 const {VERSION,pinned,asker,heardVersion}=(()=>{// A browser may keep an old copy of a page after a release, and an old player page does not understand a new game. So each page knows its own
 // version (put in by the build), and gets the new one by itself, the way every page does (../basics/newest.js).
-const VERSION = 'ddd709937c';
+const VERSION = 'ce7f6b8bff';
 /** The same page of the same release, whatever this browser has kept. */
 const pinned = url => { const u = new URL(url); u.searchParams.set('v', VERSION); return u.href; };
 let look = () => {};
@@ -9127,7 +9164,7 @@ function tell(what, details = {}) { show = { ...details, n: Date.now(), what }; 
 const SCREENS = {
   title: () => `<main class="title">
     <section class="hero">
-      <a class="games" href="../">‹ Games</a>
+      <div class="ups"><a class="games" href="../">‹ Games</a><button type="button" class="games" data-full="text" data-remote="off" aria-label="Full screen"></button></div>
       <h1>Flight</h1>
       <div class="where"><span>Last seen in</span>${flap(pick(PLACES).city, 'big')}</div>
       <p class="lede">Ten light-fingered birds are loose in the world. Follow the clues, work out who did it, and catch them before the trail goes cold.</p>
@@ -9155,7 +9192,7 @@ const SCREENS = {
   city: () => {
     const k = G.k, name = caller(), last = atEnd();
     return cityView({ at: k.at, fact: k.fact, stop: [k.idx + 1, k.route.length], left: k.left, total: k.total, risk: danger(), ask: ASK, atEnd: last,
-      hold: holdButton('quiet'), tools: `${team().length || G.room ? btn('team', 'Team', 'quiet') : ''}${btn('sound', soundLabel(), 'quiet')}${btn('quit', 'Leave case', 'quiet')}`,
+      hold: holdButton('quiet'), tools: `${team().length || G.room ? btn('team', 'Team', 'quiet') : ''}${btn('sound', soundLabel(), 'quiet')}<button type="button" class="quiet" data-full data-remote="off" aria-label="Full screen"></button>${btn('quit', 'Leave case', 'quiet')}`,
       trace: trace(), spots: k.spots.map(s => [s.name, s.gone ? 'gone' : s.asked, s.by]), said: saidTo(self()),
       hint: last ? 'They are at the airport. Check your clues, then go to the gate.' : !G.me && team().length ? 'Anybody can question them. Tap one on your phone.' : 'Tap someone to question them.',
       title: name ? `${esc(name)} leads` : last ? 'The end of the trail' : 'Your notebook', crew: crew(roll(), G.lead),
@@ -9681,7 +9718,7 @@ setInterval(() => { if (view !== 'title' || modal || calm) return; const box = $
 document.addEventListener('soundstate', () => { const b = $('.bar [data-act=sound]'); if (b) b.textContent = soundLabel(); });
 sweep();
 // Between cases only: a case that is under way finishes on the page it started on.
-basics({ newest: { version: VERSION, ready: () => view === 'title' && !modal && !busy && !partyWait && !moving && !$('.outside') && !$('#camera') && !$('#myname')?.value, stuck: () => note('This page is out of date. Close it and open the game again.') } });
+basics({ full: { key: false }, newest: { version: VERSION, ready: () => view === 'title' && !modal && !busy && !partyWait && !moving && !$('.outside') && !$('#camera') && !$('#myname')?.value, stuck: () => note('This page is out of date. Close it and open the game again.') } });
 if (G.back) {       // carrying on for somebody who left
   const v = G.back; G.back = ''; save(); carried('own');
   try { sessionStorage.setItem('party-back', G.me); } catch { /* they type it again in the next game */ }
