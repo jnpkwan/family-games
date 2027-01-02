@@ -1,6 +1,7 @@
 // The computer's waiters. They fill up both crews, carry, help whoever lifts a big cake, steady a friend's cake, and make trouble. They point and tap just like a phone does. No page in here.
 import { R } from './rules.js';
-export const NAMES = [['Hugo', 'Pearl', 'Basil', 'Cleo', 'Otto', 'Dot'], ['Monty', 'Fleur', 'Ziggy', 'Mabel', 'Bruno', 'Ivy']];
+// In the order of the cast's people (folk.js), four to a crew.
+export const NAMES = [['Pearl', 'Dot', 'Basil', 'Hugo', 'Cleo', 'Otto'], ['Mabel', 'Monty', 'Ivy', 'Fleur', 'Tilly', 'Bruno']];
 export function makeBots(G, rnd = Math.random) {
   const B = {}, span = (a, b) => a + (b - a) * rnd(), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   // Moves a hand toward a place: gently with a cake, quickly without.

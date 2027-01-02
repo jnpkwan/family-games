@@ -17,7 +17,7 @@ import { sfx } from './sound.js';
 
 const HOLD = 650, CALM = 800, SWIPE = 56, STILL = 26; // ms to hold Host, ms after a change in which a tap means nothing, how far a swipe goes, and how far a tap may slip, in pixels
 const PLAYS = `gameshow-host-plays${rehearsal ? '-demo' : ''}`, mem = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch { /* private mode */ } return v || ''; };
-const OWN = { poise: 'Poise', dusk: 'Dusk' }; // the games with a phone page and a room of their own. Charm and Fathom are in the family's room (guests.js): the player page goes there by itself
+const OWN = { dusk: 'Dusk' }; // the games with a phone page and a room of their own. Charm, Fathom and Poise are in the family's room (guests.js): the player page goes there by itself
 const clock = () => performance.now(), me = new URLSearchParams(location.search).get('me');
 
 /** room, from, key() as in desk.js. linked() = the big screen has let this phone in. draw() = draw the command center again. */

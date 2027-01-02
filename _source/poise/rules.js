@@ -12,7 +12,7 @@ export const CAKES = {
 };
 // The three rounds of a game. dark = only a candle's light around everybody, royal = one cake in the middle that both crews want.
 export const ROUNDS = [{ name: 'The first dance' }, { name: 'Lights out', dark: true }, { name: 'The royal cake', royal: true }];
-export const R = { secs: 60, last: 20, twice: 2, reach: .075, arm: .15, carry: .62, heavy: .5, wind: .85, run: 1.5, slip: .14, lost: 1.5, tap: .37, again: .12, steady: .5, guest: .42, flung: 1.15, fling: 1, puddle: .5, dry: 7, mess: 3, wipe: .28, help: .8, floor: 6, table: .12, min: 3, apart: .34 };
+export const R = { secs: 60, read: 45, try: 30, last: 20, twice: 2, reach: .075, arm: .15, carry: .62, heavy: .5, wind: .85, run: 1.5, slip: .14, lost: 1.5, tap: .37, again: .12, steady: .5, guest: .42, flung: 1.15, fling: 1, puddle: .5, dry: 7, mess: 3, wipe: .28, help: .8, floor: 6, table: .12, min: 3, apart: .34 };
 // reach = how near you have to point, arm = how near the waiter has to be to pick up, carry and heavy = how fast a tray may go, wind = how far a cake leans back at full speed (so a fast one falls more easily), slip = a thumb that lets go for less than this never let go.
 // tap = how far one tap tips a cake (1 = it falls), again = between two taps of the same person, steady = what's left of the wobble after a friend's tap. guest = a dancing couple bumps into you, flung = somebody sent them.
 // puddle = stepping into cream, mess = seconds with cake in your face, wipe = what your own tap takes off that, help = a friend's. floor = how long a cake that was put down waits. min = people on each side, the computer fills up. apart = how far two people may pull a big cake apart.
@@ -80,7 +80,7 @@ export function makeBall({ rnd = Math.random, emit = () => {}, secs = R.secs } =
   }
   const S = {
     get phase() { return phase; }, get cakes() { return cakes; }, get guests() { return guests; }, get puddles() { return puddles; }, get score() { return score; }, get served() { return served; }, get area() { return A; }, get final() { return final; }, get dark() { return !!rule.dark; }, get royal() { return !!rule.royal; }, people, list, target, held, full, top,
-    remain: (t) => (phase === 'play' ? Math.max(0, secs - (t - t0)) : 0),
+    secs, remain: (t) => (phase === 'play' ? Math.max(0, secs - (t - t0)) : 0),
     join(pid, side, bot) { const p = people[pid]; if (p && p.side === side) p.on = true; else { if (p) S.drop(pid); people[pid] = fresh(side, bot); } },
     away(pid) { if (people[pid]) { letGo(pid, last, 'slip'); people[pid].on = false; } }, drop(pid) { if (people[pid]) { letGo(pid, last, 'slip'); delete people[pid]; } },
     /** A room. at = { x0, x1, y0, y1, warm } = the floor, k = how much further a small turn goes from where people sit, unless a person has a number of their own (far), which = one of ROUNDS, on = the points so far stay. */

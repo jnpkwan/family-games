@@ -9,12 +9,11 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>/*CSS*/</style>
 </head>
-<body class="phone" data-page="name">
-<section id="name"><h1>Poise</h1><p class="lead">Your phone is the tray.</p>
-<form id="nameForm"><label for="nameIn">Your name</label><input id="nameIn" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="go"><button id="go" class="main">Pick up the tray</button><p id="say" role="status">Your phone asks to use motion. Tap <b>Allow</b>.</p></form>
-<form id="codeForm"><div id="lost" hidden><p>Scan the code on the big screen, or type its four letters.</p><input id="codeIn" maxlength="4" autocomplete="off" autocapitalize="characters" aria-label="Code"><button class="main">Join</button></div></form></section>
+<body class="phone" data-page="">
+<section id="hi" hidden><h1 id="hello"></h1><p class="lead">You point with your phone in this one, so it asks to use motion. Tap <b>Allow</b>.</p><button id="go" type="button" class="main">Turn on motion</button></section>
 <section id="line" hidden></section>
-<section id="play" hidden><div id="flash"></div><div class="top"><div><small id="crew"></small><b id="what"></b></div><span id="pts"></span></div><canvas id="art" aria-hidden="true"></canvas><p id="tip"></p><button id="again" type="button">Aim is off? Line up again</button></section>
+<section id="brief" hidden><div class="page"><small id="bNo"></small><h1 id="bName"></h1><div class="you"><canvas id="bYou"></canvas><p><b id="bCrew"></b>This is you. Your cakes start on the <span id="bFrom"></span>, and your table is across the room.</p></div><canvas id="bScene" hidden></canvas><ol id="bList"></ol></div><button id="ready" type="button" class="urge"></button></section>
+<section id="play" hidden><div id="flash"></div><div class="top"><b id="what"></b><span id="pts"></span></div><canvas id="art" aria-hidden="true"></canvas><div class="low"><button id="again" type="button"><svg viewBox="0 0 48 24" aria-hidden="true"><circle cx="24" cy="12" r="6"/><path d="M24 1v5M24 18v5M8 12h8M32 12h8"/></svg>Line up again</button><div id="btn" aria-hidden="true"></div></div><p id="say" role="status" aria-live="polite"></p></section>
 <section id="help" hidden><div id="why"></div><button id="retry" type="button" class="main">Try again</button><button id="finger" type="button">Play with my finger</button></section>
 <div id="away" role="status" hidden>Looking for the big screen…</div>
 <script>/*CONFIG*/</script>

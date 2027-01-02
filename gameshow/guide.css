@@ -5,6 +5,8 @@
 .gd{position:sticky;bottom:0;width:100vw;margin-left:calc(50% - 50vw);z-index:4;min-height:calc(84px + env(safe-area-inset-bottom)*.7);display:flex;align-items:center;justify-content:center;gap:.5em;padding:14px 20px calc(14px + env(safe-area-inset-bottom)*.7);border-radius:28px 28px 0 0;font-size:clamp(25px,7vw,42px);line-height:1.12;letter-spacing:-.03em;background:rgba(10,8,24,.66);color:#fff}
 .gd b{font-weight:700;text-wrap:balance}.gd i{flex:none;font-style:normal;font-size:1.45em;line-height:1}.gd:is(.g-next,.g-do){background:#fff;color:var(--ink)}
 .gd.new{animation:gdin .55s var(--pop)}@keyframes gdin{from{transform:translateY(40%) scale(.94);opacity:0}}
+/* In a game where what to do changes every second, the words have to be there at once. */
+html.guesting .gd.new{animation:none}
 .gd[hidden]{display:none}.typing .gd,#app:has(input:focus) .gd{display:none}
 #app:has(>.gd:not([hidden])) main{padding-bottom:14px}
 /* a few words, all over the phone */
