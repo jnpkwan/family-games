@@ -98,9 +98,9 @@ function text(X, Y, s, px, color, a = 1) { x.save(); x.globalAlpha = a; x.font =
 // The computer's players are people from the family's cast, never bobbleheads: those are for whoever is really here.
 const CAST = [['Luz', 'Lola', 'Boyet', 'Tito'], ['Tintin', 'Kuya', 'Ate', 'Mimi']], castOf = (pid) => +pid.slice(4) - 1, nameOf = (pid) => (P[pid] ? P[pid].name : [...CAST[+pid[3]], ...CAST[1 - pid[3]]][castOf(pid) % 8]);
 // Where everybody stands: around their side's cauldron, in two rows when there are many.
-const seats = {}, potAt = (s) => ({ x: W / H * (s ? 1 - .165 : .165), y: .965, h: .15 });
+const seats = {}, potAt = (s) => (game.list(s).length > 2 ? { x: W / H * (s ? 1 - .165 : .165), y: .99, h: .105 } : { x: W / H * (s ? 1 - .165 : .165), y: .965, h: .15 });
 function sit() {
-  for (const s of [0, 1]) { const L = game.list(s), n = L.length, h = game.h, c = potAt(s), rows = n > 5 ? [L.slice(0, Math.floor(n / 2)), L.slice(Math.floor(n / 2))] : [L], far = W / H * .155; rows.forEach((A, r) => A.forEach((pid, i) => { const m = A.length, k = m < 2 ? 0 : i / (m - 1) * 2 - 1, wide = Math.min(far, m < 3 ? .15 : m * h * .36), back = rows.length > 1 && !r; seats[pid] = { x: c.x + k * wide * (back ? .86 : 1), y: (back ? .865 : .935) + (m > 2 ? .02 * k * k : 0) - (m < 3 || back ? 0 : .012), h: h * (back ? .92 : 1), back }; })); }
+  for (const s of [0, 1]) { const L = game.list(s), n = L.length, h = game.h, c = potAt(s), rows = n > 5 ? [L.slice(0, Math.floor(n / 2)), L.slice(Math.floor(n / 2))] : [L]; rows.forEach((A, r) => A.forEach((pid, i) => { const m = A.length, k = m < 2 ? 0 : i / (m - 1) * 2 - 1, back = rows.length > 1 && !r, wide = m < 3 && n < 3 ? .15 : Math.min(W / H * .145, (m - 1) / 2 * h * .84); seats[pid] = { x: c.x + k * wide, y: n < 3 ? .935 : back ? .805 : .9 + .025 * k * k, h: h * (back ? .94 : 1), back }; })); }
   Object.keys(seats).forEach((p) => { if (!game.people[p]) delete seats[p]; });
 }
 function person(pid, t, end) {
@@ -152,7 +152,7 @@ function paint(t, dt) {
   x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, H); const end = mode === 'over' || between, sh = t - shake, play = ['play', 'warm'].includes(game.phase); if (end) confetti(t); if (sh < .45 && sh >= 0) x.translate(Math.sin(sh * 70) * H * .01 * (1 - sh / .45), Math.cos(sh * 58) * H * .008 * (1 - sh / .45));
   const L = game.list(), n = L.length, over = game.phase === 'over'; sit(); ground(t); const rows = L.slice().sort((a, b) => seats[a].y - seats[b].y), stand = (p) => person(p, t, over); rows.filter((p) => seats[p].back).forEach(stand); if (!over) dragon(t, dt); rows.filter((p) => !seats[p].back).forEach(stand); if (over) dragon(t, dt);
   [0, 1].forEach((s) => { if (over && game.done.side !== s && t - sat > .9) return; const c = potAt(s); pot(x, c.x * H, c.y * H, c.h * H, s, t, Math.max(0, 1 - Math.min(...casts.filter((v) => v.side === s).map((v) => t - v.t), 9))); });
-  L.forEach((p) => { const S = seats[p]; text(S.x * H, (S.y + (S.back ? -.02 : .025)) * H, nameOf(p), H * Math.max(.0165, Math.min(.024, S.h * .13)) * (P[p] ? 1.1 : .95), '#FFFFFF', P[p] ? 1 : .8); }); if (play && !end) L.forEach((p) => bubble(p, t, n));
+  L.forEach((p) => { const S = seats[p]; text(S.x * H, (S.y + (S.back ? .012 : .025)) * H, nameOf(p), H * Math.max(.0165, Math.min(.024, S.h * .13)) * (P[p] ? 1.1 : .95), '#FFFFFF', P[p] ? 1 : .8); }); if (play && !end) L.forEach((p) => bubble(p, t, n));
   for (let i = casts.length - 1; i >= 0; i--) if (!flying(casts[i], t)) casts.splice(i, 1);
   // Everybody's wand in the air, and the stardust it leaves.
   if (!end && !over) L.forEach((pid) => {
